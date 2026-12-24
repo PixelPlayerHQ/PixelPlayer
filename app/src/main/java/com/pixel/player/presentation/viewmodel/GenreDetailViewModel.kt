@@ -25,7 +25,9 @@ enum class SortOption { ARTIST, ALBUM, TITLE }
 private const val UNKNOWN_GENRE_NAME = "Unknown"
 
 data class AlbumData(
+    val id: Long,
     val name: String,
+    val artist: String,
     val artUri: String?,
     val songs: List<Song>
 )
@@ -272,12 +274,12 @@ class GenreDetailViewModel @Inject constructor(
                             items.add(GenreDetailListItem.Divider("divider_${section.id}_$albumIndex"))
                         }
                         
-                        items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.name}", album, true))
-                        items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.name}", 10, true))
+                        items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.id}", album, true))
+                        items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.id}", 10, true))
                         
                         album.songs.forEachIndexed { songIndex, song ->
                             items.add(GenreDetailListItem.SongItem(
-                                key = "${section.id}_${album.name}_${song.id}",
+                                key = "${section.id}_${album.id}_${song.id}",
                                 song = song,
                                 isFirstInAlbum = songIndex == 0,
                                 isLastInAlbum = songIndex == album.songs.lastIndex,
@@ -289,8 +291,8 @@ class GenreDetailViewModel @Inject constructor(
                 }
                 is SectionData.AlbumSection -> {
                     val album = section.album
-                    items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header_${album.name}", album, false))
-                    items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer_${album.name}", 10, true))
+                    items.add(GenreDetailListItem.AlbumHeader("${section.id}_album_header", album, false))
+                    items.add(GenreDetailListItem.Spacer("${section.id}_album_spacer", 10, true))
                     
                     album.songs.forEachIndexed { songIndex, song ->
                         items.add(GenreDetailListItem.SongItem(
@@ -327,30 +329,12 @@ class GenreDetailViewModel @Inject constructor(
                 val sorted = songs.sortedBy { it.artist }
                 val grouped = sorted.groupBy { it.artist }
                 grouped.map { (artist, artistSongs) ->
-                    val albums = artistSongs.groupBy { it.album }.map { (albumName, albumSongs) ->
-                        val sortedAlbumSongs = albumSongs.sortedWith(
-                            compareBy<Song> { it.discNumber ?: 1 }
-                                .thenBy { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }
-                                .thenBy { it.title.lowercase() }
-                        )
-                        AlbumData(albumName, sortedAlbumSongs.firstOrNull()?.albumArtUriString, sortedAlbumSongs)
-                    }
-                    SectionData.ArtistSection("artist_$artist", artist, albums)
+                    SectionData.ArtistSection("artist_$artist", artist, groupByAlbum(artistSongs))
                 }
             }
             SortOption.ALBUM -> {
-                val sorted = songs.sortedBy { it.album }
-                val grouped = sorted.groupBy { it.album }
-                grouped.map { (album, albumSongs) ->
-                    val sortedAlbumSongs = albumSongs.sortedWith(
-                        compareBy<Song> { it.discNumber ?: 1 }
-                            .thenBy { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }
-                            .thenBy { it.title.lowercase() }
-                    )
-                    SectionData.AlbumSection(
-                        "album_$album",
-                        AlbumData(album, sortedAlbumSongs.firstOrNull()?.albumArtUriString, sortedAlbumSongs)
-                    )
+                groupByAlbum(songs.sortedBy { it.album }).map { album ->
+                    SectionData.AlbumSection("album_${album.id}", album)
                 }
             }
             SortOption.TITLE -> {
@@ -358,5 +342,23 @@ class GenreDetailViewModel @Inject constructor(
             }
         }
     }
+
+    /** By id, not by title: two artists' "Greatest Hits" are two albums. Albums keep the order of [songs]. */
+    private fun groupByAlbum(songs: List<Song>): List<AlbumData> =
+        songs.groupBy { it.albumId }.map { (albumId, albumSongs) ->
+            val sortedAlbumSongs = albumSongs.sortedWith(
+                compareBy<Song> { it.discNumber ?: 1 }
+                    .thenBy { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }
+                    .thenBy { it.title.lowercase() }
+            )
+            val firstSong = sortedAlbumSongs.first()
+            AlbumData(
+                id = albumId,
+                name = firstSong.album,
+                artist = firstSong.albumArtist?.takeIf { it.isNotBlank() } ?: firstSong.displayArtist,
+                artUri = firstSong.albumArtUriString,
+                songs = sortedAlbumSongs
+            )
+        }
 }
 

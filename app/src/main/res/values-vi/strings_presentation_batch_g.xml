@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Thời gian nghe</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Tổng thời gian nghe được ghi nhận trong khoảng đã chọn.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Số lượt phát</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số phiên bạn hoàn thành trong mỗi phân đoạn.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số lượt phát bắt đầu trong mỗi phân đoạn.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Trung bình một phiên</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Độ dài nghe trung bình trong mỗi phân đoạn.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -29,6 +29,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Dòng thời gian nghe nhạc</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Chưa có dữ liệu dòng thời gian</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Nhấn Phát để bắt đầu xây dựng dòng thời gian nghe nhạc của bạn.</string>
+    <string name="stats_empty_range_title">Không có gì được phát trong khoảng thời gian này</string>
+    <string name="stats_empty_range_subtitle">Chọn khoảng thời gian khác để xem những gì bạn đã nghe trước đó.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Nhịp nghe hằng ngày</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Nhịp nghe hằng tuần</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Nhịp nghe hằng tháng</string>

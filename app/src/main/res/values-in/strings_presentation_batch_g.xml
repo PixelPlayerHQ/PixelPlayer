@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Belum ada data konsentrasi</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Tekan putar untuk mulai membangun lini masa mendengarkan Anda</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Belum ada data mendengarkan</string>
+    <string name="stats_empty_range_title">Tidak ada yang diputar dalam periode ini</string>
+    <string name="stats_empty_range_subtitle">Pilih periode lain untuk melihat riwayat mendengarkan Anda sebelumnya.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Dengarkan favorit Anda untuk melihatnya disorot di sini.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Tidak ada trek teratas</string>
     <string name="presentation_batch_g_stats_grouped_4h">Dikelompokkan dalam segmen 4 jam</string>
@@ -347,7 +349,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Waktu mendengarkan</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total waktu mendengarkan dalam rentang yang dipilih.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Jumlah pemutaran</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Berapa banyak sesi yang Anda selesaikan per segmen.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Berapa banyak pemutaran yang dimulai di setiap segmen.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Bilah tahunan merangkum riwayat lengkap Anda.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Dibagi menjadi jendela 4 jam untuk mengungkapkan ritme harian Anda.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Bilah mingguan menunjukkan tren bulan ini.</string>

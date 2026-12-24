@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Пока нет данных о концентрации</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Нажмите «Воспроизвести», чтобы начать формировать историю прослушивания</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Пока нет данных о прослушивании</string>
+    <string name="stats_empty_range_title">За этот период ничего не прослушано</string>
+    <string name="stats_empty_range_subtitle">Выберите другой период, чтобы увидеть более ранние прослушивания.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Слушайте любимые треки, чтобы они появились здесь.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Нет популярных треков</string>
     <string name="presentation_batch_g_stats_grouped_4h">Сгруппировано по 4-часовым интервалам</string>
@@ -353,7 +355,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Время прослушивания</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Общее время прослушивания за выбранный период.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Количество воспроизведений</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Сколько сессий прослушивания было завершено за каждый период.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Сколько воспроизведений начато в каждом периоде.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Годовые столбцы суммируют всю историю прослушивания.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Разделено на 4-часовые интервалы, чтобы показать ваш ежедневный ритм.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Еженедельные столбцы показывают тенденции месяца.</string>

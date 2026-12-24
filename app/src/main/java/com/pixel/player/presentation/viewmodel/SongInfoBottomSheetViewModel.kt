@@ -89,6 +89,9 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val _offlineDownload = MutableStateFlow<OfflineDownload?>(null)
     private val _musicBrainzState = MutableStateFlow<MusicBrainzUiState>(MusicBrainzUiState.Idle)
     private var offlineObservationJob: Job? = null
+    private var artistsJob: Job? = null
+    private var audioMetaJob: Job? = null
+    private var audioMetaSongId: String? = null
     val resolvedArtists: StateFlow<ImmutableList<Artist>> = _resolvedArtists.asStateFlow()
 
     val audioMeta: StateFlow<AudioMeta?> = _audioMeta.asStateFlow()
@@ -169,23 +172,25 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     }
 
     fun loadArtistsForSong(song: Song) {
+        artistsJob?.cancel()
         val refs = song.artists
         if (refs.isEmpty() || refs.size < 2) {
             _resolvedArtists.value = persistentListOf()
             return
         }
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val ids = refs.map { it.id }.filter { it > 0L }.distinct()
-            val entitiesById = if (ids.isNotEmpty()) {
-                musicDao.getArtistsByIds(ids).associateBy { it.id }
-            } else {
-                emptyMap()
+        artistsJob = viewModelScope.launch {
+            _resolvedArtists.value = withContext(Dispatchers.IO) {
+                val ids = refs.map { it.id }.filter { it > 0L }.distinct()
+                val entitiesById = if (ids.isNotEmpty()) {
+                    musicDao.getArtistsByIds(ids).associateBy { it.id }
+                } else {
+                    emptyMap()
+                }
+                refs.map { ref ->
+                    entitiesById[ref.id]?.toArtist()
+                        ?: Artist(id = ref.id, name = ref.name, songCount = 0)
+                }.toImmutableList()
             }
-            val resolved = refs.map { ref ->
-                entitiesById[ref.id]?.toArtist()
-                    ?: Artist(id = ref.id, name = ref.name, songCount = 0)
-            }
-            _resolvedArtists.value = resolved.toImmutableList()
         }
     }
 
@@ -205,14 +210,22 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     }
 
     fun loadAudioMeta(song: Song) {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val meta = AudioMetaUtils.getAudioMetadata(
-                musicDao = musicDao,
-                id = song.id.toLongOrNull() ?: -1L,
-                filePath = song.path,
-                deepScan = false
-            )
-            _audioMeta.value = meta
+        audioMetaJob?.cancel()
+        if (audioMetaSongId != song.id) {
+            audioMetaSongId = song.id
+            _audioMeta.value = null
+        }
+        // Assigned on the main thread, where a cancelled load never gets to: only the latest song's
+        // values are shown.
+        audioMetaJob = viewModelScope.launch {
+            _audioMeta.value = withContext(Dispatchers.IO) {
+                AudioMetaUtils.getAudioMetadata(
+                    musicDao = musicDao,
+                    id = song.id.toLongOrNull() ?: -1L,
+                    filePath = song.path,
+                    deepScan = false
+                )
+            }
         }
     }
 

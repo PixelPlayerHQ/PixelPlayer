@@ -6,7 +6,6 @@ import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
-import com.pixel.player.R
 import com.pixel.player.data.database.PlaybackEventDao
 import com.pixel.player.data.database.PlaybackEventEntity
 import com.pixel.player.data.model.Song
@@ -16,14 +15,12 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.time.DayOfWeek
-import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.Year
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 import java.util.concurrent.TimeUnit
@@ -32,17 +29,21 @@ import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.roundToInt
 import timber.log.Timber
 
 @Singleton
@@ -137,7 +138,10 @@ class PlaybackStatsRepository private constructor(
     )
 
     data class AlbumPlaybackSummary(
+        val albumId: Long,
         val album: String,
+        /** Tells albums of the same name apart; null when the played songs name no artist. */
+        val artist: String?,
         val albumArtUri: String?,
         val totalDurationMs: Long,
         val playCount: Int,
@@ -145,18 +149,34 @@ class PlaybackStatsRepository private constructor(
     )
 
     data class TimelineEntry(
-        val label: String,
+        /**
+         * Which part of the range this is: the first hour of a day's part, the ISO weekday, the week
+         * of the month from 1, the month from 1, or the year. The UI names it, because a summary
+         * outlives a change of the app language.
+         */
+        val position: Int,
         val totalDurationMs: Long,
-        val playCount: Int
-    )
+        /** Plays that started in this part of the range. */
+        val playCount: Int,
+        /** Listening sessions in this part of the range; one running into the next part counts in both. */
+        val sessionCount: Int
+    ) {
+        val averageSessionDurationMs: Long
+            get() = if (sessionCount > 0) totalDurationMs / sessionCount else 0L
+    }
 
+    /** Uninterrupted listening to one song, which back-to-back repeats make up together. */
     data class PlaybackSegment(
         val songId: String,
         val startMillis: Long,
-        val endMillis: Long
+        val endMillis: Long,
+        /** When each play that began in this segment started; empty when it only carries one on. */
+        val playStarts: List<Long>
     ) {
         val durationMs: Long
             get() = (endMillis - startMillis).coerceAtLeast(0L)
+        val playCount: Int
+            get() = playStarts.size
     }
 
     data class PlaybackSpan(
@@ -167,25 +187,6 @@ class PlaybackStatsRepository private constructor(
             get() = (endMillis - startMillis).coerceAtLeast(0L)
     }
 
-    data class DayListeningDistribution(
-        val bucketSizeMinutes: Int,
-        val buckets: List<DailyListeningBucket>,
-        val maxBucketDurationMs: Long,
-        val days: List<DailyListeningDay>
-    )
-
-    data class DailyListeningBucket(
-        val startMinute: Int,
-        val endMinuteExclusive: Int,
-        val totalDurationMs: Long
-    )
-
-    data class DailyListeningDay(
-        val date: LocalDate,
-        val buckets: List<DailyListeningBucket>,
-        val totalDurationMs: Long
-    )
-
     data class PlaybackStatsSummary(
         val range: StatsTimeRange,
         val startTimestamp: Long?,
@@ -193,7 +194,14 @@ class PlaybackStatsRepository private constructor(
         val totalDurationMs: Long,
         val totalPlayCount: Int,
         val uniqueSongs: Int,
+        /**
+         * Listened time of every played song, longest first, including songs no longer in the
+         * library. Overlapping plays count for each of their songs, so the sum can exceed
+         * [totalDurationMs].
+         */
+        val songDurationsMs: List<Long>,
         val averageDailyDurationMs: Long,
+        /** The most listened songs that are still in the library, up to [MAX_SONG_STATS_COUNT]. */
         val songs: List<SongPlaybackSummary> = emptyList(),
         val topSongs: List<SongPlaybackSummary> = emptyList(),
         val topGenres: List<GenrePlaybackSummary> = emptyList(),
@@ -206,11 +214,12 @@ class PlaybackStatsRepository private constructor(
         val averageSessionDurationMs: Long,
         val longestSessionDurationMs: Long,
         val averageSessionsPerDay: Double,
-        val dayListeningDistribution: DayListeningDistribution?,
-        val peakTimeline: TimelineEntry?,
-        val peakDayLabel: String?,
+        val peakDay: DayOfWeek?,
         val peakDayDurationMs: Long
     ) {
+        val averagePlaysPerSong: Double
+            get() = if (uniqueSongs > 0) totalPlayCount.toDouble() / uniqueSongs else 0.0
+
         /** True when anything was listened to in [range]; an all-zero summary means no history yet. */
         fun hasListeningActivity(): Boolean =
             totalDurationMs > 0L ||
@@ -220,6 +229,10 @@ class PlaybackStatsRepository private constructor(
                 totalSessions > 0
     }
 
+    /**
+     * Adds a play. Never deletes older ones: the clock may be wrong, and "All time" and the yearly
+     * recaps cover the whole history.
+     */
     suspend fun recordPlayback(
         songId: String,
         durationMs: Long,
@@ -238,24 +251,17 @@ class PlaybackStatsRepository private constructor(
         )
         val dao = playbackEventDao
         if (dao != null) {
-            val cutoff = sanitizedEvent.endMillis() - MAX_HISTORY_AGE_MS
             val inserted = roomHistoryMutex.withLock {
                 migrateLegacyHistoryLocked(dao)
                 val written = runCatching {
                     dao.insert(sanitizedEvent.toEntity())
-                    if (cutoff > 0L) {
-                        dao.deleteOlderThan(cutoff)
-                    }
                     true
                 }.onFailure { throwable ->
                     Timber.e(throwable, "Failed to insert playback event into Room")
                 }.getOrDefault(false)
                 synchronized(fileLock) {
                     if (written) {
-                        cachedEvents?.let { cache ->
-                            if (cutoff > 0L) cache.removeAll { it.endMillis() < cutoff }
-                            cache.add(sanitizedEvent)
-                        }
+                        cachedEvents?.add(sanitizedEvent)
                     } else {
                         // The row may have been written before the failure; read it back next time.
                         cachedEvents = null
@@ -270,10 +276,6 @@ class PlaybackStatsRepository private constructor(
         }
 
         val writeSucceeded = updateEventsAtomically { events ->
-            val cutoff = sanitizedEvent.endMillis() - MAX_HISTORY_AGE_MS
-            if (cutoff > 0) {
-                events.removeAll { it.endMillis() < cutoff }
-            }
             events += sanitizedEvent
             events
         }
@@ -315,22 +317,28 @@ class PlaybackStatsRepository private constructor(
         zoneId: ZoneId = ZoneId.systemDefault()
     ): Set<String> {
         val bounds = recapBounds(period, zoneId, nowMillis) ?: return emptySet()
-        return clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
+        return allEvents
+            .filter { it.overlaps(bounds.startMillis, bounds.endMillis) }
             .mapTo(HashSet()) { it.songId }
     }
 
+    /**
+     * The summary of [range]. Only reads that part of the history, and asks [songsOf] only for the
+     * library songs played in it.
+     */
     suspend fun loadSummary(
         range: StatsTimeRange,
-        songs: List<Song>,
-        nowMillis: Long = System.currentTimeMillis()
+        songsOf: suspend (songIds: Set<String>) -> List<Song>,
+        nowMillis: Long = System.currentTimeMillis(),
+        zoneId: ZoneId = ZoneId.systemDefault()
     ): PlaybackStatsSummary = withContext(Dispatchers.IO) {
-        val zoneId = ZoneId.systemDefault()
-        val allEvents = readEvents()
+        val startMillis = range.startMillis(nowMillis, zoneId)
+        val events = if (startMillis == null) readEvents() else readEventsBetween(startMillis, nowMillis)
         buildSummaryFromEvents(
             range = range,
-            songs = songs,
+            songs = songsOf(events.mapTo(HashSet()) { it.songId }),
             nowMillis = nowMillis,
-            allEvents = allEvents,
+            allEvents = events,
             zoneId = zoneId
         )
     }
@@ -343,27 +351,21 @@ class PlaybackStatsRepository private constructor(
         zoneId: ZoneId = ZoneId.systemDefault(),
         rankingLimit: Int = TOP_RANKING_LIMIT
     ): PlaybackStatsSummary {
-        val (startBound, endBound) = range.resolveBounds(allEvents, nowMillis, zoneId)
-        val filteredEvents = clipEvents(allEvents, lowerBound = startBound, upperBound = endBound)
+        val startBound = range.startMillis(nowMillis, zoneId) ?: allEvents.minOfOrNull { it.startMillis() }
+        val endBound = nowMillis
 
         val songMap = songs.associateBy { it.id }
-        val normalizedEvents = filteredEvents
 
-        val segmentsBySong = normalizedEvents
-            .groupBy { it.songId }
-            .mapValues { (_, eventsForSong) -> mergeSongEvents(eventsForSong) }
-
-        val overallSpans = mergeSpans(segmentsBySong.values.flatten().map { PlaybackSpan(it.startMillis, it.endMillis) })
-
-        val effectiveStart = startBound
-            ?: overallSpans.minOfOrNull { it.startMillis }
-            ?: normalizedEvents.minOfOrNull { it.startMillis() }
-            ?: allEvents.minOfOrNull { it.startMillis() }
-        val effectiveEnd = overallSpans.maxOfOrNull { it.endMillis } ?: endBound
+        val segmentsBySong = clippedSegmentsBySong(allEvents, lowerBound = startBound, upperBound = endBound)
+        val allSegments = segmentsBySong.values.flatten()
+        val overallSpans = mergeSpans(allSegments.map { PlaybackSpan(it.startMillis, it.endMillis) })
 
         val totalDuration = overallSpans.sumOf { it.durationMs }
-        val totalPlays = segmentsBySong.values.sumOf { it.size }
+        val totalPlays = allSegments.sumOf { it.playCount }
         val uniqueSongs = segmentsBySong.keys.size
+        val songDurations = segmentsBySong.values
+            .map { segmentsForSong -> segmentsForSong.sumOf { it.durationMs } }
+            .sortedDescending()
 
         val allSongs = segmentsBySong
             .mapNotNull { (songId, segmentsForSong) ->
@@ -377,7 +379,7 @@ class PlaybackStatsRepository private constructor(
                     artist = artist,
                     albumArtUri = song.albumArtUriString,
                     totalDurationMs = segmentsForSong.sumOf { it.durationMs },
-                    playCount = segmentsForSong.size
+                    playCount = segmentsForSong.sumOf { it.playCount }
                 )
             }
             .sortedWith(
@@ -409,7 +411,7 @@ class PlaybackStatsRepository private constructor(
                 GenrePlaybackSummary(
                     genre = genre,
                     totalDurationMs = flattened.sumOf { it.durationMs },
-                    playCount = flattened.size,
+                    playCount = flattened.sumOf { it.playCount },
                     uniqueArtists = uniqueArtists
                 )
             }
@@ -422,17 +424,11 @@ class PlaybackStatsRepository private constructor(
             )
             .take(rankingLimit)
 
-        var daySpan = 1L
-        val averageDailyDuration = if (effectiveStart != null) {
-            val startInstant = Instant.ofEpochMilli(effectiveStart)
-            val endInstant = Instant.ofEpochMilli(effectiveEnd)
-            val startDate = startInstant.atZone(zoneId).toLocalDate()
-            val endDate = endInstant.atZone(zoneId).toLocalDate()
-            daySpan = max(1L, java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) + 1)
-            if (daySpan > 0) totalDuration / daySpan else totalDuration
-        } else {
-            totalDuration
-        }
+        // Every day of the range so far, listened or not: averages must not grow on quiet days.
+        val firstDate = Instant.ofEpochMilli(startBound ?: endBound).atZone(zoneId).toLocalDate()
+        val lastDate = Instant.ofEpochMilli(endBound).atZone(zoneId).toLocalDate()
+        val daySpan = max(1L, ChronoUnit.DAYS.between(firstDate, lastDate) + 1)
+        val averageDailyDuration = totalDuration / daySpan
 
         val daySlices = overallSpans.flatMap { sliceSpanByDay(it, zoneId) }
         val eventsByDay = daySlices.groupBy { it.date }
@@ -458,16 +454,20 @@ class PlaybackStatsRepository private constructor(
         val totalSessionDuration = sessions.sumOf { it.totalDuration }
         val averageSessionDuration = if (totalSessions > 0) totalSessionDuration / totalSessions else 0L
         val longestSessionDuration = sessions.maxOfOrNull { it.totalDuration } ?: 0L
-        val averageSessionsPerDay = if (daySpan > 0) totalSessions.toDouble() / daySpan else 0.0
+        val averageSessionsPerDay = totalSessions.toDouble() / daySpan
 
         val timelineBuckets = createTimelineBuckets(
             range = range,
             zoneId = zoneId,
             now = Instant.ofEpochMilli(endBound),
             spans = overallSpans,
-            fallbackStart = effectiveStart ?: endBound
+            fallbackStart = startBound ?: endBound
         )
-        val timelineEntries = accumulateTimelineEntries(timelineBuckets, overallSpans)
+        val timelineEntries = accumulateTimelineEntries(
+            buckets = timelineBuckets,
+            spans = overallSpans,
+            playStarts = allSegments.flatMap { it.playStarts }
+        )
 
         val topArtists = segmentsBySong.entries
             .flatMap { (songId, segmentsForSong) ->
@@ -489,7 +489,7 @@ class PlaybackStatsRepository private constructor(
                 ArtistPlaybackSummary(
                     artist = artist,
                     totalDurationMs = flattened.sumOf { it.durationMs },
-                    playCount = flattened.size,
+                    playCount = flattened.sumOf { it.playCount },
                     uniqueSongs = uniqueSongCount
                 )
             }
@@ -500,36 +500,32 @@ class PlaybackStatsRepository private constructor(
             )
             .take(rankingLimit)
 
+        // By id, not by title: "Greatest Hits" of two artists are two albums.
         val topAlbums = segmentsBySong.entries
-            .groupBy { (songId, _) ->
-                val song = songMap[songId]
-                song?.album?.takeIf { it.isNotBlank() } ?: UNKNOWN_ALBUM
+            .mapNotNull { (songId, segmentsForSong) ->
+                songMap[songId]
+                    ?.takeUnless { isMissingTag(it.album, UNKNOWN_ALBUM) }
+                    ?.let { song -> song to segmentsForSong }
             }
-            .map { (album, groupedSongs) ->
-                val flattened = groupedSongs.flatMap { it.value }
-                val uniqueSongCount = groupedSongs.size
-                val firstSong = groupedSongs
-                    .asSequence()
-                    .mapNotNull { songMap[it.key] }
-                    .firstOrNull()
+            .groupBy { (song, _) -> song.albumId }
+            .map { (albumId, playedSongs) ->
+                val albumSongs = playedSongs.map { (song, _) -> song }
+                val flattened = playedSongs.flatMap { (_, segmentsForSong) -> segmentsForSong }
                 AlbumPlaybackSummary(
-                    album = album,
-                    albumArtUri = firstSong?.albumArtUriString,
+                    albumId = albumId,
+                    album = albumSongs.first().album,
+                    artist = statsAlbumArtist(albumSongs),
+                    albumArtUri = albumSongs.firstNotNullOfOrNull { it.albumArtUriString },
                     totalDurationMs = flattened.sumOf { it.durationMs },
-                    playCount = flattened.size,
-                    uniqueSongs = uniqueSongCount
+                    playCount = flattened.sumOf { it.playCount },
+                    uniqueSongs = albumSongs.size
                 )
             }
-            .filterNot { isMissingTag(it.album, UNKNOWN_ALBUM) }
             .sortedWith(
                 compareByDescending<AlbumPlaybackSummary> { it.totalDurationMs }
                     .thenByDescending { it.playCount }
             )
             .take(rankingLimit)
-
-        val peakTimeline = timelineEntries
-            .filter { it.totalDurationMs > 0L }
-            .maxByOrNull { it.totalDurationMs }
 
         val durationsByDayOfWeek = daySlices.groupBy { slice ->
             slice.date.dayOfWeek
@@ -537,17 +533,7 @@ class PlaybackStatsRepository private constructor(
         val peakDay = durationsByDayOfWeek.maxByOrNull { entry ->
             entry.value.sumOf { it.durationMs }
         }
-        val peakDayLabel = peakDay?.key?.getDisplayName(TextStyle.FULL, Locale.getDefault())
         val peakDayDuration = peakDay?.value?.sumOf { it.durationMs } ?: 0L
-        val dayListeningDistribution = if (range == StatsTimeRange.DAY || range == StatsTimeRange.WEEK) {
-            computeDayListeningDistribution(
-                spans = overallSpans,
-                zoneId = zoneId,
-                range = range,
-                startBound = startBound,
-                endBound = endBound
-            )
-        } else null
 
         return PlaybackStatsSummary(
             range = range,
@@ -556,6 +542,7 @@ class PlaybackStatsRepository private constructor(
             totalDurationMs = totalDuration,
             totalPlayCount = totalPlays,
             uniqueSongs = uniqueSongs,
+            songDurationsMs = songDurations,
             averageDailyDurationMs = averageDailyDuration,
             songs = allSongs,
             topSongs = topSongs,
@@ -569,9 +556,7 @@ class PlaybackStatsRepository private constructor(
             averageSessionDurationMs = averageSessionDuration,
             longestSessionDurationMs = longestSessionDuration,
             averageSessionsPerDay = averageSessionsPerDay,
-            dayListeningDistribution = dayListeningDistribution,
-            peakTimeline = peakTimeline,
-            peakDayLabel = peakDayLabel,
+            peakDay = peakDay?.key,
             peakDayDurationMs = peakDayDuration
         )
     }
@@ -628,9 +613,8 @@ class PlaybackStatsRepository private constructor(
         )
 
         val songMap = songs.associateBy { it.id }
-        val segmentsBySong = clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
-            .groupBy { it.songId }
-            .mapValues { (_, eventsForSong) -> mergeSongEvents(eventsForSong) }
+        val segmentsBySong =
+            clippedSegmentsBySong(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
         val spans = mergeSpans(segmentsBySong.values.flatten().map { PlaybackSpan(it.startMillis, it.endMillis) })
 
         val uniqueArtists = segmentsBySong.keys
@@ -758,6 +742,31 @@ class PlaybackStatsRepository private constructor(
                 )
             }
             .toList()
+    }
+
+    /**
+     * The latest play of every song played since [sinceMillis] (null: ever), newest first. Emits
+     * again whenever plays are recorded or replaced.
+     */
+    fun observeLastPlays(sinceMillis: Long?): Flow<List<PlaybackHistoryEntry>> {
+        val since = sinceMillis ?: 0L
+        val dao = playbackEventDao
+            ?: return refreshFlow.map {
+                val now = System.currentTimeMillis()
+                readEvents()
+                    .filter { it.endMillis() in since..now }
+                    .groupBy { it.songId }
+                    .map { (songId, plays) -> PlaybackHistoryEntry(songId, plays.maxOf { it.endMillis() }) }
+                    .sortedByDescending { it.timestamp }
+            }.flowOn(Dispatchers.IO)
+        return flow {
+            ensureMigratedToRoomIfNeeded(dao)
+            emitAll(
+                dao.observeLastPlays(since).map { rows ->
+                    rows.map { row -> PlaybackHistoryEntry(songId = row.songId, timestamp = row.timestamp) }
+                }
+            )
+        }.flowOn(Dispatchers.IO)
     }
 
     /**
@@ -896,6 +905,17 @@ class PlaybackStatsRepository private constructor(
         }
     }
 
+    /** Never fills [cachedEvents]: everyone else takes that for the whole history. */
+    private suspend fun readEventsBetween(startMillis: Long, endMillis: Long): List<PlaybackEvent> {
+        val dao = playbackEventDao
+            ?: return readEvents().filter { it.overlaps(startMillis, endMillis) }
+        ensureMigratedToRoomIfNeeded(dao)
+        synchronized(fileLock) {
+            cachedEvents?.filter { it.overlaps(startMillis, endMillis) }
+        }?.let { return it }
+        return dao.getOverlapping(startMillis, endMillis).map { it.toEvent() }
+    }
+
     private fun PlaybackEvent.toEntity(): PlaybackEventEntity {
         val sanitized = sanitizeEvent(this)
         return PlaybackEventEntity(
@@ -974,56 +994,71 @@ class PlaybackStatsRepository private constructor(
         )
     }
 
-    /** [events] clipped to [lowerBound]..[upperBound]; events with nothing left inside are dropped. */
-    private fun clipEvents(
+    /**
+     * The listening between [lowerBound] and [upperBound], by song. Its time is cut at both bounds.
+     * A play counts only where it started: one carried in from before [lowerBound] adds time but no
+     * play, so two adjoining periods never both count it.
+     */
+    private fun clippedSegmentsBySong(
         events: List<PlaybackEvent>,
         lowerBound: Long?,
         upperBound: Long
-    ): List<PlaybackEvent> {
+    ): Map<String, List<PlaybackSegment>> {
         val lower = lowerBound ?: Long.MIN_VALUE
-        return events.mapNotNull { event ->
-            val start = event.startMillis()
-            val end = event.endMillis()
-            if (end < lower || start > upperBound) {
-                return@mapNotNull null
+        return events
+            .filter { it.overlaps(lower, upperBound) }
+            .groupBy { it.songId }
+            .mapValues { (_, eventsForSong) ->
+                mergeSongEvents(eventsForSong).map { segment ->
+                    if (segment.startMillis >= lower && segment.endMillis <= upperBound) {
+                        segment
+                    } else {
+                        segment.copy(
+                            startMillis = max(segment.startMillis, lower),
+                            endMillis = min(segment.endMillis, upperBound),
+                            playStarts = segment.playStarts.filter { it >= lower }
+                        )
+                    }
+                }
             }
-
-            val clippedStart = max(start, lower)
-            val clippedEnd = min(end, upperBound)
-            val clippedDuration = (clippedEnd - clippedStart).coerceAtLeast(0L)
-            if (clippedDuration <= 0L) {
-                return@mapNotNull null
-            }
-
-            event.copy(
-                timestamp = clippedEnd,
-                durationMs = clippedDuration,
-                startTimestamp = clippedStart,
-                endTimestamp = clippedEnd
-            )
-        }
     }
 
+    /** Whether any listened time of this event lies between [lowerBound] and [upperBound]. */
+    private fun PlaybackEvent.overlaps(lowerBound: Long, upperBound: Long): Boolean =
+        min(endMillis(), upperBound) > max(startMillis(), lowerBound)
+
+    /**
+     * [events] of one song, joined where they touch or overlap so that no moment is listened to
+     * twice. Joined events stay separate plays, because repeats without a pause touch or overlap by
+     * a millisecond. Only an event that mostly lies inside the ones before it is the same play,
+     * recorded twice.
+     */
     private fun mergeSongEvents(events: List<PlaybackEvent>): List<PlaybackSegment> {
         if (events.isEmpty()) return emptyList()
-        val sorted = events.sortedBy { it.startMillis() }
+        val sorted = events.sortedWith(
+            compareBy<PlaybackEvent> { it.startMillis() }.thenByDescending { it.endMillis() }
+        )
         val songId = sorted.first().songId
         val segments = mutableListOf<PlaybackSegment>()
         var currentStart = sorted.first().startMillis()
         var currentEnd = sorted.first().endMillis()
+        var playStarts = mutableListOf(currentStart)
         for (index in 1 until sorted.size) {
             val event = sorted[index]
             val start = event.startMillis()
             val end = event.endMillis()
             if (start <= currentEnd + SEGMENT_JOIN_TOLERANCE_MS) {
+                val alreadyCovered = min(end, currentEnd) - start
+                if (alreadyCovered * 2 <= end - start) playStarts += start
                 currentEnd = max(currentEnd, end)
             } else {
-                segments += PlaybackSegment(songId, currentStart, currentEnd)
+                segments += PlaybackSegment(songId, currentStart, currentEnd, playStarts)
                 currentStart = start
                 currentEnd = end
+                playStarts = mutableListOf(start)
             }
         }
-        segments += PlaybackSegment(songId, currentStart, currentEnd)
+        segments += PlaybackSegment(songId, currentStart, currentEnd, playStarts)
         return segments
     }
 
@@ -1076,6 +1111,10 @@ class PlaybackStatsRepository private constructor(
         return listOf(fallbackArtist.ifBlank { UNKNOWN_ARTIST })
     }
 
+    private fun statsAlbumArtist(songs: List<Song>): String? =
+        (songs.asSequence().map { it.albumArtist.orEmpty() } + songs.asSequence().map { it.displayArtist })
+            .firstOrNull { !isMissingTag(it, UNKNOWN_ARTIST) }
+
     private fun String.normalizedArtistKey(): String = trim().lowercase(Locale.ROOT)
 
     private fun sliceSpanByDay(span: PlaybackSpan, zoneId: ZoneId): List<DaySlice> {
@@ -1097,117 +1136,9 @@ class PlaybackStatsRepository private constructor(
         return slices
     }
 
-    private fun computeDayListeningDistribution(
-        spans: List<PlaybackSpan>,
-        zoneId: ZoneId,
-        range: StatsTimeRange,
-        startBound: Long?,
-        endBound: Long,
-        bucketSizeMinutes: Int = 5
-    ): DayListeningDistribution? {
-        if (spans.isEmpty()) return null
-        val bucketDurationMs = TimeUnit.MINUTES.toMillis(bucketSizeMinutes.toLong())
-        val minutesPerDay = TimeUnit.DAYS.toMinutes(1)
-        val bucketCount = (minutesPerDay / bucketSizeMinutes).toInt().coerceAtLeast(1)
-        val totals = LongArray(bucketCount)
-        val totalsByDay = mutableMapOf<LocalDate, LongArray>()
-        spans.forEach { span ->
-            var cursor = span.startMillis
-            val end = span.endMillis
-            while (cursor < end) {
-                val zoned = Instant.ofEpochMilli(cursor).atZone(zoneId)
-                val day = zoned.toLocalDate()
-                val dayStart = day.atStartOfDay(zoneId).toInstant().toEpochMilli()
-                var bucketIndex = ((cursor - dayStart) / bucketDurationMs).toInt()
-                if (bucketIndex >= bucketCount) {
-                    bucketIndex = bucketCount - 1
-                } else if (bucketIndex < 0) {
-                    bucketIndex = 0
-                }
-                val bucketStart = dayStart + bucketIndex * bucketDurationMs
-                val bucketEnd = min(end, bucketStart + bucketDurationMs)
-                val contribution = (bucketEnd - cursor).coerceAtLeast(0L)
-                if (contribution > 0L) {
-                    totals[bucketIndex] += contribution
-                    val dayTotals = totalsByDay.getOrPut(day) { LongArray(bucketCount) }
-                    dayTotals[bucketIndex] += contribution
-                }
-                cursor = if (bucketEnd > cursor) bucketEnd else end
-            }
-        }
-        val buckets = buildList {
-            for (index in 0 until bucketCount) {
-                val durationMs = totals[index]
-                if (durationMs > 0L) {
-                    add(
-                        DailyListeningBucket(
-                            startMinute = index * bucketSizeMinutes,
-                            endMinuteExclusive = (index + 1) * bucketSizeMinutes,
-                            totalDurationMs = durationMs
-                        )
-                    )
-                }
-            }
-        }
-        if (buckets.isEmpty()) return null
-        val maxBucketDuration = buckets.maxOf { it.totalDurationMs }.coerceAtLeast(0L)
-
-        val daySequence: List<LocalDate> = when (range) {
-            StatsTimeRange.DAY -> {
-                val anchor = startBound?.let { Instant.ofEpochMilli(it) }
-                    ?: spans.minOfOrNull { Instant.ofEpochMilli(it.startMillis) }
-                    ?: Instant.ofEpochMilli(endBound)
-                listOf(anchor.atZone(zoneId).toLocalDate())
-            }
-            StatsTimeRange.WEEK -> {
-                val anchor = startBound?.let { Instant.ofEpochMilli(it) }
-                    ?: spans.minOfOrNull { Instant.ofEpochMilli(it.startMillis) }
-                    ?: Instant.ofEpochMilli(endBound)
-                val startDate = anchor.atZone(zoneId).toLocalDate()
-                (0 until 7).map { offset -> startDate.plusDays(offset.toLong()) }
-            }
-            else -> totalsByDay.keys.sorted()
-        }
-
-        val days = daySequence.map { date ->
-            val bucketTotals = totalsByDay[date]
-            val dayBuckets = buildList {
-                if (bucketTotals != null) {
-                    for (index in 0 until bucketCount) {
-                        val duration = bucketTotals[index]
-                        if (duration > 0L) {
-                            add(
-                                DailyListeningBucket(
-                                    startMinute = index * bucketSizeMinutes,
-                                    endMinuteExclusive = (index + 1) * bucketSizeMinutes,
-                                    totalDurationMs = duration
-                                )
-                            )
-                        }
-                    }
-                }
-            }
-            val totalDuration = bucketTotals?.sumOf { it } ?: 0L
-            DailyListeningDay(
-                date = date,
-                buckets = dayBuckets,
-                totalDurationMs = totalDuration
-            )
-        }
-
-        return DayListeningDistribution(
-            bucketSizeMinutes = bucketSizeMinutes,
-            buckets = buckets,
-            maxBucketDurationMs = maxBucketDuration,
-            days = days
-        )
-    }
-
     private data class ListeningSessionAggregate(
-        var start: Long,
         var end: Long,
-        var totalDuration: Long,
-        var playCount: Int
+        var totalDuration: Long
     )
 
     private fun computeListeningSessions(spans: List<PlaybackSpan>): List<ListeningSessionAggregate> {
@@ -1216,10 +1147,8 @@ class PlaybackStatsRepository private constructor(
         val sessions = mutableListOf<ListeningSessionAggregate>()
 
         var current = ListeningSessionAggregate(
-            start = sorted.first().startMillis,
             end = sorted.first().endMillis,
-            totalDuration = sorted.first().durationMs,
-            playCount = 1
+            totalDuration = sorted.first().durationMs
         )
 
         for (index in 1 until sorted.size) {
@@ -1230,14 +1159,11 @@ class PlaybackStatsRepository private constructor(
             if (gap <= sessionGapThresholdMs) {
                 current.end = max(current.end, spanEnd)
                 current.totalDuration += span.durationMs
-                current.playCount += 1
             } else {
                 sessions += current
                 current = ListeningSessionAggregate(
-                    start = spanStart,
                     end = spanEnd,
-                    totalDuration = span.durationMs,
-                    playCount = 1
+                    totalDuration = span.durationMs
                 )
             }
         }
@@ -1303,34 +1229,20 @@ class PlaybackStatsRepository private constructor(
 
     private fun accumulateTimelineEntries(
         buckets: List<TimelineBucket>,
-        spans: List<PlaybackSpan>
-    ): List<TimelineEntry> {
-        if (buckets.isEmpty()) return emptyList()
-        val durationByBucket = LongArray(buckets.size)
-        val playCountByBucket = DoubleArray(buckets.size)
-        spans.forEach { span ->
-            val spanStart = span.startMillis
-            val spanEnd = span.endMillis
-            val spanDuration = span.durationMs
-            if (spanDuration <= 0L) return@forEach
-            buckets.forEachIndexed { index, bucket ->
-                val bucketEndExclusive = if (bucket.inclusiveEnd) bucket.endMillis + 1 else bucket.endMillis
-                val overlapStart = max(spanStart, bucket.startMillis)
-                val overlapEnd = min(spanEnd, bucketEndExclusive)
-                val overlap = (overlapEnd - overlapStart).coerceAtLeast(0L)
-                if (overlap > 0) {
-                    durationByBucket[index] += overlap
-                    playCountByBucket[index] += overlap.toDouble() / spanDuration.toDouble()
-                }
-            }
+        spans: List<PlaybackSpan>,
+        playStarts: List<Long>
+    ): List<TimelineEntry> = buckets.map { bucket ->
+        val bucketSpans = spans.mapNotNull { span ->
+            val start = max(span.startMillis, bucket.startMillis)
+            val end = min(span.endMillis, bucket.endMillis)
+            if (end > start) PlaybackSpan(start, end) else null
         }
-        return buckets.mapIndexed { index, bucket ->
-            TimelineEntry(
-                label = bucket.label,
-                totalDurationMs = durationByBucket[index],
-                playCount = playCountByBucket[index].roundToInt()
-            )
-        }
+        TimelineEntry(
+            position = bucket.position,
+            totalDurationMs = bucketSpans.sumOf { it.durationMs },
+            playCount = playStarts.count { it >= bucket.startMillis && it < bucket.endMillis },
+            sessionCount = computeListeningSessions(bucketSpans).size
+        )
     }
 
     private fun createTimelineBuckets(
@@ -1350,18 +1262,16 @@ class PlaybackStatsRepository private constructor(
     }
 
     private fun createDayBuckets(zoneId: ZoneId, now: Instant): List<TimelineBucket> {
-        val dayStart = now.atZone(zoneId).toLocalDate().atStartOfDay(zoneId).toInstant()
-        // Kept as English "7am"-style labels on purpose: StatsScreen.convertHourLabel parses
-        // them and re-formats the hour for the current locale and 12/24-hour setting.
-        return (0 until 6).map { index ->
-            val bucketStart = dayStart.plus(Duration.ofHours((index * 4).toLong()))
-            val bucketEnd = bucketStart.plus(Duration.ofHours(4))
-            val label = DAY_BUCKET_HOUR_FORMATTER.format(bucketStart.atZone(zoneId)).lowercase(Locale.US)
+        val day = now.atZone(zoneId).toLocalDate()
+        val startHours = (0 until 24 step 4).toList()
+        // Clock times, not hours since midnight: a day the clocks change on has 23 or 25 hours.
+        val edges = startHours.map { hour -> day.atTime(hour, 0).atZone(zoneId).toInstant().toEpochMilli() } +
+            day.plusDays(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
+        return startHours.mapIndexed { index, hour ->
             TimelineBucket(
-                label = label,
-                startMillis = bucketStart.toEpochMilli(),
-                endMillis = bucketEnd.toEpochMilli(),
-                inclusiveEnd = false
+                position = hour,
+                startMillis = edges[index],
+                endMillis = edges[index + 1]
             )
         }
     }
@@ -1375,11 +1285,9 @@ class PlaybackStatsRepository private constructor(
             val start = day.atStartOfDay(zoneId).toInstant()
             val end = day.plusDays(1).atStartOfDay(zoneId).toInstant()
             TimelineBucket(
-                // Standalone forms: these are chart axis labels, not words inside a date.
-                label = day.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault()),
+                position = day.dayOfWeek.value,
                 startMillis = start.toEpochMilli(),
-                endMillis = end.toEpochMilli(),
-                inclusiveEnd = false
+                endMillis = end.toEpochMilli()
             )
         }
     }
@@ -1403,10 +1311,9 @@ class PlaybackStatsRepository private constructor(
                 val end = yearMonth.atDay(endDay).plusDays(1).atStartOfDay(zoneId).toInstant()
                 add(
                     TimelineBucket(
-                        label = context.getString(R.string.presentation_batch_g_stats_week_label, index + 1),
+                        position = index + 1,
                         startMillis = start.toEpochMilli(),
-                        endMillis = end.toEpochMilli(),
-                        inclusiveEnd = false
+                        endMillis = end.toEpochMilli()
                     )
                 )
             }
@@ -1419,11 +1326,9 @@ class PlaybackStatsRepository private constructor(
             val start = year.atMonth(monthIndex).atDay(1).atStartOfDay(zoneId).toInstant()
             val end = year.atMonth(monthIndex).atEndOfMonth().plusDays(1).atStartOfDay(zoneId).toInstant()
             TimelineBucket(
-                // Standalone, not the in-date form: Russian would otherwise show "мая" ("of May").
-                label = year.atMonth(monthIndex).month.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault()),
+                position = monthIndex,
                 startMillis = start.toEpochMilli(),
-                endMillis = end.toEpochMilli(),
-                inclusiveEnd = false
+                endMillis = end.toEpochMilli()
             )
         }
     }
@@ -1445,63 +1350,19 @@ class PlaybackStatsRepository private constructor(
             val start = year.atDay(1).atStartOfDay(zoneId).toInstant()
             val end = year.plusYears(1).atDay(1).atStartOfDay(zoneId).toInstant()
             TimelineBucket(
-                label = yearValue.toString(),
+                position = yearValue,
                 startMillis = start.toEpochMilli(),
-                endMillis = end.toEpochMilli(),
-                inclusiveEnd = false
+                endMillis = end.toEpochMilli()
             )
         }
     }
 
-    private fun StatsTimeRange.resolveBounds(
-        events: List<PlaybackEvent>,
-        nowMillis: Long,
-        zoneId: ZoneId
-    ): Pair<Long?, Long> {
-        val nowInstant = Instant.ofEpochMilli(nowMillis)
-        return when (this) {
-            StatsTimeRange.DAY -> {
-                val start = nowInstant.atZone(zoneId).toLocalDate().atStartOfDay(zoneId).toInstant().toEpochMilli()
-                start to nowMillis
-            }
-            StatsTimeRange.WEEK -> {
-                val start = nowInstant.atZone(zoneId)
-                    .toLocalDate()
-                    .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
-                    .atStartOfDay(zoneId)
-                    .toInstant()
-                    .toEpochMilli()
-                start to nowMillis
-            }
-            StatsTimeRange.MONTH -> {
-                val start = YearMonth.from(nowInstant.atZone(zoneId))
-                    .atDay(1)
-                    .atStartOfDay(zoneId)
-                    .toInstant()
-                    .toEpochMilli()
-                start to nowMillis
-            }
-            StatsTimeRange.YEAR -> {
-                val start = nowInstant.atZone(zoneId)
-                    .toLocalDate()
-                    .withDayOfYear(1)
-                    .atStartOfDay(zoneId)
-                    .toInstant()
-                    .toEpochMilli()
-                start to nowMillis
-            }
-            StatsTimeRange.ALL -> {
-                val start = events.minOfOrNull { it.startMillis() }
-                start to nowMillis
-            }
-        }
-    }
-
     private data class TimelineBucket(
-        val label: String,
+        /** See [TimelineEntry.position]. */
+        val position: Int,
         val startMillis: Long,
-        val endMillis: Long,
-        val inclusiveEnd: Boolean
+        /** Exclusive. */
+        val endMillis: Long
     )
 
     private fun PlaybackEvent.startMillis(): Long {
@@ -1564,10 +1425,8 @@ class PlaybackStatsRepository private constructor(
          */
         private val RECAP_RANKING_LIMIT = TOP_RANKING_LIMIT + 1 + GenreParser.SOURCE_PLACEHOLDERS.size
 
-        private val MAX_HISTORY_AGE_MS = TimeUnit.DAYS.toMillis(730)
         private const val SEGMENT_JOIN_TOLERANCE_MS = 0L
         private const val MAX_SONG_STATS_COUNT = 100
-        private val DAY_BUCKET_HOUR_FORMATTER: DateTimeFormatter = DateTimeFormatter.ofPattern("ha", Locale.US)
     }
 }
 
@@ -1577,4 +1436,20 @@ enum class StatsTimeRange {
     MONTH,
     YEAR,
     ALL
+}
+
+/**
+ * Midnight of the first day of the current day, week, month or year as of [nowMillis], or null
+ * for all time. Weeks start on Monday in every locale.
+ */
+internal fun StatsTimeRange.startMillis(nowMillis: Long, zoneId: ZoneId): Long? {
+    val today = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
+    val firstDay = when (this) {
+        StatsTimeRange.DAY -> today
+        StatsTimeRange.WEEK -> today.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        StatsTimeRange.MONTH -> today.withDayOfMonth(1)
+        StatsTimeRange.YEAR -> today.withDayOfYear(1)
+        StatsTimeRange.ALL -> return null
+    }
+    return firstDay.atStartOfDay(zoneId).toInstant().toEpochMilli()
 }

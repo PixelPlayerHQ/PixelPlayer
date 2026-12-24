@@ -98,7 +98,7 @@ class RecapStatsParityTest {
         val dedication = slide<RecapSlide.Dedication>()
 
         assertThat(months.monthlyMs).containsExactlyElementsIn(yearView.timeline.map { it.totalDurationMs }).inOrder()
-        assertThat(months.monthlyMs[months.peakMonthIndex]).isEqualTo(yearView.peakTimeline?.totalDurationMs)
+        assertThat(months.monthlyMs[months.peakMonthIndex]).isEqualTo(yearView.timeline.maxOf { it.totalDurationMs })
         assertThat(dedication.longestStreakDays).isEqualTo(yearView.longestStreakDays)
         assertThat(dedication.longestSessionMs).isEqualTo(yearView.longestSessionDurationMs)
     }

@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Noch keine Konzentrationsdaten</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Play drücken, um die Zeitlinie aufzubauen</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Noch keine Hördaten</string>
+    <string name="stats_empty_range_title">In diesem Zeitraum nichts gehört</string>
+    <string name="stats_empty_range_subtitle">Wähle einen anderen Zeitraum, um deine früheren Wiedergaben zu sehen.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Favoriten hören, um sie hier zu sehen.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Keine Top-Titel</string>
     <string name="presentation_batch_g_stats_grouped_4h">In 4-Stunden-Segmente gruppiert</string>
@@ -349,7 +351,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Hörzeit</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Gesamte Hörzeit im gewählten Zeitraum.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Wiedergaben</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Abgeschlossene Sessions pro Segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Wie viele Wiedergaben in jedem Segment begonnen haben.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Jahresbalken fassen deinen gesamten Verlauf zusammen.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">In 4-Stunden-Fenster aufgeteilt – zeigt deinen Tagesrhythmus.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Wochenbalken zeigen den Monatstrend.</string>

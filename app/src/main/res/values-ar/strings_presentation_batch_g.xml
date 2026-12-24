@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">لا توجد بيانات تركيز بعد</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">اضغط على زر التشغيل لبدء بناء خطك الزمني للاستماع</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">لا توجد بيانات استماع بعد</string>
+    <string name="stats_empty_range_title">لم يتم تشغيل أي شيء في هذه الفترة</string>
+    <string name="stats_empty_range_subtitle">اختر فترة أخرى لرؤية ما استمعت إليه سابقًا.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">استمع إلى مفضلاتك لرؤيتها مميزة هنا.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">لا توجد مسارات بارزة</string>
     <string name="presentation_batch_g_stats_grouped_4h">مجمعة في شرائح مدتها 4 ساعات</string>
@@ -357,7 +359,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">وقت الاستماع</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">إجمالي وقت الاستماع الذي تم تسجيله في النطاق المحدد.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">عدد مرات التشغيل</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">عدد الجلسات التي أكملتها لكل شريحة زمنية.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">عدد مرات التشغيل التي بدأت في كل شريحة زمنية.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">تختصر الأشرطة السنوية كامل تاريخ الاستماع الخاص بك.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">مقسمة إلى فترات مدتها 4 ساعات للكشف عن إيقاعك اليومي.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">توضح الأشرطة الأسبوعية اتجاهات الشهر وتطورها.</string>

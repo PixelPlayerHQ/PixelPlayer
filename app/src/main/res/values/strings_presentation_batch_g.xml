@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Listening time</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total listening captured in the selected range.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Play count</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">How many sessions you completed per segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">How many plays started in each segment.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Avg. session</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Average listening length for each segment.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -30,6 +30,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Listening timeline</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">No listening data yet</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Press play to start building your listening timeline</string>
+    <string name="stats_empty_range_title">Nothing played in this period</string>
+    <string name="stats_empty_range_subtitle">Choose another period to see your earlier listening.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Daily rhythm</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Weekly rhythm</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Monthly rhythm</string>

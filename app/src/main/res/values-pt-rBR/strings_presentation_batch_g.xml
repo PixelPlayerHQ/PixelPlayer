@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Tempo de audição</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Tempo total de audição no período selecionado.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Número de reproduções</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quantas sessões você concluiu por segmento.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quantas reproduções começaram em cada segmento.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Sessão média</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Duração média da audição em cada segmento.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -31,6 +31,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Linha do tempo de audição</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Ainda não há dados de audição</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Pressione reproduzir para começar a montar sua linha do tempo de audição</string>
+    <string name="stats_empty_range_title">Nada foi reproduzido neste período</string>
+    <string name="stats_empty_range_subtitle">Escolha outro período para ver o que você ouviu antes.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Ritmo diário</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Ritmo semanal</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Ritmo mensal</string>

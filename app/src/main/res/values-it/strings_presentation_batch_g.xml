@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Ancora nessun dato di concentrazione</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Premi play per iniziare a costruire la tua cronologia di ascolto</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Ancora nessun dato di ascolto</string>
+    <string name="stats_empty_range_title">Nessun ascolto in questo periodo</string>
+    <string name="stats_empty_range_subtitle">Scegli un altro periodo per vedere i tuoi ascolti precedenti.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Ascolta i tuoi preferiti per vederli evidenziati qui.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Nessun brano top</string>
     <string name="presentation_batch_g_stats_grouped_4h">Raggruppato in segmenti di 4 ore</string>
@@ -351,7 +353,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Tempo di ascolto</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Ascolto totale registrato nell\'intervallo selezionato.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Conteggio riproduzioni</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quante sessioni hai completato per segmento.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quante riproduzioni sono iniziate in ogni segmento.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Le barre annuali riassumono la tua intera storia.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Diviso in finestre di 4 ore per rivelare il tuo ritmo giornaliero.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Le barre settimanali mostrano l\'andamento del mese.</string>

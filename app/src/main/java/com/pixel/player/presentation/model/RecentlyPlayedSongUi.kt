@@ -4,9 +4,14 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.stats.PlaybackStatsRepository
 import com.pixel.player.data.stats.StatsTimeRange
 import android.os.Parcelable
+import androidx.compose.runtime.Immutable
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.parcelize.Parcelize
+import java.time.Instant
+import java.time.LocalDateTime
 import java.time.ZoneId
-import java.time.temporal.TemporalAdjusters
+import java.time.temporal.ChronoUnit
 
 @Parcelize
 data class RecentlyPlayedSongUiModel(
@@ -14,55 +19,38 @@ data class RecentlyPlayedSongUiModel(
     val lastPlayedTimestamp: Long
 ) : Parcelable
 
+/** Songs last played in the same hour or on the same day. */
+@Immutable
+data class RecentlyPlayedGroup(
+    val start: LocalDateTime,
+    val songs: ImmutableList<RecentlyPlayedSongUiModel>
+)
+
+/** Splits [songs], newest first, by local hour for today's plays and by local day otherwise. */
+internal fun groupRecentlyPlayed(
+    songs: List<RecentlyPlayedSongUiModel>,
+    range: StatsTimeRange,
+    zoneId: ZoneId
+): List<RecentlyPlayedGroup> {
+    val unit = if (range == StatsTimeRange.DAY) ChronoUnit.HOURS else ChronoUnit.DAYS
+    return songs
+        .groupBy { item ->
+            LocalDateTime.ofInstant(Instant.ofEpochMilli(item.lastPlayedTimestamp), zoneId).truncatedTo(unit)
+        }
+        .map { (start, group) -> RecentlyPlayedGroup(start, group.toImmutableList()) }
+}
+
 fun mapRecentlyPlayedSongs(
     playbackHistory: List<PlaybackStatsRepository.PlaybackHistoryEntry>,
     songs: List<Song>,
-    range: StatsTimeRange? = null,
-    nowMillis: Long = System.currentTimeMillis(),
     maxItems: Int = Int.MAX_VALUE
 ): List<RecentlyPlayedSongUiModel> {
-    if (maxItems <= 0 || playbackHistory.isEmpty() || songs.isEmpty()) return emptyList()
-
     val songById = songs.associateBy { it.id }
-    val recentSongIds = collectRecentlyPlayedSongIds(
-        playbackHistory = playbackHistory,
-        range = range,
-        nowMillis = nowMillis,
-        maxItems = maxItems
-    )
-
-    if (recentSongIds.isEmpty()) return emptyList()
-
-    val recentSongIdSet = recentSongIds.toHashSet()
-    val (startBound, endBound) = range.resolveBounds(
-        nowMillis = nowMillis.coerceAtLeast(0L),
-        zoneId = ZoneId.systemDefault()
-    )
-
-    val seenSongIds = HashSet<String>()
-    val deduped = ArrayList<RecentlyPlayedSongUiModel>(maxItems.coerceAtMost(playbackHistory.size))
-
-    val sortedHistory = playbackHistory.sortedWith(
-        compareByDescending<PlaybackStatsRepository.PlaybackHistoryEntry> { it.timestamp }
-            .thenBy { it.songId }
-    )
-
-    for (entry in sortedHistory) {
-        if (deduped.size >= maxItems) break
-        val safeTimestamp = entry.timestamp.coerceAtLeast(0L)
-        if (safeTimestamp > endBound) continue
-        if (startBound != null && safeTimestamp < startBound) continue
-        if (!seenSongIds.add(entry.songId)) continue
-        if (entry.songId !in recentSongIdSet) continue
-
-        val song = songById[entry.songId] ?: continue
-        deduped += RecentlyPlayedSongUiModel(
-            song = song,
-            lastPlayedTimestamp = safeTimestamp
-        )
+    return lastPlays(playbackHistory, maxItems).mapNotNull { play ->
+        songById[play.songId]?.let { song ->
+            RecentlyPlayedSongUiModel(song = song, lastPlayedTimestamp = play.timestamp)
+        }
     }
-
-    return deduped
 }
 
 /**
@@ -100,63 +88,24 @@ fun List<RecentlyPlayedSongUiModel>.withUpdatedSongs(
 
 fun collectRecentlyPlayedSongIds(
     playbackHistory: List<PlaybackStatsRepository.PlaybackHistoryEntry>,
-    range: StatsTimeRange? = null,
-    nowMillis: Long = System.currentTimeMillis(),
     maxItems: Int = Int.MAX_VALUE
-): List<String> {
-    if (maxItems <= 0 || playbackHistory.isEmpty()) return emptyList()
+): List<String> = lastPlays(playbackHistory, maxItems).map { it.songId }
 
-    val (startBound, endBound) = range.resolveBounds(
-        nowMillis = nowMillis.coerceAtLeast(0L),
-        zoneId = ZoneId.systemDefault()
-    )
-
-    val seenSongIds = LinkedHashSet<String>()
-    val sortedHistory = playbackHistory.sortedWith(
-        compareByDescending<PlaybackStatsRepository.PlaybackHistoryEntry> { it.timestamp }
-            .thenBy { it.songId }
-    )
-
-    for (entry in sortedHistory) {
-        if (seenSongIds.size >= maxItems) break
-        val safeTimestamp = entry.timestamp.coerceAtLeast(0L)
-        if (safeTimestamp > endBound) continue
-        if (startBound != null && safeTimestamp < startBound) continue
-        seenSongIds.add(entry.songId)
-    }
-
-    return seenSongIds.toList()
-}
-
-private fun StatsTimeRange?.resolveBounds(
-    nowMillis: Long,
-    zoneId: ZoneId
-): Pair<Long?, Long> {
-    val safeNow = nowMillis.coerceAtLeast(0L)
-    val zonedNow = java.time.Instant.ofEpochMilli(safeNow).atZone(zoneId)
-
-    return when (this) {
-        StatsTimeRange.DAY -> {
-            val start = zonedNow.toLocalDate().atStartOfDay(zoneId).toInstant().toEpochMilli()
-            start to safeNow
-        }
-        StatsTimeRange.WEEK -> {
-            val startOfWeek = zonedNow.toLocalDate().with(TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY))
-            val start = startOfWeek.atStartOfDay(zoneId).toInstant().toEpochMilli()
-            start to safeNow
-        }
-        StatsTimeRange.MONTH -> {
-            val startOfMonth = zonedNow.toLocalDate().withDayOfMonth(1)
-            val start = startOfMonth.atStartOfDay(zoneId).toInstant().toEpochMilli()
-            start to safeNow
-        }
-        StatsTimeRange.YEAR -> {
-            val startOfYear = zonedNow.toLocalDate().withDayOfYear(1)
-            val start = startOfYear.atStartOfDay(zoneId).toInstant().toEpochMilli()
-            start to safeNow
-        }
-        StatsTimeRange.ALL, null -> {
-            null to safeNow
-        }
-    }
+/**
+ * The last play of each of the [maxItems] most recently played songs, newest first. Plays recorded
+ * while the device clock was ahead are left out, or they would stay on top until that date.
+ */
+private fun lastPlays(
+    playbackHistory: List<PlaybackStatsRepository.PlaybackHistoryEntry>,
+    maxItems: Int
+): List<PlaybackStatsRepository.PlaybackHistoryEntry> {
+    val now = System.currentTimeMillis()
+    return playbackHistory
+        .filter { it.timestamp <= now }
+        .sortedWith(
+            compareByDescending<PlaybackStatsRepository.PlaybackHistoryEntry> { it.timestamp }
+                .thenBy { it.songId }
+        )
+        .distinctBy { it.songId }
+        .take(maxItems)
 }

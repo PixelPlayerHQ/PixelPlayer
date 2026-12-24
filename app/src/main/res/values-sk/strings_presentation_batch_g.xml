@@ -19,7 +19,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Čas počúvania</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Celkový čas počúvania zaznamenaný vo vybranom období.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Počet prehratí</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet dokončených relácií v jednotlivých úsekoch.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet prehratí spustených v jednotlivých úsekoch.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Priemerná dĺžka relácie</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Priemerná dĺžka počúvania v jednotlivých úsekoch.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -31,6 +31,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Časová os počúvania</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Zatiaľ žiadne údaje o počúvaní</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Spustite hudbu a začnite si vytvárať časovú os počúvania</string>
+    <string name="stats_empty_range_title">V tomto období ste nič neprehrali</string>
+    <string name="stats_empty_range_subtitle">Vyberte iné obdobie a pozrite si svoje skoršie počúvanie.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Denný rytmus</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Týždenný rytmus</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Mesačný rytmus</string>

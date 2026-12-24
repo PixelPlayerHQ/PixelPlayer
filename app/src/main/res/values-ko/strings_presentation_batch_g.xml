@@ -299,6 +299,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">집중도 데이터 없음</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">음악을 재생하여 감상 타임라인을 만들어 보세요</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">감상 데이터 없음</string>
+    <string name="stats_empty_range_title">이 기간에 재생한 곡이 없습니다</string>
+    <string name="stats_empty_range_subtitle">다른 기간을 선택하면 이전 감상 기록을 볼 수 있습니다.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">좋아하는 곡을 감상하면 여기에 강조되어 표시됩니다.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">인기 트랙 없음</string>
     <string name="presentation_batch_g_stats_grouped_4h">4시간 단위로 그룹화됨</string>
@@ -346,7 +348,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">감상 시간</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">선택한 범위 내의 총 감상 시간입니다.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">재생 횟수</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">기간별로 완료한 세션 수입니다.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">기간별로 시작된 재생 횟수입니다.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">연도별 막대로 전체 기록을 요약합니다.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">일일 리듬을 보여주기 위해 4시간 단위로 나눕니다.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">주별 막대로 해당 달의 추세를 보여줍니다.</string>

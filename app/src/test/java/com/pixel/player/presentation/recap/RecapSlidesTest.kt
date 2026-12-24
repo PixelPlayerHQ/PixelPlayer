@@ -227,7 +227,9 @@ class RecapSlidesTest {
             SongPlaybackSummary("2", "Low Tide", "Aurora Fields feat. Mira", null, 5 * hour, 40)
         ),
         artists: List<ArtistPlaybackSummary> = listOf(ArtistPlaybackSummary("Aurora Fields", 20 * hour, 200, 6)),
-        albums: List<AlbumPlaybackSummary> = listOf(AlbumPlaybackSummary("Morning Static", null, 12 * hour, 100, 3)),
+        albums: List<AlbumPlaybackSummary> = listOf(
+            AlbumPlaybackSummary(1L, "Morning Static", "Aurora Fields", null, 12 * hour, 100, 3)
+        ),
         genres: List<GenrePlaybackSummary> = listOf(genre("Indie Rock", 30 * hour), genre("Electronic", 10 * hour))
     ) = PlaybackStatsSummary(
         range = StatsTimeRange.YEAR,
@@ -236,6 +238,7 @@ class RecapSlidesTest {
         totalDurationMs = totalMs,
         totalPlayCount = 500,
         uniqueSongs = 42,
+        songsDurationMs = totalMs,
         averageDailyDurationMs = averageDailyMs,
         songs = songs,
         topSongs = songs,
@@ -249,8 +252,6 @@ class RecapSlidesTest {
         averageSessionDurationMs = hour / 2,
         longestSessionDurationMs = 3 * hour,
         averageSessionsPerDay = 1.0,
-        dayListeningDistribution = null,
-        peakTimeline = null,
         peakDayLabel = null,
         peakDayDurationMs = 0L
     )

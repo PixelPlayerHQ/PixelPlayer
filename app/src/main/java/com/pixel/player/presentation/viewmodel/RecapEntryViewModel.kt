@@ -9,25 +9,19 @@ import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.presentation.recap.RecapEntry
 import com.pixel.player.presentation.recap.RecapSchedule
+import com.pixel.player.utils.currentDayFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
-import java.time.Duration
-import java.time.LocalDate
-import java.time.ZonedDateTime
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -53,19 +47,7 @@ class RecapEntryViewModel @Inject constructor(
     @VisibleForTesting
     internal var clock: Clock? = null
 
-    /**
-     * Today's date, emitted again whenever it changes while collected: at midnight, and within
-     * [DATE_CHECK_INTERVAL_MS] of the clock or time zone being changed. Without it a screen left
-     * open across midnight would keep offering yesterday's recaps.
-     */
-    private val today: Flow<LocalDate> = flow {
-        while (true) {
-            val now = ZonedDateTime.now(clock ?: Clock.systemDefaultZone())
-            emit(now.toLocalDate())
-            val nextMidnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
-            delay(Duration.between(now, nextMidnight).toMillis().coerceIn(1L, DATE_CHECK_INTERVAL_MS))
-        }
-    }.distinctUntilChanged()
+    private val today = currentDayFlow { clock ?: Clock.systemDefaultZone() }
 
     /**
      * Recaps of the chosen cadence offered on the Stats screen, most relevant first; empty when
@@ -75,7 +57,7 @@ class RecapEntryViewModel @Inject constructor(
         playbackStatsRepository.refreshFlow,
         cadence,
         today
-    ) { _, cadence, today -> cadence to today }
+    ) { _, cadence, today -> cadence to today.date }
         .mapLatest { (cadence, today) ->
             val totals = playbackStatsRepository.loadRecapTotals(cadence)
             RecapSchedule.statsEntries(cadence, today, totals).toImmutableList()
@@ -97,7 +79,9 @@ class RecapEntryViewModel @Inject constructor(
         recapPreferencesRepository.homeCardDismissedPeriodFlow,
         cadence,
         today
-    ) { _, dismissed, cadence, today -> RecapSchedule.homeCardPeriod(cadence, today)?.takeIf { it.id != dismissed } to today }
+    ) { _, dismissed, cadence, today ->
+        RecapSchedule.homeCardPeriod(cadence, today.date)?.takeIf { it.id != dismissed } to today.date
+    }
         .mapLatest { (period, today) ->
             if (period == null) return@mapLatest null
             val totals = playbackStatsRepository.loadRecapTotals(period.cadence)
@@ -120,8 +104,5 @@ class RecapEntryViewModel @Inject constructor(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-
-        /** How often a collected date looks again, in case the clock or time zone was changed. */
-        val DATE_CHECK_INTERVAL_MS: Long = TimeUnit.MINUTES.toMillis(1)
     }
 }

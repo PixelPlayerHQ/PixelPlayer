@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Henüz konsantrasyon verisi yok</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Dinleme zaman çizelgenizi oluşturmaya başlamak için oynat\'a basın</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Henüz dinleme verisi yok</string>
+    <string name="stats_empty_range_title">Bu dönemde hiçbir şey çalınmadı</string>
+    <string name="stats_empty_range_subtitle">Daha önce dinlediklerinizi görmek için başka bir dönem seçin.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Favorilerinizi dinleyin, burada öne çıksınlar.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">En iyi parça yok</string>
     <string name="presentation_batch_g_stats_grouped_4h">4 saatlik segmentlere göre gruplandırıldı</string>
@@ -349,7 +351,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Dinleme süresi</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Seçilen aralıkta toplam dinleme süresi.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Çalma sayısı</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Her segmentte tamamladığınız oturum sayısı.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Her segmentte başlayan çalma sayısı.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Yıllık çubuklar tüm geçmişinizi özetler.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Günlük ritminizi ortaya çıkarmak için 4 saatlik pencerelere bölündü.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Haftalık çubuklar ayın eğilimini gösterir.</string>

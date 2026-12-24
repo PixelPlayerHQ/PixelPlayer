@@ -51,6 +51,8 @@ data class RecapArtistItem(
 @Immutable
 data class RecapAlbumItem(
     val title: String,
+    /** Null when the album names no artist. */
+    val artist: String?,
     val artUri: String?,
     val durationMs: Long,
     val playCount: Int
@@ -204,6 +206,7 @@ internal fun buildRecapSlides(
         .map {
             RecapAlbumItem(
                 title = it.album,
+                artist = it.artist,
                 artUri = it.albumArtUri,
                 durationMs = it.totalDurationMs,
                 playCount = it.playCount

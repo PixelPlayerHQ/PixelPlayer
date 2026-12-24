@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">收听时长</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">所选时间范围内的总收听时长。</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">播放次数</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">各时间段内完成的播放会话数量。</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">各时间段内开始的播放次数。</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">平均会话</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">各时间段的平均收听时长。</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -29,6 +29,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">收听时间线</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">暂无收听数据</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">开始播放音乐，生成你的收听时间线</string>
+    <string name="stats_empty_range_title">此时间段内没有播放记录</string>
+    <string name="stats_empty_range_subtitle">选择其他时间段即可查看更早的收听记录。</string>
     <string name="presentation_batch_g_stats_rhythm_daily">每日节律</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">每周节律</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">每月节律</string>

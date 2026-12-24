@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Aucune donnée de concentration pour le moment</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Appuyez sur lecture pour commencer à construire votre chronologie d\'écoute</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Aucune donnée d\'écoute pour le moment</string>
+    <string name="stats_empty_range_title">Rien n\'a été écouté pendant cette période</string>
+    <string name="stats_empty_range_subtitle">Choisissez une autre période pour voir vos écoutes précédentes.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Écoutez vos favoris pour les voir mis en valeur ici.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Aucun top titre</string>
     <string name="presentation_batch_g_stats_grouped_4h">Groupé par tranches de 4 heures</string>
@@ -351,7 +353,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Temps d\'écoute</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Temps d\'écoute total capturé sur la période sélectionnée.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Nombre d\'écoutes</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Nombre de sessions terminées par segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Nombre d\'écoutes commencées dans chaque segment.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Les barres annuelles résument l\'ensemble de votre historique.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Divisé en tranches de 4 heures pour révéler votre rythme quotidien.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Les barres hebdomadaires montrent l\'évolution de la tendance sur le mois.</string>

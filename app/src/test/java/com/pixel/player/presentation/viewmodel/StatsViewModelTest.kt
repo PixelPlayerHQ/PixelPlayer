@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.lifecycle.SavedStateHandle
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
@@ -11,12 +12,14 @@ import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.stats.PlaybackStatsRepository
 import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackEvent
 import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
+import com.pixel.player.data.stats.PlayedSongsCache
 import com.pixel.player.data.stats.StatsTimeRange
 import com.pixel.player.di.DispatcherProvider
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.time.Clock
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.ZoneId
@@ -26,10 +29,13 @@ import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
@@ -71,6 +77,10 @@ class StatsViewModelTest {
     @Volatile
     private var loadGate: CompletableDeferred<Unit>? = null
 
+    /** Holds back the summary of a single range. */
+    @Volatile
+    private var rangeGates: Map<StatsTimeRange, CompletableDeferred<Unit>> = emptyMap()
+
     @Volatile
     private var loadDelayMs = 0L
 
@@ -85,6 +95,7 @@ class StatsViewModelTest {
         coEvery { loadPlayedSongIds() } answers { events.mapTo(HashSet()) { it.songId } }
         coEvery { loadSummary(any(), any(), any()) } coAnswers {
             loadGate?.await()
+            rangeGates[firstArg<StatsTimeRange>()]?.await()
             if (loadDelayMs > 0L) delay(loadDelayMs)
             loadFailure?.let { throw it }
             summaryBuilder.buildSummaryFromEvents(
@@ -99,7 +110,10 @@ class StatsViewModelTest {
     @Volatile
     private var library: List<Song> = listOf(song("s1"), song("s2"))
 
+    private val libraryVersion = MutableStateFlow(0)
+
     private val musicRepository = mockk<MusicRepository>(relaxed = true) {
+        every { libraryVersion } returns this@StatsViewModelTest.libraryVersion
         coEvery { getSongsByIdsOnce(any()) } answers {
             val ids = firstArg<Collection<String>>().toSet()
             library.filter { it.id in ids }
@@ -109,7 +123,7 @@ class StatsViewModelTest {
     private val artistImageRepository = mockk<ArtistImageRepository>(relaxed = true)
 
     @Test
-    fun `startup refreshes read the played songs only once`() = runTest {
+    fun `home and stats read the played songs only once between them`() = runTest {
         events = listOf(playThisWeek("s1"))
         val libraryGate = CompletableDeferred<Unit>()
         coEvery { musicRepository.getSongsByIdsOnce(any()) } coAnswers {
@@ -118,13 +132,93 @@ class StatsViewModelTest {
         }
         val viewModel = createViewModel()
 
+        val stats = async { viewModel.uiState.first { it.summary != null } }
+        val home = async { viewModel.homeOverviewState.first { it != HomeStatsOverviewState.Loading } }
+        runCurrent()
         libraryGate.complete(Unit)
-        viewModel.homeOverviewState.test {
-            awaitFirstResult()
-            cancelAndIgnoreRemainingEvents()
-        }
 
+        assertThat(stats.await().summary?.totalPlayCount).isEqualTo(1)
+        assertThat(home.await()).isInstanceOf(HomeStatsOverviewState.Ready::class.java)
         coVerify(exactly = 1) { musicRepository.getSongsByIdsOnce(any()) }
+    }
+
+    @Test
+    fun `a summary that finishes late never replaces the selected range`() = runTest {
+        events = listOf(playThisWeek("s1"))
+        val yearGate = CompletableDeferred<Unit>()
+        rangeGates = mapOf(StatsTimeRange.YEAR to yearGate)
+        val viewModel = createViewModel()
+
+        viewModel.uiState.test {
+            assertThat(awaitLoaded().summary?.range).isEqualTo(StatsTimeRange.WEEK)
+
+            viewModel.onRangeSelected(StatsTimeRange.YEAR)
+            // The week stays up meanwhile, and still says that it is the week.
+            val loadingYear = awaitItem()
+            assertThat(loadingYear.selectedRange).isEqualTo(StatsTimeRange.YEAR)
+            assertThat(loadingYear.isLoading).isTrue()
+            assertThat(loadingYear.summary?.range).isEqualTo(StatsTimeRange.WEEK)
+
+            viewModel.onRangeSelected(StatsTimeRange.MONTH)
+            val month = awaitLoaded()
+            assertThat(month.selectedRange).isEqualTo(StatsTimeRange.MONTH)
+            assertThat(month.summary?.range).isEqualTo(StatsTimeRange.MONTH)
+
+            yearGate.complete(Unit)
+            runCurrent()
+            expectNoEvents()
+        }
+    }
+
+    @Test
+    fun `stats open on the range they were asked for and on the week otherwise`() = runTest {
+        assertThat(createViewModel(range = "YEAR").uiState.first { !it.isLoading }.summary?.range)
+            .isEqualTo(StatsTimeRange.YEAR)
+        assertThat(createViewModel(range = "DECADE").uiState.first { !it.isLoading }.summary?.range)
+            .isEqualTo(StatsTimeRange.WEEK)
+    }
+
+    @Test
+    fun `an empty range knows whether anything was played outside it`() = runTest {
+        val withoutHistory = createViewModel().uiState.first { !it.isLoading }
+        assertThat(withoutHistory.hasListeningHistory).isFalse()
+
+        val longAgo = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(400)
+        events = listOf(play("s1", startMillis = longAgo, durationMs = 60_000L))
+        val withOldPlays = createViewModel().uiState.first { !it.isLoading }
+        assertThat(withOldPlays.summary?.hasListeningActivity()).isFalse()
+        assertThat(withOldPlays.hasListeningHistory).isTrue()
+    }
+
+    @Test
+    fun `a new day reloads the home overview without a new play`() = runTest {
+        events = listOf(playThisWeek("s1"))
+        val viewModel = createViewModel()
+
+        viewModel.homeOverviewState.test {
+            assertThat(awaitFirstResult()).isInstanceOf(HomeStatsOverviewState.Ready::class.java)
+
+            // Stands for the week that ended at midnight taking its plays with it.
+            events = emptyList()
+            viewModel.clock = Clock.fixed(Instant.now().plusSeconds(TimeUnit.DAYS.toSeconds(1)), ZoneId.systemDefault())
+
+            assertThat(awaitItem()).isEqualTo(HomeStatsOverviewState.Empty)
+        }
+    }
+
+    @Test
+    fun `an edited song is shown without a new play`() = runTest {
+        events = listOf(playThisWeek("s1"))
+        val viewModel = createViewModel()
+
+        viewModel.homeOverviewState.test {
+            assertThat(awaitFirstResult().topSongTitle()).isEqualTo("Song s1")
+
+            library = listOf(song("s1").copy(title = "Renamed"))
+            libraryVersion.update { it + 1 }
+
+            assertThat(awaitItem().topSongTitle()).isEqualTo("Renamed")
+        }
     }
 
     @Test
@@ -233,8 +327,8 @@ class StatsViewModelTest {
         viewModel.homeOverviewState.test {
             assertThat(awaitItem()).isEqualTo(HomeStatsOverviewState.Loading)
 
-            // Replaces the initial refresh while it is still loading.
-            viewModel.refreshHomeOverview()
+            // Replaces the initial load while it is still running.
+            playbackStatsRepository.requestRefresh()
             loadGate?.complete(Unit)
 
             assertThat(awaitItem()).isInstanceOf(HomeStatsOverviewState.Ready::class.java)
@@ -252,9 +346,7 @@ class StatsViewModelTest {
             events = listOf(playThisWeek("s1"), playThisWeek("s2", endsAgoMs = 120_000L))
             // Slow loads guarantee the first two refreshes are cancelled while in flight.
             loadDelayMs = 200L
-            viewModel.refreshHomeOverview()
-            viewModel.refreshHomeOverview()
-            viewModel.refreshHomeOverview()
+            repeat(3) { playbackStatsRepository.requestRefresh() }
 
             do {
                 val state = awaitItem()
@@ -284,12 +376,12 @@ class StatsViewModelTest {
                 assertThat(awaitFirstResult()).isInstanceOf(HomeStatsOverviewState.Ready::class.java)
 
                 loadFailure = failure
-                viewModel.refreshHomeOverview()
+                playbackStatsRepository.requestRefresh()
                 failureLogged.await()
 
                 loadFailure = null
                 events = listOf(playThisWeek("s1"), playThisWeek("s2", endsAgoMs = 120_000L))
-                viewModel.refreshHomeOverview()
+                playbackStatsRepository.requestRefresh()
 
                 // The next state is the new summary, not an Empty left behind by the failure.
                 val state = awaitItem()
@@ -328,12 +420,23 @@ class StatsViewModelTest {
         assertThat(loaded).containsExactlyElementsIn(HomeRanges).inOrder()
     }
 
-    private fun createViewModel() = StatsViewModel(
+    private fun createViewModel(range: String? = null) = StatsViewModel(
+        savedStateHandle = SavedStateHandle(mapOf(StatsViewModel.RANGE_ARG to range)),
         playbackStatsRepository = playbackStatsRepository,
+        playedSongsCache = PlayedSongsCache(playbackStatsRepository, musicRepository),
         musicRepository = musicRepository,
         artistImageRepository = artistImageRepository,
         dispatchers = dispatchers
     )
+
+    private suspend fun ReceiveTurbine<StatsViewModel.StatsUiState>.awaitLoaded(): StatsViewModel.StatsUiState {
+        var state = awaitItem()
+        while (state.isLoading || state.isRefreshing) state = awaitItem()
+        return state
+    }
+
+    private fun HomeStatsOverviewState.topSongTitle(): String? =
+        (this as HomeStatsOverviewState.Ready).summary.topSongs.single().title
 
     /** Skips the initial Loading state when the first load has not finished yet. */
     private suspend fun ReceiveTurbine<HomeStatsOverviewState>.awaitFirstResult(): HomeStatsOverviewState {

@@ -300,6 +300,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Ingen data om konsentrasjon ennå</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Trykk på Spill av for å begynne å bygge lyttetidslinjen din</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Ingen lyttedata ennå</string>
+    <string name="stats_empty_range_title">Ingenting spilt i denne perioden</string>
+    <string name="stats_empty_range_subtitle">Velg en annen periode for å se det du har hørt på tidligere.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Lytt til favorittene dine for å se dem her.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Ingen toppspor</string>
     <string name="presentation_batch_g_stats_grouped_4h">Gruppert i segmenter på 4 timer</string>
@@ -349,7 +351,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Lyttetid</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total lyttetid i det valgte tidsrommet.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Antall avspillinger</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Hvor mange sesjoner du har fullført per segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Hvor mange avspillinger som startet i hvert segment.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Årlige søyler oppsummerer hele historikken din.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Delt inn i vinduer på 4 timer for å vise dagsrytmen din.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Ukentlige søyler viser månedens trend.</string>

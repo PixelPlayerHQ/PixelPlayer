@@ -95,6 +95,26 @@ class GenreDetailViewModelTest {
     }
 
     @Test
+    fun `albums of the same name by different artists stay apart when sorted by album`() = runTest {
+        fun track(id: String, artist: String, albumId: Long) =
+            Song.emptySong().copy(id = id, artist = artist, album = "Greatest Hits", albumId = albumId)
+        every { musicRepository.getMusicByGenre(any()) } returns flowOf(
+            listOf(track("1", "Aurora", 1L), track("2", "Mira", 2L), track("3", "Aurora", 1L))
+        )
+        val viewModel = createViewModel("indie_rock")
+
+        viewModel.updateSortOption(SortOption.ALBUM)
+
+        val items = viewModel.uiState.value.flattenedItems
+        assertEquals(
+            listOf("Aurora" to listOf("1", "3"), "Mira" to listOf("2")),
+            items.filterIsInstance<GenreDetailListItem.AlbumHeader>()
+                .map { header -> header.album.artist to header.album.songs.map { it.id } }
+        )
+        assertEquals(items.size, items.map { it.key }.distinct().size)
+    }
+
+    @Test
     fun `a genre tile id opens that genre`() = runTest {
         val viewModel = createViewModel("indie_rock")
 

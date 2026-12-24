@@ -4,12 +4,14 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,7 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -45,12 +50,19 @@ import com.pixel.player.presentation.stats.displayNameRes
 import com.pixel.player.presentation.viewmodel.HomeStatsOverviewState
 import com.pixel.player.utils.formatListeningDurationCompact
 import com.pixel.player.utils.formatListeningDurationLong
+import java.time.DayOfWeek
+import java.time.Month
+import java.time.format.TextStyle as DateTextStyle
+import java.util.Locale
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.remember
 
 private enum class OverviewContentKey { Loading, Empty, Ready }
+
+private const val MAX_OVERVIEW_BARS = 7
+private const val PLACEHOLDER_BARS = 5
 
 /**
  * Home entry point to the Stats screen. It is shown in every state, including before any
@@ -291,42 +303,88 @@ private fun MiniListeningTimeline(summary: PlaybackStatsRepository.PlaybackStats
         MonthlyHorizontalListeningTimeline(timeline)
         return
     }
-    val maxDuration = timeline.maxOfOrNull { it.totalDurationMs }?.takeIf { it > 0 } ?: 1L
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(96.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.Bottom
-    ) {
-        val entries = if (timeline.isEmpty()) {
-            List(5) { null }
-        } else {
-            timeline.takeLast(minOf(7, timeline.size))
-        }
-        entries.forEach { entry ->
-            val heightFraction = entry?.let { it.totalDurationMs.toFloat() / maxDuration.toFloat() }?.coerceIn(0f, 1f) ?: 0.1f
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.Bottom,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height((70.dp * heightFraction).coerceAtLeast(10.dp))
-                        .clip(CircleShape)
-                        .background(
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = entry?.label ?: "",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+    val bars = remember(timeline) { overviewBars(timeline) }
+    val maxDuration = bars.maxOfOrNull { it.value.totalDurationMs }?.takeIf { it > 0 } ?: 1L
+    val labelStyle = MaterialTheme.typography.labelSmall
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val spacing = 12.dp
+        val barCount = if (bars.isEmpty()) PLACEHOLDER_BARS else bars.size
+        val barWidth = (maxWidth - spacing * (barCount - 1)) / barCount
+        val labels = rememberBarLabels(bars, summary?.range, labelStyle, barWidth)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 96.dp),
+            horizontalArrangement = Arrangement.spacedBy(spacing),
+            verticalAlignment = Alignment.Bottom
+        ) {
+            repeat(barCount) { position ->
+                val heightFraction = bars.getOrNull(position)
+                    ?.let { (it.value.totalDurationMs.toFloat() / maxDuration.toFloat()).coerceIn(0f, 1f) }
+                    ?: 0.1f
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height((70.dp * heightFraction).coerceAtLeast(10.dp))
+                            .clip(CircleShape)
+                            .background(
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = labels.getOrNull(position).orEmpty(),
+                        style = labelStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Clip
+                    )
+                }
             }
+        }
+    }
+}
+
+/**
+ * The part of [timeline] the card has room for, with each entry's position in the whole range. A
+ * year has more months than fit, so the bars end no later than needed to show its latest listening.
+ */
+internal fun overviewBars(
+    timeline: List<PlaybackStatsRepository.TimelineEntry>
+): List<IndexedValue<PlaybackStatsRepository.TimelineEntry>> {
+    val latestActive = timeline.indexOfLast { it.totalDurationMs > 0L }
+    val first = (latestActive - (MAX_OVERVIEW_BARS - 1)).coerceAtLeast(0)
+    return timeline.withIndex().drop(first).take(MAX_OVERVIEW_BARS)
+}
+
+/** Day and month names, cut to their first letter when any of them is wider than its bar. */
+@Composable
+private fun rememberBarLabels(
+    bars: List<IndexedValue<PlaybackStatsRepository.TimelineEntry>>,
+    range: StatsTimeRange?,
+    style: TextStyle,
+    barWidth: Dp
+): List<String> {
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    val barWidthPx = with(LocalDensity.current) { barWidth.toPx() }
+    return remember(bars, range, style, barWidthPx, textMeasurer) {
+        val labels = bars.map { it.value.label }
+        val allFit = labels.all { label ->
+            textMeasurer.measure(text = label, style = style, softWrap = false).size.width <= barWidthPx
+        }
+        when {
+            allFit -> labels
+            range == StatsTimeRange.WEEK ->
+                bars.map { DayOfWeek.of(it.index + 1).getDisplayName(DateTextStyle.NARROW, Locale.getDefault()) }
+            range == StatsTimeRange.YEAR ->
+                bars.map { Month.of(it.index + 1).getDisplayName(DateTextStyle.NARROW, Locale.getDefault()) }
+            else -> labels
         }
     }
 }
@@ -337,9 +395,7 @@ private fun MonthlyHorizontalListeningTimeline(
 ) {
     val maxDuration = timeline.maxOfOrNull { it.totalDurationMs }?.takeIf { it > 0 } ?: 1L
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(108.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         timeline.forEach { entry ->
@@ -350,7 +406,7 @@ private fun MonthlyHorizontalListeningTimeline(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(1f),
+                    .heightIn(min = 21.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

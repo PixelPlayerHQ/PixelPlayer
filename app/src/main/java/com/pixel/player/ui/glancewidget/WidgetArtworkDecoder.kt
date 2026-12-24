@@ -9,12 +9,13 @@ import com.pixel.player.utils.ArtworkTransportSanitizer
 import com.pixel.player.utils.LocalArtworkUri
 import timber.log.Timber
 
-private val SUPPORTED_WIDGET_LOCAL_ARTWORK_SCHEMES = setOf(
-    "content",
-    "file",
-    "android.resource",
-    LocalArtworkUri.SCHEME,
-)
+private val LOCAL_ARTWORK_SCHEMES = setOf("content", "file", "android.resource")
+
+/** Whether the cover at [rawUri] is on this device, where [decodeWidgetAlbumArtBitmap] reads it. */
+internal fun isLocalWidgetArtwork(rawUri: String): Boolean =
+    LocalArtworkUri.isLocalArtworkUri(rawUri) ||
+        rawUri.startsWith("/") ||
+        rawUri.substringBefore(':', missingDelimiterValue = "").lowercase() in LOCAL_ARTWORK_SCHEMES
 
 internal fun decodeWidgetAlbumArtBitmap(
     context: Context,
@@ -22,58 +23,38 @@ internal fun decodeWidgetAlbumArtBitmap(
     targetWidthPx: Int,
     targetHeightPx: Int,
 ): Bitmap? {
-    val isLocalArtworkUri = LocalArtworkUri.isLocalArtworkUri(rawUri)
-    val uri = runCatching { Uri.parse(rawUri) }.getOrNull() ?: return null
-    val scheme = uri.scheme?.lowercase()
-    val isSupportedLocalUri = isLocalArtworkUri ||
-        scheme in SUPPORTED_WIDGET_LOCAL_ARTWORK_SCHEMES ||
-        (scheme.isNullOrBlank() && rawUri.startsWith("/"))
-    if (!isSupportedLocalUri) {
-        return null
-    }
-
-    val appContext = context.applicationContext
-    // Called while the widget is composed, where an exception replaces the whole widget with an
-    // error box. A provider reports a song without a cover by throwing.
+    // A provider reports a song without a cover by throwing.
     val encodedBytes = try {
-        AlbumArtUtils.openArtworkInputStream(appContext, uri)?.use { input ->
+        AlbumArtUtils.openArtworkInputStream(context.applicationContext, Uri.parse(rawUri))?.use { input ->
             readBytesCapped(input, ArtworkTransportSanitizer.WIDGET_CONFIG.sourceBytesLimit)
         }
     } catch (e: Exception) {
         Timber.tag("WidgetArtworkDecoder").w(e, "Could not read widget artwork %s", rawUri)
         null
     } ?: return null
-
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeByteArray(encodedBytes, 0, encodedBytes.size, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-        return null
-    }
-
-    var inSampleSize = 1
-    if (bounds.outHeight > targetHeightPx || bounds.outWidth > targetWidthPx) {
-        val halfHeight = bounds.outHeight / 2
-        val halfWidth = bounds.outWidth / 2
-        while (
-            halfHeight / inSampleSize >= targetHeightPx &&
-            halfWidth / inSampleSize >= targetWidthPx
-        ) {
-            inSampleSize *= 2
-        }
-    }
-
-    return BitmapFactory.decodeByteArray(
-        encodedBytes,
-        0,
-        encodedBytes.size,
-        BitmapFactory.Options().apply {
-            this.inSampleSize = inSampleSize
-            inJustDecodeBounds = false
-        }
-    )
+    return decodeSampledBitmap(encodedBytes, targetWidthPx, targetHeightPx)
 }
 
-private fun readBytesCapped(input: java.io.InputStream, maxBytes: Int): ByteArray? {
+/** Decodes [encodedBytes] at the smallest power-of-two fraction that still covers the target. */
+internal fun decodeSampledBitmap(encodedBytes: ByteArray, targetWidthPx: Int, targetHeightPx: Int): Bitmap? {
+    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeByteArray(encodedBytes, 0, encodedBytes.size, options)
+    if (options.outWidth <= 0 || options.outHeight <= 0) return null
+
+    var inSampleSize = 1
+    while (
+        options.outHeight / (inSampleSize * 2) >= targetHeightPx &&
+        options.outWidth / (inSampleSize * 2) >= targetWidthPx
+    ) {
+        inSampleSize *= 2
+    }
+    options.inSampleSize = inSampleSize
+    options.inJustDecodeBounds = false
+    return BitmapFactory.decodeByteArray(encodedBytes, 0, encodedBytes.size, options)
+}
+
+/** Null for more than [maxBytes], and for nothing at all. */
+internal fun readBytesCapped(input: java.io.InputStream, maxBytes: Int): ByteArray? {
     val output = java.io.ByteArrayOutputStream()
     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
     var totalRead = 0

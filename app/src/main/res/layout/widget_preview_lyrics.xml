@@ -5,6 +5,7 @@
     tools:ignore="UseAppTint"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:theme="@android:style/Theme.DeviceDefault.DayNight"
     android:background="@drawable/widget_surface_background"
     android:orientation="vertical"
     android:padding="16dp">

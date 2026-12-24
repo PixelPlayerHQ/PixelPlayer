@@ -50,6 +50,7 @@ class SleepTimerControllerTest {
     private lateinit var alarmScheduler: FakeAlarmScheduler
     private val holds = mutableListOf<SleepTimerHold>()
     private val chosenDurations = mutableListOf<Int>()
+    private val requests = mutableListOf<SleepTimerRequest>()
     private val pausedAtEndListener = slot<() -> Unit>()
 
     /** Extra elapsed time the CPU spent asleep, on top of the scheduler's virtual clock. */
@@ -65,6 +66,7 @@ class SleepTimerControllerTest {
         alarmScheduler = FakeAlarmScheduler()
         holds.clear()
         chosenDurations.clear()
+        requests.clear()
         sleptMillis = 0L
         every { engine.setSleepTimerHold(capture(holds)) } just runs
         every { engine.addPausedAtEndOfItemListener(capture(pausedAtEndListener)) } just runs
@@ -78,6 +80,7 @@ class SleepTimerControllerTest {
             alarmScheduler = alarmScheduler,
             sessionPlayer = { player },
             onDurationChosen = { chosenDurations += it },
+            onTimerRequested = { requests += it },
             elapsedRealtime = { testScheduler.currentTime + sleptMillis },
             wallClock = { WALL_NOW },
         ).also { it.attach() }
@@ -111,6 +114,44 @@ class SleepTimerControllerTest {
             verify(exactly = 1) { player.pause() }
             assertNull(session.timer.value)
             assertEquals(SleepTimerHold(), holds.last())
+        }
+
+        @Test
+        fun `the CPU is kept awake until the pause at the end has begun`() = runTest {
+            val controller = controller()
+            controller.setDurationTimer(1)
+            var heldWhenPaused = false
+            every { player.pause() } answers { heldWhenPaused = holds.last().keepCpuAwake }
+
+            controller.onDurationExpired()
+
+            assertTrue(heldWhenPaused)
+            assertEquals(SleepTimerHold(), holds.last())
+        }
+
+        @Test
+        fun `a start from the tile waits for the music when nothing plays and else counts at once`() = runTest {
+            every { player.mediaItemCount } returns 3
+            every { player.playbackState } returns Player.STATE_READY
+            every { player.playWhenReady } returns false
+            val controller = controller()
+
+            controller.handleCommand(SleepTimerCommands.ACTION_START, minutes = 30)
+
+            // A countdown would be lost with the service.
+            assertNull(session.timer.value)
+            assertEquals(listOf(SleepTimerRequest.of(30, WALL_NOW)), requests)
+
+            every { player.playWhenReady } returns true
+            every { player.playbackState } returns Player.STATE_ENDED
+            controller.handleCommand(SleepTimerCommands.ACTION_START, minutes = 30)
+            assertNull(session.timer.value)
+
+            requests.clear()
+            every { player.playbackState } returns Player.STATE_BUFFERING
+            controller.handleCommand(SleepTimerCommands.ACTION_START, minutes = 30)
+            assertEquals(Timer.Duration(WALL_NOW + 1_800_000L, totalMillis = 1_800_000L), session.timer.value)
+            assertTrue(requests.isEmpty())
         }
 
         @Test

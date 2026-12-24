@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
 import com.pixel.player.data.model.SortOption
+import com.pixel.player.data.service.SleepTimerRequest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -42,7 +43,7 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
-    fun `a restore replaces the settings in one step, except the ones to keep`() = runTest {
+    fun `a requested sleep timer is handed out once`() = runTest {
         val tempDir = Files.createTempDirectory("user-preferences-repository-test")
         try {
             val repository = UserPreferencesRepository(
@@ -52,6 +53,26 @@ class UserPreferencesRepositoryTest {
                 ),
                 json = Json
             )
+            val request = SleepTimerRequest.of(minutes = 45, nowMillis = 1_800_000_000_000L)
+
+            repository.setSleepTimerRequest(request)
+
+            assertEquals(request, repository.takeSleepTimerRequest())
+            assertEquals(null, repository.takeSleepTimerRequest())
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
+
+    @Test
+    fun `a restore replaces the settings in one step, except the ones to keep`() = runTest {
+        val tempDir = Files.createTempDirectory("user-preferences-repository-test")
+        try {
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
+            )
+            val repository = UserPreferencesRepository(dataStore = dataStore, json = Json)
 
             repository.setNavBarStyle("compact")
             repository.setLyricsSyncOffset("1", 250)
@@ -62,7 +83,9 @@ class UserPreferencesRepositoryTest {
                 repository.importPreferencesFromBackup(
                     entries = listOf(
                         PreferenceBackupEntry("nav_bar_style", "string", stringValue = "restored"),
-                        PreferenceBackupEntry("daily_mix_song_ids", "string", stringValue = "[\"9\"]")
+                        PreferenceBackupEntry("daily_mix_song_ids", "string", stringValue = "[\"9\"]"),
+                        // Backups of PixelPlayerOSS have the other phone's play queue.
+                        PreferenceBackupEntry("playback_queue_snapshot_v1", "string", stringValue = "{\"items\":[]}")
                     ),
                     clearExisting = true,
                     keptKeyNames = setOf("lyrics_sync_offsets_json")
@@ -72,6 +95,7 @@ class UserPreferencesRepositoryTest {
             }
             assertEquals(250, repository.getLyricsSyncOffset("1"))
             assertEquals(listOf("1"), repository.dailyMixSongIdsFlow.first())
+            assertTrue(dataStore.data.first().asMap().keys.none { it.name == "playback_queue_snapshot_v1" })
         } finally {
             tempDir.toFile().deleteRecursively()
         }

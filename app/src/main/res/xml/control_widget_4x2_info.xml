@@ -11,7 +11,7 @@
     android:description="@string/widget_control_4x2_desc"
     android:previewImage="@drawable/widget_preview_control_4x2_image"
     android:previewLayout="@layout/widget_preview_control_4x2"
-    android:resizeMode="horizontal"
+    android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:widgetFeatures="reconfigurable|configuration_optional">
 </appwidget-provider>

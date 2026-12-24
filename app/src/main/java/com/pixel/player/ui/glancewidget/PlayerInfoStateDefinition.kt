@@ -30,13 +30,13 @@ object PlayerInfoStateDefinition : GlanceStateDefinition<PlayerInfo> {
         serializer = PlayerInfoJsonSerializer(json)
     )
 
-    override suspend fun getDataStore(context: Context, fileKey: String): DataStore<PlayerInfo> {
-        return context.playerInfoDataStore
-    }
+    override suspend fun getDataStore(context: Context, fileKey: String): DataStore<PlayerInfo> = of(context)
 
-    override fun getLocation(context: Context, fileKey: String): File {
-        return File(context.filesDir, "datastore/$DATASTORE_FILE_NAME")
-    }
+    fun of(context: Context): DataStore<PlayerInfo> = context.playerInfoDataStore
+
+    /** Glance deletes this file with the widget. The state is every widget's, so it is never the real one. */
+    override fun getLocation(context: Context, fileKey: String): File =
+        File(context.filesDir, "datastore/$DATASTORE_FILE_NAME-$fileKey")
 }
 
 class PlayerInfoJsonSerializer(private val json: Json) : Serializer<PlayerInfo> {

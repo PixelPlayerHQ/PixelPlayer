@@ -3,7 +3,10 @@ package com.pixel.player.data.service
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.jupiter.api.Test
 
 class WidgetQueuePreviewTest {
@@ -63,7 +66,7 @@ class WidgetQueuePreviewTest {
             fallbackArtworkUri = "content://artwork/42",
         )
 
-        assertThat(queueItem?.id).isEqualTo(42L)
+        assertThat(queueItem?.mediaId).isEqualTo("42")
         assertThat(queueItem?.title).isEqualTo("Without You")
         assertThat(queueItem?.artist).isEqualTo("Avicii")
         assertThat(queueItem?.albumArtUri).isEqualTo("content://artwork/42")
@@ -82,6 +85,30 @@ class WidgetQueuePreviewTest {
 
         assertThat(queueItem?.title).isEqualTo("Fallback title")
         assertThat(queueItem?.artist).isEqualTo("Fallback artist")
+    }
+
+    @Test
+    fun `a file opened from another app is listed and can be tapped`() {
+        val opened = MediaItem.Builder().setMediaId("external:content://media/external/audio/media/42").build()
+
+        val mediaId = opened.toWidgetQueueItem(fallbackTitle = "Opened")!!.mediaId
+
+        assertThat(playerWith(listOf("7", opened.mediaId), currentIndex = 0).indexOfNextCopy(mediaId, copy = 0))
+            .isEqualTo(1)
+    }
+
+    @Test
+    fun `copies are counted from the song after the current one`() {
+        val player = playerWith(listOf("a", "b", "a", "a"), currentIndex = 1)
+
+        assertThat((0..3).map { player.indexOfNextCopy("a", it) }).containsExactly(2, 3, 0, 2).inOrder()
+        assertThat(player.indexOfNextCopy("gone", 0)).isNull()
+    }
+
+    private fun playerWith(ids: List<String>, currentIndex: Int) = mockk<Player> {
+        every { currentMediaItemIndex } returns currentIndex
+        every { mediaItemCount } returns ids.size
+        every { getMediaItemAt(any()) } answers { MediaItem.Builder().setMediaId(ids[firstArg()]).build() }
     }
 
     @Test

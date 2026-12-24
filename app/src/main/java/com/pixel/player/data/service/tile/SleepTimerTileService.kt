@@ -7,10 +7,11 @@ import com.pixel.player.R
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.SleepTimerCommands
 import com.pixel.player.data.service.SleepTimerFormat
-import com.pixel.player.data.service.SleepTimerReceiver
+import com.pixel.player.data.service.SleepTimerRequest
 import com.pixel.player.data.service.SleepTimerSession
 import com.pixel.player.data.service.SleepTimerSession.Timer
 import com.pixel.player.utils.AppLocaleManager
+import com.pixel.player.di.AppScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,14 +20,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 /**
  * Quick Settings tile for the sleep timer. A tap starts the last duration the user picked
  * (30 minutes before the first one) or cancels whatever timer is running; the subtitle counts
- * the minutes down while the shade is open.
+ * the minutes down while the shade is open. While nothing plays, the tap leaves a
+ * [SleepTimerRequest] that starts with the music.
  */
 @AndroidEntryPoint
 class SleepTimerTileService : TileService() {
@@ -41,6 +43,11 @@ class SleepTimerTileService : TileService() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    /** The tile is often unbound right after a tap. */
+    @Inject
+    @AppScope
+    lateinit var appScope: CoroutineScope
+
     private var listeningScope: CoroutineScope? = null
     private var startMinutes = SleepTimerCommands.DEFAULT_MINUTES
 
@@ -50,10 +57,18 @@ class SleepTimerTileService : TileService() {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         listeningScope = scope
         scope.launch {
-            combine(session.timer, userPreferencesRepository.lastSleepTimerMinutesFlow) { timer, lastMinutes ->
-                timer to (lastMinutes ?: SleepTimerCommands.DEFAULT_MINUTES)
-            }.collectLatest { (timer, lastMinutes) ->
+            combine(
+                session.timer,
+                userPreferencesRepository.lastSleepTimerMinutesFlow,
+                userPreferencesRepository.sleepTimerRequestFlow
+            ) { timer, lastMinutes, request ->
+                Triple(timer, lastMinutes ?: SleepTimerCommands.DEFAULT_MINUTES, request)
+            }.collectLatest { (timer, lastMinutes, request) ->
                 startMinutes = lastMinutes
+                if (timer == null && request?.isValid(System.currentTimeMillis()) == true) {
+                    render(timer, lastMinutes, isRequested = true)
+                    delay(request.expiresAtMillis - System.currentTimeMillis())
+                }
                 while (true) {
                     render(timer, lastMinutes)
                     val running = (timer as? Timer.Duration)?.takeUnless { it.isPaused } ?: break
@@ -73,24 +88,31 @@ class SleepTimerTileService : TileService() {
     }
 
     override fun onClick() {
-        val (action, minutes) = if (session.timer.value != null) {
-            SleepTimerCommands.ACTION_CANCEL to 0
-        } else {
-            SleepTimerCommands.ACTION_START to startMinutes
-        }
-        // Dispatch directly in-process when MusicService is alive; otherwise bind via privileged
-        // MediaController custom command instead of calling exported MusicService.onStartCommand.
-        if (!session.dispatchCommand(action, minutes)) {
-            SleepTimerReceiver.dispatchThroughSession(this, action, minutes)
+        val timer = session.timer.value
+        val minutes = startMinutes
+        appScope.launch(Dispatchers.Main) {
+            val request = userPreferencesRepository.sleepTimerRequestFlow.first()
+            when {
+                timer != null -> session.dispatchCommand(SleepTimerCommands.ACTION_CANCEL)
+                request?.isValid(System.currentTimeMillis()) == true ->
+                    userPreferencesRepository.setSleepTimerRequest(null)
+                !session.dispatchCommand(SleepTimerCommands.ACTION_START, minutes) ->
+                    userPreferencesRepository.setSleepTimerRequest(
+                        SleepTimerRequest.of(minutes, System.currentTimeMillis())
+                    )
+            }
         }
     }
 
-    private fun render(timer: Timer?, lastMinutes: Int) {
+    private fun render(timer: Timer?, lastMinutes: Int, isRequested: Boolean = false) {
         val tile = qsTile ?: return
         val now = System.currentTimeMillis()
         tile.label = getString(R.string.tile_sleep_timer)
         when (timer) {
-            null -> {
+            null -> if (isRequested) {
+                tile.state = Tile.STATE_ACTIVE
+                tile.subtitle = getString(R.string.tile_sleep_timer_requested_subtitle)
+            } else {
                 tile.state = Tile.STATE_INACTIVE
                 tile.subtitle = getString(R.string.tile_sleep_timer_start_subtitle, lastMinutes)
             }
@@ -112,9 +134,5 @@ class SleepTimerTileService : TileService() {
             }
         }
         tile.updateTile()
-    }
-
-    private companion object {
-        const val TAG = "SleepTimerTile"
     }
 }

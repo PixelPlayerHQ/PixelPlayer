@@ -56,7 +56,7 @@ When nothing matches, what is playing keeps playing.
 
 | Action | Extras | What it does |
 |--------|--------|--------------|
-| `com.pixel.player.automation.SLEEP_TIMER` | `minutes` (0–1440) | Stops playback after that many minutes. `0` cancels the timer. |
+| `com.pixel.player.automation.SLEEP_TIMER` | `minutes` (0–1440) | Stops playback after that many minutes. `0` cancels the timer. While nothing plays, the timer starts with the music, if that starts within 30 minutes. |
 
 ### Limits
 

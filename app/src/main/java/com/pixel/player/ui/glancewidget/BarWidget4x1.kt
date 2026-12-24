@@ -6,15 +6,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
+import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -32,7 +29,6 @@ import androidx.glance.text.TextStyle
 import com.pixel.player.MainActivity
 import com.pixel.player.R
 import com.pixel.player.data.model.PlayerInfo
-import kotlin.text.ifEmpty
 
 class BarWidget4x1 : GlanceAppWidget() {
 
@@ -41,8 +37,8 @@ class BarWidget4x1 : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            val playerInfo = currentState<PlayerInfo>()
-            GlanceTheme {
+            val playerInfo = currentPlayerInfo()
+            WidgetTheme(playerInfo.themeColors) {
                 BarWidget4x1Content(playerInfo = playerInfo, context = context)
             }
         }
@@ -56,22 +52,15 @@ class BarWidget4x1 : GlanceAppWidget() {
         val title = playerInfo.songTitle.ifEmpty { "PixelPlayer" }
         val artist = playerInfo.artistName.ifEmpty { context.getString(R.string.widget_tap_to_open) }
         val isPlaying = playerInfo.isPlaying
-        val albumArtBitmapData = playerInfo.albumArtBitmapData
-        val albumArtUri = playerInfo.albumArtUri
-
+        val metrics = barMetrics(LocalSize.current)
         val colors = playerInfo.getWidgetColors()
-
-        val widgetCornerRadius = 28.dp
-        val albumArtCornerRadius = 16.dp
-        val playButtonCornerRadius = if (isPlaying) 16.dp else 20.dp
         val controlButtonCornerRadius = 16.dp
 
         Box(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(colors.surface)
-                .cornerRadius(widgetCornerRadius)
-                .padding(16.dp)
+                .roundedBackground(colors.surface, 28.dp)
+                .padding(horizontal = BarMetrics.PADDING, vertical = metrics.verticalPadding)
                 .clickable(actionStartActivity<MainActivity>())
         ) {
             Row(
@@ -79,16 +68,9 @@ class BarWidget4x1 : GlanceAppWidget() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalAlignment = Alignment.Horizontal.Start
             ) {
-                AlbumArtImage(
-                    modifier = GlanceModifier.size(44.dp),
-                    bitmapData = albumArtBitmapData,
-                    albumArtUri = albumArtUri,
-                    size = 44.dp,
-                    context = context,
-                    cornerRadius = albumArtCornerRadius
-                )
+                AlbumArtImage(cover = rememberCover(playerInfo), shape = BarMetrics.COVER_SHAPE)
 
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(BarMetrics.TEXT_GAP))
 
                 Column(
                     modifier = GlanceModifier
@@ -116,32 +98,40 @@ class BarWidget4x1 : GlanceAppWidget() {
                     )
                 }
 
-                Spacer(GlanceModifier.width(8.dp))
+                Spacer(GlanceModifier.width(BarMetrics.TEXT_GAP))
 
-                PreviousButton(
-                    modifier = GlanceModifier.size(40.dp),
-                    backgroundColor = colors.prevNextBackground,
-                    iconColor = colors.prevNextIcon,
-                    cornerRadius = controlButtonCornerRadius
-                )
-
-                Spacer(GlanceModifier.width(6.dp))
-
-                PlayPauseButton(
-                    modifier = GlanceModifier.size(40.dp),
-                    isPlaying = isPlaying,
-                    backgroundColor = colors.playPauseBackground,
-                    iconColor = colors.playPauseIcon,
-                    cornerRadius = playButtonCornerRadius
-                )
-
-                Spacer(GlanceModifier.width(6.dp))
-
-                NextButton(
-                    modifier = GlanceModifier.size(40.dp),
-                    backgroundColor = colors.prevNextBackground,
-                    iconColor = colors.prevNextIcon,
-                    cornerRadius = controlButtonCornerRadius
+                LeftToRightRow(
+                    modifier = GlanceModifier,
+                    gap = BarMetrics.BUTTON_GAP,
+                    items = buildList {
+                        if (metrics.showPrevious) {
+                            add {
+                                PreviousButton(
+                                    modifier = GlanceModifier.size(BarMetrics.BUTTON),
+                                    backgroundColor = colors.prevNextBackground,
+                                    iconColor = colors.prevNextIcon,
+                                    cornerRadius = controlButtonCornerRadius
+                                )
+                            }
+                        }
+                        add {
+                            PlayPauseButton(
+                                modifier = GlanceModifier.size(BarMetrics.BUTTON),
+                                isPlaying = isPlaying,
+                                backgroundColor = colors.playPauseBackground,
+                                iconColor = colors.playPauseIcon,
+                                cornerRadius = if (isPlaying) 16.dp else 20.dp
+                            )
+                        }
+                        add {
+                            NextButton(
+                                modifier = GlanceModifier.size(BarMetrics.BUTTON),
+                                backgroundColor = colors.prevNextBackground,
+                                iconColor = colors.prevNextIcon,
+                                cornerRadius = controlButtonCornerRadius
+                            )
+                        }
+                    }
                 )
             }
         }

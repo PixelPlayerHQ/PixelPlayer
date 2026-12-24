@@ -15,6 +15,7 @@
     <string name="sleep_timer_notification_paused_chip">Pausiert</string>
     <string name="tile_sleep_timer">Sleep-Timer</string>
     <string name="tile_sleep_timer_start_subtitle">Starte %1$d Min.</string>
+    <string name="tile_sleep_timer_requested_subtitle">Startet mit der Musik</string>
     <string name="tile_sleep_timer_remaining_subtitle">Noch %1$d Min.</string>
     <string name="tile_sleep_timer_paused_subtitle">Pausiert · %1$d Min.</string>
     <string name="tile_sleep_timer_end_of_track_subtitle">Titelsende</string>

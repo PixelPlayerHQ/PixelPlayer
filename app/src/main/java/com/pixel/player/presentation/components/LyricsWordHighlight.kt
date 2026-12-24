@@ -44,6 +44,7 @@ import androidx.compose.ui.util.lerp
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.data.model.SyncedWord
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
+import com.pixel.player.utils.LyricsUtils
 
 /**
  * One visual word: the syllables that no whitespace separates, drawn as a single text run so
@@ -165,6 +166,41 @@ internal fun resolveClusterHighlightFrame(
     val fraction = ((positionMs - startMs).toFloat() / (endMs - startMs).toFloat()).coerceIn(0f, 1f)
     return ClusterHighlightFrame(syllableIndex = index, fraction = fraction)
 }
+
+/** Syllables [first] to [last] of a cluster, held long enough to glow together. */
+@Immutable
+internal data class HeldSyllables(
+    val first: Int,
+    val last: Int,
+    val startMs: Long,
+    val endMs: Long
+)
+
+/**
+ * The parts of a cluster that glow. Scripts written without spaces put a whole line in one
+ * cluster, so there every syllable has to be held by itself; other scripts glow as whole words.
+ */
+internal fun resolveHeldSyllables(
+    words: List<SyncedWord>,
+    nextClusterStartMs: Long?,
+    lineEndMs: Long
+): List<HeldSyllables> = buildList {
+    var first = 0
+    for (index in words.indices) {
+        val next = words.getOrNull(index + 1)
+        if (next != null && isWrittenWithSpaces(words[index].word) && isWrittenWithSpaces(next.word)) continue
+        val startMs = words[first].time.toLong()
+        val endMs = resolveSyllableEndMs(words, index, nextClusterStartMs, lineEndMs)
+        // Without an end in the file the last word of a line only looks held.
+        val hasKnownEnd = next != null || nextClusterStartMs != null || words[index].endTime != null
+        if (hasKnownEnd && endMs - startMs > GLOW_MIN_HOLD_MS) {
+            add(HeldSyllables(first = first, last = index, startMs = startMs, endMs = endMs))
+        }
+        first = index + 1
+    }
+}
+
+private fun isWrittenWithSpaces(text: String): Boolean = text.all(LyricsUtils::usesVisibleInterWordSpacing)
 
 /**
  * Side of a line in the duet layout: odd singers on the left, even singers on the right and
@@ -395,13 +431,20 @@ private fun LyricWordCluster(
     val endMs = remember(cluster, nextClusterStartMs, lineEndMs) {
         resolveSyllableEndMs(cluster.words, cluster.words.lastIndex, nextClusterStartMs, lineEndMs)
     }
-    // Without an end in the file the last word of a line only looks held.
-    val canGlow = motionEnabled && highlightStyle == LyricsWordHighlightStyle.WIPE &&
-        endMs - startMs > GLOW_MIN_HOLD_MS &&
-        (nextClusterStartMs != null || cluster.words.last().endTime != null)
-    val phase = remember(sungLine, startMs, endMs, motionEnabled, canGlow) {
+    val canGlow = motionEnabled && highlightStyle == LyricsWordHighlightStyle.WIPE
+    val held = remember(cluster, nextClusterStartMs, lineEndMs, canGlow) {
+        if (canGlow) resolveHeldSyllables(cluster.words, nextClusterStartMs, lineEndMs) else emptyList()
+    }
+    val glowShadow = remember(highlightedColor, fontSizePx) {
+        Shadow(
+            color = highlightedColor.copy(alpha = highlightedColor.alpha * WORD_GLOW_ALPHA),
+            offset = Offset.Zero,
+            blurRadius = fontSizePx * WORD_GLOW_RADIUS_EM
+        )
+    }
+    val highlightEndMs = if (held.isEmpty()) endMs else maxOf(endMs, held.last().endMs + GLOW_FADE_MS)
+    val phase = remember(sungLine, startMs, highlightEndMs, motionEnabled) {
         val movesFromMs = if (motionEnabled) startMs - WORD_LIFT_LEAD_MS else startMs
-        val highlightEndMs = if (canGlow) endMs + GLOW_FADE_MS else endMs
         val settlesAtMs = if (motionEnabled) maxOf(movesFromMs + WORD_LIFT_MS, highlightEndMs) else highlightEndMs
         derivedStateOf {
             val positionMs = sungLine.positionMs()
@@ -443,8 +486,7 @@ private fun LyricWordCluster(
         }
 
         val positionMs = sungLine.positionMs()
-        val glow = if (canGlow) resolveWordGlow(positionMs, startMs, endMs) else 0f
-        if (positionMs >= endMs && glow == 0f) {
+        if (positionMs >= highlightEndMs) {
             drawText(layout, color = highlightedColor, alpha = lineAlpha)
             return@drawWithContent
         }
@@ -458,15 +500,9 @@ private fun LyricWordCluster(
             alpha = lineAlpha,
             sweepColors = sweepColors,
             featherPx = featherPx,
-            glow = if (glow > 0f) {
-                Shadow(
-                    color = highlightedColor.copy(alpha = highlightedColor.alpha * WORD_GLOW_ALPHA * glow * lineAlpha),
-                    offset = Offset.Zero,
-                    blurRadius = fontSizePx * WORD_GLOW_RADIUS_EM
-                )
-            } else {
-                null
-            }
+            held = held,
+            positionMs = positionMs,
+            glowShadow = glowShadow
         )
     }
 
@@ -482,9 +518,9 @@ private fun LyricWordCluster(
 }
 
 /**
- * Paints the sung part of a word over its dim base in [color]. Visual lines before the syllable
- * being sung are fully lit; the [style] decides how the syllable itself lights up. The [glow] is
- * masked by the sweep like the letters, so unsung ones never light up early.
+ * Paints the sung part of a word over its dim base in [color], and the glow of its [held]
+ * syllables. Visual lines before the syllable being sung are fully lit; the [style] decides how
+ * the syllable itself lights up.
  */
 private fun DrawScope.drawSungPortion(
     layout: TextLayoutResult,
@@ -496,7 +532,9 @@ private fun DrawScope.drawSungPortion(
     alpha: Float,
     sweepColors: List<Color>,
     featherPx: Float,
-    glow: Shadow?
+    held: List<HeldSyllables>,
+    positionMs: Long,
+    glowShadow: Shadow
 ) {
     val syllable = frame.syllableIndex
     if (syllable < 0) return
@@ -527,17 +565,14 @@ private fun DrawScope.drawSungPortion(
         edgeX = if (span.rtl) lerp(box.right, box.left, charFraction) else lerp(box.left, box.right, charFraction)
     } else {
         val outward = if (span.rtl) -featherPx / 2f else featherPx / 2f
-        val startsLine = syllableStart == 0 || layout.getLineForOffset(syllableStart - 1) != span.startLine
-        val endsLine = syllableEnd >= layout.layoutInput.text.length ||
-            layout.getLineForOffset(syllableEnd) != span.startLine
-        val sweepFromX = if (startsLine) span.fromX - outward else span.fromX
-        val sweepToX = if (endsLine) span.toX + outward else span.toX
+        val sweepFromX = if (layout.startsLine(syllableStart)) span.fromX - outward else span.fromX
+        val sweepToX = if (layout.endsLine(syllableEnd)) span.toX + outward else span.toX
         edgeLine = span.startLine
         edgeX = lerp(sweepFromX, sweepToX, frame.fraction)
     }
 
     for (line in 0 until edgeLine) {
-        clipLine(layout, line) { drawText(layout, color = color, alpha = alpha, shadow = glow) }
+        clipLine(layout, line) { drawText(layout, color = color, alpha = alpha) }
     }
     val litTowardsLeft = !span.rtl
     val half = featherPx / 2f
@@ -548,9 +583,79 @@ private fun DrawScope.drawSungPortion(
     )
     clipLine(layout, edgeLine) {
         // Without an explicit alpha the brush takes the dim base text's alpha.
-        drawText(layout, brush = brush, alpha = alpha, shadow = glow)
+        drawText(layout, brush = brush, alpha = alpha)
+    }
+
+    // Last, because the text's paint keeps the shadow until the next frame draws the dim base.
+    for (index in held.indices) {
+        val part = held[index]
+        val glow = resolveWordGlow(positionMs, part.startMs, part.endMs)
+        if (glow == 0f) continue
+        drawGlow(
+            layout = layout,
+            start = cluster.syllableStarts[part.first],
+            end = cluster.syllableEnd(part.last),
+            isBeingSung = syllable <= part.last,
+            edgeLine = edgeLine,
+            edgeX = edgeX,
+            shadow = glowShadow,
+            alpha = alpha * glow,
+            sweepColors = sweepColors,
+            featherPx = featherPx
+        )
     }
 }
+
+/**
+ * Paints the glow of the held letters from [start] to [end]. It is masked by them, so the rest of
+ * an unspaced line stays plain, and by the sweep at [edgeX], so unsung letters never light up early.
+ */
+private fun DrawScope.drawGlow(
+    layout: TextLayoutResult,
+    start: Int,
+    end: Int,
+    isBeingSung: Boolean,
+    edgeLine: Int,
+    edgeX: Float,
+    shadow: Shadow,
+    alpha: Float,
+    sweepColors: List<Color>,
+    featherPx: Float
+) {
+    val span = resolveSyllableSpan(layout, start, end)
+    // Beyond the reach of the glow around the first and last letters of a visual line.
+    val beforeLineX = if (span.rtl) size.width + 2f * featherPx else -2f * featherPx
+    val afterLineX = if (span.rtl) -2f * featherPx else size.width + 2f * featherPx
+    val half = featherPx / 2f
+    for (line in span.startLine..(if (isBeingSung) edgeLine else span.endLine)) {
+        val fromX = if (line == span.startLine && !layout.startsLine(start)) span.fromX else beforeLineX
+        val toX = when {
+            isBeingSung && line == edgeLine -> edgeX
+            line == span.endLine && !layout.endsLine(end) -> span.toX
+            else -> afterLineX
+        }
+        val left = minOf(fromX, toX)
+        val right = maxOf(fromX, toX)
+        // The soft edges of a strip narrower than them meet in its middle.
+        val edge = (featherPx / (right - left + featherPx)).coerceAtMost(0.5f)
+        val (lit, clear) = sweepColors
+        val brush = Brush.horizontalGradient(
+            0f to clear,
+            edge to lit,
+            1f - edge to lit,
+            1f to clear,
+            startX = left - half,
+            endX = right + half
+        )
+        clipLine(layout, line) { drawText(layout, brush = brush, alpha = alpha, shadow = shadow) }
+    }
+}
+
+private fun TextLayoutResult.startsLine(offset: Int): Boolean =
+    offset == 0 || getLineForOffset(offset - 1) != getLineForOffset(offset)
+
+private fun TextLayoutResult.endsLine(end: Int): Boolean =
+    end >= layoutInput.text.length || getLineForOffset(end) != getLineForOffset(end - 1)
 
 /** Where the syllable being sung sits in its word's text, which may wrap over several lines. */
 internal class SyllableSpan(

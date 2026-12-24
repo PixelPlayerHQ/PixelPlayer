@@ -12,6 +12,11 @@ val LYRICS_DUET_LAYOUT_KEY = booleanPreferencesKey("lyrics_duet_layout_enabled")
 /** Whether `[bg: …]` backing vocals are shown under their line. */
 val SHOW_LYRICS_BACKGROUND_VOCALS_KEY = booleanPreferencesKey("show_lyrics_background_vocals")
 
+/** How much each line further from the sung one is blurred, in dp. */
+const val MIN_LYRICS_BLUR_STRENGTH = 0.1f
+const val MAX_LYRICS_BLUR_STRENGTH = 3f
+const val DEFAULT_LYRICS_BLUR_STRENGTH = 2.5f
+
 const val DEFAULT_LYRICS_DUET_LAYOUT_ENABLED = true
 const val DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS = true
 

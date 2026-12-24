@@ -34,6 +34,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.pixel.player.R
 import com.pixel.player.data.model.PlayerInfo
+import com.pixel.player.utils.titleLabel
 import kotlinx.coroutines.flow.first
 
 /**
@@ -81,11 +82,14 @@ private fun LyricsWidgetContent(context: Context, playerInfo: PlayerInfo, lines:
     val size = LocalSize.current
     val colors = GlanceTheme.colors
     val isIdle = playerInfo.songTitle.isEmpty()
-    val linesMatchSong = lines.songTitle == playerInfo.songTitle
+    // The player state names untitled songs in the user's language; the lines keep the raw title.
+    val linesMatchSong = context.resources.titleLabel(lines.songTitle) == playerInfo.songTitle
     val roomy = size.height >= ROOMY_HEIGHT
 
     val (current, next) = when {
         isIdle -> context.getString(R.string.widget_lyrics_idle) to ""
+        // Lyrics only load with playback, so while nothing plays there is nothing to wait for.
+        !linesMatchSong && !playerInfo.isPlaying -> context.getString(R.string.widget_lyrics_idle) to ""
         !linesMatchSong -> "" to ""
         !lines.hasLyrics -> context.getString(R.string.widget_lyrics_none) to ""
         else -> lines.current.ifEmpty { INSTRUMENTAL_MARK } to lines.next

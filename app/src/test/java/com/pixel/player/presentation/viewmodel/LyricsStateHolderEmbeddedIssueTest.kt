@@ -103,9 +103,12 @@ class LyricsStateHolderEmbeddedIssueTest {
         // The stored policy is what the next load reads; mirror what the real setter persists.
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.GO_ONLINE
         holder.answerEmbeddedLyricsIssue(EmbeddedLyricsFallbackPolicy.GO_ONLINE)
+
+        // Already loading once the question is gone, or the screen would offer a search meanwhile.
+        assertThat(holder.embeddedLyricsIssue.value).isNull()
+        assertThat(callback.isLoading).isTrue()
         awaitUntil { callback.lastLoaded?.second != null }
 
-        assertThat(holder.embeddedLyricsIssue.value).isNull()
         assertThat(callback.lastLoaded).isEqualTo("9" to online)
         coVerify { preferences.setEmbeddedLyricsFallbackPolicy(EmbeddedLyricsFallbackPolicy.GO_ONLINE) }
     }
@@ -184,10 +187,14 @@ class LyricsStateHolderEmbeddedIssueTest {
     private class RecordingCallback : LyricsLoadCallback {
         @Volatile var lastLoaded: Pair<String, Lyrics?>? = null
         @Volatile var loadCount = 0
+        @Volatile var isLoading = false
 
-        override fun onLoadingStarted(songId: String) = Unit
+        override fun onLoadingStarted(songId: String) {
+            isLoading = true
+        }
 
         override fun onLyricsLoaded(songId: String, lyrics: Lyrics?) {
+            isLoading = false
             lastLoaded = songId to lyrics
             loadCount++
         }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Daily Mix screen when the mix has no songs. The button below the text says dialog_regenerate. -->
+    <string name="daily_mix_empty_title">Your Daily Mix is empty</string>
+    <string name="daily_mix_empty_body">No song in your library can go into it right now. Add music, or include songs and albums you excluded from the mix, then regenerate it.</string>
+    <!-- Shown under why_this_song_title -->
+    <string name="why_this_song_failed">The reasons could not be loaded.</string>
+</resources>

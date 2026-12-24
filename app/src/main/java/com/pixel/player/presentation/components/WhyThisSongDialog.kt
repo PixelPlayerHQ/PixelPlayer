@@ -18,7 +18,9 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Mood
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,9 +55,13 @@ fun rememberWhyThisSong(reasonsFor: (String) -> List<MixReason>?): (Song) -> Uni
     return remember { { song: Song -> shown = song } }
 }
 
-/** "Why this song?": the reasons a generated mix or Keep playing picked [song]. */
+/**
+ * "Why this song?": the reasons a generated mix or Keep playing picked [song]. Null [reasons] are
+ * still loading; empty ones could not be loaded.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun WhyThisSongDialog(song: Song, reasons: List<MixReason>, onDismiss: () -> Unit) {
+fun WhyThisSongDialog(song: Song, reasons: List<MixReason>?, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
@@ -68,7 +74,12 @@ fun WhyThisSongDialog(song: Song, reasons: List<MixReason>, onDismiss: () -> Uni
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                reasons.forEach { reason ->
+                if (reasons == null) {
+                    LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
+                } else if (reasons.isEmpty()) {
+                    Text(stringResource(R.string.why_this_song_failed), style = MaterialTheme.typography.bodyMedium)
+                }
+                reasons?.forEach { reason ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             reason.icon(),

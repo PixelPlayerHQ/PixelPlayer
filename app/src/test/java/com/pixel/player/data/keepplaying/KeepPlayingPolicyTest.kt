@@ -54,9 +54,33 @@ class KeepPlayingPolicyTest {
 
         assertThat(picks.toList().map { it.id }).containsExactly("a", "b", "c").inOrder()
         assertThat(picks.isFull).isTrue()
-        assertThat(picks.accepts("d")).isTrue()
-        assertThat(picks.accepts("a")).isFalse()
-        assertThat(picks.accepts("queued")).isFalse()
+        assertThat(picks.accepts(song("d"))).isTrue()
+        assertThat(picks.accepts(song("a"))).isFalse()
+        assertThat(picks.accepts(song("queued"))).isFalse()
+    }
+
+    @Test
+    fun `another copy of a queued or already picked recording is skipped`() {
+        fun track(id: String, title: String, durationMs: Long = 200_000L) =
+            song(id).copy(title = title, artist = "Queen", duration = durationMs)
+        val picks = AppendableSongs(
+            count = 5,
+            excludedIds = setOf("album1"),
+            playedSongs = listOf(track("album1", "Innuendo")),
+        )
+
+        assertThat(picks.accepts(track("deluxe1", "Innuendo", durationMs = 201_500L))).isFalse()
+        picks.offer(
+            listOf(
+                track("deluxe1", "Innuendo", durationMs = 201_500L),
+                track("live1", "Innuendo (Live)"),
+                track("extended1", "Innuendo", durationMs = 320_000L),
+                track("album2", "Headlong"),
+                track("deluxe2", "Headlong"),
+            )
+        )
+
+        assertThat(picks.toList().map { it.id }).containsExactly("live1", "extended1", "album2").inOrder()
     }
 
     @Test

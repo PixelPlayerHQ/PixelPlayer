@@ -5,6 +5,7 @@ import com.pixel.player.R
 import com.pixel.player.data.DailyMixManager
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.NlpPlaylistGenerator
+import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.playlist.nlp.MixSuggestion
 import com.pixel.player.data.playlist.nlp.MixSuggestionEngine
 import com.pixel.player.data.playlist.nlp.MixSuggestionPlays
@@ -89,7 +90,7 @@ class SmartMixStateHolder @Inject constructor(
     private var suggestionsJob: Job? = null
     private var generationJob: Job? = null
     private var mixRequestId = 0L
-    private var dailyMixUndo: Pair<List<Song>, List<String>>? = null
+    private var dailyMixUndo: DailyMixUndo? = null
 
     fun open(target: SmartMixTarget) {
         if (_mixActionInProgress.value) return
@@ -263,8 +264,12 @@ class SmartMixStateHolder @Inject constructor(
     fun applyMixPreviewForToday() {
         val preview = _mixPreview.value ?: return
         if (_mixActionInProgress.value || !preview.isDailyMix) return
-        dailyMixUndo = dailyMixStateHolder.dailyMixSongs.value.toList() to preview.songs.map { it.id }
-        dailyMixStateHolder.setDailyMixSongs(preview.songs)
+        dailyMixUndo = DailyMixUndo(
+            previousSongs = dailyMixStateHolder.dailyMixSongs.value,
+            previousReasons = dailyMixStateHolder.dailyMixReasons,
+            appliedIds = preview.songs.map { it.id },
+        )
+        dailyMixStateHolder.setDailyMixSongs(preview.songs, preview.reasons)
         dismiss()
         _dailyMixUndoId.value = preview.requestId
     }
@@ -273,8 +278,8 @@ class SmartMixStateHolder @Inject constructor(
         if (_dailyMixUndoId.value != undoId) return
         val undo = dailyMixUndo ?: return
         // Do not overwrite a newer automatic refresh or an edit made after this replacement.
-        if (dailyMixStateHolder.dailyMixSongs.value.map { it.id } == undo.second) {
-            dailyMixStateHolder.setDailyMixSongs(undo.first)
+        if (dailyMixStateHolder.dailyMixSongs.value.map { it.id } == undo.appliedIds) {
+            dailyMixStateHolder.setDailyMixSongs(undo.previousSongs, undo.previousReasons)
         }
         clearDailyMixUndo(undoId)
     }
@@ -301,6 +306,13 @@ class SmartMixStateHolder @Inject constructor(
         while ("$base $counter".lowercase() in normalizedExisting) counter++
         return "$base $counter"
     }
+
+    /** The Daily Mix a Smart Mix replaced, and the songs of that Smart Mix. */
+    private class DailyMixUndo(
+        val previousSongs: List<Song>,
+        val previousReasons: Map<String, List<MixReason>>,
+        val appliedIds: List<String>,
+    )
 
     private companion object {
         const val TAG = "SmartMix"

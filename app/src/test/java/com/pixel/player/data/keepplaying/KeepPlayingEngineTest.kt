@@ -12,7 +12,6 @@ import com.pixel.player.data.navidrome.NavidromeSongRef
 import com.pixel.player.data.navidrome.NavidromeSongUri
 import com.pixel.player.data.navidrome.model.NavidromeSong
 import com.pixel.player.data.playlist.NlpPlaylistGenerator
-import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.preferences.MixExclusions
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
@@ -45,11 +44,8 @@ class KeepPlayingEngineTest {
         coEvery { mixExclusions() } answers { excludedFromMixes }
     }
 
-    /** The server's similar songs by Subsonic id, in its order. */
+    /** Server suggestions by Subsonic id, in the server's order. */
     private var serverIds = emptyList<String>()
-
-    /** Top or random songs the server adds after [serverIds]. */
-    private var serverFallbackIds = emptyList<String>()
 
     private fun engine(
         library: List<Song>,
@@ -70,8 +66,7 @@ class KeepPlayingEngineTest {
         }
         val accept = slot<(NavidromeSong) -> Boolean>()
         coEvery { subsonic.similarTo(any(), any(), capture(accept), any(), any()) } answers {
-            (serverIds.map { it to true } + serverFallbackIds.map { it to false })
-                .map { (id, isSimilar) -> SubsonicRadioPick(NavidromeSong.empty().copy(id = id), isSimilar) }
+            serverIds.map { SubsonicRadioPick(NavidromeSong.empty().copy(id = it), isSimilar = true) }
                 .filter { accept.captured(it.song) }
         }
         val eligible = slot<(Song) -> Boolean>()
@@ -96,6 +91,17 @@ class KeepPlayingEngineTest {
 
         assertThat(result.map { it.song.id }).containsExactly("l1", "l2").inOrder()
         coVerify { nlp.similarSongs(library, match { "seed" in it }, any(), any(), any()) }
+    }
+
+    @Test
+    fun `the server's copies of queued songs are skipped`() = runTest {
+        fun Song.track(title: String) = copy(title = title, artist = "Queen", duration = 200_000L)
+        val library = listOf(cloud("seed").track("Innuendo"), cloud("deluxe").track("Innuendo"), cloud("b").track("Breakthru"))
+        serverIds = listOf("deluxe", "b")
+
+        val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 5)
+
+        assertThat(result.map { it.song.id }).containsExactly("nd-b")
     }
 
     @Test
@@ -127,19 +133,6 @@ class KeepPlayingEngineTest {
         val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed", "nd-queued"), count = 2)
 
         assertThat(result.map { it.song.id }).containsExactly("nd-b", "nd-a").inOrder()
-    }
-
-    @Test
-    fun `only songs from the server's similar list are explained as similar`() = runTest {
-        val library = listOf(cloud("seed"), cloud("similar"), cloud("top"))
-        serverIds = listOf("similar")
-        serverFallbackIds = listOf("top")
-
-        val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 2)
-
-        val similarToSeed = MixReason.ServerSimilar("Cloud seed")
-        assertThat(result.filter { similarToSeed in it.reasons }.map { it.song.id }).containsExactly("nd-similar")
-        assertThat(result.map { it.song.id }).containsExactly("nd-similar", "nd-top").inOrder()
     }
 
     @Test

@@ -169,22 +169,22 @@ object OfflineMixRanker {
         val artists = HashMap<String, Int>()
         val albums = HashMap<String, Int>()
         val genres = HashMap<String, Int>()
-        val recordings = seeds.mapTo(HashSet()) { it.recordingKey }
+        val recordings = RecordingSet().apply { seeds.forEach { add(it) } }
         while (result.size < target && remaining.isNotEmpty()) {
             val previous = result.lastOrNull()
-            val bestBand = remaining.asSequence().filter { it.indexed.recordingKey !in recordings }
+            val bestBand = remaining.asSequence().filter { it.indexed !in recordings }
                 .maxOfOrNull { it.relevanceBand } ?: break
             // Diversity is conditional on relevance, within the already eligible candidate set.
             val alternative = previous != null && remaining.any {
                 it.relevanceBand == bestBand && it.indexed.artistKey != previous.artistKey &&
-                    it.indexed.recordingKey !in recordings
+                    it.indexed !in recordings
             }
             var best = -1
             var bestScore = Double.NEGATIVE_INFINITY
             for (i in remaining.indices) {
                 val item = remaining[i]
                 val s = item.indexed
-                if (s.recordingKey in recordings || item.relevanceBand != bestBand) continue
+                if (s in recordings || item.relevanceBand != bestBand) continue
                 if (alternative && previous.artistKey.isNotEmpty() && s.artistKey == previous.artistKey) continue
                 val score = item.score - weights.artistRepeat * (artists[s.artistKey] ?: 0).coerceAtMost(MAX_REPEAT_COUNT) -
                     weights.albumRepeat * (albums[s.albumKey] ?: 0).coerceAtMost(MAX_REPEAT_COUNT) -
@@ -196,7 +196,7 @@ object OfflineMixRanker {
             if (best < 0) break
             val chosen = remaining.removeAt(best).indexed
             result.add(chosen)
-            recordings.add(chosen.recordingKey)
+            recordings.add(chosen)
             if (chosen.artistKey.isNotEmpty()) artists.merge(chosen.artistKey, 1, Int::plus)
             if (chosen.albumKey.isNotEmpty()) albums.merge(chosen.albumKey, 1, Int::plus)
             if (chosen.normalizedGenre.isNotEmpty()) genres.merge(chosen.normalizedGenre, 1, Int::plus)

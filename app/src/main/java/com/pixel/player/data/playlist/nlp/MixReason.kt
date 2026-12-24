@@ -2,59 +2,79 @@ package com.pixel.player.data.playlist.nlp
 
 import androidx.compose.runtime.Immutable
 import com.pixel.player.data.model.Song
+import kotlinx.serialization.Serializable
 
 /**
  * Why a generated mix (Smart Mix, a Daily Mix made with it, Keep playing) picked a song, as
  * shown by "Why this song?". Each is a short fact the ranker actually used.
  */
 @Immutable
+@Serializable
 sealed interface MixReason {
     /** The request named this artist. */
+    @Serializable
     data class RequestedArtist(val artist: String) : MixReason
 
     /** The request asked for music like [artist]; this song shares its genres. */
+    @Serializable
     data class SimilarArtist(val artist: String) : MixReason
 
+    @Serializable
     data class MatchedGenre(val genre: String) : MixReason
 
     /** Released in the requested years. */
+    @Serializable
     data class Era(val year: Int) : MixReason
 
     /** The song's genre fits the requested mood. */
+    @Serializable
     data class Mood(val mood: MoodProfile) : MixReason
 
+    @Serializable
     data class Tempo(val bpm: Int) : MixReason
 
     /** The title or album has words of the request. */
+    @Serializable
     data object MatchedWords : MixReason
 
+    @Serializable
     data object Liked : MixReason
 
+    @Serializable
     data class PlayedOften(val plays: Int) : MixReason
 
+    @Serializable
     data object NotPlayedYet : MixReason
 
+    @Serializable
     data object RecentlyAdded : MixReason
 
     /** Daily Mix: one of the artists the user plays most. */
+    @Serializable
     data class FrequentArtist(val artist: String) : MixReason
 
     /** Daily Mix: one of the genres the user plays most. */
+    @Serializable
     data class FrequentGenre(val genre: String) : MixReason
 
     /** Keep playing: by the same artist as [seedTitle] in the queue. */
+    @Serializable
     data class SameArtistAs(val seedTitle: String) : MixReason
 
     /** Keep playing: the same genre as [seedTitle] in the queue. */
+    @Serializable
     data class SameGenreAs(val seedTitle: String, val genre: String) : MixReason
 
     /** Keep playing: from around the same years as [seedTitle] in the queue. */
+    @Serializable
     data class SameEraAs(val seedTitle: String, val year: Int) : MixReason
 
     /** Keep playing: the Navidrome/Subsonic server lists it as similar to [seedTitle]. */
+    @Serializable
     data class ServerSimilar(val seedTitle: String) : MixReason
 
     /** No single strong signal: it rounds out the mix. */
+    @Serializable
     data object RoundsOut : MixReason
 }
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Votre Daily Mix est vide</string>
+    <string name="daily_mix_empty_body">Aucun titre de votre bibliothèque ne peut y figurer pour le moment. Ajoutez de la musique ou réintégrez les titres et albums exclus du mix, puis régénérez-le.</string>
+    <string name="why_this_song_failed">Impossible de charger les raisons.</string>
+</resources>

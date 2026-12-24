@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Ваш микс дня пуст</string>
+    <string name="daily_mix_empty_body">Сейчас в медиатеке нет треков, которые могут в него попасть. Добавьте музыку или верните треки и альбомы, исключённые из микса, а затем пересоздайте его.</string>
+    <string name="why_this_song_failed">Не удалось загрузить причины.</string>
+</resources>

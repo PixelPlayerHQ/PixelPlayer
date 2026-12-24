@@ -3,6 +3,8 @@ package com.pixel.player.data.preferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import com.pixel.player.data.model.SongIdMove
+import com.pixel.player.data.model.SongIdMoveBatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -74,10 +76,25 @@ class MixPreferencesTest {
         prefs.toggleSongExcludedFromMix("5")
         prefs.toggleSongExcludedFromMix("8")
 
-        prefs.moveExcludedSongs(mapOf("5" to "7", "7" to "9"))
+        prefs.recordSmartMix(listOf("7"), 100L)
+        prefs.saveDailyMixReasons(mapOf("5" to emptyList()))
+        val swap = SongIdMoveBatch("swap", listOf(SongIdMove("5", "7", "A", 1L), SongIdMove("7", "5", "B", 1L)))
+
+        // The second time is a sync that was stopped before it could note that this is done.
+        repeat(2) { prefs.moveSongIds(listOf(swap)) }
 
         assertEquals(setOf("7", "8"), prefs.mixExclusions().songIds)
+        assertEquals(setOf("5"), prefs.recentSmartMixIds(100L))
+        assertEquals(setOf("7"), prefs.dailyMixReasons().keys)
     }
 
     @Test
+    fun `an excluded album stays excluded under its new ids`() = runBlocking {
+        val prefs = MixPreferences(MemoryStore())
+        listOf(1L, 2L).forEach { prefs.toggleAlbumExcludedFromMix(it) }
+
+        prefs.moveExcludedAlbums(mapOf(1L to setOf(10L, 11L), 5L to setOf(50L)))
+
+        assertEquals(setOf(10L, 11L, 2L), prefs.mixExclusions().albumIds)
+    }
 }

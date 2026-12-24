@@ -54,7 +54,8 @@ class KeepPlayingEngine @Inject constructor(
 
     /**
      * Up to [count] songs to play after [tailIds] (the end of the queue, its last song last),
-     * none of them in [excludedIds], each with why it was picked.
+     * none of them in [excludedIds] or another copy of a recording there, each with why it was
+     * picked.
      */
     suspend fun continuationFor(
         tailIds: List<String>,
@@ -78,7 +79,7 @@ class KeepPlayingEngine @Inject constructor(
         } else {
             HashSet(excludedIds).apply { for (song in library) if (mixExclusions.excludes(song)) add(song.id) }
         }
-        val result = AppendableSongs(count, blockedIds)
+        val result = AppendableSongs(count, blockedIds, playedSongs = library.filter { it.id in excludedIds })
         val seedIds = tailIds.filter { it in tailById }
 
         val serverPicks = if (source == KeepPlayingSource.NAVIDROME) {
@@ -139,7 +140,7 @@ class KeepPlayingEngine @Inject constructor(
         val picks = subsonicRadioSource.similarTo(
             api = repository.api,
             seed = seed,
-            accept = { song: NavidromeSong -> byNavidromeId[song.id]?.let { result.accepts(it.id) } == true },
+            accept = { song: NavidromeSong -> byNavidromeId[song.id]?.let(result::accepts) == true },
             isEnough = { soFar -> soFar.count { byNavidromeId[it.song.id]?.id !in recentlyPlayed } >= count },
         )
         return picks.mapNotNull { pick -> byNavidromeId[pick.song.id]?.let { ServerPick(it, pick.isSimilar) } }
@@ -157,7 +158,7 @@ class KeepPlayingEngine @Inject constructor(
         seedIds = seedIds,
         engagements = engagements,
         count = result.missing,
-    ) { song -> KeepPlayingSource.of(song) == source && result.accepts(song.id) && idFilter(song.id) }
+    ) { song -> KeepPlayingSource.of(song) == source && idFilter(song.id) && result.accepts(song) }
 
     private suspend fun currentStorageFilter(): StorageFilter =
         if (userPreferencesRepository.hideLocalMediaFlow.first()) {

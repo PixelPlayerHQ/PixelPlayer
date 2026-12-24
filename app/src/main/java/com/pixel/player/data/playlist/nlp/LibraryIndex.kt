@@ -42,9 +42,8 @@ class IndexedSong(
         .mapTo(HashSet()) { metadataKey(it) }.filterTo(HashSet()) { it.isNotEmpty() }
     val albumKey = metadataKey(song.album).takeIf { it.isNotEmpty() && artistKey.isNotEmpty() }
         ?.let { "$artistKey|$it" }.orEmpty()
-    // Conservative duplicate recording identity: preserve live/remix titles and different durations.
-    val recordingKey = metadataKey(song.title).takeIf { it.isNotEmpty() && artistKey.isNotEmpty() && song.duration > 0 }
-        ?.let { "$artistKey|$it|${song.duration / 1000}" } ?: "id:${song.id}"
+    /** Shared by copies of the same recording; see [RecordingSet]. */
+    val recordingName = RecordingSet.nameOf(artistKey, song)
 
     /** The same song with a different [inferredGenre], reusing its tokenization. */
     fun withInferredGenre(genre: String) = IndexedSong(

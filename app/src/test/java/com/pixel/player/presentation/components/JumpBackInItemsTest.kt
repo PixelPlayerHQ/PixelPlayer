@@ -3,6 +3,7 @@ package com.pixel.player.presentation.components
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.navidrome.NavidromeUnifiedIds
 import org.junit.jupiter.api.Test
 
 class JumpBackInItemsTest {
@@ -34,9 +35,17 @@ class JumpBackInItemsTest {
 
     @Test
     fun songsWithoutARealAlbumAreSkipped() {
-        val recent = listOf(song("a", 0), song("b", 5, album = " "), song("c", 7))
+        val recent = listOf(song("a", 0), song("b", 5, album = " "), song("c", 7), song("d", -1))
 
         assertThat(jumpBackInAlbums(recent, maxAlbums = 10).map { it.albumId }).containsExactly(7L)
+    }
+
+    @Test
+    fun serverAlbumsWithNegativeIdsAreIncluded() {
+        val recent = listOf(song("a", SERVER_ALBUM_ID), song("b", 7))
+
+        assertThat(jumpBackInAlbums(recent, maxAlbums = 10).map { it.albumId })
+            .containsExactly(SERVER_ALBUM_ID, 7L).inOrder()
     }
 
     @Test
@@ -58,5 +67,9 @@ class JumpBackInItemsTest {
         val items = buildJumpBackInItems(recent, playlist, lastPlaylistArtwork = null)
 
         assertThat(items.map { it.key }).containsExactly("album_1", "album_2").inOrder()
+    }
+
+    private companion object {
+        val SERVER_ALBUM_ID = NavidromeUnifiedIds.albumId("account", "al-1", "Album")
     }
 }

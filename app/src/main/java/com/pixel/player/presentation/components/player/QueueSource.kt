@@ -70,7 +70,7 @@ private fun guessQueueSource(
     val song = currentSong ?: return QueueSource(label, null)
     val inferFromSongs = isPlaceholder && queue.size >= 2
 
-    if (song.albumId > 0 && song.album.isNotBlank()) {
+    if (isKnownId(song.albumId) && song.album.isNotBlank()) {
         val namesAlbum = !isPlaceholder && name.equals(song.album, ignoreCase = true)
         if ((namesAlbum || inferFromSongs) && queue.all { it.albumId == song.albumId }) {
             return QueueSource(song.album, PlaybackQueueSource.Album(song.albumId, songIdHint = song.id))
@@ -78,8 +78,8 @@ private fun guessQueueSource(
     }
 
     val artistCandidates = buildList {
-        if (song.artistId > 0) add(song.artistId to song.artist)
-        song.artists.forEach { if (it.id > 0) add(it.id to it.name) }
+        if (isKnownId(song.artistId)) add(song.artistId to song.artist)
+        song.artists.forEach { if (isKnownId(it.id)) add(it.id to it.name) }
     }
     val namedArtist = artistCandidates.firstOrNull { (_, artistName) ->
         !isPlaceholder && name.equals(artistName, ignoreCase = true)
@@ -107,5 +107,8 @@ private fun guessQueueSource(
 
     return QueueSource(label, null)
 }
+
+/** Albums and artists from a server have negative ids; only 0 and -1 stand for an unknown one. */
+private fun isKnownId(id: Long): Boolean = id != 0L && id != -1L
 
 private val GENRE_SEPARATORS = Regex("[;/,]")

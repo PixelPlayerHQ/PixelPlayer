@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Mix Harian Anda kosong</string>
+    <string name="daily_mix_empty_body">Saat ini tidak ada lagu di pustaka Anda yang bisa dimasukkan. Tambahkan musik atau sertakan kembali lagu dan album yang Anda kecualikan dari mix, lalu buat ulang.</string>
+    <string name="why_this_song_failed">Alasannya tidak dapat dimuat.</string>
+</resources>

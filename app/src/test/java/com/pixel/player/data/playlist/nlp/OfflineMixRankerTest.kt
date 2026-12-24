@@ -52,7 +52,8 @@ class OfflineMixRankerTest {
     }
     @Test fun `diversity and duplicate recordings across sources`() {
         val songs = (0 until 100).map { song(it, "artist${it / 10}") }
-        val duplicate = songs.first().copy(id = "navidrome:copy")
+        // Servers report lengths in whole seconds.
+        val duplicate = songs.first().copy(id = "navidrome:copy", duration = songs.first().duration - 700)
         val ids = mix(songs + songs.first() + duplicate, count = 30)
         val byId = (songs + duplicate).associateBy { it.id }
         assertEquals(30, ids.size)

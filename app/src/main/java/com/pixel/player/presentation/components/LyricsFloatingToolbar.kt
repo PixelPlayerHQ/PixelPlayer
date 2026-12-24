@@ -51,6 +51,7 @@ import androidx.compose.ui.util.lerp
 
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
+/** The bar stays in place while [showSyncedLyrics] is null, between two songs, with only Back enabled. */
 @Composable
 fun LyricsFloatingToolbar(
     modifier: Modifier = Modifier,
@@ -65,8 +66,6 @@ fun LyricsFloatingToolbar(
     onAccentColor: Color,
     backProgressProvider: () -> Float = { 0f }
 ) {
-    if (showSyncedLyrics == null) return
-
     Row(
         modifier = modifier
             .fillMaxWidth(),
@@ -116,7 +115,7 @@ fun LyricsFloatingToolbar(
         ) {
             ToggleSegmentButton(
                 modifier = Modifier.weight(1f).height(50.dp),
-                active = showSyncedLyrics,
+                active = showSyncedLyrics == true,
                 enabled = hasSyncedLyrics,
                 activeColor = accentColor,
                 inactiveColor = backgroundColor,
@@ -131,8 +130,8 @@ fun LyricsFloatingToolbar(
 
             ToggleSegmentButton(
                 modifier = Modifier.weight(1f).height(50.dp),
-                active = !showSyncedLyrics,
-                enabled = true,
+                active = showSyncedLyrics == false,
+                enabled = showSyncedLyrics != null,
                 activeColor = accentColor,
                 inactiveColor = backgroundColor,
                 activeContentColor = onAccentColor,
@@ -148,16 +147,18 @@ fun LyricsFloatingToolbar(
         Spacer(modifier = Modifier.width(8.dp))
 
         IconButton(
+            enabled = showSyncedLyrics != null,
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = backgroundColor,
-                contentColor = onBackgroundColor
+                contentColor = onBackgroundColor,
+                disabledContainerColor = backgroundColor.copy(alpha = 0.5f),
+                disabledContentColor = onBackgroundColor.copy(alpha = 0.38f)
             ),
             onClick = onMoreClick
         ) {
             Icon(
                 imageVector = Icons.Filled.MoreVert,
-                contentDescription = stringResource(R.string.presentation_batch_g_lyrics_cd_options),
-                tint = onBackgroundColor
+                contentDescription = stringResource(R.string.presentation_batch_g_lyrics_cd_options)
             )
         }
     }

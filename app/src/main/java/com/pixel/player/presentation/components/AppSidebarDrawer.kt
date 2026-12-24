@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerState
+import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -174,7 +175,8 @@ private fun AppSidebarBackHandler(
 
     // The handler registered last gets back first. Registering this one only while the drawer is
     // open puts it in front of the screens behind it, whose handlers can be newer than the drawer.
-    if (!drawerState.isOpen) return
+    // While the drawer closes, the next back already belongs to them.
+    if (drawerState.targetValue != DrawerValue.Open) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
         PredictiveBackHandler { progressFlow ->
             try {
@@ -183,13 +185,17 @@ private fun AppSidebarBackHandler(
                     onProgressChanged(backEvent.progress)
                 }
                 scope.launch {
-                    progressAnim.animateTo(
-                        targetValue = 1f,
-                        animationSpec = fastSpatialSpec
-                    ) { onProgressChanged(value) }
-                    drawerState.close()
-                    progressAnim.snapTo(0f)
-                    onProgressChanged(0f)
+                    try {
+                        drawerState.close()
+                    } finally {
+                        // Closed, or opened again on the way.
+                        scope.launch {
+                            progressAnim.animateTo(
+                                targetValue = 0f,
+                                animationSpec = fastSpatialSpec
+                            ) { onProgressChanged(value) }
+                        }
+                    }
                 }
             } catch (_: CancellationException) {
                 scope.launch {

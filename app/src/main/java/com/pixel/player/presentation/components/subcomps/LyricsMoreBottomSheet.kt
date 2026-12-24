@@ -34,12 +34,15 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -216,54 +219,57 @@ fun LyricsMoreBottomSheet(
                         style = MaterialTheme.typography.bodyLarge
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        ToggleSegmentButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            active = lyricsAlignment == "left",
-                            activeColor = accentColor,
-                            inactiveColor = containerColor,
-                            activeContentColor = onAccentColor,
-                            inactiveContentColor = contentColor.copy(alpha = 0.78f),
-                            activeCornerRadius = 50.dp,
-                            onClick = { onLyricsAlignmentChange("left") },
-                            imageVector = Icons.AutoMirrored.Rounded.FormatAlignLeft,
-                            contentDesc = stringResource(R.string.cd_lyrics_align_left)
-                        )
+                    // The sides are absolute, so neither the buttons nor their icons are mirrored.
+                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            ToggleSegmentButton(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp),
+                                active = lyricsAlignment == "left",
+                                activeColor = accentColor,
+                                inactiveColor = containerColor,
+                                activeContentColor = onAccentColor,
+                                inactiveContentColor = contentColor.copy(alpha = 0.78f),
+                                activeCornerRadius = 50.dp,
+                                onClick = { onLyricsAlignmentChange("left") },
+                                imageVector = Icons.AutoMirrored.Rounded.FormatAlignLeft,
+                                contentDesc = stringResource(R.string.cd_lyrics_align_left)
+                            )
 
-                        ToggleSegmentButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            active = lyricsAlignment == "center",
-                            activeColor = accentColor,
-                            inactiveColor = containerColor,
-                            activeContentColor = onAccentColor,
-                            inactiveContentColor = contentColor.copy(alpha = 0.78f),
-                            activeCornerRadius = 50.dp,
-                            onClick = { onLyricsAlignmentChange("center") },
-                            imageVector = Icons.Rounded.FormatAlignCenter,
-                            contentDesc = stringResource(R.string.cd_lyrics_align_center)
-                        )
+                            ToggleSegmentButton(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp),
+                                active = lyricsAlignment == "center",
+                                activeColor = accentColor,
+                                inactiveColor = containerColor,
+                                activeContentColor = onAccentColor,
+                                inactiveContentColor = contentColor.copy(alpha = 0.78f),
+                                activeCornerRadius = 50.dp,
+                                onClick = { onLyricsAlignmentChange("center") },
+                                imageVector = Icons.Rounded.FormatAlignCenter,
+                                contentDesc = stringResource(R.string.cd_lyrics_align_center)
+                            )
 
-                        ToggleSegmentButton(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(48.dp),
-                            active = lyricsAlignment == "right",
-                            activeColor = accentColor,
-                            inactiveColor = containerColor,
-                            activeContentColor = onAccentColor,
-                            inactiveContentColor = contentColor.copy(alpha = 0.78f),
-                            activeCornerRadius = 50.dp,
-                            onClick = { onLyricsAlignmentChange("right") },
-                            imageVector = Icons.AutoMirrored.Rounded.FormatAlignRight,
-                            contentDesc = stringResource(R.string.cd_lyrics_align_right)
-                        )
+                            ToggleSegmentButton(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(48.dp),
+                                active = lyricsAlignment == "right",
+                                activeColor = accentColor,
+                                inactiveColor = containerColor,
+                                activeContentColor = onAccentColor,
+                                inactiveContentColor = contentColor.copy(alpha = 0.78f),
+                                activeCornerRadius = 50.dp,
+                                onClick = { onLyricsAlignmentChange("right") },
+                                imageVector = Icons.AutoMirrored.Rounded.FormatAlignRight,
+                                contentDesc = stringResource(R.string.cd_lyrics_align_right)
+                            )
+                        }
                     }
                 }
             }

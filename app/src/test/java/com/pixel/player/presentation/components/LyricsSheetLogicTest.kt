@@ -78,19 +78,6 @@ class LyricsSheetLogicTest {
     }
 
     @Test
-    fun calculateHighlightMetrics_reservesBottomSpace() {
-        val metrics = calculateHighlightMetrics(
-            containerHeight = 480.dp,
-            highlightZoneFraction = 0.22f,
-            highlightOffset = 48.dp
-        )
-
-        assertTrue(metrics.bottomPadding > 0.dp)
-        assertTrue(metrics.topPadding >= 0.dp)
-        assertTrue(metrics.zoneHeight > 0.dp)
-    }
-
-    @Test
     fun sanitizeLyricLineText_stripsLrcTimestampTags() {
         val raw = "[00:26.42][01:12.34] Three in the morning, I ain't slept all weekend"
 

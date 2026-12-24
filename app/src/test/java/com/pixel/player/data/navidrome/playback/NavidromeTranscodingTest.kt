@@ -61,23 +61,20 @@ class NavidromeTranscodingTest {
             )
         }
         fun url(params: SubsonicStreamParams) = api.getStreamUrl(
-            "s1", params.maxBitRate, params.format, params.estimateContentLength, params.timeOffsetSeconds
+            "s1", params.maxBitRate, params.format, params.timeOffsetSeconds
         ).toHttpUrl()
 
         val original = url(NavidromeTranscodeProfile.ORIGINAL.streamParams())
-        assertThat(original.queryParameterNames).containsNoneOf("maxBitRate", "format", "estimateContentLength", "timeOffset")
+        assertThat(original.queryParameterNames).containsNoneOf("maxBitRate", "format", "timeOffset")
 
         val transcoded = url(opus128.streamParams())
         assertThat(transcoded.queryParameter("maxBitRate")).isEqualTo("128")
         assertThat(transcoded.queryParameter("format")).isEqualTo("opus")
-        assertThat(transcoded.queryParameter("estimateContentLength")).isEqualTo("true")
         assertThat(transcoded.queryParameter("timeOffset")).isNull()
+        // Navidrome cuts the stream at its estimate, or breaks the connection when it falls short.
+        assertThat(transcoded.queryParameter("estimateContentLength")).isNull()
 
         assertThat(url(opus128.streamParams(timeOffsetSeconds = 42)).queryParameter("timeOffset")).isEqualTo("42")
-
-        val download = url(opus128.downloadParams())
-        assertThat(download.queryParameter("format")).isEqualTo("opus")
-        assertThat(download.queryParameter("estimateContentLength")).isNull()
     }
 
     @Test

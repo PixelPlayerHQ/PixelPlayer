@@ -80,9 +80,9 @@ data class NavidromeCredentials(
     val normalizedServerUrl: String
         get() = normalizedHttpUrlOrNull?.toString()?.trimEnd('/') ?: serverUrl.trim().trimEnd('/')
 
-    /** Whether Android 17's local-network runtime permission is needed for this server. */
+    /** Whether Android 17's local-network runtime permission is needed for this server, as far as its host tells. */
     val requiresLocalNetworkAccess: Boolean
-        get() = normalizedHttpUrlOrNull?.host?.let(CloudStreamSecurity::isLocalServerHost) == true
+        get() = normalizedHttpUrlOrNull?.host?.let(CloudStreamSecurity::isLocalNetworkHost) == true
 
     /**
      * Returns a validation error for connection setup, or null when the URL is acceptable.

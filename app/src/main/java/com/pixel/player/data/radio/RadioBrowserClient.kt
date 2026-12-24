@@ -2,6 +2,8 @@ package com.pixel.player.data.radio
 
 import android.os.SystemClock
 import com.pixel.player.BuildConfig
+import com.pixel.player.data.network.executeCancellable
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -90,13 +92,13 @@ class RadioBrowserClient @Inject constructor(
         throw lastError ?: IOException("No Radio Browser server available")
     }
 
-    private fun execute(url: HttpUrl): String {
+    private suspend fun execute(url: HttpUrl): String {
         val request = Request.Builder().url(url).get().build()
-        client.newCall(request).execute().use { response ->
+        return client.newCall(request).executeCancellable { response ->
             if (!response.isSuccessful) {
                 throw RadioBrowserRequestException(response.code, "HTTP ${response.code} from ${url.host}")
             }
-            return readBoundedUtf8(response.body, MAX_RESPONSE_BYTES)
+            readBoundedUtf8(response.body, MAX_RESPONSE_BYTES)
         }
     }
 
@@ -135,10 +137,11 @@ class RadioBrowserClient @Inject constructor(
     }.onFailure { Timber.tag(TAG).w(it, "Radio Browser DNS discovery failed") }
         .getOrDefault(emptyList())
 
-    private fun lookUpHostsFromServerList(): List<String> = runCatching {
+    private suspend fun lookUpHostsFromServerList(): List<String> = runCatching {
         val url = buildUrl(RadioBrowserServers.DISCOVERY_HOST, listOf("json", "servers"), emptyMap())
         RadioBrowserServers.normalize(RadioBrowserParser.serverNames(execute(url)))
-    }.onFailure { Timber.tag(TAG).w(it, "Radio Browser server list unavailable") }
+    }.onFailure { if (it is CancellationException) throw it }
+        .onFailure { Timber.tag(TAG).w(it, "Radio Browser server list unavailable") }
         .getOrDefault(emptyList())
 
     internal companion object {

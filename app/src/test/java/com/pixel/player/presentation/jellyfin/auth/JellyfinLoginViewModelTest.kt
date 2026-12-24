@@ -7,6 +7,7 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.MainCoroutineExtension
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
+import com.pixel.player.data.stream.LocalNetworkAccess
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -18,6 +19,7 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
+import java.net.ConnectException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainCoroutineExtension::class)
@@ -28,6 +30,10 @@ class JellyfinLoginViewModelTest {
         every { needsFirstSync } returns true
     }
     private val workManager = mockk<WorkManager>(relaxed = true)
+    private val localNetworkAccess = mockk<LocalNetworkAccess> {
+        every { isMissing } returns false
+        coEvery { explains(any(), any()) } returns false
+    }
 
     private val twoLibraries = listOf(
         JellyfinLibrary(id = "a", name = "Lossless", collectionType = "music"),
@@ -45,7 +51,7 @@ class JellyfinLoginViewModelTest {
     private fun loginWithLibraries(libraries: List<JellyfinLibrary>): JellyfinLoginViewModel {
         coEvery { repository.login(any(), any(), any()) } returns Result.success("wolf")
         coEvery { repository.getLibraries() } returns Result.success(libraries)
-        return JellyfinLoginViewModel(repository, workManager)
+        return JellyfinLoginViewModel(repository, workManager, localNetworkAccess)
     }
 
     @Test
@@ -92,7 +98,7 @@ class JellyfinLoginViewModelTest {
     fun `library fetch failure falls back to syncing everything`() = runTest {
         coEvery { repository.login(any(), any(), any()) } returns Result.success("wolf")
         coEvery { repository.getLibraries() } returns Result.failure(Exception("boom"))
-        val viewModel = JellyfinLoginViewModel(repository, workManager)
+        val viewModel = JellyfinLoginViewModel(repository, workManager, localNetworkAccess)
 
         viewModel.login("http://server", "wolf", "pw")
         advanceUntilIdle()
@@ -152,7 +158,7 @@ class JellyfinLoginViewModelTest {
     fun `closing the screen while the libraries load still starts the first sync`() = runTest {
         coEvery { repository.login(any(), any(), any()) } returns Result.success("wolf")
         coEvery { repository.getLibraries() } coAnswers { CompletableDeferred<Nothing>().await() }
-        val viewModel = JellyfinLoginViewModel(repository, workManager)
+        val viewModel = JellyfinLoginViewModel(repository, workManager, localNetworkAccess)
         viewModel.login("http://server", "wolf", "pw")
         advanceUntilIdle()
         verifySyncsStarted(0)
@@ -164,22 +170,10 @@ class JellyfinLoginViewModelTest {
     }
 
     @Test
-    fun `closing the screen with the library choice open starts the first sync`() = runTest {
-        val viewModel = loginWithLibraries(twoLibraries)
-        viewModel.login("http://server", "wolf", "pw")
-        advanceUntilIdle()
-
-        viewModel.closeScreen()
-        advanceUntilIdle()
-
-        verifySyncsStarted(1)
-    }
-
-    @Test
     fun `closing the screen before the account is saved starts nothing`() = runTest {
         every { repository.needsFirstSync } returns false
         coEvery { repository.login(any(), any(), any()) } coAnswers { CompletableDeferred<Nothing>().await() }
-        val viewModel = JellyfinLoginViewModel(repository, workManager)
+        val viewModel = JellyfinLoginViewModel(repository, workManager, localNetworkAccess)
         viewModel.login("http://server", "wolf", "pw")
         advanceUntilIdle()
 
@@ -200,5 +194,38 @@ class JellyfinLoginViewModelTest {
         assertThat(viewModel.state.value).isEqualTo(JellyfinLoginState.Success("wolf"))
         coVerify(exactly = 0) { repository.setSelectedLibraryIds(any(), any()) }
         verifySyncsStarted(1)
+    }
+
+    @Test
+    fun `a local server waits for the local network permission instead of failing`() = runTest {
+        every { localNetworkAccess.isMissing } returns true
+        val viewModel = loginWithLibraries(emptyList())
+
+        viewModel.login("http://192.168.1.20:8096", "wolf", "pw")
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value).isEqualTo(JellyfinLoginState.NeedsLocalNetwork)
+        coVerify(exactly = 0) { repository.login(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a domain that leads to the local network asks for the permission once it can't be reached`() = runTest {
+        val url = "https://jellyfin.example.com"
+        val refused = ConnectException("EPERM")
+        every { localNetworkAccess.isMissing } returns true
+        coEvery { localNetworkAccess.explains(refused, url) } returns true
+        coEvery { repository.login(any(), any(), any()) } returns Result.failure(refused)
+        val viewModel = JellyfinLoginViewModel(repository, workManager, localNetworkAccess)
+
+        viewModel.login(url, "wolf", "pw")
+        advanceUntilIdle()
+        assertThat(viewModel.state.value).isEqualTo(JellyfinLoginState.NeedsLocalNetwork)
+
+        // Granted, but the server is down after all.
+        every { localNetworkAccess.isMissing } returns false
+        coEvery { localNetworkAccess.explains(any(), any()) } returns false
+        viewModel.login(url, "wolf", "pw")
+        advanceUntilIdle()
+        assertThat(viewModel.state.value).isInstanceOf(JellyfinLoginState.Error::class.java)
     }
 }

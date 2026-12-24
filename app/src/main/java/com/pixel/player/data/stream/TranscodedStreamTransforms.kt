@@ -9,17 +9,23 @@ import java.io.InputStream
  * the original Ogg stream: the restarted stream's header pages (granule 0: OpusHead, OpusTags) are
  * dropped and every audio page's granule position is moved by [granuleOffset], so the player's
  * granule-based seeking and position stay on the original timeline. Page CRCs are recomputed.
+ * Pages up to [afterGranule] on that timeline were served before the restart and are dropped too.
  *
- * Anything that isn't an Ogg page is passed through unchanged from that point on.
+ * With a [granuleOffset] of 0 the stream is the original one and its pages stay as they are.
+ * Only whole pages are handed out; [onPage] gets each one when its turn comes, with its granule
+ * position or null when no packet ends on it. Anything that isn't an Ogg page is passed through
+ * unchanged from that point on.
  */
 class OggGranuleOffsetInputStream(
     input: InputStream,
-    private val granuleOffset: Long
+    private val granuleOffset: Long,
+    private val afterGranule: Long = 0L,
+    private val onPage: (page: ByteArray, granule: Long?) -> Unit = { _, _ -> }
 ) : FilterInputStream(input) {
 
     private var page: ByteArray = ByteArray(0)
     private var pagePos = 0
-    private var inLeadingHeaders = true
+    private var inLeadingPages = granuleOffset > 0L
     private var passThrough = false
     private var ended = false
 
@@ -86,16 +92,18 @@ class OggGranuleOffsetInputStream(
                 return false
             }
             val granule = readLongLe(full, GRANULE_OFFSET)
+            val hasGranule = granule != NO_GRANULE
             // Leading Ogg Opus headers (OpusHead + OpusTags) end on granule 0, and a multi-page
             // OpusTags packet carries -1 on intermediate continuation pages before its final 0.
-            if (inLeadingHeaders && (granule == 0L || granule == -1L)) continue
-            inLeadingHeaders = false
-            if (granule != -1L) {
+            if (inLeadingPages && (!hasGranule || granule == 0L || granule + granuleOffset <= afterGranule)) continue
+            inLeadingPages = false
+            if (hasGranule && granuleOffset > 0L) {
                 writeLongLe(full, GRANULE_OFFSET, granule + granuleOffset)
                 writeCrc(full)
             }
             page = full
             pagePos = 0
+            onPage(full, if (hasGranule) granule + granuleOffset else null)
             return true
         }
     }
@@ -114,6 +122,13 @@ class OggGranuleOffsetInputStream(
         private const val OGG_HEADER_SIZE = 27
         private const val GRANULE_OFFSET = 6
         private const val CRC_OFFSET = 22
+        private const val END_OF_STREAM_FLAG: Byte = 0x04
+
+        /** On a page that no packet ends on. */
+        private const val NO_GRANULE = -1L
+
+        /** The size of the largest possible page. */
+        const val MAX_PAGE_SIZE = OGG_HEADER_SIZE + 255 + 255 * 255
 
         /** Ogg Opus granules count 48 kHz samples, whatever the source rate. */
         const val OPUS_GRANULE_RATE = 48_000L
@@ -138,6 +153,16 @@ class OggGranuleOffsetInputStream(
 
         private fun writeLongLe(bytes: ByteArray, offset: Int, value: Long) {
             for (i in 0 until 8) bytes[offset + i] = (value ushr (8 * i)).toByte()
+        }
+
+        /** A page without audio that ends a stream at [granule]. */
+        fun endPage(granule: Long): ByteArray {
+            val page = ByteArray(OGG_HEADER_SIZE)
+            "OggS".forEachIndexed { index, char -> page[index] = char.code.toByte() }
+            page[5] = END_OF_STREAM_FLAG
+            writeLongLe(page, GRANULE_OFFSET, granule)
+            writeCrc(page)
+            return page
         }
 
         /** Ogg's CRC-32 (polynomial 0x04C11DB7, no reflection) over the page with a zeroed CRC field. */

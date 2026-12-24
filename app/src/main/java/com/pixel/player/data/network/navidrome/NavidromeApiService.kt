@@ -384,9 +384,15 @@ class NavidromeApiService(
         return envelope
     }
 
-    private fun readEnvelope(raw: String): JSONObject =
-        JSONObject(raw).optJSONObject("subsonic-response")
+    private fun readEnvelope(raw: String): JSONObject {
+        val response = try {
+            JSONObject(raw)
+        } catch (e: JSONException) {
+            throw xmlFailure(raw) ?: e
+        }
+        return response.optJSONObject("subsonic-response")
             ?: throw SubsonicInvalidResponseException("Invalid response: missing subsonic-response")
+    }
 
     /** One logical request, retrying only HTTP 429 with a short `Retry-After`. */
     private suspend fun send(endpoint: String, params: SubsonicParams, method: NavidromeAuthMethod): JSONObject {
@@ -761,7 +767,6 @@ class NavidromeApiService(
      * @param songId The song ID
      * @param maxBitRate Maximum bitrate in kbps (0 = no limit)
      * @param format Target format (e.g., "mp3"; "raw" disables transcoding)
-     * @param estimateContentLength Ask the server to send a Content-Length for transcoded streams
      * @param timeOffsetSeconds Start offset; sent only when the server lists `transcodeOffset`,
      *   otherwise callers seek with Range requests
      */
@@ -769,7 +774,6 @@ class NavidromeApiService(
         songId: String,
         maxBitRate: Int = 0,
         format: String? = null,
-        estimateContentLength: Boolean = false,
         timeOffsetSeconds: Int? = null
     ): String = buildMediaUrl(
         "stream",
@@ -777,7 +781,6 @@ class NavidromeApiService(
             add("id" to songId)
             if (maxBitRate > 0) add("maxBitRate" to maxBitRate.toString())
             format?.let { add("format" to it) }
-            if (estimateContentLength) add("estimateContentLength" to "true")
             if (timeOffsetSeconds != null && supports(OpenSubsonicExtension.TRANSCODE_OFFSET)) {
                 add("timeOffset" to timeOffsetSeconds.toString())
             }
@@ -1066,14 +1069,27 @@ fun isUnsupportedEndpointError(error: Throwable): Boolean = when (error) {
 }
 
 /**
- * Whether [error] can mean that the server doesn't take a form POST, or ignores its body. In the
- * second case it misses the parameters, the sign-in and the wish for JSON, so nothing was changed.
+ * Whether [error] is the server's refusal of a form POST, or of a request whose form body it
+ * ignored, which then lacks its parameters and sign-in. Only an answer that rules out that the
+ * request was carried out counts: it is sent again, and could add songs or a playlist twice.
  */
 internal fun isFormPostRefusal(error: Throwable): Boolean = when (error) {
-    is HttpStatusException -> (error.status in 400..499 && error.status != 413 && error.status != 429) || error.status == 501
+    is HttpStatusException -> error.status in FORM_POST_REFUSAL_STATUSES
     is SubsonicException -> error.code == SubsonicErrorCode.MISSING_PARAMETER || error.isAuthenticationFailure
-    is SubsonicInvalidResponseException, is JSONException -> true
     else -> false
+}
+
+private val FORM_POST_REFUSAL_STATUSES = setOf(400, 401, 403, 404, 405, 410, 411, 415, 501)
+
+private val XML_FAILURE = Regex("""<subsonic-response\b[^>]*\bstatus\s*=\s*["']failed["']""")
+private val XML_ERROR = Regex("""<error\b[^>]*>""")
+private val XML_ERROR_CODE = Regex("""\bcode\s*=\s*["'](\d+)["']""")
+
+/** The error in an XML answer, which a server gives that missed `f=json` along with the form body. */
+private fun xmlFailure(raw: String): SubsonicException? {
+    if (!XML_FAILURE.containsMatchIn(raw)) return null
+    val code = XML_ERROR.find(raw)?.let { XML_ERROR_CODE.find(it.value) }?.groupValues?.get(1)?.toIntOrNull() ?: -1
+    return SubsonicException(code, "The server answered in XML")
 }
 
 /** [isUnsupportedEndpointError], or Subsonic error 70 (not found). */

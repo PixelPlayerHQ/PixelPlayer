@@ -78,8 +78,10 @@ class NavidromeApiTransportTest {
 
     @Test
     fun `an endpoint that refuses the form POST gets the long GET from then on`() = runTest {
-        // It ignores the body, so it misses every parameter.
-        server.on("savePlayQueue", failed(10, "Required parameter is missing"), ok())
+        // It ignores the body, so it misses every parameter, also the one that asks for JSON.
+        val refusal = """<?xml version="1.0"?><subsonic-response xmlns="http://subsonic.org/restapi" status="failed" """ +
+            """version="1.16.1"><error code="10" message="Required parameter is missing"/></subsonic-response>"""
+        server.on("savePlayQueue", FakeSubsonicServer.Reply(200, refusal), ok())
         val api = service()
 
         repeat(2) {
@@ -92,13 +94,13 @@ class NavidromeApiTransportTest {
     }
 
     @Test
-    fun `a server error to a long form POST is not taken for a refusal`() = runTest {
-        server.on("savePlayQueue", http(503))
+    fun `an unreadable answer to a long form POST is not sent again`() = runTest {
+        // The server took the playlist, but the answer was cut off.
+        server.on("createPlaylist", FakeSubsonicServer.Reply(200, """{"subsonic-response":{"status":"ok","""))
 
-        val error = service().savePlayQueue(longQueue, currentId = longQueue[0], positionMs = 0).exceptionOrNull()
+        assertThat(service().createPlaylist("Mix", longQueue).isFailure).isTrue()
 
-        assertThat((error as HttpStatusException).status).isEqualTo(503)
-        assertThat(server.requests.map { it.method }).containsExactly("POST")
+        assertThat(server.requests).hasSize(1)
     }
 
     @Test
@@ -230,13 +232,12 @@ class NavidromeApiTransportTest {
 
     @Test
     fun `stream url sends transcode options and timeOffset only when supported`() {
-        val plain = service().getStreamUrl("s1", maxBitRate = 320, format = "opus", estimateContentLength = true, timeOffsetSeconds = 30)
+        val plain = service().getStreamUrl("s1", maxBitRate = 320, format = "opus", timeOffsetSeconds = 30)
         val withOffset = service(capabilities = capabilities(OpenSubsonicExtension.TRANSCODE_OFFSET to listOf(1)))
             .getStreamUrl("s1", timeOffsetSeconds = 30)
 
         assertThat(plain).contains("maxBitRate=320")
         assertThat(plain).contains("format=opus")
-        assertThat(plain).contains("estimateContentLength=true")
         assertThat(plain).doesNotContain("timeOffset")
         assertThat(withOffset).contains("timeOffset=30")
     }

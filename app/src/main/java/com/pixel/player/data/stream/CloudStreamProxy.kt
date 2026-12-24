@@ -1,34 +1,48 @@
 package com.pixel.player.data.stream
 
 import android.net.Uri
+import androidx.annotation.VisibleForTesting
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.application.call
+import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.cio.CIOApplicationEngine
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.http.HttpRequestLifecycle
 import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondBytesWriter
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
+import io.ktor.util.cio.ChannelWriteException
+import io.ktor.utils.io.ByteWriteChannel
+import io.ktor.utils.io.ClosedByteChannelException
 import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import timber.log.Timber
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import java.io.InputStream
+import java.io.SequenceInputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.concurrent.ConcurrentHashMap
@@ -37,9 +51,10 @@ import java.util.concurrent.TimeUnit
 /**
  * Abstract base class for local HTTP proxy servers that stream cloud music audio.
  *
- * Subclasses define the route, ID type, validation, allowed hosts, and URL resolution.
+ * Subclasses define the route, ID type, validation, allowed hosts, and the upstream request.
  * The base class handles the full Ktor CIO server lifecycle, URL caching, and OkHttp
- * proxying with security checks via [CloudStreamSecurity].
+ * proxying with security checks via [CloudStreamSecurity]. What the player is told about a
+ * stream's length, and how its end is treated, follows from [StreamLength].
  *
  * @param K The service-specific song identifier type.
  */
@@ -66,13 +81,17 @@ abstract class CloudStreamProxy<K : Any>(
     protected abstract fun validateId(id: K): Boolean
     /** Convert the ID to a string for use in URLs */
     protected abstract fun formatIdForUrl(id: K): String
-    /** Resolve the actual streaming URL for the given song ID */
-    protected abstract suspend fun resolveStreamUrl(id: K): String?
 
-    private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
-    private var actualPort: Int = 0
+    private class RunningServer(
+        val server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>,
+        val port: Int,
+        val token: String
+    )
+
     private val proxyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val lifecycleLock = Any()
     private var startJob: Job? = null
+    private val running = MutableStateFlow<RunningServer?>(null)
 
     /** Redirects are followed hop by hop in [CloudStreamSecurity.executeSafeStreamCall]. */
     private val streamingClient: OkHttpClient by lazy {
@@ -84,9 +103,6 @@ abstract class CloudStreamProxy<K : Any>(
             .build()
     }
 
-    @Volatile
-    private var sessionToken: String = ""
-
     private val urlCache = ConcurrentHashMap<Any, CachedUrl>()
 
     private data class CachedUrl(val url: String, val timestamp: Long, val expirationMs: Long) {
@@ -94,122 +110,131 @@ abstract class CloudStreamProxy<K : Any>(
     }
 
     private companion object {
-        const val STREAM_READ_TIMEOUT_SECONDS = 60L
+        /** The one limit on a silent upstream: the player waits for the proxy as long as it takes. */
+        const val STREAM_READ_TIMEOUT_SECONDS = 15L
         const val COPY_BUFFER_BYTES = 64 * 1024
         const val MAX_URL_CACHE_ENTRIES = 256
+
+        /** Waits before asking for the rest of a transcode whose connection broke. */
+        val RECONNECT_DELAYS_MS = longArrayOf(0, 1_000, 2_000, 4_000, 8_000)
+
+        /** So close to its end, a transcode that has nothing more to give is complete. */
+        const val SONG_END_SECONDS = 5.0
+
+        val RANGE_NOT_SATISFIABLE = HttpStatusCode(416, "Range Not Satisfiable")
     }
 
-    /**
-     * The upstream request for one player request: [url], plus the `Range` header to send.
-     * [unsatisfiableLength] set means the requested range starts past the end of a stream of that
-     * length, and the proxy answers 416 without calling upstream.
-     */
-    protected open class StreamPlan(
-        val url: String,
-        val rangeHeader: String?,
-        val unsatisfiableLength: Long? = null
-    )
+    /** What answers one player request. */
+    protected sealed interface StreamPlan {
+        /** The upstream request to forward: [url], plus the `Range` header to send. */
+        open class Upstream(val url: String, val rangeHeader: String?) : StreamPlan
 
-    /**
-     * How the proxy rewrites an upstream answer: status 206 when [partial], exactly
-     * [contentLength] bytes (cut, or padded with zeros when upstream ends early) after skipping
-     * [skipBytes] of the possibly [transform]ed upstream body.
-     */
-    protected class StreamShape(
-        val partial: Boolean,
-        val contentLength: Long,
-        val contentRange: String?,
-        val skipBytes: Long = 0L,
-        val transform: ((InputStream) -> InputStream)? = null
-    )
+        /** The requested range starts past the end of a stream of [totalLength] bytes. */
+        class PastEnd(val totalLength: Long) : StreamPlan
 
-    fun isReady(): Boolean = actualPort > 0
+        /** [content] and then zeros up to [length], without asking upstream. */
+        class Local(val contentType: ContentType, val content: ByteArray, val length: StreamLength.Estimated) : StreamPlan
 
-    /** True only for loopback URLs served by this proxy's currently bound port. */
+        /**
+         * The rest of a stream that was given up before the player had all of it: first [kept],
+         * the bytes served last, and then what [source] is continued with.
+         */
+        class Resumed(
+            val source: Upstream,
+            val contentType: ContentType,
+            val kept: ByteArray,
+            val length: StreamLength.Estimated
+        ) : StreamPlan
+    }
+
+    /** At the end of the data that is at hand, which makes [writeSong] ask upstream for the rest. */
+    private object BrokenOff : InputStream() {
+        override fun read(): Int = throw IOException("Upstream stream broke off")
+    }
+
+    @VisibleForTesting
+    internal var reconnectDelaysMs: LongArray = RECONNECT_DELAYS_MS
+
+    fun isReady(): Boolean = running.value != null
+
+    /** True only for URLs to the server that is running now, not to one stopped before it. */
     fun isProxyUri(uri: Uri): Boolean {
-        val port = actualPort
-        return port > 0 &&
-            uri.scheme.equals("http", ignoreCase = true) &&
-            uri.host == "127.0.0.1" &&
-            uri.port == port
+        val server = running.value ?: return false
+        val url = uri.toString()
+        return url.startsWith("http://127.0.0.1:${server.port}$routePrefix/") && url.endsWith("?t=${server.token}")
     }
 
-    fun startIfNeeded() {
-        if (isReady() || startJob?.isActive == true) return
-        start()
-    }
-
-    suspend fun awaitReady(timeoutMs: Long = 10_000L): Boolean {
-        if (isReady()) return true
-        val stepMs = 50L
-        var elapsed = 0L
-        while (elapsed < timeoutMs) {
-            if (isReady()) return true
-            delay(stepMs)
-            elapsed += stepMs
+    private fun startIfNeeded() {
+        synchronized(lifecycleLock) {
+            if (isReady() || startJob?.isActive == true) return
+            startJob = proxyScope.launch { startServer() }
         }
-        return false
     }
 
+    private suspend fun startServer() {
+        val token = generateSessionToken()
+        val server = createServer(token)
+        var published = false
+        try {
+            server.start(wait = false)
+            val port = server.engine.resolvedConnectors().first().port
+            val job = currentCoroutineContext().job
+            synchronized(lifecycleLock) {
+                // stop() takes the job away: a server that comes up after it must not be used.
+                if (startJob === job) {
+                    running.value = RunningServer(server, port, token)
+                    published = true
+                }
+            }
+            if (published) Timber.d("$proxyTag started on port $port")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed to start $proxyTag")
+        } finally {
+            if (!published) runCatching { server.stop(0, 0) }
+        }
+    }
+
+    /** Starts the server unless it runs, and waits until it can be used; false when it can't. */
     suspend fun ensureReady(timeoutMs: Long = 10_000L): Boolean {
         startIfNeeded()
-        return awaitReady(timeoutMs)
+        return withTimeoutOrNull(timeoutMs) { running.first { it != null } } != null
     }
 
-    fun getProxyUrl(id: K): String {
-        if (actualPort == 0) return ""
-        if (!validateId(id)) return ""
-        return "http://127.0.0.1:$actualPort$routePrefix/${formatIdForUrl(id)}?t=$sessionToken"
+    fun stop() {
+        val stopped = synchronized(lifecycleLock) {
+            startJob?.cancel()
+            startJob = null
+            running.value.also { running.value = null }
+        }
+        urlCache.clear()
+        onStopped()
+        if (stopped != null) {
+            proxyScope.launch {
+                runCatching { stopped.server.stop(1000, 2000) }
+                Timber.d("$proxyTag stopped")
+            }
+        }
+    }
+
+    /** The URL that plays [id] through the running server; null while there is none. */
+    fun getProxyUrl(id: K): String? {
+        val server = running.value ?: return null
+        if (!validateId(id)) return null
+        return "http://127.0.0.1:${server.port}$routePrefix/${formatIdForUrl(id)}?t=${server.token}"
     }
 
     /**
      * Parse a cloud URI (e.g. "navidrome://song-id" or "jellyfin://item-id") and return
-     * the local proxy URL. Returns null if the URI doesn't match this proxy's scheme.
+     * the local proxy URL. Returns null if the URI doesn't match this proxy's scheme or the
+     * server isn't running.
      */
     fun resolveUri(uriString: String): String? {
         val uri = Uri.parse(uriString)
         if (uri.scheme != uriScheme) return null
-        val rawId = extractIdFromUri(uri) ?: return null
-        val id = parseRouteParam(rawId) ?: return null
-        if (!validateId(id)) return null
+        val id = extractIdFromUri(uri)?.let(::parseRouteParam) ?: return null
         return getProxyUrl(id)
-    }
-
-    fun start() {
-        startJob?.cancel()
-        startJob = proxyScope.launch {
-            try {
-                sessionToken = generateSessionToken()
-                val createdServer = createServer(0)
-                createdServer.start(wait = false)
-                server = createdServer
-                actualPort = createdServer.engine.resolvedConnectors().first().port
-                Timber.d("$proxyTag started on port $actualPort")
-            } catch (_: CancellationException) {
-                Timber.d("$proxyTag start cancelled")
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to start $proxyTag")
-            }
-        }
-    }
-
-    fun stop() {
-        startJob?.cancel()
-        startJob = null
-        val serverToStop = server
-        server = null
-        actualPort = 0
-        sessionToken = ""
-        urlCache.clear()
-        proxyScope.coroutineContext.cancelChildren()
-        if (serverToStop != null) {
-            proxyScope.launch {
-                runCatching { serverToStop.stop(1000, 2000) }
-                Timber.d("$proxyTag stopped")
-            }
-        } else {
-            Timber.d("$proxyTag stopped")
-        }
     }
 
     /** Hosts the upstream request for [id] may go to; [allowedHostSuffixes] unless the server depends on the id. */
@@ -238,22 +263,13 @@ abstract class CloudStreamProxy<K : Any>(
     }
 
     /** Constant-time check of the per-session token supplied in the request. */
-    private fun isAuthorized(provided: String?): Boolean {
-        val expected = sessionToken
-        if (expected.isEmpty() || provided.isNullOrEmpty()) return false
-        return MessageDigest.isEqual(
+    private fun isAuthorized(provided: String?, expected: String): Boolean =
+        provided != null && MessageDigest.isEqual(
             provided.toByteArray(Charsets.UTF_8),
             expected.toByteArray(Charsets.UTF_8)
         )
-    }
-
-    protected fun clearUrlCache() {
-        urlCache.clear()
-    }
 
     internal fun urlCacheSize(): Int = urlCache.size
-
-    protected suspend fun getOrFetchStreamUrl(id: K): String? = cachedStreamUrl(id) { resolveStreamUrl(id) }
 
     /** A stream URL cached under [cacheKey] (which must name everything the URL depends on). */
     protected suspend fun cachedStreamUrl(cacheKey: Any, resolve: suspend () -> String?): String? {
@@ -285,41 +301,40 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
-    /** The upstream request for a player request for [id] with the validated [range]. */
-    protected open suspend fun planStream(
-        id: K,
-        range: CloudStreamSecurity.RangeHeaderValidation
-    ): StreamPlan? = getOrFetchStreamUrl(id)?.let { StreamPlan(it, range.normalizedHeader) }
+    /** What answers a player request for [id] with the validated [range]; null when nothing can. */
+    protected abstract suspend fun planStream(id: K, range: CloudStreamSecurity.RangeHeaderValidation): StreamPlan?
 
-    /** A rewrite of [upstream] (status 200/206, audio) for [plan], or null to pass it through. */
-    protected open fun shapeResponse(id: K, plan: StreamPlan, upstream: Response): StreamShape? = null
+    /**
+     * The request for bytes [start]..[endInclusive] of a stream whose connection broke while
+     * [plan] was served. Only asked for when [lengthOf] returned [StreamLength.Estimated].
+     */
+    protected open suspend fun planContinuation(
+        id: K,
+        plan: StreamPlan.Upstream,
+        start: Long,
+        endInclusive: Long
+    ): StreamPlan.Upstream? = null
+
+    /** What to tell the player about the length of [upstream] (status 200/206, audio), the answer to [plan]. */
+    protected open fun lengthOf(id: K, plan: StreamPlan.Upstream, upstream: Response): StreamLength =
+        StreamLength.of(upstream)
+
+    /** Called when the stream of [plan] is given up after its bytes up to [position] were written. */
+    protected open fun onGivenUp(plan: StreamPlan.Upstream, position: Long) {}
 
     /** Called once the response for [plan] is finished, failed or abandoned. */
-    protected open fun onStreamFinished(id: K, plan: StreamPlan) {}
+    protected open fun onStreamFinished(id: K, plan: StreamPlan.Upstream) {}
 
-    private fun pruneUrlCache() {
-        val now = System.currentTimeMillis()
-        val iterator = urlCache.entries.iterator()
-        while (iterator.hasNext()) {
-            val entry = iterator.next()
-            if (now - entry.value.timestamp > entry.value.expirationMs) {
-                iterator.remove()
-            }
-        }
-        if (urlCache.size >= MAX_URL_CACHE_ENTRIES) {
-            val oldestKeys = urlCache.entries
-                .sortedBy { it.value.timestamp }
-                .take(urlCache.size - MAX_URL_CACHE_ENTRIES / 2)
-                .map { it.key }
-            oldestKeys.forEach { urlCache.remove(it) }
-        }
-    }
+    protected open fun onStopped() {}
 
-    private fun createServer(port: Int): EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration> {
-        return embeddedServer(CIO, port = port, host = "127.0.0.1") {
+    private fun createServer(token: String): EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration> {
+        return embeddedServer(CIO, port = 0, host = "127.0.0.1") {
+            // A seek or a skipped song closes the player's connection. Without this the upstream
+            // request would go on for as long as nothing is written to the closed connection.
+            install(HttpRequestLifecycle) { cancelCallOnClose = true }
             routing {
                 get(routePath) {
-                    if (!isAuthorized(call.request.queryParameters["t"])) {
+                    if (!isAuthorized(call.request.queryParameters["t"], token)) {
                         call.respond(HttpStatusCode.NotFound, "Not found")
                         return@get
                     }
@@ -329,43 +344,42 @@ abstract class CloudStreamProxy<K : Any>(
                         call.respond(HttpStatusCode.BadRequest, "Invalid ID")
                         return@get
                     }
+                    val range = CloudStreamSecurity.validateRangeHeader(call.request.headers["Range"])
+                    if (!range.isValid) {
+                        call.respond(RANGE_NOT_SATISFIABLE, "Invalid range header")
+                        return@get
+                    }
 
                     try {
-                        val rangeValidation = CloudStreamSecurity.validateRangeHeader(
-                            call.request.headers["Range"]
-                        )
-                        if (!rangeValidation.isValid) {
-                            call.respond(
-                                HttpStatusCode(416, "Range Not Satisfiable"),
-                                "Invalid range header"
-                            )
-                            return@get
-                        }
-
-                        val plan = planStream(id, rangeValidation)
-                        if (plan == null || plan.url.isBlank()) {
-                            call.respond(HttpStatusCode.NotFound, "No stream URL available")
-                            return@get
-                        }
-                        try {
-                            servePlan(call, id, plan)
-                        } finally {
-                            onStreamFinished(id, plan)
-                        }
-                    } catch (e: Exception) {
-                        val msg = e.toString()
-                        if (msg.contains("ChannelWriteException") ||
-                            msg.contains("ClosedChannelException") ||
-                            msg.contains("Broken pipe") ||
-                            msg.contains("JobCancellationException")
-                        ) {
-                        } else {
-                            Timber.w(e, "$proxyTag stream failed")
-                            if (!call.response.isCommitted) {
-                                runCatching {
-                                    call.respond(HttpStatusCode.BadGateway, "Upstream stream request failed")
-                                }
+                        when (val plan = planStream(id, range)) {
+                            null -> call.respond(HttpStatusCode.NotFound, "No stream URL available")
+                            is StreamPlan.PastEnd -> {
+                                call.response.header("Content-Range", "bytes */${plan.totalLength}")
+                                call.respond(RANGE_NOT_SATISFIABLE, "Range not satisfiable")
                             }
+                            is StreamPlan.Local -> serveLocal(call, plan)
+                            is StreamPlan.Upstream -> try {
+                                serveUpstream(call, id, plan)
+                            } finally {
+                                onStreamFinished(id, plan)
+                            }
+                            is StreamPlan.Resumed -> try {
+                                serveResumed(call, id, plan)
+                            } finally {
+                                onStreamFinished(id, plan.source)
+                            }
+                        }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: ClosedByteChannelException) {
+                        // The player closed the connection.
+                    } catch (_: ChannelWriteException) {
+                        // Likewise.
+                    } catch (e: Exception) {
+                        Timber.w(e, "$proxyTag stream failed")
+                        if (!call.response.isCommitted) {
+                            val status = if (e is UnsafeStreamException) HttpStatusCode.Forbidden else HttpStatusCode.BadGateway
+                            runCatching { call.respond(status, "Upstream stream request failed") }
                         }
                     }
                 }
@@ -373,124 +387,204 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
-    private suspend fun servePlan(call: ApplicationCall, id: K, plan: StreamPlan) {
-        plan.unsatisfiableLength?.let { length ->
-            call.response.header("Content-Range", "bytes */$length")
-            call.respond(HttpStatusCode(416, "Range Not Satisfiable"), "Range not satisfiable")
-            return
+    private suspend fun serveLocal(call: ApplicationCall, plan: StreamPlan.Local) {
+        call.respondStream(plan.length, plan.contentType, plan.length.contentRange) {
+            val written = minOf(plan.content.size.toLong(), plan.length.bytes)
+            writeFully(plan.content, 0, written.toInt())
+            writeZeros(plan.length.bytes - written)
         }
-        val streamUrl = plan.url
-        val upstreamHosts = allowedHostSuffixesFor(id)
-        if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
-                url = streamUrl,
-                allowedHostSuffixes = upstreamHosts,
-                allowHttpForAllowedHosts = true
-            )
-        ) {
-            call.respond(HttpStatusCode.BadGateway, "Rejected upstream stream URL")
-            return
+    }
+
+    private suspend fun serveResumed(call: ApplicationCall, id: K, plan: StreamPlan.Resumed) {
+        val input = SequenceInputStream(ByteArrayInputStream(plan.kept), BrokenOff)
+        call.respondStream(plan.length, plan.contentType, plan.length.contentRange) {
+            writeZeros(plan.length.bytes - writeSong(id, plan.source, plan.length, input))
         }
+    }
 
-        val requestBuilder = Request.Builder().url(streamUrl)
-        plan.rangeHeader?.let { requestBuilder.header("Range", it) }
-        upstreamHeaders().forEach { (name, value) -> requestBuilder.header(name, value) }
-
-        val response = withContext(Dispatchers.IO) {
-            CloudStreamSecurity.executeSafeStreamCall(
-                client = streamingClient,
-                initialRequest = requestBuilder.build(),
-                allowedHostSuffixes = upstreamHosts,
-                allowHttpForAllowedHosts = true
-            )
-        }
-
-        response.use { upstream ->
+    private suspend fun serveUpstream(call: ApplicationCall, id: K, plan: StreamPlan.Upstream) =
+        requestUpstream(id, plan) { upstream ->
+            val upstreamType = upstream.header("Content-Type")
             if (upstream.code != 200 && upstream.code != 206) {
                 call.respond(
                     CloudStreamSecurity.mapUpstreamStatusToProxyStatus(upstream.code),
                     "Upstream stream request failed"
                 )
-                return
+                return@requestUpstream
             }
-
-            val contentTypeHeader = upstream.header("Content-Type")
-            if (!CloudStreamSecurity.isSupportedAudioContentType(contentTypeHeader)) {
-                call.respond(HttpStatusCode.BadGateway, "Unsupported stream content type")
-                return
+            if (!CloudStreamSecurity.isSupportedAudioContentType(upstreamType)) {
+                call.respond(HttpStatusCode.UnsupportedMediaType, "Unsupported stream content type")
+                return@requestUpstream
             }
-
-            val shape = shapeResponse(id, plan, upstream)
-            val contentLength = shape?.contentLength?.toString() ?: upstream.header("Content-Length")
-            if (!CloudStreamSecurity.isAcceptableContentLength(contentLength)) {
-                call.respond(HttpStatusCode(413, "Payload Too Large"), "Stream content too large")
-                return
-            }
-
-            val responseContentType = contentTypeHeader
+            val contentType = upstreamType
                 ?.substringBefore(';')
                 ?.trim()
                 ?.let { raw -> runCatching { ContentType.parse(raw) }.getOrNull() }
                 ?: ContentType.Audio.Any
 
-            val partial = shape?.partial ?: (upstream.code == 206)
-            call.response.status(if (partial) HttpStatusCode.PartialContent else HttpStatusCode.OK)
-            // A shaped stream serves any range itself, whatever the server supports.
-            call.response.header(
-                "Accept-Ranges",
-                if (shape != null) "bytes" else upstream.header("Accept-Ranges") ?: "bytes"
-            )
-            contentLength?.let { call.response.header("Content-Length", it) }
-            (if (shape != null) shape.contentRange else upstream.header("Content-Range"))
-                ?.let { call.response.header("Content-Range", it) }
-
-            val body = upstream.body
-            call.respondBytesWriter(contentType = responseContentType) {
-                withContext(Dispatchers.IO) {
-                    val buffer = ByteArray(COPY_BUFFER_BYTES)
-                    if (shape == null) {
-                        body.byteStream().use { input ->
-                            var bytesRead: Int
-                            while (input.read(buffer).also { bytesRead = it } != -1) {
-                                writeFully(buffer, 0, bytesRead)
-                            }
-                        }
-                    } else {
-                        val raw = body.byteStream()
-                        (shape.transform?.invoke(raw) ?: raw).use { input ->
-                            var remaining = shape.contentLength
-                            if (skipFully(input, shape.skipBytes, buffer)) {
-                                while (remaining > 0) {
-                                    val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-                                    if (read == -1) break
-                                    writeFully(buffer, 0, read)
-                                    remaining -= read
-                                }
-                            }
-                            // The length is promised up front (often an estimate): a stream that
-                            // ends early is padded so the player sees a clean end.
-                            if (remaining > 0) {
-                                buffer.fill(0)
-                                while (remaining > 0) {
-                                    val count = minOf(buffer.size.toLong(), remaining).toInt()
-                                    writeFully(buffer, 0, count)
-                                    remaining -= count
-                                }
-                            }
-                        }
+            when (val length = lengthOf(id, plan, upstream)) {
+                is StreamLength.Estimated -> {
+                    // Whatever comes before the answer is dropped before it starts, while the
+                    // player can still give up on its request.
+                    val input = length.open(upstream)
+                    call.respondStream(length, contentType, length.contentRange) {
+                        writeZeros(length.bytes - writeSong(id, plan, length, input))
+                    }
+                }
+                is StreamLength.Exact, StreamLength.Unknown -> {
+                    if (length is StreamLength.Exact && length.bytes > CloudStreamSecurity.MAX_STREAM_CONTENT_LENGTH_BYTES) {
+                        call.respond(HttpStatusCode.PayloadTooLarge, "Stream content too large")
+                        return@requestUpstream
+                    }
+                    call.respondStream(length, contentType, upstream.header("Content-Range"), upstream.code) {
+                        copyFrom(upstream.body.byteStream()).failure?.let { throw it }
                     }
                 }
             }
         }
+
+    private suspend fun <T> requestUpstream(
+        id: K,
+        plan: StreamPlan.Upstream,
+        block: suspend (Response) -> T
+    ): T {
+        val url = plan.url.toHttpUrlOrNull() ?: throw UnsafeStreamException("Invalid upstream stream URL")
+        val request = Request.Builder().url(url)
+        plan.rangeHeader?.let { request.header("Range", it) }
+        upstreamHeaders().forEach { (name, value) -> request.header(name, value) }
+        return CloudStreamSecurity.executeSafeStreamCall(
+            client = streamingClient,
+            initialRequest = request.build(),
+            allowedHostSuffixes = allowedHostSuffixesFor(id),
+            allowHttpForAllowedHosts = true,
+            block = block
+        )
     }
 
-    /** Reads and drops [count] bytes; false when the stream ends first. */
-    private fun skipFully(input: InputStream, count: Long, buffer: ByteArray): Boolean {
-        var remaining = count
+    private suspend fun ApplicationCall.respondStream(
+        length: StreamLength,
+        contentType: ContentType,
+        contentRange: String?,
+        status: Int = if (contentRange != null) 206 else 200,
+        write: suspend ByteWriteChannel.() -> Unit
+    ) {
+        response.header("Accept-Ranges", if (length == StreamLength.Unknown) "none" else "bytes")
+        contentRange?.let { response.header("Content-Range", it) }
+        if (length is StreamLength.Estimated) {
+            response.header(StreamLength.SONG_SECONDS_HEADER, length.songSeconds.toString())
+        }
+        respondBytesWriter(
+            contentType = contentType,
+            status = HttpStatusCode.fromValue(status),
+            contentLength = when (length) {
+                is StreamLength.Exact -> length.bytes
+                is StreamLength.Estimated -> length.bytes
+                StreamLength.Unknown -> null
+            },
+            producer = write
+        )
+    }
+
+    /** The body of [upstream] from the first byte that belongs to the answer. */
+    private fun StreamLength.Estimated.open(upstream: Response): InputStream {
+        val input = transform(upstream.body.byteStream())
+        val buffer = ByteArray(COPY_BUFFER_BYTES)
+        var remaining = skipBytes
         while (remaining > 0) {
             val read = input.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
-            if (read == -1) return false
+            if (read == -1) break
             remaining -= read
         }
-        return true
+        return input
+    }
+
+    /**
+     * Writes the song's bytes from [input], at most as many as [length] promises. When the
+     * connection breaks, upstream is asked to go on from there: the player would lose what is still
+     * on its way to it, and couldn't pick an Ogg stream up again in the middle of a page.
+     *
+     * @return the number of bytes written until the song ended.
+     */
+    private suspend fun ByteWriteChannel.writeSong(
+        id: K,
+        plan: StreamPlan.Upstream,
+        length: StreamLength.Estimated,
+        input: InputStream
+    ): Long {
+        var written = 0L
+        var latest = length
+        var attempt = 0
+        var isOver = false
+
+        suspend fun write(answer: StreamLength.Estimated, data: InputStream) {
+            val copied = copyFrom(data, limit = length.bytes - written)
+            if (copied.bytes > 0) {
+                written += copied.bytes
+                latest = answer
+                attempt = 0
+            }
+            isOver = copied.failure == null
+        }
+
+        write(length, input)
+        while (!isOver) {
+            val position = length.start + written
+            if (attempt == reconnectDelaysMs.size) {
+                onGivenUp(plan, position)
+                throw IOException("Upstream stream broke off")
+            }
+            delay(reconnectDelaysMs[attempt++])
+            try {
+                val next = planContinuation(id, plan, position, length.endInclusive)
+                    ?: throw IOException("Upstream stream broke off")
+                requestUpstream(id, next) { upstream ->
+                    val answer = if (upstream.code == 200) lengthOf(id, next, upstream) else null
+                    if (answer !is StreamLength.Estimated) throw IOException("Upstream answered ${upstream.code}")
+                    write(answer, answer.open(upstream))
+                    // A server that promised too much breaks the connection at the end of the song.
+                    val hasMore = length.start + written > position
+                    if (!hasMore && latest.secondsLeft(position - latest.start) < SONG_END_SECONDS) isOver = true
+                }
+            } catch (e: ClosedByteChannelException) {
+                throw e
+            } catch (e: UnsafeStreamException) {
+                throw e
+            } catch (e: IOException) {
+                Timber.d(e, "$proxyTag could not continue a stream yet")
+            }
+        }
+        return written
+    }
+
+    /** @property failure Set when upstream broke off, rather than reaching the end of its data or the limit. */
+    private class Copied(val bytes: Long, val failure: IOException?)
+
+    private suspend fun ByteWriteChannel.copyFrom(input: InputStream, limit: Long = Long.MAX_VALUE): Copied {
+        val buffer = ByteArray(COPY_BUFFER_BYTES)
+        var copied = 0L
+        while (copied < limit) {
+            val read = try {
+                input.read(buffer, 0, minOf(buffer.size.toLong(), limit - copied).toInt())
+            } catch (e: IOException) {
+                currentCoroutineContext().ensureActive()
+                return Copied(copied, e)
+            }
+            if (read == -1) break
+            writeFully(buffer, 0, read)
+            // Ktor would hold back up to 1 MB, a minute of music, before the player gets any of it.
+            flush()
+            copied += read
+        }
+        return Copied(copied, failure = null)
+    }
+
+    private suspend fun ByteWriteChannel.writeZeros(count: Long) {
+        val zeros = ByteArray(minOf(COPY_BUFFER_BYTES.toLong(), count.coerceAtLeast(0L)).toInt())
+        var remaining = count
+        while (remaining > 0) {
+            val size = minOf(zeros.size.toLong(), remaining).toInt()
+            writeFully(zeros, 0, size)
+            remaining -= size
+        }
     }
 }

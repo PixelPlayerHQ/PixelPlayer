@@ -48,9 +48,9 @@ data class JellyfinCredentials(
     val normalizedServerUrl: String
         get() = normalizedHttpUrlOrNull?.toString()?.trimEnd('/') ?: serverUrl.trim().trimEnd('/')
 
-    /** Whether Android 17's local-network runtime permission is needed for this server. */
+    /** Whether Android 17's local-network runtime permission is needed for this server, as far as its host tells. */
     val requiresLocalNetworkAccess: Boolean
-        get() = normalizedHttpUrlOrNull?.host?.let(CloudStreamSecurity::isLocalServerHost) == true
+        get() = normalizedHttpUrlOrNull?.host?.let(CloudStreamSecurity::isLocalNetworkHost) == true
 
     fun connectionValidationError(): ServerUrlError? {
         val parsed = normalizedHttpUrlOrNull

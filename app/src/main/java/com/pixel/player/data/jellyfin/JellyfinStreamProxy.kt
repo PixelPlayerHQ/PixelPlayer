@@ -36,22 +36,17 @@ class JellyfinStreamProxy @Inject constructor(
 
     override fun formatIdForUrl(id: String): String = id
 
-    override suspend fun resolveStreamUrl(id: String): String? {
-        return try {
-            repository.get().getStreamUrl(id)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Timber.w(e, "JellyfinStreamProxy: Failed to resolve stream URL for item $id")
-            null
-        }
-    }
-
     /**
      * Builds the URL for every request: that takes no server call, and a cached one would still
      * point to the old address after signing in at another one.
      */
-    override suspend fun planStream(id: String, range: CloudStreamSecurity.RangeHeaderValidation): StreamPlan? =
-        resolveStreamUrl(id)?.let { StreamPlan(it, range.normalizedHeader) }
+    override suspend fun planStream(id: String, range: CloudStreamSecurity.RangeHeaderValidation): StreamPlan? = try {
+        StreamPlan.Upstream(repository.get().getStreamUrl(id), range.normalizedHeader)
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        Timber.w(e, "JellyfinStreamProxy: Failed to resolve stream URL for item $id")
+        null
+    }
 
     override fun extractIdFromUri(uri: Uri): String? =
         uri.host ?: uri.path?.removePrefix("/")

@@ -119,7 +119,9 @@ class NavidromeCredentialsTest {
 
             assertEquals(expected, credentials.normalizedServerUrl)
             assertNull(credentials.connectionValidationError(), "expected $input to be accepted")
-            assertTrue(credentials.requiresLocalNetworkAccess, "$input should require LAN access")
+            // A VPN connection doesn't fall under the permission.
+            val isVpn = input.startsWith("100.") || "ts.net" in input
+            assertEquals(!isVpn, credentials.requiresLocalNetworkAccess, input)
         }
     }
 

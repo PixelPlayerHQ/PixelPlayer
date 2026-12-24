@@ -2,14 +2,12 @@ package com.pixel.player.utils
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import java.nio.CharBuffer
-import java.nio.charset.Charset
+import java.nio.ByteBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.CodingErrorAction
 import java.text.Normalizer
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
-
-private val WINDOWS_1252: Charset = Charset.forName("windows-1252")
 
 fun Color.toHexString(): String {
     return String.format(Locale.US, "#%08X", this.toArgb())
@@ -43,39 +41,87 @@ fun String?.normalizeMetadataText(): String? {
     }
     if (isCleanAscii) return trimmed
 
-    val candidate = repairUtf8Mojibake(trimmed) ?: trimmed
+    // Untrimmed: the no-break space at the end of a damaged "Voilà" is half of its last letter.
+    val candidate = repairUtf8Mojibake(this) ?: trimmed
     val cleaned = if (hasNul || '\u0000' in candidate) candidate.replace("\u0000", "") else candidate
 
     return Normalizer.normalize(cleaned, Normalizer.Form.NFC)
 }
 
-// Lead characters of UTF-8 sequences once mis-decoded as Windows-1252 ("Ã©" = é, "â€™" = ’).
-private val MOJIBAKE_LEAD_CHARS = charArrayOf('Ã', 'Â', 'â', 'Å', 'Æ', 'Ð', 'ð')
+// What Windows-1252 shows for the bytes 0x80-0x9F. The five it leaves undefined, and all of them
+// in Latin-1, are the control characters with the same code.
+private const val WINDOWS_1252_80_TO_9F =
+    "€\u0081‚ƒ„…†‡ˆ‰Š‹Œ\u008DŽ\u008F\u0090‘’“”•–—˜™š›œ\u009DžŸ"
+
+/** The byte [char] stands for in Windows-1252 or Latin-1 text, or -1 when it is in neither. */
+private fun singleByteOf(char: Char): Int {
+    if (char.code <= 0xFF) return char.code
+    val index = WINDOWS_1252_80_TO_9F.indexOf(char)
+    return if (index >= 0) 0x80 + index else -1
+}
+
+/**
+ * Whether the start of a multi-byte UTF-8 sequence, shown as a character between Â (0xC2) and
+ * ô (0xF4), is followed by another non-ASCII character: "Ã©" = é, "Ä±" = ı, "Î±" = α, "â€™" = ’.
+ */
+private fun hasMojibakeSequence(text: String): Boolean {
+    for (i in 1 until text.length) {
+        if (text[i].code >= 0x80 && text[i - 1] in '\u00C2'..'\u00F4') return true
+    }
+    return false
+}
 
 /**
  * Returns the repaired text only when [text] is genuinely UTF-8 that was decoded as
- * Windows-1252, or null to keep it as-is.
+ * Windows-1252 or Latin-1, or null to keep it as-is.
  *
- * "â" and "Ã" are ordinary letters in French and Portuguese ("Château", "CORAÇÃO"), so the
- * round trip has to succeed *strictly*: every character must exist in Windows-1252 and the
- * resulting bytes must be valid UTF-8, which real text with accents virtually never
- * satisfies ("â" followed by "t" is not a UTF-8 continuation byte).
+ * The lead characters are ordinary letters too ("Château", "CORAÇÃO"), so the round trip has to
+ * succeed *strictly*: every character must stand for one byte and the resulting bytes must be
+ * valid UTF-8, which real text with accents virtually never satisfies ("â" followed by "t" is
+ * not a UTF-8 continuation byte). [looksMisread] catches what is left.
  */
 internal fun repairUtf8Mojibake(text: String): String? {
-    if (text.none { it in MOJIBAKE_LEAD_CHARS }) return null
-    return runCatching {
-        val bytes = WINDOWS_1252.newEncoder()
+    if (!hasMojibakeSequence(text)) return null
+    val bytes = ByteArray(text.length)
+    for (i in text.indices) {
+        val byte = singleByteOf(text[i])
+        if (byte < 0) return null
+        bytes[i] = byte.toByte()
+    }
+    val decoded = try {
+        Charsets.UTF_8.newDecoder()
             .onMalformedInput(CodingErrorAction.REPORT)
             .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .encode(CharBuffer.wrap(text))
-        val decoded = Charsets.UTF_8.newDecoder()
-            .onMalformedInput(CodingErrorAction.REPORT)
-            .onUnmappableCharacter(CodingErrorAction.REPORT)
-            .decode(bytes)
+            .decode(ByteBuffer.wrap(bytes))
             .toString()
             .trim()
-        decoded.takeIf { it.isNotEmpty() && it != text }
-    }.getOrNull()
+    } catch (_: CharacterCodingException) {
+        return null
+    }
+    return decoded.takeIf { it.isNotEmpty() && it != text && !looksMisread(it) }
+}
+
+/**
+ * Whether [decoded] came from correct text in which punctuation follows an accented letter. Such a
+ * pair can be valid UTF-8 as well: "JOSÉ’S" would become "JOSɒS", and "Gruß…" would end in an N'Ko
+ * digit. The result is a character of another script inside a Latin word, or a lowercase letter
+ * inside a capitalized word.
+ */
+private fun looksMisread(decoded: String): Boolean {
+    for (i in 1 until decoded.length) {
+        val char = decoded[i]
+        val previous = decoded[i - 1]
+        val afterLatinLetter = previous in 'a'..'z' || previous in 'A'..'Z'
+        // U+0240-U+07FF is everything two bytes can encode beyond the letters of Latin alphabets,
+        // apart from the Azerbaijani ə.
+        if (afterLatinLetter && char in '\u0240'..'\u07FF' && char != 'ə') return true
+        if (char in '\u0100'..'\u0259' && char.isLowerCase() &&
+            previous in 'A'..'Z' && i >= 2 && decoded[i - 2] in 'A'..'Z'
+        ) {
+            return true
+        }
+    }
+    return false
 }
 
 fun String?.normalizeMetadataTextOrEmpty(): String {

@@ -167,6 +167,8 @@ fun EmbeddedLyricsPane(
     onFavoriteToggle: () -> Unit = {},
     onMoreClick: (() -> Unit)? = null,
     isPlayerExpanded: Boolean = true,
+    /** Whether the full-screen lyrics hide this pane. */
+    isCovered: Boolean = false,
     modifier: Modifier = Modifier,
     highlightZoneFraction: Float = 0.08f,
     highlightOffsetDp: Dp = 32.dp,
@@ -590,7 +592,9 @@ fun EmbeddedLyricsPane(
                                         lines = syncedLines,
                                         listState = syncedListState,
                                         playbackPositionFlow = playbackPositionFlow,
-                                        isPlaying = isPlaying,
+                                        // The pane stays composed behind the collapsed player.
+                                        isPlaying = isPlaying && isPlayerExpanded && !isCovered,
+                                        autoScrollEnabled = isPlayerExpanded && !isCovered,
                                         playbackSpeed = playbackSpeed,
                                         lyricsSyncOffset = lyricsSyncOffset,
                                         accentColor = lyricHighlightColor,

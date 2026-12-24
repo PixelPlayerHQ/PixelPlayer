@@ -25,9 +25,11 @@ import kotlinx.coroutines.launch
 /**
  * Whether a "locate current song" control should show: the playing row exists in the list
  * ([targetIndex] ≥ 0) but none of it is on screen. A row only partly visible counts as visible.
+ * [lastVisibleIndex] is -1 until the list is laid out; whether the row shows is unknown then.
  */
 internal fun shouldOfferLocate(targetIndex: Int, firstVisibleIndex: Int, lastVisibleIndex: Int): Boolean =
-    targetIndex >= 0 && (lastVisibleIndex < 0 || targetIndex < firstVisibleIndex || targetIndex > lastVisibleIndex)
+    targetIndex >= 0 && lastVisibleIndex >= 0 &&
+        (targetIndex < firstVisibleIndex || targetIndex > lastVisibleIndex)
 
 /**
  * Small FAB for long song lists that scrolls the playing song back into view. It appears only

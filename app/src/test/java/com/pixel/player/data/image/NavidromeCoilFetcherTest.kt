@@ -14,10 +14,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
+import java.net.SocketTimeoutException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import okhttp3.MediaType.Companion.toMediaType
@@ -29,6 +31,11 @@ class NavidromeCoilFetcherTest {
     lateinit var cacheDir: File
 
     private val coverUri = coverUri("al-12")
+
+    @BeforeEach
+    fun resetReachability() {
+        RemoteArtworkCache.resetServerReachability()
+    }
 
     private fun coverUri(coverId: String, size: String? = null) = mockk<Uri>(relaxed = true) {
         every { this@mockk.toString() } returns "navidrome_cover://$ACCOUNT/$coverId" + (size?.let { "?size=$it" } ?: "")
@@ -178,6 +185,35 @@ class NavidromeCoilFetcherTest {
 
         assertThat(maxInFlight.get()).isAtMost(4)
         assertThat(cacheDir.listFiles()).hasLength(10)
+    }
+
+    @Test
+    fun `covers of a server that cannot be reached are not requested again right away`() = runTest {
+        val requestedHosts = mutableListOf<String>()
+        val unreachable = OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                synchronized(requestedHosts) { requestedHosts += chain.request().url.host }
+                throw SocketTimeoutException("failed to connect to /192.168.1.10 (port 443) after 8000ms")
+            }
+            .build()
+        fun accountsOf(server: String) = accountsWith(
+            mockk {
+                every { accountId } returns ACCOUNT
+                every { serverUrl } returns "https://$server"
+                every { getCoverArtUrl(any(), any()) } answers {
+                    "https://$server/rest/getCoverArt.view?id=${firstArg<String>()}"
+                }
+            }
+        )
+
+        listOf("al-1", "al-2", "al-3").forEach { coverId ->
+            val result = NavidromeCoilFetcher(coverUri(coverId), accountsOf("home.example"), unreachable, cacheDir).fetch()
+            assertThat(result).isNull()
+        }
+        // Another account's server is not affected.
+        NavidromeCoilFetcher(coverUri("al-1"), accountsOf("other.example"), unreachable, cacheDir).fetch()
+
+        assertThat(requestedHosts).containsExactly("home.example", "other.example").inOrder()
     }
 
     @Test

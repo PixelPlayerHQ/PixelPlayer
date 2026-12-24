@@ -31,6 +31,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Constraints
+import com.pixel.player.presentation.utils.LocalCoveredByPlayer
 
 internal fun Modifier.albumTitleMarquee(enabled: Boolean = true): Modifier =
     if (enabled) basicMarquee(iterations = 1, velocity = 36.dp) else this
@@ -80,6 +81,7 @@ fun AutoScrollingText(
     gradientWidth: Dp = 24.dp,
     canScroll: Boolean = true
 ) {
+    val isScrollAllowed = canScroll && !LocalCoveredByPlayer.current.value
     SubcomposeLayout(modifier = modifier.clipToBounds()) { constraints ->
         val textPlaceable = subcompose("text") {
             Text(text = text, style = style, maxLines = 1)
@@ -88,12 +90,12 @@ fun AutoScrollingText(
         val isOverflowing = textPlaceable.width > constraints.maxWidth
 
         val content = @Composable {
-            if (isOverflowing && canScroll) {
+            if (isOverflowing && isScrollAllowed) {
                 val initialDelayMillis = 2000
                 val fadeAnimationDuration = 500
 
-                var isScrolling by remember(text, canScroll) { mutableStateOf(false) }
-                LaunchedEffect(text, canScroll) {
+                var isScrolling by remember(text) { mutableStateOf(false) }
+                LaunchedEffect(text) {
                     isScrolling = false
                     kotlinx.coroutines.delay(initialDelayMillis.toLong())
                     isScrolling = true

@@ -33,6 +33,7 @@ import com.pixel.player.utils.LocalArtworkUri
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
@@ -41,6 +42,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 
@@ -83,8 +85,14 @@ class SyncWorkerTest {
                     artistImageRepository = mockk(relaxed = true),
                     localLibraryChangeTracker = tracker,
                     localSongStore = LocalSongStore(database),
+                    songIdMoves = SongIdMoves(
+                        context = appContext,
+                        database = database,
+                        userPreferencesRepository = preferences,
+                        mixPreferences = { mockk(relaxed = true) },
+                        playbackStatsRepository = { mockk(relaxed = true) }
+                    ),
                     mixPreferences = { mockk(relaxed = true) },
-                    playbackStatsRepository = { mockk(relaxed = true) },
                     colorSchemeProcessor = { mockk(relaxed = true) },
                     transferredLibrary = { mockk(relaxed = true) }
                 )
@@ -174,15 +182,15 @@ class SyncWorkerTest {
         val result = worker.doWork()
         assertSuccessfulSongCount(result, expectedCount = 2)
 
-        val songsInDb = musicDao.getSongs(emptyList(), false).first()
+        val songsInDb = musicDao.getSongs().first()
         assertThat(songsInDb).hasSize(2)
         assertThat(songsInDb.find { it.id == 1L }?.title).isEqualTo("Test Song 1")
 
-        val albumsInDb = musicDao.getAlbums(emptyList(), false, 0, 1).first()
+        val albumsInDb = musicDao.getAlbumsPage(0, "album_title_az", minTracks = 1, limit = 100, offset = 0)
         assertThat(albumsInDb).hasSize(2)
         assertThat(albumsInDb.find { it.id == 201L }?.title).isEqualTo("Test Album 1")
 
-        val artistsInDb = musicDao.getArtists(emptyList(), false).first()
+        val artistsInDb = musicDao.getArtists().first()
         assertThat(artistsInDb).hasSize(2)
         assertThat(artistsInDb.map { it.name })
             .containsExactly("Test Artist 1", "Test Artist 2")
@@ -694,16 +702,51 @@ class SyncWorkerTest {
         )
         val sync = syncOver(rows)
         assertSuccessfulSongCount(sync(), expectedCount = 2)
-        assertThat(musicDao.getAlbumById(201L).first()?.albumArtUriString)
-            .isEqualTo(LocalArtworkUri.buildSongUri(9_000_001L))
+        assertThat(albumCoverSongId(201L)).isEqualTo(9_000_001L)
 
         rows.removeAt(0)
-        rows += soundtrackRow(id = 9_000_003L, artist = "Artist B", album = "Other Album", albumId = 203L)
-        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
 
-        assertThat(musicDao.getAlbumById(201L).first()?.albumArtUriString)
-            .isEqualTo(LocalArtworkUri.buildSongUri(9_000_002L))
+        assertThat(albumCoverSongId(201L)).isEqualTo(9_000_002L)
     }
+
+    @Test
+    fun incrementalSync_givesOnlyChangedFilesANewCoverUri() = runBlocking {
+        val folder = File(context.cacheDir, "sync-covers").apply { mkdirs() }
+        try {
+            val changed = File(folder, "changed.m4a").apply { writeBytes(ByteArray(16)) }
+            val untouched = File(folder, "untouched.m4a").apply { writeBytes(ByteArray(16)) }
+            fun rowOf(file: File, id: Long, dateModified: Long) =
+                soundtrackRow(id = id, artist = "Artist A", dateModified = dateModified) +
+                    (MediaStore.Audio.Media.DATA to file.path)
+
+            val rows = mutableListOf(
+                rowOf(changed, 9_000_001L, dateModified = 100L),
+                rowOf(untouched, 9_000_002L, dateModified = 100L)
+            )
+            val sync = syncOver(rows)
+            assertSuccessfulSongCount(sync(), expectedCount = 2)
+            val changedBefore = musicDao.getSongByIdOnce(9_000_001L)?.albumArtUriString
+            val untouchedBefore = musicDao.getSongByIdOnce(9_000_002L)?.albumArtUriString
+
+            changed.writeBytes(ByteArray(32))
+            rows[0] = rowOf(changed, 9_000_001L, dateModified = 200L)
+            assertSuccessfulSongCount(sync(), expectedCount = 2)
+            val changedAfter = musicDao.getSongByIdOnce(9_000_001L)?.albumArtUriString
+            assertThat(changedAfter).isNotEqualTo(changedBefore)
+            assertThat(musicDao.getAlbumById(201L).first()?.albumArtUriString).isEqualTo(changedAfter)
+
+            // Another sync over the same files keeps both.
+            assertSuccessfulSongCount(sync(), expectedCount = 2)
+            assertThat(musicDao.getSongByIdOnce(9_000_001L)?.albumArtUriString).isEqualTo(changedAfter)
+            assertThat(musicDao.getSongByIdOnce(9_000_002L)?.albumArtUriString).isEqualTo(untouchedBefore)
+        } finally {
+            folder.deleteRecursively()
+        }
+    }
+
+    private suspend fun albumCoverSongId(albumId: Long): Long? =
+        musicDao.getAlbumById(albumId).first()?.albumArtUriString?.let(LocalArtworkUri::parseSongId)
 
     @Test
     fun songsKeepLikesAndLyricsWhileTheirFileIsHidden() = runBlocking {
@@ -749,6 +792,7 @@ class SyncWorkerTest {
         assertThat(removed.getValue(9_000_002L).deletedAt).isNotNull()
 
         LocalSongStore(database).forgetLongDeletedSongs(
+            otherUsedIds = emptySet(),
             nowMs = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(365)
         )
         assertThat(database.favoritesDao().isFavorite(9_000_002L)).isNull()
@@ -815,6 +859,70 @@ class SyncWorkerTest {
         assertLikedWithLyrics(2L)
         assertThat(musicDao.getFavoriteStatus(1L)).isFalse()
         assertThat(database.lyricsDao().getLyrics(1L)).isNull()
+        assertThat(database.localSongDao().getSongIdMoves()).isEmpty()
+    }
+
+    @Test
+    fun aSongStoredByAStoppedSyncStillTakesOverFromTheDeletedOne() = runBlocking {
+        val rows = mutableListOf(soundtrackRow(id = 9_000_001L, artist = "Artist A"))
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+        likeWithLyrics(9_000_001L)
+        val stored = requireNotNull(musicDao.getSongByIdOnce(9_000_001L))
+
+        // The sync before this one deleted the song and stored its copy, but was stopped then.
+        LocalSongStore(database).applyChanges(LocalSongChanges(deletedIds = setOf(9_000_001L)))
+        val movedPath = "/storage/ABCD-1234/Music/1.m4a"
+        rows[0] = rows[0] + mapOf(
+            MediaStore.Audio.Media._ID to 9_000_050L,
+            MediaStore.Audio.Media.DATA to movedPath
+        )
+        musicDao.insertArtists(listOf(ArtistEntity(stored.artistId, stored.artistName, 1)))
+        musicDao.insertAlbums(
+            listOf(AlbumEntity(stored.albumId, stored.albumName, stored.artistName, stored.artistId, null, 1, 1L, 0))
+        )
+        musicDao.insertSongs(listOf(stored.copy(id = 9_000_050L, filePath = movedPath)))
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+
+        assertLikedWithLyrics(9_000_050L)
+    }
+
+    @Test
+    fun aFolderIncludedAgainOnlyHasItsOwnSongsRead() = runBlocking {
+        val blocked = MutableStateFlow(emptySet<String>())
+        val preferences = createTestPreferencesRepository()
+        every { preferences.blockedDirectoriesFlow } returns blocked
+        val rows = listOf(
+            soundtrackRow(id = 9_000_001L, artist = "Artist A"),
+            soundtrackRow(id = 9_000_002L, artist = "Artist B", album = "Calls", albumId = 202L)
+        )
+        val sync = syncOver(rows, preferences = preferences)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+
+        blocked.value = setOf("/storage/emulated/0/Music/Calls")
+        var scannedBefore = songsScanned()
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+        assertThat(songsScanned() - scannedBefore).isEqualTo(0)
+
+        blocked.value = emptySet()
+        scannedBefore = songsScanned()
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        assertThat(songsScanned() - scannedBefore).isEqualTo(1)
+        assertThat(musicDao.getAlbumById(202L).first()?.songCount).isEqualTo(1)
+    }
+
+    @Test
+    fun aFullScanKeepsTheAudioDetailsOfUnchangedFiles() = runBlocking {
+        val rows = listOf(soundtrackRow(id = 9_000_001L, artist = "Artist A"))
+        assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 1)
+        val indexed = musicDao.getSongsByIdsForSync(listOf(9_000_001L)).single()
+        musicDao.updateSongs(listOf(indexed.copy(mimeType = "audio/alac", bitrate = 900_000, sampleRate = 96_000)))
+
+        assertSuccessfulSongCount(syncOver(rows, mode = SyncMode.FULL)(), expectedCount = 1)
+
+        val rescanned = requireNotNull(musicDao.getSongByIdOnce(9_000_001L))
+        assertThat(listOf(rescanned.mimeType, rescanned.bitrate, rescanned.sampleRate))
+            .containsExactly("audio/alac", 900_000, 96_000).inOrder()
     }
 
     @Test
@@ -850,13 +958,14 @@ class SyncWorkerTest {
         PerformanceMetrics.snapshot().counters[PerformanceMetrics.Counters.SONGS_SCANNED] ?: 0L
 
     /**
-     * An incremental sync over whatever [rows] holds when it runs. Queries that filter, as those
+     * A sync over whatever [rows] holds when it runs. Queries that filter, as those
      * for the library do, don't get [hiddenByRules].
      */
     private fun syncOver(
         rows: List<Map<String, Any>>,
         hiddenByRules: Set<Long> = emptySet(),
-        preferences: UserPreferencesRepository = createTestPreferencesRepository()
+        preferences: UserPreferencesRepository = createTestPreferencesRepository(),
+        mode: SyncMode = SyncMode.INCREMENTAL
     ): suspend () -> ListenableWorker.Result {
         every { mockContentResolver.query(any(), any(), any(), any(), any()) } answers {
             val projection = secondArg<Array<String>>()
@@ -881,7 +990,12 @@ class SyncWorkerTest {
         return {
             TestListenableWorkerBuilder<SyncWorker>(testContext)
                 .setWorkerFactory(TestSyncWorkerFactory(database, preferences))
-                .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
+                .setInputData(
+                    workDataOf(
+                        SyncWorker.INPUT_RUN_MAINTENANCE to false,
+                        SyncWorker.INPUT_SYNC_MODE to mode.name
+                    )
+                )
                 .build()
                 .doWork()
         }
@@ -955,8 +1069,6 @@ private fun createTestPreferencesRepository(): UserPreferencesRepository {
     every { repository.allowedDirectoriesFlow } returns flowOf(emptySet())
     every { repository.blockedDirectoriesFlow } returns flowOf(emptySet())
     every { repository.autoScanLrcFilesFlow } returns flowOf(false)
-    coEvery { repository.getDirectoryRulesVersion() } returns 0
-    coEvery { repository.getLastAppliedDirectoryRulesVersion() } returns 0
     coEvery { repository.getLastSyncTimestamp() } returns 0L
     coEvery { repository.getMinSongDuration() } returns 10_000
     // The one-time charset repair reads MediaStore without a timestamp cutoff, which would hide

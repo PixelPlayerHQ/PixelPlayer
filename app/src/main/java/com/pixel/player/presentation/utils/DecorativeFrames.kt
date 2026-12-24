@@ -4,9 +4,12 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
 import kotlinx.coroutines.flow.first
@@ -93,16 +96,24 @@ internal suspend fun advanceOnDecorativeFrames(onAdvance: (elapsedNanos: Long) -
 }
 
 /**
- * Runs from 0 to 1 every [periodMillis] and wraps, on decorative frames. While not [running] it
- * holds its value, and continues from there afterwards. Read it while drawing.
+ * Whether the expanded player hides this part of the screen. The screens below it stay composed,
+ * so their decorative motion has to stop by itself. Only provided to them, not to the player.
+ */
+internal val LocalCoveredByPlayer = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
+
+/**
+ * Runs from 0 to 1 every [periodMillis] and wraps, on decorative frames. While not [running], or
+ * [covered by the player][LocalCoveredByPlayer], it holds its value, and continues from there
+ * afterwards. Read it while drawing.
  *
  * Follows the system's animator duration scale like Compose's own animations do.
  */
 @Composable
 internal fun rememberLoopingPhase(running: Boolean, periodMillis: Int): FloatState {
     val phase = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(running, periodMillis) {
-        if (!running) return@LaunchedEffect
+    val isMoving = running && !LocalCoveredByPlayer.current.value
+    LaunchedEffect(isMoving, periodMillis) {
+        if (!isMoving) return@LaunchedEffect
         val durationScale = { coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f }
         while (true) {
             advanceOnDecorativeFrames { elapsedNanos ->

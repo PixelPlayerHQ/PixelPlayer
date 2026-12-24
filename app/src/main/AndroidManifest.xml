@@ -5,12 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission
-        android:name="android.permission.BLUETOOTH_SCAN"
-        android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <!-- Optional: only requested when the user enables folder cover images, which reads
          cover.jpg/folder.jpg next to audio files. READ_MEDIA_AUDIO does not cover image files. -->
@@ -22,6 +18,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Normal permission: sets the preferred (bit-perfect) mixer for USB DACs. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <!-- Normal permission: without it the system mutes the vibration of "Rhythm haptics". -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
@@ -31,8 +29,6 @@
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
-        android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -65,7 +61,7 @@
             android:theme="@style/Theme.App.Starting"
             android:launchMode="singleTop"
             android:resizeableActivity="true"
-            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
             android:windowSoftInputMode="adjustResize">
             <!-- The launcher entry lives on the AppIcon* aliases below, through IconLauncherActivity. -->
             <intent-filter>
@@ -205,7 +201,7 @@
         <activity
             android:name=".presentation.navidrome.auth.NavidromeLoginActivity"
             android:exported="false"
-            android:label="Navidrome Login"
+            android:label="@string/auth_navidrome_title"
             android:launchMode="singleTop"
             android:theme="@style/Theme.PixelPlayer"
             android:windowSoftInputMode="adjustResize" />
@@ -213,7 +209,7 @@
         <activity
             android:name=".presentation.jellyfin.auth.JellyfinLoginActivity"
             android:exported="false"
-            android:label="Jellyfin Login"
+            android:label="@string/auth_jellyfin_title"
             android:launchMode="singleTop"
             android:theme="@style/Theme.PixelPlayer"
             android:windowSoftInputMode="adjustResize" />
@@ -353,10 +349,12 @@
 
         <receiver android:name=".data.service.SleepTimerReceiver" android:exported="false" />
 
-        <!-- Bluetooth auto play (opt-in). Exported because Bluetooth, another uid, sends
-             ACL_CONNECTED; it is a protected broadcast, so no app can spoof it. -->
+        <!-- Bluetooth auto play. Off until the user turns the setting on, which enables it.
+             Exported because Bluetooth, another uid, sends ACL_CONNECTED; it is a protected
+             broadcast, so no app can spoof it. -->
         <receiver
             android:name=".data.service.BluetoothAutoPlayReceiver"
+            android:enabled="false"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
@@ -404,12 +402,6 @@
                 tools:node="remove" />
         </provider>
 
-        <receiver android:name=".ui.glancewidget.WidgetUpdateReceiver" android:exported="false">
-            <intent-filter>
-                <action android:name="com.pixel.player.ACTION_WIDGET_UPDATE_PLAYBACK_STATE" />
-            </intent-filter>
-        </receiver>
-
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -424,6 +416,7 @@
             android:name=".data.provider.SharedArtworkContentProvider"
             android:authorities="${applicationId}.artwork"
             android:exported="true"
+            android:forceUriPermissions="true"
             android:grantUriPermissions="true"
             tools:ignore="ExportedContentProvider" />
 
@@ -469,15 +462,6 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
-        </service>
-
-        <service
-            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
-            android:enabled="false"
-            android:exported="false">
-            <meta-data
-                android:name="autoStoreLocales"
-                android:value="true" />
         </service>
 
         <receiver

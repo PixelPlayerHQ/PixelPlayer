@@ -29,7 +29,6 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
     private val colorSchemeProcessor: Lazy<ColorSchemeProcessor>
 ) {
     private val mutex = Mutex()
-    private var legacyCacheMigrated = false
 
     suspend fun setEnabled(enabled: Boolean) {
         update { preferences.setUseFolderAlbumArt(enabled) }
@@ -54,11 +53,6 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
     }
 
     private suspend fun reconcileLocked() {
-        if (!legacyCacheMigrated) {
-            AlbumArtUtils.migrateLegacyCacheLocation(context)
-            legacyCacheMigrated = true
-        }
-
         // Read inside the lock: an observer can have queued an old emission while a setting
         // changed again. Applying that emission would put the mirror and marker out of sync.
         val enabled = preferences.useFolderAlbumArtFlow.first()
@@ -69,7 +63,7 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
 
         AlbumArtUtils.bumpArtworkCacheGeneration()
         AlbumArtCacheManager.clearAllCache(context)
-        // Also retire readers/shrink jobs that observed an old file while deletion was running.
+        // Also retire readers that observed an old file while deletion was running.
         AlbumArtUtils.bumpArtworkCacheGeneration()
         imageCacheManager.clearAllCoverArtCaches()
         colorSchemeProcessor.get().invalidateLocalArtworkSchemes()

@@ -101,7 +101,6 @@ fun OptimizedAlbumArt(
             else -> ImageRequest.Builder(context)
                 .data(artworkModel)
                 .crossfade(CoverFadeMillis)
-                .error(R.drawable.ic_music_placeholder)
                 .size(requestTargetSize)
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(if (isStableLocalArtwork) CachePolicy.DISABLED else CachePolicy.ENABLED)

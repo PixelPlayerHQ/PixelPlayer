@@ -151,7 +151,7 @@ class NavidromeCoilFetcher(
         } catch (e: Exception) {
             // A cancelled fetch (its list item scrolled away) is not a failed download.
             if (e is CancellationException) throw e
-            if (shouldLogFailure("download_$coverArtId")) {
+            if (e !is RemoteArtworkCache.ServerUnreachableException && shouldLogFailure("download_$coverArtId")) {
                 Timber.w(e, "$TAG: Failed to download cover art for $coverArtId")
             }
             null

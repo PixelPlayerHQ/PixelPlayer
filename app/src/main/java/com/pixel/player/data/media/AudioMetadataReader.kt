@@ -8,11 +8,13 @@ import com.kyant.taglib.TagLib
 import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.utils.EmbeddedLyricsInspector
 import com.pixel.player.utils.GenreParser
+import com.pixel.player.utils.repairUtf8Mojibake
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.flac.FlacTag
 import org.jaudiotagger.tag.id3.AbstractID3v2Tag
 import org.jaudiotagger.tag.mp4.Mp4Tag
+import org.jaudiotagger.tag.reference.PictureTypes
 import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
 import org.jaudiotagger.tag.wav.WavTag
 import timber.log.Timber
@@ -90,6 +92,9 @@ data class AudioMetadataArtwork(
 object AudioMetadataReader {
 
     private const val TAG = "AudioMetadataReader"
+
+    /** Formats that store a type (front cover, booklet page, artist...) with every picture. */
+    private val EXTENSIONS_WITH_PICTURE_TYPES = setOf("flac", "ogg", "oga", "opus", "mp3")
     private val DB_SUFFIX_REGEX = Regex("(?i)db")
 
     /**
@@ -207,19 +212,7 @@ object AudioMetadataReader {
                     Timber.tag(TAG).d("TagLib result for ${file.name}: title=$title, artist=$artist, album=$album, genre=$genre")
                 }
 
-                val artwork = if (readArtwork) {
-                    val pictures = TagLib.getPictures(fd.detachFd())
-                    pictures.firstOrNull()?.let { picture ->
-                        picture.data.takeIf { it.isNotEmpty() && isValidImageData(it) }?.let { data ->
-                            AudioMetadataArtwork(
-                                bytes = data,
-                                mimeType = picture.mimeType.takeIf { it.isNotBlank() } ?: guessImageMimeType(data)
-                            )
-                        }
-                    }
-                } else {
-                    null
-                }
+                val artwork = if (readArtwork) readFrontCover(fd) else null
 
                 // Custom metadata always goes through JAudioTagger, but only a TagLib gap counts as
                 // a fallback in the performance report.
@@ -239,15 +232,16 @@ object AudioMetadataReader {
                 } else null
 
                 val resolvedArtists = artists.ifEmpty { fallback?.artists.orEmpty() }
+                    .mapNotNull(::repaired)
 
                 AudioMetadata(
-                    title = title ?: fallback?.title,
+                    title = repaired(title ?: fallback?.title),
                     artist = resolvedArtists.firstOrNull() ?: artist ?: fallback?.artist,
                     artists = resolvedArtists,
-                    albumArtist = albumArtist ?: fallback?.albumArtist,
-                    album = album ?: fallback?.album,
-                    genre = genre ?: fallback?.genre,
-                    composer = composer ?: fallback?.composer,
+                    albumArtist = repaired(albumArtist ?: fallback?.albumArtist),
+                    album = repaired(album ?: fallback?.album),
+                    genre = repaired(genre ?: fallback?.genre),
+                    composer = repaired(composer ?: fallback?.composer),
                     lyrics = lyrics ?: fallback?.lyrics,
                     durationMs = durationMs ?: fallback?.durationMs,
                     trackNumber = trackNumber ?: fallback?.trackNumber,
@@ -274,6 +268,35 @@ object AudioMetadataReader {
                 (System.nanoTime() - startNanos) / 1_000_000
             )
         }
+    }
+
+    /** Old MP3 tags often hold UTF-8 text marked as Latin-1; MediaStore's text gets the same repair. */
+    private fun repaired(text: String?): String? = text?.let { repairUtf8Mojibake(it) ?: it }
+
+    /**
+     * The front cover embedded in [file], or its first picture when none is marked as the front
+     * cover. Null when there is no picture, and for formats that don't tell pictures apart.
+     */
+    fun readFrontCover(file: File): AudioMetadataArtwork? {
+        if (file.extension.lowercase() !in EXTENSIONS_WITH_PICTURE_TYPES) return null
+        return try {
+            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                readFrontCover(fd)
+            }
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Unable to read pictures from file: ${file.name}")
+            null
+        }
+    }
+
+    /** Takes over the descriptor in [fd]. */
+    private fun readFrontCover(fd: ParcelFileDescriptor): AudioMetadataArtwork? {
+        val picture = TagLib.getFrontCover(fd.detachFd()) ?: return null
+        val data = picture.data.takeIf { it.isNotEmpty() && isValidImageData(it) } ?: return null
+        return AudioMetadataArtwork(
+            bytes = data,
+            mimeType = picture.mimeType.takeIf { it.isNotBlank() } ?: guessImageMimeType(data)
+        )
     }
 
     /**
@@ -385,7 +408,8 @@ object AudioMetadataReader {
             val sampleRate = header?.sampleRateAsNumber?.takeIf { it > 0 }
 
             val artwork = if (readArtwork) {
-                tag?.firstArtwork?.let { art ->
+                val frontCover = tag?.artworkList?.firstOrNull { it.pictureType == PictureTypes.DEFAULT_ID }
+                (frontCover ?: tag?.firstArtwork)?.let { art ->
                     art.binaryData?.takeIf { it.isNotEmpty() && isValidImageData(it) }?.let { data ->
                         AudioMetadataArtwork(
                             bytes = data,

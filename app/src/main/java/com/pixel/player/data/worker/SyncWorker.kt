@@ -29,11 +29,12 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.LyricsRepository
 import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.service.PlaybackActivityTracker
-import com.pixel.player.data.stats.PlaybackStatsRepository
 import com.pixel.player.presentation.viewmodel.ColorSchemeProcessor
 import com.pixel.player.utils.AlbumArtCacheManager
 import com.pixel.player.utils.AlbumArtUtils
+import com.pixel.player.utils.AudioMeta
 import com.pixel.player.utils.AudioMetaUtils.getAudioMetadata
+import com.pixel.player.utils.AudioMetaUtils.readTagLibAudioMeta
 import com.pixel.player.utils.DirectoryRuleResolver
 import com.pixel.player.utils.buildLocalAudioSelection
 import com.pixel.player.utils.isOnMountedVolume
@@ -184,8 +185,8 @@ constructor(
         private val artistImageRepository: ArtistImageRepository,
         private val localLibraryChangeTracker: LocalLibraryChangeTracker,
         private val localSongStore: LocalSongStore,
+        private val songIdMoves: SongIdMoves,
         private val mixPreferences: Lazy<MixPreferences>,
-        private val playbackStatsRepository: Lazy<PlaybackStatsRepository>,
         private val colorSchemeProcessor: Lazy<ColorSchemeProcessor>,
         private val transferredLibrary: Lazy<TransferredLibrary>
 ) : CoroutineWorker(appContext, workerParams) {
@@ -272,13 +273,6 @@ constructor(
                     val albumGrouping = userPreferencesRepository.getLocalAlbumGroupingSettings()
                     val rescanRequired =
                             userPreferencesRepository.artistSettingsRescanRequiredFlow.first()
-                    val directoryRulesVersion =
-                        userPreferencesRepository.getDirectoryRulesVersion()
-                    val lastAppliedDirectoryRulesVersion =
-                        userPreferencesRepository.getLastAppliedDirectoryRulesVersion()
-                    val directoryRulesChanged =
-                        directoryRulesVersion != lastAppliedDirectoryRulesVersion
-
                     val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
                     val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
                     val directoryResolver = DirectoryRuleResolver(allowedDirs, blockedDirs)
@@ -298,8 +292,7 @@ constructor(
                     Timber.tag(TAG)
                         .d(
                             "$artistSettings, " +
-                                "rescanRequired=$rescanRequired, directoryRulesChanged=$directoryRulesChanged " +
-                                "(current=$directoryRulesVersion, applied=$lastAppliedDirectoryRulesVersion), " +
+                                "rescanRequired=$rescanRequired, " +
                                 "metadataCharsetRepairPending=$metadataCharsetRepairPending"
                         )
 
@@ -308,6 +301,7 @@ constructor(
                     localLibraryChangeTracker.onLocalScanStarted()
 
                     val reconciliation = reconcileWithMediaStore(directoryResolver)
+                    songIdMoves.clearCachedCovers()
 
                     val isFreshInstall = musicDao.getSongCount().first() == 0
                     val syncPlan = buildSyncExecutionPlan(
@@ -315,7 +309,6 @@ constructor(
                         requestedForceMetadata = requestedForceMetadata,
                         requestedRunMaintenance = requestedRunMaintenance,
                         rescanRequired = rescanRequired,
-                        directoryRulesChanged = directoryRulesChanged,
                         isFreshInstall = isFreshInstall,
                         embeddedTagScanRequired = embeddedTagScanRequired,
                         albumGroupingChanged = albumGrouping.requiresReindex
@@ -415,13 +408,16 @@ constructor(
 
                     val libraryChanged = syncPlan.resetExistingLocalData ||
                         reconciliation.removedSongs || scan.scannedCount > 0
+                    // Also when this run changed nothing: an earlier one can have been stopped
+                    // after it stored the song that a deleted one turned into.
+                    localSongStore.relinkDeletedSongs()
+                    songIdMoves.apply()
                     if (libraryChanged) {
-                        moveSongPreferences(localSongStore.relinkDeletedSongs())
                         runCatching {
                             musicDao.runPragma(androidx.sqlite.db.SimpleSQLiteQuery("PRAGMA optimize"))
                         }
                     }
-                    localSongStore.forgetLongDeletedSongs()
+                    localSongStore.forgetLongDeletedSongs(otherUsedIds = songIdMoves.songIdsInSettings())
                     if (!syncPlan.resetExistingLocalData) musicDao.replaceMissingLocalAlbumCovers()
 
                     if (!advanceSyncWatermark) {
@@ -447,12 +443,6 @@ constructor(
                         }
                         if (shouldClearArtistSettingsRescan(rescanRequired, syncPlan.forceProcessAll, isFreshInstall)) {
                             userPreferencesRepository.markArtistSettingsApplied(artistSettings)
-                        }
-
-                        if (directoryRulesChanged) {
-                            userPreferencesRepository.markDirectoryRulesVersionApplied(
-                                directoryRulesVersion
-                            )
                         }
 
                         userPreferencesRepository.setLastSyncTimestamp(startTime)
@@ -639,7 +629,7 @@ constructor(
 
         val removed = localSongStore.getRemovedSongs()
         val everySongHasItsFile = library.all { song ->
-            visible[song.id]?.isFileOf(song.filePath, song.mediaStoreDateAdded) == true
+            visible[song.id]?.let { it.path == null || it.path == song.filePath } == true
         }
         if (everySongHasItsFile && removed.isEmpty()) return@withLock Reconciliation(false, hasNewOrMovedFiles)
 
@@ -656,10 +646,10 @@ constructor(
             removed = removed,
             visibleIds = visible.keys,
             files = all.files,
-            isOnMountedVolume = { path ->
+            isGone = { path ->
                 // "/storage/ABCD-1234" or "/storage/emulated": enough to tell volumes apart.
                 val volume = path.split('/', limit = 4).take(3).joinToString("/")
-                mountedVolumes.getOrPut(volume) { isOnMountedVolume(File(path)) }
+                mountedVolumes.getOrPut(volume) { isOnMountedVolume(File(path)) } && isFileGone(path)
             }
         )
         if (changes.isEmpty) return@withLock Reconciliation(false, hasNewOrMovedFiles)
@@ -673,20 +663,11 @@ constructor(
             total = changes.hiddenIds.size + changes.deletedIds.size,
             phase = SyncProgress.SyncPhase.SAVING_TO_DATABASE
         )
-        moveSongPreferences(localSongStore.applyChanges(changes))
+        localSongStore.applyChanges(changes)
         Reconciliation(
             removedSongs = changes.hiddenIds.isNotEmpty() || changes.deletedIds.isNotEmpty(),
             hasNewOrMovedFiles = hasNewOrMovedFiles
         )
-    }
-
-    /** Moves what is kept outside the database about songs that got a new id. */
-    private suspend fun moveSongPreferences(newIds: Map<Long, Long>) {
-        if (newIds.isEmpty()) return
-        val newKeys = newIds.entries.associate { (oldId, newId) -> oldId.toString() to newId.toString() }
-        userPreferencesRepository.moveLyricsSyncOffsets(newKeys)
-        mixPreferences.get().moveExcludedSongs(newKeys)
-        playbackStatsRepository.get().reloadHistory()
     }
 
     /**
@@ -1174,16 +1155,20 @@ constructor(
                 }
             ) { raw ->
                 val localSong = existingMap[raw.id]
+                val fileUnchanged = localSong != null &&
+                    localSong.mediaStoreDateModified == raw.dateModified &&
+                    localSong.duration == raw.duration &&
+                    localSong.filePath == raw.filePath
                 val scanned =
                     processSongData(
                         raw = raw,
                         genreMap = genreMap,
                         deepScan = deepScan,
                         forceEmbeddedTagRead = embeddedTagScanRequired,
-                        forceAlbumArtRefresh = deepScan ||
-                            (localSong != null &&
-                                (localSong.mediaStoreDateModified != raw.dateModified ||
-                                    localSong.filePath != raw.filePath))
+                        forceAlbumArtRefresh = deepScan || (localSong != null && !fileUnchanged),
+                        storedAudio = localSong
+                            ?.takeIf { fileUnchanged && raw.dateModified > 0 }
+                            ?.let { AudioMeta(it.mimeType, it.bitrate, it.sampleRate) }
                     )
 
                 onProcessed()
@@ -1193,9 +1178,7 @@ constructor(
                     scanned.mergedWithStored(
                         stored = localSong,
                         keepStoredAlbumTags = keepUnchangedAlbumTags &&
-                            !scanned.readEmbeddedTags && raw.dateModified > 0 &&
-                            localSong.mediaStoreDateModified == raw.dateModified &&
-                            localSong.filePath == raw.filePath
+                            !scanned.readEmbeddedTags && raw.dateModified > 0 && fileUnchanged
                     )
                 }
             }
@@ -1206,14 +1189,16 @@ constructor(
 
     /**
      * Process a single song's raw data into a SongEntity. This is the CPU/IO intensive work that
-     * benefits from parallelization.
+     * benefits from parallelization. [storedAudio] has the stored values of a file that didn't
+     * change since, which don't have to be read again.
      */
     private suspend fun processSongData(
             raw: RawSongData,
             genreMap: Map<Long, String>,
             deepScan: Boolean,
             forceEmbeddedTagRead: Boolean,
-            forceAlbumArtRefresh: Boolean
+            forceAlbumArtRefresh: Boolean,
+            storedAudio: AudioMeta?
     ): ScannedSong {
         val contentUriString =
                 ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, raw.id)
@@ -1228,6 +1213,7 @@ constructor(
             AlbumArtUtils.getAlbumArtUriForLibraryScan(
                 applicationContext,
                 raw.id,
+                raw.filePath,
                 forceAlbumArtRefresh
             )
         } catch (e: CancellationException) {
@@ -1236,16 +1222,16 @@ constructor(
             Timber.tag(TAG).w(e, "Failed to resolve album art for ${raw.filePath}")
             null
         }
-        val audioMetadata = if (deepScan) {
-            try {
-                getAudioMetadata(musicDao, raw.id, raw.filePath, true)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag(TAG).w(e, "Failed to read audio metadata for ${raw.filePath}")
-                null
+        val audioMetadata = try {
+            when {
+                deepScan -> getAudioMetadata(musicDao, raw.id, raw.filePath, true)
+                storedAudio?.bitrate != null && storedAudio.sampleRate != null -> storedAudio
+                else -> readTagLibAudioMeta(raw.filePath)
             }
-        } else {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Failed to read audio metadata for ${raw.filePath}")
             null
         }
 
@@ -1328,9 +1314,9 @@ constructor(
                 trackNumber = trackNumber,
                 discNumber = discNumber,
                 year = year,
-                mimeType = audioMetadata?.mimeType ?: raw.mimeType,
-                sampleRate = audioMetadata?.sampleRate,
-                bitrate = audioMetadata?.bitrate,
+                mimeType = audioMetadata?.mimeType ?: storedAudio?.mimeType ?: raw.mimeType,
+                sampleRate = audioMetadata?.sampleRate ?: storedAudio?.sampleRate,
+                bitrate = audioMetadata?.bitrate ?: storedAudio?.bitrate,
                 mbRecordingId = mbRecordingId,
                 mbReleaseId = mbReleaseId,
                 mbArtistId = mbArtistId
@@ -1432,7 +1418,7 @@ constructor(
         private const val LONG_SCAN_SONG_COUNT = 1_000
         private const val NOTIFICATION_INTERVAL_MS = 1_000L
         /** See [UserPreferencesRepository.getMetadataCharsetRepairVersion]. */
-        const val CURRENT_METADATA_CHARSET_REPAIR_VERSION = 1
+        const val CURRENT_METADATA_CHARSET_REPAIR_VERSION = 2
         const val CURRENT_EMBEDDED_TAG_SCAN_VERSION = 1
 
         const val PROGRESS_CURRENT = "progress_current"

@@ -54,7 +54,6 @@ class FolderArtworkSettingsCoordinatorTest {
         coEvery { preferences.setFolderAlbumArtCacheState(any()) } answers {
             recorded.value = firstArg()
         }
-        every { AlbumArtUtils.migrateLegacyCacheLocation(context) } just Runs
         every { AlbumArtUtils.setFolderAlbumArtPreference(any()) } answers {
             mirrored = firstArg()
         }

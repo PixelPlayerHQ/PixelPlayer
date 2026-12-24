@@ -1,7 +1,6 @@
 package com.pixel.player.utils
 
 import android.Manifest
-import android.content.ContentUris
 import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -11,8 +10,6 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
-import androidx.core.net.toUri
 import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.data.image.RemoteArtworkCache
 import com.pixel.player.data.media.AudioMetadataArtwork
@@ -30,13 +27,16 @@ import timber.log.Timber
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 object AlbumArtUtils {
-    private const val CACHE_VERSION_SUFFIX = "_v4"
+    // Part of every cache file name. Bump it when covers cached by older versions must not be
+    // served any more; AlbumArtCacheManager deletes files of other versions.
+    private const val CACHE_VERSION_SUFFIX = "_v5"
 
     // Cached covers are display-only; the source audio file keeps its original art untouched.
     // Embedded covers can be multi-megabyte full-resolution scans, and re-decoding such a blob
@@ -45,9 +45,13 @@ object AlbumArtUtils {
     // 2048 px) while cutting heavy covers to a few hundred KB — far cheaper to decode and
     // lighter on RAM/IPC.
     private const val MAX_CACHED_ART_DIMENSION_PX = 1536
+
+    // A cover may be stored somewhat below the maximum when subsampling lands there directly:
+    // a 3000 px cover then decodes to 1500 px (9 MB) instead of 3000 px (36 MB) plus a scaled copy.
+    private const val MIN_SUBSAMPLED_ART_DIMENSION_PX = 1100
     private const val CACHED_ART_JPEG_QUALITY = 90
-    // Cache entries larger than this are treated as legacy/oversized and shrunk in the
-    // background on first access (one-time migration for art cached before bounding existed).
+
+    // Covers with more encoded bytes than this are re-encoded even when their dimensions fit.
     private const val OVERSIZED_CACHED_ART_BYTES = 900L * 1024
 
     // Folder covers are arbitrary user files with no size ceiling, unlike embedded pictures which
@@ -90,6 +94,31 @@ object AlbumArtUtils {
     private val artworkWarmups = ConcurrentHashMap.newKeySet<Long>()
     private val artworkCacheWriteLock = Any()
     private val artworkCacheGeneration = AtomicLong()
+
+    /** One song's cover being loaded; the fields are guarded by [artworkCacheWriteLock]. */
+    private class ArtworkLoad {
+        var holders = 0
+
+        /** The song's cover was cleared while it was being read, so the bytes read may be the old ones. */
+        var stale = false
+    }
+
+    private val artworkLoads = HashMap<Long, ArtworkLoad>()
+
+    /** Lets one load per song run at a time; the others wait for it and can then use its result. */
+    private inline fun <T> withArtworkLoad(songId: Long, block: (ArtworkLoad) -> T): T {
+        val load = synchronized(artworkCacheWriteLock) {
+            artworkLoads.getOrPut(songId, ::ArtworkLoad).apply { holders++ }
+        }
+        try {
+            return synchronized(load) { block(load) }
+        } finally {
+            synchronized(artworkCacheWriteLock) {
+                if (--load.holders == 0) artworkLoads.remove(songId)
+            }
+        }
+    }
+
     private val _artworkCacheVersion = MutableStateFlow(0L)
     val artworkCacheVersion = _artworkCacheVersion.asStateFlow()
     private val _artworkCacheVersionState = mutableLongStateOf(0L)
@@ -108,9 +137,8 @@ object AlbumArtUtils {
             artworkCacheGeneration.incrementAndGet()
         }
     }
-    // Tracks cache files currently being shrunk so rapid repeated loads of the same oversized
-    // cover don't read the large blob into memory more than once concurrently.
-    private val artworkShrinkInFlight = ConcurrentHashMap.newKeySet<String>()
+
+    /** Trusted cover file names, best first. */
     private val commonArtworkFileNames = listOf(
         "cover.jpg", "cover.png", "cover.jpeg",
         "folder.jpg", "folder.png", "folder.jpeg",
@@ -163,51 +191,27 @@ object AlbumArtUtils {
      * Lightweight scan-time artwork resolution.
      *
      * Full embedded-art extraction can allocate large ByteArrays per song. During a library scan
-     * we only store the stable lazy URI; the normal image-loading path extracts/caches artwork
-     * later for visible rows.
+     * we only store the lazy URI, or null for a song known to have no cover; the normal
+     * image-loading path extracts/caches artwork later for visible rows.
+     *
+     * [modifiedSeconds] is the file's MediaStore modification time. It becomes part of the URI, so
+     * a file that changed gets a new one and a rescan of an unchanged file returns the same.
      */
     fun getAlbumArtUriForLibraryScan(
         appContext: Context,
         songId: Long,
+        modifiedSeconds: Long,
         forceRefresh: Boolean
     ): String? {
+        if (forceRefresh) clearCacheForSong(appContext, songId)
+
         val cachedFile = getCachedAlbumArtFile(appContext, songId)
-        val noArtFile = noArtMarkerFile(appContext, songId)
-
-        if (forceRefresh) {
-            cachedFile.delete()
-            noArtFile.delete()
-        }
-
-        val hasCachedArtwork = cachedFile.exists() && cachedFile.length() > 0
-        if (hasCachedArtwork) {
+        if (cachedFile.length() > 0L) {
             touchCachedFileIfStale(cachedFile)
+        } else if (noArtMarkerFile(appContext, songId).exists()) {
+            return null
         }
-
-        return resolveAlbumArtUriForLibraryScan(
-            songId = songId,
-            hasCachedArtwork = hasCachedArtwork,
-            hasNoArtworkMarker = noArtFile.exists(),
-            forceRefresh = forceRefresh
-        )
-    }
-
-    fun getCachedAlbumArtUri(
-        appContext: Context,
-        songId: Long
-    ): Uri? {
-        val cachedFile = getCachedAlbumArtFile(appContext, songId)
-        if (!cachedFile.exists()) return null
-
-        touchCachedFileIfStale(cachedFile)
-        return shareableCacheUri(appContext, cachedFile)
-    }
-
-    fun hasCachedAlbumArt(
-        appContext: Context,
-        songId: Long
-    ): Boolean {
-        return getCachedAlbumArtFile(appContext, songId).exists()
+        return LocalArtworkUri.buildSongUri(songId, modifiedSeconds)
     }
 
     internal fun getOrWarmCachedAlbumArtFile(
@@ -216,10 +220,7 @@ object AlbumArtUtils {
         scheduleWarmup: (Context, Long) -> Unit = ::scheduleAlbumArtCacheWarmup
     ): File? {
         val file = getCachedAlbumArtFile(appContext, songId)
-        if (file.isFile && file.canRead() && file.length() > 0L) {
-            scheduleOversizedArtworkShrink(file)
-            return file
-        }
+        if (file.isFile && file.canRead() && file.length() > 0L) return file
         if (!noArtMarkerFile(appContext, songId).exists()) {
             scheduleWarmup(appContext, songId)
         }
@@ -242,68 +243,110 @@ object AlbumArtUtils {
     }
 
     /**
-     * Enhanced album art detection without eagerly persisting the whole library to cache.
+     * Whether the song's cover is cached or known to be missing, so that [ensureAlbumArtCachedFile]
+     * answers without reading the audio file.
      */
-    fun getEmbeddedAlbumArtUri(
-        appContext: Context,
-        filePath: String,
-        songId: Long,
-        deepScan: Boolean
-    ): Uri? {
-        ensureAlbumArtCachedFile(appContext, songId, filePath, deepScan)?.let { cachedFile ->
-            return shareableCacheUri(appContext, cachedFile)
-        }
-        return null
-    }
+    internal fun isAlbumArtResolved(appContext: Context, songId: Long): Boolean =
+        getCachedAlbumArtFile(appContext, songId).length() > 0L || noArtMarkerFile(appContext, songId).exists()
 
+    /** The song's cached cover, extracted first if needed, or null when it has none or it can't be read. */
     fun ensureAlbumArtCachedFile(
         appContext: Context,
         songId: Long,
-        filePath: String? = null,
-        forceRefresh: Boolean = false
+        filePath: String? = null
     ): File? {
-        val generation = artworkCacheGeneration.get()
         val cachedFile = getCachedAlbumArtFile(appContext, songId)
         val noArtFile = noArtMarkerFile(appContext, songId)
 
-        if (!forceRefresh) {
-            if (cachedFile.exists() && cachedFile.length() > 0) {
-                touchCachedFileIfStale(cachedFile)
-                PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_HIT)
-                scheduleOversizedArtworkShrink(cachedFile)
-                return cachedFile
-            }
-            if (noArtFile.exists()) {
-                return null
-            }
-            PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_MISS)
-        } else {
-            cachedFile.delete()
-            noArtFile.delete()
+        if (cachedFile.length() > 0L) {
+            touchCachedFileIfStale(cachedFile)
+            PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_HIT)
+            return cachedFile
         }
-
-        val resolvedPath = filePath ?: resolveSongMediaStoreInfo(appContext, songId)?.path ?: return null
-        if (!File(resolvedPath).exists()) {
+        if (noArtFile.exists()) {
             return null
         }
+        PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_MISS)
 
-        // Folder covers outrank embedded pictures when the user has opted in: a cover.jpg is
-        // usually the full-resolution original, while embedded art is often a downscaled copy.
-        readExternalAlbumArtBytes(resolvedPath, isFolderAlbumArtEnabled(appContext))?.let { bytes ->
-            return cacheAlbumArtBytesIfCurrent(appContext, bytes, songId, generation)
-        }
-
-        extractEmbeddedAlbumArtBytes(resolvedPath)?.let { bytes ->
-            return cacheAlbumArtBytesIfCurrent(appContext, bytes, songId, generation)
-        }
-
-        synchronized(artworkCacheWriteLock) {
-            if (generation == artworkCacheGeneration.get()) {
-                cachedFile.delete()
-                noArtFile.createNewFile()
+        return withArtworkLoad(songId) { load ->
+            when {
+                // Another request loaded this cover while this one waited.
+                cachedFile.length() > 0L -> cachedFile
+                noArtFile.exists() -> null
+                else -> loadAndCacheAlbumArt(appContext, songId, filePath, load)
             }
         }
-        return null
+    }
+
+    private fun loadAndCacheAlbumArt(
+        appContext: Context,
+        songId: Long,
+        filePath: String?,
+        load: ArtworkLoad
+    ): File? {
+        val resolvedPath = filePath ?: resolveSongPath(appContext, songId) ?: return null
+        if (!File(resolvedPath).exists()) return null
+        val cachedFile = getCachedAlbumArtFile(appContext, songId)
+        val noArtFile = noArtMarkerFile(appContext, songId)
+
+        while (true) {
+            val generation = synchronized(artworkCacheWriteLock) {
+                load.stale = false
+                artworkCacheGeneration.get()
+            }
+
+            // Folder covers outrank embedded pictures when the user has opted in: a cover.jpg is
+            // usually the full-resolution original, while embedded art is often a downscaled copy.
+            val artwork = readExternalAlbumArtBytes(resolvedPath, isFolderAlbumArtEnabled(appContext))
+                ?: extractEmbeddedAlbumArtBytes(resolvedPath)
+            val tempFile = artwork?.let {
+                writeArtworkTempFile(cachedFile, boundArtworkForCache(it)) ?: return null
+            }
+
+            synchronized(artworkCacheWriteLock) {
+                when {
+                    generation != artworkCacheGeneration.get() -> {
+                        tempFile?.delete()
+                        return null
+                    }
+                    // Read the edited file again.
+                    load.stale -> tempFile?.delete()
+                    tempFile == null -> {
+                        runCatching { noArtFile.createNewFile() }
+                        return null
+                    }
+                    else -> {
+                        // Readers see either no file or the whole cover, never a part of it.
+                        if (!tempFile.renameTo(cachedFile)) {
+                            tempFile.delete()
+                            return null
+                        }
+                        noArtFile.delete()
+                        val writtenBytes = cachedFile.length()
+                        appScope.launch { AlbumArtCacheManager.onCoverCached(appContext, writtenBytes) }
+                        return cachedFile
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Writes [bytes] to a new file next to [target], or returns null when that fails, e.g. because
+     * the storage is full. The name keeps the cache prefix, so a file left behind by a killed
+     * process counts towards the cache size and is cleaned up with it.
+     */
+    private fun writeArtworkTempFile(target: File, bytes: ByteArray): File? {
+        var tempFile: File? = null
+        return try {
+            File.createTempFile("${target.name}.", ".tmp", target.parentFile)
+                .also { tempFile = it }
+                .apply { writeBytes(bytes) }
+        } catch (e: IOException) {
+            Timber.tag("AlbumArtUtils").w(e, "Failed to write artwork to the cache")
+            tempFile?.delete()
+            null
+        }
     }
 
     /**
@@ -327,12 +370,7 @@ object AlbumArtUtils {
         return when {
             LocalArtworkUri.isLocalArtworkUri(uriString) -> {
                 val songId = LocalArtworkUri.parseSongId(uriString) ?: return null
-                val resolvedPath = resolveSongMediaStoreInfo(appContext, songId)?.path
-                ensureAlbumArtCachedFile(
-                    appContext = appContext,
-                    songId = songId,
-                    filePath = resolvedPath
-                )?.inputStream()
+                ensureAlbumArtCachedFile(appContext, songId)?.inputStream()
             }
             uri.scheme.isNullOrBlank() && uri.toString().startsWith("/") -> File(uri.toString()).inputStream()
             else -> appContext.contentResolver.openInputStream(uri)
@@ -390,18 +428,6 @@ object AlbumArtUtils {
     }
 
     /**
-     * Look for external album art files in the same directory.
-     *
-     * This is kept for explicit, controlled callers only. The default local-song artwork path
-     * must remain embedded-only so the app does not pull unrelated personal Gallery files.
-     */
-    fun getExternalAlbumArtUri(filePath: String): Uri? {
-        return runCatching {
-            findExternalAlbumArtFile(filePath)?.let(Uri::fromFile)
-        }.getOrNull()
-    }
-
-    /**
      * Whether folder covers should be used right now: the user opted in *and* the app can
      * actually read image files.
      *
@@ -454,10 +480,12 @@ object AlbumArtUtils {
         if (!directory.isDirectory || !shouldTrustDirectoryArtwork(directory.name)) return emptyList()
 
         // Android file systems are case-sensitive, but cover names frequently use .JPG or Cover.jpg.
-        val files = directory.listFiles()?.filter { it.isFile && it.length() > 0 } ?: return emptyList()
-        return commonArtworkFileNames.flatMap { name ->
-            files.filter { it.name.equals(name, ignoreCase = true) }.sortedBy { it.name }
-        }
+        // The folder can hold thousands of songs, so only files with a matching name are looked at.
+        fun rankOf(name: String) = commonArtworkFileNames.indexOfFirst { it.equals(name, ignoreCase = true) }
+        return directory.list { _, name -> rankOf(name) >= 0 }.orEmpty()
+            .sortedWith(compareBy<String> { rankOf(it) }.thenBy { it })
+            .map { File(directory, it) }
+            .filter { it.isFile && it.length() > 0 }
     }
 
     /** Shared validation for folder album covers and artist portraits. */
@@ -510,49 +538,15 @@ object AlbumArtUtils {
     }
 
     /**
-     * MediaStore's album-art cache can alias unrelated local songs when album metadata is weak or
-     * collapsed into "Unknown Album". Keep this helper available for controlled callers, but do
-     * not use it as an automatic per-song fallback.
-     */
-    fun getMediaStoreAlbumArtUri(appContext: Context, albumId: Long): Uri? {
-        if (albumId <= 0) return null
-
-        val potentialUri = ContentUris.withAppendedId(
-            "content://media/external/audio/albumart".toUri(),
-            albumId
-        )
-
-        return try {
-            appContext.contentResolver.openFileDescriptor(potentialUri, "r")?.use {
-                potentialUri
-            }
-        } catch (e: Exception) {
-            null
-        }
-    }
-
-    /**
-     * Save embedded art to cache with unique naming
-     */
-    fun saveAlbumArtToCache(appContext: Context, bytes: ByteArray, songId: Long): Uri {
-        val file = cacheAlbumArtBytes(appContext, bytes, songId)
-        return shareableCacheUri(appContext, file)
-    }
-
-    /**
-     * Delete both the cached artwork and the "no art" marker for a specific song.
+     * Delete both the cached artwork and the "no art" marker for a specific song. A load of the
+     * song's cover that is running right now starts over, so it can't bring the old cover back.
      */
     fun clearCacheForSong(appContext: Context, songId: Long) {
-        listOf(
-            getCachedAlbumArtFile(appContext, songId),
-            noArtMarkerFile(appContext, songId),
-            legacyCachedAlbumArtFile(appContext, songId, "_v3"),
-            legacyNoArtMarkerFile(appContext, songId, "_v3"),
-            legacyCachedAlbumArtFile(appContext, songId, "_v2"),
-            legacyNoArtMarkerFile(appContext, songId, "_v2"),
-            legacyCachedAlbumArtFile(appContext, songId),
-            legacyNoArtMarkerFile(appContext, songId)
-        ).forEach { it.delete() }
+        synchronized(artworkCacheWriteLock) {
+            artworkLoads[songId]?.stale = true
+            getCachedAlbumArtFile(appContext, songId).delete()
+            noArtMarkerFile(appContext, songId).delete()
+        }
     }
 
     private const val ALBUM_ART_DIR_NAME = "album_art"
@@ -569,104 +563,8 @@ object AlbumArtUtils {
         return File(getAlbumArtDir(appContext), "song_art_${songId}${CACHE_VERSION_SUFFIX}.jpg")
     }
 
-    /**
-     * Moves any legacy album-art files from cacheDir (old location, wipeable by the OS)
-     * into filesDir/album_art/. Idempotent — safe to call on every startup. Runs quickly
-     * because it only lists files matching the `song_art_` prefix.
-     */
-    fun migrateLegacyCacheLocation(appContext: Context) {
-        val oldDir = appContext.cacheDir
-        val newDir = getAlbumArtDir(appContext)
-        val legacyFiles = oldDir.listFiles { f ->
-            f.isFile && f.name.startsWith("song_art_")
-        } ?: return
-
-        for (file in legacyFiles) {
-            val target = File(newDir, file.name)
-            if (target.exists()) {
-                file.delete()
-                continue
-            }
-            if (!file.renameTo(target)) {
-                runCatching {
-                    file.copyTo(target, overwrite = false)
-                    file.delete()
-                }
-            }
-        }
-    }
-
-    private fun cacheAlbumArtBytes(appContext: Context, bytes: ByteArray, songId: Long): File {
-        val file = getCachedAlbumArtFile(appContext, songId)
-
-        val boundedBytes = boundArtworkForCache(bytes)
-        return writeAlbumArtBytes(appContext, file, boundedBytes, songId)
-    }
-
-    private fun cacheAlbumArtBytesIfCurrent(
-        appContext: Context,
-        bytes: ByteArray,
-        songId: Long,
-        generation: Long
-    ): File? {
-        val boundedBytes = boundArtworkForCache(bytes)
-        return synchronized(artworkCacheWriteLock) {
-            if (generation != artworkCacheGeneration.get()) return@synchronized null
-            writeAlbumArtBytes(appContext, getCachedAlbumArtFile(appContext, songId), boundedBytes, songId)
-        }
-    }
-
-    private fun writeAlbumArtBytes(
-        appContext: Context,
-        file: File,
-        boundedBytes: ByteArray,
-        songId: Long
-    ): File {
-        file.outputStream().use { outputStream ->
-            outputStream.write(boundedBytes)
-        }
-        noArtMarkerFile(appContext, songId).delete()
-
-        appScope.launch {
-            AlbumArtCacheManager.cleanCacheIfNeeded(appContext, AlbumArtCacheManager.configuredCacheLimitMb)
-        }
-
-        return file
-    }
-
-    /**
-     * Schedules a one-time, background re-compression of an oversized cached cover. The current
-     * load still returns the existing file; subsequent loads get the bounded one. De-duplicated
-     * per file so rapid repeated loads don't read the same large blob into memory twice.
-     */
-    private fun scheduleOversizedArtworkShrink(file: File) {
-        if (file.length() <= OVERSIZED_CACHED_ART_BYTES) return
-        val key = file.absolutePath
-        if (!artworkShrinkInFlight.add(key)) return
-        val generation = artworkCacheGeneration.get()
-        appScope.launch {
-            try {
-                if (file.length() <= OVERSIZED_CACHED_ART_BYTES) return@launch
-                val raw = runCatching { file.readBytes() }.getOrNull() ?: return@launch
-                val bounded = boundArtworkForCache(raw)
-                if (bounded.size >= raw.size) return@launch
-                val tmp = File(file.parentFile, "${file.name}.shrink.tmp")
-                runCatching {
-                    tmp.outputStream().use { it.write(bounded) }
-                    synchronized(artworkCacheWriteLock) {
-                        if (generation == artworkCacheGeneration.get() && file.exists()) {
-                            if (!tmp.renameTo(file)) {
-                                file.outputStream().use { it.write(bounded) }
-                            }
-                        }
-                        tmp.delete()
-                    }
-                }
-            } finally {
-                artworkShrinkInFlight.remove(key)
-            }
-        }
-    }
+    /** Whether a file in the album art folder was written by this version of the cache. */
+    internal fun isCurrentCacheFileName(fileName: String): Boolean = CACHE_VERSION_SUFFIX in fileName
 
     /**
      * Returns artwork bytes bounded for the display cache: longest edge at most
@@ -687,7 +585,7 @@ object AlbumArtUtils {
             if (!oversizedByDimension && !oversizedBySize) return bytes
 
             val decodeOptions = BitmapFactory.Options().apply {
-                inSampleSize = calculateArtworkInSampleSize(srcWidth, srcHeight, MAX_CACHED_ART_DIMENSION_PX)
+                inSampleSize = calculateArtworkInSampleSize(srcWidth, srcHeight, MIN_SUBSAMPLED_ART_DIMENSION_PX)
             }
             val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, decodeOptions) ?: return bytes
             val scaled = scaleArtworkDownTo(decoded, MAX_CACHED_ART_DIMENSION_PX)
@@ -704,11 +602,11 @@ object AlbumArtUtils {
         }
     }
 
-    /** Largest power-of-two subsample that keeps the decoded longest edge >= [maxDimensionPx]. */
-    private fun calculateArtworkInSampleSize(srcWidth: Int, srcHeight: Int, maxDimensionPx: Int): Int {
+    /** Largest power-of-two subsample that keeps the decoded longest edge >= [minDimensionPx]. */
+    private fun calculateArtworkInSampleSize(srcWidth: Int, srcHeight: Int, minDimensionPx: Int): Int {
         var inSampleSize = 1
         val longestEdge = maxOf(srcWidth, srcHeight)
-        while (longestEdge / (inSampleSize * 2) >= maxDimensionPx) {
+        while (longestEdge / (inSampleSize * 2) >= minDimensionPx) {
             inSampleSize *= 2
         }
         return inSampleSize
@@ -728,56 +626,17 @@ object AlbumArtUtils {
         return File(getAlbumArtDir(appContext), "song_art_${songId}${CACHE_VERSION_SUFFIX}_no.jpg")
     }
 
-    private fun legacyCachedAlbumArtFile(
-        appContext: Context,
-        songId: Long,
-        versionSuffix: String = ""
-    ): File {
-        return File(getAlbumArtDir(appContext), "song_art_${songId}${versionSuffix}.jpg")
-    }
-
-    private fun legacyNoArtMarkerFile(
-        appContext: Context,
-        songId: Long,
-        versionSuffix: String = ""
-    ): File {
-        return File(getAlbumArtDir(appContext), "song_art_${songId}${versionSuffix}_no.jpg")
-    }
-
-    private data class MediaStoreSongInfo(
-        val path: String,
-        val albumId: Long?
-    )
-
-    private fun resolveSongMediaStoreInfo(
-        appContext: Context,
-        songId: Long
-    ): MediaStoreSongInfo? {
-        val selection = "${MediaStore.Audio.Media._ID} = ?"
-        val selectionArgs = arrayOf(songId.toString())
-        val projection = arrayOf(
-            MediaStore.Audio.Media.DATA,
-            MediaStore.Audio.Media.ALBUM_ID
-        )
-
-        return runCatching {
-            appContext.contentResolver.query(
-                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                projection,
-                selection,
-                selectionArgs,
-                null
-            )?.use { cursor ->
-                if (!cursor.moveToFirst()) return@use null
-                val path = cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA))
-                val albumId = cursor.getLong(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID))
-                MediaStoreSongInfo(
-                    path = path,
-                    albumId = albumId.takeIf { it > 0L }
-                )
-            }
-        }.getOrNull()
-    }
+    private fun resolveSongPath(appContext: Context, songId: Long): String? = runCatching {
+        appContext.contentResolver.query(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Audio.Media.DATA),
+            "${MediaStore.Audio.Media._ID} = ?",
+            arrayOf(songId.toString()),
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
 
     private fun extractEmbeddedAlbumArtBytes(filePath: String): ByteArray? {
         val startNanos = System.nanoTime()
@@ -798,6 +657,10 @@ object AlbumArtUtils {
     }
 
     private fun extractEmbeddedAlbumArtBytesInternal(filePath: String): ByteArray? {
+        // The platform retriever ignores picture types: of several pictures in a file it can
+        // return a booklet page.
+        AudioMetadataReader.readFrontCover(File(filePath))?.let { return it.bytes }
+
         val retrieverArtwork = MediaMetadataRetrieverPool.withRetriever { retriever ->
             try {
                 retriever.setDataSource(filePath)
@@ -822,31 +685,4 @@ object AlbumArtUtils {
             AudioMetadataReader.read(File(filePath))?.artwork?.bytes?.takeIf { it.isNotEmpty() }
         }.getOrNull()
     }
-
-    private fun shareableCacheUri(appContext: Context, file: File): Uri {
-        return try {
-            FileProvider.getUriForFile(
-                appContext,
-                "${appContext.packageName}.provider",
-                file
-            )
-        } catch (e: Exception) {
-            Uri.fromFile(file)
-        }
-    }
-}
-
-internal fun resolveAlbumArtUriForLibraryScan(
-    songId: Long,
-    hasCachedArtwork: Boolean,
-    hasNoArtworkMarker: Boolean,
-    forceRefresh: Boolean
-): String? {
-    if (hasCachedArtwork) {
-        return LocalArtworkUri.buildSongUri(songId)
-    }
-    if (hasNoArtworkMarker && !forceRefresh) {
-        return null
-    }
-    return LocalArtworkUri.buildSongUri(songId)
 }

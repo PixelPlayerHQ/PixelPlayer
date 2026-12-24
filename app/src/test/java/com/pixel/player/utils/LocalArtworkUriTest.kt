@@ -52,6 +52,21 @@ class LocalArtworkUriTest {
     }
 
     @Test
+    fun resolveSongArtworkUri_keepsTheFileVersionOfTheCover() {
+        val stored = "pixelplayer_local_art://song/42?t=lp8k-1x-7f"
+
+        val resolved = LocalArtworkUri.resolveSongArtworkUri(
+            storedUri = stored,
+            songId = 42L,
+            contentUriString = "content://media/external/audio/media/42"
+        )
+
+        assertThat(resolved).isEqualTo(stored)
+        assertThat(LocalArtworkUri.parseSongId(stored)).isEqualTo(42L)
+        assertThat(LocalArtworkUri.extractCacheBustToken(stored)).isEqualTo("lp8k-1x-7f")
+    }
+
+    @Test
     fun parseSongId_readsStableSongUri() {
         val songId = LocalArtworkUri.parseSongId(LocalArtworkUri.buildSongUri(99L))
 

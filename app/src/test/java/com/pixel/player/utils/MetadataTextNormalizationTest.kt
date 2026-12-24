@@ -53,6 +53,43 @@ class MetadataTextNormalizationTest {
         assertThat("CafÃ© Ã\u00A0 la franÃ§aise".normalizeMetadataText()).isEqualTo("Café à la française")
         assertThat("Donâ€™t Stop".normalizeMetadataText()).isEqualTo("Don’t Stop")
         assertThat("SÃ£o JoÃ£o".normalizeMetadataText()).isEqualTo("São João")
+        // The no-break space at the end belongs to the last letter.
+        assertThat("VoilÃ\u00A0".normalizeMetadataText()).isEqualTo("Voilà")
+    }
+
+    @Test
+    fun repairsDamagedTextOfEveryScript() {
+        val originals = listOf(
+            "Aynı", "Dağ", "İstanbul", "Kırmızı", "DAĞ BAŞI", "Bəyaz", "piękny", "Žluťoučký kůň",
+            "Αγάπη μου", "Ты и я", "Tiếng Việt", "你好", "한국어",
+        )
+
+        originals.forEach { original ->
+            val bytes = original.toByteArray(Charsets.UTF_8)
+            assertThat(String(bytes, Charsets.ISO_8859_1).normalizeMetadataText()).isEqualTo(original)
+        }
+        // The same, read as Windows-1252.
+        assertThat("AynÄ±".normalizeMetadataText()).isEqualTo("Aynı")
+        assertThat("DaÄŸ".normalizeMetadataText()).isEqualTo("Dağ")
+        assertThat("Î‘Î³Î¬Ï€Î·".normalizeMetadataText()).isEqualTo("Αγάπη")
+        assertThat("piÄ™kny".normalizeMetadataText()).isEqualTo("piękny")
+    }
+
+    @Test
+    fun keepsAccentedLettersFollowedByPunctuation() {
+        listOf(
+            "JOSÉ’S SONG",
+            "BEYONCÉ™",
+            "OLÉ…",
+            "PARA TÚ…",
+            "SÓ…",
+            "KESÄ…",
+            "Gruß…",
+            "MØ’s Song",
+            "Café…",
+        ).forEach { title ->
+            assertThat(title.normalizeMetadataText()).isEqualTo(title)
+        }
     }
 
     @Test

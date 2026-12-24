@@ -48,7 +48,7 @@ class JellyfinCoilFetcherTest {
 
     @BeforeEach
     fun resetReachability() {
-        JellyfinCoilFetcher.resetServerReachability()
+        RemoteArtworkCache.resetServerReachability()
     }
 
     private fun coverUri(itemId: String) = mockk<Uri>(relaxed = true) {

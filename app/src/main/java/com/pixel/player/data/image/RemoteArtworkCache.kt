@@ -22,6 +22,11 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import java.io.File
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resumeWithException
 
@@ -46,6 +51,7 @@ internal object RemoteArtworkCache {
     private const val MAX_COVER_BYTES = 20L * 1024L * 1024L
     private const val MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L
     private const val EVICTION_CHECK_INTERVAL = 20
+    private const val SERVER_UNREACHABLE_BACKOFF_MS = 30_000L
 
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
@@ -56,6 +62,15 @@ internal object RemoteArtworkCache {
 
     private val downloadLocks = HashMap<String, DownloadLock>()
     private val writesSinceEviction = AtomicInteger(0)
+
+    /**
+     * Servers (`host:port`) that could not be reached, with the [System.nanoTime] until which their
+     * covers are not requested. Without this every uncached cover waits for its own connect timeout.
+     */
+    private val unreachableServers = ConcurrentHashMap<String, Long>()
+
+    /** The cover was not requested because its server could not be reached moments ago. */
+    class ServerUnreachableException(server: String) : IOException("$server was unreachable moments ago")
 
     /**
      * The account legacy `navidrome_cover://<id>` URIs (from the single-server version) belong to,
@@ -139,6 +154,9 @@ internal object RemoteArtworkCache {
      * the others wait and then read the file it cached. If the downloading fetch is cancelled,
      * the next one in line downloads the cover itself. With a [limiter], the network request
      * also waits for one of its permits (servers rate-limit parallel cover requests).
+     *
+     * After a failed connection the server's covers fail with [ServerUnreachableException] for a
+     * while instead of trying again.
      */
     @Throws(IOException::class)
     suspend fun download(
@@ -179,7 +197,33 @@ internal object RemoteArtworkCache {
         }
     }
 
-    private suspend fun fetchAndCache(client: OkHttpClient, request: Request, file: File): SourceResult =
+    private suspend fun fetchAndCache(client: OkHttpClient, request: Request, file: File): SourceResult {
+        val server = "${request.url.host}:${request.url.port}"
+        val unreachableUntil = unreachableServers[server]
+        if (unreachableUntil != null && System.nanoTime() - unreachableUntil < 0) {
+            throw ServerUnreachableException(server)
+        }
+        return try {
+            executeAndCache(client, request, file).also { unreachableServers.remove(server) }
+        } catch (e: IOException) {
+            if (isConnectionFailure(e)) {
+                unreachableServers[server] = System.nanoTime() + SERVER_UNREACHABLE_BACKOFF_MS * 1_000_000L
+            }
+            throw e
+        }
+    }
+
+    /** Connect failures only: a read timeout means the server is up but slow. */
+    private fun isConnectionFailure(e: IOException): Boolean =
+        e is ConnectException ||
+            e is NoRouteToHostException ||
+            e is UnknownHostException ||
+            (e is SocketTimeoutException && e.message?.contains("connect", ignoreCase = true) == true)
+
+    @VisibleForTesting
+    internal fun resetServerReachability() = unreachableServers.clear()
+
+    private suspend fun executeAndCache(client: OkHttpClient, request: Request, file: File): SourceResult =
         suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
             continuation.invokeOnCancellation { call.cancel() }

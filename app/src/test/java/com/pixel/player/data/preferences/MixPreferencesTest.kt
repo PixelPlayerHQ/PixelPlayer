@@ -67,6 +67,8 @@ class MixPreferencesTest {
         assertFalse(prefs.toggleAlbumExcludedFromMix(42L))
         assertEquals(MixExclusions(), prefs.mixExclusions())
     }
+
+    @Test
     fun `an excluded song stays excluded under its new id`() = runBlocking {
         val prefs = MixPreferences(MemoryStore())
         prefs.toggleSongExcludedFromMix("5")

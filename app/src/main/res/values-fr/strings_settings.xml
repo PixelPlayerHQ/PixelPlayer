@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Mot de passe de la sauvegarde</string>
     <string name="backup_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="backup_password_too_short">Utilisez au moins 4 caractères.</string>
+    <string name="backup_password_lost">L\'application a redémarré pendant que vous choisissiez un fichier. Saisissez à nouveau le mot de passe pour enregistrer la sauvegarde chiffrée.</string>
     <string name="backup_sections_selected_format">%1$d sur %2$d sections sélectionnées</string>
     <string name="backup_step_format">Étape %1$d sur %2$d</string>
     <string name="backup_summary_all">Toutes les sections sélectionnées.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Importer une sauvegarde</string>
     <string name="import_browse_file">Parcourir les fichiers</string>
     <string name="import_inspecting">Inspection…</string>
-    <string name="import_no_recent_subtitle">Les sauvegardes importées précédemment apparaîtront ici.</string>
+    <string name="import_no_recent_subtitle">Les sauvegardes que vous enregistrez ou restaurez apparaissent ici.</string>
     <string name="import_no_recent_title">Aucune sauvegarde récente</string>
     <string name="import_recent_backups">Sauvegardes récentes</string>
     <string name="label_disabled">Désactivé</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Taille de l\'interface</string>
     <string name="setcat_interface_scale_subtitle">Redimensionner l\'interface de l\'application sans modifier les paramètres d\'affichage d\'Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">La charge utile fait %1$d Mo, la validation de l\'aperçu a donc été ignorée pour éviter de manquer de mémoire.</string>
     <string name="backup_warning_legacy_schema">Il s\'agit d\'une ancienne sauvegarde (v%1$d). Certains nouveaux modules peuvent ne pas être disponibles.</string>
 </resources>

@@ -221,7 +221,8 @@ class SmartMixStateHolder @Inject constructor(
         _error.value = null
         scope.launch {
             try {
-                val existingNames = playlistPreferencesRepository.getPlaylistsOnce().map { it.name.trim() }.toSet()
+                val existingNames =
+                    playlistPreferencesRepository.getPlaylistRowsOnce().mapTo(HashSet()) { it.name.trim() }
                 val resolvedName = uniqueName(name.trim(), existingNames)
                 val playlist = playlistPreferencesRepository.createPlaylist(
                     name = resolvedName,

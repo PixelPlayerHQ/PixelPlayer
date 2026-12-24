@@ -260,6 +260,7 @@
     <string name="backup_password_confirm_hint">Xác nhận mật khẩu</string>
     <string name="backup_password_mismatch">Mật khẩu không khớp</string>
     <string name="backup_password_too_short">Mật khẩu phải có ít nhất 4 ký tự</string>
+    <string name="backup_password_lost">Ứng dụng đã khởi động lại trong khi bạn chọn tệp. Hãy nhập lại mật khẩu để lưu bản sao lưu được mã hóa.</string>
     <string name="backup_encrypted_prompt_title">Bản sao lưu đã được mã hóa</string>
     <string name="backup_encrypted_prompt_body">Vui lòng nhập mật khẩu để mở khóa và khôi phục bản sao lưu này.</string>
     <string name="backup_wrong_password">Mật khẩu không đúng. Vui lòng thử lại.</string>
@@ -304,7 +305,7 @@
     <string name="import_backup_hint">Chọn tệp sao lưu .pxpl để kiểm tra. Bạn sẽ chọn các mục cần khôi phục trong bước tiếp theo.</string>
     <string name="import_recent_backups">Bản sao lưu gần đây</string>
     <string name="import_no_recent_title">Không có bản sao lưu gần đây</string>
-    <string name="import_no_recent_subtitle">Các bản sao lưu đã nhập trước đây sẽ hiển thị tại đây.</string>
+    <string name="import_no_recent_subtitle">Các bản sao lưu bạn lưu hoặc khôi phục sẽ hiển thị tại đây.</string>
     <string name="palette_force_regenerate_title">Tạo lại bảng màu ảnh bìa</string>
     <string name="palette_force_regenerate_subtitle">Chọn một bài hát để xóa dữ liệu chủ đề đã lưu và tạo lại tất cả kiểu bảng màu từ ảnh bìa album.</string>
     <string name="search_songs_by_title_artist_album">Tìm theo tiêu đề, nghệ sĩ hoặc album</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Kích thước giao diện</string>
     <string name="setcat_interface_scale_subtitle">Thay đổi kích thước giao diện ứng dụng mà không cần chỉnh cài đặt hiển thị của Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Dữ liệu có dung lượng %1$dMB nên bước kiểm tra xem trước đã bị bỏ qua để tránh hết bộ nhớ.</string>
     <string name="backup_warning_legacy_schema">Đây là bản sao lưu kiểu cũ (v%1$d). Một số mô-đun mới có thể không khả dụng.</string>
 </resources>

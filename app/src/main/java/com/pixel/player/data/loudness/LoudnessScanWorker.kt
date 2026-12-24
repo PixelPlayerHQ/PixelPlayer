@@ -41,7 +41,7 @@ class LoudnessScanWorker @AssistedInject constructor(
             store.load()
 
             val songs = musicRepository.getAllSongsOnce().filter(::isLocalFile)
-            store.retainSongs(songs.mapTo(HashSet()) { it.id })
+            store.updateSongs(songs.associate { it.id to it.albumId })
 
             val pending = songs.filter { song ->
                 val file = File(song.path)

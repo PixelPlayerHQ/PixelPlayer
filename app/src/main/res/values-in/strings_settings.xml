@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Kata sandi cadangan</string>
     <string name="backup_password_mismatch">Kata sandi tidak cocok.</string>
     <string name="backup_password_too_short">Gunakan minimal 4 karakter.</string>
+    <string name="backup_password_lost">Aplikasi dimulai ulang saat Anda memilih file. Masukkan lagi kata sandi untuk menyimpan cadangan terenkripsi.</string>
     <string name="backup_sections_selected_format">%1$d dari %2$d bagian terpilih</string>
     <string name="backup_step_format">Langkah %1$d dari %2$d</string>
     <string name="backup_summary_all">Semua bagian dipilih.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Impor Cadangan</string>
     <string name="import_browse_file">Telusuri file</string>
     <string name="import_inspecting">Memeriksa…</string>
-    <string name="import_no_recent_subtitle">Cadangan yang diimpor sebelumnya akan muncul di sini.</string>
+    <string name="import_no_recent_subtitle">Cadangan yang Anda simpan atau pulihkan muncul di sini.</string>
     <string name="import_no_recent_title">Tidak ada cadangan terbaru</string>
     <string name="import_recent_backups">Cadangan Terbaru</string>
     <string name="label_disabled">Dinonaktifkan</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Ukuran antarmuka</string>
     <string name="setcat_interface_scale_subtitle">Ubah ukuran antarmuka aplikasi tanpa mengubah pengaturan tampilan Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Ukuran payload %1$dMB, jadi validasi pratinjau dilewati agar tidak kehabisan memori.</string>
     <string name="backup_warning_legacy_schema">Ini adalah cadangan versi lama (v%1$d). Beberapa modul baru mungkin tidak tersedia.</string>
 </resources>

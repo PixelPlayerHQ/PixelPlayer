@@ -154,7 +154,7 @@ class AutoMediaBrowseTree @Inject constructor(
             is AutoNode.Category -> categoryItem(node.category)
             is AutoNode.Album -> musicRepository.getAlbumById(node.albumId).first()?.let(::albumItem)
             is AutoNode.Artist -> musicRepository.getArtistById(node.artistId).first()?.let(::artistItem)
-            is AutoNode.Playlist -> findPlaylist(node.playlistId)?.let(::playlistItem)
+            is AutoNode.Playlist -> findPlaylist(node.playlistId)?.let { playlistItem(it.id, it.name, it.coverImageUri) }
             is AutoNode.Track -> (radioSong(node.songId) ?: musicRepository.getSong(node.songId).first())
                 ?.let { songItem(it, parent = node.parent) }
             null -> null
@@ -180,7 +180,7 @@ class AutoMediaBrowseTree @Inject constructor(
             songs.forEach { add(songItem(it, AutoNode.Album(it.albumId), groupTitle = songsTitle)) }
             albums.forEach { add(albumItem(it, groupTitle = albumsTitle)) }
             artists.forEach { add(artistItem(it, groupTitle = artistsTitle)) }
-            playlists.forEach { add(playlistItem(it, groupTitle = playlistsTitle)) }
+            playlists.forEach { add(playlistItem(it.id, it.name, it.coverImageUri, groupTitle = playlistsTitle)) }
         }
     }
 
@@ -287,7 +287,7 @@ class AutoMediaBrowseTree @Inject constructor(
     }
 
     private suspend fun findPlaylist(playlistId: String): Playlist? =
-        playlistPreferencesRepository.getPlaylistsOnce().firstOrNull { it.id == playlistId }
+        playlistPreferencesRepository.getPlaylistOnce(playlistId)
 
     /** Songs for [ids] in the order of [ids]; ids missing from the library are skipped. */
     private suspend fun songsByIds(ids: List<String>): List<Song> {
@@ -444,10 +444,15 @@ class AutoMediaBrowseTree @Inject constructor(
         groupTitle = groupTitle,
     )
 
-    private fun playlistItem(playlist: Playlist, groupTitle: String? = null): MediaItem = folderItem(
-        node = AutoNode.Playlist(playlist.id),
-        title = playlist.name,
-        artwork = playlist.coverImageUri,
+    private fun playlistItem(
+        id: String,
+        name: String,
+        coverImageUri: String?,
+        groupTitle: String? = null
+    ): MediaItem = folderItem(
+        node = AutoNode.Playlist(id),
+        title = name,
+        artwork = coverImageUri,
         mediaType = MediaMetadata.MEDIA_TYPE_PLAYLIST,
         groupTitle = groupTitle,
     )

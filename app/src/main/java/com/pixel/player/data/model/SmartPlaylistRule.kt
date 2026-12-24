@@ -50,5 +50,8 @@ fun SmartPlaylistRule.Companion.fromPlaylistSource(source: String): SmartPlaylis
 fun isSmartPlaylistSource(source: String): Boolean =
     source == SMART_PLAYLIST_SOURCE_LEGACY || source.startsWith(SMART_PLAYLIST_SOURCE_PREFIX)
 
+/** Whether a playlist with this [source] was made in the app, and isn't the copy of a server playlist. */
+fun isAppPlaylistSource(source: String): Boolean = source == "LOCAL" || isSmartPlaylistSource(source)
+
 val Playlist.isSmartPlaylist: Boolean
     get() = isSmartPlaylistSource(source)

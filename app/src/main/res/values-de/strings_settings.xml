@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Backup-Passwort</string>
     <string name="backup_password_mismatch">Passwörter stimmen nicht überein.</string>
     <string name="backup_password_too_short">Mindestens 4 Zeichen verwenden.</string>
+    <string name="backup_password_lost">Die App wurde neu gestartet, während du eine Datei ausgewählt hast. Gib das Passwort noch einmal ein, um das verschlüsselte Backup zu speichern.</string>
     <string name="backup_sections_selected_format">%1$d von %2$d Bereichen ausgewählt</string>
     <string name="backup_step_format">Schritt %1$d von %2$d</string>
     <string name="backup_summary_all">Alle Bereiche ausgewählt.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Backup importieren</string>
     <string name="import_browse_file">Datei suchen</string>
     <string name="import_inspecting">Backup wird geprüft</string>
-    <string name="import_no_recent_subtitle">Zuvor importierte Backups werden hier angezeigt.</string>
+    <string name="import_no_recent_subtitle">Backups, die du speicherst oder wiederherstellst, erscheinen hier.</string>
     <string name="import_no_recent_title">Noch keine Backups</string>
     <string name="import_recent_backups">Letzte Backups</string>
     <string name="label_disabled">Deaktiviert</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Oberflächengröße</string>
     <string name="setcat_interface_scale_subtitle">Die Oberfläche der App skalieren, ohne die Anzeigeeinstellungen von Android zu ändern.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>
-    <string name="backup_warning_payload_too_large">Die Payload ist %1$dMB groß, daher wurde die Vorschauprüfung übersprungen, um Speichermangel zu vermeiden.</string>
     <string name="backup_warning_legacy_schema">Dies ist ein älteres Backup (v%1$d). Einige neue Module sind möglicherweise nicht verfügbar.</string>
 </resources>

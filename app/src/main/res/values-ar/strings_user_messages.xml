@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">ملف النسخة الاحتياطية تالف.</string>
     <string name="backup_error_too_old">هذه النسخة الاحتياطية من إصدار لم يعد مدعوماً.</string>
     <string name="backup_error_write">تعذر حفظ ملف النسخة الاحتياطية. تحقق من المساحة المتوفرة ثم أعد المحاولة.</string>
+    <string name="backup_error_section_too_large">هذا القسم أكبر من أن يُحفظ في نسخة احتياطية. استبعده وحاول مرة أخرى.</string>
+    <string name="backup_error_access_lost">لم يعد بإمكان PixelPlayer قراءة هذا الملف. اختره مرة أخرى من ملفاتك.</string>
+    <string name="backup_warning_section_too_large">هذا القسم أكبر من أن تتم استعادته، لذلك تم استبعاده.</string>
     <string name="backup_warning_extension">لا ينتهي اسم الملف بـ ‎.pxpl، لذا قد لا يكون نسخة احتياطية.</string>
     <string name="backup_warning_unknown_files">تحتوي النسخة الاحتياطية على ملفات لا يعرفها PixelPlayer. سيتم تجاهلها.</string>
     <string name="backup_warning_newer_version">هذه النسخة الاحتياطية من إصدار أحدث. قد لا تتم استعادة بعض البيانات.</string>

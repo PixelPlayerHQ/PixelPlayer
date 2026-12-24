@@ -5,6 +5,7 @@ import androidx.media3.common.MediaMetadata
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.R
 import com.pixel.player.data.database.EngagementDao
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.database.SongEngagementEntity
 import com.pixel.player.data.model.Album
 import com.pixel.player.data.model.Artist
@@ -275,7 +276,7 @@ class AutoMediaBrowseTreeTest {
 
     @Test
     fun `playlist folder keeps playlist order and preserves playlist id on queue`() = runTest {
-        coEvery { playlistRepository.getPlaylistsOnce() } returns listOf(playlist("p#1", "Mix", listOf("8", "2")))
+        coEvery { playlistRepository.getPlaylistOnce("p#1") } returns playlist("p#1", "Mix", listOf("8", "2"))
         coEvery { musicRepository.getSongsByIdsOnce(listOf("8", "2")) } returns listOf(song("2"), song("8"))
 
         val playlistId = AutoMediaIds.idOf(AutoNode.Playlist("p#1"))
@@ -296,7 +297,7 @@ class AutoMediaBrowseTreeTest {
     @Test
     fun `playlist browse slices song ids before querying the repository`() = runTest {
         val allIds = (1..20).map(Int::toString)
-        coEvery { playlistRepository.getPlaylistsOnce() } returns listOf(playlist("big", "Big Mix", allIds))
+        coEvery { playlistRepository.getPlaylistOnce("big") } returns playlist("big", "Big Mix", allIds)
         coEvery { musicRepository.getSongsByIdsOnce(listOf("6", "7", "8", "9", "10")) } returns
             (6..10).map { song(it.toString()) }
 

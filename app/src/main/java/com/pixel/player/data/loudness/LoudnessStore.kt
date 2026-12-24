@@ -138,12 +138,24 @@ class LoudnessStore internal constructor(private val file: File) {
         }
     }
 
-    /** Drops songs that left the library. */
-    fun retainSongs(songIds: Set<String>) {
+    /**
+     * Drops songs that left the library, and moves those whose tags put them in another album.
+     * [albumIds] has the album of every library song by song id.
+     */
+    fun updateSongs(albumIds: Map<String, Long>) {
         synchronized(lock) {
-            val removed = byId.keys.filter { it !in songIds }
-            removed.forEach { id -> byId.remove(id)?.let { byPath.remove(it.path) } }
-            skipped.keys.retainAll(songIds)
+            byId.values.toList().forEach { entry ->
+                val albumId = albumIds[entry.songId]
+                if (albumId == null) {
+                    byId.remove(entry.songId)
+                    byPath.remove(entry.path)
+                } else if (albumId != entry.albumId) {
+                    val moved = entry.copy(albumId = albumId)
+                    byId[entry.songId] = moved
+                    byPath[entry.path] = moved
+                }
+            }
+            skipped.keys.retainAll(albumIds.keys)
             _measuredCount.value = byId.size
         }
     }

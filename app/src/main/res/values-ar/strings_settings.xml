@@ -18,6 +18,7 @@
     <string name="backup_password_hint">كلمة مرور النسخة الاحتياطية</string>
     <string name="backup_password_mismatch">كلمتا المرور غير متطابقتين.</string>
     <string name="backup_password_too_short">استخدم 4 أحرف على الأقل.</string>
+    <string name="backup_password_lost">أُعيد تشغيل التطبيق أثناء اختيارك الملف. أدخل كلمة المرور مرة أخرى لحفظ النسخة الاحتياطية المشفرة.</string>
     <string name="backup_sections_selected_format">تم تحديد %1$d من أصل %2$d أقسام</string>
     <string name="backup_step_format">الخطوة %1$d من أصل %2$d</string>
     <string name="backup_summary_all">تم اختيار جميع الأقسام.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">استيراد نسخة احتياطية</string>
     <string name="import_browse_file">تصفح لاختيار الملف</string>
     <string name="import_inspecting">جاري الفحص…</string>
-    <string name="import_no_recent_subtitle">النسخ الاحتياطية التي تم استيرادها سابقاً ستظهر هنا.</string>
+    <string name="import_no_recent_subtitle">النسخ الاحتياطية التي تحفظها أو تستعيدها تظهر هنا.</string>
     <string name="import_no_recent_title">لا توجد نسخ احتياطية حديثة</string>
     <string name="import_recent_backups">النسخ الاحتياطية الأخيرة</string>
     <string name="label_disabled">مُعطل</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">حجم الواجهة</string>
     <string name="setcat_interface_scale_subtitle">غيّر حجم واجهة التطبيق دون تغيير إعدادات العرض في Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">حجم البيانات %1$dMB، لذلك تم تخطي التحقق من المعاينة لتجنب نفاد الذاكرة.</string>
     <string name="backup_warning_legacy_schema">هذه نسخة احتياطية قديمة (v%1$d). قد لا تتوفر بعض الوحدات الجديدة.</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,9 +37,10 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -58,6 +60,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -231,14 +234,11 @@ fun BackupModuleSelectionDialog(
                                         }
                                     }
 
-                                    ExtendedFloatingActionButton(
+                                    BackupDialogActionButton(
                                         onClick = { closeDialog(onConfirm) },
-                                        modifier = Modifier
-                                            .padding(end = 6.dp)
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(16.dp),
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        enabled = selectedCount > 0,
+                                        isWorking = inProgress,
+                                        modifier = Modifier.padding(end = 6.dp)
                                     ) {
                                         if (inProgress) {
                                             LoadingIndicator(modifier = Modifier.height(20.dp))
@@ -447,6 +447,38 @@ fun BackupModuleSelectionDialog(
             }
         }
     }
+}
+
+/**
+ * The main action of a backup dialog. While [isWorking] it can't be pressed but keeps its colors,
+ * because it shows the progress.
+ */
+@Composable
+internal fun BackupDialogActionButton(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    isWorking: Boolean,
+    modifier: Modifier = Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
+    contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
+    content: @Composable RowScope.() -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled && !isWorking,
+        modifier = modifier.height(48.dp),
+        shape = RoundedCornerShape(16.dp),
+        colors = if (isWorking) {
+            ButtonDefaults.buttonColors(
+                disabledContainerColor = containerColor,
+                disabledContentColor = contentColor
+            )
+        } else {
+            ButtonDefaults.buttonColors(containerColor = containerColor, contentColor = contentColor)
+        },
+        contentPadding = PaddingValues(horizontal = 16.dp),
+        content = content
+    )
 }
 
 @Composable

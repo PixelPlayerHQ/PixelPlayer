@@ -8,11 +8,16 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.security.MessageDigest
 
 class ManifestValidatorTest {
+    @TempDir lateinit var tempDir: File
 
     private val validator = ManifestValidator()
+
+    private fun payloadFile(json: String) = File(tempDir, "favorites.json").apply { writeText(json) }
 
     @Test
     fun `valid manifest passes validation`() {
@@ -95,7 +100,7 @@ class ManifestValidatorTest {
                 "favorites" to BackupModuleInfo(checksum = "sha256:$hash", entryCount = 1, sizeBytes = payload.length.toLong())
             )
         )
-        assertTrue(validator.verifyChecksum("favorites", payload, manifest))
+        assertTrue(validator.verifyChecksum("favorites", payloadFile(payload), manifest))
     }
 
     @Test
@@ -105,13 +110,13 @@ class ManifestValidatorTest {
                 "favorites" to BackupModuleInfo(checksum = "sha256:0000000000000000000000000000000000000000000000000000000000000000", entryCount = 1, sizeBytes = 10)
             )
         )
-        assertFalse(validator.verifyChecksum("favorites", """[{"songId": 999}]""", manifest))
+        assertFalse(validator.verifyChecksum("favorites", payloadFile("""[{"songId": 999}]"""), manifest))
     }
 
     @Test
     fun `verifyChecksum fails when no checksum in manifest`() {
         val manifest = BackupManifest(modules = emptyMap())
-        assertFalse(validator.verifyChecksum("favorites", "any payload", manifest))
+        assertFalse(validator.verifyChecksum("favorites", payloadFile("any payload"), manifest))
     }
 
     @Test
@@ -121,7 +126,7 @@ class ManifestValidatorTest {
                 "favorites" to BackupModuleInfo(checksum = "md5:abc123", entryCount = 1, sizeBytes = 10)
             )
         )
-        assertFalse(validator.verifyChecksum("favorites", "any payload", manifest))
+        assertFalse(validator.verifyChecksum("favorites", payloadFile("any payload"), manifest))
     }
 
     private fun sha256(data: ByteArray): String {

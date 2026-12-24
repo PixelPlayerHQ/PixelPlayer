@@ -42,14 +42,15 @@ class BackupHistoryRepository @Inject constructor(
         }
         .distinctUntilChanged()
 
-    suspend fun addEntry(entry: BackupHistoryEntry) {
+    /** Puts [entry] first, and returns the entries that no longer fit. */
+    suspend fun addEntry(entry: BackupHistoryEntry): List<BackupHistoryEntry> {
+        var dropped = emptyList<BackupHistoryEntry>()
         dataStore.edit { preferences ->
-            val current = readHistory(preferences)
-            val updated = current.filter { it.uri != entry.uri }.toMutableList()
-            updated.add(0, entry)
-            val trimmed = updated.take(MAX_HISTORY_ENTRIES)
-            preferences[BACKUP_HISTORY_KEY] = gson.toJson(trimmed)
+            val updated = listOf(entry) + readHistory(preferences).filter { it.uri != entry.uri }
+            preferences[BACKUP_HISTORY_KEY] = gson.toJson(updated.take(MAX_HISTORY_ENTRIES))
+            dropped = updated.drop(MAX_HISTORY_ENTRIES)
         }
+        return dropped
     }
 
     suspend fun removeEntry(uri: String) {

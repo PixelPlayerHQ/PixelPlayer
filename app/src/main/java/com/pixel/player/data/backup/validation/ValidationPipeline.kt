@@ -1,11 +1,14 @@
 package com.pixel.player.data.backup.validation
 
 import android.net.Uri
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import com.pixel.player.data.backup.model.BackupManifest
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupValidationResult
-import com.pixel.player.data.backup.model.Severity
 import com.pixel.player.data.backup.model.ValidationError
+import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -15,9 +18,6 @@ class ValidationPipeline @Inject constructor(
     private val manifestValidator: ManifestValidator,
     private val moduleSchemaValidator: ModuleSchemaValidator
 ) {
-    /**
-     * Full validation: file → manifest → checksums → per-module schemas.
-     */
     fun validateFile(uri: Uri): BackupValidationResult {
         return fileValidator.validate(uri)
     }
@@ -26,45 +26,49 @@ class ValidationPipeline @Inject constructor(
         return manifestValidator.validate(manifest)
     }
 
+    /** Checks the unpacked JSON of [section] against the checksum in [manifest] and its schema. */
     fun validateModulePayload(
         section: BackupSection,
-        payload: String,
-        manifest: BackupManifest? = null
-    ): BackupValidationResult {
-        val errors = mutableListOf<ValidationError>()
+        payload: File,
+        manifest: BackupManifest
+    ): BackupValidationResult =
+        checksumFault(section.key, payload, manifest)
+            ?: payload.bufferedReader().use { moduleSchemaValidator.validate(section, it) }
 
-        if (manifest != null && !manifestValidator.verifyChecksum(section.key, payload, manifest)) {
-            errors.add(ValidationError(
-                "CHECKSUM_MISMATCH",
-                "Checksum mismatch for module '${section.key}'. The backup may be corrupted.",
-                module = section.key
-            ))
-            return BackupValidationResult.Invalid(errors)
+    /** Checks the unpacked entry for [BackupManifest.SONG_METADATA_KEY]. */
+    fun validateSongMetadata(payload: File, manifest: BackupManifest): BackupValidationResult {
+        val key = BackupManifest.SONG_METADATA_KEY
+        checksumFault(key, payload, manifest)?.let { return it }
+        val isObject = try {
+            payload.bufferedReader().use { JsonReader(it).peek() == JsonToken.BEGIN_OBJECT }
+        } catch (_: IOException) {
+            false
         }
-
-        val schemaResult = moduleSchemaValidator.validate(section, payload)
-        if (schemaResult is BackupValidationResult.Invalid) {
-            errors.addAll(schemaResult.errors)
-        }
-
-        return if (errors.any { it.severity == Severity.ERROR }) {
-            BackupValidationResult.Invalid(errors)
-        } else if (errors.isNotEmpty()) {
-            BackupValidationResult.Invalid(errors)
-        } else {
+        return if (isObject) {
             BackupValidationResult.Valid
+        } else {
+            BackupValidationResult.Invalid(
+                listOf(ValidationError("INVALID_JSON", "'$key' should be a JSON object.", module = key))
+            )
         }
     }
 
-    /**
-     * Collect all warnings from validation results (non-fatal).
-     */
-    fun collectWarnings(vararg results: BackupValidationResult): List<ValidationError> {
-        return results.flatMap { result ->
-            when (result) {
-                is BackupValidationResult.Invalid -> result.warnings
-                is BackupValidationResult.Valid -> emptyList()
-            }
+    private fun checksumFault(
+        moduleKey: String,
+        payload: File,
+        manifest: BackupManifest
+    ): BackupValidationResult.Invalid? {
+        val fault = when {
+            !payload.isFile -> ValidationError(
+                "MISSING_MODULE", "Module '$moduleKey' not found in backup.", module = moduleKey
+            )
+            !manifestValidator.verifyChecksum(moduleKey, payload, manifest) -> ValidationError(
+                "CHECKSUM_MISMATCH",
+                "Checksum mismatch for module '$moduleKey'. The backup may be corrupted.",
+                module = moduleKey
+            )
+            else -> return null
         }
+        return BackupValidationResult.Invalid(listOf(fault))
     }
 }

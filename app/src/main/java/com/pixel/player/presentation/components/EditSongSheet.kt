@@ -68,6 +68,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.deleteDocumentQuietly
+import com.pixel.player.utils.openReplacingOutputStream
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -147,9 +148,9 @@ fun EditSongSheet(
                         false
                     } else {
                         val wrote = runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { output ->
+                            context.contentResolver.openReplacingOutputStream(uri).use { output ->
                                 staged.inputStream().use { input -> input.copyTo(output) }
-                            } ?: error("No output stream for $uri")
+                            }
                         }.onFailure { Timber.w(it, "Cover art export failed") }.isSuccess
                         if (!wrote) deleteDocumentQuietly(context, uri)
                         wrote
@@ -202,7 +203,7 @@ fun EditSongSheet(
     MetadataEditorDialog(visible, onDismiss) {
         EditSongContent(
             song = song,
-            suggestion = suggestion,
+            draft = rememberSongEditDraft(song, suggestion),
             onDismiss = onDismiss,
             onSave = onSave,
             onExportCoverArt = ::startCoverExport
@@ -230,7 +231,7 @@ private class CreateImageDocument : ActivityResultContract<ImageDocumentRequest,
 @Composable
 private fun EditSongContent(
     song: Song,
-    suggestion: MetadataCleanupSuggestion?,
+    draft: SongEditDraft,
     onDismiss: () -> Unit,
     onSave: (
         title: String,

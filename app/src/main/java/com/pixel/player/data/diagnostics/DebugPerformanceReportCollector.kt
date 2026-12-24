@@ -1,6 +1,7 @@
 package com.pixel.player.data.diagnostics
 
 import android.app.ActivityManager
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.os.Build
 import com.pixel.player.BuildConfig
@@ -185,13 +186,10 @@ class DebugPerformanceReportCollector @Inject constructor(
         return ArtworkSection(
             embeddedArtSeen = (maxBytes ?: 0L) > 0L,
             maxEmbeddedBytes = maxBytes?.takeIf { it > 0L },
-            maxDecodedWidth = metrics.maxes[PerformanceMetrics.Maxes.DECODED_ARTWORK_WIDTH]?.toInt(),
-            maxDecodedHeight = metrics.maxes[PerformanceMetrics.Maxes.DECODED_ARTWORK_HEIGHT]?.toInt(),
             cacheHits = metrics.counters[PerformanceMetrics.Counters.ARTWORK_CACHE_HIT] ?: 0L,
             cacheMisses = metrics.counters[PerformanceMetrics.Counters.ARTWORK_CACHE_MISS] ?: 0L,
             freshExtractions = metrics.counters[PerformanceMetrics.Counters.ARTWORK_EXTRACTED_FRESH] ?: 0L,
-            extractionTiming = metrics.timings[PerformanceMetrics.Timings.ARTWORK_EXTRACT]?.toReportTiming(),
-            decodeTiming = metrics.timings[PerformanceMetrics.Timings.ARTWORK_DECODE]?.toReportTiming()
+            extractionTiming = metrics.timings[PerformanceMetrics.Timings.ARTWORK_EXTRACT]?.toReportTiming()
         )
     }
 
@@ -227,12 +225,15 @@ class DebugPerformanceReportCollector @Inject constructor(
 
     private fun collectControllers(metrics: PerformanceMetrics.Snapshot): ControllerSection =
         ControllerSection(
-            widgetActive = metrics.widgetActive,
-            wearActive = metrics.controllers.any { it.isWear },
-            connectedControllers = metrics.controllers.map {
-                ConnectedController(it.packageName, it.isWear)
-            }
+            widgetActive = hasPlacedWidget(),
+            connectedPackages = metrics.controllers.map { it.packageName }
         )
+
+    private fun hasPlacedWidget(): Boolean {
+        val manager = AppWidgetManager.getInstance(context) ?: return false
+        return manager.getInstalledProvidersForPackage(context.packageName, null)
+            .any { manager.getAppWidgetIds(it.provider).isNotEmpty() }
+    }
 
     private fun collectAdvancedDiagnostics(): AdvancedDiagnosticsSection {
         val snapshot = AdvancedPerformanceDiagnostics.snapshot()

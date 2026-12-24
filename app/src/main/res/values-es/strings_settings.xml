@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Contraseña de la copia</string>
     <string name="backup_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="backup_password_too_short">Usa al menos 4 caracteres.</string>
+    <string name="backup_password_lost">La aplicación se reinició mientras elegías un archivo. Vuelve a introducir la contraseña para guardar la copia cifrada.</string>
     <string name="backup_sections_selected_format">%1$d de %2$d secciones seleccionadas</string>
     <string name="backup_step_format">Paso %1$d de %2$d</string>
     <string name="backup_summary_all">Todas las secciones seleccionadas.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Importar copia</string>
     <string name="import_browse_file">Buscar archivo</string>
     <string name="import_inspecting">Inspeccionando…</string>
-    <string name="import_no_recent_subtitle">Las copias de seguridad importadas anteriormente aparecerán aquí.</string>
+    <string name="import_no_recent_subtitle">Aquí aparecen las copias de seguridad que guardas o restauras.</string>
     <string name="import_no_recent_title">No hay copias de seguridad recientes</string>
     <string name="import_recent_backups">Copias de seguridad recientes</string>
     <string name="label_disabled">Deshabilitado</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Tamaño de la interfaz</string>
     <string name="setcat_interface_scale_subtitle">Cambia el tamaño de la interfaz de la app sin modificar los ajustes de pantalla de Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Los datos ocupan %1$d MB, así que se omitió la validación de la vista previa para evitar quedarse sin memoria.</string>
     <string name="backup_warning_legacy_schema">Esta es una copia de seguridad heredada (v%1$d). Es posible que algunos módulos nuevos no estén disponibles.</string>
 </resources>

@@ -330,7 +330,7 @@ class SetupViewModel @Inject constructor(
             val result = try {
                 backupManager.inspectBackup(uri, passphrase)
             } catch (e: CancellationException) {
-                backupManager.discardDecryptedBackup(uri)
+                backupManager.discardInspectedBackup(uri)
                 throw e
             }
             val error = result.exceptionOrNull()
@@ -347,7 +347,7 @@ class SetupViewModel @Inject constructor(
                 )
             }
             if (error != null && request == null) {
-                backupManager.discardDecryptedBackup(uri)
+                backupManager.discardInspectedBackup(uri)
                 _events.send(
                     SetupEvent.Message(
                         context.getString(
@@ -385,7 +385,7 @@ class SetupViewModel @Inject constructor(
     }
 
     private fun discardRestorePreview() {
-        _uiState.value.restorePlan?.let { backupManager.discardDecryptedBackup(it.backupUri.toUri()) }
+        _uiState.value.restorePlan?.let { backupManager.discardInspectedBackup(it.backupUri.toUri()) }
     }
 
     fun restoreFromPlan() {
@@ -410,7 +410,7 @@ class SetupViewModel @Inject constructor(
                 )
             }
 
-            val result = backupManager.restore(plan.backupUri.toUri(), plan) { progress ->
+            val result = backupManager.restore(plan) { progress ->
                 _uiState.update { state -> state.copy(backupTransferProgress = progress) }
             }
 

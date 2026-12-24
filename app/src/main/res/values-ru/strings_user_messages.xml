@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Файл резервной копии повреждён.</string>
     <string name="backup_error_too_old">Эта копия создана версией, которая больше не поддерживается.</string>
     <string name="backup_error_write">Не удалось сохранить резервную копию. Проверьте свободное место и повторите попытку.</string>
+    <string name="backup_error_section_too_large">Этот раздел слишком большой для резервной копии. Исключите его и повторите попытку.</string>
+    <string name="backup_error_access_lost">PixelPlayer больше не может прочитать этот файл. Выберите его снова среди своих файлов.</string>
+    <string name="backup_warning_section_too_large">Этот раздел слишком большой для восстановления, поэтому он пропущен.</string>
     <string name="backup_warning_extension">Имя файла не заканчивается на .pxpl, возможно, это не резервная копия.</string>
     <string name="backup_warning_unknown_files">В копии есть файлы, неизвестные PixelPlayer. Они пропускаются.</string>
     <string name="backup_warning_newer_version">Эта копия создана более новой версией. Некоторые данные могут не восстановиться.</string>

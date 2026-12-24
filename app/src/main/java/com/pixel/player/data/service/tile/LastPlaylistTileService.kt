@@ -1,7 +1,7 @@
 package com.pixel.player.data.service.tile
 
+import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
@@ -10,10 +10,10 @@ import androidx.annotation.RequiresApi
 import com.pixel.player.MainActivity
 import com.pixel.player.MainActivityIntentContract
 import com.pixel.player.R
-import com.pixel.player.data.model.MusicFolder
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.utils.AppLocaleManager
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -36,6 +36,10 @@ import kotlinx.coroutines.withContext
  */
 @RequiresApi(Build.VERSION_CODES.N)
 class LastPlaylistTileService : TileService() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     companion object {
         private const val FOLDER_PLAYLIST_PREFIX = "folder_playlist:"
@@ -84,6 +88,7 @@ class LastPlaylistTileService : TileService() {
             val lastPlaylistId = resolveLaunchablePlaylistId()
             withContext(Dispatchers.Main) {
                 qsTile?.apply {
+                    label = getString(R.string.tile_last_playlist)
                     state = if (lastPlaylistId != null) Tile.STATE_INACTIVE
                             else Tile.STATE_UNAVAILABLE
                     updateTile()
@@ -131,9 +136,9 @@ class LastPlaylistTileService : TileService() {
     private suspend fun resolveLaunchablePlaylistId(): String? {
         val storedPlaylistId = prefsRepo.lastPlaylistIdFlow.first() ?: return null
         val isValid = if (storedPlaylistId.startsWith(FOLDER_PLAYLIST_PREFIX)) {
-            hasExistingFolderPlaylist(storedPlaylistId)
+            musicRepo.hasMusicFolder(storedPlaylistId.removePrefix(FOLDER_PLAYLIST_PREFIX))
         } else {
-            playlistRepo.getPlaylistsOnce().any { playlist -> playlist.id == storedPlaylistId }
+            playlistRepo.getPlaylistOnce(storedPlaylistId) != null
         }
 
         if (isValid) {
@@ -141,23 +146,6 @@ class LastPlaylistTileService : TileService() {
         }
 
         prefsRepo.clearLastPlaylist()
-        return null
-    }
-
-    private suspend fun hasExistingFolderPlaylist(playlistId: String): Boolean {
-        val folderPath = Uri.decode(playlistId.removePrefix(FOLDER_PLAYLIST_PREFIX))
-        return findFolder(folderPath, musicRepo.getMusicFolders().first()) != null
-    }
-
-    private fun findFolder(targetPath: String, folders: List<MusicFolder>): MusicFolder? {
-        val queue = ArrayDeque(folders)
-        while (queue.isNotEmpty()) {
-            val folder = queue.removeFirst()
-            if (folder.path == targetPath) {
-                return folder
-            }
-            folder.subFolders.forEach(queue::addLast)
-        }
         return null
     }
 }

@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Passord for sikkerhetskopi</string>
     <string name="backup_password_mismatch">Passordene er ikke like.</string>
     <string name="backup_password_too_short">Bruk minst 4 tegn.</string>
+    <string name="backup_password_lost">Appen ble startet på nytt mens du valgte en fil. Skriv inn passordet igjen for å lagre den krypterte sikkerhetskopien.</string>
     <string name="backup_sections_selected_format">%1$d av %2$d seksjoner valgt</string>
     <string name="backup_step_format">Trinn %1$d av %2$d</string>
     <string name="backup_summary_all">Alle seksjoner valgt.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Importer sikkerhetskopi</string>
     <string name="import_browse_file">Bla etter fil</string>
     <string name="import_inspecting">Inspiserer…</string>
-    <string name="import_no_recent_subtitle">Tidligere importerte sikkerhetskopier vil vises her.</string>
+    <string name="import_no_recent_subtitle">Sikkerhetskopier du lagrer eller gjenoppretter, vises her.</string>
     <string name="import_no_recent_title">Ingen nylige sikkerhetskopier</string>
     <string name="import_recent_backups">Nylige sikkerhetskopier</string>
     <string name="label_disabled">Deaktivert</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Grensesnittstørrelse</string>
     <string name="setcat_interface_scale_subtitle">Endre størrelsen på appens grensesnitt uten å endre Androids skjerminnstillinger.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>
-    <string name="backup_warning_payload_too_large">Dataene er %1$d MB, så forhåndsvisningen ble ikke kontrollert for å unngå å gå tom for minne.</string>
     <string name="backup_warning_legacy_schema">Dette er en eldre sikkerhetskopi (v%1$d). Noen nye moduler er kanskje ikke tilgjengelige.</string>
 </resources>

@@ -62,9 +62,12 @@ class AutomationCommandRunner @Inject constructor(
                 playOrLog(host, command, shuffled(songs, shuffleRulesSource.load()), playlistId = null)
             }
             is AutomationCommand.PlayPlaylist -> {
-                val playlists = playlistPreferencesRepository.getPlaylistsOnce()
-                val playlist = command.id?.let { id -> playlists.firstOrNull { it.id == id } }
-                    ?: command.name?.let { name -> PlaylistTextNormalizer.bestNameMatch(playlists, name) { it.name } }
+                val playlist = command.id?.let { playlistPreferencesRepository.getPlaylistOnce(it) }
+                    ?: command.name?.let { name ->
+                        PlaylistTextNormalizer
+                            .bestNameMatch(playlistPreferencesRepository.getPlaylistRowsOnce(), name) { it.name }
+                            ?.let { playlistPreferencesRepository.getPlaylistOnce(it.id) }
+                    }
                 val songs = playlist?.let { found ->
                     val byId = musicRepository.getSongsByIdsOnce(found.songIds).associateBy { it.id }
                     found.songIds.mapNotNull(byId::get)

@@ -26,6 +26,7 @@
     <string name="backup_password_hint">Yedek şifresi</string>
     <string name="backup_password_mismatch">Şifreler eşleşmiyor.</string>
     <string name="backup_password_too_short">En az 4 karakter kullanın.</string>
+    <string name="backup_password_lost">Siz dosya seçerken uygulama yeniden başlatıldı. Şifreli yedeği kaydetmek için şifreyi yeniden girin.</string>
     <string name="backup_sections_selected_format">%2$d bölümden %1$d tanesi seçildi</string>
     <string name="backup_step_format">Adım %1$d / %2$d</string>
     <string name="backup_summary_all">Tüm bölümler seçildi.</string>
@@ -61,7 +62,7 @@
     <string name="import_backup_toolbar_title">Yedeği İçe Aktar</string>
     <string name="import_browse_file">Dosyaya göz at</string>
     <string name="import_inspecting">İnceleniyor…</string>
-    <string name="import_no_recent_subtitle">Daha önce içe aktarılan yedeklemeler burada görünecektir.</string>
+    <string name="import_no_recent_subtitle">Kaydettiğiniz veya geri yüklediğiniz yedekler burada görünür.</string>
     <string name="import_no_recent_title">Son yedekleme yok</string>
     <string name="import_recent_backups">Son Yedeklemeler</string>
     <string name="label_disabled">Devre Dışı</string>
@@ -372,6 +373,5 @@
     <string name="setcat_interface_scale_title">Arayüz boyutu</string>
     <string name="setcat_interface_scale_subtitle">Android\'in ekran ayarlarını değiştirmeden uygulamanın arayüzünü yeniden boyutlandırın.</string>
     <string name="setcat_interface_scale_percent">%%%1$d</string>
-    <string name="backup_warning_payload_too_large">Yük boyutu %1$dMB olduğundan belleğin tükenmesini önlemek için önizleme doğrulaması atlandı.</string>
     <string name="backup_warning_legacy_schema">Bu eski bir yedek (v%1$d). Bazı yeni modüller kullanılamayabilir.</string>
 </resources>

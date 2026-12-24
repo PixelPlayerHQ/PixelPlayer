@@ -1,14 +1,9 @@
 package com.pixel.player.presentation.navidrome.auth
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,12 +42,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -60,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,48 +71,51 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.vectorResource
 import com.pixel.player.R
 import com.pixel.player.data.navidrome.NavidromeLoginError
 import com.pixel.player.data.navidrome.model.NavidromeAuthMethod
-import com.pixel.player.data.navidrome.model.NavidromeCredentials
 import com.pixel.player.data.network.navidrome.SubsonicServerType
 import com.pixel.player.presentation.components.CloudLibraryPickerItem
 import com.pixel.player.presentation.components.CloudLibraryPickerSheet
 import com.pixel.player.presentation.components.ConnectedToggleButtonRow
 import com.pixel.player.presentation.components.ExpressiveBackButton
+import com.pixel.player.presentation.components.LocalNetworkPermissionRequest
 import com.pixel.player.presentation.navidrome.subsonicFeatureSummary
 import com.pixel.player.presentation.navidrome.subsonicServerLabel
 import com.pixel.player.presentation.navidrome.toMessage
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SavedPixelPlayerTheme
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.data.preferences.ThemePreferencesRepository
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.material3.SnackbarDuration
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @AndroidEntryPoint
 class NavidromeLoginActivity : ComponentActivity() {
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
+    @Inject
+    lateinit var userPreferencesRepository: UserPreferencesRepository
 
     override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(com.pixel.player.utils.AppLocaleManager.wrapContext(newBase))
+        super.attachBaseContext(com.pixel.player.utils.InterfaceScale.wrapActivityContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            SavedPixelPlayerTheme(themePreferencesRepository) {
+            SavedPixelPlayerTheme(themePreferencesRepository, userPreferencesRepository) {
                 NavidromeLoginScreen(onClose = { finish() })
             }
         }
@@ -137,22 +136,18 @@ fun NavidromeLoginScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val focusManager = LocalFocusManager.current
 
-    var serverUrl by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
-    var password by remember { mutableStateOf("") }
+    var serverUrl by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
+    val password = viewModel.secret
     var passwordVisible by remember { mutableStateOf(false) }
-    var pendingLocalNetworkLogin by remember {
-        mutableStateOf<Triple<String, String, String>?>(null)
-    }
     var localNetworkPermissionDenied by remember { mutableStateOf(false) }
 
-    val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val pendingLogin = pendingLocalNetworkLogin
-        pendingLocalNetworkLogin = null
-        if (granted && pendingLogin != null) {
-            viewModel.login(pendingLogin.first, pendingLogin.second, pendingLogin.third)
+    LocalNetworkPermissionRequest(isNeeded = loginState is NavidromeLoginState.NeedsLocalNetwork) { granted ->
+        // After the process was killed behind the dialog, nothing waits for the answer anymore.
+        val isLoginPending = viewModel.state.value is NavidromeLoginState.NeedsLocalNetwork
+        viewModel.reset()
+        if (granted && isLoginPending) {
+            viewModel.login(serverUrl, username, viewModel.secret)
         } else if (!granted) {
             localNetworkPermissionDenied = true
         }
@@ -206,33 +201,18 @@ fun NavidromeLoginScreen(
 
     val isLoading = loginState is NavidromeLoginState.Loading
     val canConnect = serverUrl.isNotBlank() && password.isNotBlank() && (usesApiKey || username.isNotBlank())
-    val inputShape = AbsoluteSmoothCornerShape(18.dp, 60)
+    val inputShape = appCornerShape(18.dp)
     val onServerUrlChange = { url: String ->
         serverUrl = url
-        val localNetworkBlocked = Build.VERSION.SDK_INT >= 37 &&
-            NavidromeCredentials(url, "", "").requiresLocalNetworkAccess &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_LOCAL_NETWORK
-            ) != PackageManager.PERMISSION_GRANTED
-        viewModel.onServerUrlChanged(url, canProbe = !localNetworkBlocked)
+        viewModel.onServerUrlChanged(url)
+    }
+    // An address restored after the process was killed has not been probed yet.
+    LaunchedEffect(Unit) {
+        if (serverUrl.isNotBlank()) onServerUrlChange(serverUrl)
     }
     val connect = {
         focusManager.clearFocus()
-        val credentials = NavidromeCredentials(serverUrl, username, password)
-        val permissionMissing = Build.VERSION.SDK_INT >= 37 &&
-            credentials.requiresLocalNetworkAccess &&
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.ACCESS_LOCAL_NETWORK
-            ) != PackageManager.PERMISSION_GRANTED
-
-        if (permissionMissing) {
-            pendingLocalNetworkLogin = Triple(serverUrl, username, password)
-            localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        } else {
-            viewModel.login(serverUrl, username, password)
-        }
+        viewModel.login(serverUrl, username, password)
     }
 
     val scrollState = rememberScrollState()
@@ -338,7 +318,7 @@ fun NavidromeLoginScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             Card(
-                shape = AbsoluteSmoothCornerShape(20.dp, 60),
+                shape = appCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 ),
@@ -357,7 +337,7 @@ fun NavidromeLoginScreen(
 
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = AbsoluteSmoothCornerShape(28.dp, 60),
+                shape = appCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                 )
@@ -441,7 +421,7 @@ fun NavidromeLoginScreen(
 
                     ExpressiveLoginField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = { viewModel.secret = it },
                         label = stringResource(
                             if (usesApiKey) R.string.navidrome_auth_method_api_key else R.string.auth_password
                         ),
@@ -515,7 +495,7 @@ fun NavidromeLoginScreen(
             Button(
                 onClick = connect,
                 enabled = !isLoading && canConnect,
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = appCornerShape(18.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
@@ -706,9 +686,9 @@ private fun ExpressiveLoginField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     trailingContent: @Composable (() -> Unit)? = null,
-    shape: AbsoluteSmoothCornerShape
+    shape: Shape
 ) {
-    OutlinedTextField(
+    TextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
@@ -749,13 +729,13 @@ private fun ExpressiveLoginField(
         visualTransformation = visualTransformation,
         keyboardOptions = keyboardOptions,
         keyboardActions = keyboardActions,
-        colors = OutlinedTextFieldDefaults.colors(
+        colors = TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = Color.Transparent,
-            disabledBorderColor = Color.Transparent
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            disabledIndicatorColor = Color.Transparent
         )
     )
 }

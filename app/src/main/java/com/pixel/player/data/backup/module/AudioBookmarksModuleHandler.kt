@@ -14,6 +14,8 @@ import com.pixel.player.di.BackupGson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.Reader
+import java.io.Writer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,7 +40,7 @@ class AudioBookmarksModuleHandler @Inject constructor(
 
     override val section = BackupSection.AUDIO_BOOKMARKS
 
-    override suspend fun export(): String = withContext(Dispatchers.IO) {
+    override suspend fun export(out: Writer) = withContext(Dispatchers.IO) {
         val bookmarks = audioBookmarkDao.getAllBookmarksOnce()
         val metadata = songResolver.metadataFor(bookmarks.map { it.songId })
         val array = JsonArray()
@@ -47,20 +49,19 @@ class AudioBookmarksModuleHandler @Inject constructor(
             metadata[bookmark.songId]?.let { obj.add(SONG, gson.toJsonTree(it)) }
             array.add(obj)
         }
-        gson.toJson(array)
-    }
-
-    override suspend fun countEntries(): Int = withContext(Dispatchers.IO) {
-        audioBookmarkDao.getAllBookmarksOnce().size
+        gson.toJson(array, out)
     }
 
     // Rollback restores this device's own rows, so its ids need no matching.
-    override suspend fun snapshot(): String = withContext(Dispatchers.IO) {
-        gson.toJson(audioBookmarkDao.getAllBookmarksOnce())
+    override suspend fun snapshot(out: Writer) = withContext(Dispatchers.IO) {
+        gson.toJson(audioBookmarkDao.getAllBookmarksOnce(), out)
     }
 
-    override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
-        val entries = JsonParser.parseString(payload).asJsonArray
+    override suspend fun restore(
+        payload: Reader,
+        songMetadata: Map<String, BackupSongMetadata>
+    ) = withContext(Dispatchers.IO) {
+        val entries = JsonParser.parseReader(payload).asJsonArray
             .filter { it.isJsonObject }
             .mapNotNull { parseEntry(it.asJsonObject) }
         val library = songResolver.library()
@@ -78,7 +79,7 @@ class AudioBookmarksModuleHandler @Inject constructor(
                 // name another song, or one a scan hasn't reached yet will be given it. Keep the
                 // bookmark under an id no song has until its own is found; the bookmarks screen
                 // matches it later. The stored artwork uri is the old device's, so it goes too.
-                isMediaStoreId(backupSongId) -> {
+                isMediaStoreSongId(backupSongId) -> {
                     unmatched++
                     bookmark.copy(songId = restoredBookmarkSongId(backupSongId), albumArtUri = null)
                 }
@@ -98,7 +99,7 @@ class AudioBookmarksModuleHandler @Inject constructor(
         audioBookmarkDao.replaceAll(withArtwork)
     }
 
-    override suspend fun rollback(snapshot: String) = withContext(Dispatchers.IO) {
+    override suspend fun rollback(snapshot: Reader) = withContext(Dispatchers.IO) {
         val type = TypeToken.getParameterized(List::class.java, AudioBookmarkEntity::class.java).type
         val bookmarks: List<AudioBookmarkEntity> = gson.fromJson(snapshot, type)
         audioBookmarkDao.replaceAll(bookmarks)
@@ -136,12 +137,5 @@ class AudioBookmarksModuleHandler @Inject constructor(
     private companion object {
         const val TAG = "AudioBookmarksBackup"
         const val SONG = "song"
-
-        /**
-         * Local songs are keyed by MediaStore id, a positive number. Synced cloud songs have
-         * negative ids derived from the server's, and songs played straight off a server have
-         * ids like "navidrome_…": both are the same on every device.
-         */
-        fun isMediaStoreId(songId: String): Boolean = (songId.toLongOrNull() ?: 0L) > 0L
     }
 }

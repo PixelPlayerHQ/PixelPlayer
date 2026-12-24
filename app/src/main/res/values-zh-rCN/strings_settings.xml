@@ -243,6 +243,7 @@
     <string name="backup_password_confirm_hint">确认密码</string>
     <string name="backup_password_mismatch">两次输入的密码不一致</string>
     <string name="backup_password_too_short">请至少输入 4 个字符</string>
+    <string name="backup_password_lost">您选择文件时应用已重新启动。请再次输入密码以保存加密备份。</string>
     <string name="backup_encrypted_prompt_title">加密备份</string>
     <string name="backup_encrypted_prompt_body">此备份受密码保护，请输入密码以继续</string>
     <string name="backup_wrong_password">密码错误，请重试</string>
@@ -252,7 +253,7 @@
     <string name="dialog_palette_regenerate_failed">%1$s 配色重建失败</string>
     <string name="dialog_regenerating_palettes_title">正在重建专辑配色…</string>
     <string name="dialog_regenerate_palettes_title">重建全部专辑配色？</string>
-    <string name="dialog_regenerate_palettes_progress_body">为%1$d张不同专辑封面重建缓存配色。曲库很大时耗时较长。</string>
+    <string name="dialog_regenerate_palettes_progress_body">为%1$d张专辑封面重建缓存配色。曲库很大时耗时较长。</string>
     <string name="dialog_regenerate_palettes_confirm_body">该操作会清空缓存主题数据，为%1$d张专辑封面全部重新生成配色。</string>
     <string name="dialog_palette_progress_format">已完成 %1$d / %2$d</string>
     <string name="working_ellipsis">处理中…</string>
@@ -292,7 +293,7 @@
     <string name="import_backup_hint">选择 .pxpl 备份文件，下一步选择需要恢复的模块</string>
     <string name="import_recent_backups">最近备份</string>
     <string name="import_no_recent_title">暂无最近备份</string>
-    <string name="import_no_recent_subtitle">曾经导入过的备份会展示在这里</string>
+    <string name="import_no_recent_subtitle">您保存或恢复的备份会显示在这里。</string>
     <string name="palette_force_regenerate_title">强制重建专辑配色</string>
     <string name="palette_force_regenerate_subtitle">选中歌曲，清除缓存并从专辑封面重新生成配色</string>
     <string name="search_songs_by_title_artist_album">按标题、歌手或专辑搜索</string>
@@ -385,6 +386,5 @@
     <string name="setcat_interface_scale_title">界面大小</string>
     <string name="setcat_interface_scale_subtitle">调整应用界面大小，不更改 Android 显示设置。</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">数据大小为 %1$dMB，为避免内存不足，已跳过预览验证。</string>
     <string name="backup_warning_legacy_schema">这是旧版备份（v%1$d），部分新模块可能不可用。</string>
 </resources>

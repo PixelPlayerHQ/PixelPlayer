@@ -136,6 +136,16 @@ class MixPreferences internal constructor(
         }
     }
 
+    /** Keeps the songs of excluded albums excluded that are in other albums now, by old album id. */
+    suspend fun moveExcludedAlbums(newIds: Map<Long, Set<Long>>) {
+        if (mixExclusions().albumIds.none(newIds::containsKey)) return
+        dataStore.edit { prefs ->
+            prefs[Keys.EXCLUDED_ALBUM_IDS] = prefs[Keys.EXCLUDED_ALBUM_IDS].orEmpty().flatMapTo(HashSet()) { id ->
+                id.toLongOrNull()?.let(newIds::get)?.map { it.toString() } ?: listOf(id)
+            }
+        }
+    }
+
     private suspend fun toggle(key: Preferences.Key<Set<String>>, id: String): Boolean {
         var excluded = false
         dataStore.edit { prefs ->

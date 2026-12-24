@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Password del backup</string>
     <string name="backup_password_mismatch">Le password non coincidono.</string>
     <string name="backup_password_too_short">Usa almeno 4 caratteri.</string>
+    <string name="backup_password_lost">L\'app si è riavviata mentre sceglievi un file. Inserisci di nuovo la password per salvare il backup crittografato.</string>
     <string name="backup_sections_selected_format">%1$d di %2$d sezioni selezionate</string>
     <string name="backup_step_format">Passo %1$d di %2$d</string>
     <string name="backup_summary_all">Tutte le sezioni selezionate.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Importa backup</string>
     <string name="import_browse_file">Sfoglia file</string>
     <string name="import_inspecting">Ispezione…</string>
-    <string name="import_no_recent_subtitle">I backup importati precedentemente appariranno qui.</string>
+    <string name="import_no_recent_subtitle">Qui compaiono i backup che salvi o ripristini.</string>
     <string name="import_no_recent_title">Nessun backup recente</string>
     <string name="import_recent_backups">Backup recenti</string>
     <string name="label_disabled">Disabilitato</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Dimensione interfaccia</string>
     <string name="setcat_interface_scale_subtitle">Ridimensiona l\'interfaccia dell\'app senza modificare le impostazioni di visualizzazione di Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Il payload è di %1$dMB, quindi la convalida dell\'anteprima è stata saltata per evitare di esaurire la memoria.</string>
     <string name="backup_warning_legacy_schema">Questo è un backup legacy (v%1$d). Alcuni nuovi moduli potrebbero non essere disponibili.</string>
 </resources>

@@ -261,6 +261,7 @@
     <string name="backup_password_confirm_hint">Potvrdit heslo</string>
     <string name="backup_password_mismatch">Zadaná hesla se neshodují.</string>
     <string name="backup_password_too_short">Použijte alespoň 4 znaky.</string>
+    <string name="backup_password_lost">Aplikace se během výběru souboru restartovala. Zadejte heslo znovu, aby se šifrovaná záloha uložila.</string>
     <string name="backup_encrypted_prompt_title">Zašifrovaná záloha</string>
     <string name="backup_encrypted_prompt_body">Tato záloha je chráněná heslem. Pokračujte zadáním hesla.</string>
     <string name="backup_wrong_password">Nesprávné heslo. Zkuste to znovu.</string>
@@ -305,7 +306,7 @@
     <string name="import_backup_hint">Vyberte soubor zálohy .pxpl ke kontrole. V dalším kroku vyberete, které sekce chcete obnovit.</string>
     <string name="import_recent_backups">Nedávné zálohy</string>
     <string name="import_no_recent_title">Žádné nedávné zálohy</string>
-    <string name="import_no_recent_subtitle">Dříve importované zálohy se zobrazí tady.</string>
+    <string name="import_no_recent_subtitle">Tady se zobrazí zálohy, které uložíte nebo obnovíte.</string>
     <string name="palette_force_regenerate_title">Vynutit obnovu palety alba</string>
     <string name="palette_force_regenerate_subtitle">Vyberte skladbu. Data motivu v mezipaměti se vymažou a podle obalu alba se znovu vytvoří všechny styly palet.</string>
     <string name="search_songs_by_title_artist_album">Hledat podle názvu, interpreta nebo alba</string>
@@ -370,6 +371,5 @@
     <string name="setcat_gain_mode_album">Album</string>
     <string name="playback_speed_value">%1$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
-    <string name="backup_warning_payload_too_large">Velikost dat je %1$dMB, proto se ověření náhledu přeskočilo, aby nedošlo k vyčerpání paměti.</string>
     <string name="backup_warning_legacy_schema">Toto je starší záloha (v%1$d). Některé nové moduly nemusí být dostupné.</string>
 </resources>

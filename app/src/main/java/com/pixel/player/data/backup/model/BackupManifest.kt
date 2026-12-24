@@ -12,6 +12,12 @@ data class BackupManifest(
         const val CURRENT_SCHEMA_VERSION = 4
         const val MIN_SUPPORTED_VERSION = 1
         const val MANIFEST_FILENAME = "manifest.json"
+
+        /**
+         * Entry with the metadata of the songs the sections name only by id, keyed by that id. It
+         * is listed in [modules] for its checksum, but isn't a section of its own.
+         */
+        const val SONG_METADATA_KEY = "song_metadata"
     }
 }
 

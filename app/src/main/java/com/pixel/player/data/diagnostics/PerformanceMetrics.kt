@@ -28,12 +28,7 @@ object PerformanceMetrics {
         const val FULL_SCAN = "full_scan"
         const val METADATA_READ = "metadata_read"
         const val ARTWORK_EXTRACT = "artwork_extract"
-        const val ARTWORK_DECODE = "artwork_decode"
-        const val PLAYBACK_PREPARE = "playback_prepare"
         const val AUDIO_DECODER_INIT = "audio_decoder_init"
-        const val TRANSITION = "transition"
-        const val WIDGET_UPDATE = "widget_update"
-        const val MEDIASESSION_ITEM_BUILD = "mediasession_item_build"
     }
 
     object Counters {
@@ -50,8 +45,6 @@ object PerformanceMetrics {
 
     object Maxes {
         const val ARTWORK_BYTES = "artwork_bytes"
-        const val DECODED_ARTWORK_WIDTH = "decoded_artwork_width"
-        const val DECODED_ARTWORK_HEIGHT = "decoded_artwork_height"
         const val PLAYBACK_CHANNEL_COUNT = "playback_channel_count"
         const val PLAYBACK_SAMPLE_RATE = "playback_sample_rate"
         const val PLAYBACK_PCM_ENCODING = "playback_pcm_encoding"
@@ -108,7 +101,6 @@ object PerformanceMetrics {
 
     data class ControllerInfo(
         val packageName: String,
-        val isWear: Boolean,
         val firstSeenElapsedMs: Long
     )
 
@@ -117,8 +109,7 @@ object PerformanceMetrics {
         val counters: Map<String, Long>,
         val maxes: Map<String, Long>,
         val offloadEvents: List<OffloadEvent>,
-        val controllers: List<ControllerInfo>,
-        val widgetActive: Boolean
+        val controllers: List<ControllerInfo>
     )
 
     private val timings = ConcurrentHashMap<String, TimingStat>()
@@ -129,16 +120,8 @@ object PerformanceMetrics {
     private val advancedTimelineTimingNames = setOf(
         Timings.FULL_SCAN,
         Timings.ARTWORK_EXTRACT,
-        Timings.ARTWORK_DECODE,
-        Timings.PLAYBACK_PREPARE,
-        Timings.AUDIO_DECODER_INIT,
-        Timings.TRANSITION,
-        Timings.MEDIASESSION_ITEM_BUILD
+        Timings.AUDIO_DECODER_INIT
     )
-
-    @Volatile
-    var widgetActive: Boolean = false
-        private set
 
     // ---- Producers -----------------------------------------------------------
 
@@ -148,7 +131,7 @@ object PerformanceMetrics {
         if (AdvancedPerformanceDiagnostics.isEnabled && name in advancedTimelineTimingNames) {
             AdvancedPerformanceDiagnostics.recordEvent(
                 type = when (name) {
-                    Timings.ARTWORK_EXTRACT, Timings.ARTWORK_DECODE ->
+                    Timings.ARTWORK_EXTRACT ->
                         AdvancedPerformanceDiagnostics.EventTypes.ARTWORK
                     Timings.FULL_SCAN ->
                         AdvancedPerformanceDiagnostics.EventTypes.WORKER
@@ -158,16 +141,6 @@ object PerformanceMetrics {
                 name = "timing_$name",
                 details = mapOf("durationMs" to durationMs.toString())
             )
-        }
-    }
-
-    /** Times [block], records the elapsed wall time under [name], and returns its result. */
-    inline fun <T> time(name: String, block: () -> T): T {
-        val start = System.nanoTime()
-        try {
-            return block()
-        } finally {
-            recordTiming(name, (System.nanoTime() - start) / 1_000_000)
         }
     }
 
@@ -192,17 +165,7 @@ object PerformanceMetrics {
         if (bytes >= LARGE_ARTWORK_BYTES) increment(Counters.ARTWORK_LARGE)
     }
 
-    /**
-     * Records the dimensions of a bitmap the app decoded as part of its normal work
-     * (e.g. notification/MediaSession artwork). This only reads an already-decoded
-     * bitmap's width/height — the diagnostic never triggers a decode itself.
-     */
-    fun recordDecodedArtworkDimensions(width: Int, height: Int) {
-        recordMax(Maxes.DECODED_ARTWORK_WIDTH, width.toLong())
-        recordMax(Maxes.DECODED_ARTWORK_HEIGHT, height.toLong())
-    }
-
-    /** Records the live audio format seen at decoder init time. */
+    /** Records the format of a track that started playing. */
     fun recordPlaybackFormat(channelCount: Int, sampleRate: Int, pcmEncoding: Int) {
         recordMax(Maxes.PLAYBACK_CHANNEL_COUNT, channelCount.toLong())
         recordMax(Maxes.PLAYBACK_SAMPLE_RATE, sampleRate.toLong())
@@ -225,19 +188,8 @@ object PerformanceMetrics {
         }
     }
 
-    fun recordControllerConnected(
-        packageName: String,
-        isWear: Boolean,
-        elapsedRealtimeMs: Long
-    ) {
-        controllers.putIfAbsent(
-            packageName,
-            ControllerInfo(packageName, isWear, elapsedRealtimeMs)
-        )
-    }
-
-    fun setWidgetActive(active: Boolean) {
-        widgetActive = active
+    fun recordControllerConnected(packageName: String, elapsedRealtimeMs: Long) {
+        controllers.putIfAbsent(packageName, ControllerInfo(packageName, elapsedRealtimeMs))
     }
 
     // ---- Consumer ------------------------------------------------------------
@@ -254,8 +206,7 @@ object PerformanceMetrics {
             counters = counterSnap,
             maxes = maxSnap,
             offloadEvents = events,
-            controllers = controllers.values.sortedBy { it.firstSeenElapsedMs },
-            widgetActive = widgetActive
+            controllers = controllers.values.sortedBy { it.firstSeenElapsedMs }
         )
     }
 
@@ -266,6 +217,5 @@ object PerformanceMetrics {
         maxes.clear()
         synchronized(offloadEvents) { offloadEvents.clear() }
         controllers.clear()
-        widgetActive = false
     }
 }

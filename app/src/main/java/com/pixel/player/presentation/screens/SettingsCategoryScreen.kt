@@ -95,7 +95,6 @@ import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
@@ -123,6 +122,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -175,6 +176,7 @@ import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.utils.isIgnoringBatteryOptimizations
 import com.pixel.player.utils.openBatteryOptimizationSettings
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.BackupDialogActionButton
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.ExpressiveTopBarContent
 import com.pixel.player.presentation.components.MiniPlayerHeight
@@ -242,12 +244,12 @@ fun SettingsCategoryScreen(
     var showRegenerateDailyMixDialog by remember { mutableStateOf(false) }
     var showRegenerateStatsDialog by remember { mutableStateOf(false) }
     var showRegenerateAllPalettesDialog by remember { mutableStateOf(false) }
-    var showExportDataDialog by remember { mutableStateOf(false) }
-    var showImportFlow by remember { mutableStateOf(false) }
-    var exportSections by remember { mutableStateOf(BackupSection.defaultSelection) }
-    var importFileUri by remember { mutableStateOf<Uri?>(null) }
-    var showExportEncryptionDialog by remember { mutableStateOf(false) }
-    var exportPassphrase by remember { mutableStateOf<String?>(null) }
+    var showExportDataDialog by rememberSaveable { mutableStateOf(false) }
+    var showImportFlow by rememberSaveable { mutableStateOf(false) }
+    var exportSections by rememberSaveable(stateSaver = BackupSectionsSaver) {
+        mutableStateOf(BackupSection.defaultSelection)
+    }
+    var showExportEncryptionDialog by rememberSaveable { mutableStateOf(false) }
     var minSongDurationDraft by remember(uiState.minSongDuration) {
         mutableStateOf(uiState.minSongDuration.toFloat())
     }
@@ -301,21 +303,15 @@ fun SettingsCategoryScreen(
     }
 
     val exportLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/octet-stream")
-    ) { uri ->
-        if (uri != null) {
-            settingsViewModel.exportAppData(uri, exportSections, exportPassphrase)
-        }
-        exportPassphrase = null
-    }
+        contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
+        onResult = settingsViewModel::onExportFileChosen
+    )
 
+    // Unlike GetContent, this can grant access that outlasts the app, for the recent backups.
     val importFilePicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
-        if (uri != null) {
-            importFileUri = uri
-            settingsViewModel.inspectBackupFile(uri)
-        }
+        if (uri != null) settingsViewModel.inspectBackupFile(uri)
     }
 
     val m3uFolderPicker = rememberLauncherForActivityResult(
@@ -1737,10 +1733,18 @@ fun SettingsCategoryScreen(
             onDismiss = { showExportEncryptionDialog = false },
             onConfirm = { passphrase ->
                 showExportEncryptionDialog = false
-                exportPassphrase = passphrase
+                settingsViewModel.prepareExport(exportSections, passphrase)
                 val fileName = context.getString(R.string.backup_file_name_format, System.currentTimeMillis())
                 exportLauncher.launch(fileName)
             }
+        )
+    }
+
+    if (uiState.isBackupPasswordLost) {
+        BackupEncryptionDialog(
+            onDismiss = settingsViewModel::cancelPausedExport,
+            onConfirm = { password -> password?.let(settingsViewModel::resumeExport) },
+            isPasswordRequired = true
         )
     }
 
@@ -1758,24 +1762,19 @@ fun SettingsCategoryScreen(
 
     if (showImportFlow) {
         val restorePlan = uiState.restorePlan
-        if (restorePlan != null && importFileUri != null) {
+        if (restorePlan != null) {
             ImportModuleSelectionDialog(
                 plan = restorePlan,
                 inProgress = uiState.isDataTransferInProgress,
                 onDismiss = {
                     showImportFlow = false
-                    importFileUri = null
                     settingsViewModel.clearRestorePlan()
                 },
-                onBack = {
-                    importFileUri = null
-                    settingsViewModel.clearRestorePlan()
-                },
+                onBack = settingsViewModel::clearRestorePlan,
                 onSelectionChanged = { settingsViewModel.updateRestorePlanSelection(it) },
                 onConfirm = {
-                    settingsViewModel.restoreFromPlan(importFileUri!!)
+                    settingsViewModel.restoreFromPlan()
                     showImportFlow = false
-                    importFileUri = null
                 }
             )
         } else {
@@ -1784,20 +1783,20 @@ fun SettingsCategoryScreen(
                 isInspecting = uiState.isInspectingBackup,
                 onDismiss = {
                     showImportFlow = false
-                    importFileUri = null
                     settingsViewModel.clearRestorePlan()
                 },
-                onBrowseFile = { importFilePicker.launch("*/*") },
-                onHistoryItemSelected = { entry ->
-                    val uri = entry.uri.toUri()
-                    importFileUri = uri
-                    settingsViewModel.inspectBackupFile(uri)
-                },
+                onBrowseFile = { importFilePicker.launch(arrayOf("*/*")) },
+                onHistoryItemSelected = { entry -> settingsViewModel.inspectBackupFile(entry.uri.toUri()) },
                 onRemoveHistoryEntry = { settingsViewModel.removeBackupHistoryEntry(it) }
             )
         }
     }
 }
+
+private val BackupSectionsSaver = listSaver<Set<BackupSection>, String>(
+    save = { sections -> sections.map { it.key } },
+    restore = { keys -> keys.mapNotNullTo(LinkedHashSet(), BackupSection::fromKey) }
+)
 
 private fun buildBackupSelectionSummary(context: Context, selected: Set<BackupSection>): String {
     if (selected.isEmpty()) return context.getString(R.string.backup_summary_none)
@@ -2007,12 +2006,11 @@ private fun BackupSectionSelectionDialog(
                                         }
                                     }
 
-                                    ExtendedFloatingActionButton(
+                                    BackupDialogActionButton(
                                         onClick = { closeDialog(onConfirm) },
-                                        modifier = Modifier
-                                            .padding(end = 6.dp)
-                                            .height(48.dp),
-                                        shape = RoundedCornerShape(16.dp),
+                                        enabled = selectedCount > 0,
+                                        isWorking = inProgress,
+                                        modifier = Modifier.padding(end = 6.dp),
                                         containerColor = if (operation == BackupOperationType.EXPORT) {
                                             MaterialTheme.colorScheme.tertiaryContainer
                                         } else {
@@ -2520,12 +2518,10 @@ private fun ImportFileSelectionDialog(
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    ExtendedFloatingActionButton(
+                                    BackupDialogActionButton(
                                         onClick = onBrowseFile,
-                                        modifier = Modifier.height(48.dp),
-                                        shape = RoundedCornerShape(16.dp),
-                                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                        enabled = true,
+                                        isWorking = isInspecting
                                     ) {
                                         if (isInspecting) {
                                             LoadingIndicator(modifier = Modifier.height(20.dp))
@@ -2630,6 +2626,7 @@ private fun ImportFileSelectionDialog(
                                         BackupHistoryCard(
                                             entry = entry,
                                             context = context,
+                                            enabled = !isInspecting,
                                             onSelect = { onHistoryItemSelected(entry) },
                                             onRemove = { onRemoveHistoryEntry(entry) }
                                         )
@@ -2651,6 +2648,7 @@ private val BackupHistoryDateFormatters =
 private fun BackupHistoryCard(
     entry: BackupHistoryEntry,
     context: Context,
+    enabled: Boolean,
     onSelect: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -2673,6 +2671,7 @@ private fun BackupHistoryCard(
 
     Surface(
         onClick = onSelect,
+        enabled = enabled,
         shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = Modifier.fillMaxWidth()
@@ -2732,6 +2731,7 @@ private fun BackupHistoryCard(
 
                 IconButton(
                     onClick = onRemove,
+                    enabled = enabled,
                     modifier = Modifier.size(36.dp)
                 ) {
                     Icon(
@@ -2920,14 +2920,18 @@ private fun PaletteRegenerateSongSheetContent(
 /**
  * Optional-encryption step shown between section selection and the actual
  * export. Confirms with `null` for a plain backup or the passphrase when the
- * user enables encryption.
+ * user enables encryption. With [isPasswordRequired] it asks again for the password of an
+ * encrypted backup that lost it.
  */
 @Composable
 private fun BackupEncryptionDialog(
     onDismiss: () -> Unit,
-    onConfirm: (String?) -> Unit
+    onConfirm: (String?) -> Unit,
+    isPasswordRequired: Boolean = false
 ) {
-    var encryptEnabled by remember { mutableStateOf(false) }
+    // Survives a restart of the activity, unlike the passwords: they mustn't get into saved state,
+    // and an encrypted backup mustn't silently become a plain one.
+    var encryptEnabled by rememberSaveable { mutableStateOf(isPasswordRequired) }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
 
@@ -2945,14 +2949,18 @@ private fun BackupEncryptionDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = stringResource(R.string.backup_encrypt_subtitle),
+                        text = stringResource(
+                            if (isPasswordRequired) R.string.backup_password_lost else R.string.backup_encrypt_subtitle
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    Switch(
-                        checked = encryptEnabled,
-                        onCheckedChange = { encryptEnabled = it }
-                    )
+                    if (!isPasswordRequired) {
+                        Switch(
+                            checked = encryptEnabled,
+                            onCheckedChange = { encryptEnabled = it }
+                        )
+                    }
                 }
                 if (encryptEnabled) {
                     OutlinedTextField(

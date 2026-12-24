@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Yedek dosyası bozuk.</string>
     <string name="backup_error_too_old">Bu yedek artık desteklenmeyen bir sürümden.</string>
     <string name="backup_error_write">Yedek dosyası kaydedilemedi. Boş alanı kontrol edip tekrar deneyin.</string>
+    <string name="backup_error_section_too_large">Bu bölüm yedek için çok büyük. Seçimden çıkarıp yeniden deneyin.</string>
+    <string name="backup_error_access_lost">PixelPlayer bu dosyayı artık okuyamıyor. Dosyalarınızdan yeniden seçin.</string>
+    <string name="backup_warning_section_too_large">Bu bölüm geri yüklenemeyecek kadar büyük, bu yüzden dışarıda bırakıldı.</string>
     <string name="backup_warning_extension">Dosya adı .pxpl ile bitmiyor, bu bir yedek olmayabilir.</string>
     <string name="backup_warning_unknown_files">Yedekte PixelPlayer\'ın tanımadığı dosyalar var. Bunlar yok sayılır.</string>
     <string name="backup_warning_newer_version">Bu yedek daha yeni bir sürümden. Bazı veriler geri yüklenmeyebilir.</string>

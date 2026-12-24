@@ -18,6 +18,7 @@
     <string name="backup_password_hint">백업 비밀번호</string>
     <string name="backup_password_mismatch">비밀번호가 일치하지 않습니다.</string>
     <string name="backup_password_too_short">최소 4자 이상 입력하세요.</string>
+    <string name="backup_password_lost">파일을 선택하는 동안 앱이 다시 시작되었습니다. 암호화된 백업을 저장하려면 비밀번호를 다시 입력하세요.</string>
     <string name="backup_sections_selected_format">%2$d개 중 %1$d개 섹션 선택됨</string>
     <string name="backup_step_format">%2$d단계 중 %1$d단계</string>
     <string name="backup_summary_all">모든 섹션이 선택되었습니다.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">백업 가져오기</string>
     <string name="import_browse_file">파일 찾아보기</string>
     <string name="import_inspecting">검사 중…</string>
-    <string name="import_no_recent_subtitle">이전에 가져온 백업이 여기에 표시됩니다.</string>
+    <string name="import_no_recent_subtitle">저장하거나 복원한 백업이 여기에 표시됩니다.</string>
     <string name="import_no_recent_title">최근 백업 없음</string>
     <string name="import_recent_backups">최근 백업</string>
     <string name="label_disabled">비활성화됨</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">인터페이스 크기</string>
     <string name="setcat_interface_scale_subtitle">Android 디스플레이 설정을 변경하지 않고 앱 인터페이스 크기를 조절합니다.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">페이로드가 %1$dMB이므로 메모리 부족을 방지하기 위해 미리 보기 검증을 건너뛰었습니다.</string>
     <string name="backup_warning_legacy_schema">이전 버전 백업(v%1$d)입니다. 일부 새 모듈은 사용하지 못할 수 있습니다.</string>
 </resources>

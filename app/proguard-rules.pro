@@ -43,7 +43,6 @@
 -keepclassmembers class com.pixel.player.data.backup.model.** { <fields>; }
 -keepclassmembers class com.pixel.player.data.backup.module.BackupSongMetadata { <fields>; }
 -keepclassmembers class com.pixel.player.data.backup.module.FavoriteBackupEntry { *; }
--keepclassmembers class com.pixel.player.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { <fields>; }
 -keepclassmembers class com.pixel.player.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { <fields>; }
 -keepclassmembers class com.pixel.player.data.database.FavoritesEntity { <fields>; }
 -keepclassmembers class com.pixel.player.data.database.SongEngagementEntity { <fields>; }

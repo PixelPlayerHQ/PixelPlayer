@@ -25,6 +25,7 @@ import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
 import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
 import androidx.media3.exoplayer.ExoPlayer
@@ -41,6 +42,7 @@ import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.mp3.Mp3Extractor
 import androidx.media3.extractor.ts.AdtsExtractor
 import androidx.media3.extractor.flac.FlacExtractor
+import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.data.equalizer.EqualizerAudioSink
 import com.pixel.player.data.equalizer.EqualizerManager
 import com.pixel.player.data.model.AudioOutputMode
@@ -1325,6 +1327,7 @@ class DualPlayerEngine @Inject constructor(
         }
 
         audioOffloadEnabled = false
+        PerformanceMetrics.recordOffloadFallback(reason, SystemClock.elapsedRealtime())
         rebuildPlayersPreservingMasterState(
             logMessage = "Audio offload disabled for current session. $reason",
             preserveExactPosition = preserveExactPosition
@@ -1746,6 +1749,21 @@ class DualPlayerEngine @Inject constructor(
                     handleActivePlayerError(this@apply, error)
                 }
             })
+                    PerformanceMetrics.recordTiming(
+                        PerformanceMetrics.Timings.AUDIO_DECODER_INIT, initializationDurationMs
+                    )
+
+                override fun onAudioInputFormatChanged(
+                    eventTime: AnalyticsListener.EventTime,
+                    format: Format,
+                    decoderReuseEvaluation: DecoderReuseEvaluation?
+                ) {
+                    PerformanceMetrics.recordPlaybackFormat(
+                        channelCount = format.channelCount,
+                        sampleRate = format.sampleRate,
+                        pcmEncoding = format.pcmEncoding
+                    )
+                }
             setAudioAttributes(audioAttributes, false)
             skipSilenceEnabled = this@DualPlayerEngine.skipSilenceEnabled
             applyAudioOffloadPreferences(this)

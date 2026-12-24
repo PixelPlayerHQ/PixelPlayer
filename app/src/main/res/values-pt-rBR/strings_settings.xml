@@ -276,11 +276,11 @@
     <string name="backup_password_confirm_hint">Confirmar senha</string>
     <string name="backup_password_mismatch">As senhas não coincidem.</string>
     <string name="backup_password_too_short">Use pelo menos 4 caracteres.</string>
+    <string name="backup_password_lost">O app foi reiniciado enquanto você escolhia um arquivo. Digite a senha novamente para salvar o backup criptografado.</string>
     <string name="backup_encrypted_prompt_title">Backup criptografado</string>
     <string name="backup_encrypted_prompt_body">Este backup é protegido por senha. Digite-a para continuar.</string>
     <string name="backup_wrong_password">Senha incorreta. Tente novamente.</string>
     <string name="backup_unlock">Desbloquear</string>
-    <string name="backup_warning_payload_too_large">O conteúdo tem %1$d MB, então a validação da prévia foi ignorada para evitar falta de memória.</string>
     <string name="backup_warning_legacy_schema">Este é um backup legado (v%1$d). Alguns módulos novos podem não estar disponíveis.</string>
     <string name="dialog_palette_regenerated">Paleta regenerada para %1$s</string>
     <string name="dialog_palette_regenerate_failed">Não foi possível regenerar a paleta para %1$s</string>
@@ -322,7 +322,7 @@
     <string name="import_backup_hint">Selecione um arquivo de backup .pxpl para analisar. Na próxima etapa, você escolherá quais seções restaurar.</string>
     <string name="import_recent_backups">Backups recentes</string>
     <string name="import_no_recent_title">Nenhum backup recente</string>
-    <string name="import_no_recent_subtitle">Os backups importados anteriormente aparecerão aqui.</string>
+    <string name="import_no_recent_subtitle">Os backups que você salva ou restaura aparecem aqui.</string>
     <string name="palette_force_regenerate_title">Forçar regeneração da paleta do álbum</string>
     <string name="palette_force_regenerate_subtitle">Selecione uma música para limpar os dados de tema em cache e regenerar todos os estilos de paleta a partir da capa do álbum.</string>
     <string name="search_songs_by_title_artist_album">Pesquisar por título, artista ou álbum</string>

@@ -10,6 +10,8 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.di.BackupGson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.Reader
+import java.io.Writer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -22,18 +24,17 @@ class EqualizerModuleHandler @Inject constructor(
 
     override val section = BackupSection.EQUALIZER
 
-    override suspend fun export(): String = withContext(Dispatchers.IO) {
+    override suspend fun export(out: Writer) = withContext(Dispatchers.IO) {
         val entries = equalizerPreferencesRepository.exportPreferencesForBackup(EQUALIZER_KEYS)
-        gson.toJson(entries)
+        gson.toJson(entries, out)
     }
 
-    override suspend fun countEntries(): Int = withContext(Dispatchers.IO) {
-        equalizerPreferencesRepository.exportPreferencesForBackup(EQUALIZER_KEYS).size
-    }
+    override suspend fun snapshot(out: Writer) = export(out)
 
-    override suspend fun snapshot(): String = export()
-
-    override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
+    override suspend fun restore(
+        payload: Reader,
+        songMetadata: Map<String, BackupSongMetadata>
+    ) = withContext(Dispatchers.IO) {
         val entries = parse(payload)
         // Older backups hold only the presets here and the rest under global settings; what this
         // section does not know about must not be reset by restoring it.
@@ -41,11 +42,11 @@ class EqualizerModuleHandler @Inject constructor(
         replace(entries, if (holdsAllKeys) EQUALIZER_KEYS else PRESET_KEYS)
     }
 
-    override suspend fun rollback(snapshot: String) = withContext(Dispatchers.IO) {
+    override suspend fun rollback(snapshot: Reader) = withContext(Dispatchers.IO) {
         replace(parse(snapshot), EQUALIZER_KEYS)
     }
 
-    private fun parse(payload: String): List<PreferenceBackupEntry> {
+    private fun parse(payload: Reader): List<PreferenceBackupEntry> {
         val type = TypeToken.getParameterized(List::class.java, PreferenceBackupEntry::class.java).type
         return gson.fromJson(payload, type)
     }

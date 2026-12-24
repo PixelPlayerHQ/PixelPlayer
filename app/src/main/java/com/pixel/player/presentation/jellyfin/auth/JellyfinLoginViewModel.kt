@@ -1,11 +1,16 @@
 package com.pixel.player.presentation.jellyfin.auth
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.pixel.player.data.jellyfin.JellyfinRepository
+import com.pixel.player.data.jellyfin.model.JellyfinCredentials
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
+import com.pixel.player.data.stream.LocalNetworkAccess
 import com.pixel.player.data.worker.JellyfinSyncWorker
 import com.pixel.player.presentation.jellyfin.jellyfinErrorText
 import com.pixel.player.utils.UserText
@@ -23,6 +28,9 @@ sealed interface JellyfinLoginState {
     data object Idle : JellyfinLoginState
     data object Loading : JellyfinLoginState
 
+    /** The server is on the local network, which needs a permission first. */
+    data object NeedsLocalNetwork : JellyfinLoginState
+
     /**
      * Authenticated, but the server exposes more than one music library —
      * ask which ones to sync before the first sync runs.
@@ -39,8 +47,12 @@ sealed interface JellyfinLoginState {
 @HiltViewModel
 class JellyfinLoginViewModel @Inject constructor(
     private val repository: JellyfinRepository,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    private val localNetworkAccess: LocalNetworkAccess
 ) : ViewModel() {
+
+    /** The typed password. Kept here and not in saved state, which reaches the disk. */
+    var password by mutableStateOf("")
 
     private val _state = MutableStateFlow<JellyfinLoginState>(JellyfinLoginState.Idle)
     val state: StateFlow<JellyfinLoginState> = _state.asStateFlow()
@@ -51,13 +63,24 @@ class JellyfinLoginViewModel @Inject constructor(
 
     fun login(serverUrl: String, username: String, password: String) {
         if (_state.value is JellyfinLoginState.Loading) return
+        val credentials = JellyfinCredentials(serverUrl, username, password)
+        if (credentials.requiresLocalNetworkAccess && localNetworkAccess.isMissing) {
+            _state.value = JellyfinLoginState.NeedsLocalNetwork
+            return
+        }
         _state.value = JellyfinLoginState.Loading
 
         viewModelScope.launch {
             try {
                 _state.value = repository.login(serverUrl, username, password).fold(
                     onSuccess = { loggedInUser -> stateAfterLogin(loggedInUser) },
-                    onFailure = { JellyfinLoginState.Error(jellyfinErrorText(it, signingIn = true)) }
+                    onFailure = { error ->
+                        if (localNetworkAccess.explains(error, credentials.normalizedServerUrl)) {
+                            JellyfinLoginState.NeedsLocalNetwork
+                        } else {
+                            JellyfinLoginState.Error(jellyfinErrorText(error, signingIn = true))
+                        }
+                    }
                 )
             } catch (e: CancellationException) {
                 // The screen closed once the account was saved: sync all its libraries.

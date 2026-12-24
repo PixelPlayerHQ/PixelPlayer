@@ -58,10 +58,20 @@ class LoudnessStoreTest {
         store.load()
         store.put(entry("1", albumId = 1, lufs = -10.0))
         store.put(entry("2", albumId = 1, lufs = -10.0))
-        store.retainSongs(setOf("2"))
+        store.updateSongs(mapOf("2" to 1L))
         assertThat(store.entryForSong("1")).isNull()
         assertThat(store.gainFor("/music/1.flac")).isNull()
         assertThat(store.measuredCount.value).isEqualTo(1)
+    }
+
+    @Test
+    fun `songs keep their album gain when their album gets another id`() {
+        val store = LoudnessStore(File(dir, "cache.json"))
+        store.load()
+        store.put(entry("1", albumId = 1, lufs = -10.0))
+        store.updateSongs(mapOf("1" to 9L))
+        store.replaceAlbumLoudness(computeAlbumLoudness(listOf(song("1", 9)), store::entryForSong))
+        assertThat(store.gainFor("/music/1.flac")?.albumGainDb).isNotNull()
     }
 
     @Test

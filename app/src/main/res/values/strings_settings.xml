@@ -294,11 +294,11 @@
     <string name="backup_password_confirm_hint">Confirm password</string>
     <string name="backup_password_mismatch">Passwords don\'t match.</string>
     <string name="backup_password_too_short">Use at least 4 characters.</string>
+    <string name="backup_password_lost">The app was restarted while you chose a file. Enter the password again to save the encrypted backup.</string>
     <string name="backup_encrypted_prompt_title">Encrypted backup</string>
     <string name="backup_encrypted_prompt_body">This backup is protected with a password. Enter it to continue.</string>
     <string name="backup_wrong_password">Incorrect password. Try again.</string>
     <string name="backup_unlock">Unlock</string>
-    <string name="backup_warning_payload_too_large">Payload is %1$dMB, so preview validation was skipped to avoid running out of memory.</string>
     <string name="backup_warning_legacy_schema">This is a legacy backup (v%1$d). Some new modules may not be available.</string>
 
     <string name="dialog_palette_regenerated">Palette regenerated for %1$s</string>
@@ -346,7 +346,7 @@
     <string name="import_backup_hint">Select a .pxpl backup file to inspect. You\'ll choose which sections to restore in the next step.</string>
     <string name="import_recent_backups">Recent Backups</string>
     <string name="import_no_recent_title">No recent backups</string>
-    <string name="import_no_recent_subtitle">Previously imported backups will appear here.</string>
+    <string name="import_no_recent_subtitle">Backups you save or restore appear here.</string>
     <string name="palette_force_regenerate_title">Force Regenerate Album Palette</string>
     <string name="palette_force_regenerate_subtitle">Select a song to clear cached theme data and regenerate all palette styles from the album art.</string>
     <string name="search_songs_by_title_artist_album">Search by title, artist, or album</string>

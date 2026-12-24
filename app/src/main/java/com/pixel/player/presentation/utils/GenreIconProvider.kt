@@ -15,18 +15,53 @@ object GenreIconProvider {
         "Schlager", "Chanson", "Enka", "Trot"
     )
 
-    val SELECTABLE_ICONS = listOf(
-        R.drawable.rock, R.drawable.pop_mic, R.drawable.sax, R.drawable.clasic_piano,
-        R.drawable.electronic_sound, R.drawable.rapper, R.drawable.banjo, R.drawable.harmonica,
-        R.drawable.maracas, R.drawable.metal_guitar, R.drawable.metal_guitar_2, R.drawable.accordion,
-        R.drawable.synth_piano, R.drawable.punk, R.drawable.idk_indie_ig, R.drawable.acoustic_guitar,
-        R.drawable.alt_video, R.drawable.star_angle, R.drawable.conga, R.drawable.bongos,
-        R.drawable.drum, R.drawable.rattle, R.drawable.rounded_schedule_24, R.drawable.rounded_tv_24,
-        R.drawable.rounded_touch_app_24, R.drawable.rounded_alarm_24, R.drawable.rounded_celebration_24,
-        R.drawable.rounded_edit_24, R.drawable.rounded_favorite_24, R.drawable.rounded_lyrics_24,
-        R.drawable.rounded_library_music_24, R.drawable.rounded_music_note_24,
-        R.drawable.rounded_headphones_24, R.drawable.rounded_speaker_24
+    /** By the key they are saved under. Keys must never change: resource ids do with every build. */
+    private val SELECTABLE_ICONS_BY_KEY = linkedMapOf(
+        "rock" to R.drawable.rock,
+        "pop_mic" to R.drawable.pop_mic,
+        "sax" to R.drawable.sax,
+        "clasic_piano" to R.drawable.clasic_piano,
+        "electronic_sound" to R.drawable.electronic_sound,
+        "rapper" to R.drawable.rapper,
+        "banjo" to R.drawable.banjo,
+        "harmonica" to R.drawable.harmonica,
+        "maracas" to R.drawable.maracas,
+        "metal_guitar" to R.drawable.metal_guitar,
+        "metal_guitar_2" to R.drawable.metal_guitar_2,
+        "accordion" to R.drawable.accordion,
+        "synth_piano" to R.drawable.synth_piano,
+        "punk" to R.drawable.punk,
+        "idk_indie_ig" to R.drawable.idk_indie_ig,
+        "acoustic_guitar" to R.drawable.acoustic_guitar,
+        "alt_video" to R.drawable.alt_video,
+        "star_angle" to R.drawable.star_angle,
+        "conga" to R.drawable.conga,
+        "bongos" to R.drawable.bongos,
+        "drum" to R.drawable.drum,
+        "rattle" to R.drawable.rattle,
+        "rounded_schedule_24" to R.drawable.rounded_schedule_24,
+        "rounded_tv_24" to R.drawable.rounded_tv_24,
+        "rounded_touch_app_24" to R.drawable.rounded_touch_app_24,
+        "rounded_alarm_24" to R.drawable.rounded_alarm_24,
+        "rounded_celebration_24" to R.drawable.rounded_celebration_24,
+        "rounded_edit_24" to R.drawable.rounded_edit_24,
+        "rounded_favorite_24" to R.drawable.rounded_favorite_24,
+        "rounded_lyrics_24" to R.drawable.rounded_lyrics_24,
+        "rounded_library_music_24" to R.drawable.rounded_library_music_24,
+        "rounded_music_note_24" to R.drawable.rounded_music_note_24,
+        "rounded_headphones_24" to R.drawable.rounded_headphones_24,
+        "rounded_speaker_24" to R.drawable.rounded_speaker_24
     )
+
+    val SELECTABLE_ICONS = SELECTABLE_ICONS_BY_KEY.values.toList()
+
+    fun keyOf(iconRes: Int): String? =
+        SELECTABLE_ICONS_BY_KEY.entries.firstOrNull { it.value == iconRes }?.key
+
+    /** The icons for [keys] by genre, without those this version doesn't have. */
+    fun iconsFor(keys: Map<String, String>): Map<String, Int> = buildMap {
+        keys.forEach { (genre, key) -> SELECTABLE_ICONS_BY_KEY[key]?.let { put(genre, it) } }
+    }
 
     @Suppress("CyclomaticComplexMethod")
     fun getGenreImageResource(genreId: String, customIcons: Map<String, Int> = emptyMap()): Any {

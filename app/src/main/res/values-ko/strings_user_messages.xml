@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">백업 파일이 손상되었습니다.</string>
     <string name="backup_error_too_old">더 이상 지원되지 않는 버전의 백업입니다.</string>
     <string name="backup_error_write">백업 파일을 저장하지 못했습니다. 여유 공간을 확인한 후 다시 시도하세요.</string>
+    <string name="backup_error_section_too_large">이 항목은 백업하기에 너무 큽니다. 제외하고 다시 시도하세요.</string>
+    <string name="backup_error_access_lost">PixelPlayer가 이 파일을 더 이상 읽을 수 없습니다. 파일에서 다시 선택하세요.</string>
+    <string name="backup_warning_section_too_large">이 항목은 복원하기에 너무 커서 제외됩니다.</string>
     <string name="backup_warning_extension">파일 이름이 .pxpl로 끝나지 않아 백업이 아닐 수 있습니다.</string>
     <string name="backup_warning_unknown_files">백업에 PixelPlayer가 알 수 없는 파일이 있습니다. 해당 파일은 무시됩니다.</string>
     <string name="backup_warning_newer_version">더 새로운 버전의 백업입니다. 일부 데이터가 복원되지 않을 수 있습니다.</string>

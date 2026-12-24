@@ -16,6 +16,7 @@ import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.di.AppScope
 import com.pixel.player.di.DispatcherProvider
+import com.pixel.player.utils.openReplacingOutputStream
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.IOException
 import java.security.MessageDigest
@@ -296,7 +297,7 @@ class M3uSyncRepository @Inject constructor(
             }
             val fileName = playlistNameFromFile(file.document.name)
             val playlist = if (existing == null) {
-                occupiedPlaylistIds += playlistRepository.getPlaylistsOnce().map(Playlist::id)
+                occupiedPlaylistIds += playlistRepository.getPlaylistRowsOnce().map { it.id }
                 val safeRequestedId = M3uSyncSafety.safeRequestedPlaylistId(
                     markerId = requestedId,
                     occupiedPlaylistIds = occupiedPlaylistIds,
@@ -681,10 +682,7 @@ class M3uSyncRepository @Inject constructor(
     }
 
     private fun writeAndClose(uri: Uri, content: String) {
-        val output = runCatching { resolver.openOutputStream(uri, "wt") }.getOrNull()
-            ?: resolver.openOutputStream(uri, "w")
-            ?: throw IOException("Unable to open temporary playlist file")
-        output.bufferedWriter(Charsets.UTF_8).use { writer ->
+        resolver.openReplacingOutputStream(uri).bufferedWriter(Charsets.UTF_8).use { writer ->
             writer.write(content)
         }
     }

@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Пароль резервной копии</string>
     <string name="backup_password_mismatch">Пароли не совпадают.</string>
     <string name="backup_password_too_short">Используйте не менее 4 символов.</string>
+    <string name="backup_password_lost">Приложение перезапустилось, пока вы выбирали файл. Введите пароль ещё раз, чтобы сохранить зашифрованную копию.</string>
     <string name="backup_sections_selected_format">Выбрано разделов: %1$d из %2$d</string>
     <string name="backup_step_format">Шаг %1$d из %2$d</string>
     <string name="backup_summary_all">Выбраны все разделы.</string>
@@ -53,7 +54,7 @@
     <string name="import_backup_toolbar_title">Импорт резервной копии</string>
     <string name="import_browse_file">Выбрать файл</string>
     <string name="import_inspecting">Проверка…</string>
-    <string name="import_no_recent_subtitle">Здесь будут отображаться ранее импортированные резервные копии.</string>
+    <string name="import_no_recent_subtitle">Здесь появляются резервные копии, которые вы сохраняете или восстанавливаете.</string>
     <string name="import_no_recent_title">Нет недавних резервных копий</string>
     <string name="import_recent_backups">Недавние резервные копии</string>
     <string name="label_disabled">Отключено</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Размер интерфейса</string>
     <string name="setcat_interface_scale_subtitle">Масштабировать интерфейс приложения без изменения настроек экрана Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Размер данных — %1$d МБ, поэтому проверка предпросмотра пропущена, чтобы избежать нехватки памяти.</string>
     <string name="backup_warning_legacy_schema">Это резервная копия старого формата (v%1$d). Некоторые новые модули могут быть недоступны.</string>
 </resources>

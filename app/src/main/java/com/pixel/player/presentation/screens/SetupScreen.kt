@@ -209,7 +209,7 @@ fun SetupScreen(
     
     var showCornerRadiusOverlay by remember { mutableStateOf(false) }
     val backupPickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent()
+        contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
             setupViewModel.inspectBackupFile(uri)
@@ -377,7 +377,7 @@ fun SetupScreen(
                         )
                         SetupPage.BackupRestore -> BackupRestorePage(
                             uiState = uiState,
-                            onImportClicked = { backupPickerLauncher.launch("*/*") },
+                            onImportClicked = { backupPickerLauncher.launch(arrayOf("*/*")) },
                             onSkip = {
                                 setupViewModel.clearRestorePlan()
                                 navigateToPage(pagerState.currentPage + 1)

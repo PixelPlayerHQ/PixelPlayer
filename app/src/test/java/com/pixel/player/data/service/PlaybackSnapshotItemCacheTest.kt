@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 class PlaybackSnapshotItemCacheTest {
     @Test
     fun `track advances reuse immutable queue items`() {
-        val cache = PlaybackSnapshotItemCache<String>()
+        val cache = PlaybackSnapshotItemCache<List<String>>()
         var builds = 0
 
         val first = cache.getOrBuild { builds++; listOf("one", "two") }
@@ -18,7 +18,7 @@ class PlaybackSnapshotItemCacheTest {
 
     @Test
     fun `queue mutation invalidates cached items`() {
-        val cache = PlaybackSnapshotItemCache<String>()
+        val cache = PlaybackSnapshotItemCache<List<String>>()
         cache.getOrBuild { listOf("one") }
 
         cache.invalidate()
@@ -26,5 +26,16 @@ class PlaybackSnapshotItemCacheTest {
         assertThat(cache.getOrBuild { listOf("one", "two") })
             .containsExactly("one", "two")
             .inOrder()
+    }
+
+    @Test
+    fun `items built from a queue that changed meanwhile are not kept`() {
+        val cache = PlaybackSnapshotItemCache<List<String>>()
+        val revision = cache.revision
+
+        cache.invalidate()
+        cache.put(listOf("old"), revision)
+
+        assertThat(cache.peek()).isNull()
     }
 }

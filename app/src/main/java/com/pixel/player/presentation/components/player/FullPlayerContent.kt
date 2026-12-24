@@ -218,8 +218,7 @@ enum class FoldableRightPane {
 fun FullPlayerContent(
     currentSong: Song?,
     currentPlaybackQueue: ImmutableList<Song>,
-    currentQueueSourceName: String,
-    currentQueueSource: PlaybackQueueSource? = null,
+    queueSource: QueueSource,
     nowPlayingControls: NowPlayingControlsPreferences = NowPlayingControlsPreferences(),
     currentMediaItemIndex: Int = -1,
     isShuffleEnabled: Boolean,
@@ -288,14 +287,6 @@ fun FullPlayerContent(
     val isExternalOutputActive = false
     val isBluetoothEnabled = fullPlayerSlice.isBluetoothEnabled
     val bluetoothName = fullPlayerSlice.bluetoothName
-    val queueSource = remember(currentQueueSourceName, currentQueueSource, currentPlaybackQueue, song.id) {
-        resolveQueueSource(
-            queueName = currentQueueSourceName,
-            recordedSource = currentQueueSource,
-            queue = currentPlaybackQueue,
-            currentSong = song
-        )
-    }
     val audioQualityInfo = remember(song, playbackAudioMetadata) {
         // Decoder-reported values win once they belong to this song; the library scan fills gaps.
         val decoded = playbackAudioMetadata.takeIf { it.mediaId == song.id }
@@ -487,7 +478,7 @@ fun FullPlayerContent(
         playerViewModel.showAndPlaySong(
             song = newSong,
             contextSongs = currentPlaybackQueue,
-            queueName = currentQueueSourceName,
+            queueName = queueSource.label.orEmpty(),
             indexInQueue = index
         )
     }
@@ -942,7 +933,7 @@ fun FullPlayerContent(
                                 FoldableRightPane.QUEUE -> {
                                     EmbeddedQueuePane(
                                         queue = currentPlaybackQueue,
-                                        currentQueueSourceName = currentQueueSourceName,
+                                        currentQueueSourceName = queueSource.label.orEmpty(),
                                         currentSongId = song.id,
                                         currentMediaItemIndex = currentMediaItemIndex,
                                         isPlaying = isPlayingProvider(),

@@ -37,6 +37,7 @@ import com.pixel.player.data.preferences.FullPlayerLoadingTweaks
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.presentation.components.player.FullPlayerContent
 import com.pixel.player.presentation.components.player.PlayerCoverBackdrop
+import com.pixel.player.presentation.components.player.QueueSource
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.presentation.components.scoped.FullPlayerVisualState
 import com.pixel.player.presentation.components.scoped.miniPlayerLayerOffsetXPx
@@ -63,8 +64,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     isQueueOccludingPlayer: Boolean,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
-    currentQueueSourceName: String,
-    currentQueueSource: PlaybackQueueSource?,
+    queueSource: QueueSource,
     nowPlayingControls: NowPlayingControlsPreferences,
     currentSheetContentState: PlayerSheetState,
     carouselStyle: String,
@@ -255,8 +255,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     FullPlayerContent(
                         currentSong = currentSongNonNull,
                         currentPlaybackQueue = currentPlaybackQueue,
-                        currentQueueSourceName = currentQueueSourceName,
-                        currentQueueSource = currentQueueSource,
+                        queueSource = queueSource,
                         nowPlayingControls = nowPlayingControls,
                         currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                         isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
@@ -307,8 +306,7 @@ internal fun UnifiedPlayerPrewarmLayer(
     currentSong: Song?,
     containerHeight: Dp,
     albumColorScheme: ColorScheme,
-    currentQueueSourceName: String,
-    currentQueueSource: PlaybackQueueSource?,
+    queueSource: QueueSource,
     nowPlayingControls: NowPlayingControlsPreferences,
     infrequentPlayerState: StablePlayerState,
     carouselStyle: String,
@@ -355,8 +353,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                 FullPlayerContent(
                     currentSong = currentSong,
                     currentPlaybackQueue = currentPlaybackQueue,
-                    currentQueueSourceName = currentQueueSourceName,
-                    currentQueueSource = currentQueueSource,
+                    queueSource = queueSource,
                     nowPlayingControls = nowPlayingControls,
                     currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                     isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,

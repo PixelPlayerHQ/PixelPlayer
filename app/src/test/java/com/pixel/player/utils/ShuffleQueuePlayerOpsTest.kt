@@ -1,7 +1,9 @@
 package com.pixel.player.utils
 
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -210,6 +212,30 @@ class ShuffleQueuePlayerOpsTest {
             player.stop()
             player.clearMediaItems()
         }
+    }
+
+    @Test
+    fun `a queue ExoPlayer shuffles is put in the order it plays in around the playing song`() {
+        val queue = MutableList(5) { item("$it") }
+        val current = queue[1]
+        val player = player(queue, current)
+        val order = listOf(3, 1, 4, 0, 2)
+        val timeline = object : Timeline() {
+            override fun getWindowCount() = queue.size
+            override fun getFirstWindowIndex(shuffleModeEnabled: Boolean) = order.first()
+            override fun getNextWindowIndex(windowIndex: Int, repeatMode: Int, shuffleModeEnabled: Boolean) =
+                order.getOrElse(order.indexOf(windowIndex) + 1) { C.INDEX_UNSET }
+            override fun getWindow(windowIndex: Int, window: Window, defaultPositionProjectionUs: Long) = window
+            override fun getPeriodCount() = 0
+            override fun getPeriod(periodIndex: Int, period: Period, setIds: Boolean) = period
+            override fun getIndexOfPeriod(uid: Any) = C.INDEX_UNSET
+            override fun getUidOfPeriod(periodIndex: Int): Any = periodIndex
+        }
+
+        ShuffleQueuePlayerOps.arrange(player, timeline.shuffledPlayOrder())
+
+        assertEquals(listOf("3", "1", "4", "0", "2"), queue.ids())
+        assertSame(current, queue[1])
     }
 
     private fun List<MediaItem>.ids(): List<String> = map { it.mediaId }

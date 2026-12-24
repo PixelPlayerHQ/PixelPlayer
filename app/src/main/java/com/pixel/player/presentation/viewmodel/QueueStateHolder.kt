@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.media3.common.MediaItem
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
@@ -7,10 +8,16 @@ import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.shuffle.RuleBasedShuffle
 import com.pixel.player.data.shuffle.ShuffleRules
 import com.pixel.player.data.shuffle.ShuffleRulesSource
+import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.QueueUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -31,56 +38,47 @@ private class UniformPlaylistIdList(
     }
 }
 
-/** The order shuffle off goes back to, with the playlist of each entry when known. */
-internal class RestoredQueueOrder(val songs: List<Song>, val playlistIds: List<String?>?)
-
 /**
- * [original], the order from before shuffle was turned on, brought up to date with what is
- * [queued] now, as (media id, playlist id) in player order. Songs removed since stay removed, and
- * songs added since follow at the end. A song queued more than once is matched copy by copy, by
- * its playlist first. [songAt] is the song of a queued entry, or null when it is unknown.
+ * Where each entry [queued] now, as (media id, playlist id), was in [original], the order from
+ * before shuffle was turned on; null for songs added since. A song queued more than once is
+ * matched copy by copy: by [savedPositions], the position an entry was tagged with if any, then
+ * by its playlist.
  */
-internal fun restoredQueueOrder(
+internal fun originalPositions(
     original: List<Song>,
     originalPlaylistIds: List<String?>?,
     queued: List<Pair<String, String?>>,
-    songAt: (Int) -> Song?,
-): RestoredQueueOrder {
+    savedPositions: List<Int?>? = null,
+): List<Int?> {
     val unclaimed = HashMap<String, MutableList<Int>>(queued.size)
     queued.forEachIndexed { index, (mediaId, _) -> unclaimed.getOrPut(mediaId) { ArrayList(1) }.add(index) }
     val kept = BooleanArray(original.size)
-    val claimed = BooleanArray(queued.size)
+    val positions = arrayOfNulls<Int>(queued.size)
 
     fun claim(originalIndex: Int, matches: (Int) -> Boolean) {
         val copies = unclaimed[original[originalIndex].id] ?: return
         val position = copies.indexOfFirst(matches)
         if (position < 0) return
-        claimed[copies.removeAt(position)] = true
+        positions[copies.removeAt(position)] = originalIndex
         kept[originalIndex] = true
     }
 
+    savedPositions?.forEachIndexed { queuedIndex, position ->
+        // An order set since then can have another entry there.
+        if (position == null || position !in original.indices || kept[position]) return@forEachIndexed
+        if (originalPlaylistIds != null && originalPlaylistIds[position] != queued[queuedIndex].second) {
+            return@forEachIndexed
+        }
+        claim(position) { it == queuedIndex }
+    }
     if (originalPlaylistIds != null) {
         for (index in original.indices) {
+            if (kept[index]) continue
             claim(index) { queuedIndex -> queued[queuedIndex].second == originalPlaylistIds[index] }
         }
     }
     for (index in original.indices) if (!kept[index]) claim(index) { true }
-    if (kept.all { it } && claimed.all { it }) return RestoredQueueOrder(original, originalPlaylistIds)
-
-    val songs = ArrayList<Song>(queued.size)
-    val playlistIds = originalPlaylistIds?.let { ArrayList<String?>(queued.size) }
-    for (index in original.indices) {
-        if (!kept[index]) continue
-        songs += original[index]
-        playlistIds?.add(originalPlaylistIds[index])
-    }
-    for (index in queued.indices) {
-        if (claimed[index]) continue
-        val song = songAt(index) ?: continue
-        songs += song
-        playlistIds?.add(queued[index].second)
-    }
-    return RestoredQueueOrder(songs, playlistIds)
+    return positions.asList()
 }
 
 /**
@@ -104,6 +102,16 @@ class QueueStateHolder @Inject constructor(
          */
         const val SHUFFLE_ALL_SONG_LIMIT = 10_000
     }
+
+    private val _queueOrigin = MutableStateFlow(QueueOrigin())
+
+    /**
+     * Kept here because the queue outlives the activity that started it, and can be started without
+     * one or from the window that opens a file. Whoever starts another queue sets it.
+     */
+    val queueOrigin: StateFlow<QueueOrigin> = _queueOrigin.asStateFlow()
+
+    fun updateQueueOrigin(change: (QueueOrigin) -> QueueOrigin) = _queueOrigin.update(change)
 
     private var _originalQueueOrder: List<Song> = emptyList()
     val originalQueueOrder: List<Song> get() = _originalQueueOrder
@@ -154,6 +162,87 @@ class QueueStateHolder @Inject constructor(
      * Check if original queue is empty.
      */
     fun hasOriginalQueue(): Boolean = _originalQueueOrder.isNotEmpty()
+
+    /**
+     * The indices of [queued], the entries of the queue now, in the order from before shuffle was
+     * turned on. Songs added since follow at the end, and removed ones stay removed.
+     */
+    suspend fun unshuffledOrder(queued: List<MediaItem>): List<Int> {
+        val original = _originalQueueOrder
+        val originalPlaylistIds = _originalQueuePlaylistIds
+        return withContext(Dispatchers.Default) {
+            val positions = originalPositions(
+                original = original,
+                originalPlaylistIds = originalPlaylistIds,
+                queued = queued.map { it.mediaId to MediaItemBuilder.playlistIdOf(it) },
+                savedPositions = queued.map(MediaItemBuilder::originalPositionOf)
+            )
+            queued.indices.sortedBy { positions[it] ?: Int.MAX_VALUE }
+        }
+    }
+
+    @Volatile
+    private var queueRestoreJob: Job? = null
+
+    /**
+     * While [job] runs, the saved queue is on its way back into the player, which holds none of it
+     * at first and then only the songs around the current one.
+     */
+    fun trackQueueRestore(job: Job) {
+        queueRestoreJob = job
+    }
+
+    private var restoringQueueSource: (() -> suspend (List<MediaItem>) -> List<MediaItem>)? = null
+
+    /**
+     * While the player holds only part of the restored queue: completes the raw items of the
+     * presented player with the songs still missing. Read it together with those items; it can be
+     * called later, also after the player was cleared.
+     */
+    val restoringQueue: (suspend (held: List<MediaItem>) -> List<MediaItem>)?
+        get() = restoringQueueSource?.invoke()
+
+    /** Sets what [restoringQueue] is read from, or null once nothing is missing any more. */
+    fun setRestoringQueue(source: (() -> suspend (List<MediaItem>) -> List<MediaItem>)?) {
+        restoringQueueSource = source
+    }
+
+    @Volatile
+    private var queueAttachJob: Job? = null
+
+    /**
+     * While [job] runs, the player holds only part of a queue that was just started: the first
+     * song plays at once and the rest is loaded and attached around it. The job belongs to the
+     * playback, so it goes on without the screen that started it until [cancelQueueAttach].
+     */
+    fun trackQueueAttach(job: Job) {
+        queueAttachJob = job
+    }
+
+    /** Stops attaching a queue that another one replaces or that was closed. */
+    fun cancelQueueAttach() {
+        queueAttachJob?.cancel()
+        queueAttachJob = null
+    }
+
+    /** Whether songs of the queue are still missing from the player. */
+    val isQueueIncomplete: Boolean
+        get() = queueAttachJob?.isActive == true || queueRestoreJob?.isActive == true
+
+    /**
+     * Waits until the player holds all of a restored or just started queue; reading or editing it
+     * earlier would lose the songs still missing. Returns whether there was anything to wait for.
+     */
+    suspend fun awaitRestoredQueue(): Boolean {
+        var waited = false
+        while (true) {
+            val job = queueAttachJob?.takeIf { it.isActive }
+                ?: queueRestoreJob?.takeIf { it.isActive }
+                ?: return waited
+            waited = true
+            job.join()
+        }
+    }
 
     /**
      * The songs a whole-library shuffle mixes, in library order, always holding [currentSong].

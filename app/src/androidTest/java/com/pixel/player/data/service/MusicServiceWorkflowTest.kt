@@ -113,6 +113,7 @@ class MusicServiceWorkflowTest {
     fun controllerFromOwnAppReceivesCustomSessionCommands() {
         val expectedCommands = listOf(
             MusicNotificationProvider.CUSTOM_COMMAND_SET_SHUFFLE_STATE,
+            MusicNotificationProvider.CUSTOM_COMMAND_GET_SHUFFLE_STATE,
             MusicNotificationProvider.CUSTOM_COMMAND_TOGGLE_SHUFFLE,
             MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
             MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
@@ -211,6 +212,7 @@ class MusicServiceWorkflowTest {
             }
         )
         assertThat(enableResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        assertThat(shuffleStateOfSession()).isTrue()
 
         val disableResult = sendCustomCommand(
             MusicNotificationProvider.CUSTOM_COMMAND_SET_SHUFFLE_STATE,
@@ -219,7 +221,12 @@ class MusicServiceWorkflowTest {
             }
         )
         assertThat(disableResult.resultCode).isEqualTo(SessionResult.RESULT_SUCCESS)
+        assertThat(shuffleStateOfSession()).isFalse()
     }
+
+    private fun shuffleStateOfSession(): Boolean =
+        sendCustomCommand(MusicNotificationProvider.CUSTOM_COMMAND_GET_SHUFFLE_STATE, Bundle.EMPTY)
+            .extras.getBoolean(MusicNotificationProvider.EXTRA_SHUFFLE_ENABLED)
 
     private suspend fun seedLibrary(mediaFile: File) {
         val artist = ArtistEntity(id = TEST_ARTIST_ID, name = "Workflow Test Artist", trackCount = 3)

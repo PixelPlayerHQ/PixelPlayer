@@ -4,11 +4,8 @@ import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.MutatorMutex
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -18,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -31,21 +27,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -65,7 +62,11 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
+import com.pixel.player.presentation.components.player.QueueSource
 import com.pixel.player.presentation.components.player.rememberPlayerCoverBackdrop
+import com.pixel.player.presentation.components.player.rememberPlayerPanelState
+import com.pixel.player.presentation.components.player.resolveQueueSource
+import com.pixel.player.presentation.components.scoped.MINI_PLAYER_DISMISS_CARD_FRACTION
 import com.pixel.player.presentation.components.scoped.PlayerAlbumNavigationEffect
 import com.pixel.player.presentation.components.scoped.PlayerArtistNavigationEffect
 import com.pixel.player.presentation.components.scoped.PlayerSheetPredictiveBackHandler
@@ -79,6 +80,7 @@ import com.pixel.player.presentation.components.scoped.playerContentWidthPx
 import com.pixel.player.presentation.components.scoped.playerSheetVerticalDragGesture
 import com.pixel.player.presentation.components.scoped.rememberFullPlayerCompositionPolicy
 import com.pixel.player.presentation.components.scoped.rememberFullPlayerVisualState
+import com.pixel.player.presentation.components.scoped.rememberKeepQueueSheetWarm
 import com.pixel.player.presentation.components.scoped.rememberMiniPlayerDismissGestureHandler
 import com.pixel.player.presentation.components.scoped.rememberMiniPlayerSkipGestureHandler
 import com.pixel.player.presentation.components.scoped.rememberPrewarmFullPlayer
@@ -93,76 +95,101 @@ import com.pixel.player.presentation.components.scoped.rememberSheetVisualState
 import com.pixel.player.presentation.components.scoped.sheetHorizontalPaddingPx
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
-import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.presentation.viewmodel.StablePlayerState
 import com.pixel.player.ui.theme.LocalPixelPlayerAmoledTheme
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private data class PlayerUiSheetSliceV2(
-    val currentQueueSourceName: String = "",
-    val currentQueueSource: PlaybackQueueSource? = null,
+    val queueSource: QueueSource = QueueSource(label = null, target = null),
     val preparingSongId: String? = null
 )
+
+/**
+ * What the queue plays from, for the player and the queue alike. An unnamed queue, such as a
+ * restored one, is recognised by its songs, so it is resolved off the main thread.
+ */
+private fun PlayerViewModel.queueSourceFlow(): Flow<QueueSource> = combine(
+    queueOrigin,
+    playerUiState.map { it.currentPlaybackQueue }.distinctUntilChanged(),
+    stablePlayerState.map { it.currentSong }.distinctUntilChanged()
+) { origin, queue, song ->
+    resolveQueueSource(queueName = origin.name, recordedSource = origin.source, queue = queue, currentSong = song)
+}.flowOn(Dispatchers.Default)
 
 /**
  * V2 real host: no longer delegates to the legacy `UnifiedPlayerSheet`.
  *
  * This path keeps behavior parity, but now owns its own runtime wiring so we can
  * profile and optimize V2 independently while preserving the Experimental switch.
+ *
+ * The provider parameters are animated by the caller. They are only read while laying out, drawing
+ * or handling a gesture, never during composition.
+ *
+ * @param sheetCollapsedTargetY top edge of the collapsed card.
+ * @param navBarVisibility 1 with the bottom bar in place, 0 with it gone or with a side rail.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun UnifiedPlayerSheetV2(
     playerViewModel: PlayerViewModel,
-    sheetCollapsedTargetY: Float,
+    sheetCollapsedTargetY: () -> Float,
     containerHeight: Dp,
-    collapsedStateHorizontalPadding: Dp = 12.dp,
-    collapsedStateHorizontalPaddingStart: Dp = collapsedStateHorizontalPadding,
-    collapsedStateHorizontalPaddingEnd: Dp = collapsedStateHorizontalPadding,
+    collapsedPaddingStart: () -> Dp,
+    collapsedPaddingEnd: () -> Dp,
     navController: NavHostController,
+    navBarVisibility: () -> Float,
     hideMiniPlayer: Boolean = false,
-    isNavBarHidden: Boolean = false,
     containerWidth: Dp = Dp.Unspecified
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestContext by rememberUpdatedState(context)
 
-    val writePermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+    val consentLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
         androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
-        playerViewModel.onWritePermissionResult(result.resultCode == android.app.Activity.RESULT_OK)
+        playerViewModel.onConsentResult(result.resultCode == android.app.Activity.RESULT_OK)
     }
 
-    val deletePermissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult()
-    ) { result ->
-        playerViewModel.onDeletePermissionResult(result.resultCode == android.app.Activity.RESULT_OK)
-    }
+    // Without a MIME type of its own, a file provider would rename "Song.lrc".
+    val lyricsFileLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/octet-stream")
+    ) { uri -> playerViewModel.onLyricsFileChosen(uri) }
 
     LaunchedEffect(playerViewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            launch {
+                playerViewModel.lyricsFileRequest.collect { fileName ->
+                    try {
+                        lyricsFileLauncher.launch(fileName)
+                    } catch (_: android.content.ActivityNotFoundException) {
+                        playerViewModel.sendToast(
+                            latestContext.getString(com.pixel.player.R.string.lyrics_save_failed)
+                        )
+                    }
+                }
+            }
             launch {
                 playerViewModel.toastEvents.collect { message ->
                     Toast.makeText(latestContext, message, Toast.LENGTH_SHORT).show()
                 }
             }
             launch {
-                playerViewModel.writePermissionRequest.collect { intentSender ->
-                    writePermissionLauncher.launch(
-                        androidx.activity.result.IntentSenderRequest.Builder(intentSender).build()
-                    )
-                }
-            }
-            launch {
-                playerViewModel.deletePermissionRequest.collect { intentSender ->
-                    deletePermissionLauncher.launch(
+                playerViewModel.consentRequest.filterNotNull().collect { intentSender ->
+                    playerViewModel.onConsentRequestShown()
+                    consentLauncher.launch(
                         androidx.activity.result.IntentSenderRequest.Builder(intentSender).build()
                     )
                 }
@@ -184,25 +211,22 @@ fun UnifiedPlayerSheetV2(
     val isFavorite by playerViewModel.isCurrentSongFavorite.collectAsStateWithLifecycle()
 
     val playerUiSheetSlice by remember {
-        playerViewModel.playerUiState
-            .map { state ->
-                PlayerUiSheetSliceV2(
-                    currentQueueSourceName = state.currentQueueSourceName,
-                    currentQueueSource = state.currentQueueSource,
-                    preparingSongId = state.preparingSongId
-                )
-            }
-            .distinctUntilChanged()
+        combine(
+            playerViewModel.queueSourceFlow(),
+            playerViewModel.playerUiState.map { it.preparingSongId }.distinctUntilChanged()
+        ) { queueSource, preparingSongId ->
+            PlayerUiSheetSliceV2(queueSource, preparingSongId)
+        }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = PlayerUiSheetSliceV2())
-    val currentQueueSourceName = playerUiSheetSlice.currentQueueSourceName
-    val currentQueueSource = playerUiSheetSlice.currentQueueSource
+    val nameResources = LocalResources.current
+    val queueSource = remember(playerUiSheetSlice.queueSource, nameResources) {
+        playerUiSheetSlice.queueSource.withNameLabel(nameResources)
+    }
     val nowPlayingControls by playerViewModel.nowPlayingControls.collectAsStateWithLifecycle()
     val preparingSongId = playerUiSheetSlice.preparingSongId
 
     val currentSheetContentState by playerViewModel.sheetState.collectAsStateWithLifecycle()
-    val predictiveBackCollapseProgressState = playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
-    val predictiveBackSwipeEdge by playerViewModel.predictiveBackSwipeEdge.collectAsStateWithLifecycle()
-    val prewarmFullPlayer = rememberPrewarmFullPlayer(infrequentPlayerState.currentSong?.id)
+    val prewarmFullPlayer = rememberPrewarmFullPlayer(hasCurrentSong = infrequentPlayerState.currentSong != null)
 
     val playerConfig by playerViewModel.playerConfigSlice.collectAsStateWithLifecycle()
     val navBarCornerRadius = sanitizeNavBarCornerRadius(playerConfig.navBarCornerRadius)
@@ -216,18 +240,29 @@ fun UnifiedPlayerSheetV2(
     val miniPlayerSwipeToSkip = playerConfig.miniPlayerSwipeToSkip
 
     val density = LocalDensity.current
-    val configuration = LocalConfiguration.current
+    val windowWidth = LocalWindowInfo.current.containerDpSize.width
     val scope = rememberCoroutineScope()
 
     val offsetAnimatable = remember { Animatable(0f) }
-    val screenWidthPx = remember(containerWidth, configuration, density) {
+    val screenWidthPx = remember(containerWidth, windowWidth, density) {
         if (containerWidth != Dp.Unspecified && containerWidth > 0.dp) {
             with(density) { containerWidth.toPx() }
         } else {
-            with(density) { configuration.screenWidthDp.dp.toPx() }
+            with(density) { windowWidth.toPx() }
         }
     }
-    val dismissThresholdPx = remember(screenWidthPx) { screenWidthPx * 0.4f }
+    // On a tablet the card is much narrower than the window it is swiped in.
+    val miniPlayerCardWidthPxProvider = remember(
+        screenWidthPx,
+        collapsedPaddingStart,
+        collapsedPaddingEnd,
+        density
+    ) {
+        {
+            val sidePaddings = collapsedPaddingStart() + collapsedPaddingEnd()
+            screenWidthPx - with(density) { sidePaddings.toPx() }
+        }
+    }
 
     // Swipe-to-skip mode. Both live in Animatables that are only ever read inside
     // graphicsLayer, so skipping a track is a draw-phase change and never recomposes the sheet.
@@ -236,21 +271,24 @@ fun UnifiedPlayerSheetV2(
     // Downward dismiss replaces the horizontal one while swipe-to-skip is on. Travel is the
     // distance from the collapsed card's top edge to just past the bottom of the container.
     val collapsedDismissOffsetY = remember { Animatable(0f) }
-    val collapsedDismissTravelPx = remember(containerHeight, sheetCollapsedTargetY, density) {
-        with(density) {
-            (containerHeight.toPx() - sheetCollapsedTargetY + 24.dp.toPx())
-                .coerceAtLeast(MiniPlayerHeight.toPx())
+    val latestCollapsedTargetY = rememberUpdatedState(sheetCollapsedTargetY)
+    val collapsedDismissTravelPxProvider = remember(containerHeight, density) {
+        {
+            with(density) {
+                (containerHeight.toPx() - latestCollapsedTargetY.value() + 24.dp.toPx())
+                    .coerceAtLeast(MiniPlayerHeight.toPx())
+            }
         }
     }
 
-    // Only the dismiss tracks feed this: the corner-radius morph it drives has to be resolved at
-    // composition, and swipe-to-skip is a frequent gesture that must stay out of that path.
-    val swipeDismissProgress by remember(dismissThresholdPx, collapsedDismissTravelPx) {
-        derivedStateOf {
+    // Rounds the card's corners while it is swiped away. Read only while its shape is drawn.
+    val swipeDismissProgressProvider = remember(miniPlayerCardWidthPxProvider, collapsedDismissTravelPxProvider) {
+        {
+            val dismissThresholdPx = miniPlayerCardWidthPxProvider() * MINI_PLAYER_DISMISS_CARD_FRACTION
             val horizontal =
-                if (dismissThresholdPx == 0f) 0f
+                if (dismissThresholdPx <= 0f) 0f
                 else abs(offsetAnimatable.value) / dismissThresholdPx
-            val vertical = collapsedDismissOffsetY.value / collapsedDismissTravelPx
+            val vertical = collapsedDismissOffsetY.value / collapsedDismissTravelPxProvider()
             maxOf(horizontal, vertical).coerceIn(0f, 1f)
         }
     }
@@ -263,9 +301,6 @@ fun UnifiedPlayerSheetV2(
         if (offsetAnimatable.value != 0f) offsetAnimatable.snapTo(0f)
     }
 
-    val screenHeightPx = remember(configuration, density) {
-        with(density) { configuration.screenHeightDp.dp.toPx() }
-    }
     val miniPlayerContentHeightPx = remember { with(density) { MiniPlayerHeight.toPx() } }
 
     val isOutputConnecting = false
@@ -279,139 +314,70 @@ fun UnifiedPlayerSheetV2(
     val sheetAnimationSpec = remember {
         tween<Float>(durationMillis = ANIMATION_DURATION_MS, easing = FastOutSlowInEasing)
     }
-    val sheetAnimationMutex = remember { MutatorMutex() }
-    val sheetExpandedTargetY = 0f
-    val initialY =
-        if (currentSheetContentState == PlayerSheetState.COLLAPSED) sheetCollapsedTargetY
-        else sheetExpandedTargetY
-    val currentSheetTranslationY = remember { Animatable(initialY) }
-    val sheetMotionController = remember(
-        currentSheetTranslationY,
-        playerContentExpansionFraction,
-        sheetAnimationMutex,
-        sheetAnimationSpec
-    ) {
+    val sheetMotionController = remember(playerContentExpansionFraction, sheetAnimationSpec) {
         SheetMotionController(
-            translationY = currentSheetTranslationY,
             expansionFraction = playerContentExpansionFraction,
-            mutex = sheetAnimationMutex,
-            defaultAnimationSpec = sheetAnimationSpec,
-            expandedY = sheetExpandedTargetY
+            collapsedYProvider = { latestCollapsedTargetY.value() },
+            defaultAnimationSpec = sheetAnimationSpec
         )
     }
 
-    PlayerArtistNavigationEffect(
-        navController = navController,
-        sheetCollapsedTargetY = sheetCollapsedTargetY,
-        sheetMotionController = sheetMotionController,
-        playerViewModel = playerViewModel
-    )
-    PlayerAlbumNavigationEffect(
-        navController = navController,
-        sheetCollapsedTargetY = sheetCollapsedTargetY,
-        sheetMotionController = sheetMotionController,
-        playerViewModel = playerViewModel
-    )
+    PlayerArtistNavigationEffect(navController = navController, playerViewModel = playerViewModel)
+    PlayerAlbumNavigationEffect(navController = navController, playerViewModel = playerViewModel)
 
     val fullPlayerVisualState = rememberFullPlayerVisualState(
         expansionFraction = playerContentExpansionFraction,
         initialOffsetY = initialFullPlayerOffsetY
     )
     val fullPlayerCompositionPolicy = rememberFullPlayerCompositionPolicy(
-        currentSongId = infrequentPlayerState.currentSong?.id,
+        hasCurrentSong = infrequentPlayerState.currentSong != null,
         currentSheetState = currentSheetContentState,
         expansionFraction = playerContentExpansionFraction
     )
     val shouldRenderFullPlayer = fullPlayerCompositionPolicy.shouldRenderFullPlayer
 
-    DisposableEffect(shouldRenderFullPlayer) {
-        playerViewModel.setSliderUiMounted(shouldRenderFullPlayer)
-        onDispose { playerViewModel.setSliderUiMounted(false) }
+    // The full player stays composed while collapsed. Only its slider needs frequent positions.
+    val isPlayerSliderVisible by remember(shouldRenderFullPlayer, playerContentExpansionFraction) {
+        derivedStateOf { shouldRenderFullPlayer && playerContentExpansionFraction.value > 0.01f }
     }
-
-    suspend fun animatePlayerSheet(
-        targetExpanded: Boolean,
-        animationSpec: androidx.compose.animation.core.AnimationSpec<Float> = sheetAnimationSpec,
-        initialVelocity: Float = 0f
-    ) {
-        sheetMotionController.animateTo(
-            targetExpanded = targetExpanded,
-            canExpand = showPlayerContentArea,
-            collapsedY = sheetCollapsedTargetY,
-            animationSpec = animationSpec,
-            initialVelocity = initialVelocity
-        )
-    }
-
-    LaunchedEffect(sheetCollapsedTargetY, sheetMotionController) {
-        sheetMotionController.syncToExpansion(sheetCollapsedTargetY)
+    DisposableEffect(isPlayerSliderVisible) {
+        playerViewModel.setPlayerSliderVisible(isPlayerSliderVisible)
+        onDispose { playerViewModel.setPlayerSliderVisible(false) }
     }
 
     var previousSheetState by remember { mutableStateOf(currentSheetContentState) }
     LaunchedEffect(showPlayerContentArea, currentSheetContentState) {
-        val targetExpanded = showPlayerContentArea && currentSheetContentState == PlayerSheetState.EXPANDED
-        val shouldBounceCollapse =
-            showPlayerContentArea &&
-                previousSheetState == PlayerSheetState.EXPANDED &&
-                currentSheetContentState == PlayerSheetState.COLLAPSED
-
+        val isExpanded = showPlayerContentArea && currentSheetContentState == PlayerSheetState.EXPANDED
+        val wasExpanded = previousSheetState == PlayerSheetState.EXPANDED
         previousSheetState = currentSheetContentState
-        animatePlayerSheet(targetExpanded = targetExpanded)
 
-        if (showPlayerContentArea) {
+        val hasArrived = sheetMotionController.animateTo(isExpanded)
+        if (hasArrived && showPlayerContentArea && wasExpanded && !isExpanded) {
+            // The card lands with a small bounce. It ends by itself even if the sheet moves again.
             scope.launch {
-                visualOvershootScaleY.snapTo(1f)
-                if (targetExpanded) {
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = keyframes {
-                            durationMillis = 50
-                            1.0f at 0
-                            1.05f at 125
-                            1.0f at 250
-                        }
+                visualOvershootScaleY.snapTo(0.96f)
+                visualOvershootScaleY.animateTo(
+                    targetValue = 1f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioMediumBouncy,
+                        stiffness = Spring.StiffnessLow
                     )
-                } else if (shouldBounceCollapse) {
-                    visualOvershootScaleY.snapTo(0.96f)
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessLow
-                        )
-                    )
-                } else {
-                    visualOvershootScaleY.snapTo(1f)
-                }
+                )
             }
-        } else {
-            scope.launch { visualOvershootScaleY.snapTo(1f) }
         }
     }
 
     val sheetVisualState = rememberSheetVisualState(
-        showPlayerContentArea = showPlayerContentArea,
-        collapsedStateHorizontalPadding = collapsedStateHorizontalPadding,
-        collapsedStateHorizontalPaddingStart = collapsedStateHorizontalPaddingStart,
-        collapsedStateHorizontalPaddingEnd = collapsedStateHorizontalPaddingEnd,
-        predictiveBackCollapseProgressState = predictiveBackCollapseProgressState,
-        predictiveBackSwipeEdge = predictiveBackSwipeEdge,
-        currentSheetContentState = currentSheetContentState,
         playerContentExpansionFraction = playerContentExpansionFraction,
         containerHeight = containerHeight,
-        currentSheetTranslationY = currentSheetTranslationY,
-        sheetCollapsedTargetY = sheetCollapsedTargetY,
+        collapsedPaddingStartProvider = collapsedPaddingStart,
+        collapsedPaddingEndProvider = collapsedPaddingEnd,
         navBarStyle = navBarStyle,
         navBarCornerRadiusDp = navBarCornerRadius.dp,
-        isNavBarHidden = isNavBarHidden,
-        isPlaying = infrequentPlayerState.isPlaying,
-        hasCurrentSong = infrequentPlayerState.currentSong != null,
-        swipeDismissProgress = swipeDismissProgress
+        navBarVisibilityProvider = navBarVisibility,
+        swipeDismissProgressProvider = swipeDismissProgressProvider
     )
-    val currentBottomPadding = sheetVisualState.currentBottomPadding
-    val baseBottomPadding = sheetVisualState.baseBottomPadding
     val playerContentAreaHeightPxProvider = sheetVisualState.playerContentAreaHeightPxProvider
-    val visualSheetTranslationYProvider = sheetVisualState.visualSheetTranslationYProvider
     val overallSheetTopCornerRadiusProvider = sheetVisualState.overallSheetTopCornerRadiusProvider
     val playerContentActualBottomRadiusProvider = sheetVisualState.playerContentActualBottomRadiusProvider
     val currentHorizontalPaddingStartPxProvider = sheetVisualState.currentHorizontalPaddingStartPxProvider
@@ -422,48 +388,58 @@ fun UnifiedPlayerSheetV2(
         windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isCompactHeight =
         !windowSizeClass.isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
-    val screenWidthDp = LocalConfiguration.current.screenWidthDp.dp
-    val canFitTwoPanes = screenWidthDp >= 660.dp
+    val canFitTwoPanes = windowWidth >= 660.dp
     val isFoldableTwoPane = isMediumOrExpandedWidth && !isCompactHeight && canFitTwoPanes
-
 
     val queueSheetState = rememberQueueSheetState(
         scope = scope,
-        screenHeightPx = screenHeightPx,
+        containerHeightPx = with(density) { containerHeight.toPx() },
         density = density,
-        currentBottomPadding = currentBottomPadding,
         showPlayerContentArea = showPlayerContentArea,
-        currentSheetContentState = currentSheetContentState
+        currentSheetContentState = currentSheetContentState,
+        isTwoPane = isFoldableTwoPane
     )
     val showQueueSheet = queueSheetState.showQueueSheet
     val allowQueueSheetInteraction = queueSheetState.allowQueueSheetInteraction
     val queueSheetOffset = queueSheetState.queueSheetOffset
-    val queueSheetHeightPx = queueSheetState.queueSheetHeightPx
     val queueHiddenOffsetPx = queueSheetState.queueHiddenOffsetPx
     val queueSheetController = queueSheetState.queueSheetController
-
-    LaunchedEffect(isFoldableTwoPane) {
-        if (isFoldableTwoPane && showQueueSheet) {
-            queueSheetController.animateTo(false)
-        }
-    }
-    val onQueueSheetHeightPxChange = queueSheetState.onQueueSheetHeightPxChange
 
     val sheetBackAndDragState = rememberSheetBackAndDragState(
         showPlayerContentArea = showPlayerContentArea,
         currentSheetContentState = currentSheetContentState
     )
-    val canHandlePlayerBack by remember(
-        sheetBackAndDragState.predictiveBackEnabled,
-        showQueueSheet,
-        isFoldableTwoPane
-    ) {
-        derivedStateOf {
-            sheetBackAndDragState.predictiveBackEnabled &&
-                (!showQueueSheet || isFoldableTwoPane)
+    val keepQueueSheetWarm = rememberKeepQueueSheetWarm(
+        canOpenQueue = allowQueueSheetInteraction,
+        isDragging = sheetBackAndDragState.isDragging,
+        expansionFraction = playerContentExpansionFraction
+    )
+    val panels = rememberPlayerPanelState()
+    var wasTwoPane by rememberSaveable { mutableStateOf(isFoldableTwoPane) }
+    LaunchedEffect(isFoldableTwoPane) {
+        if (wasTwoPane != isFoldableTwoPane) {
+            wasTwoPane = isFoldableTwoPane
+            // showQueueSheet is still the old layout's: the queue sheet closes in a later effect.
+            if (panels.onLayoutChanged(isFoldableTwoPane, isQueueSheetOpen = showQueueSheet)) {
+                queueSheetController.animate(true)
+            }
         }
     }
-    val velocityTracker = remember { VelocityTracker() }
+    // The next playback starts on the plain player. A restored one has no song at first either,
+    // and keeps its panel.
+    var hadPlayerContent by remember { mutableStateOf(false) }
+    LaunchedEffect(showPlayerContentArea) {
+        if (hadPlayerContent && !showPlayerContentArea) panels.closeAll()
+        hadPlayerContent = showPlayerContentArea
+    }
+    // Focus, and the keyboard with it, must not stay behind on something that is now covered.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(currentSheetContentState, showQueueSheet, panels.isLyricsSheetOpen) {
+        focusManager.clearFocus(force = true)
+    }
+    val canHandlePlayerBack = sheetBackAndDragState.predictiveBackEnabled &&
+        (!showQueueSheet || isFoldableTwoPane) &&
+        !panels.handlesBack
     val sheetModalOverlayController = rememberSheetModalOverlayController(
         scope = scope,
         queueSheetController = queueSheetController,
@@ -476,10 +452,8 @@ fun UnifiedPlayerSheetV2(
         scope = scope,
         navController = navController,
         playerViewModel = playerViewModel,
-        sheetMotionController = sheetMotionController,
         queueSheetController = queueSheetController,
-        sheetModalOverlayController = sheetModalOverlayController,
-        sheetCollapsedTargetY = sheetCollapsedTargetY
+        sheetModalOverlayController = sheetModalOverlayController
     )
 
     val hapticFeedback = LocalHapticFeedback.current
@@ -489,6 +463,7 @@ fun UnifiedPlayerSheetV2(
         hapticFeedback = hapticFeedback,
         offsetAnimatable = offsetAnimatable,
         screenWidthPx = screenWidthPx,
+        cardWidthPxProvider = miniPlayerCardWidthPxProvider,
         onDismissPlaylistAndShowUndo = { playerViewModel.dismissPlaylistAndShowUndo() },
         onDismissStarted = { playerViewModel.setMiniPlayerDismissing(true) },
         onPrevious = { playerViewModel.previousSong() },
@@ -499,7 +474,7 @@ fun UnifiedPlayerSheetV2(
         hapticFeedback = hapticFeedback,
         translationXAnimatable = skipOffsetX,
         contentAlphaAnimatable = skipContentAlpha,
-        screenWidthPx = screenWidthPx,
+        cardWidthPxProvider = miniPlayerCardWidthPxProvider,
         onSkipToNext = { playerViewModel.nextSong() },
         // The card has already slid away, so restarting the current track instead of stepping
         // back would read as the gesture having failed.
@@ -521,11 +496,8 @@ fun UnifiedPlayerSheetV2(
         enabled = canHandlePlayerBack,
         navController = navController,
         playerViewModel = playerViewModel,
-        sheetCollapsedTargetY = sheetCollapsedTargetY,
-        sheetExpandedTargetY = sheetExpandedTargetY,
-        sheetMotionController = sheetMotionController,
-        animationDurationMs = ANIMATION_DURATION_MS,
-        onSwipeEdgeChanged = { playerViewModel.updatePredictiveBackSwipeEdge(it) }
+        scope = scope,
+        sheetMotionController = sheetMotionController
     )
 
     val queuePredictiveBackProgress = remember { Animatable(0f) }
@@ -535,7 +507,6 @@ fun UnifiedPlayerSheetV2(
         hideMiniPlayer = hideMiniPlayer,
         showQueueSheet = showQueueSheet,
         queueHiddenOffsetPx = queueHiddenOffsetPx,
-        screenHeightPx = screenHeightPx,
         queueSheetOffset = queueSheetOffset,
         queuePredictiveBackProgress = queuePredictiveBackProgress
     )
@@ -558,7 +529,8 @@ fun UnifiedPlayerSheetV2(
     }
     // Update underlying callbacks in the same composition commit as the sheet handlers. A Flow
     // handoff would leave folder back disabled until LibraryScreen's next recomposition.
-    val isPlayerSheetHandlingBack = canHandlePlayerBack || (!isFoldableTwoPane && isQueueVisible && !internalIsKeyboardVisible)
+    val isPlayerSheetHandlingBack =
+        showPlayerContentArea && currentSheetContentState == PlayerSheetState.EXPANDED
     SideEffect {
         playerViewModel.playerSheetBackCoordinator.updatePlayerSheetHandlingBack(isPlayerSheetHandlingBack)
     }
@@ -569,30 +541,27 @@ fun UnifiedPlayerSheetV2(
         }
     }
 
-    val activePlayerSchemePair by playerViewModel.activePlayerColorSchemePair.collectAsStateWithLifecycle()
-    val themedAlbumArtUri by playerViewModel.currentThemedAlbumArtUri.collectAsStateWithLifecycle()
+    val albumColorSchemePair by playerViewModel.currentAlbumArtColorSchemePair.collectAsStateWithLifecycle()
     val isDarkTheme = LocalPixelPlayerDarkTheme.current
     val currentSong = infrequentPlayerState.currentSong
     val sheetThemeState = rememberSheetThemeState(
-        activePlayerSchemePair = activePlayerSchemePair,
+        albumColorSchemePair = albumColorSchemePair,
         isDarkTheme = isDarkTheme,
         playerThemePreference = playerThemePreference,
         currentSong = currentSong,
-        themedAlbumArtUri = themedAlbumArtUri,
         preparingSongId = preparingSongId,
         systemColorScheme = MaterialTheme.colorScheme,
         isAmoledTheme = LocalPixelPlayerAmoledTheme.current
     )
     val albumColorScheme = sheetThemeState.albumColorScheme
-    val miniPlayerScheme = sheetThemeState.miniPlayerScheme
     val isPreparingPlayback = sheetThemeState.isPreparingPlayback
     val miniAppearProgress = sheetThemeState.miniAppearProgress
-    val playerAreaBackground = sheetThemeState.playerAreaBackground
+    val playerAreaBackgroundState = sheetThemeState.playerAreaBackground
     val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
     val coverBackdrop = if (blurPreferences.playerCoverBackgroundActive) {
         rememberPlayerCoverBackdrop(
             artworkUri = currentSong?.albumArtUriString,
-            containerColor = sheetThemeState.targetPlayerAreaBackground
+            containerColor = albumColorScheme.primaryContainer
         )
     } else {
         null
@@ -615,13 +584,8 @@ fun UnifiedPlayerSheetV2(
 
     val sheetInteractionState = rememberSheetInteractionState(
         scope = scope,
-        velocityTracker = velocityTracker,
         sheetMotionController = sheetMotionController,
         playerContentExpansionFraction = playerContentExpansionFraction,
-        currentSheetTranslationY = currentSheetTranslationY,
-        visualOvershootScaleY = visualOvershootScaleY,
-        sheetCollapsedTargetY = sheetCollapsedTargetY,
-        sheetExpandedTargetY = sheetExpandedTargetY,
         miniPlayerContentHeightPx = miniPlayerContentHeightPx,
         currentSheetContentState = currentSheetContentState,
         showPlayerContentArea = showPlayerContentArea,
@@ -631,18 +595,7 @@ fun UnifiedPlayerSheetV2(
         isDragging = sheetBackAndDragState.isDragging,
         collapsedDismissOffsetY = collapsedDismissOffsetY,
         collapsedDismissEnabled = miniPlayerSwipeToSkip,
-        collapsedDismissTravelPx = collapsedDismissTravelPx,
-        onAnimateSheet = { targetExpanded, animationSpec, initialVelocity ->
-            if (animationSpec == null) {
-                animatePlayerSheet(targetExpanded = targetExpanded)
-            } else {
-                animatePlayerSheet(
-                    targetExpanded = targetExpanded,
-                    animationSpec = animationSpec,
-                    initialVelocity = initialVelocity
-                )
-            }
-        },
+        collapsedDismissTravelPxProvider = collapsedDismissTravelPxProvider,
         onExpandSheetState = { playerViewModel.expandPlayerSheet() },
         onCollapseSheetState = { playerViewModel.collapsePlayerSheet() },
         onDraggingChange = sheetBackAndDragState.onDraggingChange,
@@ -666,16 +619,12 @@ fun UnifiedPlayerSheetV2(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .offset { IntOffset(0, visualSheetTranslationYProvider().roundToInt()) }
+            .offset { IntOffset(0, sheetMotionController.translationY.roundToInt()) }
             .height(containerHeight),
         shadowElevation = 0.dp,
         color = Color.Transparent
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = currentBottomPadding)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (showPlayerContentArea) {
                     Box(
@@ -720,10 +669,13 @@ fun UnifiedPlayerSheetV2(
                                 shape = sheetInteractionState.playerShadowShape
                                 clip = false
                             }
-                            .background(
-                                color = playerAreaBackground,
-                                shape = sheetInteractionState.playerShadowShape
-                            )
+                            .drawBehind {
+                                drawOutline(
+                                    outline = sheetInteractionState.playerCardShape
+                                        .createOutline(size, layoutDirection, this),
+                                    color = playerAreaBackgroundState.value
+                                )
+                            }
                             // The top clip goes last: Compose takes the touch and accessibility
                             // bounds of the modifiers below from the innermost clip, and only the
                             // bottom clip reaches above the card.
@@ -785,8 +737,6 @@ fun UnifiedPlayerSheetV2(
                         ) {
                             UnifiedPlayerMiniAndFullLayers(
                                 currentSong = infrequentPlayerState.currentSong,
-                                miniPlayerScheme = miniPlayerScheme,
-                                overallSheetTopCornerRadiusProvider = overallSheetTopCornerRadiusProvider,
                                 infrequentPlayerState = infrequentPlayerState,
                                 isOutputConnecting = isOutputConnecting,
                                 isPreparingPlayback = isPreparingPlayback,
@@ -795,10 +745,11 @@ fun UnifiedPlayerSheetV2(
                                 coverBackdrop = coverBackdrop,
                                 bottomSheetOpenFractionProvider = queueVisualOpenFractionProvider,
                                 isQueueOccludingPlayer = isQueueOccludingPlayer,
+                                isQueueSheetOpen = showQueueSheet && !isFoldableTwoPane,
+                                panels = panels,
                                 fullPlayerVisualState = fullPlayerVisualState,
                                 containerHeight = containerHeight,
-                                currentQueueSourceName = currentQueueSourceName,
-                                currentQueueSource = currentQueueSource,
+                                queueSource = queueSource,
                                 nowPlayingControls = nowPlayingControls,
                                 currentSheetContentState = currentSheetContentState,
                                 carouselStyle = carouselStyle,
@@ -814,7 +765,7 @@ fun UnifiedPlayerSheetV2(
                                 onQueueDragStart = sheetActionHandlers.beginQueueDrag,
                                 onQueueDrag = sheetActionHandlers.dragQueueBy,
                                 onQueueRelease = sheetActionHandlers.endQueueDrag,
-                                onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) },
+                                onSongInfoClick = sheetActionHandlers.onSelectedSongForInfoChange,
                                 onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer,
                                 onQueueSourceClick = sheetActionHandlers.onNavigateToQueueSource
                             )
@@ -827,8 +778,7 @@ fun UnifiedPlayerSheetV2(
                     currentSong = infrequentPlayerState.currentSong,
                     containerHeight = containerHeight,
                     albumColorScheme = albumColorScheme,
-                    currentQueueSourceName = currentQueueSourceName,
-                    currentQueueSource = currentQueueSource,
+                    queueSource = queueSource,
                     nowPlayingControls = nowPlayingControls,
                     infrequentPlayerState = infrequentPlayerState,
                     carouselStyle = carouselStyle,
@@ -853,34 +803,35 @@ fun UnifiedPlayerSheetV2(
                 queueSheetController.animateTo(false)
             }
 
-            UnifiedPlayerQueueAndSongInfoHost(
-                shouldRenderHost = shouldRenderQueueHost,
-                keepQueueSheetWarm = currentSheetContentState == PlayerSheetState.EXPANDED &&
-                    !internalIsKeyboardVisible,
-                isQueueTelemetryActive = isQueueTelemetryActive,
-                albumColorScheme = albumColorScheme,
-                queueScrimAlphaProvider = queueScrimAlphaProvider,
-                showQueueScrim = showQueueScrim && !isFoldableTwoPane,
-                showQueueSheet = showQueueSheet && !isFoldableTwoPane,
-                queueHiddenOffsetPx = queueHiddenOffsetPx,
-                queueSheetOffset = queueSheetOffset,
-                queuePredictiveBackProgress = queuePredictiveBackProgress,
-                queueSheetHeightPx = queueSheetHeightPx,
-                onQueueSheetHeightPxChange = onQueueSheetHeightPxChange,
-                currentQueueSourceName = currentQueueSourceName,
-                infrequentPlayerState = infrequentPlayerState,
-                playerViewModel = playerViewModel,
-                selectedSongForInfo = selectedSongForInfo,
-                onSelectedSongForInfoChange = sheetActionHandlers.onSelectedSongForInfoChange,
-                onAnimateQueueSheet = sheetActionHandlers.animateQueueSheet,
-                onBeginQueueDrag = sheetActionHandlers.beginQueueDrag,
-                onDragQueueBy = sheetActionHandlers.dragQueueBy,
-                onEndQueueDrag = sheetActionHandlers.endQueueDrag,
-                onLaunchSaveQueueOverlay = sheetActionHandlers.onLaunchSaveQueueOverlay,
-                onNavigateToAlbum = sheetActionHandlers.onNavigateToAlbum,
-                onNavigateToArtist = sheetActionHandlers.onNavigateToArtist,
-                onNavigateToGenre = sheetActionHandlers.onNavigateToGenre
-            )
+            // A warm queue is composed, but nobody can see it.
+            Box(modifier = Modifier.fillMaxSize().focusReachableWhile { showQueueSheet }) {
+                UnifiedPlayerQueueAndSongInfoHost(
+                    shouldRenderHost = shouldRenderQueueHost,
+                    keepQueueSheetWarm = keepQueueSheetWarm && !isFoldableTwoPane,
+                    isQueueTelemetryActive = isQueueTelemetryActive,
+                    albumColorScheme = albumColorScheme,
+                    queueScrimAlphaProvider = queueScrimAlphaProvider,
+                    showQueueScrim = showQueueScrim && !isFoldableTwoPane,
+                    showQueueSheet = showQueueSheet && !isFoldableTwoPane,
+                    queueSheetOffset = queueSheetOffset,
+                    queuePredictiveBackProgress = queuePredictiveBackProgress,
+                    currentQueueSourceName = queueSource.label.orEmpty(),
+                    infrequentPlayerState = infrequentPlayerState,
+                    playerViewModel = playerViewModel,
+                    selectedSongForInfo = selectedSongForInfo,
+                    selectedSongQueueIndex = sheetModalOverlayController.selectedSongQueueIndex,
+                    onSelectedSongForInfoChange = sheetActionHandlers.onSelectedSongForInfoChange,
+                    onAnimateQueueSheet = sheetActionHandlers.animateQueueSheet,
+                    onBeginQueueDrag = sheetActionHandlers.beginQueueDrag,
+                    onDragQueueBy = sheetActionHandlers.dragQueueBy,
+                    onEndQueueDrag = sheetActionHandlers.endQueueDrag,
+                    onLaunchSaveQueueOverlay = sheetActionHandlers.onLaunchSaveQueueOverlay,
+                    onNavigateToAlbum = sheetActionHandlers.onNavigateToAlbum,
+                    onNavigateToArtist = sheetActionHandlers.onNavigateToArtist,
+                    onNavigateToArtistById = sheetActionHandlers.onNavigateToArtistById,
+                    onNavigateToGenre = sheetActionHandlers.onNavigateToGenre
+                )
+            }
         }
     }
 
@@ -896,21 +847,16 @@ private fun PlayerSheetPredictiveBackNavHost(
     enabled: Boolean,
     navController: NavHostController,
     playerViewModel: PlayerViewModel,
-    sheetCollapsedTargetY: Float,
-    sheetExpandedTargetY: Float,
-    sheetMotionController: SheetMotionController,
-    animationDurationMs: Int,
-    onSwipeEdgeChanged: (Int?) -> Unit
+    scope: CoroutineScope,
+    sheetMotionController: SheetMotionController
 ) {
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     PlayerSheetPredictiveBackHandler(
         enabled = enabled,
-        playerViewModel = playerViewModel,
-        sheetCollapsedTargetY = sheetCollapsedTargetY,
-        sheetExpandedTargetY = sheetExpandedTargetY,
+        registrationKey = currentBackStackEntry?.id,
+        scope = scope,
         sheetMotionController = sheetMotionController,
-        animationDurationMs = animationDurationMs,
-        onSwipeEdgeChanged = onSwipeEdgeChanged,
-        registrationKey = currentBackStackEntry?.id
+        isExpanded = { playerViewModel.sheetState.value == PlayerSheetState.EXPANDED },
+        onCollapse = { playerViewModel.collapsePlayerSheet() }
     )
 }

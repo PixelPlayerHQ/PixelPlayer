@@ -1009,6 +1009,24 @@ class PlaybackStateHolderTest {
     }
 
     @Test
+    fun `turning shuffle off after a restart keeps the songs of the queue and goes by the saved order`() = runTest {
+        val album = playlistOf(100)
+        // All that is left of the original order is what was saved with the queue.
+        val savedOrder = album.map { Song.emptySong().copy(id = it.id) }
+        val queueStateHolder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
+            .apply { setOriginalQueueOrder(savedOrder, null) }
+        val shuffled = album.reversed()
+        val queue = TaggedQueue(shuffled, shuffled.map { null }, currentIndex = 0)
+
+        withPlaylistTagsIn(queue.tags) {
+            val holder = holderFor(queue.controller, queueStateHolder = queueStateHolder)
+            holder.updateStablePlayerState { it.copy(isShuffleEnabled = true) }
+
+            assertEquals(album, holder.toggleShuffleAndWait(shuffled, shuffled.first()))
+        }
+    }
+
+    @Test
     fun `seeking to zero while idle clears cold start snapshot and reapplies seek on ready`() = runTest {
         coEvery { userPreferencesRepository.getPlaybackQueueSnapshotOnce() } returns snapshot(
             mediaId = "restored-song",

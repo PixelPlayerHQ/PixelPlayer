@@ -6,6 +6,11 @@ object MusicNotificationProvider {
     const val CUSTOM_COMMAND_SHUFFLE_ON = "com.pixel.player.SHUFFLE_ON"
     const val CUSTOM_COMMAND_SHUFFLE_OFF = "com.pixel.player.SHUFFLE_OFF"
     const val CUSTOM_COMMAND_SET_SHUFFLE_STATE = "com.pixel.player.SET_SHUFFLE_STATE"
+    /**
+     * Asks for the session's shuffle state, which comes back as [EXTRA_SHUFFLE_ENABLED] once the
+     * saved queue is restored, with the queue in the order it plays in.
+     */
+    const val CUSTOM_COMMAND_GET_SHUFFLE_STATE = "com.pixel.player.GET_SHUFFLE_STATE"
     const val EXTRA_SHUFFLE_ENABLED = "com.pixel.player.extra.SHUFFLE_ENABLED"
     const val CUSTOM_COMMAND_CYCLE_REPEAT_MODE = "com.pixel.player.CYCLE_REPEAT"
     const val CUSTOM_COMMAND_LIKE = "com.pixel.player.LIKE"

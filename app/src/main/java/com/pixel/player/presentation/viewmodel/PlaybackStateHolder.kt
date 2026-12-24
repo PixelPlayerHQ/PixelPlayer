@@ -975,14 +975,17 @@ class PlaybackStateHolder @Inject constructor(
         // at its own place instead of a guess by song id.
         val originalTags = queueStateHolder.originalQueuePlaylistIds
             ?.takeIf { it.size == originalQueue.size }
-        val restored = if (currentMediaItem == null) {
+        val songsById = currentSongs.associateBy { it.id }
+        val order = if (currentMediaItem == null) {
             RestoredQueueOrder(originalQueue, originalTags)
         } else {
-            val songsById = currentSongs.associateBy { it.id }
             restoredQueueOrder(originalQueue, originalTags, playlistTags) { index ->
                 songsById[playlistTags[index].first] ?: resolveSong(player.getMediaItemAt(index))
             }
         }
+        // The queue has the songs as they are now. The original order holds older copies, and
+        // after a restart only what was saved with the queue.
+        val restored = RestoredQueueOrder(order.songs.map { songsById[it.id] ?: it }, order.playlistIds)
         val originalIndex = originalIndexOf(
             restored.songs,
             restored.playlistIds,

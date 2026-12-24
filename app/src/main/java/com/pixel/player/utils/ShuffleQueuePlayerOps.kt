@@ -1,7 +1,9 @@
 package com.pixel.player.utils
 
+import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 
 /**
  * Whether ExoPlayer's own shuffle order has to stand in for the app's. The app shuffles by
@@ -14,6 +16,12 @@ internal fun shouldUseNativeShuffle(
     appliedByApp: Boolean,
     appControllerConnected: Boolean
 ): Boolean = shuffleEnabled && !appliedByApp && !appControllerConnected
+
+/** Indices of all entries in the order ExoPlayer's own shuffle plays them in. */
+internal fun Timeline.shuffledPlayOrder(): List<Int> =
+    generateSequence(getFirstWindowIndex(true).takeIf { it != C.INDEX_UNSET }) { index ->
+        getNextWindowIndex(index, Player.REPEAT_MODE_OFF, true).takeIf { it != C.INDEX_UNSET }
+    }.toList()
 
 /** Queue edits that never move or replace the playing MediaItem. */
 internal object ShuffleQueuePlayerOps {
@@ -55,6 +63,21 @@ internal object ShuffleQueuePlayerOps {
                 player.setMediaItems(before + after, if (after.isEmpty()) 0 else before.size, 0L)
             }
         }
+    }
+
+    /** Puts the entries in [order], given as their present indices, while the playing one plays on. */
+    fun arrange(player: Player, order: List<Int>) {
+        val playing = player.currentMediaItem ?: return
+        val targetIndex = order.indexOf(player.currentMediaItemIndex)
+        if (targetIndex < 0 || order.indices.all { order[it] == it }) return
+        val entries = order.map(player::getMediaItemAt)
+        replaceAroundCurrent(
+            player = player,
+            expectedCurrentItem = playing,
+            targetIndex = targetIndex,
+            before = entries.subList(0, targetIndex),
+            after = entries.subList(targetIndex + 1, entries.size)
+        )
     }
 
     /**

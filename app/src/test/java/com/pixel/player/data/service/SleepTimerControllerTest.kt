@@ -382,6 +382,16 @@ class SleepTimerControllerTest {
         }
 
         @Test
+        fun `the repeat mode to save stays the user's while the song is looped`() = runTest {
+            val controller = controller()
+
+            controller.startCountedPlay(3)
+            every { player.repeatMode } returns Player.REPEAT_MODE_ONE
+
+            assertEquals(Player.REPEAT_MODE_ALL, controller.userRepeatMode)
+        }
+
+        @Test
         fun `arms the pause-at-end hold for the final play`() = runTest {
             val controller = controller()
             controller.startCountedPlay(2)

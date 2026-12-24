@@ -192,6 +192,10 @@ internal class SleepTimerController(
     // Counted play
     // ------------------------
 
+    /** The repeat mode the user chose, also while counted play repeats the song instead. */
+    val userRepeatMode: Int
+        get() = repeatModeBeforeCountedPlay ?: sessionPlayer().repeatMode
+
     fun startCountedPlay(count: Int) {
         val player = sessionPlayer()
         val songId = player.currentMediaItem?.mediaId ?: return

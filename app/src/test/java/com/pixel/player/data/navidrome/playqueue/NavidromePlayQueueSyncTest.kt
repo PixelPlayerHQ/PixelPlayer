@@ -1,10 +1,13 @@
 package com.pixel.player.data.navidrome.playqueue
 
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.source.ShuffleOrder
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.navidrome.NavidromeSongRef
 import com.pixel.player.data.navidrome.model.NavidromeSong
 import com.pixel.player.data.network.navidrome.SubsonicPlayQueue
+import com.pixel.player.data.service.player.QueueTimeline
 import com.pixel.player.presentation.viewmodel.resolvePlaybackStartIndex
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
@@ -27,7 +30,7 @@ class NavidromePlayQueueSyncTest {
         periodMs = 30_000L,
         capture = {
             current?.let { queue ->
-                CapturedPlayQueue(queue.songIds.map { NavidromeSongRef(ACCOUNT, it) }, queue.currentIndex, queue.positionMs)
+                captured(queue.songIds.map { serverItem(it) }, queue.currentIndex, queue.positionMs)
             }
         },
         resolve = { captured ->
@@ -97,15 +100,23 @@ class NavidromePlayQueueSyncTest {
 
     @Test
     fun `a queue is saved to the one account all its songs belong to`() {
-        val legacy = NavidromeSongRef(null, "a")
+        val legacy = mediaItem("navidrome_a")
         val accountOf = { ref: NavidromeSongRef -> ref.resolveAccountId(legacyAccountId = ACCOUNT) }
 
         // A song of the single-server version belongs to the migrated account.
-        assertThat(CapturedPlayQueue(listOf(legacy, NavidromeSongRef(ACCOUNT, "b")), 1, 5L).toSnapshot(accountOf))
+        assertThat(captured(listOf(legacy, serverItem("b")), 1, 5L).toSnapshot(accountOf))
             .isEqualTo(PlayQueueSnapshot(listOf("a", "b"), 1, 5L, ACCOUNT))
-        assertThat(CapturedPlayQueue(listOf(legacy, NavidromeSongRef(OTHER_ACCOUNT, "b")), 1, 5L).toSnapshot(accountOf))
-            .isNull()
-        assertThat(CapturedPlayQueue(listOf(legacy), 0, 0L).toSnapshot { it.accountId }).isNull()
+        assertThat(
+            captured(listOf(legacy, serverItem("b", OTHER_ACCOUNT)), 1, 5L).toSnapshot(accountOf)
+        ).isNull()
+        assertThat(captured(listOf(legacy), 0, 0L).toSnapshot { it.accountId }).isNull()
+    }
+
+    @Test
+    fun `a queue with a song from elsewhere is not saved to any account`() {
+        val queue = captured(listOf(serverItem("a"), mediaItem("42")), 0, 0L)
+
+        assertThat(queue.toSnapshot { it.accountId }).isNull()
     }
 
     @Test
@@ -217,6 +228,14 @@ class NavidromePlayQueueSyncTest {
         assertThat(resolvePlaybackStartIndex(queue, startSongId = "navidrome_a", explicitStartIndex = 1))
             .isEqualTo(0)
     }
+
+    private fun captured(items: List<MediaItem>, currentIndex: Int, positionMs: Long) = CapturedPlayQueue(
+        QueueTimeline(items, ShuffleOrder.UnshuffledShuffleOrder(items.size)), currentIndex, positionMs
+    )
+
+    private fun serverItem(songId: String, accountId: String = ACCOUNT) = mediaItem("navidrome_$accountId:$songId")
+
+    private fun mediaItem(mediaId: String): MediaItem = MediaItem.Builder().setMediaId(mediaId).build()
 
     private fun serverSong(id: String) = NavidromeSong(id = id, title = id, artist = "Artist", album = "Album", duration = 180_000L)
 

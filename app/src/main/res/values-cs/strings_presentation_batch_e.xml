@@ -11,6 +11,7 @@
     <string name="presentation_batch_e_clear_queue_dialog_message">Opravdu chcete z fronty odebrat všechny skladby kromě aktuální?</string>
     <string name="presentation_batch_e_next_up">Přehraje se jako další</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Fronta je zatím prázdná.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Ve frontě už nejsou další skladby.</string>
     <string name="presentation_batch_e_queue_source_fallback">Fronta</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Přepnout náhodné přehrávání</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Přepnout opakování</string>

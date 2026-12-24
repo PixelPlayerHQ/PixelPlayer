@@ -322,9 +322,10 @@ fun EnhancedSongListItem(
             }
         }
     } else SwipeToQueueBox(
+        onSwipe = onSwipeToQueue,
+        modifier = modifier,
         // A swipe would fight the selection gestures.
-        onSwipe = onSwipeToQueue?.takeUnless { isSelectionMode },
-        modifier = modifier
+        enabled = !isSelectionMode
     ) { rowModifier ->
         Surface(
             modifier = rowModifier

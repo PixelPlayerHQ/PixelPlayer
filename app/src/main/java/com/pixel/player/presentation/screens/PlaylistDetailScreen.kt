@@ -977,11 +977,10 @@ fun PlaylistDetailScreen(
                                     )
 
                                     SwipeToQueueBox(
-                                        // Swipes would fight reordering and removal.
-                                        onSwipe = swipeToQueue
-                                            ?.takeUnless { isSelectionMode || isReorderModeEnabled || isRemoveModeEnabled }
-                                            ?.let { { it(song) } },
-                                        modifier = Modifier.fillMaxWidth()
+                                        onSwipe = swipeToQueue?.let { { it(song) } },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        // Swipes would fight selecting, reordering and removal.
+                                        enabled = !isSelectionMode && !isReorderModeEnabled && !isRemoveModeEnabled
                                     ) { rowModifier ->
                                         QueuePlaylistSongItem(
                                             isFirst = entry.index == displayedEntries.first().index,

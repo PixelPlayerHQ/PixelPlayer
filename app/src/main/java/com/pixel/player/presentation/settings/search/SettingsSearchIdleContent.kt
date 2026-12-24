@@ -45,11 +45,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +61,7 @@ import androidx.graphics.shapes.RoundedPolygon
 import com.pixel.player.R
 import com.pixel.player.presentation.components.MixPolygonShape
 import com.pixel.player.presentation.components.StaggeredPillRows
+import com.pixel.player.presentation.components.rememberLastShown
 
 // What the search overlay shows before anything is typed: the searches already made, and a
 // few places worth looking. Both are pill rows, so the blank area reads as a shelf of
@@ -118,13 +115,7 @@ private fun SettingsSearchHistory(
 ) {
     val motion = remember { MotionScheme.expressive() }
     // The shelf shrinks away when the last entry goes, so it keeps showing that entry meanwhile.
-    var lastShown by remember { mutableStateOf(history) }
-    SideEffect {
-        if (history.isNotEmpty() && lastShown != history) {
-            lastShown = history
-        }
-    }
-    val shown = if (history.isNotEmpty()) history else lastShown
+    val shown = rememberLastShown(history.takeIf { it.isNotEmpty() }).orEmpty()
     AnimatedVisibility(
         visible = history.isNotEmpty(),
         enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),

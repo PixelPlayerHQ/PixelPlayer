@@ -98,13 +98,15 @@ internal class SheetVerticalDragGestureHandler(
 
     fun onVerticalDrag(
         uptimeMillis: Long,
-        position: Offset,
         dragAmount: Float
     ) {
         accumulatedDragYSinceStart += dragAmount
+        // The card follows the finger, so the pointer's position on it barely changes. The
+        // accumulated drag is what the finger really did.
+        velocityTracker.addPosition(uptimeMillis, Offset(0f, accumulatedDragYSinceStart))
 
         if (collapsedDismissCandidate) {
-            onCollapsedCandidateDrag(uptimeMillis, position)
+            onCollapsedCandidateDrag()
             return
         }
 
@@ -124,7 +126,6 @@ internal class SheetVerticalDragGestureHandler(
                 expansionFractionValue = dragFrame.expansionFraction
             )
         }
-        velocityTracker.addPosition(uptimeMillis, position)
     }
 
     /**
@@ -135,7 +136,7 @@ internal class SheetVerticalDragGestureHandler(
      * accumulated drag rather than the per-frame delta, so crossing back and forth over the start
      * point stays exact instead of drifting by the frames spent on the other branch.
      */
-    private fun onCollapsedCandidateDrag(uptimeMillis: Long, position: Offset) {
+    private fun onCollapsedCandidateDrag() {
         val accumulated = accumulatedDragYSinceStart
 
         if (accumulated > 0f) {
@@ -179,10 +180,6 @@ internal class SheetVerticalDragGestureHandler(
                 )
             }
         }
-
-        // The card follows the finger through an ancestor graphicsLayer, so `position` reads as
-        // nearly stationary. Track the accumulated drag instead to get an honest fling velocity.
-        velocityTracker.addPosition(uptimeMillis, Offset(position.x, accumulated))
     }
 
     fun onDragEnd() = settleDrag(cancelled = false)
@@ -311,7 +308,6 @@ internal fun Modifier.playerSheetVerticalDragGesture(
                 change.consume()
                 handler.onVerticalDrag(
                     uptimeMillis = change.uptimeMillis,
-                    position = change.position,
                     dragAmount = dragAmount
                 )
             },

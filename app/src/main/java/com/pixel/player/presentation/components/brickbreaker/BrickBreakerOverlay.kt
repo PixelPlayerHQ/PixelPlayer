@@ -769,14 +769,15 @@ fun BrickBreakerOverlay(
                 }
             }
             
-             if (isMiniPlayerVisible) {
-                Spacer(Modifier.height(MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp))
+            val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            if (isMiniPlayerVisible) {
+                Spacer(Modifier.height(MiniPlayerHeight + navigationBarHeight + 8.dp))
             } else {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = 16.dp)
+                        .padding(bottom = navigationBarHeight + 16.dp)
                         .height(MiniPlayerHeight)
                         .clip(RoundedCornerShape(12.dp))
                         .background(colorScheme.primaryContainer)

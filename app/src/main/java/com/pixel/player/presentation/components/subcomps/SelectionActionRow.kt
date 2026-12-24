@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.ui.theme.RoundedSans
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
@@ -196,6 +197,7 @@ fun SelectionCountPill(
         smoothnessAsPercentBR = 60
     )
     
+    val shownCount = rememberLastShown(selectedCount.takeIf { it > 0 }) ?: selectedCount
     AnimatedVisibility(
         visible = selectedCount > 0,
         enter = slideInVertically(
@@ -224,7 +226,7 @@ fun SelectionCountPill(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = selectedCount.toString(),
+                    text = shownCount.toString(),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = RoundedSans,

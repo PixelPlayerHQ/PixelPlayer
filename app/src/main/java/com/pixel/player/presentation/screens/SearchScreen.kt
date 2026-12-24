@@ -129,6 +129,7 @@ import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.PlaylistCover
+import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import com.pixel.player.presentation.navigation.Screen
@@ -541,6 +542,10 @@ fun SearchScreen(
                         }
                     }
                 } else {
+                    // Clearing the query empties the results at once, before they have left.
+                    val (shownQuery, shownResults) =
+                        rememberLastShown((searchQuery to searchResults).takeUnless { showGenreBrowse })
+                            ?: (searchQuery to searchResults)
                     Column(modifier = Modifier.fillMaxSize()) {
                         val resultSelectionCount = when {
                             isSongSelectionMode -> selectedSongs.size
@@ -606,19 +611,19 @@ fun SearchScreen(
                                 .padding(horizontal = 16.dp)
                         ) {
                             Crossfade(
-                                targetState = searchResults.isEmpty(),
+                                targetState = shownResults.isEmpty(),
                                 animationSpec = motionScheme.defaultEffectsSpec(),
                                 label = "search_results_fade"
                             ) { isEmpty ->
                                 if (isEmpty) {
                                     EmptySearchResults(
-                                        searchQuery = searchQuery,
+                                        searchQuery = shownQuery,
                                         colorScheme = colorScheme
                                     )
                                 } else {
                                     SearchResultsList(
-                                        results = searchResults,
-                                        searchQuery = searchQuery,
+                                        results = shownResults,
+                                        searchQuery = shownQuery,
                                         selectedFilter = currentFilter,
                                         playerViewModel = playerViewModel,
                                         onItemSelected = {

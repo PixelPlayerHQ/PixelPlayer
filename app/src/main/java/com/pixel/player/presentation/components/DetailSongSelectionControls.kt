@@ -1,5 +1,10 @@
 package com.pixel.player.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -57,14 +62,14 @@ internal fun <K> DetailSongSelectionControls(
         }
     }
 
-    if (isActive) {
-        val rows = visibleSongs()
-        LaunchedEffect(rows) {
-            selection.keepVisible(rows.keys)
-        }
-
+    AnimatedVisibility(
+        visible = isActive,
+        modifier = modifier,
+        enter = fadeIn() + slideInVertically(initialOffsetY = { it / 2 }),
+        exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 2 })
+    ) {
         Column(
-            modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             SelectionCountPill(selectedCount = selection.keys.size)
@@ -75,12 +80,19 @@ internal fun <K> DetailSongSelectionControls(
             ) {
                 SelectionActionRow(
                     selectedCount = selection.keys.size,
-                    onSelectAll = { selection.selectAll(rows.keys) },
+                    onSelectAll = { selection.selectAll(visibleSongs().keys) },
                     onDeselect = selection::clear,
-                    onOptionsClick = { showOptions = true },
+                    onOptionsClick = { if (selection.isActive) showOptions = true },
                     modifier = Modifier.padding(8.dp)
                 )
             }
+        }
+    }
+
+    if (isActive) {
+        val rows = visibleSongs()
+        LaunchedEffect(rows) {
+            selection.keepVisible(rows.keys)
         }
 
         if (showOptions || showBatchEdit) {

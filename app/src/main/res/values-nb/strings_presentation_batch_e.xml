@@ -30,6 +30,7 @@
     <string name="presentation_batch_e_queue_named_suffix">%1$s-kø</string>
     <string name="presentation_batch_e_queue_source_fallback">Kø</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Køen er tom for øyeblikket.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Ingen flere spor i kø.</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="one">1 spor i kø.</item>
         <item quantity="other">%d spor i kø.</item>

@@ -26,6 +26,10 @@ import kotlin.coroutines.cancellation.CancellationException
  * The close and the resets run in [scope], which must outlive this handler (the sheet's scope): the
  * handler can leave composition mid-gesture or mid-reset, and a scope of its own would be cancelled
  * with it, leaving [progress] stuck at a partial value for the next time the queue opens.
+ *
+ * Back goes to the handler registered last. The handlers here are composed only while [enabled],
+ * so opening the queue puts them in front of the screens behind the player, even when those were
+ * composed after the player sheet.
  */
 @Composable
 internal fun QueuePredictiveBackHandler(
@@ -35,9 +39,10 @@ internal fun QueuePredictiveBackHandler(
     scope: CoroutineScope,
     closeQueue: suspend () -> Unit
 ) {
+    val committedClose = remember { CommittedQueueClose() }
+    if (!enabled) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        val committedClose = remember { CommittedQueueClose() }
-        PredictiveBackHandler(enabled = enabled) { progressFlow ->
+        PredictiveBackHandler { progressFlow ->
             if (committedClose.job?.isActive == true) {
                 // The queue is already closing. Keep the gesture from reaching the screen behind,
                 // but leave the held progress alone so the sheet doesn't re-inflate on its way out.
@@ -68,7 +73,7 @@ internal fun QueuePredictiveBackHandler(
             }
         }
     } else {
-        BackHandler(enabled = enabled) {
+        BackHandler {
             scope.launch { closeQueue() }
         }
     }

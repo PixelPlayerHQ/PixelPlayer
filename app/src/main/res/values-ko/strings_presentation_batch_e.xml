@@ -29,6 +29,7 @@
     <string name="presentation_batch_e_queue_named_suffix">%1$s 대기열</string>
     <string name="presentation_batch_e_queue_source_fallback">대기열</string>
     <string name="presentation_batch_e_queue_subtitle_empty">현재 대기열이 비어 있습니다.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">대기 중인 트랙이 더 없습니다.</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="other">트랙 %d개가 대기 중입니다.</item>
     </plurals>

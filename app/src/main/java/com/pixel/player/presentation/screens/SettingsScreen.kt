@@ -103,6 +103,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.pixel.player.data.preferences.LaunchTab
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.rememberLastShown
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -379,9 +380,13 @@ fun SettingsScreen(
                                 contentPadding = searchContentPadding,
                             )
                         } else {
+                            // Clearing the query empties the results at once, before they have left.
+                            val (shownQuery, shownResults) =
+                                rememberLastShown((searchQuery to searchResults).takeIf { searchQuery.isNotBlank() })
+                                    ?: (searchQuery to searchResults)
                             SettingsSearchResultsContent(
-                                query = searchQuery,
-                                results = searchResults,
+                                query = shownQuery,
+                                results = shownResults,
                                 uiState = uiState,
                                 settingsViewModel = settingsViewModel,
                                 navController = navController,

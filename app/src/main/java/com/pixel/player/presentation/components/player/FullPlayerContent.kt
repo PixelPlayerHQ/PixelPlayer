@@ -84,8 +84,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.layout.layout
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -312,7 +314,6 @@ fun FullPlayerContent(
     }
 
     var showFetchLyricsDialog by rememberSaveable { mutableStateOf(false) }
-    var totalDrag by remember { mutableStateOf(0f) }
 
     val context = LocalContext.current
     val fileImportScope = rememberCoroutineScope()
@@ -727,9 +728,9 @@ fun FullPlayerContent(
     Scaffold(
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.safeDrawing,
-        modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx) {
-            val queueDragActivationThresholdPx = 4.dp.toPx()
-            val quickFlickVelocityThreshold = -520f
+        modifier = Modifier.pointerInput(currentSheetState, queueGestureBottomExclusionPx, isFoldableTwoPane) {
+            // The queue has its own pane there and no sheet to pull up.
+            if (isFoldableTwoPane) return@pointerInput
 
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false)
@@ -747,34 +748,32 @@ fun FullPlayerContent(
 
                 var dragConsumedByQueue = false
                 val velocityTracker = VelocityTracker()
-                var totalDrag = 0f
+                var totalDrag = Offset.Zero
                 velocityTracker.addPosition(down.uptimeMillis, down.position)
 
                 drag(down.id) { change ->
-                    val dragAmount = change.positionChange().y
+                    val dragAmount = change.positionChange()
                     totalDrag += dragAmount
                     velocityTracker.addPosition(change.uptimeMillis, change.position)
-                    val isDraggingUp = totalDrag < -queueDragActivationThresholdPx
 
-                    if (!isFoldableTwoPane && isDraggingUp && !dragConsumedByQueue) {
+                    // Up to the touch slop it is still a tap on whatever is under the finger, and
+                    // a mostly sideways move belongs to the cover.
+                    if (!dragConsumedByQueue &&
+                        totalDrag.y <= -viewConfiguration.touchSlop &&
+                        -totalDrag.y > abs(totalDrag.x)
+                    ) {
                         dragConsumedByQueue = true
                         onQueueDragStart()
                     }
 
                     if (dragConsumedByQueue) {
                         change.consume()
-                        onQueueDrag(dragAmount)
+                        onQueueDrag(dragAmount.y)
                     }
                 }
 
-                val velocity = velocityTracker.calculateVelocity().y
                 if (dragConsumedByQueue) {
-                    onQueueRelease(totalDrag, velocity)
-                } else if (
-                    totalDrag < -(queueDragActivationThresholdPx * 2f) &&
-                    velocity < quickFlickVelocityThreshold
-                ) {
-                    onQueueRelease(totalDrag, velocity)
+                    onQueueRelease(totalDrag.y, velocityTracker.calculateVelocity().y)
                 }
             }
         },
@@ -937,6 +936,7 @@ fun FullPlayerContent(
                                         currentSongId = song.id,
                                         currentMediaItemIndex = currentMediaItemIndex,
                                         isPlaying = isPlayingProvider(),
+                                        isPlayerExpanded = currentSheetState == PlayerSheetState.EXPANDED,
                                         onPlaySong = onAlbumSongSelected,
                                         onRemoveSong = { playerViewModel.removeSongFromQueue(it) },
                                         onReorder = { from, to -> playerViewModel.reorderQueueItem(from, to) },

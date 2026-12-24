@@ -1,17 +1,12 @@
 package com.pixel.player.presentation.components
 
-import androidx.compose.animation.AnimatedVisibility
+import android.content.res.Resources
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -42,7 +37,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -83,7 +77,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.MediumFloatingActionButton
 import androidx.compose.material3.TextField
@@ -105,7 +98,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -117,7 +109,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -157,7 +148,6 @@ import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
 import com.pixel.player.presentation.components.player.AnimatedPlaybackControls
 import com.pixel.player.presentation.components.player.PlaybackSpeedBottomSheet
-import com.pixel.player.presentation.viewmodel.PlayerUiState
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
@@ -200,33 +190,28 @@ import androidx.compose.material3.MediumTopAppBar
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.ui.layout.onGloballyPositioned
+import com.pixel.player.presentation.components.scoped.FollowPlayingRowEffect
 import com.pixel.player.presentation.components.scoped.QueueItemDismissGestureHandler
+import com.pixel.player.presentation.components.scoped.QueueReorderEffect
+import com.pixel.player.presentation.components.scoped.QueueRowsState
+import com.pixel.player.presentation.components.scoped.queueWindow
+import com.pixel.player.presentation.components.scoped.scrollToQueueRow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import coil.size.Size
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
-import java.util.RandomAccess
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import kotlin.math.abs
+import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.collections.immutable.ImmutableList
-
-private data class QueueUndoBarProjection(
-    val isVisible: Boolean = false,
-    val removedSongTitle: String = ""
-)
+import kotlinx.collections.immutable.persistentHashSetOf
+import kotlinx.collections.immutable.toPersistentHashSet
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Space between the rows of the queue lists, which read as one segmented group. */
 internal val QueueRowGap = 4.dp
-
-private fun PlayerUiState.toQueueUndoBarProjection(): QueueUndoBarProjection =
-    QueueUndoBarProjection(
-        isVisible = showQueueItemUndoBar,
-        removedSongTitle = lastRemovedQueueSong?.title.orEmpty()
-    )
 
 /**
  * While the sheet is being dragged from its list, upward movement keeps pulling the sheet back
@@ -270,7 +255,7 @@ fun QueueBottomSheet(
     onRequestSaveAsPlaylist: (
         songs: ImmutableList<Song>,
         defaultName: String,
-        onConfirm: (String, Set<String>) -> Unit
+        onConfirm: (name: String, songIds: List<String>) -> Unit
     ) -> Unit,
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
@@ -297,16 +282,10 @@ fun QueueBottomSheet(
         }
     }
 
-    BackHandler(enabled = isVisible && isFabExpanded) {
-        isFabExpanded = false
-    }
-
-    val currentSongIndex = remember(queue, currentSongId, currentMediaItemIndex) {
-        if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == currentSongId) {
-            currentMediaItemIndex
-        } else {
-            queue.indexOfFirst { it.id == currentSongId }
-        }
+    // Composed only while the menu is open, so it registers after the queue's own back handler
+    // and closes the menu before back closes the queue.
+    if (isVisible && isFabExpanded) {
+        BackHandler { isFabExpanded = false }
     }
 
     val showQueueHistory by viewModel.showQueueHistory.collectAsStateWithLifecycle()
@@ -320,231 +299,36 @@ fun QueueBottomSheet(
         derivedStateOf { currentSongPlaybackSpeed.value ?: defaultPlaybackSpeed.value }
     }
 
-    val queueIndexOffset = if (showQueueHistory || currentSongIndex < 0) 0 else currentSongIndex
-
-    val displaySongs = remember(queue, queueIndexOffset) {
-        if (queueIndexOffset == 0) {
-            queue
-        } else if (queue is RandomAccess) {
-            queue.subList(queueIndexOffset, queue.size)
-        } else {
-            queue.drop(queueIndexOffset)
-        }
+    val window = remember(queue, currentSongId, currentMediaItemIndex, showQueueHistory) {
+        queueWindow(queue, currentSongId, currentMediaItemIndex, showQueueHistory)
     }
+    val playingRow = window.playingRow
+    val rowsState = remember { QueueRowsState() }
+    val rows = rowsState.rows(window)
 
-    val currentSongDisplayIndex = remember(currentSongIndex, queueIndexOffset) {
-        if (currentSongIndex < 0) -1 else currentSongIndex - queueIndexOffset
-    }
-
-    val listState = rememberLazyListState()
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = playingRow.coerceAtLeast(0))
     val queueCoroutineScope = rememberCoroutineScope()
-    val displaySongCount = displaySongs.size
-
-    var reorderPreviewOrder by remember { mutableStateOf<List<Int>?>(null) }
-    var reorderPreviewKeys by remember { mutableStateOf<List<Long>?>(null) }
-    var reorderPreviewBaseQueue by remember { mutableStateOf<List<Song>?>(null) }
-
-    class QueueKeySyncHolder {
-        var committedDisplaySongIds: List<String> = emptyList()
-        var committedDisplayKeys: List<Long> = emptyList()
-        var nextStableQueueItemKey: Long = 0L
-        var lastProcessedSignature: Int? = null
-        var pendingReorderExpectedIds: List<String>? = null
-        var pendingReorderGraceUpdates: Int = 0
-        var lastMovedFrom: Int? = null
-        var lastMovedTo: Int? = null
-        val keyToLocalIndex: HashMap<Long, Int> = HashMap()
-        var keyIndexSourceKeys: List<Long>? = null
-    }
-    val keySyncHolder = remember { QueueKeySyncHolder() }
-
-    val displaySongsSignature = remember(displaySongs, queueIndexOffset) {
-        (queueIndexOffset * 31) + System.identityHashCode(displaySongs)
-    }
 
     var reorderHandleInUse by remember { mutableStateOf(false) }
     val updatedReorderHandleInUse by rememberUpdatedState(reorderHandleInUse)
 
     val reorderableState = rememberReorderableLazyListState(
         lazyListState = listState,
-        onMove = { from, to ->
-            if (reorderPreviewOrder == null) {
-                reorderPreviewBaseQueue = queue
-            }
-            val currentOrder = reorderPreviewOrder
-                ?: List(displaySongCount) { queueIndexOffset + it }
-            val currentKeys = reorderPreviewKeys
-                ?: keySyncHolder.committedDisplayKeys.takeIf { it.size == displaySongCount }
-                ?: List(displaySongCount) { (queueIndexOffset + it).toLong() }
-
-            val keyToLocalIndex = keySyncHolder.keyToLocalIndex
-            if (keySyncHolder.keyIndexSourceKeys !== currentKeys || keyToLocalIndex.size != displaySongCount) {
-                keyToLocalIndex.clear()
-                for (index in 0 until displaySongCount) {
-                    val stableKey = currentKeys.getOrNull(index) ?: (queueIndexOffset + index).toLong()
-                    keyToLocalIndex[stableKey] = index
-                }
-                keySyncHolder.keyIndexSourceKeys = currentKeys
-            }
-
-            fun resolveKeyToIndex(key: Any?): Int? {
-                val stableKey = key as? Long ?: return null
-                keyToLocalIndex[stableKey]?.let { return it }
-                val defaultIndex = (stableKey - queueIndexOffset).toInt()
-                return defaultIndex.takeIf { it in 0 until displaySongCount }
-            }
-
-            val fromLocalIndex = resolveKeyToIndex(from.key) ?: return@rememberReorderableLazyListState
-            val toLocalIndex = resolveKeyToIndex(to.key) ?: return@rememberReorderableLazyListState
-            if (fromLocalIndex == toLocalIndex) return@rememberReorderableLazyListState
-
-            val updatedOrder = currentOrder.toMutableList().apply {
-                add(toLocalIndex, removeAt(fromLocalIndex))
-            }
-            val updatedKeys = currentKeys.toMutableList().apply {
-                add(toLocalIndex, removeAt(fromLocalIndex))
-            }
-            // Incrementally update only indices in the affected slice instead of rebuilding the whole map.
-            val rangeStart = minOf(fromLocalIndex, toLocalIndex)
-            val rangeEnd = maxOf(fromLocalIndex, toLocalIndex)
-            for (index in rangeStart..rangeEnd) {
-                keyToLocalIndex[updatedKeys[index]] = index
-            }
-            keySyncHolder.keyIndexSourceKeys = updatedKeys
-            reorderPreviewOrder = updatedOrder
-            reorderPreviewKeys = updatedKeys
-            if (keySyncHolder.lastMovedFrom == null) {
-                keySyncHolder.lastMovedFrom = fromLocalIndex
-            }
-            keySyncHolder.lastMovedTo = toLocalIndex
-        },
+        onMove = { from, to -> rowsState.move(from.key, to.key) },
     )
-    val isReordering by remember {
+    val isReordering by remember(reorderableState) {
         derivedStateOf { reorderableState.isAnyItemDragging }
     }
     val updatedIsReordering by rememberUpdatedState(isReordering)
 
-    fun remapCommittedKeysForDisplay(newSongs: List<Song>) {
-        if (keySyncHolder.committedDisplaySongIds.isNotEmpty() && newSongs.isNotEmpty()) {
-            val firstNewId = newSongs.first().id
-            val startIndex = keySyncHolder.committedDisplaySongIds.indexOf(firstNewId)
-            if (startIndex >= 0 && startIndex + newSongs.size <= keySyncHolder.committedDisplaySongIds.size) {
-                var suffixMatches = true
-                for (i in newSongs.indices) {
-                    if (keySyncHolder.committedDisplaySongIds[startIndex + i] != newSongs[i].id) {
-                        suffixMatches = false
-                        break
-                    }
-                }
-                if (suffixMatches) {
-                    keySyncHolder.committedDisplaySongIds =
-                        keySyncHolder.committedDisplaySongIds.subList(startIndex, startIndex + newSongs.size).toList()
-                    keySyncHolder.committedDisplayKeys =
-                        keySyncHolder.committedDisplayKeys.subList(startIndex, startIndex + newSongs.size).toList()
-                    return
-                }
-            }
-        }
-
-        val reusableKeysBySongId = mutableMapOf<String, ArrayDeque<Long>>()
-        keySyncHolder.committedDisplaySongIds.forEachIndexed { index, songId ->
-            val key = keySyncHolder.committedDisplayKeys.getOrNull(index) ?: return@forEachIndexed
-            reusableKeysBySongId.getOrPut(songId) { ArrayDeque() }.addLast(key)
-        }
-
-        var nextKey = keySyncHolder.nextStableQueueItemKey
-        if (keySyncHolder.committedDisplaySongIds.isEmpty() && keySyncHolder.committedDisplayKeys.isEmpty()) {
-            nextKey = queueIndexOffset.toLong()
-        }
-        val newKeys = ArrayList<Long>(newSongs.size)
-        newSongs.forEach { song ->
-            val bucket = reusableKeysBySongId[song.id]
-            val reusedKey = if (bucket != null && bucket.isNotEmpty()) bucket.removeFirst() else null
-            if (reusedKey != null) {
-                newKeys.add(reusedKey)
-            } else {
-                newKeys.add(nextKey)
-                nextKey++
-            }
-        }
-
-        keySyncHolder.committedDisplaySongIds = newSongs.map { it.id }
-        keySyncHolder.committedDisplayKeys = newKeys
-        keySyncHolder.nextStableQueueItemKey = nextKey
-    }
-
-    // Compute stable key remapping synchronously via non-snapshot holder so no MutableState
-    // is written during composition (avoids backwards-write recompositions) while keeping keys
-    // flicker-free on the exact frame a queue update lands.
-    val shouldClearPreviewAfterQueueSync = remember(displaySongsSignature) {
-        var clearPreview = false
-        if (keySyncHolder.lastProcessedSignature != displaySongsSignature) {
-            val expectedIds = keySyncHolder.pendingReorderExpectedIds
-            var isProcessed = false
-
-            if (expectedIds != null) {
-                val currentDisplayIds = displaySongs.map { it.id }
-                if (currentDisplayIds == expectedIds) {
-                    reorderPreviewKeys
-                        ?.takeIf { it.size == displaySongs.size }
-                        ?.let { previewKeys ->
-                            keySyncHolder.committedDisplaySongIds = currentDisplayIds
-                            keySyncHolder.committedDisplayKeys = previewKeys
-                        }
-                    keySyncHolder.pendingReorderExpectedIds = null
-                    keySyncHolder.pendingReorderGraceUpdates = 0
-                    remapCommittedKeysForDisplay(displaySongs)
-                    keySyncHolder.lastProcessedSignature = displaySongsSignature
-                    clearPreview = true
-                    isProcessed = true
-                } else if (reorderPreviewOrder != null && keySyncHolder.pendingReorderGraceUpdates > 0) {
-                    keySyncHolder.pendingReorderGraceUpdates -= 1
-                    keySyncHolder.lastProcessedSignature = displaySongsSignature
-                    isProcessed = true
-                } else {
-                    keySyncHolder.pendingReorderExpectedIds = null
-                    keySyncHolder.pendingReorderGraceUpdates = 0
-                    clearPreview = true
-                }
-            }
-
-            if (!isProcessed) {
-                if (keySyncHolder.lastProcessedSignature != null) {
-                    clearPreview = true
-                }
-                remapCommittedKeysForDisplay(displaySongs)
-                keySyncHolder.lastProcessedSignature = displaySongsSignature
-            }
-        }
-        clearPreview
-    }
-
-    LaunchedEffect(displaySongsSignature, shouldClearPreviewAfterQueueSync) {
-        if (shouldClearPreviewAfterQueueSync) {
-            reorderPreviewOrder = null
-            reorderPreviewKeys = null
-            reorderPreviewBaseQueue = null
-            keySyncHolder.keyIndexSourceKeys = null
-        }
-    }
-
-    var isFirstScrollByCurrentSongId by remember(currentSongId) { mutableStateOf(true) }
-
-    LaunchedEffect(currentSongId) {
-        if (!isReordering && !reorderHandleInUse && currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
-            val firstVisible = listState.firstVisibleItemIndex
-            val lastVisible = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
-            
-            if (currentSongDisplayIndex !in firstVisible..lastVisible) {
-                if (isFirstScrollByCurrentSongId || Math.abs(currentSongDisplayIndex - firstVisible) > 20) {
-                    listState.scrollToItem(currentSongDisplayIndex)
-                } else {
-                    listState.animateScrollToItem(currentSongDisplayIndex)
-                }
-            }
-            isFirstScrollByCurrentSongId = false
-        }
-    }
+    QueueReorderEffect(rowsState, isReordering, onReorder)
+    FollowPlayingRowEffect(
+        listState = listState,
+        rows = rows,
+        playingRow = playingRow,
+        isVisible = isVisible,
+        isReordering = isReordering || reorderHandleInUse
+    )
 
     val canDragSheetFromList by remember {
         derivedStateOf {
@@ -561,58 +345,8 @@ fun QueueBottomSheet(
     val updatedOnQueueDrag by rememberUpdatedState(onQueueDrag)
     val updatedOnQueueRelease by rememberUpdatedState(onQueueRelease)
     val updatedQueueSheetOffset by rememberUpdatedState(queueSheetOffset)
-    val updatedOnReorder by rememberUpdatedState(onReorder)
-    val updatedQueue by rememberUpdatedState(queue)
-    val updatedQueueIndexOffset by rememberUpdatedState(queueIndexOffset)
 
-    // Commit reorder outside Composition when the drag ends; reorderPreviewOrder stays live
-    // until the queue emission confirms the new order so the dropped item never snaps back.
-    LaunchedEffect(isReordering) {
-        if (isReordering) return@LaunchedEffect
-        val fromIndex = keySyncHolder.lastMovedFrom
-        val toIndex = keySyncHolder.lastMovedTo
-        keySyncHolder.lastMovedFrom = null
-        keySyncHolder.lastMovedTo = null
-        if (fromIndex == null || toIndex == null) return@LaunchedEffect
-
-        val currentQueue = updatedQueue
-        val offset = updatedQueueIndexOffset
-        val fromQueueIndex = fromIndex + offset
-        val toQueueIndex = toIndex + offset
-        if (fromQueueIndex in currentQueue.indices && toQueueIndex in currentQueue.indices &&
-            fromQueueIndex != toQueueIndex
-        ) {
-            val previewBase = reorderPreviewBaseQueue ?: currentQueue
-            val expectedIds = reorderPreviewOrder
-                ?.mapNotNull { previewBase.getOrNull(it)?.id }
-                ?.takeIf { it.size == (currentQueue.size - offset).coerceAtLeast(0) }
-            keySyncHolder.pendingReorderExpectedIds = expectedIds
-            keySyncHolder.pendingReorderGraceUpdates = if (expectedIds != null) 6 else 0
-            updatedOnReorder(fromQueueIndex, toQueueIndex)
-        } else {
-            reorderPreviewOrder = null
-            reorderPreviewKeys = null
-            reorderPreviewBaseQueue = null
-            keySyncHolder.pendingReorderExpectedIds = null
-            keySyncHolder.pendingReorderGraceUpdates = 0
-            keySyncHolder.keyIndexSourceKeys = null
-        }
-    }
-
-    val effectivePreviewOrder = if (shouldClearPreviewAfterQueueSync) null else reorderPreviewOrder
-    val effectivePreviewKeys = if (shouldClearPreviewAfterQueueSync) null else reorderPreviewKeys
-    val effectivePreviewBaseQueue = if (shouldClearPreviewAfterQueueSync) null else reorderPreviewBaseQueue
-
-    val activeKeys = effectivePreviewKeys
-        ?: keySyncHolder.committedDisplayKeys.takeIf { it.size == displaySongCount }
-    val activeSongSource = effectivePreviewBaseQueue ?: queue
-    fun activeQueueIndexAt(index: Int): Int =
-        effectivePreviewOrder?.getOrNull(index) ?: (queueIndexOffset + index)
-
-    fun activeKeyAt(index: Int): Long =
-        activeKeys?.getOrNull(index) ?: (queueIndexOffset + index).toLong()
-
-    val useLightweightQueueListShape by remember {
+    val useLightweightQueueListShape by remember(reorderableState) {
         derivedStateOf {
             listState.isScrollInProgress ||
                 draggingSheetFromList ||
@@ -732,7 +466,8 @@ fun QueueBottomSheet(
                     onVerticalDrag = { change, dragAmount ->
                         change.consume()
                         dragTotal += dragAmount
-                        dragVelocityTracker.addPosition(change.uptimeMillis, change.position)
+                        // The sheet follows the finger, so change.position barely moves.
+                        dragVelocityTracker.addPosition(change.uptimeMillis, Offset(0f, dragTotal))
                         updatedOnQueueDrag(dragAmount)
                     },
                     onDragEnd = {
@@ -776,23 +511,13 @@ fun QueueBottomSheet(
                     .calculateTopPadding() + 10.dp
 
                 QueueHeaderSection(
-                    isPlaying = isPlaying,
                     queueSourceName = currentQueueSourceName,
-                    queueCount = displaySongCount,
+                    isQueueEmpty = rows.size == 0,
+                    upcomingCount = window.upcomingCount,
                     topPadding = headerTopPadding,
-                    onPrevious = { viewModel.previousSong() },
-                    onPlayPause = { viewModel.playPause() },
-                    onNext = { viewModel.nextSong() },
                     onLocateCurrentSong = {
-                        if (currentSongDisplayIndex in 0..<displaySongCount) {
-                            queueCoroutineScope.launch {
-                                val firstVisible = listState.firstVisibleItemIndex
-                                if (abs(currentSongDisplayIndex - firstVisible) > 20) {
-                                    listState.scrollToItem(currentSongDisplayIndex)
-                                } else {
-                                    listState.animateScrollToItem(currentSongDisplayIndex)
-                                }
-                            }
+                        if (playingRow >= 0) {
+                            queueCoroutineScope.launch { listState.scrollToQueueRow(playingRow) }
                         }
                     },
                     modifier = Modifier
@@ -800,7 +525,7 @@ fun QueueBottomSheet(
                         .then(directSheetDragModifier)
                 )
 
-                if (displaySongCount == 0) {
+                if (rows.size == 0) {
                     Box(
                         modifier         = Modifier
                             .fillMaxWidth()
@@ -841,30 +566,25 @@ fun QueueBottomSheet(
                             verticalArrangement = Arrangement.spacedBy(QueueRowGap),
                             contentPadding = PaddingValues(
                                 start = 0.dp,
+                                top = 8.dp,
                                 end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 26.dp, 0.dp),
                                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
                             )
                         ) {
-                            item(key = "queue_top_spacer", contentType = "queue_top_spacer") {
-                                Spacer(modifier = Modifier.height(8.dp))
-                            }
-
                             items(
-                                count = displaySongCount,
-                                key = { index -> activeKeyAt(index) },
+                                count = rows.size,
+                                key = { index -> rows.keyAt(index) },
                                 contentType = { "queue_song" }
                             ) { index ->
-                                val queueIndex = activeQueueIndexAt(index)
-                                if (queueIndex !in activeSongSource.indices) return@items
-                                val itemStableKey = activeKeyAt(index)
-                                val song = activeSongSource[queueIndex]
-                                val canReorder = index > currentSongDisplayIndex
+                                val rowKey = rows.keyAt(index)
+                                val song = rows.songAt(index)
+                                val canReorder = index > playingRow
                                 ReorderableItem(
                                     state = reorderableState,
-                                    key = itemStableKey,
+                                    key = rowKey,
                                     enabled = canReorder,
                                     animateItemModifier = when {
-                                        isReordering || reorderHandleInUse || reorderPreviewOrder != null -> Modifier.animateItem(
+                                        isReordering || reorderHandleInUse || rows.isReordered -> Modifier.animateItem(
                                             placementSpec = spring(
                                                 dampingRatio = Spring.DampingRatioNoBouncy,
                                                 stiffness = Spring.StiffnessMediumLow
@@ -895,20 +615,23 @@ fun QueueBottomSheet(
                                                 scaleX = s
                                                 scaleY = s
                                             },
-                                        onClick = { onPlaySong(song, queueIndex) },
+                                        onClick = { onPlaySong(song, rows.queueIndexAt(index)) },
                                         song = song,
-                                        isCurrentSong = index == currentSongDisplayIndex,
+                                        isCurrentSong = index == playingRow,
                                         isPlaying = isPlaying && isVisible,
                                         isDragging = isDragging,
                                         isFirst = index == 0,
-                                        isLast = index == displaySongCount - 1,
+                                        isLast = index == rows.size - 1,
                                         onRemoveClick = { onRemoveSong(song.id) },
                                         isReorderModeEnabled = false,
                                         isDragHandleVisible = canReorder,
                                         isRemoveButtonVisible = false,
                                         enableSwipeToDismiss = canReorder,
-                                        swipeStateIdentity = itemStableKey,
-                                        onDismissSong = { onRemoveSong(song.id) },
+                                        swipeStateIdentity = rowKey,
+                                        onDismissSong = {
+                                            rowsState.expectRemoval(rowKey)
+                                            onRemoveSong(song.id)
+                                        },
                                         isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
                                         addedByKeepPlaying = song.id in keepPlayingAddedIds,
@@ -985,7 +708,8 @@ fun QueueBottomSheet(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val isTimerActiveDerived = remember {
+                    // The host swaps the State when the queue opens or closes.
+                    val isTimerActiveDerived = remember(activeTimerValueDisplay) {
                         derivedStateOf { activeTimerValueDisplay.value != null }
                     }
                     val isSpeedModifiedDerived = remember {
@@ -1033,190 +757,80 @@ fun QueueBottomSheet(
                     }
                 }
 
-                AnimatedVisibility(
+                QueueActionsMenu(
                     visible = isFabExpanded,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
+                    onDismiss = { isFabExpanded = false },
+                    bottomPadding = navigationBarHeight + fabSpacing + menuSpacing
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .zIndex(20f)
-                            .background(MaterialTheme.colorScheme.scrim.copy(alpha = 0.55f))
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null
-                            ) {
+                    if (playingRow >= 0) {
+                        QueueToolbarMenuButton(
+                            text = stringResource(R.string.presentation_batch_e_action_locate_current_song),
+                            icon = Icons.Rounded.MyLocation,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = {
                                 isFabExpanded = false
+                                queueCoroutineScope.launch { listState.scrollToQueueRow(playingRow) }
                             }
-                    )
-                }
-
-                AnimatedVisibility(
-                    visible = isFabExpanded,
-                    enter = fadeIn() + slideInVertically(initialOffsetY = { it / 3 }),
-                    exit = fadeOut() + slideOutVertically(targetOffsetY = { it / 3 }),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                brush = Brush.verticalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        MaterialTheme.colorScheme.surfaceContainerLowest
-                                    )
-                                )
-                            )
-                            .clickable {
-                                isFabExpanded = !isFabExpanded
-                            }
-                            .zIndex(30f),
-                        contentAlignment = Alignment.BottomCenter
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .wrapContentWidth(Alignment.CenterHorizontally)
-                                .padding(bottom = fabSpacing + menuSpacing),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            if (currentSongDisplayIndex >= 0 && currentSongDisplayIndex < displaySongCount) {
-                                QueueToolbarMenuButton(
-                                    text = stringResource(R.string.presentation_batch_e_action_locate_current_song),
-                                    icon = Icons.Rounded.MyLocation,
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                                    onClick = {
-                                        isFabExpanded = false
-                                        queueCoroutineScope.launch {
-                                            val firstVisible = listState.firstVisibleItemIndex
-                                            if (Math.abs(currentSongDisplayIndex - firstVisible) > 20) {
-                                                listState.scrollToItem(currentSongDisplayIndex)
-                                            } else {
-                                                listState.animateScrollToItem(currentSongDisplayIndex)
-                                            }
-                                        }
-                                    }
-                                )
-                            }
-                            if (hasUpcomingKeepPlayingSong(displaySongs, currentSongDisplayIndex, keepPlayingAddedIds)) {
-                                QueueToolbarMenuButton(
-                                    text = stringResource(R.string.keep_playing_clear_action),
-                                    icon = Icons.Rounded.AutoAwesome,
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    onClick = {
-                                        isFabExpanded = false
-                                        keepPlayingViewModel.clearAddedSongs()
-                                    }
-                                )
-                            }
-                            QueueToolbarMenuButton(
-                                text = stringResource(R.string.presentation_batch_e_action_clear_queue),
-                                icon = Icons.Filled.ClearAll,
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                                onClick = {
-                                    isFabExpanded = false
-                                    showClearQueueDialog = true
-                                }
-                            )
-                            QueueToolbarMenuButton(
-                                text = stringResource(R.string.presentation_batch_e_action_save_as_playlist),
-                                icon = Icons.Filled.LibraryAdd,
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                onClick = {
-                                    isFabExpanded = false
-                                    val res = context.resources
-                                    val queueLabel = displayQueueName(currentQueueSourceName)
-                                    val defaultName = if (queueLabel.isNotEmpty()) {
-                                        res.getString(
-                                            R.string.presentation_batch_e_queue_named_suffix,
-                                            queueLabel
-                                        )
-                                    } else {
-                                        res.getString(R.string.presentation_batch_e_queue_current)
-                                    }
-                                    onRequestSaveAsPlaylist(
-                                        queue,
-                                        defaultName
-                                    ) { name, selectedIds ->
-                                        val orderedSelection = queue
-                                            .filter { selectedIds.contains(it.id) }
-                                            .map { it.id }
-                                        if (orderedSelection.isNotEmpty()) {
-                                            playlistViewModel.createPlaylist(
-                                                name = name,
-                                                songIds = orderedSelection,
-                                                isQueueGenerated = true
-                                            )
-                                        }
-                                    }
-                                }
-                            )
-                            ContinueFromServerMenuButton(
-                                onClick = { isFabExpanded = false },
-                                playerViewModel = viewModel
-                            )
-                        }
+                        )
                     }
+                    if (hasUpcomingKeepPlayingSong(window.songs, playingRow, keepPlayingAddedIds)) {
+                        QueueToolbarMenuButton(
+                            text = stringResource(R.string.keep_playing_clear_action),
+                            icon = Icons.Rounded.AutoAwesome,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = {
+                                isFabExpanded = false
+                                keepPlayingViewModel.clearAddedSongs()
+                            }
+                        )
+                    }
+                    QueueToolbarMenuButton(
+                        text = stringResource(R.string.presentation_batch_e_action_clear_queue),
+                        icon = Icons.Filled.ClearAll,
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        onClick = {
+                            isFabExpanded = false
+                            showClearQueueDialog = true
+                        }
+                    )
+                    QueueToolbarMenuButton(
+                        text = stringResource(R.string.presentation_batch_e_action_save_as_playlist),
+                        icon = Icons.Filled.LibraryAdd,
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        onClick = {
+                            isFabExpanded = false
+                            onRequestSaveAsPlaylist(
+                                queue,
+                                queuePlaylistName(context.resources, currentQueueSourceName)
+                            ) { name, songIds ->
+                                playlistViewModel.createPlaylist(
+                                    name = name,
+                                    songIds = songIds,
+                                    isQueueGenerated = true
+                                )
+                            }
+                        }
+                    )
+                    ContinueFromServerMenuButton(
+                        onClick = { isFabExpanded = false },
+                        playerViewModel = viewModel
+                    )
                 }
             }
 
-            val queueUndoBarState by remember(viewModel) {
-                viewModel.playerUiState
-                    .map { it.toQueueUndoBarProjection() }
-                    .distinctUntilChanged()
-            }.collectAsStateWithLifecycle(initialValue = QueueUndoBarProjection())
-            AnimatedVisibility(
-                visible = queueUndoBarState.isVisible,
+            QueueUndoBar(
+                playerViewModel = viewModel,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(
                         bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 96.dp
                     )
-                    .zIndex(50f),
-                enter = fadeIn() + slideInVertically(initialOffsetY = { it }),
-                exit = fadeOut() + slideOutVertically(targetOffsetY = { it })
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = colors.inverseSurface,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 6.dp
-                ) {
-                    Row(
-                        modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp, end = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = queueUndoBarState.removedSongTitle,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.inverseOnSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.presentation_batch_e_removed),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.inverseOnSurface.copy(alpha = 0.7f),
-                        )
-                        TextButton(
-                            onClick = { viewModel.undoRemoveSongFromQueue() }
-                        ) {
-                            Text(
-                                text = stringResource(R.string.action_undo),
-                                color = colors.inversePrimary,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    }
-                }
-            }
+                    .zIndex(50f)
+            )
         }
 
         if (showTimerOptions) {
@@ -1275,6 +889,16 @@ fun QueueBottomSheet(
                 }
             )
         }
+    }
+}
+
+/** The name offered for a playlist made from the queue playing [queueSourceName]. */
+internal fun queuePlaylistName(resources: Resources, queueSourceName: String): String {
+    val queueLabel = displayQueueName(queueSourceName)
+    return if (queueLabel.isNotEmpty()) {
+        resources.getString(R.string.presentation_batch_e_queue_named_suffix, queueLabel)
+    } else {
+        resources.getString(R.string.presentation_batch_e_queue_current)
     }
 }
 
@@ -1341,15 +965,11 @@ internal fun QueueToolbarMenuButton(
 
 @Composable
 private fun QueueHeaderSection(
-    isPlaying: Boolean,
     queueSourceName: String,
-    queueCount: Int,
+    isQueueEmpty: Boolean,
+    upcomingCount: Int,
     topPadding: Dp,
-    onPrevious: () -> Unit,
-    onPlayPause: () -> Unit,
-    onNext: () -> Unit,
-    colorScheme: ColorScheme? = null,
-    onLocateCurrentSong: () -> Unit = {},
+    onLocateCurrentSong: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
@@ -1377,7 +997,8 @@ private fun QueueHeaderSection(
         ) {
             QueueHeader(
                 queueSourceName = queueSourceName,
-                queueCount = queueCount,
+                isQueueEmpty = isQueueEmpty,
+                upcomingCount = upcomingCount,
                 modifier = Modifier.fillMaxWidth(),
                 onLocateCurrentSong = onLocateCurrentSong
             )
@@ -1385,86 +1006,117 @@ private fun QueueHeaderSection(
     }
 }
 
+private val QueueBadgeMinWidth = 110.dp
+private val QueueBadgeMaxWidth = 190.dp
+private val QueueHeaderSpacing = 16.dp
+private val QueueCloseButtonSize = 36.dp
+
+/**
+ * The title, the number of songs still to come and the name of the queue. The name takes the room
+ * the title leaves beside it; in a narrow header it goes below instead.
+ */
 @Composable
 internal fun QueueHeader(
     queueSourceName: String,
-    queueCount: Int,
+    isQueueEmpty: Boolean,
+    upcomingCount: Int,
     modifier: Modifier = Modifier,
     onLocateCurrentSong: () -> Unit = {},
     onClose: (() -> Unit)? = null
 ) {
     val view = LocalView.current
     val appHapticsConfig = LocalAppHapticsConfig.current
+    val title = stringResource(R.string.presentation_batch_e_next_up)
+    val titleStyle = MaterialTheme.typography.headlineSmallEmphasized
+    val subtitle = when {
+        isQueueEmpty -> stringResource(R.string.presentation_batch_e_queue_subtitle_empty)
+        upcomingCount == 0 -> stringResource(R.string.presentation_batch_e_queue_subtitle_last_track)
+        else -> pluralStringResource(
+            R.plurals.presentation_batch_e_queue_tracks_lined_up,
+            upcomingCount,
+            upcomingCount
+        )
+    }
+    val subtitleStyle = MaterialTheme.typography.bodyMedium
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val textWidth = remember(title, titleStyle, subtitle, subtitleStyle, textMeasurer, density) {
+        val widest = maxOf(
+            textMeasurer.measure(title, titleStyle, maxLines = 1).size.width,
+            textMeasurer.measure(subtitle, subtitleStyle, maxLines = 1).size.width
+        )
+        // One more, so that rounding never cuts the last letter.
+        with(density) { widest.toDp() } + 1.dp
+    }
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            SheetTitle(
-                text = stringResource(R.string.presentation_batch_e_next_up),
-                modifier = Modifier.clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val closeButtonWidth = if (onClose != null) QueueCloseButtonSize + QueueHeaderSpacing else 0.dp
+        val badgeWidth = (maxWidth - closeButtonWidth - QueueHeaderSpacing - textWidth)
+            .coerceAtMost(QueueBadgeMaxWidth)
+        val isBadgeBesideTitle = badgeWidth >= QueueBadgeMinWidth
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(QueueHeaderSpacing),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    performAppCompatHapticFeedback(
-                        view,
-                        appHapticsConfig,
-                        HapticFeedbackConstantsCompat.GESTURE_START
+                    SheetTitle(
+                        text = title,
+                        modifier = Modifier.clickable(
+                            indication = null,
+                            interactionSource = remember { MutableInteractionSource() }
+                        ) {
+                            performAppCompatHapticFeedback(
+                                view,
+                                appHapticsConfig,
+                                HapticFeedbackConstantsCompat.GESTURE_START
+                            )
+                            onLocateCurrentSong()
+                        },
+                        contentPadding = PaddingValues(0.dp),
+                        maxLines = 1
                     )
-                    onLocateCurrentSong()
-                },
-                contentPadding = PaddingValues(0.dp)
-            )
-            Text(
-                text = when {
-                    queueCount <= 0 -> stringResource(R.string.presentation_batch_e_queue_subtitle_empty)
-                    else -> pluralStringResource(
-                        R.plurals.presentation_batch_e_queue_tracks_lined_up,
-                        queueCount,
-                        queueCount
-                    )
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            QueueSourceBadge(
-                queueSourceName = queueSourceName
-            )
-            if (onClose != null) {
-                IconButton(
-                    onClick = onClose,
-                    modifier = Modifier.size(36.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.cd_close),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    Text(
+                        text = subtitle,
+                        style = subtitleStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
+                if (isBadgeBesideTitle) {
+                    QueueSourceBadge(queueSourceName, Modifier.widthIn(max = badgeWidth))
+                }
+                if (onClose != null) {
+                    IconButton(
+                        onClick = onClose,
+                        modifier = Modifier.size(QueueCloseButtonSize)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.cd_close),
+                            modifier = Modifier.size(20.dp),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
+            if (!isBadgeBesideTitle) QueueSourceBadge(queueSourceName)
         }
     }
 }
 
 @Composable
-internal fun QueueSourceBadge(
+private fun QueueSourceBadge(
     queueSourceName: String,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = modifier.widthIn(max = 190.dp),
+        modifier = modifier,
         shape = CircleShape,
         color = colors.surfaceContainerHighest.copy(alpha = 0.88f),
         tonalElevation = 0.dp,
@@ -1599,12 +1251,22 @@ internal fun QueueControlsToolbar(
     }
 }
 
+private const val SEARCH_DEBOUNCE_MS = 150L
+
+/** The [songs] a search in [SaveQueueAsPlaylistSheet] found, by their place in the queue. */
+private class SaveQueueSearch(val query: String, val rows: List<Int>)
+
+/**
+ * Lets the user pick which entries of a queue become a playlist. [songs] must not change while the
+ * sheet is open, or the picks start over. Entries are picked by their place in the queue, so a
+ * song queued twice can be saved once, twice or not at all.
+ */
 @Composable
 fun SaveQueueAsPlaylistSheet(
     songs: ImmutableList<Song>,
     defaultName: String,
     onDismiss: () -> Unit,
-    onConfirm: (String, Set<String>) -> Unit,
+    onConfirm: (name: String, songIds: List<String>) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val animatedAlbumCornerRadius = 60.dp
@@ -1625,25 +1287,35 @@ fun SaveQueueAsPlaylistSheet(
         mutableStateOf(TextFieldValue(defaultName, selection = TextRange(defaultName.length)))
     }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    val selectedSongIds = remember(songs) {
-        mutableStateMapOf<String, Boolean>().apply {
-            songs.forEach { put(it.id, true) }
-        }
+    var deselectedRows by remember(songs) { mutableStateOf(persistentHashSetOf<Int>()) }
+    val selectedCount = songs.size - deselectedRows.size
+    val hasSelection = selectedCount > 0
+    val allSelected = hasSelection && deselectedRows.isEmpty()
+    val setRowSelected = { row: Int, selected: Boolean ->
+        deselectedRows = if (selected) deselectedRows.removing(row) else deselectedRows.adding(row)
     }
 
-    val filteredSongs = remember(searchQuery, songs) {
-        if (searchQuery.isBlank()) songs
-        else songs.filter {
-            it.title.contains(searchQuery, true) || it.artist.contains(searchQuery, true)
+    var lastSearch by remember(songs) { mutableStateOf<SaveQueueSearch?>(null) }
+    LaunchedEffect(songs, searchQuery) {
+        val query = searchQuery
+        if (query.isBlank()) {
+            lastSearch = null
+            return@LaunchedEffect
+        }
+        delay(SEARCH_DEBOUNCE_MS)
+        lastSearch = withContext(Dispatchers.Default) {
+            SaveQueueSearch(
+                query = query,
+                rows = songs.indices.filter { row ->
+                    val song = songs[row]
+                    song.title.contains(query, ignoreCase = true) ||
+                        song.artist.contains(query, ignoreCase = true)
+                }
+            )
         }
     }
-
-    val hasSelection by remember {
-        derivedStateOf { selectedSongIds.any { it.value } }
-    }
-    val allSelected by remember {
-        derivedStateOf { selectedSongIds.isNotEmpty() && selectedSongIds.all { it.value } }
-    }
+    // Null shows the whole queue, right from the moment the search is cleared.
+    val search = lastSearch?.takeIf { searchQuery.isNotBlank() }
 
     LaunchedEffect(Unit) {
         delay(250)
@@ -1710,14 +1382,10 @@ fun SaveQueueAsPlaylistSheet(
                                         .padding(end = 12.dp)
                                         .height(40.dp)
                                         .clickable {
-                                            if (allSelected) {
-                                                selectedSongIds.keys.forEach {
-                                                    selectedSongIds[it] = false
-                                                }
+                                            deselectedRows = if (allSelected) {
+                                                songs.indices.toPersistentHashSet()
                                             } else {
-                                                selectedSongIds.keys.forEach {
-                                                    selectedSongIds[it] = true
-                                                }
+                                                persistentHashSetOf()
                                             }
                                         },
                                     shape = RoundedCornerShape(animatedCornerPercent),
@@ -1843,8 +1511,8 @@ fun SaveQueueAsPlaylistSheet(
                                     Text(
                                         text = pluralStringResource(
                                             R.plurals.presentation_batch_e_n_songs_selected,
-                                            selectedSongIds.count { it.value },
-                                            selectedSongIds.count { it.value }
+                                            selectedCount,
+                                            selectedCount
                                         ),
                                         style = MaterialTheme.typography.labelLarge,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer
@@ -1872,10 +1540,10 @@ fun SaveQueueAsPlaylistSheet(
                                         if (hasSelection) {
                                             val finalName =
                                                 playlistName.text.ifBlank { defaultName }
-                                            val chosenIds = selectedSongIds
-                                                .filterValues { it }
-                                                .keys
-                                            onConfirm(finalName, chosenIds)
+                                            val songIds = songs.indices
+                                                .filterNot { it in deselectedRows }
+                                                .map { songs[it].id }
+                                            onConfirm(finalName, songIds)
                                             onDismiss()
                                         }
                                     },
@@ -1913,7 +1581,7 @@ fun SaveQueueAsPlaylistSheet(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (filteredSongs.isEmpty()) {
+                    if (search != null && search.rows.isEmpty()) {
                         item {
                             Column(
                                 modifier = Modifier
@@ -1931,7 +1599,7 @@ fun SaveQueueAsPlaylistSheet(
                                 Text(
                                     text = stringResource(
                                         R.string.presentation_batch_e_no_songs_match_query,
-                                        searchQuery
+                                        search.query
                                     ),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1939,15 +1607,19 @@ fun SaveQueueAsPlaylistSheet(
                             }
                         }
                     } else {
-                        items(filteredSongs, key = { it.id }, contentType = { "queue_save_song" }) { song ->
+                        items(
+                            count = search?.rows?.size ?: songs.size,
+                            key = { index -> search?.rows?.get(index) ?: index },
+                            contentType = { "queue_save_song" }
+                        ) { index ->
+                            val row = search?.rows?.get(index) ?: index
+                            val song = songs[row]
+                            val isSelected = row !in deselectedRows
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(CircleShape)
-                                    .clickable {
-                                        val currentSelection = selectedSongIds[song.id] ?: false
-                                        selectedSongIds[song.id] = !currentSelection
-                                    }
+                                    .clickable { setRowSelected(row, !isSelected) }
                                     .background(
                                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                         shape = CircleShape
@@ -1956,10 +1628,8 @@ fun SaveQueueAsPlaylistSheet(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Checkbox(
-                                    checked = selectedSongIds[song.id] ?: false,
-                                    onCheckedChange = { isChecked ->
-                                        selectedSongIds[song.id] = isChecked
-                                    }
+                                    checked = isSelected,
+                                    onCheckedChange = { isChecked -> setRowSelected(row, isChecked) }
                                 )
                                 Box(
                                     modifier = Modifier

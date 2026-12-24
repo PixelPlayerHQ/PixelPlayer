@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
@@ -178,13 +179,16 @@ fun SheetTitle(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurface,
     textAlign: TextAlign = TextAlign.Start,
-    contentPadding: PaddingValues = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp)
+    contentPadding: PaddingValues = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
+    maxLines: Int = Int.MAX_VALUE
 ) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmallEmphasized,
         color = color,
         textAlign = textAlign,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding)

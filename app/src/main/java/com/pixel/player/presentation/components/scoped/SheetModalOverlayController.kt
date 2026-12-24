@@ -43,7 +43,7 @@ internal class SheetModalOverlayController(
     fun launchSaveQueueOverlay(
         songs: List<Song>,
         defaultName: String,
-        onConfirm: (String, Set<String>) -> Unit
+        onConfirm: (name: String, songIds: List<String>) -> Unit
     ) {
         if (pendingSaveQueueOverlay != null) return
         scope.launch {

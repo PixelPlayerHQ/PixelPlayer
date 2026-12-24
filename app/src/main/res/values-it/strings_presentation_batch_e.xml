@@ -30,6 +30,7 @@
     <string name="presentation_batch_e_queue_named_suffix">Coda %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">Coda</string>
     <string name="presentation_batch_e_queue_subtitle_empty">La coda è vuota per ora.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Nessun\'altra traccia in coda.</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="one">1 traccia in coda.</item>
         <item quantity="other">%d tracce in coda.</item>

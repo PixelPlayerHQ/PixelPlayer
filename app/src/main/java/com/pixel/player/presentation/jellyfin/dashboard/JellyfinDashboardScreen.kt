@@ -54,6 +54,7 @@ import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.presentation.jellyfin.JellyfinDisconnectDialog
 import com.pixel.player.presentation.jellyfin.auth.JellyfinLoginActivity
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
@@ -246,7 +247,7 @@ private fun JellyfinDashboardContent(
                 ) + fadeIn(),
                 exit = fadeOut()
             ) {
-                syncMessage?.let { message ->
+                rememberLastShown(syncMessage)?.let { message ->
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()

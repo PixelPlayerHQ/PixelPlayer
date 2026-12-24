@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -314,13 +315,17 @@ internal fun Modifier.miniPlayerHorizontalGesture(
             )
         } else {
             val velocityTracker = VelocityTracker()
+            var dragged = 0f
             detectHorizontalDragGestures(
                 onDragStart = {
                     velocityTracker.resetTracking()
+                    dragged = 0f
                     dismissHandler.onDragStart()
                 },
                 onHorizontalDrag = { change, dragAmount ->
-                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                    dragged += dragAmount
+                    // The card moves along, so change.position lags behind the finger.
+                    velocityTracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
                     change.consume()
                     dismissHandler.onHorizontalDrag(dragAmount)
                 },

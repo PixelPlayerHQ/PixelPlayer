@@ -11,6 +11,7 @@
     <string name="presentation_batch_e_clear_queue_dialog_message">确定要清空队列内除正在播放以外的全部歌曲吗？</string>
     <string name="presentation_batch_e_next_up">即将播放</string>
     <string name="presentation_batch_e_queue_subtitle_empty">播放队列目前为空。</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">没有更多待播曲目。</string>
     <string name="presentation_batch_e_queue_source_fallback">队列</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">切换随机播放</string>
     <string name="presentation_batch_e_cd_toggle_repeat">切换循环模式</string>

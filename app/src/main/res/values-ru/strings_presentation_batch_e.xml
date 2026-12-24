@@ -32,6 +32,7 @@
     <string name="presentation_batch_e_queue_named_suffix">Очередь %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">Очередь</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Очередь пока пуста.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Больше треков в очереди нет.</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="one">Добавлен %d трек.</item>
         <item quantity="few">Добавлено %d трека.</item>

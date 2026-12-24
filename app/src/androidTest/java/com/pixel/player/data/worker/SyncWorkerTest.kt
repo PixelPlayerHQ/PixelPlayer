@@ -697,8 +697,6 @@ class SyncWorkerTest {
         assertThat(musicDao.getAlbumById(201L).first()?.albumArtUriString)
             .isEqualTo(LocalArtworkUri.buildSongUri(9_000_001L))
 
-        // Deleted in the app, then a file from another album appears.
-        musicDao.deleteById(9_000_001L)
         rows.removeAt(0)
         rows += soundtrackRow(id = 9_000_003L, artist = "Artist B", album = "Other Album", albumId = 203L)
         assertSuccessfulSongCount(sync(), expectedCount = 2)

@@ -53,9 +53,8 @@ class ArtistImageRepositoryTest {
         val rawUrl = "https://cdn-images.dzcdn.net/images/artist/250x250-000000-80-0-0.jpg"
         val upgradedUrl = "https://cdn-images.dzcdn.net/images/artist/1000x1000-000000-80-0-0.jpg"
 
-        coEvery { musicDao.getArtistIdByNormalizedName("Artist Name") } returns 42L
+        coEvery { musicDao.getArtistIdByName("Artist Name") } returns 42L
         coEvery { musicDao.getArtistImageUrl(42L) } returns null
-        coEvery { musicDao.getArtistImageUrlByNormalizedName("Artist Name") } returns null
         coJustRun { musicDao.updateArtistImageUrl(42L, any()) }
         coEvery { deezerApiService.searchArtist("Artist Name", 1) } coAnswers {
             when (searchAttempts.incrementAndGet()) {
@@ -120,7 +119,7 @@ class ArtistImageRepositoryTest {
             userPreferencesRepository(externalArtistImagesEnabled = false, folderArtworkEnabled = true),
             context
         )
-        coEvery { musicDao.getArtistIdByNormalizedName("Artist Name") } returns 42L
+        coEvery { musicDao.getArtistIdByName("Artist Name") } returns 42L
         coEvery { musicDao.getLocalArtistDirectories(42L, 64) } returns directories
         mockkObject(AlbumArtUtils, FolderArtistArtUtils)
         try {
@@ -166,7 +165,7 @@ class ArtistImageRepositoryTest {
         val image = File("/Music/Artist Name/artist.jpg")
         val remoteImage = "https://example.com/artist.jpg"
         coEvery { musicDao.getLocalArtistDirectories(42L, 64) } returns directories
-        coEvery { musicDao.getArtistIdByNormalizedName("Artist Name") } returns 42L
+        coEvery { musicDao.getArtistIdByName("Artist Name") } returns 42L
         coEvery { musicDao.getArtistImageUrl(42L) } returns remoteImage
         mockkObject(AlbumArtUtils, FolderArtistArtUtils)
         try {

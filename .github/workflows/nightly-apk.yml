@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   changes:
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-2vcpu-ubuntu-2604
     outputs:
       current-sha: ${{ steps.nightly-changes.outputs.current-sha }}
       previous-sha: ${{ steps.nightly-changes.outputs.previous-sha }}
@@ -80,7 +80,8 @@ jobs:
   build:
     needs: changes
     if: needs.changes.outputs.should-build == 'true'
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository

@@ -137,7 +137,8 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Swiping back from the edge with a menu open no longer crashes the app.
 - Fixed crashes with the queue pane open on tablets and unfolded foldables, when saving a queue that has the same song twice as a playlist, when opening a folder from "Playing from" or a genre with % in its name, when picking a very large photo as a playlist cover, and when deleting many songs from a large library.
 - A damaged settings file or full storage no longer crashes the app at every start. Damaged settings return to their defaults and the library stays.
-- Widget buttons work and widgets no longer turn into one another. Like, shuffle, repeat and play work while the app is closed, and a widget no longer keeps the previous song until the new cover has loaded or shows a song as playing after the player was closed.
+- Widget buttons work and widgets no longer turn into one another. Like, shuffle, repeat and play work while the app is closed, quick taps such as Play and then Next all count, and a widget no longer keeps the previous song until the new cover has loaded or shows a song as playing after the player was closed.
+- A Navidrome / Subsonic server added while Android could not open the encrypted sign-ins no longer disappears at a later start, and its password moves into the encrypted file.
 - Next, Previous and pause act at once during a crossfade, and the old song no longer keeps playing or comes back. Crossfades are no longer skipped with the screen off, after opening the app or after editing the queue while paused.
 - Music no longer starts by itself when you change repeat or the queue while a song is paused near its end, and music paused during a call stays paused after it.
 - A song can be paused while it is still loading, and a song that can't be played is no longer shown as playing.

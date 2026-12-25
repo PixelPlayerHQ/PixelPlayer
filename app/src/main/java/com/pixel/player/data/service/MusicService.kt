@@ -2135,7 +2135,8 @@ class MusicService : MediaLibraryService() {
 
     /**
      * Handles widget playback commands when the service started cold and the saved queue has not
-     * finished restoring yet (or no saved queue exists yet, e.g. app was never opened).
+     * finished restoring yet (or no saved queue exists yet, e.g. app was never opened). Every tap
+     * counts, in order: Play and then Next plays the next song, and Next twice skips two.
      */
     private fun launchWidgetPlaybackAction(
         action: String,
@@ -2147,7 +2148,8 @@ class MusicService : MediaLibraryService() {
         // Decided now: what the button shows is what the user answers to.
         val startsPlayback = action == PlayerActions.PLAY_PAUSE &&
             Util.shouldShowPlayButton(mediaSession?.player ?: engine.masterPlayer)
-        launchPendingPlayback(startId, holdsForeground) {
+        holdForegroundForCommand(startId, holdsForeground)
+        playbackCommands.submit(PlaybackCommandQueue.Kind.CONTINUES) {
             playbackRestoreJob?.join()
             restorePlaybackQueueSnapshotIfNeeded(includeClosed = action == PlayerActions.PLAY_PAUSE)
             // Next, Previous and a song from the queue can lead to one that is not in the player yet.
@@ -2171,7 +2173,7 @@ class MusicService : MediaLibraryService() {
 
     /**
      * A like, shuffle or repeat tap that started the service. The restored queue brings its own
-     * modes, so the tap waits for it, and for a Play or Next tapped just before.
+     * modes, so the tap waits for it, and for playback that a headset button is starting.
      */
     private fun launchColdWidgetToggle(action: String, startId: Int, holdsForeground: Boolean) {
         holdForegroundForCommand(startId, holdsForeground)
@@ -2251,9 +2253,9 @@ class MusicService : MediaLibraryService() {
     }
 
     /**
-     * Runs a playback command that has to wait for the player and, when this start
-     * [holdsForeground], keeps the temporary foreground until it ends. A newer command replaces a
-     * running one.
+     * Runs what a media button or a restart by Android has to wait for and, when this start
+     * [holdsForeground], keeps the temporary foreground until it ends. A newer one replaces a
+     * running one, unlike the [playbackCommands].
      */
     private fun launchPendingPlayback(
         startId: Int,

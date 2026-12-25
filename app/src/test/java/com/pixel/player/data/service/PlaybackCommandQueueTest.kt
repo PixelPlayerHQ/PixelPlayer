@@ -177,6 +177,30 @@ class PlaybackCommandQueueTest {
         assertThat(finished).containsExactly("shuffle all")
     }
 
+    @Test
+    fun `play and next tapped before the queue is back all count, in order`() = runTest {
+        val player = ColdPlayer(this)
+        val queue = queue()
+        var index = 0
+        var isPlaying = false
+        fun tap(command: () -> Unit) = queue.submit(PlaybackCommandQueue.Kind.CONTINUES) {
+            player.restore.firstStage?.join()
+            command()
+        }
+
+        tap { isPlaying = true }
+        advanceTimeBy(100L)
+        tap { index++ }
+        tap { index++ }
+        advanceTimeBy(250L)
+        assertThat(isPlaying).isFalse()
+        advanceTimeBy(100L)
+
+        assertThat(isPlaying).isTrue()
+        assertThat(index).isEqualTo(2)
+        assertThat(idleCount).isEqualTo(1)
+    }
+
     private companion object {
         val PLAYLIST = AutomationCommand.PlayPlaylist(id = null, name = "Sleep", shuffle = false)
     }

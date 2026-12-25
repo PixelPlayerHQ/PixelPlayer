@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.favorites.mapBackedPrefs
 import com.pixel.player.data.navidrome.model.NavidromeAuthMethod
 import com.pixel.player.data.navidrome.model.NavidromeCredentials
+import io.mockk.every
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -68,6 +69,55 @@ class NavidromeAccountStoreTest {
         assertThat(saved.single().credentials.password).isEqualTo("new")
         assertThat(map).containsKey("favorite_sync|${a.key.value}|baseline")
         assertThat(map).doesNotContainKey("favorite_sync|${b.key.value}|baseline")
+    }
+
+    @Test
+    fun `accounts saved while the encrypted file could not be opened move into it`() {
+        val encrypted = mutableMapOf<String, Any?>()
+        val known = NavidromeAccountStore(mapBackedPrefs(encrypted)).run {
+            upsert(record("https://b.example", "bob"))
+            upsert(record("https://a.example", "alice").copy(customName = "Home", legacyIds = true, lastFullSyncTime = 9L))
+        }
+        val plain = mutableMapOf<String, Any?>()
+        val added = NavidromeAccountStore(mapBackedPrefs(plain)).run {
+            // The first one is signed in to again, because it seemed to be gone.
+            upsert(record("https://a.example", "alice").copy(credentials = NavidromeCredentials("https://a.example", "alice", "new")))
+            upsert(record("https://c.example", "carol").copy(lastFullSyncTime = 7L))
+        }
+        plain["favorite_sync|${added.key.value}|baseline"] = setOf("x")
+        plain["favorite_sync|${added.key.value}|has_baseline"] = true
+        val told = mutableListOf<Boolean>()
+
+        val store = NavidromeAccountStore(
+            mapBackedPrefs(encrypted), onHasAccounts = { told += it }, plainPrefs = mapBackedPrefs(plain)
+        )
+
+        val accounts = store.accounts.value.associateBy { it.credentials.username }
+        assertThat(accounts.keys).containsExactly("bob", "alice", "carol").inOrder()
+        assertThat(accounts["carol"]).isEqualTo(added)
+        assertThat(accounts["alice"]).isEqualTo(
+            known.copy(credentials = known.credentials.copy(password = "new"), lastFullSyncTime = 0L)
+        )
+        assertThat(encrypted["favorite_sync|${added.key.value}|baseline"]).isEqualTo(setOf("x"))
+        assertThat(encrypted["favorite_sync|${added.key.value}|has_baseline"]).isEqualTo(true)
+        assertThat(told).containsExactly(true)
+        // No password stays behind unencrypted, and the next start has nothing to do.
+        assertThat(plain).isEmpty()
+        assertThat(NavidromeAccountStore(mapBackedPrefs(encrypted), plainPrefs = mapBackedPrefs(plain)).accounts.value)
+            .isEqualTo(store.accounts.value)
+    }
+
+    @Test
+    fun `the unencrypted accounts stay until they are saved encrypted`() {
+        val plain = mutableMapOf<String, Any?>()
+        val added = NavidromeAccountStore(mapBackedPrefs(plain)).upsert(record("https://c.example", "carol"))
+        val failing = mapBackedPrefs(mutableMapOf())
+        every { failing.edit().commit() } returns false
+
+        val store = NavidromeAccountStore(failing, plainPrefs = mapBackedPrefs(plain))
+
+        assertThat(store.accounts.value).containsExactly(added)
+        assertThat(plain).isNotEmpty()
     }
 
     @Test

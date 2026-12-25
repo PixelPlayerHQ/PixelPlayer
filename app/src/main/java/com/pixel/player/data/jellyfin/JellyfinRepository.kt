@@ -33,6 +33,8 @@ import com.pixel.player.data.network.jellyfin.JellyfinResponseParser
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.preferences.openCredentialPreferences
+import com.pixel.player.data.preferences.plainCredentialPreferences
+import com.pixel.player.data.preferences.putAll
 import com.pixel.player.data.stream.BulkSyncResult
 import com.pixel.player.data.stream.CloudAccountCleanup
 import com.pixel.player.data.stream.CloudAccountRef
@@ -137,8 +139,7 @@ class JellyfinRepository @Inject constructor(
      * It always names the user the data on this phone belongs to, so that a sign-in can tell then
      * too whether it replaces that user.
      */
-    private val plainPrefs: SharedPreferences =
-        context.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE)
+    private val plainPrefs: SharedPreferences = plainCredentialPreferences(context, PREFS_NAME)
 
     private val _isLoggedInFlow = MutableStateFlow(false)
     val isLoggedInFlow: StateFlow<Boolean> = _isLoggedInFlow.asStateFlow()
@@ -178,16 +179,7 @@ class JellyfinRepository @Inject constructor(
      */
     private fun takeOverPlainPreferences() {
         if (!plainPrefs.contains(KEY_USER_ID) && !plainPrefs.contains(KEY_REMOVAL_PENDING)) return
-        val editor = prefs.edit()
-        plainPrefs.all.forEach { (key, value) ->
-            when (value) {
-                is String -> if (key != KEY_DATA_OWNER) editor.putString(key, value)
-                is Boolean -> editor.putBoolean(key, value)
-                is Long -> editor.putLong(key, value)
-                is Set<*> -> editor.putStringSet(key, value.filterIsInstanceTo(HashSet<String>()))
-            }
-        }
-        if (editor.commit()) plainPrefs.edit().clear().commit()
+        if (prefs.edit().putAll(plainPrefs.all - KEY_DATA_OWNER).commit()) plainPrefs.edit().clear().commit()
     }
 
     /** The user whose songs, playlists and downloads are on this phone, or null when nobody's are. */

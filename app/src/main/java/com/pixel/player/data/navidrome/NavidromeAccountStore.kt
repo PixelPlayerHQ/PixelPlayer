@@ -7,6 +7,8 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.pixel.player.data.preferences.CredentialPreferences
 import com.pixel.player.data.preferences.openCredentialPreferences
+import com.pixel.player.data.preferences.plainCredentialPreferences
+import com.pixel.player.data.preferences.putAll
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,19 +29,29 @@ class NavidromeAccountStore internal constructor(
     val prefs: SharedPreferences,
     private val clock: () -> Long = System::currentTimeMillis,
     /** Told whether any account is saved: once the store is open, and before the first account is written. */
-    private val onHasAccounts: (Boolean) -> Unit = {}
+    private val onHasAccounts: (Boolean) -> Unit = {},
+    /** What took the place of [prefs] while the encrypted file couldn't be opened; it is moved into [prefs]. */
+    plainPrefs: SharedPreferences? = null
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context, presence: NavidromeAccountPresence) :
-        this(openCredentialPreferences(context, PREFS_NAME), presence)
+    constructor(@ApplicationContext context: Context, presence: NavidromeAccountPresence) : this(
+        openCredentialPreferences(context, PREFS_NAME),
+        plainCredentialPreferences(context, PREFS_NAME),
+        presence
+    )
 
-    private constructor(opened: CredentialPreferences, presence: NavidromeAccountPresence) : this(
+    private constructor(
+        opened: CredentialPreferences,
+        plainPrefs: SharedPreferences,
+        presence: NavidromeAccountPresence
+    ) : this(
         opened.prefs,
-        onHasAccounts = { hasAccounts -> if (hasAccounts || !opened.isFallback) presence.update(hasAccounts) }
+        onHasAccounts = { hasAccounts -> if (hasAccounts || !opened.isFallback) presence.update(hasAccounts) },
+        plainPrefs = plainPrefs.takeUnless { opened.isFallback }
     )
 
     private val lock = Any()
-    private val _accounts = MutableStateFlow(migrateAndLoad())
+    private val _accounts = MutableStateFlow(takeOver(plainPrefs, migrateAndLoad()))
 
     init {
         onHasAccounts(_accounts.value.isNotEmpty())
@@ -107,6 +119,39 @@ class NavidromeAccountStore internal constructor(
         }
         if (legacy != null) Timber.i("NavidromeAccounts: migrated the saved account to the account list")
         return accounts
+    }
+
+    /**
+     * Adds the accounts in [plainPrefs] to [accounts], with their sync state, and empties that file.
+     * An account in both was signed in to again because it seemed to be gone: the new sign-in
+     * counts, and the ids, name and folders it had before stay.
+     */
+    private fun takeOver(
+        plainPrefs: SharedPreferences?,
+        accounts: List<NavidromeAccountRecord>
+    ): List<NavidromeAccountRecord> {
+        val saved = plainPrefs?.all.orEmpty()
+        if (plainPrefs == null || saved.isEmpty()) return accounts
+        val merged = accounts.associateByTo(LinkedHashMap()) { it.id }
+        NavidromeAccountCodec.decode(saved[KEY_ACCOUNTS] as? String).forEach { added ->
+            merged[added.id] = merged[added.id]?.let { known ->
+                known.copy(
+                    credentials = added.credentials,
+                    authMethod = added.authMethod,
+                    capabilities = added.capabilities ?: known.capabilities,
+                    enabled = added.enabled,
+                    // Synced under other ids meanwhile: the library needs a full sync to get these back.
+                    lastFullSyncTime = if (known.legacyIds == added.legacyIds) added.lastFullSyncTime else 0L
+                )
+            } ?: added
+        }
+        val result = merged.values.toList()
+        val isMoved = prefs.edit()
+            .putAll(saved - KEY_ACCOUNTS)
+            .putString(KEY_ACCOUNTS, NavidromeAccountCodec.encode(result))
+            .commit()
+        if (isMoved) plainPrefs.edit(commit = true) { clear() }
+        return result
     }
 
     private fun legacyAccount(): NavidromeAccountRecord? {

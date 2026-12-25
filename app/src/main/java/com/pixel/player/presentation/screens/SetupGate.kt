@@ -35,3 +35,11 @@ internal fun firstBlockedForwardPageIndex(
  */
 internal fun needsSystemSettings(granted: Boolean?, canAskAgain: Boolean): Boolean =
     granted == false && !canAskAgain
+
+/**
+ * Whether a request that [looksBlocked] (see [needsSystemSettings]) really is. Closing the dialog
+ * without an answer gives the same result, unless Android [couldAskAgain] before this request:
+ * then it was the second refusal. Otherwise only a second such result in a row tells.
+ */
+internal fun isBlockedForGood(looksBlocked: Boolean, couldAskAgain: Boolean, lookedBlockedBefore: Boolean): Boolean =
+    looksBlocked && (couldAskAgain || lookedBlockedBefore)

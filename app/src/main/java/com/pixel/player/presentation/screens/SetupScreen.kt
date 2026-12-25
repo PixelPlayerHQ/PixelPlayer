@@ -854,13 +854,18 @@ private fun RuntimePermissionPage(
 ) {
     val activity = LocalActivity.current
     var needsSettings by rememberSaveable { mutableStateOf(false) }
+    var lookedBlocked by rememberSaveable { mutableStateOf(false) }
+    // Saved, because the activity can be recreated behind the dialog.
+    var couldAskAgain by rememberSaveable { mutableStateOf(false) }
     val permissionState = rememberAppMultiplePermissionsState(
         permissions = remember(permission) { listOf(permission) }
     ) { results ->
-        needsSettings = needsSystemSettings(
+        val looksBlocked = needsSystemSettings(
             granted = results[permission],
             canAskAgain = activity?.shouldShowRequestPermissionRationale(permission) == true
         )
+        needsSettings = isBlockedForGood(looksBlocked, couldAskAgain, lookedBlockedBefore = lookedBlocked)
+        lookedBlocked = looksBlocked
     }
     val isGranted = alreadyGranted || permissionState.allPermissionsGranted
     val showSettings = needsSettings && !isGranted
@@ -884,6 +889,7 @@ private fun RuntimePermissionPage(
             if (showSettings) {
                 activity?.let { it.startActivity(settingsIntent(it.packageName)) }
             } else {
+                couldAskAgain = activity?.shouldShowRequestPermissionRationale(permission) == true
                 permissionState.launchMultiplePermissionRequest()
             }
         },

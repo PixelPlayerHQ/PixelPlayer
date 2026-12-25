@@ -30,11 +30,12 @@ class TransitionsModuleHandlerTest {
     private val targetDao = mockk<MusicDao>()
     private val transitions = mockk<TransitionDao>(relaxed = true)
 
-    private fun handler(library: MusicDao): TransitionsModuleHandler {
-        val context = mockk<Context>()
-        every { context.filesDir } returns filesDir
-        return TransitionsModuleHandler(transitions, BackupSongResolver(library), PendingRestoreStore(context), gson)
-    }
+    private val pendingStore = PendingRestoreStore(
+        mockk<Context> { every { filesDir } answers { this@TransitionsModuleHandlerTest.filesDir } }
+    )
+
+    private fun handler(library: MusicDao) =
+        TransitionsModuleHandler(transitions, BackupSongResolver(library), pendingStore, gson)
 
     private fun summary(id: Long, title: String) = SongSummary(id, title, "Artist", "Album", 200_000)
 
@@ -86,7 +87,7 @@ class TransitionsModuleHandlerTest {
         coEvery { targetDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
         val added = slot<List<TransitionRuleEntity>>()
         coEvery { transitions.setRules(capture(added)) } just Runs
-        handler(targetDao).applyPending()
+        handler(targetDao).applyPending(pendingStore)
 
         val rule = added.captured.single()
         assertEquals("41" to "42", rule.fromTrackId to rule.toTrackId)

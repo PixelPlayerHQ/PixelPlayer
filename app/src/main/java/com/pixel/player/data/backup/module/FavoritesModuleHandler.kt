@@ -118,8 +118,8 @@ class FavoritesModuleHandler @Inject constructor(
         favoritesDao.replaceAll(favorites)
     }
 
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        rows.applyPending(songResolver) { matched ->
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        rows.applyPending(waiting, songResolver) { matched ->
             val current = favoritesDao.getAllFavoritesOnce().mapTo(HashSet()) { it.songId }
             favoritesDao.insertAll(
                 matched.map { (songId, entry) -> entry.toEntity(songId.toLong()) }

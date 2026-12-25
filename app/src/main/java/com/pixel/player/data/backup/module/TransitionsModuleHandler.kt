@@ -61,7 +61,7 @@ class TransitionsModuleHandler @Inject constructor(
                 return@withContext
             }
             val matcher = songResolver.matcher(songs)
-            savePending(rules.filter { isWaiting(it, matcher) })
+            pendingStore.replace(section) { out -> writeWaiting(rules.filter { isWaiting(it, matcher) }, out) }
             transitionDao.replaceAllRules(distinctRules(rules.mapNotNull { match(it, matcher) }))
         }
 
@@ -69,29 +69,24 @@ class TransitionsModuleHandler @Inject constructor(
         transitionDao.replaceAllRules(readRules(snapshot, emptyMap()).map { it.rule })
     }
 
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        val waiting = pendingStore.read(section) { readRules(it, emptyMap()) } ?: return@withContext
-        val matcher = songResolver.matcher(songsOf(waiting))
-        val matched = waiting.mapNotNull { match(it, matcher) }
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        val rules = waiting.read { readRules(it, emptyMap()) }
+        val matcher = songResolver.matcher(songsOf(rules))
+        val matched = rules.mapNotNull { match(it, matcher) }
         if (matched.isNotEmpty()) {
             // A rule set for the same songs since the restore is the user's latest choice.
             val present = transitionDao.getAllRulesOnce().mapTo(HashSet(), ::pairOf)
             val added = distinctRules(matched).filter { pairOf(it) !in present }.map { it.copy(id = 0) }
             if (added.isNotEmpty()) transitionDao.setRules(added)
         }
-        val stillWaiting = waiting.filter { isWaiting(it, matcher) }
-        if (stillWaiting.size != waiting.size) savePending(stillWaiting)
+        val stillWaiting = rules.filter { isWaiting(it, matcher) }
+        if (stillWaiting.size != rules.size) waiting.update { out -> writeWaiting(stillWaiting, out) }
     }
 
-    private suspend fun savePending(rules: List<BackupRule>) {
-        if (rules.isEmpty()) {
-            pendingStore.clear(section)
-        } else {
-            pendingStore.replace(section) { out ->
-                writeRules(rules, out)
-                true
-            }
-        }
+    /** Returns whether there are any [rules] to wait. */
+    private fun writeWaiting(rules: List<BackupRule>, out: Writer): Boolean {
+        writeRules(rules, out)
+        return rules.isNotEmpty()
     }
 
     /** [rule] with this library's song ids, or null when a song of it isn't here. */

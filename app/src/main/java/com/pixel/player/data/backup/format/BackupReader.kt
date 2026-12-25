@@ -50,7 +50,7 @@ class BackupReader @Inject constructor(
         /** Up to this size any compression ratio is harmless. */
         private const val RATIO_CHECK_MIN_BYTES = 16L * 1024 * 1024
 
-        private val MODULE_ENTRY_NAME = Regex("([a-z_]{1,50})\\.json")
+        private val MODULE_ENTRY_NAME = Regex("([a-z0-9_]{1,50})\\.json")
     }
 
     /**

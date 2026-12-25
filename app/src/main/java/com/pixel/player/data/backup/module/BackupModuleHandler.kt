@@ -1,6 +1,7 @@
 package com.pixel.player.data.backup.module
 
 import com.pixel.player.data.backup.model.BackupSection
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import java.io.Reader
 import java.io.Writer
 
@@ -36,10 +37,10 @@ interface BackupModuleHandler {
     suspend fun rollback(snapshot: Reader)
 
     /**
-     * Adds the records a [restore] had to keep in
-     * [com.pixel.player.data.backup.restore.PendingRestoreStore], because the library didn't have
-     * their songs or artists yet, and that it has now. Only adds: what the user changed since the
-     * restore stays. Never runs during a restore or a library sync.
+     * Adds those of the [waiting] records whose songs or artists the library has by now. A
+     * [restore] had to keep them in the [PendingRestoreStore], because they weren't here yet. Only
+     * adds: what the user changed since the restore stays. Never runs during a backup, a restore or
+     * a library sync.
      */
-    suspend fun applyPending() {}
+    suspend fun applyPending(waiting: PendingRestoreStore.Records) {}
 }

@@ -166,6 +166,12 @@ class BackupManager @Inject constructor(
                         validationPipeline.validateModulePayload(section, backup.payload(section.key), plan.manifest),
                         section
                     )
+                    plan.manifest.waitingModules(section).keys.forEach { key ->
+                        requireValid(
+                            validationPipeline.validateWaiting(key, backup.payload(key), plan.manifest),
+                            section
+                        )
+                    }
                 }
                 if (BackupManifest.SONG_METADATA_KEY in plan.manifest.modules) {
                     requireValid(
@@ -249,7 +255,7 @@ class BackupManager @Inject constructor(
                     displayName = document?.name ?: "backup.pxpl",
                     createdAt = manifest.createdAt,
                     schemaVersion = manifest.schemaVersion,
-                    modules = manifest.modules.keys - BackupManifest.SONG_METADATA_KEY,
+                    modules = manifest.modules.keys.filterTo(LinkedHashSet()) { BackupSection.fromKey(it) != null },
                     sizeBytes = document?.length() ?: 0,
                     appVersion = manifest.appVersion
                 )

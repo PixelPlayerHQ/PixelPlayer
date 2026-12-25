@@ -28,6 +28,8 @@ import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.backup.module.BackupModuleHandler
 import com.pixel.player.data.backup.module.BackupSongMetadata
 import com.pixel.player.data.backup.module.BackupSongResolver
+import com.pixel.player.data.backup.restore.PendingRestoreStore
+import com.pixel.player.data.backup.restore.PendingRestores
 import com.pixel.player.data.backup.restore.RestoreExecutor
 import com.pixel.player.data.backup.restore.RestorePlanner
 import com.pixel.player.data.backup.restore.TransferredLibrary
@@ -43,6 +45,8 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkAll
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -100,13 +104,16 @@ class BackupManagerTest {
     private val context = mockk<Context>(relaxed = true).also {
         every { it.contentResolver } returns resolver
         every { it.cacheDir } answers { File(tempDir, "cache") }
+        every { it.filesDir } answers { File(tempDir, "files") }
     }
+    private val pendingStore = PendingRestoreStore(context)
 
     /** The JSON the app data behind each section exports, and what a restore wrote back. */
     private val sections = linkedMapOf<BackupSection, String>()
     private val songIds = mutableSetOf<String>()
     private val restored = linkedMapOf<BackupSection, String>()
     private var restoredSongs: Map<*, *>? = null
+    private val restoredWaiting = mutableMapOf<String, String>()
 
     private inner class Section(override val section: BackupSection) : BackupModuleHandler {
         override suspend fun export(out: Writer) = out.write(sections.getValue(section))
@@ -119,7 +126,10 @@ class BackupManagerTest {
     private val restoreExecutor = mockk<RestoreExecutor>().also { executor ->
         coEvery { executor.execute(any(), any(), any()) } answers {
             val backup = firstArg<UnpackedBackup>()
-            secondArg<RestorePlan>().selectedModules.forEach { restored[it] = backup.payload(it.key).readText() }
+            secondArg<RestorePlan>().selectedModules.forEach { section ->
+                restored[section] = backup.payload(section.key).readText()
+                backup.manifest.waitingModules(section).keys.associateWithTo(restoredWaiting) { backup.payload(it).readText() }
+            }
             restoredSongs = backup.payload(BackupManifest.SONG_METADATA_KEY).takeIf { it.exists() }
                 ?.let { gson.fromJson(it.readText(), Map::class.java) }
             RestoreResult.Success
@@ -149,7 +159,10 @@ class BackupManagerTest {
         val handlers = BackupSection.entries.associateWith { Section(it) }
         BackupManager(
             context = context,
-            archiver = BackupArchiver(context, writer, reader, validation, songResolver, handlers, gson),
+            archiver = BackupArchiver(
+                context, writer, reader, validation, songResolver, handlers, pendingStore,
+                PendingRestores(pendingStore, handlers, mockk(), { mockk() }, CoroutineScope(Job())), gson
+            ),
             backupWriter = writer,
             backupReader = reader,
             restorePlanner = RestorePlanner(),
@@ -237,6 +250,25 @@ class BackupManagerTest {
             assertEquals(emptyList<RestoreIssue>(), plan.warnings)
             assertCacheIsEmpty()
         }
+    }
+
+    @Test
+    fun `records still waiting for their songs go along with their section`() = runTest {
+        sections[BackupSection.FAVORITES] = "[]"
+        val waiting = """{"songs":{},"rows":[{"songId":7}]}"""
+        // Those of a section that isn't backed up stay out of it.
+        for (section in listOf(BackupSection.FAVORITES, BackupSection.LYRICS)) {
+            pendingStore.replace(section) { out -> out.write(waiting); true }
+        }
+        val backup = document("backup.pxpl")
+        export(backup).getOrThrow()
+
+        val plan = restore(backup)
+
+        assertEquals(mapOf("favorites_waiting_0" to waiting), restoredWaiting)
+        assertEquals(setOf(BackupSection.FAVORITES), plan.availableModules)
+        assertEquals(emptyList<RestoreIssue>(), plan.warnings)
+        assertEquals(setOf(BackupSection.FAVORITES.key), history.first().modules)
     }
 
     @Test

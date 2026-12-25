@@ -89,6 +89,7 @@ class RestoreExecutorTest {
         validationPipeline = validationPipeline,
         handlers = handlers,
         journal = RestoreJournal(context, handlers, store),
+        pendingStore = store,
         pendingRestores = PendingRestores(
             store = store,
             handlers = handlers,

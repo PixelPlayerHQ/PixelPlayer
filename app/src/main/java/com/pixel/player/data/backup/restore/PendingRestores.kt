@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
@@ -37,50 +38,54 @@ class PendingRestores @Inject constructor(
     private val syncManager: Provider<SyncManager>,
     @AppScope private val appScope: CoroutineScope
 ) {
-    private val restoreMutex = Mutex()
+    private val applyMutex = Mutex()
     private val requests = MutableStateFlow(0)
     private var watchJob: Job? = null
 
-    /** Applies what can be now, and the rest as the library gains songs. */
+    /** Applies what can be now, and the rest as the library changes. */
     @Synchronized
     fun start() {
         requests.update { it + 1 }
         if (watchJob?.isActive == true) return
-        watchJob = appScope.launch { applyWhenLibraryGrows() }
+        watchJob = appScope.launch { applyWhenLibraryChanges() }
     }
 
     /**
-     * Runs [restore] with nothing being applied meanwhile: that would add records of an earlier
-     * backup to the ones being restored, and a rollback would miss them.
+     * Runs [action] with nothing being applied meanwhile. During a restore that would add records
+     * of an earlier backup to the ones being restored, and a rollback would miss them. During a
+     * backup, records could move from the waiting ones to a section it has already written.
      */
-    suspend fun <T> pausedDuring(restore: suspend () -> T): T = restoreMutex.withLock { restore() }
+    suspend fun <T> pausedDuring(action: suspend () -> T): T = applyMutex.withLock { action() }
 
     /**
-     * Waits out running syncs, which write back artist rows they read earlier. Seeing one stop
-     * isn't required, because a short sync can finish before its running state is ever observed.
+     * Waits out running syncs, which write back artist rows they read earlier. The end of each one
+     * counts as a change, because a sync that swaps or retags songs leaves their number as it was.
+     * A new number counts too: a short sync can finish before its running state is ever observed.
      */
-    private suspend fun applyWhenLibraryGrows() {
+    private suspend fun applyWhenLibraryChanges() {
         combine(
             requests,
             musicDao.getSongCount().distinctUntilChanged(),
             syncManager.get().syncProgress.map { it.isRunning }.distinctUntilChanged()
-        ) { request, songCount, isSyncing -> if (isSyncing) null else request to songCount }
+        ) { _, _, isSyncing -> if (isSyncing) null else Unit }
             .filterNotNull()
-            .distinctUntilChanged()
+            .conflate()
             .collect { applyPending() }
     }
 
     private suspend fun applyPending() = withContext(Dispatchers.IO) {
-        restoreMutex.withLock {
+        applyMutex.withLock {
             store.dropExpired()
-            handlers.filterKeys(store::isPending).forEach { (section, handler) ->
-                try {
-                    handler.applyPending()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    // The records stay in the store for the next time.
-                    Timber.tag(TAG).e(e, "Failed to apply restored ${section.key} waiting for the library")
+            handlers.forEach { (section, handler) ->
+                store.waitingFor(section).forEach { waiting ->
+                    try {
+                        handler.applyPending(waiting)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // The records stay in the store for the next time.
+                        Timber.tag(TAG).e(e, "Failed to apply restored ${section.key} waiting for the library")
+                    }
                 }
             }
         }

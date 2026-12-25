@@ -39,14 +39,15 @@ internal class SongRowRestorer<T : Any>(
     ) = store.replace(section) { out -> distribute(rows, matcher, out, add) }
 
     /**
-     * Passes the waiting rows whose song the library has by now to [add]. A row can be passed again
-     * when the app dies right after, so adding it twice must do no harm.
+     * Passes the [waiting] rows whose song the library has by now to [add]. A row can be passed
+     * again when the app dies right after, so adding it twice must do no harm.
      */
     suspend fun applyPending(
+        waiting: PendingRestoreStore.Records,
         songResolver: BackupSongResolver,
         add: suspend (List<RestoredRow<T>>) -> Unit
     ) {
-        store.read(section) { input ->
+        waiting.read { input ->
             val json = JsonReader(input)
             json.beginObject()
             check(json.nextName() == SONGS)
@@ -58,7 +59,7 @@ internal class SongRowRestorer<T : Any>(
                 val rows = iterator<T> {
                     while (json.hasNext()) yield(gson.fromJson(json, rowType))
                 }
-                store.update(section) { out -> distribute(rows, matcher, out, add) }
+                waiting.update { out -> distribute(rows, matcher, out, add) }
             }
         }
     }

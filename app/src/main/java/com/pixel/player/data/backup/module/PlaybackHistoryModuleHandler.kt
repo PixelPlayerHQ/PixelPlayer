@@ -81,13 +81,20 @@ class PlaybackHistoryModuleHandler @Inject constructor(
         replaceHistory(readEntries(snapshot)) { it }
     }
 
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        waitingSongs.applyPending(songResolver) { matched ->
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        waitingSongs.applyPending(waiting, songResolver) { matched ->
             playbackStatsRepository.moveSongs(
-                matched.associate { (songId, backupSongId) -> restoredSongId(backupSongId) to songId }
+                matched.associate { (songId, backupSongId) -> playsId(backupSongId, waiting.generation) to songId }
             )
         }
     }
+
+    /**
+     * The id that plays of [backupSongId] wait under. Each backup that took them along had them
+     * under a restored id already, and restoring it marked that once more.
+     */
+    private fun playsId(backupSongId: String, generation: Int): String =
+        (0..generation).fold(backupSongId) { id, _ -> restoredSongId(id) }
 
     private fun readEntries(payload: Reader): List<PlaybackHistoryBackupEntry> {
         val type = TypeToken.getParameterized(List::class.java, PlaybackHistoryBackupEntry::class.java).type

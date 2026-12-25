@@ -81,11 +81,11 @@ class ArtistImagesModuleHandler @Inject constructor(
         }
 
     /** Pictures the artist got here since the restore stay. */
-    override suspend fun applyPending() {
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) {
         withContext(Dispatchers.IO) {
-            pendingStore.read(section) { waiting ->
-                pendingStore.update(section) { out ->
-                    writeWaiting(out, readEntries(waiting)) { artist, entry ->
+            waiting.read { input ->
+                waiting.update { out ->
+                    writeWaiting(out, readEntries(input)) { artist, entry ->
                         if (artist.imageUrl.isNullOrBlank() && entry.imageUrl.isNotBlank()) {
                             musicDao.updateArtistImageUrl(artist.id, entry.imageUrl)
                         }

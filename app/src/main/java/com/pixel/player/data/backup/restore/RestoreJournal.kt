@@ -48,7 +48,7 @@ class RestoreJournal @Inject constructor(
                 writer.flush()
                 out.fd.sync()
             }
-            pendingStore.copyTo(section, pendingFile(section))
+            pendingStore.copyTo(section, pendingDirectory(section))
         }
     }
 
@@ -65,7 +65,7 @@ class RestoreJournal @Inject constructor(
         startedSections.forEach { section ->
             try {
                 snapshotFile(section).bufferedReader().use { handlers.getValue(section).rollback(it) }
-                pendingStore.copyFrom(section, pendingFile(section))
+                pendingStore.copyFrom(section, pendingDirectory(section))
                 forget(section)
             } catch (e: Exception) {
                 Timber.tag(TAG).e(e, "Rollback failed for ${section.key}")
@@ -104,14 +104,14 @@ class RestoreJournal @Inject constructor(
         // First: a started section must have its snapshot.
         startedFile(section).delete()
         snapshotFile(section).delete()
-        pendingFile(section).delete()
+        pendingDirectory(section).deleteRecursively()
     }
 
     private fun startedFile(section: BackupSection) = File(directory, "${section.key}$STARTED_SUFFIX")
 
     private fun snapshotFile(section: BackupSection) = File(directory, "${section.key}.json")
 
-    private fun pendingFile(section: BackupSection) = File(directory, "${section.key}.pending.json")
+    private fun pendingDirectory(section: BackupSection) = File(directory, "${section.key}.pending")
 
     companion object {
         private const val TAG = "RestoreJournal"

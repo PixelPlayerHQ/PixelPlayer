@@ -119,7 +119,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Picking an equalizer preset that changes the sound turns the equalizer on; a flat curve shows a hint that the sound is unchanged.
 - Library sync progress floats over the top of the list instead of pushing the titles down.
 - Artist pages list every song the artist appears on, as track artist, featured artist or album artist, with "Group by album artist" on or off.
-- Backups restored on another device or after a reinstall put likes, lyrics, play counts and listening history on the right songs by matching title, artist and album. What the library doesn't have yet is added once a scan finds the songs. Restoring never removes Navidrome or Jellyfin likes.
+- Backups restored on another device or after a reinstall put likes, lyrics, play counts and listening history on the right songs by matching title, artist and album. What the library doesn't have yet is added once a scan finds the songs, and a backup made before that takes it along. Restoring never removes Navidrome or Jellyfin likes.
 - Navidrome and Jellyfin libraries split artists with your artist separator settings, keep names like AC/DC whole, and use the server's own artist lists; changing the settings rebuilds the server library.
 - Downloading a whole cloud library downloads a few tracks at a time from a queue instead of starting hundreds at once.
 - Navidrome / Subsonic songs get collision-free ids, so large libraries no longer mix up songs.

@@ -28,6 +28,7 @@ class RestoreExecutor @Inject constructor(
     private val validationPipeline: ValidationPipeline,
     private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>,
     private val journal: RestoreJournal,
+    private val pendingStore: PendingRestoreStore,
     private val pendingRestores: PendingRestores,
     private val equalizer: dagger.Lazy<GraphicEqController>
 ) {
@@ -96,10 +97,10 @@ class RestoreExecutor @Inject constructor(
             selectedModules.forEach { section ->
                 currentSection = section
                 val payload = backup.payload(section.key)
-                val validationResult = validationPipeline.validateModulePayload(section, payload, backup.manifest)
-                if (validationResult is BackupValidationResult.Invalid && validationResult.fatalErrors.isNotEmpty()) {
-                    val fault = validationResult.fatalErrors.first()
-                    throw UserTextException(fault.userText(), "Validation failed for ${section.key}: ${fault.message}")
+                val waiting = backup.manifest.waitingModules(section)
+                requireValid(section, validationPipeline.validateModulePayload(section, payload, backup.manifest))
+                waiting.keys.forEach { key ->
+                    requireValid(section, validationPipeline.validateWaiting(key, backup.payload(key), backup.manifest))
                 }
 
                 reportProgress(
@@ -120,6 +121,7 @@ class RestoreExecutor @Inject constructor(
                     ?: throw IllegalStateException("No handler for module ${section.key}")
                 journal.markStarted(section)
                 payload.bufferedReader().use { handler.restore(it, songMetadata) }
+                waiting.forEach { (key, generation) -> pendingStore.adopt(section, generation, backup.payload(key)) }
                 restoredModules.add(section)
             }
         } catch (e: Exception) {
@@ -151,6 +153,11 @@ class RestoreExecutor @Inject constructor(
         reportProgress(onProgress, ++step, totalSteps, userText(R.string.restore_progress_done), userText(R.string.data_restored_successfully))
 
         return RestoreResult.Success
+    }
+
+    private fun requireValid(section: BackupSection, result: BackupValidationResult) {
+        val fault = (result as? BackupValidationResult.Invalid)?.fatalErrors?.firstOrNull() ?: return
+        throw UserTextException(fault.userText(), "Validation failed for ${section.key}: ${fault.message}")
     }
 
     /** Playback reads the equalizer store once per process, so new contents have to be pushed to it. */

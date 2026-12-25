@@ -8,6 +8,20 @@ data class BackupManifest(
     val deviceInfo: DeviceInfo = DeviceInfo(),
     val modules: Map<String, BackupModuleInfo> = emptyMap()
 ) {
+    /**
+     * The entries with records of [section] that still waited for the library when the backup was
+     * made, and the generation each had there (see PendingRestoreStore). Like [SONG_METADATA_KEY]
+     * they are no sections of their own.
+     */
+    fun waitingModules(section: BackupSection): Map<String, Int> = buildMap {
+        val prefix = waitingKeyPrefix(section)
+        modules.keys.forEach { key ->
+            if (!key.startsWith(prefix)) return@forEach
+            val generation = key.removePrefix(prefix).toIntOrNull() ?: return@forEach
+            if (generation in 0..MAX_WAITING_GENERATION) put(key, generation)
+        }
+    }
+
     companion object {
         const val CURRENT_SCHEMA_VERSION = 4
         const val MIN_SUPPORTED_VERSION = 1
@@ -18,6 +32,13 @@ data class BackupManifest(
          * is listed in [modules] for its checksum, but isn't a section of its own.
          */
         const val SONG_METADATA_KEY = "song_metadata"
+
+        /** More than any real backup has; a hand-made one can't ask for absurd amounts of work. */
+        private const val MAX_WAITING_GENERATION = 999
+
+        fun waitingKey(section: BackupSection, generation: Int): String = waitingKeyPrefix(section) + generation
+
+        private fun waitingKeyPrefix(section: BackupSection) = "${section.key}_waiting_"
     }
 }
 

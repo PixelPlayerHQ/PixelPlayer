@@ -39,13 +39,12 @@ class PlaylistsModuleHandlerTest {
 
     private fun summary(id: Long, title: String) = SongSummary(id, title, "Artist", "Album", 200_000)
 
-    private fun handler(): PlaylistsModuleHandler {
-        val context = mockk<Context>()
-        every { context.filesDir } returns tempDir.toFile()
-        return PlaylistsModuleHandler(
-            context, playlists, preferences, BackupSongResolver(musicDao), PendingRestoreStore(context), gson
-        )
-    }
+    private val context = mockk<Context> { every { filesDir } answers { tempDir.toFile() } }
+    private val pendingStore = PendingRestoreStore(context)
+
+    private fun handler() = PlaylistsModuleHandler(
+        context, playlists, preferences, BackupSongResolver(musicDao), pendingStore, gson
+    )
 
     private val pendingFile: File
         get() = File(tempDir.toFile(), "pending_restore/playlists.json").apply { parentFile?.mkdirs() }
@@ -145,7 +144,7 @@ class PlaylistsModuleHandlerTest {
 
         // The first scan indexes the songs under this device's ids.
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
         assertEquals(listOf("41", "42"), stored.single().songIds)
         assertFalse(pendingFile.exists())
     }
@@ -159,7 +158,7 @@ class PlaylistsModuleHandlerTest {
         assertEquals(emptyList<String>(), stored.single().songIds)
 
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41", "42", "41"), stored.single().songIds)
         assertFalse(pendingFile.exists())
@@ -178,7 +177,7 @@ class PlaylistsModuleHandlerTest {
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(
             summary(41, "One"), summary(42, "Two"), summary(43, "Three"), summary(44, "Four")
         )
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41", "43", "42", "41", "44"), stored.single().songIds)
     }
@@ -197,7 +196,7 @@ class PlaylistsModuleHandlerTest {
         // The user adds the right one, and the other is deleted, so the backup's Two now matches it.
         stored = listOf(stored.single().copy(songIds = listOf("41", "42")))
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41", "42"), stored.single().songIds)
         assertFalse(pendingFile.exists())
@@ -215,7 +214,7 @@ class PlaylistsModuleHandlerTest {
             stored.also { stored = stored.map { it.copy(name = "Summer road trip") } }
         }
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         val playlist = stored.single()
         assertEquals(listOf("41", "42"), playlist.songIds)
@@ -234,12 +233,12 @@ class PlaylistsModuleHandlerTest {
 
         // A sync finds Two, but Three isn't on this device.
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
         assertEquals(listOf("41", "42"), stored.single().songIds)
         assertTrue(pendingFile.exists())
 
         stored = listOf(stored.single().copy(songIds = listOf("41")))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41"), stored.single().songIds)
         assertTrue(pendingFile.exists())
@@ -255,7 +254,7 @@ class PlaylistsModuleHandlerTest {
 
         stored = emptyList()
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(emptyList<Playlist>(), stored)
         assertFalse(pendingFile.exists())
@@ -270,7 +269,7 @@ class PlaylistsModuleHandlerTest {
         assertEquals(listOf("41"), stored.single().songIds)
 
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         // The rule rebuilds its songs; the backup's would be stale.
         assertEquals(listOf("41"), stored.single().songIds)
@@ -310,7 +309,7 @@ class PlaylistsModuleHandlerTest {
         assertTrue(pendingFile.exists())
 
         stored = listOf(stored.single().copy(songIds = listOf("41")))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41"), stored.single().songIds)
     }
@@ -327,7 +326,7 @@ class PlaylistsModuleHandlerTest {
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(
             summary(41, "One"), summary(42, "Two"), summary(43, "Three"), summary(99, "Added later")
         )
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41", "42", "43", "99"), stored.single().songIds)
         assertFalse(pendingFile.exists())
@@ -355,7 +354,7 @@ class PlaylistsModuleHandlerTest {
         assertTrue(pendingFile.exists())
 
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf("41", "42"), stored.single().songIds)
         assertFalse(pendingFile.exists())
@@ -376,7 +375,7 @@ class PlaylistsModuleHandlerTest {
         )
         // This library's song 9 isn't the one the backup's playlist had under that id.
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(9, "Nine"))
-        handler().applyPending()
+        handler().applyPending(pendingStore)
 
         assertEquals(listOf("41"), stored.single().songIds)
         assertFalse(pendingFile.exists())
@@ -404,13 +403,13 @@ class PlaylistsModuleHandlerTest {
             editStoredPlaylist(firstArg(), keepDate = secondArg(), change = thirdArg())
         }
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        assertTrue(runCatching { handler.applyPending() }.isFailure)
+        assertTrue(runCatching { handler.applyPending(pendingStore) }.isFailure)
         assertEquals(listOf(listOf("41", "42"), listOf("41")), stored.map { it.songIds })
         assertTrue(pendingFile.exists())
 
         // The next sync still retries, and the song already added to the first isn't added twice.
         gymWritesFail = false
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         assertEquals(listOf(listOf("41", "42"), listOf("42", "41")), stored.map { it.songIds })
         assertFalse(pendingFile.exists())
@@ -422,7 +421,7 @@ class PlaylistsModuleHandlerTest {
         stored = listOf(Playlist("road", "Road trip", listOf("41")))
         pendingFile.writeText("""{"playlists":[{"id":"road","songIds":["1",""")
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        handler().applyPending()
+        handler().applyPending(pendingStore)
 
         assertEquals(listOf("41"), stored.single().songIds)
         assertFalse(pendingFile.exists())
@@ -439,7 +438,7 @@ class PlaylistsModuleHandlerTest {
         // A sync finds Two, but saving what's still missing fails, as on a full disk.
         blockPendingWrites()
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
-        assertTrue(runCatching { handler.applyPending() }.isFailure)
+        assertTrue(runCatching { handler.applyPending(pendingStore) }.isFailure)
         assertEquals(listOf("41", "42"), stored.single().songIds)
         assertEquals(savedPending, pendingFile.readText())
 
@@ -447,7 +446,7 @@ class PlaylistsModuleHandlerTest {
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(
             summary(41, "One"), summary(42, "Two"), summary(43, "Three")
         )
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         // Two, which the earlier file still lists, isn't added a second time.
         assertEquals(listOf("41", "42", "43"), stored.single().songIds)
@@ -468,7 +467,7 @@ class PlaylistsModuleHandlerTest {
         assertEquals(listOf("-9000000000042", "navidrome_acc:7", "jellyfin_x"), stored.single().songIds)
 
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
         assertEquals(listOf("-9000000000042", "41", "navidrome_acc:7", "jellyfin_x"), stored.single().songIds)
     }
 

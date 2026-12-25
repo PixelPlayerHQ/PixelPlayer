@@ -36,19 +36,30 @@ class ValidationPipeline @Inject constructor(
             ?: payload.bufferedReader().use { moduleSchemaValidator.validate(section, it) }
 
     /** Checks the unpacked entry for [BackupManifest.SONG_METADATA_KEY]. */
-    fun validateSongMetadata(payload: File, manifest: BackupManifest): BackupValidationResult {
-        val key = BackupManifest.SONG_METADATA_KEY
+    fun validateSongMetadata(payload: File, manifest: BackupManifest): BackupValidationResult =
+        validateEntry(BackupManifest.SONG_METADATA_KEY, payload, manifest, JsonToken.BEGIN_OBJECT)
+
+    /** Checks the unpacked entry for [key], one of [BackupManifest.waitingModules]. */
+    fun validateWaiting(key: String, payload: File, manifest: BackupManifest): BackupValidationResult =
+        validateEntry(key, payload, manifest, JsonToken.BEGIN_OBJECT, JsonToken.BEGIN_ARRAY)
+
+    private fun validateEntry(
+        key: String,
+        payload: File,
+        manifest: BackupManifest,
+        vararg starts: JsonToken
+    ): BackupValidationResult {
         checksumFault(key, payload, manifest)?.let { return it }
-        val isObject = try {
-            payload.bufferedReader().use { JsonReader(it).peek() == JsonToken.BEGIN_OBJECT }
+        val startsRight = try {
+            payload.bufferedReader().use { JsonReader(it).peek() in starts }
         } catch (_: IOException) {
             false
         }
-        return if (isObject) {
+        return if (startsRight) {
             BackupValidationResult.Valid
         } else {
             BackupValidationResult.Invalid(
-                listOf(ValidationError("INVALID_JSON", "'$key' should be a JSON object.", module = key))
+                listOf(ValidationError("INVALID_JSON", "'$key' isn't the JSON it should be.", module = key))
             )
         }
     }

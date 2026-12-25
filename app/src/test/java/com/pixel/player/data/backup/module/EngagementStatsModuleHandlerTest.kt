@@ -28,11 +28,12 @@ class EngagementStatsModuleHandlerTest {
 
     private val engagementDao: EngagementDao = mockk(relaxed = true)
     private val musicDao: MusicDao = mockk(relaxed = true)
+    private val pendingStore by lazy { PendingRestoreStore(mockk { every { filesDir } returns tempDir }) }
     private val handler by lazy {
         EngagementStatsModuleHandler(
             engagementDao = engagementDao,
             songResolver = BackupSongResolver(musicDao),
-            pendingStore = PendingRestoreStore(mockk { every { filesDir } returns tempDir }),
+            pendingStore = pendingStore,
             gson = GsonBuilder().serializeNulls().create()
         )
     }
@@ -130,5 +131,39 @@ class EngagementStatsModuleHandlerTest {
         coVerify(exactly = 1) {
             engagementDao.replaceAll(listOf(SongEngagementEntity("41", 5, 500, 400)))
         }
+    }
+
+    @Test
+    fun `plays of one song far apart in the waiting ones add up, also when a pass is cut off`() = runTest {
+        val stats = HashMap<String, SongEngagementEntity>()
+        coEvery { engagementDao.getEngagement(any()) } answers { stats[firstArg<String>()] }
+        var writesLeft = 1
+        coEvery { engagementDao.upsertEngagements(any()) } answers {
+            check(writesLeft-- > 0) { "process killed" }
+            firstArg<List<SongEngagementEntity>>().forEach { stats[it.songId] = it }
+        }
+        coEvery { musicDao.getAllLocalSongSummaries() } returns emptyList()
+        // Songs 1 and 250 are the same one here.
+        val songs = (1..250).associate { id ->
+            "$id" to BackupSongMetadata(if (id == 250) "Song 1" else "Song $id", "Artist", "Album", 200_000)
+        }
+        handler.restore(
+            songs.keys.joinToString(prefix = "[", postfix = "]") { id ->
+                val plays = when (id) { "1" -> 5; "250" -> 7; else -> 1 }
+                """{"songId":"$id","playCount":$plays,"totalPlayDurationMs":${plays * 100},"lastPlayedTimestamp":$id}"""
+            },
+            songs
+        )
+
+        coEvery { musicDao.getAllLocalSongSummaries() } returns
+            (1..249).map { SongSummary(1_000L + it, "Song $it", "Artist", "Album", 200_000) }
+        assertTrue(runCatching { handler.applyPending(pendingStore) }.isFailure)
+        writesLeft = Int.MAX_VALUE
+        handler.applyPending(pendingStore)
+
+        assertEquals(SongEngagementEntity("1001", 12, 1_200, 250), stats["1001"])
+        assertEquals(249, stats.size)
+        assertTrue(stats.filterKeys { it != "1001" }.values.all { it.playCount == 1 })
+        assertTrue(pendingStore.waitingFor(handler.section).isEmpty())
     }
 }

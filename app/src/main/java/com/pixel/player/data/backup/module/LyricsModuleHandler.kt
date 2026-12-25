@@ -71,8 +71,8 @@ class LyricsModuleHandler @Inject constructor(
      * Lyrics the user chose replace what this phone has found on its own meanwhile, and the others
      * only fill gaps. Lyrics chosen here since the restore always stay.
      */
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        rows.applyPending(songResolver) { restored ->
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        rows.applyPending(waiting, songResolver) { restored ->
             restored.map { it.withLibraryId() }.forEach { lyrics ->
                 val saved = lyricsDao.getLyrics(lyrics.songId)
                 when {

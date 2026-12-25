@@ -5,7 +5,11 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import com.google.gson.GsonBuilder
-import com.google.gson.reflect.TypeToken
+import com.pixel.player.data.backup.format.BackupArchiver
+import com.pixel.player.data.backup.format.BackupFormatDetector
+import com.pixel.player.data.backup.format.BackupReader
+import com.pixel.player.data.backup.format.BackupWriter
+import com.pixel.player.data.backup.format.LegacyPayloadAdapter
 import com.pixel.player.data.backup.format.UnpackedBackup
 import com.pixel.player.data.backup.model.BackupManifest
 import com.pixel.player.data.backup.model.BackupSection
@@ -21,10 +25,15 @@ import com.pixel.player.data.backup.module.FavoritesModuleHandler
 import com.pixel.player.data.backup.module.GlobalSettingsModuleHandler
 import com.pixel.player.data.backup.module.LyricsModuleHandler
 import com.pixel.player.data.backup.module.PlaybackHistoryModuleHandler
+import com.pixel.player.data.backup.module.applyPending
 import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.backup.restore.PendingRestores
 import com.pixel.player.data.backup.restore.RestoreExecutor
 import com.pixel.player.data.backup.restore.RestoreJournal
+import com.pixel.player.data.backup.validation.BackupFileValidator
+import com.pixel.player.data.backup.validation.ContentSanitizer
+import com.pixel.player.data.backup.validation.ManifestValidator
+import com.pixel.player.data.backup.validation.ModuleSchemaValidator
 import com.pixel.player.data.backup.validation.ValidationPipeline
 import com.pixel.player.data.database.ArtistEntity
 import com.pixel.player.data.database.EngagementDao
@@ -181,36 +190,42 @@ class RestoreOnAnotherPhoneTest {
             }
         }
 
+        private val pendingRestores = PendingRestores(
+            store = pendingStore,
+            handlers = handlers,
+            musicDao = musicDao,
+            syncManager = { mockk<SyncManager> { every { syncProgress } returns emptyFlow() } },
+            appScope = CoroutineScope(Job())
+        )
         private val executor = RestoreExecutor(
+            // Some tests edit the backup, so its checksums are wrong.
             validationPipeline = mockk<ValidationPipeline> {
                 every { validateModulePayload(any(), any(), any()) } returns BackupValidationResult.Valid
+                every { validateWaiting(any(), any(), any()) } returns BackupValidationResult.Valid
             },
             handlers = handlers,
             journal = RestoreJournal(context, handlers, pendingStore),
-            pendingRestores = PendingRestores(
-                store = pendingStore,
-                handlers = handlers,
-                musicDao = musicDao,
-                syncManager = { mockk<SyncManager> { every { syncProgress } returns emptyFlow() } },
-                appScope = CoroutineScope(Job())
-            ),
+            pendingStore = pendingStore,
+            pendingRestores = pendingRestores,
             equalizer = { mockk(relaxed = true) }
+        )
+        private val formatDetector = BackupFormatDetector()
+        private val reader = BackupReader(context, gson, formatDetector, LegacyPayloadAdapter())
+        private val archiver = BackupArchiver(
+            context, BackupWriter(context, gson), reader,
+            ValidationPipeline(
+                BackupFileValidator(context, formatDetector), ManifestValidator(), ModuleSchemaValidator(ContentSanitizer())
+            ),
+            resolver, handlers, pendingStore, pendingRestores, gson
         )
 
         /** Without [sharedSongTable] it is one from app version 1.0.0. */
         suspend fun backUp(sharedSongTable: Boolean = true): UnpackedBackup {
-            val directory = File(tempDir, "backup of $name").apply { mkdirs() }
-            handlers.forEach { (section, handler) ->
-                File(directory, "${section.key}.json").bufferedWriter().use { handler.export(it) }
-            }
-            if (sharedSongTable) {
-                val songs = resolver.metadataFor(handlers.values.flatMap { it.songIds() })
-                val type = TypeToken.getParameterized(
-                    Map::class.java, String::class.java, BackupSongMetadata::class.java
-                ).type
-                File(directory, "${BackupManifest.SONG_METADATA_KEY}.json").writeText(gson.toJson(songs, type))
-            }
-            return UnpackedBackup(directory, BackupManifest())
+            val archive = File(tempDir, "$name.pxpl")
+            archiver.pack(archive, handlers.keys, scratch = File(tempDir, "check of $name"))
+            val backup = reader.unpack(archive, File(tempDir, "backup of $name"))
+            if (!sharedSongTable) backup.payload(BackupManifest.SONG_METADATA_KEY).delete()
+            return backup
         }
 
         suspend fun restore(backup: UnpackedBackup): RestoreResult {
@@ -223,7 +238,7 @@ class RestoreOnAnotherPhoneTest {
         suspend fun scan(songs: List<SongSummary>, scannedArtists: List<ArtistEntity> = artists) {
             library = songs
             artists = scannedArtists
-            handlers.values.forEach { it.applyPending() }
+            handlers.values.forEach { it.applyPending(pendingStore) }
         }
 
         /** Everything a restore can change. */
@@ -286,6 +301,55 @@ class RestoreOnAnotherPhoneTest {
         assertTrue(phone.favorites.isEmpty())
 
         phone.scan(otherLibrary, otherArtists)
+        assertHasTheOldPhonesRecords(phone)
+    }
+
+    /** Restored the old phone's backup, but only has a song of its own, under the id "One" had there. */
+    private suspend fun phoneStillWaiting() = Phone("second phone").apply {
+        restore(oldPhone().backUp())
+        scan(listOf(song(1, "Mine")))
+        favorites[1] = FavoritesEntity(songId = 1, timestamp = 7)
+        lyrics[1] = LyricsEntity(songId = 1, content = "mine", source = LyricsOrigin.MANUAL)
+        stats["1"] = SongEngagementEntity("1", playCount = 1)
+        history += play("1", 3_000_000)
+        preferences.setLyricsSyncOffset("1", -100)
+    }
+
+    @Test
+    fun `a backup made while records wait takes them along, from phone to phone`() = runTest {
+        val third = Phone("third phone")
+        assertEquals(RestoreResult.Success, third.restore(phoneStillWaiting().backUp()))
+        val phone = Phone("fourth phone")
+        assertEquals(RestoreResult.Success, phone.restore(third.backUp()))
+
+        phone.scan(otherLibrary + song(43, "Mine"), otherArtists)
+
+        assertEquals(mapOf(41L to 1_700_000_000_000, 43L to 7L), phone.favorites.mapValues { it.value.timestamp })
+        assertEquals(
+            mapOf(41L to "[00:01.00]one", 42L to "two", 43L to "mine"), phone.lyrics.mapValues { it.value.content }
+        )
+        assertEquals(mapOf("41" to 5, "42" to 3, "43" to 1), phone.stats.mapValues { it.value.playCount })
+        assertEquals(listOf(play("41", 1_000_000), play("42", 2_000_000), play("43", 3_000_000)), phone.history)
+        assertEquals(mapOf("41" to 250, "43" to -100), phone.preferences.getLyricsSyncOffsets())
+        assertEquals("a picture", File(phone.artists.single().customImageUri.orEmpty()).readText())
+        assertEquals(emptyList<String>(), phone.waitingSections())
+    }
+
+    @Test
+    fun `a failed restore puts back records that a backup took along, and a new one replaces them`() = runTest {
+        val phone = Phone("third phone")
+        phone.restore(phoneStillWaiting().backUp())
+        assertTrue(phone.waitingSections().containsAll(listOf("favorites.json", "favorites.1.json")))
+        val before = phone.state()
+        val backup = oldPhone().backUp()
+
+        phone.failingSection = BackupSection.PLAYBACK_HISTORY
+        assertInstanceOf(RestoreResult.TotalFailure::class.java, phone.restore(backup))
+        assertEquals(before, phone.state())
+
+        phone.failingSection = null
+        assertEquals(RestoreResult.Success, phone.restore(backup))
+        phone.scan(otherLibrary + song(43, "Mine"), otherArtists)
         assertHasTheOldPhonesRecords(phone)
     }
 

@@ -127,10 +127,10 @@ class FavoritesModuleHandlerTest {
         coVerify(exactly = 0) { favoritesDao.replaceAll(any()) }
 
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(999L, "Other"), summary(123L, "Song"))
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         coVerify(exactly = 1) { favoritesDao.insertAll(listOf(favorite(123L))) }
-        assertFalse(pendingStore.isPending(BackupSection.FAVORITES))
+        assertTrue(pendingStore.waitingFor(BackupSection.FAVORITES).isEmpty())
     }
 
     @Test
@@ -139,7 +139,7 @@ class FavoritesModuleHandlerTest {
         coEvery { favoritesDao.getAllFavoritesOnce() } returns listOf(favorite(999L).copy(timestamp = 5L))
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(999L, "Song"))
 
-        handler.applyPending()
+        handler.applyPending(pendingStore)
 
         coVerify(exactly = 1) { favoritesDao.insertAll(emptyList()) }
         coVerify(exactly = 0) { favoritesDao.replaceAll(any()) }
@@ -177,7 +177,7 @@ class FavoritesModuleHandlerTest {
         coVerify(exactly = 1) {
             favoritesDao.replaceAll(listOf(favorite(-9_000_000_000_001L), favorite(555L)))
         }
-        assertTrue(pendingStore.isPending(BackupSection.FAVORITES))
+        assertTrue(pendingStore.waitingFor(BackupSection.FAVORITES).isNotEmpty())
     }
 
     @Test

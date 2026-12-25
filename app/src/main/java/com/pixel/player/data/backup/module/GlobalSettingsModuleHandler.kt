@@ -71,8 +71,8 @@ class GlobalSettingsModuleHandler @Inject constructor(
         replaceSettings(readEntries(snapshot), resetEqualizer = true)
     }
 
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        offsetRows.applyPending(songResolver) { matched ->
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        offsetRows.applyPending(waiting, songResolver) { matched ->
             userPreferencesRepository.addLyricsSyncOffsets(
                 matched.associate { (songId, row) -> songId to row.get(OFFSET_MS).asInt }
             )

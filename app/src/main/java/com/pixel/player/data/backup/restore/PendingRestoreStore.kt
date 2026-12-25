@@ -16,8 +16,12 @@ import javax.inject.Singleton
 
 /**
  * Restored records that wait for the library: a restore made before the first scan, or before the
- * music was copied to this phone, names songs and artists that aren't here yet. One JSON file per
- * section, in the section's own format. [PendingRestores] has them applied later.
+ * music was copied to this phone, names songs and artists that aren't here yet. They are JSON
+ * files in the section's own format. [PendingRestores] has them applied later.
+ *
+ * A backup takes along what still waits when it is made. Those records name their songs by the ids
+ * of the backup they came from, which mean something else in the new one, so [adopt] keeps them in
+ * a file of their own.
  */
 @Singleton
 class PendingRestoreStore @Inject constructor(
@@ -26,31 +30,54 @@ class PendingRestoreStore @Inject constructor(
     private val directory: File
         get() = directoryIn(context)
 
-    fun isPending(section: BackupSection): Boolean = file(section).exists()
+    /**
+     * Records of one section that name songs by the ids of the same backup. [generation] counts the
+     * backups they have been taken along in: 0 for those of the backup restored last.
+     */
+    inner class Records internal constructor(section: BackupSection, val generation: Int) {
+        private val file = file(section, generation)
 
-    /** What [read] makes of the records waiting for [section], or null when there are none. */
-    suspend fun <T> read(section: BackupSection, read: suspend (Reader) -> T): T? {
-        val file = file(section)
-        if (!file.exists()) return null
-        return file.bufferedReader().use { read(it) }
+        suspend fun <T> read(read: suspend (Reader) -> T): T = file.bufferedReader().use { read(it) }
+
+        /**
+         * Replaces the records with those [write] puts out, or drops them when it returns false.
+         * The old file stays whole, and readable from within [write], until the new one is
+         * complete. What is left doesn't get to wait any longer than before.
+         */
+        suspend fun update(write: suspend (Writer) -> Boolean) =
+            writeFile(file, since = file.lastModified(), write)
+
+        fun clear() {
+            file.delete()
+        }
+    }
+
+    /** What waits for [section], the records restored last first. */
+    fun waitingFor(section: BackupSection): List<Records> =
+        directory.list().orEmpty()
+            .mapNotNull { generationOf(section, it) }
+            .sorted()
+            .map { Records(section, it) }
+
+    /** Replaces everything waiting for [section] with what [write] puts out, if it returns true. */
+    suspend fun replace(section: BackupSection, write: suspend (Writer) -> Boolean) {
+        writeFile(file(section, generation = 0), since = null, write)
+        waitingFor(section).filter { it.generation > 0 }.forEach { it.clear() }
     }
 
     /**
-     * Replaces the records waiting for [section] with those [write] puts out, or drops them when it
-     * returns false. The old file stays whole, and readable from within [write], until the new one
-     * is complete.
+     * Adds the [records] that a backup took along for [section], which had this [generation] where
+     * it was made. For after the section itself is restored, because that [replace]s them.
      */
-    suspend fun replace(section: BackupSection, write: suspend (Writer) -> Boolean) =
-        writeFile(section, since = null, write)
+    suspend fun adopt(section: BackupSection, generation: Int, records: File) =
+        writeFile(file(section, generation + 1), since = null) { out ->
+            records.bufferedReader().use { it.copyTo(out) }
+            true
+        }
 
-    /** Like [replace], for what is left of the same restore: it doesn't get to wait any longer. */
-    suspend fun update(section: BackupSection, write: suspend (Writer) -> Boolean) =
-        writeFile(section, since = file(section).lastModified(), write)
-
-    private suspend fun writeFile(section: BackupSection, since: Long?, write: suspend (Writer) -> Boolean) {
-        val file = file(section)
+    private suspend fun writeFile(file: File, since: Long?, write: suspend (Writer) -> Boolean) {
         directory.mkdirs()
-        val temp = File(directory, "${section.key}$TEMP_SUFFIX")
+        val temp = File(directory, "${file.nameWithoutExtension}$TEMP_SUFFIX")
         try {
             val keep = FileOutputStream(temp).use { out ->
                 val writer = out.bufferedWriter()
@@ -74,18 +101,22 @@ class PendingRestoreStore @Inject constructor(
     }
 
     fun clear(section: BackupSection) {
-        file(section).delete()
+        waitingFor(section).forEach { it.clear() }
     }
 
-    /** Copies what waits for [section] to [target], which is left absent when nothing does. */
+    /** Copies what waits for [section] to the directory [target], which is left absent when nothing does. */
     fun copyTo(section: BackupSection, target: File) {
-        val file = file(section)
-        if (file.exists()) copy(file, target) else target.delete()
+        target.deleteRecursively()
+        waitingFor(section).forEach { records ->
+            val file = file(section, records.generation)
+            copy(file, File(target, file.name))
+        }
     }
 
-    /** Undoes every change since [copyTo] wrote [source]. */
+    /** Undoes every change since [copyTo] filled [source]. */
     fun copyFrom(section: BackupSection, source: File) {
-        if (source.exists()) copy(source, file(section)) else clear(section)
+        clear(section)
+        source.listFiles().orEmpty().forEach { copy(it, File(directory, it.name)) }
     }
 
     /** Drops what has waited for so long that it isn't coming anymore. */
@@ -104,7 +135,15 @@ class PendingRestoreStore @Inject constructor(
         target.setLastModified(source.lastModified())
     }
 
-    private fun file(section: BackupSection) = File(directory, "${section.key}$SUFFIX")
+    private fun file(section: BackupSection, generation: Int) =
+        File(directory, if (generation == 0) "${section.key}$SUFFIX" else "${section.key}.$generation$SUFFIX")
+
+    /** The generation in a name [file] gives the records of [section], or null for any other file. */
+    private fun generationOf(section: BackupSection, fileName: String): Int? {
+        if (!fileName.startsWith(section.key) || !fileName.endsWith(SUFFIX)) return null
+        val generation = fileName.substring(section.key.length, fileName.length - SUFFIX.length)
+        return if (generation.isEmpty()) 0 else generation.removePrefix(".").toIntOrNull()
+    }
 
     companion object {
         private const val TAG = "PendingRestoreStore"

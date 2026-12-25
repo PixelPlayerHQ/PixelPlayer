@@ -36,7 +36,7 @@ class PendingRestoresTest {
     private val store by lazy { PendingRestoreStore(mockk { every { this@mockk.filesDir } returns this@PendingRestoresTest.filesDir }) }
 
     private fun handler(section: BackupSection) = mockk<BackupModuleHandler> {
-        coEvery { applyPending() } coAnswers {
+        coEvery { applyPending(any()) } coAnswers {
             applied.send(section)
             failure?.let { throw it }
         }
@@ -74,6 +74,25 @@ class PendingRestoresTest {
     }
 
     @Test
+    fun `a sync that leaves the number of songs as it was still has them applied`() = runTest {
+        songCount.value = 40
+        pendingRestores(backgroundScope).start()
+        applied.receive()
+
+        // One song is gone and another is new.
+        syncProgress.value = SyncProgress(isRunning = true)
+        runCurrent()
+        songCount.value = 39
+        runCurrent()
+        songCount.value = 40
+        runCurrent()
+        assertTrue(applied.tryReceive().isFailure)
+
+        syncProgress.value = SyncProgress(isRunning = false, isCompleted = true)
+        assertTrue(applied.receive() == BackupSection.FAVORITES)
+    }
+
+    @Test
     fun `records that failed to apply stay and are tried again`() = runTest {
         failure = IllegalStateException("database is locked")
         val pendingRestores = pendingRestores(backgroundScope)
@@ -83,7 +102,7 @@ class PendingRestoresTest {
         songCount.value = 1
         applied.receive()
 
-        assertTrue(store.isPending(BackupSection.FAVORITES))
+        assertTrue(store.waitingFor(BackupSection.FAVORITES).isNotEmpty())
     }
 
     @Test

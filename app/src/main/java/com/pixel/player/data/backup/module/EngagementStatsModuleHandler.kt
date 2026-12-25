@@ -59,13 +59,16 @@ class EngagementStatsModuleHandler @Inject constructor(
         engagementDao.replaceAll(readStats(snapshot))
     }
 
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        rows.applyPending(songResolver) { matched ->
-            val restored = LinkedHashMap<String, SongEngagementEntity>().apply { addPlays(matched) }
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        // Kept for the whole pass, because two songs that are one here can come in different batches.
+        val restored = HashMap<String, SongEngagementEntity>()
+        rows.applyPending(waiting, songResolver) { matched ->
+            restored.addPlays(matched)
             engagementDao.upsertEngagements(
-                restored.values.map { stats ->
+                matched.mapTo(LinkedHashSet()) { it.songId }.map { songId ->
+                    val stats = restored.getValue(songId)
                     // Not the sum: that would count the plays again if they are applied again.
-                    engagementDao.getEngagement(stats.songId)?.let { mergeEntries(it, stats) } ?: stats
+                    engagementDao.getEngagement(songId)?.let { mergeEntries(it, stats) } ?: stats
                 }
             )
         }

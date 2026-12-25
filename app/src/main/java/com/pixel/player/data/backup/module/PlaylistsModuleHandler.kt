@@ -121,7 +121,11 @@ class PlaylistsModuleHandler @Inject constructor(
                     .filter { matcher.match(it) == null },
                 matcher
             )
-            savePending(pending)
+            if (pending == null) {
+                pendingStore.clear(section)
+            } else {
+                pendingStore.replace(section) { out -> writePending(pending, out) }
+            }
 
             // Unmatched songs are left out rather than kept under their backup ids, which may name
             // other songs here.
@@ -161,15 +165,9 @@ class PlaylistsModuleHandler @Inject constructor(
         )
     }
 
-    private suspend fun savePending(pending: PendingPlaylistRestore?) {
-        if (pending == null) {
-            pendingStore.clear(section)
-        } else {
-            pendingStore.replace(section) { out ->
-                gson.toJson(pending, out)
-                true
-            }
-        }
+    private fun writePending(pending: PendingPlaylistRestore, out: Writer): Boolean {
+        gson.toJson(pending, out)
+        return true
     }
 
     /**
@@ -199,8 +197,8 @@ class PlaylistsModuleHandler @Inject constructor(
      * moved or added since the restore stay that way. The waiting songs are dropped once every one
      * that can resolve has, or the playlists missing them are gone.
      */
-    override suspend fun applyPending() = withContext(Dispatchers.IO) {
-        val pending = pendingStore.read(section) { reader ->
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        val pending = waiting.read { reader ->
             try {
                 gson.fromJson(reader, PendingPlaylistRestore::class.java)
             } catch (e: JsonParseException) {
@@ -210,7 +208,7 @@ class PlaylistsModuleHandler @Inject constructor(
         }
         val unresolvedSongIds = pending?.unresolvedSongIds.orEmpty()
         if (pending == null || unresolvedSongIds.isEmpty()) {
-            pendingStore.clear(section)
+            waiting.clear()
             return@withContext
         }
 
@@ -223,13 +221,13 @@ class PlaylistsModuleHandler @Inject constructor(
         val currentById = playlistPreferencesRepository.getPlaylistsOnce().associateBy { it.id }
         // Playlists deleted since the restore are left out, and so are smart playlists with a
         // rule, which rebuild their songs from it.
-        val waiting = backupPlaylists.filter { backup ->
+        val waitingPlaylists = backupPlaylists.filter { backup ->
             val current = currentById[backup.id]
             current != null && SmartPlaylistRule.fromPlaylistSource(current.source) == null
         }
         var grownCount = 0
         if (newlyResolved.isNotEmpty()) {
-            waiting.forEach { backup ->
+            waitingPlaylists.forEach { backup ->
                 val edit = playlistPreferencesRepository.editPlaylist(backup.id, keepDate = true) { stored ->
                     stored.copy(
                         songIds = insertNewlyResolvedSongs(
@@ -241,7 +239,7 @@ class PlaylistsModuleHandler @Inject constructor(
             }
         }
 
-        val stillPending = pendingRestoreOf(waiting, songMetadata, unresolvedSongIds - newlyResolved, matcher)
+        val stillPending = pendingRestoreOf(waitingPlaylists, songMetadata, unresolvedSongIds - newlyResolved, matcher)
         if (grownCount > 0) {
             Timber.tag(TAG).i(
                 "Pending playlist restore: $grownCount playlists grew, " +
@@ -250,7 +248,11 @@ class PlaylistsModuleHandler @Inject constructor(
         }
         // When this fails, the next retry reads the earlier file again, and counts the songs this
         // one added as the backup's copies instead of adding them twice.
-        if (stillPending != pending) savePending(stillPending)
+        when (stillPending) {
+            pending -> Unit
+            null -> waiting.clear()
+            else -> waiting.update { out -> writePending(stillPending, out) }
+        }
     }
 
     /**

@@ -30,7 +30,8 @@ jobs:
     if: >-
       github.repository == 'PixelPlayerHQ/PixelPlayer' && github.ref == 'refs/heads/master' &&
       (github.event_name == 'workflow_dispatch' || vars.PUBLISH_ALPHAS == 'true')
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-4vcpu-ubuntu-2604
+    timeout-minutes: 30
     environment: release
     env:
       CHANNEL: ${{ inputs.channel || 'alpha' }}

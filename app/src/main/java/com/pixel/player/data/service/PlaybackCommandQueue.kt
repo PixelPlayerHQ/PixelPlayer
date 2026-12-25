@@ -13,8 +13,9 @@ import timber.log.Timber
 
 /**
  * Runs the playback commands that reach [MusicService] from outside the app (automation apps, the
- * Quick Settings tile, Bluetooth auto play, some widget buttons). They can come faster than one of them finishes: a
- * playlist takes a moment to load, and the next command must neither stop it nor overtake it.
+ * Quick Settings tile, Bluetooth auto play, widget buttons while the queue loads). They can come
+ * faster than one of them finishes: a playlist takes a moment to load, and the next command must
+ * neither stop it nor overtake it.
  *
  * Main thread only. [onAllFinished] runs once no command is left.
  */

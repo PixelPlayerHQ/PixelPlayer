@@ -43,7 +43,7 @@ fun openCredentialPreferences(context: Context, name: String): CredentialPrefere
     CredentialPreferences(prefs, isFallback = false)
 } catch (e: Exception) {
     Timber.e(e, "Credentials: could not open %s, using the unencrypted file", name)
-    CredentialPreferences(context.getSharedPreferences("${name}_plain", Context.MODE_PRIVATE), isFallback = true)
+    CredentialPreferences(plainCredentialPreferences(context, name), isFallback = true)
 }
 
 /** Calls [open] up to [attempts] times, and once more after [setAside] when the file itself is broken. */
@@ -79,6 +79,25 @@ private fun isUnreadableFile(error: Exception): Boolean {
     return error is CharConversionException ||
         error.javaClass == GeneralSecurityException::class.java ||
         (error is IOException && !error.javaClass.name.startsWith("java."))
+}
+
+/**
+ * The file that takes the place of the encrypted file [name] while that can't be opened. Whoever
+ * opens the encrypted one again has to move the sign-ins out of here: they are not encrypted.
+ */
+fun plainCredentialPreferences(context: Context, name: String): SharedPreferences =
+    context.getSharedPreferences("${name}_plain", Context.MODE_PRIVATE)
+
+/** Puts [values], as [SharedPreferences.getAll] returns them, of the types sign-ins are saved with. */
+fun SharedPreferences.Editor.putAll(values: Map<String, *>): SharedPreferences.Editor = apply {
+    values.forEach { (key, value) ->
+        when (value) {
+            is String -> putString(key, value)
+            is Boolean -> putBoolean(key, value)
+            is Long -> putLong(key, value)
+            is Set<*> -> putStringSet(key, value.filterIsInstanceTo(HashSet<String>()))
+        }
+    }
 }
 
 private fun setAside(context: Context, name: String) {

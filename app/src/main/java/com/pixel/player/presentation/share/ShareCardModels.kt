@@ -1,9 +1,13 @@
 package com.pixel.player.presentation.share
 
+import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 import kotlin.random.Random
 
 /** Cards are laid out on a canvas this many dp wide, then exported at [ShareCardAspect.widthPx]. */
@@ -95,10 +99,10 @@ data class ShareCardSubject(
     val durationMs: Long = 0L,
 )
 
-internal fun Song.toShareCardSubject(): ShareCardSubject = ShareCardSubject(
-    title = title,
-    artist = displayArtist,
-    album = album,
+internal fun Song.toShareCardSubject(resources: Resources): ShareCardSubject = ShareCardSubject(
+    title = resources.titleLabel(title),
+    artist = resources.artistLabel(displayArtist),
+    album = resources.albumLabel(album),
     artworkUri = albumArtUriString,
     durationMs = duration,
 )

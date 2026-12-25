@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Adaptive player</string>
+    <string name="widget_bar_label">Player bar</string>
+    <string name="widget_control_label">Player controls</string>
+    <string name="widget_grid_label">Square player</string>
     <string name="widget_lyrics_label">Lyrics</string>
     <string name="widget_lyrics_desc">The current lyric line and the next one, with play/pause</string>
     <string name="widget_lyrics_idle">Play a song to see its lyrics here</string>

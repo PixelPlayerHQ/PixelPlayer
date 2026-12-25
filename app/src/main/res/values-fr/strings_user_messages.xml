@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Le fichier de sauvegarde est endommagé.</string>
     <string name="backup_error_too_old">Cette sauvegarde vient d\'une version qui n\'est plus prise en charge.</string>
     <string name="backup_error_write">Impossible d\'enregistrer la sauvegarde. Vérifiez l\'espace libre et réessayez.</string>
+    <string name="backup_error_section_too_large">Cette section est trop volumineuse pour une sauvegarde. Retirez-la et réessayez.</string>
+    <string name="backup_error_access_lost">PixelPlayer ne peut plus lire ce fichier. Choisissez-le à nouveau dans vos fichiers.</string>
+    <string name="backup_warning_section_too_large">Cette section est trop volumineuse pour être restaurée, elle est donc laissée de côté.</string>
     <string name="backup_warning_extension">Le nom du fichier ne se termine pas par .pxpl, ce n\'est peut-être pas une sauvegarde.</string>
     <string name="backup_warning_unknown_files">La sauvegarde contient des fichiers que PixelPlayer ne connaît pas. Ils sont ignorés.</string>
     <string name="backup_warning_newer_version">Cette sauvegarde vient d\'une version plus récente. Certaines données pourraient ne pas être restaurées.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Saisissez une URL de serveur valide.</string>
     <string name="server_url_error_credentials">L\'URL du serveur ne doit contenir ni nom d\'utilisateur ni mot de passe.</string>
     <string name="server_url_error_https_required">Utilisez https:// pour les serveurs hors de votre réseau local.</string>
-    <string name="jellyfin_sync_all_running">Synchronisation de toutes les playlists et de tous les titres…</string>
-    <string name="jellyfin_sync_playlists_running">Synchronisation des playlists…</string>
     <string name="jellyfin_sync_songs_running">Synchronisation des titres…</string>
     <string name="jellyfin_sync_all_done">Synchronisé. Playlists : %1$d, titres : %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synchronisé. Playlists : %1$d, titres : %2$d, playlists en échec : %3$d</string>

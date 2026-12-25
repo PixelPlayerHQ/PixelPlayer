@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">逐字歌词（增强型 LRC）</string>
+    <string name="save_word_synced_lyrics_note">部分其他播放器会把逐字时间显示为文字。</string>
+    <string name="save_lyrics_replace_title">替换歌词文件？</string>
+    <string name="save_lyrics_replace_message">歌曲旁边已有“%1$s”。保存后将替换其中的全部内容。</string>
+    <string name="save_lyrics_replace_confirm">替换</string>
+</resources>

@@ -11,6 +11,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -89,6 +90,25 @@ class LibraryStateHolderFolderSongSortTest {
 
         assertEquals(SortOption.FolderSongTitleZA, holder.currentFolderSongSortOption.value)
         coVerify(exactly = 0) { preferences.setFolderSongsSortOption(any()) }
+        owner.cancel()
+    }
+
+    @Test
+    fun `sort options of a restored backup apply without a restart`() = runTest {
+        val importedFromBackup = MutableSharedFlow<Unit>()
+        every { preferences.importedFromBackup } returns importedFromBackup
+        val owner = ownerScope()
+        val holder = LibraryStateHolder(musicRepository, preferences)
+        holder.initialize(owner)
+        advanceUntilIdle()
+
+        every { preferences.songsSortOptionFlow } returns flowOf(SortOption.SongDateAdded.storageKey)
+        every { preferences.lastStorageFilterFlow } returns flowOf(StorageFilter.OFFLINE)
+        importedFromBackup.emit(Unit)
+        advanceUntilIdle()
+
+        assertEquals(SortOption.SongDateAdded, holder.currentSongSortOption.value)
+        assertEquals(StorageFilter.OFFLINE, holder.currentStorageFilter.value)
         owner.cancel()
     }
 

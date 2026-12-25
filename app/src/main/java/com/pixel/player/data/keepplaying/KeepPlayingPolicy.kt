@@ -4,6 +4,7 @@ import androidx.media3.common.Player
 import com.pixel.player.data.DailyMixManager.SongEngagementStats
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.playlist.nlp.RecordingSet
 
 /** Where a song plays from. Keep playing continues a queue from the source of its last song. */
 enum class KeepPlayingSource {
@@ -36,6 +37,8 @@ data class KeepPlayingQueueState(
     val circularQueuePlayback: Boolean,
     /** A crossfade is running. */
     val queueInTransition: Boolean,
+    /** The user wants music: false while paused, and for a queue restored without playing. */
+    val playWhenReady: Boolean,
 )
 
 object KeepPlayingPolicy {
@@ -53,12 +56,14 @@ object KeepPlayingPolicy {
 
     /**
      * Whether to add songs now: Keep playing (or a radio) is on, the queue is about to end, and
-     * nothing loops it. Repeat one and repeat all never reach the end; circular playback starts
-     * the queue over. During a crossfade the player is about to be replaced by the incoming one,
-     * so the check waits for the transition to finish.
+     * nothing loops it. A paused queue is not about to end, and choosing songs reads the whole
+     * library. Repeat one and repeat all never reach the end; circular playback starts the queue
+     * over. During a crossfade the player is about to be replaced by the incoming one, so the
+     * check waits for the transition to finish.
      */
     fun shouldExtend(active: Boolean, state: KeepPlayingQueueState): Boolean =
         active &&
+            state.playWhenReady &&
             state.itemCount > 0 &&
             state.remainingAfterCurrent < TRIGGER_TAIL &&
             state.repeatMode == Player.REPEAT_MODE_OFF &&
@@ -77,23 +82,31 @@ object KeepPlayingPolicy {
 }
 
 /**
- * Up to [count] songs to add, collected from sources in order of preference: each song once,
- * and never one of [excludedIds] (already queued, or added by Keep playing earlier).
+ * Up to [count] songs to add, collected from sources in order of preference: each recording once,
+ * never one of [excludedIds], and never another copy of one of [playedSongs] (already queued, or
+ * added by Keep playing earlier), such as the same track on the deluxe edition.
  */
-class AppendableSongs(private val count: Int, private val excludedIds: Set<String>) {
+class AppendableSongs(
+    private val count: Int,
+    private val excludedIds: Set<String>,
+    playedSongs: Iterable<Song> = emptyList(),
+) {
     private val songs = ArrayList<Song>(count.coerceAtLeast(0))
     private val ids = HashSet<String>()
+    private val recordings = RecordingSet().apply { playedSongs.forEach { add(it) } }
 
     val isFull: Boolean get() = songs.size >= count
     val missing: Int get() = (count - songs.size).coerceAtLeast(0)
 
-    /** Whether [id] may still be offered: not excluded and not taken yet. */
-    fun accepts(id: String): Boolean = id !in excludedIds && id !in ids
+    /** Whether [song] may still be offered: neither it nor a copy of it is excluded or taken yet. */
+    fun accepts(song: Song): Boolean =
+        song.id !in excludedIds && song.id !in ids && song !in recordings
 
     fun offer(candidates: Iterable<Song>) {
         for (song in candidates) {
             if (isFull) return
-            if (song.id in excludedIds || !ids.add(song.id)) continue
+            if (song.id in excludedIds || song.id in ids || !recordings.add(song)) continue
+            ids += song.id
             songs += song
         }
     }

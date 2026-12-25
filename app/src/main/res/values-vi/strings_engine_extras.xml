@@ -26,4 +26,5 @@
     <string name="engine_ab_loop_active">Đang lặp từ %1$s đến %2$s</string>
     <string name="engine_ab_loop_b_too_close">B phải sau A ít nhất nửa giây.</string>
     <string name="engine_ab_loop_long_press_label">Đặt điểm lặp A-B</string>
+    <string name="engine_loudness_scan_waiting_battery">Bắt đầu khi pin không còn yếu</string>
 </resources>

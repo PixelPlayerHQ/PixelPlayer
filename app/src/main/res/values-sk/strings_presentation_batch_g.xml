@@ -19,7 +19,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Čas počúvania</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Celkový čas počúvania zaznamenaný vo vybranom období.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Počet prehratí</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet dokončených relácií v jednotlivých úsekoch.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet prehratí spustených v jednotlivých úsekoch.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Priemerná dĺžka relácie</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Priemerná dĺžka počúvania v jednotlivých úsekoch.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -31,6 +31,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Časová os počúvania</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Zatiaľ žiadne údaje o počúvaní</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Spustite hudbu a začnite si vytvárať časovú os počúvania</string>
+    <string name="stats_empty_range_title">V tomto období ste nič neprehrali</string>
+    <string name="stats_empty_range_subtitle">Vyberte iné obdobie a pozrite si svoje skoršie počúvanie.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Denný rytmus</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Týždenný rytmus</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Mesačný rytmus</string>
@@ -116,16 +118,16 @@
     <string name="device_capabilities_renderers_count">Počet výstupných modulov: %1$s</string>
     <string name="device_capabilities_formats_title">Kompatibilita formátov</string>
     <string name="device_capabilities_formats_supported_count">Podporované skladby: %1$d</string>
-    <string name="device_capabilities_formats_unknown_count">Skladby v neznámom formáte: %1$d</string>
+    <string name="device_capabilities_formats_unknown_count">Neznámy formát: %1$d</string>
     <string name="device_capabilities_format_unsupported">Nebol hlásený žiadny dekodér</string>
     <string name="device_capabilities_format_hardware">Hardvérový dekodér</string>
     <string name="device_capabilities_format_software">Softvérový dekodér</string>
-    <string name="device_capabilities_format_offload">Hardvérové spracovanie</string>
-    <string name="device_capabilities_format_library_count">Počet skladieb v knižnici: %1$d</string>
+    <string name="device_capabilities_format_offload">Offload</string>
+    <string name="device_capabilities_format_library_count">V knižnici: %1$d</string>
     <string name="device_capabilities_findings_title">Výsledky kontroly kompatibility</string>
     <string name="device_capabilities_finding_clear_title">Žiadne závažné problémy s kompatibilitou</string>
     <string name="device_capabilities_finding_clear_body">Skladby v knižnici zodpovedajú dekodérom, ktoré Android na tomto zariadení hlási.</string>
-    <string name="device_capabilities_finding_unsupported_title">Skladby, pri ktorých nemusí fungovať natívne dekódovanie: %1$d</string>
+    <string name="device_capabilities_finding_unsupported_title">Skladby, ktoré sa nemusia prehrať: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Skontrolujte tieto formáty: %1$s.</string>
     <string name="device_capabilities_finding_resample_title">Skladby v zariadení, ktoré sa môžu prevzorkovať: %1$d</string>
     <string name="device_capabilities_finding_resample_body">Knižnica obsahuje skladby so vzorkovacou frekvenciou až %1$d Hz, čo je viac než aktuálna frekvencia výstupu.</string>
@@ -171,8 +173,8 @@
     <string name="presentation_batch_g_artist_ex_2_in">„Drake feat. Rihanna“</string>
     <string name="presentation_batch_g_artist_ex_3_in">„Marshmello x Bastille“</string>
     <string name="presentation_batch_g_artist_ex_4_in">„Skladba (ft. B)“ od A</string>
-    <string name="presentation_batch_g_artist_ex_5_in">„AC\\DC“</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (lomka sa zachovala)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">„Hall\\, Oates“</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (čiarka sa zachovala)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Vyžaduje sa nové prehľadanie</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Nastavenia interpretov sa zmenili. Znova prehľadajte knižnicu, aby sa zmeny prejavili.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Prehľadáva sa…</string>
@@ -218,7 +220,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">Ďalšie možnosti pre %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Obal albumu %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Prehráva sa</string>
-    <string name="presentation_batch_g_sync_percent">%1$d %%</string>
     <string name="presentation_batch_g_stats_overview_title">Štatistiky počúvania</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Celkový počet prehratí</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Denný priemer</string>
@@ -350,7 +351,6 @@
     <string name="presentation_batch_g_backup_transfer_progress">Prebieha prenos…</string>
     <string name="presentation_batch_g_backup_cd_select_all">Vybrať všetko</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Zrušiť výber</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">Počet položiek: %1$d · Nahradia aktuálne údaje</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">Prehrávanie z cloudu</string>
     <string name="presentation_batch_g_player_cd_collapse">Zbaliť prehrávač</string>
     <string name="presentation_batch_g_player_cd_queue">Front</string>
@@ -496,11 +496,12 @@
     <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
     <string name="presentation_batch_g_device_key_model">Model</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
     <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
     <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
     <string name="presentation_batch_g_genre_sort_album">Album</string>
+    <string name="device_capabilities_format_built_in">Dekodér zabudovaný v aplikácii</string>
 </resources>

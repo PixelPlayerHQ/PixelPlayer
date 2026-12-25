@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Genres</string>
     <string name="lib_empty_genres_title">Aucun genre trouvé</string>
     <string name="lib_empty_genres_subtitle">Les genres issus des tags de vos titres apparaîtront ici.</string>
+    <string name="genre_page_empty_title">Aucun titre dans ce genre</string>
+    <string name="genre_page_empty_subtitle">Les titres dont les tags indiquent ce genre apparaîtront ici.</string>
+    <string name="genre_page_load_failed">Impossible de charger ce genre</string>
 </resources>

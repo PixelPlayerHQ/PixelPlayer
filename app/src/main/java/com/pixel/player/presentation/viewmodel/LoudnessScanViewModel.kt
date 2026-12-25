@@ -23,11 +23,18 @@ class LoudnessScanViewModel @Inject constructor(
     val progress: StateFlow<LoudnessScanProgress?> = scheduler.progress
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    val isWaitingForBattery: StateFlow<Boolean> = scheduler.isWaitingForBattery
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
     val measuredCount: StateFlow<Int> = store.measuredCount
 
     init {
         viewModelScope.launch(Dispatchers.IO) { store.load() }
     }
 
-    fun scanNow() = scheduler.scanNow()
+    /** Returns whether the scan can start now; otherwise it waits until the battery isn't low. */
+    fun scanNow(): Boolean {
+        scheduler.scanNow()
+        return !scheduler.isBatteryLow()
+    }
 }

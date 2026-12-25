@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +39,8 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
 import kotlinx.collections.immutable.ImmutableList
 
 /** A collection the user can jump back into from Home. */
@@ -69,14 +72,15 @@ sealed interface JumpBackInItem {
 
 /**
  * Albums of [recentSongs] (most recent first), one entry per album, at most [maxAlbums].
- * Songs without a real album (unknown id or blank title) are skipped.
+ * Songs without a real album (unknown id or blank title) are skipped. Server albums have
+ * negative ids; only 0 and -1 stand for an unknown one.
  */
 internal fun jumpBackInAlbums(recentSongs: List<Song>, maxAlbums: Int): List<JumpBackInItem.AlbumEntry> {
     if (maxAlbums <= 0) return emptyList()
     val seen = HashSet<Long>()
     val albums = ArrayList<JumpBackInItem.AlbumEntry>(maxAlbums)
     for (song in recentSongs) {
-        if (song.albumId <= 0L || song.album.isBlank() || !seen.add(song.albumId)) continue
+        if (song.albumId == 0L || song.albumId == -1L || song.album.isBlank() || !seen.add(song.albumId)) continue
         albums += JumpBackInItem.AlbumEntry(
             albumId = song.albumId,
             title = song.album,
@@ -115,6 +119,8 @@ internal const val JumpBackInMaxItems = 10
 /** Fewer than this and a carousel has nothing to browse. */
 internal const val JumpBackInMinItems = 2
 
+private val LabelScrimFade = 48.dp
+
 /**
  * Home "Jump back in": a Material 3 multi-browse carousel of recently played albums and the
  * last played playlist. Items grow as they scroll toward the start; the label fades with the
@@ -127,8 +133,8 @@ fun JumpBackInSection(
     modifier: Modifier = Modifier,
 ) {
     if (items.size < JumpBackInMinItems) return
-    val albumLabel = stringResource(R.string.library_m3e_album_kind)
-    val playlistLabel = stringResource(R.string.library_m3e_playlist_kind)
+    val albumKindLabel = stringResource(R.string.library_m3e_album_kind)
+    val playlistKindLabel = stringResource(R.string.library_m3e_playlist_kind)
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -140,10 +146,13 @@ fun JumpBackInSection(
             fontWeight = FontWeight.SemiBold
         )
         val carouselState = rememberCarouselState { items.size }
-        val scrimBrush = remember {
+        // Fades in above the label and stays level behind it, so white text is readable on a white
+        // cover whatever the number of lines and the font size.
+        val scrimFadePx = with(LocalDensity.current) { LabelScrimFade.toPx() }
+        val scrimBrush = remember(scrimFadePx) {
             Brush.verticalGradient(
-                0.45f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.72f)
+                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)),
+                endY = scrimFadePx
             )
         }
         HorizontalMultiBrowseCarousel(
@@ -179,7 +188,6 @@ fun JumpBackInSection(
                             val span = info.maxSize - info.minSize
                             alpha = if (span <= 0f) 1f else ((info.size - info.minSize) / span).coerceIn(0f, 1f)
                         }
-                        .background(scrimBrush)
                 ) {
                     val isPlaylist = item is JumpBackInItem.PlaylistEntry
                     Box(
@@ -192,7 +200,7 @@ fun JumpBackInSection(
                     ) {
                         Icon(
                             imageVector = if (isPlaylist) Icons.AutoMirrored.Rounded.PlaylistPlay else Icons.Rounded.Album,
-                            contentDescription = if (isPlaylist) playlistLabel else albumLabel,
+                            contentDescription = if (isPlaylist) playlistKindLabel else albumKindLabel,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
@@ -200,10 +208,12 @@ fun JumpBackInSection(
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(14.dp)
+                            .fillMaxWidth()
+                            .background(scrimBrush)
+                            .padding(start = 14.dp, top = LabelScrimFade, end = 14.dp, bottom = 14.dp)
                     ) {
                         Text(
-                            text = item.title,
+                            text = if (isPlaylist) item.title else albumLabel(item.title),
                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -211,7 +221,7 @@ fun JumpBackInSection(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = item.subtitle ?: if (isPlaylist) playlistLabel else albumLabel,
+                            text = item.subtitle?.let { artistLabel(it) } ?: if (isPlaylist) playlistKindLabel else albumKindLabel,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.8f),
                             maxLines = 1,

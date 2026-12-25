@@ -2,7 +2,6 @@ package com.pixel.player.utils
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
@@ -15,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -42,26 +42,32 @@ class AppShortcutManager @Inject constructor(
     fun updateLastPlaylistShortcut(playlistId: String, playlistName: String) {
         scope.launch {
             userPreferencesRepository.setLastPlaylist(playlistId, playlistName)
-
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
-                return@launch
+            // The system refuses shortcuts while the user is locked or after too many updates.
+            // Playback has already started and must not end over that.
+            try {
+                publishLastPlaylistShortcut(playlistId, playlistName)
+            } catch (e: RuntimeException) {
+                Timber.w(e, "Could not publish the last playlist shortcut")
             }
-
-            val intent = Intent(context, MainActivity::class.java).apply {
-                action = MainActivityIntentContract.ACTION_OPEN_PLAYLIST
-                putExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID, playlistId)
-            }
-
-            val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID_LAST_PLAYLIST)
-                .setShortLabel(playlistName)
-                .setLongLabel(playlistName)
-                .setIcon(IconCompat.createWithResource(context, R.drawable.shortcut_playlist_purple))
-                .setIntent(intent)
-                .build()
-
-            ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_LAST_PLAYLIST))
-            ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
         }
+    }
+
+    private fun publishLastPlaylistShortcut(playlistId: String, playlistName: String) {
+        val intent = Intent(context, MainActivity::class.java).apply {
+            action = MainActivityIntentContract.ACTION_OPEN_PLAYLIST
+            putExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID, playlistId)
+        }
+        // A shortcut without a label is an error, and imported playlists can have an empty name.
+        val label = playlistName.ifBlank { context.getString(R.string.shortcut_playlist_short) }
+        val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID_LAST_PLAYLIST)
+            .setShortLabel(label)
+            .setLongLabel(label)
+            .setIcon(IconCompat.createWithResource(context, R.drawable.shortcut_playlist_purple))
+            .setIntent(intent)
+            .build()
+
+        ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_LAST_PLAYLIST))
+        ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }
 
     /**

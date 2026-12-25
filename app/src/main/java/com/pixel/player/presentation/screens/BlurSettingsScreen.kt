@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
@@ -28,11 +26,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -44,16 +45,18 @@ import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.ScrollsListBehind
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 
-/** Height of the pinned master switch, plus the room it keeps around itself. */
-private val MasterSwitchHeight = 80.dp
+/** Least height of the pinned master switch; its text can wrap and make it taller. */
+private val MasterSwitchMinHeight = 80.dp
 private val MasterSwitchVerticalPadding = 12.dp
 
 /**
@@ -72,33 +75,26 @@ fun BlurSettingsScreen(
     val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
+    // The pinned switch with its padding, measured so the list always starts below it.
+    var masterSwitchPx by remember {
+        mutableIntStateOf(with(density) { (MasterSwitchMinHeight + MasterSwitchVerticalPadding * 2).roundToPx() })
+    }
 
     val pageColor = MaterialTheme.colorScheme.background
     val rowIconTint = MaterialTheme.colorScheme.secondary.let { if (blur.blurEnabled) it else it.copy(alpha = 0.4f) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
-    ) {
-        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.blur_settings_title),
+        onBackClick = onBackClick,
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = screenContentPadding(
                 // Clears the top bar and the pinned master switch below it.
-                top = currentTopBarHeight + MasterSwitchHeight + MasterSwitchVerticalPadding * 2 + 8.dp,
+                topBar = topBar,
+                top = with(density) { masterSwitchPx.toDp() } + 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight +
@@ -153,31 +149,28 @@ fun BlurSettingsScreen(
         }
 
         // The master switch, pinned under the top bar while the rows scroll beneath it.
-        Column(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .graphicsLayer { translationY = topBarState.heightPx }
+                .onSizeChanged { masterSwitchPx = it.height }
+                .graphicsLayer { translationY = topBar.heightPx }
                 .zIndex(1f)
                 .background(pageColor)
-                .padding(horizontal = 16.dp, vertical = MasterSwitchVerticalPadding)
         ) {
+            ScrollsListBehind(lazyListState)
             BlurMasterSwitch(
                 checked = blur.blurEnabled,
                 onCheckedChange = settingsViewModel::setBlurEnabled,
-                modifier = Modifier.settingHighlight(
-                    itemKey = "item_appearance_blur_effects",
-                    highlightKey = highlightKey,
-                    shape = RoundedCornerShape(28.dp)
-                )
+                modifier = Modifier
+                    .padding(LocalScreenSideMargins.current)
+                    .padding(horizontal = 16.dp, vertical = MasterSwitchVerticalPadding)
+                    .settingHighlight(
+                        itemKey = "item_appearance_blur_effects",
+                        highlightKey = highlightKey,
+                        shape = RoundedCornerShape(28.dp)
+                    )
             )
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.blur_settings_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeight,
-            onBackClick = onBackClick
-        )
     }
 }
 
@@ -201,7 +194,7 @@ private fun BlurMasterSwitch(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = MasterSwitchHeight)
+            .heightIn(min = MasterSwitchMinHeight)
             .clip(RoundedCornerShape(28.dp))
             .background(colors.primaryContainer)
             .toggleable(value = checked, role = Role.Switch, onValueChange = toggle)

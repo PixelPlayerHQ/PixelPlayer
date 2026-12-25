@@ -1,7 +1,9 @@
 package com.pixel.player.data.worker
 
+import androidx.work.Constraints
 import androidx.work.WorkInfo
 import androidx.work.WorkRequest
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -153,6 +155,23 @@ class SyncSchedulingPolicyTest {
     }
 
     @Test
+    fun `a full rescan or rebuild is left to finish until it is done`() {
+        listOf(SyncWorker.fullSyncWork(), SyncWorker.rebuildDatabaseWork()).forEach { request ->
+            listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING).forEach { state ->
+                assertTrue(isWholeLibraryScanPending(listOf(workInfo(request, state, runAttemptCount = 1))))
+            }
+            listOf(WorkInfo.State.SUCCEEDED, WorkInfo.State.CANCELLED).forEach { state ->
+                assertFalse(isWholeLibraryScanPending(listOf(workInfo(request, state, runAttemptCount = 1))))
+            }
+        }
+        assertFalse(
+            isWholeLibraryScanPending(
+                listOf(workInfo(SyncWorker.incrementalSyncWork(), WorkInfo.State.RUNNING, runAttemptCount = 1))
+            )
+        )
+    }
+
+    @Test
     fun `nothing to replace when no sync work is pending`() {
         assertTrue(playbackDeferredSyncWorkIds(emptyList()).isEmpty())
         assertTrue(
@@ -160,6 +179,34 @@ class SyncSchedulingPolicyTest {
                 listOf(workInfo(SyncWorker.startUpSyncWork(), WorkInfo.State.SUCCEEDED, runAttemptCount = 1))
             ).isEmpty()
         )
+    }
+
+    @Test
+    fun `a first scan waits neither for its retry backoff nor for free storage`() {
+        val interrupted = workInfo(SyncWorker.fullSyncWork(), WorkInfo.State.ENQUEUED, runAttemptCount = 1)
+        // As older versions queued it.
+        val waitingForStorage = WorkInfo(
+            id = UUID.randomUUID(),
+            state = WorkInfo.State.ENQUEUED,
+            tags = emptySet(),
+            constraints = Constraints.Builder().setRequiresStorageNotLow(true).build()
+        )
+
+        for (blocker in listOf(interrupted, waitingForStorage)) {
+            assertEquals(listOf(blocker.id), firstScanBlockerIds(listOf(blocker)))
+        }
+    }
+
+    @Test
+    fun `a first scan that is running or about to start is left alone`() {
+        val running = workInfo(SyncWorker.fullSyncWork(), WorkInfo.State.RUNNING, runAttemptCount = 1)
+        val queued = workInfo(SyncWorker.fullSyncWork(), WorkInfo.State.ENQUEUED, runAttemptCount = 0)
+        val retried = workInfo(SyncWorker.incrementalSyncWork(), WorkInfo.State.ENQUEUED, runAttemptCount = 1)
+
+        assertTrue(firstScanBlockerIds(listOf(running)).isEmpty())
+        assertTrue(firstScanBlockerIds(listOf(queued)).isEmpty())
+        assertTrue(firstScanBlockerIds(listOf(running, retried)).isEmpty())
+        assertTrue(firstScanBlockerIds(emptyList()).isEmpty())
     }
 
     @Test
@@ -273,6 +320,7 @@ class SyncSchedulingPolicyTest {
         id = request.id,
         state = state,
         tags = request.tags,
-        runAttemptCount = runAttemptCount
+        runAttemptCount = runAttemptCount,
+        constraints = request.workSpec.constraints
     )
 }

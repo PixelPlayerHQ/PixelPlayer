@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">반응형 플레이어</string>
+    <string name="widget_bar_label">플레이어 바</string>
+    <string name="widget_control_label">플레이어 컨트롤</string>
+    <string name="widget_grid_label">사각형 플레이어</string>
     <string name="widget_lyrics_label">가사</string>
     <string name="widget_lyrics_desc">현재 가사 줄과 다음 가사 줄, 재생/일시정지 버튼이 함께 표시됩니다</string>
     <string name="widget_lyrics_idle">노래를 재생하면 여기에 가사가 표시됩니다</string>

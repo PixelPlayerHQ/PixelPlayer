@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">Načítání alb: %1$d z %2$d</string>
     <string name="navidrome_sync_playlists_progress_format">Aktualizace playlistů: %1$d z %2$d</string>
     <string name="navidrome_sync_notification_channel">Synchronizace Navidrome / Subsonic</string>
-    <string name="navidrome_sync_notification_title">Synchronizace knihovny Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Synchronizace: %1$s</string>
     <string name="navidrome_sync_error_empty_library">Server nevrátil žádné skladby, takže knihovna zůstala beze změny.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Playlisty serveru se nepodařilo načíst.</string>
     <string name="navidrome_sync_error_network">Nepodařilo se spojit se serverem. PixelPlayer to zkusí znovu.</string>
+    <string name="navidrome_playlist_sync_error_network">Server není dostupný.</string>
+    <string name="navidrome_playlist_sync_waiting">Čeká se na připojení…</string>
+    <string name="navidrome_libraries_load_failed">Knihovny se nepodařilo načíst. Klepnutím to zkusíte znovu.</string>
     <string name="navidrome_sync_error_server_format">Server odpověděl chybou (HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">Server synchronizaci odmítl: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">مزامنة Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">جاري مزامنة مكتبة Jellyfin الخاصة بك</string>
+    <string name="jellyfin_sync_waiting">ستبدأ المزامنة عند الاتصال بالإنترنت.</string>
+    <string name="jellyfin_sync_library_failed">تمت مزامنة قوائم التشغيل، لكن تعذّر تحديث المكتبة. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">تمت مزامنة الأغاني، لكن تعذّر تحديث قوائم التشغيل. %1$s</string>
+    <string name="jellyfin_session_expired_body">انتهت صلاحية تسجيل دخولك إلى Jellyfin، لذا لا يمكن تشغيل أغانيه أو مزامنتها. سجّل الدخول مرة أخرى للمتابعة. ستبقى إعجاباتك والكلمات وتعديلات قوائم التشغيل التي لم تُرسل بعد.</string>
+    <string name="jellyfin_sign_in_again">تسجيل الدخول مرة أخرى</string>
+    <string name="jellyfin_sign_in_again_info">سجّل الدخول باسم %1$s للاحتفاظ بإعجاباتك والكلمات وتعديلات قوائم التشغيل التي لم تُرسل بعد. تسجيل الدخول بحساب آخر يحل محل هذا الحساب ويحذفها مع أغاني Jellyfin التي نزّلتها.</string>
+    <string name="jellyfin_libraries_load_failed">تعذّر تحميل المكتبات. اضغط للمحاولة مرة أخرى.</string>
+    <string name="jellyfin_disconnect_title">قطع الاتصال بـ Jellyfin؟</string>
+    <string name="jellyfin_disconnect_body">ستُحذف أغانيه وقوائم التشغيل والإعجابات والكلمات من التطبيق، وستُحذف الأغاني التي نزّلتها منه من هذا الجهاز. ستُفقد تعديلات قوائم التشغيل التي لم تصل إلى الخادم. لن يتغير شيء على الخادم.</string>
+    <string name="accounts_navidrome_disconnect_title">قطع الاتصال بـ Navidrome / Subsonic؟</string>
+    <string name="accounts_navidrome_disconnect_body">يؤدي هذا إلى إزالة كل الخوادم التي أضفتها. ستُحذف أغانيها وقوائم التشغيل والإعجابات والكلمات من التطبيق، وستُحذف الأغاني التي نزّلتها منها من هذا الجهاز. ستُفقد تعديلات قوائم التشغيل التي لم تصل إلى الخادم. لن يتغير شيء على الخوادم.</string>
+</resources>

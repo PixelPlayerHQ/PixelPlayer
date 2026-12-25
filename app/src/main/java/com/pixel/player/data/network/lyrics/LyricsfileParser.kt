@@ -16,6 +16,7 @@ internal object LyricsfileParser {
     private const val MAX_NESTING_DEPTH = 20
     private val BLOCK_SCALAR_INDICATORS = Regex("[|>](?:[+-]?[1-9]?|[1-9][+-])")
 
+    /** The timed lines of [rawLyricsfile], or null when it has none with text. */
     fun toEnhancedLrc(rawLyricsfile: String?): String? {
         val source = rawLyricsfile?.takeIf { it.isNotBlank() } ?: return null
         if (source.length > MAX_LYRICSFILE_CODE_POINTS) return null
@@ -30,11 +31,12 @@ internal object LyricsfileParser {
             .orEmpty()
 
         return lines.mapNotNull(::parseLine)
-            .takeIf { it.isNotEmpty() }
-            ?.joinToString("\n")
+            .takeIf { parsed -> parsed.any { it.content.isNotEmpty() } }
+            ?.joinToString("\n") { "[${formatTimestamp(it.startMs)}]${it.content}" }
     }
 
-    private fun parseLine(rawLine: Any?): String? {
+    /** A line without text marks an instrumental break, like a bare `[mm:ss.xx]` in LRC. */
+    private fun parseLine(rawLine: Any?): TimedLine? {
         val line = rawLine as? Map<*, *> ?: return null
         val text = line["text"]?.toString()?.sanitizeLineText().orEmpty()
         val rawWords = (line["words"] as? List<*>)
@@ -50,8 +52,7 @@ internal object LyricsfileParser {
         } else {
             text
         }
-        if (content.isBlank()) return null
-        return "[${formatTimestamp(startMs)}]$content"
+        return TimedLine(startMs = startMs, content = content.ifBlank { "" })
     }
 
     /**
@@ -114,6 +115,11 @@ internal object LyricsfileParser {
         val hundredths = (timeMs % 1_000) / 10
         return String.format(Locale.US, "%02d:%02d.%02d", minutes, seconds, hundredths)
     }
+
+    private data class TimedLine(
+        val startMs: Int,
+        val content: String,
+    )
 
     private data class TimedWord(
         val startMs: Int,

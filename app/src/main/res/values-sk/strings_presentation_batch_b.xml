@@ -44,7 +44,7 @@
     <string name="presentation_batch_b_genre_name_label">Názov žánru</string>
     <string name="presentation_batch_b_select_icon">Vybrať ikonu</string>
     <string name="presentation_batch_b_recently_played_title">Nedávno prehrané</string>
-    <string name="presentation_batch_b_play_latest">Prehrať najnovšie</string>
+    <string name="presentation_batch_b_play_latest">Prehrať posledné</string>
     <string name="presentation_batch_b_recent_empty_title">Žiadne nedávne prehratia za %1$s</string>
     <string name="presentation_batch_b_recent_empty_subtitle">Zmeňte časové obdobie alebo prehrajte ďalšie skladby, aby sa tu zobrazili.</string>
     <string name="presentation_batch_b_queue_recently_played">Nedávno prehrané</string>

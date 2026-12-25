@@ -3,7 +3,6 @@
     <string name="setup_gate_preparing">Preparazione della configurazione…</string>
     <string name="song_info_label_provider">Provider</string>
     <string name="song_info_label_path">Percorso</string>
-    <string name="cd_playlist_artwork">Playlist</string>
     <string name="home_your_mix_subtitle">Il tuo mix di oggi</string>
     <string name="home_your_mix_queue_name">Il tuo mix</string>
     <string name="queue_name_liked_songs">Brani preferiti</string>

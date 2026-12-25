@@ -1,22 +1,14 @@
 package com.pixel.player.presentation.viewmodel
 
-import android.net.Uri
 import android.content.ComponentCallbacks2
-import androidx.compose.ui.graphics.Color
 import com.pixel.player.data.preferences.AlbumArtColorAccuracy
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
 import com.pixel.player.data.preferences.ThemePreferencesRepository
-import com.pixel.player.ui.theme.DarkColorScheme
-import com.pixel.player.ui.theme.clearExtractedColorCache
 import com.pixel.player.utils.traceAsyncSection
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.LocalArtworkUri
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -25,10 +17,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import timber.log.Timber
-import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,6 +29,7 @@ class ThemeStateHolder @Inject constructor(
     private val themePreferencesRepository: ThemePreferencesRepository
 ) {
 
+    @Volatile
     private var scope: CoroutineScope? = null
     private val owners = OwnerStack<CoroutineScope> { it }
     @Volatile
@@ -45,21 +37,19 @@ class ThemeStateHolder @Inject constructor(
     @Volatile
     private var currentPaletteAccuracy: Int = AlbumArtColorAccuracy.DEFAULT
     private var paletteRefreshJob: Job? = null
-    /** Bumped by every current-song request; only the newest one may publish its result. */
-    private val currentArtworkRequest = AtomicLong()
+
+    private val currentArtworkLock = Any()
+    /** The current song's cover. Only its colors may be published. */
+    private var currentArtworkUri: String? = null
 
     private val _currentAlbumArtColorSchemePair = MutableStateFlow<ColorSchemePair?>(null)
+
+    /**
+     * The colors to show for the current song. While its cover is being processed these are still
+     * the previous ones. They are null, which means the system colors, when the song has no cover
+     * or its cover cannot be loaded.
+     */
     val currentAlbumArtColorSchemePair: StateFlow<ColorSchemePair?> = _currentAlbumArtColorSchemePair.asStateFlow()
-    private val _currentAlbumArtUri = MutableStateFlow<String?>(null)
-    val currentAlbumArtUri: StateFlow<String?> = _currentAlbumArtUri.asStateFlow()
-
-    private val _lavaLampColors = MutableStateFlow<ImmutableList<Color>>(persistentListOf())
-    val lavaLampColors: StateFlow<ImmutableList<Color>> = _lavaLampColors.asStateFlow()
-
-    private val playerThemePreference = themePreferencesRepository.playerThemePreferenceFlow
-
-    private val _activePlayerColorSchemePair = MutableStateFlow<ColorSchemePair?>(null)
-    val activePlayerColorSchemePair: StateFlow<ColorSchemePair?> = _activePlayerColorSchemePair.asStateFlow()
 
     fun initialize(scope: CoroutineScope) {
         owners.push(scope)
@@ -77,23 +67,6 @@ class ThemeStateHolder @Inject constructor(
 
         scope.launch {
             combine(
-                playerThemePreference,
-                themePreferencesRepository.globalNowPlayingThemeEnabledFlow,
-                _currentAlbumArtColorSchemePair
-            ) { playerPref, useNowPlayingColorsAppWide, albumScheme ->
-                if (
-                    playerPref == com.pixel.player.data.preferences.ThemePreference.ALBUM_ART ||
-                    useNowPlayingColorsAppWide
-                ) {
-                    albumScheme
-                } else {
-                    null
-                }
-            }.collect { _activePlayerColorSchemePair.value = it }
-        }
-
-        scope.launch {
-            combine(
                 themePreferencesRepository.albumArtPaletteStyleFlow,
                 themePreferencesRepository.albumArtColorAccuracyFlow
             ) { style, accuracy -> style to accuracy }
@@ -105,97 +78,60 @@ class ThemeStateHolder @Inject constructor(
 
                     if (!paletteChanged) return@collectLatest
 
-                    val uri = _currentAlbumArtUri.value
+                    val uri = synchronized(currentArtworkLock) { currentArtworkUri }
                     if (uri != null) {
-                        val request = currentArtworkRequest.get()
-                        // Keep what is showing if the artwork cannot be re-read, and never hand
-                        // a finished scheme over a newer song's request.
-                        val refreshedScheme = generateForCurrentPalette(uri)
-                        if (refreshedScheme != null) {
-                            synchronized(albumColorSchemesLock) {
-                                individualAlbumColorSchemes[uri]?.mutable
-                            }?.value = refreshedScheme
-                            if (currentArtworkRequest.get() == request && _currentAlbumArtUri.value == uri) {
-                                _currentAlbumArtColorSchemePair.value = refreshedScheme
-                            }
-                        }
+                        // Keep what is showing if the artwork cannot be re-read.
+                        generateForCurrentPalette(uri)?.let { publish(uri, it) }
                     }
                     refreshCachedAlbumSchemes(except = uri)
                 }
         }
+    }
 
-        scope.launch {
-            activePlayerColorSchemePair.collect { schemePair ->
-                 updateLavaLampColors(schemePair)
-            }
+    /**
+     * Makes [artworkUri] the current song's cover and publishes its colors once they are ready,
+     * see [currentAlbumArtColorSchemePair]. Null stands for a song without a cover.
+     */
+    suspend fun showColorsOf(artworkUri: String?): Unit = traceAsyncSection("ThemeStateHolder.showColorsOf") {
+        synchronized(currentArtworkLock) {
+            currentArtworkUri = artworkUri
+            if (artworkUri == null) _currentAlbumArtColorSchemePair.value = null
+        }
+        if (artworkUri != null) publishCurrent(artworkUri, generateForCurrentPalette(artworkUri))
+    }
+
+    /**
+     * Publishes the colors of the current song's cover. Songs can change faster than covers are
+     * processed, so the colors of a cover that is no longer current are dropped.
+     */
+    private fun publishCurrent(artworkUri: String, scheme: ColorSchemePair?) {
+        synchronized(currentArtworkLock) {
+            if (currentArtworkUri == artworkUri) _currentAlbumArtColorSchemePair.value = scheme
         }
     }
 
-    suspend fun extractAndGenerateColorScheme(
-        albumArtUriAsUri: Uri?,
-        currentSongUriString: String?,
-        isPreload: Boolean = false
-    ): Unit = traceAsyncSection("ThemeStateHolder.extractAndGenerateColorScheme") {
-        val uriString = albumArtUriAsUri?.toString()
-        // Songs can change faster than artwork is processed: an older song's result, failure or
-        // cancellation finishing late must not overwrite the palette of the song now playing.
-        val requestId = if (!isPreload && currentSongUriString == uriString) {
-            currentArtworkRequest.incrementAndGet()
-        } else {
-            null
-        }
-        fun isNewestRequest() = requestId != null && currentArtworkRequest.get() == requestId
-        try {
-            if (uriString == null) {
-                if (isNewestRequest()) {
-                    _currentAlbumArtColorSchemePair.value = null
-                    _currentAlbumArtUri.value = null
-                }
-                return@traceAsyncSection
-            }
-
-            val schemePair = generateForCurrentPalette(uriString)
-
-            if (isNewestRequest()) {
-                _currentAlbumArtColorSchemePair.value = schemePair
-                _currentAlbumArtUri.value = uriString
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            if (isNewestRequest()) {
-                _currentAlbumArtColorSchemePair.value = null
-                _currentAlbumArtUri.value = null
-            }
-        }
+    /** Hands new colors of a cover to everything that shows it. */
+    private fun publish(artworkUri: String, scheme: ColorSchemePair?) {
+        synchronized(albumColorSchemesLock) {
+            individualAlbumColorSchemes[artworkUri]?.mutable
+        }?.value = scheme
+        publishCurrent(artworkUri, scheme)
     }
 
-    private fun updateLavaLampColors(schemePair: ColorSchemePair?) {
-        val schemeForLava = schemePair?.dark ?: DarkColorScheme
-        _lavaLampColors.update {
-            listOf(schemeForLava.primary, schemeForLava.secondary, schemeForLava.tertiary).distinct().toImmutableList()
-        }
-    }
-
+    /** The old colors of what is on screen stay until the new ones are ready. */
     private suspend fun refreshObservedLocalArtworkSchemes() {
-        val localFlows = synchronized(albumColorSchemesLock) {
+        val (observed, unobserved) = synchronized(albumColorSchemesLock) {
             individualAlbumColorSchemes.entries
                 .filter { LocalArtworkUri.isLocalArtworkUri(it.key) }
                 .map { it.key to it.value.mutable }
-        }
-        localFlows.forEach { (_, flow) -> flow.value = null }
-        localFlows.filter { (_, flow) -> flow.subscriptionCount.value > 0 }
-            .forEach { (uri, flow) -> requestAlbumColorSchemeGeneration(uri, flow) }
+        }.partition { (_, flow) -> flow.subscriptionCount.value > 0 }
+        unobserved.forEach { (_, flow) -> flow.value = null }
+        observed.forEach { (uri, flow) -> requestAlbumColorSchemeGeneration(uri, flow) }
 
-        val currentUri = _currentAlbumArtUri.value?.takeIf(LocalArtworkUri::isLocalArtworkUri) ?: return
-        _currentAlbumArtColorSchemePair.value = null
-        val scheme = generateForCurrentPalette(currentUri)
-        if (_currentAlbumArtUri.value == currentUri) {
-            _currentAlbumArtColorSchemePair.value = scheme
-            synchronized(albumColorSchemesLock) {
-                individualAlbumColorSchemes[currentUri]?.mutable
-            }?.value = scheme
-        }
+        val currentUri = synchronized(currentArtworkLock) { currentArtworkUri }
+            ?.takeIf(LocalArtworkUri::isLocalArtworkUri)
+            ?: return
+        publish(currentUri, generateForCurrentPalette(currentUri))
     }
 
     private suspend fun getCurrentArtworkColorScheme(
@@ -226,7 +162,10 @@ class ThemeStateHolder @Inject constructor(
      * while it ran. The preferences load asynchronously, so the first artwork of a launch can
      * otherwise finish with the default style and stay on screen until the next song.
      */
-    private suspend fun generateForCurrentPalette(uriString: String): ColorSchemePair? {
+    private suspend fun generateForCurrentPalette(
+        uriString: String,
+        forceRefresh: Boolean = false
+    ): ColorSchemePair? {
         var scheme: ColorSchemePair?
         var attempts = 0
         do {
@@ -235,7 +174,8 @@ class ThemeStateHolder @Inject constructor(
             scheme = getCurrentArtworkColorScheme(
                 albumArtUri = uriString,
                 paletteStyle = style,
-                colorAccuracyLevel = accuracy
+                colorAccuracyLevel = accuracy,
+                forceRefresh = forceRefresh
             )
             val settled = style == currentPaletteStyle && accuracy == currentPaletteAccuracy
         } while (!settled && ++attempts < MAX_PALETTE_RETRIES)
@@ -303,6 +243,8 @@ class ThemeStateHolder @Inject constructor(
     }
 
     private val emptyAlbumColorScheme = MutableStateFlow<ColorSchemePair?>(null).asStateFlow()
+    /** A page of album cards must not take every core. The current song's cover does not wait here. */
+    private val albumGenerationPermits = Semaphore(2)
     private val pendingAlbumColorSchemeLock = Any()
     private val pendingAlbumColorSchemeTargets = mutableMapOf<String, MutableSet<MutableStateFlow<ColorSchemePair?>>>()
     private val cancelledAlbumSchemeUris = mutableSetOf<String>()
@@ -336,33 +278,41 @@ class ThemeStateHolder @Inject constructor(
             return
         }
 
+        var scheme: ColorSchemePair? = null
+        val requestedArtworkVersion = AlbumArtUtils.artworkCacheVersion.value
         requestScope.launch(Dispatchers.IO) {
-            var scheme: ColorSchemePair? = null
-            var cancelled = false
-            val requestedArtworkVersion = AlbumArtUtils.artworkCacheVersion.value
-            try {
-                scheme = generateForCurrentPalette(uriString)
-            } catch (e: CancellationException) {
-                cancelled = true
-                throw e
-            } catch (_: Exception) {
-            } finally {
-                val targets = synchronized(pendingAlbumColorSchemeLock) {
-                    if (cancelled) cancelledAlbumSchemeUris.add(uriString)
-                    pendingAlbumColorSchemeTargets.remove(uriString)?.toList().orEmpty()
+            scheme = generateAlbumColorScheme(uriString)
+        }.invokeOnCompletion { failure ->
+            // Runs even when the scope was already cancelled and the job never started, so the
+            // cover never stays marked as pending.
+            val targets = synchronized(pendingAlbumColorSchemeLock) {
+                if (failure != null) cancelledAlbumSchemeUris.add(uriString)
+                pendingAlbumColorSchemeTargets.remove(uriString)?.toList().orEmpty()
+            }
+            if (failure != null) {
+                // A cancelled job can end after the next scope looked for covers to retry.
+                if (scope !== requestScope) {
+                    targets.forEach { requestAlbumColorSchemeGeneration(uriString, it) }
                 }
-                if (!cancelled) {
-                    if (LocalArtworkUri.isLocalArtworkUri(uriString) &&
-                        requestedArtworkVersion != AlbumArtUtils.artworkCacheVersion.value
-                    ) {
-                        targets.forEach { requestAlbumColorSchemeGeneration(uriString, it) }
-                    } else {
-                        targets.forEach { it.value = scheme }
-                    }
-                }
+                return@invokeOnCompletion
+            }
+            if (LocalArtworkUri.isLocalArtworkUri(uriString) &&
+                requestedArtworkVersion != AlbumArtUtils.artworkCacheVersion.value
+            ) {
+                targets.forEach { requestAlbumColorSchemeGeneration(uriString, it) }
+            } else {
+                targets.forEach { it.value = scheme }
             }
         }
     }
+
+    private suspend fun generateAlbumColorScheme(uriString: String): ColorSchemePair? =
+        albumGenerationPermits.withPermit { generateForCurrentPalette(uriString) }
+
+    private fun albumColorSchemeEntry(uriString: String): CachedAlbumColorScheme =
+        synchronized(albumColorSchemesLock) {
+            individualAlbumColorSchemes.getOrPut(uriString) { CachedAlbumColorScheme() }
+        }
 
     fun getAlbumColorSchemeFlow(
         uriString: String,
@@ -370,11 +320,7 @@ class ThemeStateHolder @Inject constructor(
     ): StateFlow<ColorSchemePair?> {
         if (uriString.isBlank()) return emptyAlbumColorScheme
 
-        val entry = synchronized(albumColorSchemesLock) {
-            individualAlbumColorSchemes[uriString] ?: CachedAlbumColorScheme().also {
-                individualAlbumColorSchemes[uriString] = it
-            }
-        }
+        val entry = albumColorSchemeEntry(uriString)
         if (eager && entry.mutable.value == null) {
             requestAlbumColorSchemeGeneration(uriString, entry.mutable)
         }
@@ -384,97 +330,59 @@ class ThemeStateHolder @Inject constructor(
     fun ensureAlbumColorScheme(uriString: String) {
         if (uriString.isBlank()) return
 
-        val targetFlow = synchronized(albumColorSchemesLock) {
-            (individualAlbumColorSchemes[uriString] ?: CachedAlbumColorScheme().also {
-                individualAlbumColorSchemes[uriString] = it
-            }).mutable
-        }
-
+        val targetFlow = albumColorSchemeEntry(uriString).mutable
         if (targetFlow.value != null) return
         requestAlbumColorSchemeGeneration(uriString, targetFlow)
     }
-    
-    suspend fun getOrGenerateColorScheme(uriString: String): ColorSchemePair? {
-         return generateForCurrentPalette(uriString)
+
+    /**
+     * Fills the flow of [getAlbumColorSchemeFlow] like [ensureAlbumColorScheme], but is cancelled
+     * with its caller, e.g. a card that is scrolled off the screen.
+     */
+    suspend fun loadAlbumColorScheme(uriString: String) {
+        if (uriString.isBlank()) return
+
+        val targetFlow = albumColorSchemeEntry(uriString).mutable
+        if (targetFlow.value == null) targetFlow.value = generateAlbumColorScheme(uriString)
     }
 
-    suspend fun forceRegenerateColorScheme(
-        uriString: String?,
-        regenerateAllStyles: Boolean = false
-    ) {
-         if (uriString == null) {
-             currentArtworkRequest.incrementAndGet()
-             _currentAlbumArtColorSchemePair.value = null
-             _currentAlbumArtUri.value = null
-             return
-         }
+    /** The colors of a cover if they were made before, or null. Never loads the cover. */
+    suspend fun getCachedColorScheme(uriString: String): ColorSchemePair? =
+        colorSchemeProcessor.getCachedColorScheme(uriString, currentPaletteStyle, currentPaletteAccuracy)
 
-         Timber.tag("ThemeStateHolder").d("forceRegenerateColorScheme called for: $uriString")
-         Timber.tag("ThemeStateHolder").d("Current tracked global URI: ${_currentAlbumArtUri.value}")
-         
-         colorSchemeProcessor.invalidateScheme(uriString)
+    /** The colors of a cover. They are cached, so asking early makes them ready for later. */
+    suspend fun getOrGenerateColorScheme(uriString: String): ColorSchemePair? =
+        generateForCurrentPalette(uriString)
 
-         val newScheme = if (regenerateAllStyles) {
-             var selectedStyleScheme: ColorSchemePair? = null
-             AlbumArtPaletteStyle.entries.forEach { style ->
-                 val generated = getCurrentArtworkColorScheme(
-                     albumArtUri = uriString,
-                     paletteStyle = style,
-                     colorAccuracyLevel = currentPaletteAccuracy,
-                     forceRefresh = true
-                 )
-                 if (style == currentPaletteStyle) {
-                     selectedStyleScheme = generated
-                 }
-             }
-             selectedStyleScheme
-         } else {
-             getCurrentArtworkColorScheme(
-                 albumArtUri = uriString,
-                 paletteStyle = currentPaletteStyle,
-                 colorAccuracyLevel = currentPaletteAccuracy,
-                 forceRefresh = true
-             )
-         }
+    /**
+     * Makes the colors of a cover again and updates everything that shows them. Returns null and
+     * keeps the old colors when the cover cannot be read.
+     */
+    suspend fun regenerateColorScheme(uriString: String): ColorSchemePair? =
+        generateForCurrentPalette(uriString, forceRefresh = true)?.also { publish(uriString, it) }
 
-         val activeFlow = synchronized(albumColorSchemesLock) {
-             individualAlbumColorSchemes[uriString]?.mutable
-         }
-         if (activeFlow != null) {
-             activeFlow.value = newScheme
-         }
-         
-         if (_currentAlbumArtUri.value == uriString) {
-             Timber.tag("ThemeStateHolder").d("Updating global color scheme flow directly.")
-             _currentAlbumArtColorSchemePair.value = newScheme
-         } else {
-             Timber.tag("ThemeStateHolder").d("Global URI did not match. Skipping global update.")
-         }
+    /**
+     * Reads the cover again after its image changed and updates everything that shows its colors.
+     * The old colors belong to the old image, so they go even when the new one cannot be read.
+     */
+    suspend fun forceRegenerateColorScheme(uriString: String): ColorSchemePair? {
+        colorSchemeProcessor.invalidateScheme(uriString)
+        return generateForCurrentPalette(uriString, forceRefresh = true).also { publish(uriString, it) }
     }
 
     @Suppress("DEPRECATION")
     fun trimMemory(level: Int) {
         val isRunningLowOrCritical =
             level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
-        val isRunningCritical =
-            level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         val isBackgroundPressure = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
 
         colorSchemeProcessor.clearMemoryCache()
-        clearExtractedColorCache()
 
         if (isRunningLowOrCritical || isBackgroundPressure) {
             synchronized(albumColorSchemesLock) {
                 individualAlbumColorSchemes.entries.removeIf { (_, entry) ->
                     entry.mutable.subscriptionCount.value == 0
                 }
-            }
-        }
-
-        if (isRunningCritical || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
-            synchronized(pendingAlbumColorSchemeLock) {
-                pendingAlbumColorSchemeTargets.clear()
-                cancelledAlbumSchemeUris.clear()
             }
         }
     }

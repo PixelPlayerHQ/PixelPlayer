@@ -11,7 +11,7 @@ enum class LyricsSourcePreference(val displayName: String) {
     API_FIRST("Online First"),
     
     /**
-     * Try embedded lyrics in metadata first, then API, then local .lrc files
+     * Try embedded lyrics in metadata first, then local .lrc files, then API
      */
     EMBEDDED_FIRST("Embedded First"),
     

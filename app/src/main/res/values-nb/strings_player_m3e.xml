@@ -42,7 +42,6 @@
     <string name="player_buttons_hide_action">Flytt til ⋯-menyen</string>
     <string name="player_buttons_reset_dialog_title">Tilbakestill knapper</string>
     <string name="player_buttons_reset_dialog_body">Gå tilbake til standardknappene og standardrekkefølgen?</string>
-    <string name="player_buttons_saving">Lagrer knapper…</string>
     <string name="setting_mini_player_progress_title">Fremdrift i minispiller</string>
     <string name="setting_mini_player_progress_desc">Hvordan minispilleren viser hvor langt avspillingen har kommet.</string>
     <string name="setting_mini_player_progress_ring">Ring</string>

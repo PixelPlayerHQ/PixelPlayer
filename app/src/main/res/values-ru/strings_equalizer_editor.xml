@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Включено: %1$s</string>
     <string name="eq_sound_effects">Звуковые эффекты</string>
     <string name="eq_presets_built_in">Встроенные</string>
+    <string name="eq_preset_delete_title">Удалить «%1$s»?</string>
+    <string name="eq_preset_delete_body">Пресет также исчезнет с экрана эквалайзера и из всех плейлистов, которые его используют. Это действие нельзя отменить.</string>
 </resources>

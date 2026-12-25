@@ -94,7 +94,7 @@ class SetupViewModelTest {
         coEvery { backups.inspectBackup(uri, null) } returns Result.failure(BackupEncryptedException())
         coEvery { backups.inspectBackup(uri, "wrong") } returns Result.failure(BackupWrongPassphraseException())
         coEvery { backups.inspectBackup(uri, "correct") } returns Result.success(plan)
-        coEvery { backups.restore(uri, any(), any()) } returns RestoreResult.Success
+        coEvery { backups.restore(any(), any()) } returns RestoreResult.Success
 
         viewModel.events.test {
             viewModel.inspectBackupFile(uri)
@@ -112,7 +112,7 @@ class SetupViewModelTest {
             viewModel.updateRestorePlanSelection(selected)
             viewModel.restoreFromPlan()
 
-            coVerify(exactly = 1) { backups.restore(uri, plan.copy(selectedModules = selected), any()) }
+            coVerify(exactly = 1) { backups.restore(plan.copy(selectedModules = selected), any()) }
             assertThat(awaitItem()).isInstanceOf(SetupEvent.RestoreCompleted::class.java)
             assertThat(viewModel.uiState.value.restorePlan).isNull()
         }
@@ -141,8 +141,8 @@ class SetupViewModelTest {
         viewModel.clearRestorePlan()
 
         assertThat(viewModel.uiState.value.restorePlan).isNull()
-        verify(exactly = 1) { backups.discardDecryptedBackup(uri) }
-        coVerify(exactly = 0) { backups.restore(any(), any(), any()) }
+        verify(exactly = 1) { backups.discardInspectedBackup(uri) }
+        coVerify(exactly = 0) { backups.restore(any(), any()) }
     }
 
     @Test
@@ -157,7 +157,7 @@ class SetupViewModelTest {
             assertThat(awaitItem()).isEqualTo(SetupEvent.Message("Invalid backup"))
         }
         assertThat(viewModel.uiState.value.backupPasswordRequest).isNull()
-        verify { backups.discardDecryptedBackup(uri) }
+        verify { backups.discardInspectedBackup(uri) }
     }
 
     @Test
@@ -167,8 +167,8 @@ class SetupViewModelTest {
 
         store.clear()
 
-        verify(exactly = 1) { backups.discardDecryptedBackup(uri) }
-        coVerify(exactly = 0) { backups.restore(any(), any(), any()) }
+        verify(exactly = 1) { backups.discardInspectedBackup(uri) }
+        coVerify(exactly = 0) { backups.restore(any(), any()) }
     }
 
     @Test
@@ -181,6 +181,6 @@ class SetupViewModelTest {
 
         store.clear()
 
-        verify { backups.discardDecryptedBackup(uri) }
+        verify { backups.discardInspectedBackup(uri) }
     }
 }

@@ -2,6 +2,15 @@ package com.pixel.player.presentation.viewmodel
 
 import androidx.compose.runtime.Immutable
 
+/** What the playing queue is called, and the page it was started from. */
+@Immutable
+data class QueueOrigin(
+    /** Empty for a queue nobody named; the player then recognises it by its songs. */
+    val name: String = "",
+    /** The page the player links back to. */
+    val source: PlaybackQueueSource? = null
+)
+
 /**
  * The library page a queue was started from, recorded when playback starts so the player's
  * "Playing from" header can lead back to it.

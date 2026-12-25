@@ -11,11 +11,12 @@ import com.pixel.player.data.equalizer.HeadphoneCorrection
 import com.pixel.player.data.equalizer.NightModePreset
 import com.pixel.player.data.equalizer.ParametricEq
 import com.pixel.player.data.equalizer.ParametricFilter
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,9 +33,11 @@ data class AdvancedAudioUiState(
     val virtualizerStrength: Int = 0,
     /** Millibels, 0..1000; 0 is off. */
     val loudnessGainMb: Int = 0,
+    /** Surround tracks play as they are, out of reach of the stereo-only effects. */
+    val keepsSurround: Boolean = false,
 )
 
-private fun AudioEffectsSettings.toUiState() = AdvancedAudioUiState(
+private fun AudioEffectsSettings.toUiState(keepsSurround: Boolean) = AdvancedAudioUiState(
     parametricEq = parametricEq,
     headphoneCorrection = headphoneCorrection,
     crossfeedEnabled = crossfeedEnabled,
@@ -43,18 +46,26 @@ private fun AudioEffectsSettings.toUiState() = AdvancedAudioUiState(
     nightModePreset = nightModePreset,
     virtualizerStrength = if (virtualizerEnabled) virtualizerStrength else 0,
     loudnessGainMb = if (loudnessEnabled) loudnessGainMb else 0,
+    keepsSurround = keepsSurround,
 )
 
 @HiltViewModel
 class AdvancedAudioViewModel @Inject constructor(
     private val controller: AdvancedEffectsController,
     private val graphicEq: GraphicEqController,
+    userPreferences: UserPreferencesRepository,
 ) : ViewModel() {
 
-    val uiState: StateFlow<AdvancedAudioUiState> = controller.settings
-        .map { it.toUiState() }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), controller.settings.value.toUiState())
+    val uiState: StateFlow<AdvancedAudioUiState> =
+        combine(controller.settings, userPreferences.audioOutputModeFlow) { settings, outputMode ->
+            settings.toUiState(outputMode.keepsSurround)
+        }
+            .distinctUntilChanged()
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                controller.settings.value.toUiState(keepsSurround = false),
+            )
 
     init {
         // The service normally restored already; this covers opening the screen before playback.
@@ -67,12 +78,25 @@ class AdvancedAudioViewModel @Inject constructor(
 
     private val parametric: ParametricEq get() = controller.settings.value.parametricEq
 
+    /** A change plays that is not stored yet. */
+    private var hasUncommittedParametric = false
+
     fun setParametricEnabled(enabled: Boolean) = controller.setParametricEq(parametric.copy(enabled = enabled))
 
     /** Live while dragging; [commitParametric] stores it. */
-    fun setPreamp(db: Double) = controller.setParametricEq(parametric.copy(preampDb = db), persist = false)
+    fun setPreamp(db: Double) = previewParametric(parametric.copy(preampDb = db))
 
-    fun commitParametric() = controller.persistParametricEq()
+    /** Stores a previewed change. Without one it writes nothing, as the settings may not be loaded yet. */
+    fun commitParametric() {
+        if (!hasUncommittedParametric) return
+        hasUncommittedParametric = false
+        controller.persistParametricEq()
+    }
+
+    private fun previewParametric(eq: ParametricEq) {
+        hasUncommittedParametric = true
+        controller.setParametricEq(eq, persist = false)
+    }
 
     /** Adds a neutral peaking filter, switches the parametric EQ on and returns its index. */
     fun addFilter(): Int? {
@@ -86,10 +110,7 @@ class AdvancedAudioViewModel @Inject constructor(
     fun updateFilter(index: Int, filter: ParametricFilter) {
         val eq = parametric
         if (index !in eq.filters.indices) return
-        controller.setParametricEq(
-            eq.copy(filters = eq.filters.toMutableList().also { it[index] = filter }),
-            persist = false,
-        )
+        previewParametric(eq.copy(filters = eq.filters.toMutableList().also { it[index] = filter }))
     }
 
     fun removeFilter(index: Int) {

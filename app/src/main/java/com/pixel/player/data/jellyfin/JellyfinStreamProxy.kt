@@ -19,7 +19,8 @@ class JellyfinStreamProxy @Inject constructor(
     override val allowedHostSuffixes: Set<String>
         get() = repository.get().serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
 
-    override val cacheExpirationMs = 30L * 60 * 1000
+    /** Nothing is cached, see [planStream]. */
+    override val cacheExpirationMs = 0L
 
     override val proxyTag = "JellyfinStreamProxy"
     override val routePath = "/jellyfin/{itemId}"
@@ -35,14 +36,16 @@ class JellyfinStreamProxy @Inject constructor(
 
     override fun formatIdForUrl(id: String): String = id
 
-    override suspend fun resolveStreamUrl(id: String): String? {
-        return try {
-            repository.get().getStreamUrl(id)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Timber.w(e, "JellyfinStreamProxy: Failed to resolve stream URL for item $id")
-            null
-        }
+    /**
+     * Builds the URL for every request: that takes no server call, and a cached one would still
+     * point to the old address after signing in at another one.
+     */
+    override suspend fun planStream(id: String, range: CloudStreamSecurity.RangeHeaderValidation): StreamPlan? = try {
+        StreamPlan.Upstream(repository.get().getStreamUrl(id), range.normalizedHeader)
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        Timber.w(e, "JellyfinStreamProxy: Failed to resolve stream URL for item $id")
+        null
     }
 
     override fun extractIdFromUri(uri: Uri): String? =
@@ -52,17 +55,4 @@ class JellyfinStreamProxy @Inject constructor(
         repository.get().getAuthorizationHeader()?.let { mapOf("Authorization" to it) } ?: emptyMap()
 
     fun resolveJellyfinUri(uriString: String): String? = resolveUri(uriString)
-
-    suspend fun warmUpStreamUrl(uriString: String) {
-        val uri = Uri.parse(uriString)
-        if (uri.scheme != "jellyfin") return
-        val itemId = uri.host ?: uri.path?.removePrefix("/") ?: return
-        if (!CloudStreamSecurity.validateJellyfinItemId(itemId)) return
-        try {
-            getOrFetchStreamUrl(itemId)
-        } catch (e: Exception) {
-            if (e is CancellationException) throw e
-            Timber.w(e, "warmUpStreamUrl failed for $itemId")
-        }
-    }
 }

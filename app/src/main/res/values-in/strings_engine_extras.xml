@@ -26,4 +26,5 @@
     <string name="engine_ab_loop_active">Mengulang %1$s hingga %2$s</string>
     <string name="engine_ab_loop_b_too_close">B harus setidaknya setengah detik setelah A.</string>
     <string name="engine_ab_loop_long_press_label">Atur titik ulang A-B</string>
+    <string name="engine_loudness_scan_waiting_battery">Dimulai setelah baterai tidak lagi lemah</string>
 </resources>

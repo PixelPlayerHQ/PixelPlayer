@@ -1,9 +1,16 @@
 package com.pixel.player.data.radio
 
+import android.content.Context
 import com.pixel.player.di.AppScope
+import com.pixel.player.di.DispatcherProvider
+import com.pixel.player.utils.AppLocaleManager
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -21,13 +28,23 @@ class RadioRepository @Inject constructor(
     private val client: RadioBrowserClient,
     private val library: RadioLibraryStore,
     @AppScope private val appScope: CoroutineScope,
+    private val dispatchers: DispatcherProvider,
+    @ApplicationContext private val context: Context,
 ) {
     private data class CachedList<T>(val value: T, val loadedAtMs: Long)
 
     private val cache = ConcurrentHashMap<String, CachedList<Any>>()
 
-    val favorites: Flow<List<RadioStation>> get() = library.favorites
-    val recents: Flow<List<RadioStation>> get() = library.recents
+    val favorites: Flow<List<RadioStation>> get() = library.favorites.flowOn(dispatchers.default)
+    val recents: Flow<List<RadioStation>> get() = library.recents.flowOn(dispatchers.default)
+
+    /** ISO 3166-1 code of the country the user picked; the device's region until then. */
+    val countryCode: Flow<String>
+        get() = library.countryCode
+            .map { it ?: AppLocaleManager.deviceRegion(context) ?: FALLBACK_COUNTRY }
+            .flowOn(dispatchers.io)
+
+    suspend fun setCountryCode(code: String) = library.setCountryCode(code)
 
     suspend fun topStations(limit: Int = 30): List<RadioStation> =
         stations("top:$limit", "json/stations/search", baseQuery(limit, order = "clickcount"))
@@ -51,10 +68,11 @@ class RadioRepository @Inject constructor(
         )
 
     /** Stations whose name contains [query], most listened first. Not cached. */
-    suspend fun search(query: String, limit: Int = 60): List<RadioStation> =
+    suspend fun search(query: String, limit: Int = 60): List<RadioStation> = withContext(dispatchers.default) {
         RadioBrowserParser.stations(
             client.get("json/stations/search", baseQuery(limit, order = "clickcount") + ("name" to query.trim()))
         )
+    }
 
     suspend fun popularTags(limit: Int = 24): List<RadioTag> = cached("tags:$limit") {
         RadioBrowserParser.tags(
@@ -71,11 +89,11 @@ class RadioRepository @Inject constructor(
         ).take(limit)
     }
 
+    /** In no particular order: the names are English and the picker shows translated ones. */
     suspend fun countries(): List<RadioCountry> = cached("countries") {
         RadioBrowserParser.countries(
             client.get("json/countries", mapOf("order" to "name", "hidebroken" to "true"))
         ).filter { it.stationCount > 0 }
-            .sortedBy { it.name.lowercase() }
     }
 
     suspend fun toggleFavorite(station: RadioStation): Boolean = library.toggleFavorite(station)
@@ -105,7 +123,7 @@ class RadioRepository @Inject constructor(
     private suspend fun <T : Any> cached(key: String, load: suspend () -> T): T {
         val now = System.currentTimeMillis()
         cache[key]?.takeIf { now - it.loadedAtMs < LIST_CACHE_MS }?.let { return it.value as T }
-        return load().also { cache[key] = CachedList(it, now) }
+        return withContext(dispatchers.default) { load() }.also { cache[key] = CachedList(it, now) }
     }
 
     private fun baseQuery(limit: Int, order: String): Map<String, String> = mapOf(
@@ -118,5 +136,6 @@ class RadioRepository @Inject constructor(
     private companion object {
         const val TAG = "RadioRepository"
         const val LIST_CACHE_MS = 15 * 60 * 1000L
+        const val FALLBACK_COUNTRY = "US"
     }
 }

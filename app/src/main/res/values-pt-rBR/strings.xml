@@ -70,11 +70,7 @@
 
     <string name="sync_scanning">Verificando arquivos de música…</string>
     <string name="sync_processing">Processando arquivos…</string>
-    <string name="sync_files_progress">%1$d de %2$d arquivos</string>
     <string name="sync_in_progress">Sincronizando biblioteca…</string>
-    <string name="sync_complete">Sincronização concluída</string>
-    <string name="sync_pending">Aguardando…</string>
-    <string name="syncing_library">Sincronizando biblioteca…</string>
     <string name="sync_preparing_library">Preparando sua biblioteca…</string>
     <string name="sync_scanned_count">Verificadas %1$d de %2$d músicas</string>
     <string name="library_background_sync_lyrics">Procurando letras…</string>
@@ -83,9 +79,8 @@
     <string name="unknown_song_title">Faixa desconhecida</string>
     <string name="unknown_artist">Artista desconhecido</string>
     <string name="unknown_album">Álbum desconhecido</string>
+    <string name="unknown_genre">Gênero desconhecido</string>
     <string name="artist_picker_title">Escolher artista</string>
-    <string name="artist_picker_count_single">1 artista</string>
-    <string name="artist_picker_count_multiple">%1$d artistas</string>
     <string name="artist_picker_primary_label">Artista principal</string>
     <string name="artist_picker_shortcut_label">Página do artista</string>
     <string name="external_queue_label">Reprodução rápida</string>
@@ -159,6 +154,7 @@
     <string name="player_audio_output_unknown_device">Dispositivo de áudio</string>
     <string name="player_audio_output_more_devices">Mais dispositivos</string>
     <string name="player_audio_output_more_devices_subtitle">Conecte um dispositivo ou alterne entre eles usando o seletor de saída de áudio do sistema</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">Conecte um dispositivo ou alterne entre eles nas configurações de Bluetooth</string>
     <string name="player_no_songs_to_shuffle">Não há músicas para reproduzir aleatoriamente.</string>
     <string name="player_queue_name_selected_albums">Álbuns selecionados</string>
     <string name="player_no_playable_songs_in_albums">Nenhuma música reproduzível encontrada nos álbuns selecionados</string>
@@ -166,20 +162,20 @@
     <string name="player_queue_name_selected_genres">Gêneros selecionados</string>
     <string name="player_could_not_queue_genres">Não foi possível adicionar os gêneros selecionados à fila</string>
     <string name="player_only_first_n_albums_queued">Somente os primeiros %1$d álbuns foram adicionados à fila</string>
-    <string name="player_albums_queued_format">%1$d álbuns adicionados à fila (%2$d músicas)</string>
+    <string name="player_albums_queued_format">Álbuns na fila: %1$d (músicas: %2$d)</string>
     <string name="player_could_not_queue_albums">Não foi possível adicionar os álbuns selecionados à fila</string>
     <string name="player_only_first_n_albums_next">Somente os primeiros %1$d álbuns foram adicionados para reprodução em seguida</string>
-    <string name="player_albums_will_play_next_format">%1$d álbuns serão reproduzidos em seguida</string>
+    <string name="player_albums_will_play_next_format">Álbuns que tocarão em seguida: %1$d</string>
     <string name="player_could_not_add_albums_next">Não foi possível adicionar os álbuns selecionados para reprodução em seguida</string>
     <string name="player_only_first_n_albums_added_queue">Somente os primeiros %1$d álbuns foram adicionados à fila</string>
-    <string name="player_albums_added_to_queue_format">%1$d álbuns adicionados à fila</string>
+    <string name="player_albums_added_to_queue_format">Álbuns adicionados à fila: %1$d</string>
     <string name="player_could_not_add_albums_queue">Não foi possível adicionar os álbuns selecionados à fila</string>
     <string name="player_all_songs_already_in_favorites">Todas as músicas já estão nos favoritos</string>
     <string name="player_no_songs_were_in_favorites">Nenhuma música estava nos favoritos</string>
     <string name="player_creating_zip">Criando arquivo ZIP…</string>
     <string name="player_share_zip_failed_format">Não foi possível compartilhar: %1$s</string>
     <string name="player_cannot_delete_currently_playing">Não é possível excluir a música que está sendo reproduzida</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">%1$d arquivos excluídos (%2$d ignorados por estarem em reprodução)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">Arquivos excluídos: %1$d. Ignorados: %2$d (em reprodução ou não são arquivos deste dispositivo)</string>
     <string name="player_batch_delete_partial_format">%1$d de %2$d arquivos excluídos</string>
     <string name="player_delete_files_failed">Não foi possível excluir os arquivos</string>
     <string name="player_file_deleted">Arquivo excluído</string>
@@ -195,16 +191,12 @@
     <string name="metadata_restore_done">As músicas cujo salvamento foi interrompido foram restauradas</string>
     <string name="metadata_restore_incomplete">Ainda não foi possível restaurar algumas músicas. O aplicativo tentará novamente mais tarde.</string>
     <string name="metadata_restore_permission_denied">As músicas não foram restauradas. O aplicativo solicitará acesso novamente mais tarde ou quando você tentar editar uma delas.</string>
-    <string name="player_updating_n_songs">Atualizando %1$d músicas…</string>
-    <string name="player_batch_genre_updated_all">%1$d músicas atualizadas com sucesso!</string>
-    <string name="player_batch_genre_updated_partial">%1$d músicas atualizadas. Falhas: %2$d</string>
     <string name="playlist_restored_toast">Playlist restaurada</string>
     <string name="delete_songs_permanent_message">Essas músicas serão excluídas permanentemente do seu dispositivo e não poderão ser recuperadas.</string>
     <string name="delete_action">Excluir</string>
 
-    <string name="sleep_timer_n_minutes_format">%1$d minutos</string>
     <string name="sleep_timer_display_eot">Fim da faixa</string>
-    <string name="sleep_timer_set_for_minutes_toast">Temporizador definido para %1$d minutos.</string>
+    <string name="sleep_timer_set_for_minutes_toast">Temporizador definido: %1$d min.</string>
     <string name="sleep_timer_cancelled_toast">Temporizador cancelado.</string>
     <string name="sleep_timer_eot_no_song_toast">Não é possível ativar o fim da faixa: nenhuma música está em reprodução.</string>
     <string name="sleep_timer_eot_song_changed_toast">Temporizador de fim da faixa desativado: a música mudou de %1$s para %2$s.</string>
@@ -222,24 +214,21 @@
     <string name="backup_manifest_schema_v">v%1$d</string>
     <string name="backup_manifest_device_line">%1$s %2$s</string>
 
-    <string name="batch_edit_toolbar_title">Editar %d músicas</string>
     <string name="batch_edit_info_message">Somente os campos alterados serão atualizados. Deixe os campos vazios para manter os valores atuais.</string>
     <string name="batch_edit_mixed_values">(Valores diferentes)</string>
     <string name="batch_edit_optional">(Opcional: deixe em branco para ignorar)</string>
-    <string name="batch_edit_success">%d músicas atualizadas com sucesso</string>
     <string name="batch_edit_partial_success">%1$d de %2$d músicas atualizadas. Não foi possível editar alguns arquivos.</string>
     <string name="batch_edit_failed">Não foi possível atualizar as músicas</string>
 
     <string name="batch_edit_cover_art_heading">Edição de capas em lote</string>
-    <string name="batch_edit_cover_art_hint">Isso substituirá a capa de todas as %d músicas selecionadas</string>
     <string name="batch_edit_set_cover_art">Definir capa para todas</string>
     <string name="batch_edit_remove_all_art">Remover todas as capas</string>
     <string name="batch_edit_multiple_covers">(Várias capas diferentes)</string>
 
-    <string name="player_error_skipping">Não foi possível reproduzir esta faixa. Pulando para a próxima.</string>
     <string name="player_unsupported_format">Não é possível reproduzir %1$s: este dispositivo não tem um decodificador para %2$s</string>
     <string name="player_unsupported_format_unknown">este formato</string>
     <string name="sync_failed_toast">Falha ao sincronizar a biblioteca. Puxe a tela para baixo para atualizar e tente novamente.</string>
+    <string name="settings_reset_toast">Suas configurações estavam corrompidas e foram redefinidas.</string>
 
     <string name="a11y_toggle_on">Ativado</string>
     <string name="a11y_toggle_off">Desativado</string>
@@ -248,8 +237,8 @@
 
     <string name="duplicates_title">Faixas duplicadas</string>
     <string name="duplicates_none">Nenhuma faixa duplicada encontrada.</string>
-    <string name="duplicates_summary">%1$d grupos · %2$d faixas</string>
-    <string name="duplicates_group_count">%1$d cópias</string>
+    <string name="duplicates_summary">Grupos: %1$d · Faixas: %2$d</string>
+    <string name="duplicates_group_count">Cópias: %1$d</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
     <string name="setcat_find_duplicates_title">Encontrar faixas duplicadas</string>
     <string name="setcat_find_duplicates_subtitle">Verificar se há faixas repetidas na sua biblioteca.</string>
@@ -276,7 +265,7 @@
     <string name="cloud_downloads_failed_fallback">Falha no download</string>
     <string name="cloud_downloads_empty_title">Nenhum download offline</string>
     <string name="cloud_downloads_empty_subtitle">As músicas da nuvem que você baixar aparecerão aqui.</string>
-    <string name="cloud_download_selected_count">Baixar %1$d músicas da nuvem</string>
+    <string name="cloud_download_selected_count">Baixar músicas da nuvem (%1$d)</string>
     <string name="musicbrainz_lookup">Pesquisar no MusicBrainz</string>
     <string name="musicbrainz_searching">Procurando gravações correspondentes…</string>
     <string name="musicbrainz_lookup_failed">Falha ao consultar o MusicBrainz</string>
@@ -290,7 +279,6 @@
     <string name="setup_gate_preparing">Preparando a configuração…</string>
     <string name="song_info_label_provider">Provedor</string>
     <string name="song_info_label_path">Caminho</string>
-    <string name="cd_playlist_artwork">Capa da playlist</string>
     <string name="home_your_mix_subtitle">Seu mix de hoje</string>
     <string name="home_your_mix_queue_name">Seu mix</string>
     <string name="queue_name_liked_songs">Músicas favoritas</string>
@@ -331,7 +319,6 @@
     <string name="cloud_download_queueing">Enfileirando downloads…</string>
     <string name="cloud_download_no_synced_tracks">Nenhuma faixa de nuvem sincronizada. Sincronize uma biblioteca de nuvem primeiro.</string>
     <string name="cloud_download_nothing_to_queue">Todas as faixas de nuvem sincronizadas já foram baixadas ou estão na fila.</string>
-    <string name="cloud_download_batch_queued">Downloads na fila: %1$d</string>
     <string name="cloud_download_batch_failed">Não foi possível enfileirar todos os downloads da nuvem. Verifique em Downloads se há faixas já enfileiradas.</string>
     <string name="cloud_download_export_folder_title">Pasta de exportação</string>
     <string name="cloud_download_export_folder_description">As cópias offline sempre ficam privadas no PixelPlayer. Escolha uma pasta, como Music, para também salvar uma cópia separada dos novos downloads.</string>
@@ -343,7 +330,6 @@
     <string name="cloud_download_export_copy">Exportar uma cópia</string>
     <string name="cloud_download_export_completed">Cópia salva na pasta de exportação.</string>
     <string name="cloud_download_export_failed">Não foi possível salvar a cópia. Verifique o acesso à pasta de exportação.</string>
-    <string name="cloud_download_results_channel">Resultados dos downloads da nuvem</string>
     <string name="cloud_download_saved_offline">Faixa salva para reprodução offline</string>
     <string name="cloud_download_saved_and_exported">Faixa salva offline e exportada</string>
     <string name="cloud_download_saved_export_failed">Faixa salva offline, mas a exportação falhou</string>

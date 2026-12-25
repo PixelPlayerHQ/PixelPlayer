@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Sincronizzazione Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Sincronizzazione della tua libreria Jellyfin</string>
+    <string name="jellyfin_sync_waiting">La sincronizzazione partirà quando sarai online.</string>
+    <string name="jellyfin_sync_library_failed">Playlist sincronizzate, ma non è stato possibile aggiornare la libreria. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Brani sincronizzati, ma non è stato possibile aggiornare le playlist. %1$s</string>
+    <string name="jellyfin_session_expired_body">La sessione di Jellyfin è scaduta, quindi i suoi brani non possono essere riprodotti né sincronizzati. Accedi di nuovo per continuare. I preferiti, i testi e le modifiche alle playlist non ancora inviate restano.</string>
+    <string name="jellyfin_sign_in_again">Accedi di nuovo</string>
+    <string name="jellyfin_sign_in_again_info">Accedi come %1$s per mantenere i preferiti, i testi e le modifiche alle playlist non ancora inviate. Un altro account sostituirà questo e li eliminerà, insieme ai brani di Jellyfin scaricati.</string>
+    <string name="jellyfin_libraries_load_failed">Impossibile caricare le librerie. Tocca per riprovare.</string>
+    <string name="jellyfin_disconnect_title">Disconnettere Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">I suoi brani, playlist, preferiti e testi vengono rimossi dall\'app e i brani che hai scaricato da questo server vengono eliminati dal dispositivo. Le modifiche alle playlist non ancora arrivate al server vanno perse. Nulla cambia sul server.</string>
+    <string name="accounts_navidrome_disconnect_title">Disconnettere Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Verranno rimossi tutti i server che hai aggiunto. I loro brani, playlist, preferiti e testi vengono rimossi dall\'app e i brani che hai scaricato vengono eliminati dal dispositivo. Le modifiche alle playlist non ancora arrivate a un server vanno perse. Nulla cambia sui server.</string>
+</resources>

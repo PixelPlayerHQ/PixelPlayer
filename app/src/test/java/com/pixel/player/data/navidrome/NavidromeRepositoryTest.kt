@@ -108,6 +108,20 @@ class NavidromeRepositoryTest {
     }
 
     @Test
+    fun `choosing every music folder is saved as all of them`() {
+        val folders = listOf(
+            NavidromeMusicFolder(id = "flac", name = "FLAC"),
+            NavidromeMusicFolder(id = "mp3", name = "MP3")
+        )
+
+        // "All" also covers folders added to the server later.
+        assertThat(savedNavidromeFolderSelection(folders, setOf("flac", "mp3"))).isEmpty()
+        assertThat(savedNavidromeFolderSelection(folders, setOf("mp3"))).containsExactly("mp3")
+        // Without the server's list nobody knows whether this is all of them.
+        assertThat(savedNavidromeFolderSelection(emptyList(), setOf("mp3"))).containsExactly("mp3")
+    }
+
+    @Test
     fun `search results carry the disc and track number`() {
         val song = NavidromeSong(
             id = "song-1",

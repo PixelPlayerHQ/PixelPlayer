@@ -26,6 +26,8 @@
     <string name="parametric_eq_preamp">Forforsterker</string>
     <string name="parametric_eq_add_filter">Legg til filter</string>
     <string name="parametric_eq_reset">Tilbakestill</string>
+    <string name="parametric_eq_reset_confirm_title">Tilbakestille den parametriske EQ-en?</string>
+    <string name="parametric_eq_reset_confirm_body">Alle filtre fjernes, og forforsterkeren settes tilbake til 0 dB. Dette kan ikke angres.</string>
     <string name="parametric_eq_empty">Ingen filtre ennå. Legg til ett for å forme et frekvensområde.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
@@ -46,6 +48,7 @@
     <string name="crossfeed_level_light">Lett</string>
     <string name="crossfeed_level_medium">Middels</string>
     <string name="crossfeed_level_strong">Sterk</string>
+    <string name="effect_stereo_only_note">%1$s har ingen effekt på 5.1- og 7.1-spor i den gjeldende lydutgangsmodusen.</string>
     <string name="night_mode_title">Nattmodus</string>
     <string name="night_mode_subtitle">Jevner ut høye og stille partier, slik at du kan lytte på lavt volum uten å stadig justere lydstyrken</string>
     <string name="night_mode_light">Lett</string>

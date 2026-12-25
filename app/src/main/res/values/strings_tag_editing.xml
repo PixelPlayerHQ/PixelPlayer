@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Edit %d song</item>
+        <item quantity="other">Edit %d songs</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">This replaces the cover of the selected song.</item>
+        <item quantity="other">This replaces the covers of all %d selected songs.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d song updated</item>
+        <item quantity="other">%d songs updated</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Updating song %1$d of %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Tag editing</string>
+    <string name="bulk_tag_edit_already_running">Songs are still being updated. Try again when that is done.</string>
+    <string name="tag_error_too_long">%1$s: enter at most %2$d characters</string>
+    <string name="tag_error_gain">%1$s: enter a number in dB, such as -6.50</string>
+    <string name="tag_error_no_title">Enter a title</string>
+    <string name="tag_error_field_count">At most %1$d custom fields can be changed at a time</string>
+    <string name="tag_error_field_reserved">%1$s can\'t be a custom field. Use the field for it in this form.</string>
+    <string name="tag_error_field_twice">The field %1$s is there twice</string>
+    <string name="tag_error_field_no_value">Enter a value for %1$s</string>
+    <string name="tag_error_field_no_name">Enter a name for every custom field</string>
+    <string name="tag_error_field_name_characters">Field names can only use A–Z, 0–9, spaces, dots, dashes and underscores</string>
+    <string name="no_app_to_pick_files">No app on this device can open the file picker</string>
+</resources>

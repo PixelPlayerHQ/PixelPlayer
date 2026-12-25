@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="other">사용할 수 없는 노래 %d곡</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">삭제되었거나 연결되지 않은 메모리 카드 또는 서버에 있습니다.</string>
+    <string name="playlist_unavailable_remove_title">사용할 수 없는 노래를 제거할까요?</string>
+    <string name="playlist_unavailable_remove_body">이 재생목록에서만 제거됩니다. 연결되지 않은 메모리 카드나 서버의 노래는 자동으로 돌아오지 않습니다.</string>
+</resources>

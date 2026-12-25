@@ -63,13 +63,13 @@ internal object ScreenSurfaceMotion {
 
     /**
      * Offset as a fraction of the screen width. [direction] (+1 right, -1 left) is the side the
-     * swipe started from and only shapes the drag; the committed end point is always to the right,
-     * so a swipe from the right blends from its left drift into the same exit. [slide] is
-     * [exitSlide] of the released fraction.
+     * swipe started from and only shapes the drag; the committed end point is always on
+     * [exitSide], so a swipe from the other side blends from its drift into the same exit.
+     * [slide] is [exitSlide] of the released fraction.
      */
-    fun exitHorizontalTravel(slide: Float, backProgress: Float, direction: Int): Float =
+    fun exitHorizontalTravel(slide: Float, backProgress: Float, direction: Int, exitSide: Int = 1): Float =
         direction * GestureTravel * backProgress * (1f - slide) +
-            (GestureTravel * backProgress + CommitTravel) * slide
+            exitSide * (GestureTravel * backProgress + CommitTravel) * slide
 
     /** Zoom-out of the leaving screen: the scheme's spatial spring over the released fraction. */
     fun exitClose(commit: Float): Float = spatial.transform(commit)

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">مزيجك اليومي فارغ</string>
+    <string name="daily_mix_empty_body">لا توجد الآن أغانٍ في مكتبتك يمكن إضافتها إليه. أضف موسيقى أو أعد تضمين الأغاني والألبومات التي استبعدتها من المزيج، ثم أعد توليده.</string>
+    <string name="why_this_song_failed">تعذّر تحميل الأسباب.</string>
+</resources>

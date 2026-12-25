@@ -4,8 +4,8 @@ package com.pixel.player.presentation.screens
 
 import com.pixel.player.ui.theme.rememberDisplayFont
 import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.appCornerShape
 
-import android.text.format.DateFormat as AndroidDateFormat
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -49,6 +49,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -111,6 +112,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -119,13 +121,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -134,11 +137,15 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -155,23 +162,29 @@ import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.SmartImageCompactListTargetSize
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.recap.RecapStatsCard
 import com.pixel.player.presentation.stats.displayNameRes
+import com.pixel.player.presentation.stats.localizedName
+import com.pixel.player.presentation.stats.timelineLabel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.RecapEntryViewModel
 import com.pixel.player.presentation.viewmodel.StatsViewModel
 import com.pixel.player.utils.formatListeningDurationCompact
 import com.pixel.player.utils.shapes.RoundedStarShape
-import java.net.URLEncoder
 import java.text.NumberFormat
-import java.util.Locale
+import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.components.ScrollsListBehind
+import com.pixel.player.presentation.components.solidAlpha
+import com.pixel.player.utils.artistLabel
 
 private const val PULL_TO_REFRESH_MIN_DURATION_MS = 3500L
 private const val HEAVY_ROTATION_LIMIT = 5
@@ -191,7 +204,6 @@ fun StatsScreen(
     val recapEntries by recapEntryViewModel.statsEntries.collectAsStateWithLifecycle()
     val summary = uiState.summary
     val lazyListState = rememberLazyListState()
-    val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -203,10 +215,6 @@ fun StatsScreen(
         minHeight = minTopBarHeight,
         maxHeight = maxTopBarHeight
     )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
     val tabsHeight = 62.dp
     val showRangeTabIndicator = false
     val tabIndicatorExtraSpacing = if (showRangeTabIndicator) 8.dp else 0.dp
@@ -268,9 +276,9 @@ fun StatsScreen(
     }
 
     val heavyRotationQueueName = stringResource(R.string.presentation_batch_g_stats_section_heavy_rotation)
-    // Stats only carry display names for artists, albums and genres, so each tap resolves the
-    // library entity first; entries that no longer resolve (deleted songs, the synthetic
-    // "unknown" buckets) are silently ignored rather than opening a broken detail screen.
+    // Stats only carry display names for artists and genres, so each tap resolves the library
+    // entity first; entries that no longer resolve (deleted songs, the synthetic "unknown"
+    // buckets) are silently ignored rather than opening a broken detail screen.
     val onRotationEntryClick: (RotationEntry) -> Unit = { entry ->
         val playedSongIds = summary?.songs.orEmpty().map { it.songId }
         coroutineScope.launch {
@@ -285,18 +293,24 @@ fun StatsScreen(
                     navController.navigateSafely(Screen.ArtistDetail.createRoute(artistId))
                 }
 
-                RotationDimension.Albums -> statsViewModel.resolveAlbumId(entry.title, playedSongIds)?.let { albumId ->
-                    navController.navigateSafely(Screen.AlbumDetail.createRoute(albumId))
-                }
+                RotationDimension.Albums ->
+                    navController.navigateSafely(Screen.AlbumDetail.createRoute(entry.key.toLong()))
 
                 RotationDimension.Genres -> if (statsViewModel.isLibraryGenre(entry.title)) {
                     navController.navigateSafely(
-                        Screen.GenreDetail.createRoute(URLEncoder.encode(entry.title, "UTF-8"))
+                        Screen.GenreDetail.createRoute(entry.title)
                     )
                 }
             }
         }
     }
+
+    // The previous range stays up, dimmed, until the selected one has loaded; quick loads never dim.
+    val contentAlpha = animateFloatAsState(
+        targetValue = if (uiState.isLoading) 0.38f else 1f,
+        animationSpec = tween(durationMillis = 150, delayMillis = if (uiState.isLoading) 120 else 0),
+        label = "statsContentAlpha"
+    )
 
     PullToRefreshBox(
         isRefreshing = isPullRefreshAnimating,
@@ -309,7 +323,8 @@ fun StatsScreen(
                 isRefreshing = isPullRefreshAnimating,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = currentTopBarHeightDp + tabsHeight + tabIndicatorExtraSpacing + 4.dp)
+                    .padding(topBarState.padding)
+                    .padding(top = tabsHeight + tabIndicatorExtraSpacing + 4.dp)
             )
         }
     ) {
@@ -317,7 +332,7 @@ fun StatsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.surface)
-                .nestedScroll(nestedScrollConnection)
+                .nestedScroll(topBarState.nestedScrollConnection)
         ) {
             if (uiState.isLoading && summary == null) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -326,9 +341,12 @@ fun StatsScreen(
             } else {
                 LazyColumn(
                     state = lazyListState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = currentTopBarHeightDp + tabsHeight + tabIndicatorExtraSpacing + tabContentSpacing,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = contentAlpha.value },
+                    contentPadding = screenContentPadding(
+                        topBar = topBarState,
+                        top = tabsHeight + tabIndicatorExtraSpacing + tabContentSpacing,
                         bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
                     ),
                     verticalArrangement = Arrangement.spacedBy(SectionSpacing)
@@ -349,16 +367,32 @@ fun StatsScreen(
                         item(key = "empty", contentType = "empty") {
                             StatsEmptyState(
                                 icon = Icons.Outlined.GraphicEq,
-                                title = stringResource(R.string.presentation_batch_g_stats_empty_no_timeline_title),
-                                subtitle = stringResource(R.string.presentation_batch_g_stats_empty_no_timeline_subtitle),
-                                modifier = Modifier.padding(horizontal = ScreenGutter)
+                                title = stringResource(
+                                    if (uiState.hasListeningHistory) {
+                                        R.string.stats_empty_range_title
+                                    } else {
+                                        R.string.presentation_batch_g_stats_empty_no_timeline_title
+                                    }
+                                ),
+                                subtitle = stringResource(
+                                    if (uiState.hasListeningHistory) {
+                                        R.string.stats_empty_range_subtitle
+                                    } else {
+                                        R.string.presentation_batch_g_stats_empty_no_timeline_subtitle
+                                    }
+                                ),
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(horizontal = ScreenGutter)
                             )
                         }
                     } else {
                         item(key = "hero", contentType = "hero") {
                             StatsHeroSection(
                                 summary = summary,
-                                modifier = Modifier.padding(horizontal = ScreenGutter)
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(horizontal = ScreenGutter)
                             )
                         }
                         item(key = "timeline", contentType = "timeline") {
@@ -366,7 +400,9 @@ fun StatsScreen(
                                 summary = summary,
                                 selectedMetric = selectedTimelineMetric,
                                 onMetricSelected = { selectedTimelineMetric = it },
-                                modifier = Modifier.padding(horizontal = ScreenGutter)
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(horizontal = ScreenGutter)
                             )
                         }
                         item(key = "heavy_rotation", contentType = "heavy_rotation") {
@@ -376,19 +412,25 @@ fun StatsScreen(
                                 selected = selectedRotation,
                                 onSelected = { selectedRotation = it },
                                 onEntryClick = onRotationEntryClick,
-                                modifier = Modifier.padding(horizontal = ScreenGutter)
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(horizontal = ScreenGutter)
                             )
                         }
                         item(key = "habits", contentType = "habits") {
                             ListeningHabitsGrid(
                                 summary = summary,
-                                modifier = Modifier.padding(horizontal = ScreenGutter)
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(horizontal = ScreenGutter)
                             )
                         }
                         item(key = "variety", contentType = "variety") {
                             ListeningVarietyCard(
                                 summary = summary,
-                                modifier = Modifier.padding(horizontal = ScreenGutter)
+                                modifier = Modifier
+                                    .animateItem()
+                                    .padding(horizontal = ScreenGutter)
                             )
                         }
                     }
@@ -401,19 +443,18 @@ fun StatsScreen(
                     .fillMaxWidth()
                     .zIndex(5f)
             ) {
-                val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-                val backgroundColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = solidAlpha)
+                val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
+                ScrollsListBehind(lazyListState)
                 Column(
                     modifier = Modifier
-                        .background(backgroundColor)
+                        .drawBehind { drawRect(barColor, alpha = topBarState.solidAlpha) }
                         .padding(bottom = 8.dp)
                 ) {
                     CollapsibleCommonTopBar(
                         title = stringResource(R.string.presentation_batch_g_stats_title),
-                        collapseFraction = collapseFraction,
-                        headerHeight = currentTopBarHeightDp,
-                        onBackClick = { navController.popBackStack() },
+                        state = topBarState,
+                        onBackClick = rememberBackAction(navController),
                         containerColor = Color.Transparent,
                         actions = {
                             StatsShareCardButton(
@@ -504,11 +545,16 @@ private fun animatedPressScale(
     )
 }
 
-/** 0 → [target] on first composition, then springs between later targets. */
+/**
+ * 0 → [target] the first time it is shown, then springs between later targets. Scrolling the item
+ * away and back does not play the opening again.
+ */
 @Composable
 private fun animatedFraction(target: Float): State<Float> {
-    val animatable = remember { Animatable(0f) }
+    var hasOpened by rememberSaveable { mutableStateOf(false) }
+    val animatable = remember { Animatable(if (hasOpened) target else 0f) }
     LaunchedEffect(target) {
+        hasOpened = true
         animatable.animateTo(
             targetValue = target,
             animationSpec = spring(
@@ -558,10 +604,7 @@ private fun StatsHeroSection(
         NumberFormat.getIntegerInstance().format(summary.totalPlayCount)
     }
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
+    val cards: @Composable (Modifier) -> Unit = { cardModifier ->
         HeroVitalCard(
             label = stringResource(R.string.presentation_batch_g_stats_hero_listening),
             value = formatListeningDurationCompact(summary.totalDurationMs),
@@ -572,7 +615,7 @@ private fun StatsHeroSection(
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             accentColor = MaterialTheme.colorScheme.primary,
             onAccentColor = MaterialTheme.colorScheme.onPrimary,
-            modifier = Modifier.weight(1f)
+            modifier = cardModifier
         )
         HeroVitalCard(
             label = stringResource(R.string.presentation_batch_g_stats_hero_plays),
@@ -584,8 +627,19 @@ private fun StatsHeroSection(
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             accentColor = MaterialTheme.colorScheme.tertiary,
             onAccentColor = MaterialTheme.colorScheme.onTertiary,
-            modifier = Modifier.weight(1f)
+            modifier = cardModifier
         )
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val spacing = 12.dp
+        // With large text, half the width would cut off the labels and values.
+        val sideBySide = (maxWidth - spacing) / 2 >= 110.dp * LocalDensity.current.fontScale
+        if (sideBySide) {
+            Row(horizontalArrangement = Arrangement.spacedBy(spacing)) { cards(Modifier.weight(1f)) }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(spacing)) { cards(Modifier.fillMaxWidth()) }
+        }
     }
 }
 
@@ -605,7 +659,7 @@ private fun HeroVitalCard(
     val valueFont = rememberStatsFlexFont(weight = 760, width = 118f)
     Column(
         modifier = modifier
-            .clip(AbsoluteSmoothCornerShape(26.dp, 80))
+            .clip(appCornerShape(26.dp))
             .background(containerColor)
             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)
     ) {
@@ -627,21 +681,28 @@ private fun HeroVitalCard(
                     modifier = Modifier.size(16.dp)
                 )
             }
-            Text(
+            BasicText(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontFamily = rememberStatsFlexFont(weight = 620, width = 108f),
-                color = contentColor.copy(alpha = 0.86f),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontFamily = rememberStatsFlexFont(weight = 620, width = 108f),
+                    color = contentColor.copy(alpha = 0.86f)
+                ),
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 10.sp,
+                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                    stepSize = 0.5.sp
+                )
             )
         }
         Spacer(Modifier.height(18.dp))
-        // Fixed-height slot so both cards line up however far auto-size has to shrink a value.
+        // Fixed-height slot so both cards line up however far auto-size has to shrink a value. A
+        // long duration takes two smaller lines in it, because a cut one would lose its minutes.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(46.dp),
+                .height(with(LocalDensity.current) { 46.sp.toDp() }),
             contentAlignment = Alignment.BottomStart
         ) {
             BasicText(
@@ -649,13 +710,13 @@ private fun HeroVitalCard(
                 style = TextStyle(
                     fontFamily = valueFont,
                     fontSize = 40.sp,
-                    lineHeight = 44.sp,
+                    lineHeight = 1.1.em,
                     letterSpacing = (-0.5).sp,
                     color = contentColor
                 ),
-                maxLines = 1,
+                maxLines = 2,
                 autoSize = TextAutoSize.StepBased(
-                    minFontSize = 22.sp,
+                    minFontSize = 12.sp,
                     maxFontSize = 40.sp,
                     stepSize = 1.sp
                 )
@@ -709,7 +770,7 @@ private fun StatsEmptyState(
                     imageVector = icon,
                     contentDescription = null,
                     modifier = Modifier.size(32.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
             Column(
@@ -860,7 +921,7 @@ private fun ListeningHabitsGrid(
                         iconShape = MaterialShapes.Cookie9Sided.toShape(),
                         iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                         onIconContainer = MaterialTheme.colorScheme.onSecondaryContainer,
-                        value = summary.peakDayLabel?.replaceFirstChar { it.titlecase(Locale.getDefault()) } ?: emDash,
+                        value = summary.peakDay?.localizedName() ?: emDash,
                         label = stringResource(R.string.presentation_batch_g_stats_habit_most_active_day),
                         supporting = if (summary.peakDayDurationMs > 0L) {
                             formatListeningDurationCompact(summary.peakDayDurationMs)
@@ -950,20 +1011,35 @@ private fun HabitTile(
                 .weight(1f)
                 .heightIn(min = 18.dp)
         )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineSmall,
-            fontFamily = rememberStatsFlexFont(weight = 750, width = 110f),
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        val valueStyle = MaterialTheme.typography.headlineSmall
+        // Fixed height, so neighbouring tiles line up however far a long value has to shrink.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(with(LocalDensity.current) { valueStyle.lineHeight.toDp() }),
+            contentAlignment = Alignment.BottomStart
+        ) {
+            BasicText(
+                text = value,
+                style = valueStyle.copy(
+                    fontFamily = rememberStatsFlexFont(weight = 750, width = 110f),
+                    color = MaterialTheme.colorScheme.onSurface
+                ),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 12.sp,
+                    maxFontSize = valueStyle.fontSize,
+                    stepSize = 1.sp
+                )
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontFamily = rememberStatsFlexFont(weight = 560, width = 102f),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
         if (supporting != null) {
@@ -1045,9 +1121,7 @@ private enum class TimelineMetric(
     AverageSession(
         displayNameRes = R.string.presentation_batch_g_stats_timeline_metric_avg_session,
         descriptionRes = R.string.presentation_batch_g_stats_timeline_metric_avg_session_desc,
-        extractValue = { entry ->
-            if (entry.playCount > 0) entry.totalDurationMs.toDouble() / entry.playCount.toDouble() else 0.0
-        },
+        extractValue = { it.averageSessionDurationMs.toDouble() },
     )
 }
 
@@ -1055,9 +1129,66 @@ private enum class TimelineMetric(
 private fun TimelineMetric.formatEntryValue(entry: PlaybackStatsRepository.TimelineEntry): String = when (this) {
     TimelineMetric.ListeningTime -> formatListeningDurationCompact(entry.totalDurationMs)
     TimelineMetric.PlayCount -> pluralStringResource(R.plurals.presentation_batch_g_stats_n_plays, entry.playCount, entry.playCount)
-    TimelineMetric.AverageSession -> {
-        val average = if (entry.playCount > 0) entry.totalDurationMs / entry.playCount else 0L
-        formatListeningDurationCompact(average)
+    TimelineMetric.AverageSession -> formatListeningDurationCompact(entry.averageSessionDurationMs)
+}
+
+/** The value shown on a bar: too narrow for [formatEntryValue]'s "12 plays", so only the number. */
+@Composable
+private fun TimelineMetric.formatBarValue(entry: PlaybackStatsRepository.TimelineEntry): String = when (this) {
+    TimelineMetric.PlayCount -> NumberFormat.getIntegerInstance().format(entry.playCount)
+    TimelineMetric.ListeningTime, TimelineMetric.AverageSession -> formatEntryValue(entry)
+}
+
+/** [formatBarValue] with the hours above the minutes. */
+@Composable
+private fun TimelineMetric.formatStackedBarValue(entry: PlaybackStatsRepository.TimelineEntry): String {
+    val durationMs = when (this) {
+        TimelineMetric.PlayCount -> return formatBarValue(entry)
+        TimelineMetric.ListeningTime -> entry.totalDurationMs
+        TimelineMetric.AverageSession -> entry.averageSessionDurationMs
+    }
+    val totalMinutes = TimeUnit.MILLISECONDS.toMinutes(durationMs)
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    if (hours == 0L || minutes == 0L) return formatBarValue(entry)
+    return stringResource(R.string.duration_hours_short, hours) + "\n" +
+        stringResource(R.string.duration_minutes_short, minutes)
+}
+
+private class BarValues(val texts: List<String>, val style: TextStyle, val height: Dp)
+
+/**
+ * The values above bars [barWidth] wide: on one line when they all fit, otherwise with hours above
+ * minutes. Every bar gets the same text size, shrunk only as far as the widest value needs.
+ */
+@Composable
+private fun rememberBarValues(
+    entries: ImmutableList<PlaybackStatsRepository.TimelineEntry>,
+    metric: TimelineMetric,
+    style: TextStyle,
+    barWidth: Dp
+): BarValues {
+    val oneLine = entries.map { metric.formatBarValue(it) }
+    val stacked = entries.map { metric.formatStackedBarValue(it) }
+    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
+    val density = LocalDensity.current
+    return remember(oneLine, stacked, style, barWidth, textMeasurer, density) {
+        fun measure(texts: List<String>, textStyle: TextStyle): IntSize {
+            val sizes = texts.map { textMeasurer.measure(text = it, style = textStyle, softWrap = false).size }
+            return IntSize(width = sizes.maxOf { it.width }, height = sizes.maxOf { it.height })
+        }
+        with(density) {
+            val barWidthPx = barWidth.toPx()
+            val oneLineSize = measure(oneLine, style)
+            if (oneLineSize.width <= barWidthPx) {
+                BarValues(oneLine, style, oneLineSize.height.toDp())
+            } else {
+                // A little under the exact ratio, because glyph widths are rounded at each size.
+                val scale = (barWidthPx * 0.97f / measure(stacked, style).width).coerceAtMost(1f)
+                val fittedStyle = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
+                BarValues(stacked, fittedStyle, measure(stacked, fittedStyle).height.toDp())
+            }
+        }
     }
 }
 
@@ -1070,10 +1201,10 @@ private data class TimelineChartSpec(
     val layout: TimelineChartLayout,
     val minItemWidth: Dp,
     val maxItemWidth: Dp,
-    val maxVisibleItems: Int,
     val chartHeight: Dp,
     val labelMaxLines: Int,
-    val horizontalContentPadding: Dp
+    val horizontalContentPadding: Dp,
+    val itemSpacing: Dp = 10.dp
 )
 
 @OptIn(ExperimentalTextApi::class)
@@ -1151,8 +1282,6 @@ private fun ListeningTimelineSection(
     val timeline = remember(summary) { summary?.timeline.orEmpty().toImmutableList() }
     val hasTimeline = timeline.isNotEmpty() && timeline.any { it.totalDurationMs > 0L || it.playCount > 0 }
     val sectionTitleStyle = rememberStatsSectionTitleStyle()
-    val emDash = stringResource(R.string.presentation_batch_g_stats_em_dash)
-    val use24Hour = AndroidDateFormat.is24HourFormat(LocalContext.current)
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -1219,16 +1348,19 @@ private fun ListeningTimelineSection(
                     modifier = Modifier.padding(horizontal = 0.dp, vertical = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Row(
+                    // The badge goes below the texts when they do not fit beside each other.
+                    FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 20.dp)
                             .padding(bottom = 6.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Column(
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .align(Alignment.CenterVertically)
+                                .padding(end = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
@@ -1255,31 +1387,28 @@ private fun ListeningTimelineSection(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        TimelineMetricBadge(metric = selectedMetric)
+                        TimelineMetricBadge(
+                            metric = selectedMetric,
+                            modifier = Modifier.align(Alignment.CenterVertically)
+                        )
                     }
 
                     TimelineBarChart(
                         entries = timeline,
                         metric = selectedMetric,
-                        range = range,
-                        blankLabel = emDash,
-                        use24Hour = use24Hour
+                        range = range
                     )
                 }
             }
 
-            summary?.peakTimeline?.let { peak ->
+            val peak = remember(timeline, selectedMetric) {
+                timeline.maxByOrNull(selectedMetric.extractValue)?.takeIf { selectedMetric.extractValue(it) > 0.0 }
+            }
+            if (peak != null) {
                 HighlightRow(
                     title = stringResource(R.string.presentation_batch_g_stats_peak_segment),
-                    value = formatTimelineLabelForRange(peak.label, range, emDash, use24Hour),
-                    supporting = when (selectedMetric) {
-                        TimelineMetric.ListeningTime -> formatListeningDurationCompact(peak.totalDurationMs)
-                        TimelineMetric.PlayCount -> pluralStringResource(R.plurals.presentation_batch_g_stats_n_plays, peak.playCount, peak.playCount)
-                        TimelineMetric.AverageSession -> {
-                            val average = if (peak.playCount > 0) peak.totalDurationMs / peak.playCount else 0L
-                            formatListeningDurationCompact(average)
-                        }
-                    },
+                    value = range.timelineLabel(peak.position),
+                    supporting = selectedMetric.formatEntryValue(peak),
                     icon = Icons.Outlined.AutoGraph
                 )
             }
@@ -1317,8 +1446,6 @@ private fun TimelineBarChart(
     entries: ImmutableList<PlaybackStatsRepository.TimelineEntry>,
     metric: TimelineMetric,
     range: StatsTimeRange,
-    blankLabel: String,
-    use24Hour: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     if (entries.isEmpty()) return
@@ -1330,8 +1457,6 @@ private fun TimelineBarChart(
             metric = metric,
             range = range,
             spec = spec,
-            blankLabel = blankLabel,
-            use24Hour = use24Hour,
             modifier = modifier
         )
 
@@ -1340,8 +1465,6 @@ private fun TimelineBarChart(
             metric = metric,
             range = range,
             spec = spec,
-            blankLabel = blankLabel,
-            use24Hour = use24Hour,
             modifier = modifier
         )
     }
@@ -1353,8 +1476,6 @@ private fun VerticalTimelineBarChart(
     metric: TimelineMetric,
     range: StatsTimeRange,
     spec: TimelineChartSpec,
-    blankLabel: String,
-    use24Hour: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val maxMetricValue = entries.maxOfOrNull { metric.extractValue(it) }?.coerceAtLeast(0.0) ?: 0.0
@@ -1375,47 +1496,64 @@ private fun VerticalTimelineBarChart(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val spacing = 10.dp
+            val spacing = spec.itemSpacing
             val itemCount = entries.size.coerceAtLeast(1)
             val innerWidth = (maxWidth - (spec.horizontalContentPadding * 2)).coerceAtLeast(0.dp)
             val spacingTotal = spacing * (itemCount - 1).coerceAtLeast(0)
             val minimumChartWidth = (spec.minItemWidth * itemCount) + spacingTotal
-            val needsHorizontalScroll = minimumChartWidth > innerWidth || entries.size > spec.maxVisibleItems
-            val fittedItemWidth = ((innerWidth - spacingTotal) / itemCount).coerceIn(spec.minItemWidth, spec.maxItemWidth)
-            val itemWidth = if (needsHorizontalScroll) spec.minItemWidth else fittedItemWidth
+            val needsHorizontalScroll = minimumChartWidth > innerWidth
+            val itemWidth = ((innerWidth - spacingTotal) / itemCount).coerceIn(spec.minItemWidth, spec.maxItemWidth)
+            val barValues = rememberBarValues(entries, metric, metricValueStyle, itemWidth)
+            // A chart that scrolls starts with the current day, month or year in view.
+            val listState = remember(range) {
+                val visibleCount = ((innerWidth + spacing) / (itemWidth + spacing)).toInt().coerceAtLeast(1)
+                val current = currentTimelineIndex(range, itemCount, LocalDateTime.now())
+                LazyListState(firstVisibleItemIndex = (current - visibleCount + 1).coerceAtLeast(0))
+            }
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LazyRow(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(spec.chartHeight),
-                    horizontalArrangement = Arrangement.spacedBy(spacing),
+                    // Bars stop growing at maxItemWidth, so a wide card has room left on both sides.
+                    horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.Bottom,
                     userScrollEnabled = needsHorizontalScroll,
                     contentPadding = PaddingValues(horizontal = spec.horizontalContentPadding)
                 ) {
                     itemsIndexed(
                         items = entries,
-                        key = { index, entry -> "${entry.label}-$index" },
+                        key = { _, entry -> entry.position },
                         contentType = { _, _ -> "stats_entry" }
-                    ) { _, entry ->
+                    ) { index, entry ->
                         val value = metric.extractValue(entry).coerceAtLeast(0.0)
                         val progress = if (maxMetricValue > 0.0) (value / maxMetricValue).toFloat().coerceIn(0f, 1f) else 0f
                         val isPeak = hasNonZeroValues && (maxMetricValue - value) <= maxMetricValue * 0.01
-                        val label = formatTimelineLabelForRange(entry.label, range, blankLabel, use24Hour)
+                        val label = range.timelineLabel(entry.position)
+                        val spokenValue = metric.formatEntryValue(entry)
 
                         Column(
-                            modifier = Modifier.width(itemWidth),
+                            modifier = Modifier
+                                .width(itemWidth)
+                                .clearAndSetSemantics { contentDescription = "$label, $spokenValue" },
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = metric.formatEntryValue(entry),
-                                style = metricValueStyle,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Box(
+                                modifier = Modifier.height(barValues.height),
+                                contentAlignment = Alignment.BottomCenter
+                            ) {
+                                Text(
+                                    text = barValues.texts[index],
+                                    style = barValues.style,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Visible
+                                )
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -1454,8 +1592,6 @@ private fun HorizontalTimelineBarChart(
     metric: TimelineMetric,
     range: StatsTimeRange,
     spec: TimelineChartSpec,
-    blankLabel: String,
-    use24Hour: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val maxMetricValue = entries.maxOfOrNull { metric.extractValue(it) }?.coerceAtLeast(0.0) ?: 0.0
@@ -1479,7 +1615,7 @@ private fun HorizontalTimelineBarChart(
             val value = metric.extractValue(entry).coerceAtLeast(0.0)
             val progress = if (maxMetricValue > 0.0) (value / maxMetricValue).toFloat().coerceIn(0f, 1f) else 0f
             val isPeak = hasNonZeroValues && (maxMetricValue - value) <= maxMetricValue * 0.01
-            val label = formatTimelineLabelForRange(entry.label, range, blankLabel, use24Hour)
+            val label = range.timelineLabel(entry.position)
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1547,97 +1683,14 @@ private fun timelineSupportingCopy(
     return stringResource(selectedMetric.descriptionRes) + " " + rangeCopy
 }
 
-private fun formatTimelineLabelForRange(
-    rawLabel: String,
-    range: StatsTimeRange,
-    blankLabel: String,
-    use24Hour: Boolean = false
-): String {
-    val label = rawLabel.trim()
-    if (label.isBlank()) return blankLabel
-    return when (range) {
-        StatsTimeRange.DAY -> convertHourLabel(label, use24Hour)
-        StatsTimeRange.YEAR -> shortMonthLabel(label, blankLabel)
-        else -> label
-    }
-}
-
-/**
- * Converts any recognisable hour label to the correct display format.
- *
- * Handles:
- *   "7 AM", "7AM", "7 am", "7am"
- *   "7 PM", "7PM", "7 pm", "7pm"
- *   "7:00 AM", "7:00AM", "7:00 am", "7:00am"  (and PM variants)
- *   "07:00", "19:00"  (already 24h — returned as-is when use24Hour=true,
- *                      converted to 12h when use24Hour=false)
- *
- * If nothing matches the original trimmed label is returned unchanged.
- */
-private val AmPmHourLabelRegex = Regex("(?i)^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)$")
-private val Hour24LabelRegex = Regex("^(\\d{1,2}):(\\d{2})$")
-private val Hour12FormattersByLocale = java.util.concurrent.ConcurrentHashMap<Locale, java.time.format.DateTimeFormatter>()
-
-private fun format12HourLabel(hour24: Int, locale: Locale): String {
-    val formatter = Hour12FormattersByLocale.computeIfAbsent(locale) {
-        java.time.format.DateTimeFormatter.ofPattern("h a", it)
-    }
-    return java.time.LocalTime.of(hour24, 0).format(formatter)
-}
-
-private fun convertHourLabel(label: String, use24Hour: Boolean): String {
-    val locale = Locale.getDefault()
-    // --- attempt 1: "H am/pm" or "H:MM am/pm" ---
-    val amPmMatch = AmPmHourLabelRegex.matchEntire(label)
-    if (amPmMatch != null) {
-        val hour12 = amPmMatch.groupValues[1].toIntOrNull() ?: return label
-        val isPm = amPmMatch.groupValues[3].equals("pm", ignoreCase = true)
-        val hour24 = when {
-            isPm && hour12 != 12 -> hour12 + 12
-            !isPm && hour12 == 12 -> 0
-            else -> hour12
-        }
-        return if (use24Hour) {
-            String.format(locale, "%02d:00", hour24)
-        } else {
-            format12HourLabel(hour24, locale)
-        }
-    }
-
-    // --- attempt 2: already "HH:MM" 24h format ---
-    val h24Match = Hour24LabelRegex.matchEntire(label)
-    if (h24Match != null) {
-        val hour24 = h24Match.groupValues[1].toIntOrNull() ?: return label
-        return if (use24Hour) {
-            String.format(locale, "%02d:00", hour24)
-        } else {
-            format12HourLabel(hour24, locale)
-        }
-    }
-
-    // --- attempt 3: bare integer hour, e.g. "7" or "19" ---
-    val bareHour = label.toIntOrNull()
-    if (bareHour != null && bareHour in 0..23) {
-        return if (use24Hour) {
-            String.format(locale, "%02d:00", bareHour)
-        } else {
-            format12HourLabel(bareHour, locale)
-        }
-    }
-
-    return label
-}
-
-/**
- * Month labels come localized from the repository, so they are not cut to three letters:
- * that turns French "juin" and "juil." into the same "jui" and splits Arabic words. Only the
- * abbreviation dot is dropped; the YEAR chart wraps long names onto a second line.
- */
-private fun shortMonthLabel(label: String, blankLabel: String): String {
-    val cleaned = label.trim().trimEnd('.')
-    if (cleaned.isEmpty()) return blankLabel
-    return cleaned
-}
+/** Position of the bar that [now] belongs to, see PlaybackStatsRepository's timeline buckets. */
+internal fun currentTimelineIndex(range: StatsTimeRange, entryCount: Int, now: LocalDateTime): Int = when (range) {
+    StatsTimeRange.DAY -> now.hour / 4
+    StatsTimeRange.WEEK -> now.dayOfWeek.value - 1
+    StatsTimeRange.MONTH -> (now.dayOfMonth - 1) / 7
+    StatsTimeRange.YEAR -> now.monthValue - 1
+    StatsTimeRange.ALL -> entryCount - 1
+}.coerceIn(0, (entryCount - 1).coerceAtLeast(0))
 
 private fun timelineChartSpecFor(
     range: StatsTimeRange,
@@ -1648,7 +1701,6 @@ private fun timelineChartSpecFor(
             layout = TimelineChartLayout.Vertical,
             minItemWidth = 52.dp,
             maxItemWidth = 72.dp,
-            maxVisibleItems = 5,
             chartHeight = 224.dp,
             labelMaxLines = 1,
             horizontalContentPadding = 20.dp
@@ -1656,19 +1708,19 @@ private fun timelineChartSpecFor(
 
         StatsTimeRange.WEEK -> TimelineChartSpec(
             layout = TimelineChartLayout.Vertical,
-            minItemWidth = 50.dp,
+            // All seven days fit on a phone 360 dp wide.
+            minItemWidth = 36.dp,
             maxItemWidth = 68.dp,
-            maxVisibleItems = 6,
             chartHeight = 224.dp,
             labelMaxLines = 1,
-            horizontalContentPadding = 20.dp
+            horizontalContentPadding = 12.dp,
+            itemSpacing = 6.dp
         )
 
         StatsTimeRange.MONTH -> TimelineChartSpec(
             layout = TimelineChartLayout.Vertical,
             minItemWidth = 62.dp,
             maxItemWidth = 82.dp,
-            maxVisibleItems = 4,
             chartHeight = 232.dp,
             // Localized week labels such as "Settimana 1" can be wider than a bar.
             labelMaxLines = 2,
@@ -1679,7 +1731,6 @@ private fun timelineChartSpecFor(
             layout = TimelineChartLayout.Vertical,
             minItemWidth = 56.dp,
             maxItemWidth = 68.dp,
-            maxVisibleItems = 5,
             chartHeight = 236.dp,
             labelMaxLines = 2,
             horizontalContentPadding = 16.dp
@@ -1691,7 +1742,6 @@ private fun timelineChartSpecFor(
                 layout = TimelineChartLayout.Vertical,
                 minItemWidth = if (isSparse) 62.dp else 56.dp,
                 maxItemWidth = if (isSparse) 78.dp else 66.dp,
-                maxVisibleItems = if (isSparse) 4 else 6,
                 chartHeight = 228.dp,
                 labelMaxLines = 1,
                 horizontalContentPadding = 16.dp
@@ -1739,7 +1789,8 @@ private enum class RotationDimension(
 
 /**
  * One ranked row of the heavy-rotation hub, flattened from whichever summary list backs the
- * selected tab. [key] is the song id for tracks and the display name for everything else.
+ * selected tab. [key] is the song id for tracks, the album id for albums and the display name for
+ * everything else.
  */
 @Immutable
 private data class RotationEntry(
@@ -1797,10 +1848,10 @@ private fun buildRotationEntries(
 
         RotationDimension.Albums -> summary.topAlbums.map {
             RotationEntry(
-                key = it.album,
+                key = it.albumId.toString(),
                 dimension = dimension,
                 title = it.album,
-                artist = null,
+                artist = it.artist,
                 artUri = it.albumArtUri,
                 durationMs = it.totalDurationMs,
                 playCount = it.playCount,
@@ -1826,9 +1877,11 @@ private fun buildRotationEntries(
 
 @Composable
 private fun RotationEntry.supportingText(): String? = when (dimension) {
-    RotationDimension.Tracks -> artist?.takeIf { it.isNotBlank() }
-    RotationDimension.Artists,
-    RotationDimension.Albums -> pluralStringResource(R.plurals.stats_tracks_count, childCount, childCount)
+    RotationDimension.Tracks -> artist?.takeIf { it.isNotBlank() }?.let { artistLabel(it) }
+    RotationDimension.Artists -> pluralStringResource(R.plurals.stats_tracks_count, childCount, childCount)
+    RotationDimension.Albums ->
+        listOfNotNull(artist, pluralStringResource(R.plurals.stats_tracks_count, childCount, childCount))
+            .joinToString(" · ")
     RotationDimension.Genres -> pluralStringResource(R.plurals.stats_artists_count, childCount, childCount)
 }
 
@@ -2030,7 +2083,7 @@ private fun RotationSpotlightCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+            .clip(appCornerShape(28.dp))
             .background(container)
             .clickable(
                 interactionSource = interactionSource,
@@ -2209,9 +2262,12 @@ private fun RotationRankRow(
                         drawRoundRect(color = meterTrack, cornerRadius = radius)
                         val width = size.width * meter.value.coerceIn(0f, 1f)
                         if (width > 0f) {
+                            val shownWidth = width.coerceAtLeast(size.height)
+                            val left = if (layoutDirection == LayoutDirection.Rtl) size.width - shownWidth else 0f
                             drawRoundRect(
                                 color = meterColor,
-                                size = Size(width.coerceAtLeast(size.height), size.height),
+                                topLeft = Offset(left, 0f),
+                                size = Size(shownWidth, size.height),
                                 cornerRadius = radius
                             )
                         }
@@ -2311,7 +2367,7 @@ private data class VarietySlice(
 )
 
 private fun varietySlices(summary: PlaybackStatsSummary): List<VarietySlice> {
-    val durations = summary.songs.map { it.totalDurationMs }.sortedDescending()
+    val durations = summary.songDurationsMs
     val total = durations.sum().coerceAtLeast(1L)
     val topOne = durations.firstOrNull() ?: 0L
     val topTwoThree = durations.drop(1).take(2).sum()
@@ -2357,13 +2413,11 @@ private fun ListeningVarietyCard(
             .filter { it.labelRes != R.string.presentation_batch_g_stats_slice_others }
             .sumOf { it.share.toDouble() }
             .toFloat()
-        val playCount = if (summary.totalPlayCount > 0) summary.totalPlayCount else summary.songs.sumOf { it.playCount }
-        val averagePlaysPerTrack = playCount.toFloat() / summary.songs.size.coerceAtLeast(1)
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+                .clip(appCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .padding(18.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -2412,7 +2466,7 @@ private fun ListeningVarietyCard(
                         .fillMaxHeight()
                 )
                 VarietyMetricPill(
-                    value = String.format(LocalConfiguration.current.locales[0], "%.1f", averagePlaysPerTrack),
+                    value = String.format(LocalConfiguration.current.locales[0], "%.1f", summary.averagePlaysPerSong),
                     label = stringResource(R.string.presentation_batch_g_stats_avg_plays_per_track),
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -2433,35 +2487,51 @@ private fun VarietyCapsuleBar(
 ) {
     // Segments open out from equal thirds into their real proportions.
     val reveal = animatedFraction(1f)
-    val evenShare = 1f / slices.size
-    Row(
+    Layout(
         modifier = modifier
             .fillMaxWidth()
             .height(22.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        slices.forEachIndexed { index, slice ->
-            val first = index == 0
-            val last = index == slices.lastIndex
-            val outer = 11.dp
-            val inner = 4.dp
-            // Keep slivers visible: a 1% slice still gets a readable nub.
-            val weight = (evenShare + (slice.share.coerceAtLeast(0.03f) - evenShare) * reveal.value.coerceIn(0f, 1f))
-                .coerceAtLeast(0.01f)
-            Box(
-                modifier = Modifier
-                    .weight(weight)
-                    .fillMaxHeight()
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = if (first) outer else inner,
-                            bottomStart = if (first) outer else inner,
-                            topEnd = if (last) outer else inner,
-                            bottomEnd = if (last) outer else inner
+        content = {
+            slices.forEachIndexed { index, _ ->
+                val first = index == 0
+                val last = index == slices.lastIndex
+                val outer = 11.dp
+                val inner = 4.dp
+                Box(
+                    modifier = Modifier
+                        .clip(
+                            RoundedCornerShape(
+                                topStart = if (first) outer else inner,
+                                bottomStart = if (first) outer else inner,
+                                topEnd = if (last) outer else inner,
+                                bottomEnd = if (last) outer else inner
+                            )
                         )
-                    )
-                    .background(colors[index])
-            )
+                        .background(colors[index])
+                )
+            }
+        }
+    ) { measurables, constraints ->
+        // Read here and not in composition, so the opening only lays the bar out again.
+        val opened = reveal.value.coerceIn(0f, 1f)
+        val evenShare = 1f / slices.size
+        // Keep slivers visible: a 1% slice still gets a readable nub.
+        val weights = slices.map { evenShare + (it.share.coerceAtLeast(0.03f) - evenShare) * opened }
+        val weightSum = weights.sum()
+        val gap = 4.dp.roundToPx()
+        val available = (constraints.maxWidth - gap * (slices.size - 1)).coerceAtLeast(0)
+        var remaining = available
+        val placeables = measurables.mapIndexed { index, measurable ->
+            val width = if (index == slices.lastIndex) remaining else (available * weights[index] / weightSum).roundToInt()
+            remaining -= width
+            measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+        }
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            var x = 0
+            placeables.forEach { placeable ->
+                placeable.placeRelative(x, 0)
+                x += placeable.width + gap
+            }
         }
     }
 }

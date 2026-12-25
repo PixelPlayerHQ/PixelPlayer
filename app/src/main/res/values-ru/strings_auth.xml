@@ -9,7 +9,7 @@
     <string name="auth_jellyfin_connection_subtitle">Введите URL сервера Jellyfin и данные учётной записи.</string>
     <string name="auth_jellyfin_footer">Подключение к серверам Jellyfin для потокового воспроизведения вашей музыкальной медиатеки</string>
     <string name="auth_jellyfin_info_card">Подключается к серверам Jellyfin. Для доступа в локальной сети поддерживаются как HTTP, так и HTTPS.</string>
-    <string name="auth_jellyfin_password_hint">Пароль вашей учётной записи Jellyfin.</string>
+    <string name="auth_jellyfin_password_hint">Пароль вашей учётной записи Jellyfin. Если пароля нет, оставьте поле пустым.</string>
     <string name="auth_jellyfin_server_url_hint">Полный URL, включая порт. Локальные адреса, Tailscale, .local и .lan могут использовать HTTP.</string>
     <string name="auth_jellyfin_subtitle">Подключитесь к своему медиасерверу Jellyfin</string>
     <string name="auth_jellyfin_title">Jellyfin</string>

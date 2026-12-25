@@ -1,5 +1,6 @@
 package com.pixel.player.data.stream
 
+import com.pixel.player.data.network.executeCancellable
 import io.ktor.http.HttpStatusCode
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -9,6 +10,9 @@ import okhttp3.Response
 import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
+
+/** An upstream address or redirect that streams and downloads must not follow; trying again won't help. */
+class UnsafeStreamException(message: String) : IOException(message)
 
 /**
  * Lightweight validation utilities shared by cloud streaming proxies.
@@ -46,6 +50,10 @@ object CloudStreamSecurity {
         0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x00, 0x00,
         0x00, 0x00, 0x02, 0x54
+    )
+    // fd7a:115c:a1e0::/48
+    private val TAILSCALE_IPV6_PREFIX = byteArrayOf(
+        0xfd.toByte(), 0x7a, 0x11, 0x5c, 0xa1.toByte(), 0xe0.toByte()
     )
     private val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
     private val SENSITIVE_REDIRECT_HEADERS = listOf(
@@ -235,17 +243,20 @@ object CloudStreamSecurity {
      * Executes [initialRequest], following at most [MAX_REDIRECT_HOPS] redirects and validating each
      * hop with [resolveSafeRedirectRequest], so an upstream (or open redirect) cannot steer the
      * proxy to loopback/metadata hosts, downgrade to HTTP, or receive credentials on another host.
+     * [block] gets the final response, which is closed afterwards. Cancelling the coroutine ends
+     * the request right away, even while [block] reads the body.
      *
      * [client] must have redirect following disabled; otherwise OkHttp would follow hops unchecked.
      *
-     * @throws IOException when a redirect is rejected or the hop limit is exceeded.
+     * @throws UnsafeStreamException when a redirect is rejected or the hop limit is exceeded.
      */
-    fun executeSafeStreamCall(
+    suspend fun <T> executeSafeStreamCall(
         client: OkHttpClient,
         initialRequest: Request,
         allowedHostSuffixes: Set<String>,
-        allowHttpForAllowedHosts: Boolean = false
-    ): Response {
+        allowHttpForAllowedHosts: Boolean = false,
+        block: suspend (Response) -> T
+    ): T {
         require(!client.followRedirects) { "executeSafeStreamCall needs a client that does not follow redirects" }
         require(!client.followSslRedirects) { "executeSafeStreamCall needs a client that does not follow SSL redirects" }
 
@@ -255,28 +266,31 @@ object CloudStreamSecurity {
                 allowHttpForAllowedHosts = allowHttpForAllowedHosts
             )
         ) {
-            throw IOException("Rejected unsafe upstream stream URL")
+            throw UnsafeStreamException("Rejected unsafe upstream stream URL")
         }
+        return executeHop(client, initialRequest, MAX_REDIRECT_HOPS, allowedHostSuffixes, allowHttpForAllowedHosts, block)
+    }
 
-        var request = initialRequest
-        var redirects = 0
-        while (true) {
-            val response = client.newCall(request).execute()
-            if (response.code !in REDIRECT_STATUS_CODES) return response
+    private suspend fun <T> executeHop(
+        client: OkHttpClient,
+        request: Request,
+        redirectsLeft: Int,
+        allowedHostSuffixes: Set<String>,
+        allowHttpForAllowedHosts: Boolean,
+        block: suspend (Response) -> T
+    ): T = client.newCall(request).executeCancellable { response ->
+        if (response.code !in REDIRECT_STATUS_CODES) return@executeCancellable block(response)
 
-            val location = response.header("Location")
-            response.close()
-            if (redirects == MAX_REDIRECT_HOPS) {
-                throw IOException("Too many upstream stream redirects")
-            }
-            request = resolveSafeRedirectRequest(
-                originalRequest = request,
-                locationHeader = location,
-                allowedHostSuffixes = allowedHostSuffixes,
-                allowHttpForAllowedHosts = allowHttpForAllowedHosts
-            ) ?: throw IOException("Rejected unsafe upstream stream redirect")
-            redirects++
-        }
+        val location = response.header("Location")
+        response.close()
+        if (redirectsLeft == 0) throw UnsafeStreamException("Too many upstream stream redirects")
+        val redirect = resolveSafeRedirectRequest(
+            originalRequest = request,
+            locationHeader = location,
+            allowedHostSuffixes = allowedHostSuffixes,
+            allowHttpForAllowedHosts = allowHttpForAllowedHosts
+        ) ?: throw UnsafeStreamException("Rejected unsafe upstream stream redirect")
+        executeHop(client, redirect, redirectsLeft - 1, allowedHostSuffixes, allowHttpForAllowedHosts, block)
     }
 
     /**
@@ -284,6 +298,9 @@ object CloudStreamSecurity {
      * forbidden hostnames and any resolved [InetAddress] pointing to loopback, unspecified,
      * link-local/cloud-metadata, or multicast ranges (and optionally RFC1918/CGNAT/ULA ranges
      * when [allowPrivateNetwork] is false) right before OkHttp opens a socket.
+     *
+     * Link-local addresses next to a usable one are left out instead: computers announce theirs
+     * together with the real address, and OkHttp only connects to what is returned here.
      */
     fun createSafeStreamDns(
         delegate: Dns = Dns.SYSTEM,
@@ -293,7 +310,7 @@ object CloudStreamSecurity {
         if (isForbiddenUpstreamHost(normalized)) {
             throw UnknownHostException("Blocked unsafe upstream host: $hostname")
         }
-        val resolved = delegate.lookup(hostname)
+        val resolved = delegate.lookup(hostname).filterNot { it.isLinkLocalAddress }
         if (resolved.isEmpty() || resolved.any { isForbiddenResolvedAddress(it, allowPrivateNetwork) }) {
             throw UnknownHostException("Blocked unsafe resolved address for host: $hostname")
         }
@@ -389,17 +406,15 @@ object CloudStreamSecurity {
         return null
     }
 
-    fun mapUpstreamStatusToProxyStatus(code: Int): HttpStatusCode {
-        return when (code) {
-            401 -> HttpStatusCode.Unauthorized
-            403 -> HttpStatusCode.Forbidden
-            404 -> HttpStatusCode.NotFound
-            408 -> HttpStatusCode.RequestTimeout
-            416 -> HttpStatusCode(416, "Range Not Satisfiable")
-            429 -> HttpStatusCode(429, "Too Many Requests")
-            in 500..599 -> HttpStatusCode.BadGateway
-            else -> HttpStatusCode.BadGateway
-        }
+    /**
+     * What the player is told about an upstream answer that is no audio. An answer about the song
+     * keeps its status, so that the player moves on; 502 makes it wait for the server. OkHttp
+     * fails on a 407 that doesn't come from a proxy, so that one becomes 403.
+     */
+    fun mapUpstreamStatusToProxyStatus(code: Int): HttpStatusCode = when (code) {
+        407 -> HttpStatusCode.Forbidden
+        in 400..499, 500, 501, 503, 504 -> HttpStatusCode.fromValue(code)
+        else -> HttpStatusCode.BadGateway
     }
 
     private fun normalizeHost(host: String): String =
@@ -474,6 +489,27 @@ object CloudStreamSecurity {
         // Single-label hostnames have no public DNS meaning; they only resolve via the local
         // resolver (router DNS, hosts file, mDNS/NetBIOS).
         return !normalized.contains('.')
+    }
+
+    /**
+     * Whether [host] by itself says that it is on the local network, which Android 17 lets apps
+     * reach only with a permission. Unlike [isLocalServerHost] this leaves out the device itself
+     * and VPN addresses, which don't need it.
+     */
+    internal fun isLocalNetworkHost(host: String): Boolean {
+        val normalized = normalizeHost(host)
+        if (isIpLiteral(normalized)) {
+            return runCatching { InetAddress.getByName(normalized) }.getOrNull()?.let(::isLocalNetworkAddress) == true
+        }
+        return isLocalServerHost(normalized) && normalized != "localhost" && !normalized.endsWith(".ts.net")
+    }
+
+    /** Private, link-local and unique-local addresses, without the ranges VPNs use: CGNAT and Tailscale's own. */
+    internal fun isLocalNetworkAddress(address: InetAddress): Boolean {
+        if (address.isSiteLocalAddress || address.isLinkLocalAddress) return true
+        val bytes = address.address
+        return bytes.size == 16 && bytes[0].toInt() and 0xFE == 0xFC &&
+            !bytes.copyOf(TAILSCALE_IPV6_PREFIX.size).contentEquals(TAILSCALE_IPV6_PREFIX)
     }
 
     /** Used by login-time server-URL validation to decide whether cleartext HTTP is acceptable. */

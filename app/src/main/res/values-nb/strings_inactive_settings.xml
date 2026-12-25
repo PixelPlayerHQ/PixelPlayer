@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Crossfade er av, så innstillingene på denne siden har ingen virkning. Denne bryteren slår det på for all avspilling.</string>
+    <string name="transition_crossfade_on_note">Gjelder all avspilling, ikke bare denne siden.</string>
+    <string name="collage_auto_rotate_note">Automatisk rotering er på, så Hjem viser neste stil ved hvert besøk. Stilen du velger her, brukes når du slår av roteringen.</string>
+    <string name="keep_playing_circular_queue_note">Har ingen virkning mens «%1$s» er på, fordi køen da starter på nytt.</string>
+    <string name="lyrics_option_needs_online">Slå på «%1$s» først.</string>
+</resources>

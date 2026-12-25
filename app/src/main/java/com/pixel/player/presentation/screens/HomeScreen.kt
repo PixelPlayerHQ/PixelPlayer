@@ -11,7 +11,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MusicNote
@@ -51,14 +51,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -66,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.ExperimentalTextApi
@@ -114,6 +113,7 @@ import com.pixel.player.presentation.components.buildJumpBackInItems
 import com.pixel.player.presentation.viewmodel.JumpBackInViewModel
 import androidx.compose.runtime.Immutable
 import com.pixel.player.presentation.components.WhatsNewDialog
+import com.pixel.player.presentation.components.WholeWordAutoSize
 import com.pixel.player.presentation.components.whatsNewAnchorBounds
 import com.pixel.player.presentation.components.RecentlyAddedSection
 import com.pixel.player.presentation.components.RecentlyPlayedSection
@@ -122,14 +122,17 @@ import com.pixel.player.presentation.components.RecentlyPlayedSongOptionsSheet
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.StatsOverviewCard
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
+import com.pixel.player.presentation.model.RecentlyPlayedSongUiModel
 import com.pixel.player.presentation.model.collectRecentlyPlayedSongIds
 import com.pixel.player.presentation.model.mapRecentlyPlayedSongs
-import com.pixel.player.presentation.model.withUpdatedSongs
-import com.pixel.player.presentation.model.withoutSong
 import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.components.StreamingProviderSheet
 import com.pixel.player.presentation.recap.RecapHomeCard
+import com.pixel.player.presentation.utils.collectSliceAsState
+import com.pixel.player.presentation.viewmodel.HomeCollageSettings
+import com.pixel.player.presentation.viewmodel.HomeStatsOverviewState
+import com.pixel.player.presentation.viewmodel.PlayerSheetState
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.RecapEntryViewModel
 import com.pixel.player.presentation.viewmodel.SmartMixTarget
@@ -139,7 +142,6 @@ import com.pixel.player.presentation.viewmodel.StreamingProviderLoginViewModel
 import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
 import com.pixel.player.ui.theme.ExpTitleTypography
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -148,12 +150,17 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.pixel.player.ui.theme.ShapeCache
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 private const val HomeLoadingPlaceholderMinDurationMillis = 1200L
 private const val HomeScrollRestoreGraceMillis = 1_500L
+private const val HomeRecentlyPlayedMaxSongs = 64
+private const val ContinueListeningItemKey = "continue_listening"
 
 /** A Home song a long press opened options for, with the queue that playing it from there uses. */
 private data class HomeSongOptions(
@@ -174,22 +181,13 @@ fun HomeScreen(
     smartMixViewModel: SmartMixViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
-    val context = LocalContext.current
-    val isBenchmarkMode = remember {
-        (context as? android.app.Activity)?.intent?.getBooleanExtra("is_benchmark", false) ?: false
-    }
     val statsViewModel: StatsViewModel = hiltViewModel()
     val recapEntryViewModel: RecapEntryViewModel = hiltViewModel()
     val collageSettings by playerViewModel.homeCollageSettings.collectAsStateWithLifecycle()
     val dailyMixSongs by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
     val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
-    val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
-    val isPlayerSheetExpanded by remember(playerViewModel) {
-        playerViewModel.sheetState
-            .map { it == com.pixel.player.presentation.viewmodel.PlayerSheetState.EXPANDED }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = false)
+    val isPlayerSheetExpanded by playerViewModel.sheetState.collectSliceAsState { it == PlayerSheetState.EXPANDED }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val usesFallbackHomeMix = remember(curatedYourMixSongs, dailyMixSongs) {
@@ -218,51 +216,25 @@ fun HomeScreen(
     }
 
     val shouldShowYourMixLoadingPlaceholder = yourMixSongs.isEmpty() && !hasHomeLoadingMinimumElapsed
-    val recentSongIds = remember(playbackHistory) {
-        collectRecentlyPlayedSongIds(
-            playbackHistory = playbackHistory,
-            maxItems = 64
-        )
-    }
-    val recentlyPlayedSourceSongsInitialValue = remember(recentSongIds) {
-        if (recentSongIds.isEmpty()) persistentListOf<Song>() else null
-    }
-    val recentlyPlayedSourceSongs by remember(recentSongIds, playerViewModel) {
-        playerViewModel.observeSongs(recentSongIds)
-            .map<List<Song>, List<Song>?> { it }
-    }.collectAsStateWithLifecycle(initialValue = recentlyPlayedSourceSongsInitialValue)
-    val latestRecentlyPlayedSongs = remember(playbackHistory, recentlyPlayedSourceSongs) {
-        val sourceSongs = recentlyPlayedSourceSongs ?: return@remember emptyList()
-        mapRecentlyPlayedSongs(
-            playbackHistory = playbackHistory,
-            songs = sourceSongs,
-            maxItems = 64
-        )
-    }
-    var recentlyPlayedSongs by rememberSaveable { mutableStateOf(latestRecentlyPlayedSongs) }
-    val latestRecentlyPlayedSongsState = rememberUpdatedState(latestRecentlyPlayedSongs)
-
-    LaunchedEffect(latestRecentlyPlayedSongs, lifecycleOwner) {
-        val isHomeVisible = lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
-        recentlyPlayedSongs = if (recentlyPlayedSongs.isEmpty() || !isHomeVisible) {
-            latestRecentlyPlayedSongs
-        } else {
-            // Keep the pills in place while Home is on screen, but show edits to their songs.
-            recentlyPlayedSongs.withUpdatedSongs(latestRecentlyPlayedSongs)
-        }
-    }
-
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                recentlyPlayedSongs = latestRecentlyPlayedSongsState.value
+    // Collection starts over with every visit to Home, so each visit shows the plays made before
+    // it. The songs stay live: edits and deletions show at once.
+    val initialHistory = remember(playerViewModel) { playerViewModel.playbackHistory.value }
+    val visitHistory by playerViewModel.heldPlaybackHistory.collectAsStateWithLifecycle(initialValue = initialHistory)
+    val loadedRecentlyPlayedSongs by remember(visitHistory, playerViewModel) {
+        val songIds = collectRecentlyPlayedSongIds(visitHistory, maxItems = HomeRecentlyPlayedMaxSongs)
+        playerViewModel.observeSongs(songIds)
+            .map<List<Song>, List<RecentlyPlayedSongUiModel>?> { songs ->
+                mapRecentlyPlayedSongs(visitHistory, songs, maxItems = HomeRecentlyPlayedMaxSongs)
             }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
+    }.collectAsStateWithLifecycle(initialValue = null)
+    // Last visit's list, drawn only until this visit's songs have loaded.
+    var savedRecentlyPlayedSongs by rememberSaveable {
+        mutableStateOf(emptyList<RecentlyPlayedSongUiModel>())
     }
+    LaunchedEffect(loadedRecentlyPlayedSongs) {
+        loadedRecentlyPlayedSongs?.let { savedRecentlyPlayedSongs = it }
+    }
+    val recentlyPlayedSongs = loadedRecentlyPlayedSongs ?: savedRecentlyPlayedSongs
 
     val recentlyPlayedQueue = remember(recentlyPlayedSongs) {
         recentlyPlayedSongs.map { it.song }.toImmutableList()
@@ -294,51 +266,43 @@ fun HomeScreen(
     }
 
     // A paused or restored queue gets a "Continue listening" card; it leaves once playback runs.
-    val continueListening by remember(playerViewModel) {
-        playerViewModel.stablePlayerState
-            .map { state ->
-                val song = state.currentSong?.takeIf { it != Song.emptySong() }
-                if (song == null || state.playWhenReady) {
-                    null
-                } else {
-                    HomeContinueListening(song, state.currentMediaItemIndex, state.totalDuration)
-                }
-            }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = null)
-    val queueSize by remember(playerViewModel) {
-        playerViewModel.playerUiState
-            .map { it.currentPlaybackQueue.size }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = 0)
+    val continueListening by playerViewModel.stablePlayerState.collectSliceAsState { state ->
+        val song = state.currentSong?.takeIf { it != Song.emptySong() }
+        if (song == null || state.playWhenReady) {
+            null
+        } else {
+            HomeContinueListening(song, state.currentMediaItemIndex, state.totalDuration)
+        }
+    }
+    val queueSize by playerViewModel.playerUiState.collectSliceAsState { it.currentPlaybackQueue.size }
 
     ReportDrawnWhen {
-        yourMixSongs.isNotEmpty() || hasHomeLoadingMinimumElapsed || isBenchmarkMode
+        yourMixSongs.isNotEmpty() || hasHomeLoadingMinimumElapsed
     }
 
     val yourMixSubtitle = stringResource(R.string.home_your_mix_subtitle)
     val yourMixQueueName = stringResource(R.string.home_your_mix_queue_name)
     val recentlyPlayedQueueName = stringResource(R.string.presentation_batch_b_queue_recently_played)
     val recentlyAddedQueueName = stringResource(R.string.home_recently_added_title)
+    val dailyMixQueueName = stringResource(R.string.presentation_batch_g_daily_mix_queue_name)
 
-    // Seed with the live value: starting from null made the bottom padding grow one frame
-    // after returning to Home, once the scroll position was already restored, which left the
-    // last section under the mini player and nav bar. The seed is read once inside remember
-    // so the StateFlow is not read during composition.
-    val initialCurrentSong = remember(playerViewModel) {
-        playerViewModel.stablePlayerState.value.currentSong
+    val currentSong by playerViewModel.stablePlayerState.collectSliceAsState { it.currentSong }
+    val isShuffleEnabled by playerViewModel.stablePlayerState.collectSliceAsState { it.isShuffleEnabled }
+
+    // Auto-rotate moves on once per visit. Picked here and not in the collage's list item, which
+    // is rebuilt whenever it scrolls back into view.
+    val rotationPattern = remember(collageSettings.autoRotate) {
+        if (collageSettings.autoRotate) {
+            collageSettings.lastRotationPattern?.next() ?: CollagePattern.entries.first()
+        } else {
+            null
+        }
     }
-    val currentSong by remember(playerViewModel.stablePlayerState) {
-        playerViewModel.stablePlayerState
-            .map { it.currentSong }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = initialCurrentSong)
-
-    val isShuffleEnabled by remember(playerViewModel.stablePlayerState) {
-        playerViewModel.stablePlayerState
-            .map { it.isShuffleEnabled }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = false)
+    LaunchedEffect(rotationPattern) {
+        rotationPattern?.let(playerViewModel::setLastCollageRotationPattern)
+    }
+    val collagePattern = rotationPattern ?: collageSettings.pattern
+    val enteredCollagePattern = rememberSaveable { mutableStateOf<CollagePattern?>(null) }
 
     val bottomPadding = if (currentSong != null) MiniPlayerHeight else 0.dp
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
@@ -355,12 +319,12 @@ fun HomeScreen(
     var showBetaInfoBottomSheet by remember { mutableStateOf(false) }
     var showStreamingProviderSheet by remember { mutableStateOf(false) }
     var songForOptions by remember { mutableStateOf<HomeSongOptions?>(null) }
-    val sheetState = rememberModalSheetState()
-    val betaSheetState = rememberModalSheetState()
-    val scope = rememberCoroutineScope()
-    LocalContext.current
 
     val homeStatsOverviewState by statsViewModel.homeOverviewState.collectAsStateWithLifecycle()
+    val onOpenStats: () -> Unit = {
+        val shownRange = (homeStatsOverviewState as? HomeStatsOverviewState.Ready)?.summary?.range
+        navController.navigateSafely(Screen.Stats.createRoute(shownRange))
+    }
     val recapHomeCard by recapEntryViewModel.homeCard.collectAsStateWithLifecycle()
 
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
@@ -368,6 +332,11 @@ fun HomeScreen(
     val scrollThresholdPx = remember(density) { with(density) { 180.dp.toPx() } }
     val isScrolledPastThreshold = remember {
         derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > scrollThresholdPx }
+    }
+
+    // Runs after the card left the composition but before the list is measured without it.
+    SideEffect {
+        if (continueListening == null) listState.holdPositionWithoutItem(ContinueListeningItemKey)
     }
 
     var savedScrollIndex by rememberSaveable { mutableIntStateOf(0) }
@@ -472,20 +441,23 @@ fun HomeScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(24.dp)
             ) {
+                // Every item animates its placement: one that does not jumps through its moving
+                // neighbours when a section comes or goes.
                 if (yourMixSongs.isEmpty()) {
                     item(
                         key = "your_mix_placeholder",
                         contentType = "your_mix_placeholder"
                     ) {
                         if (shouldShowYourMixLoadingPlaceholder) {
-                            YourMixLoadingPlaceholder()
+                            YourMixLoadingPlaceholder(modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
                         } else {
                             YourMixEmptyPlaceholder(
                                 onRefresh = {
                                     homePlaceholderRefreshGeneration++
                                     playerViewModel.refreshLibrary()
                                     playerViewModel.forceUpdateDailyMix()
-                                }
+                                },
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                             )
                         }
                     }
@@ -494,22 +466,8 @@ fun HomeScreen(
                         key = "your_mix_hero_wide",
                         contentType = "your_mix_hero_wide"
                     ) {
-                        val basePattern = collageSettings.pattern
-                        val isAutoRotate = collageSettings.autoRotate
-                        val patterns = remember { CollagePattern.entries }
-
-                        val activePattern = if (isAutoRotate) {
-                            var rotationIndex by rememberSaveable { mutableIntStateOf(-1) }
-                            LaunchedEffect(Unit) { rotationIndex++ }
-                            remember(rotationIndex) {
-                                patterns[rotationIndex.coerceAtLeast(0) % patterns.size]
-                            }
-                        } else {
-                            basePattern
-                        }
-
                         Row(
-                            modifier = Modifier
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                                 .fillMaxWidth()
                                 .padding(horizontal = HomeCollageWideRowPadding),
                             verticalAlignment = Alignment.CenterVertically
@@ -526,14 +484,13 @@ fun HomeScreen(
                                 )
                             }
                             Box(modifier = Modifier.weight(HomeCollageWideWeight)) {
-                                AlbumArtCollage(
+                                YourMixCollage(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
-                                    padding = homeCollagePadding(sideBySide = true),
-                                    height = homeCollageHeight(sideBySide = true),
-                                    pattern = activePattern,
-                                    motion = collageSettings.motion,
-                                    spacing = collageSettings.spacing,
+                                    sideBySide = true,
+                                    pattern = collagePattern,
+                                    settings = collageSettings,
+                                    enteredPattern = enteredCollagePattern,
                                     animate = !isPlayerSheetExpanded,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
@@ -557,6 +514,7 @@ fun HomeScreen(
                         contentType = "your_mix_header"
                     ) {
                         YourMixHeader(
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                             song = yourMixSubtitle,
                             isShuffleEnabled = isShuffleEnabled,
                             onPlayShuffled = {
@@ -570,28 +528,13 @@ fun HomeScreen(
                         key = "album_art_collage",
                         contentType = "album_art_collage"
                     ) {
-                        val basePattern = collageSettings.pattern
-                        val isAutoRotate = collageSettings.autoRotate
-                        val patterns = remember { CollagePattern.entries }
-
-                        val activePattern = if (isAutoRotate) {
-                            var rotationIndex by rememberSaveable { mutableIntStateOf(-1) }
-                            LaunchedEffect(Unit) { rotationIndex++ }
-                            remember(rotationIndex) {
-                                patterns[rotationIndex.coerceAtLeast(0) % patterns.size]
-                            }
-                        } else {
-                            basePattern
-                        }
-
-                        AlbumArtCollage(
-                            modifier = Modifier.fillMaxWidth(),
+                        YourMixCollage(
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth(),
                             songs = yourMixSongs,
-                            padding = homeCollagePadding(sideBySide = false),
-                            height = homeCollageHeight(sideBySide = false),
-                            pattern = activePattern,
-                            motion = collageSettings.motion,
-                            spacing = collageSettings.spacing,
+                            sideBySide = false,
+                            pattern = collagePattern,
+                            settings = collageSettings,
+                            enteredPattern = enteredCollagePattern,
                             animate = !isPlayerSheetExpanded,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(
@@ -626,7 +569,7 @@ fun HomeScreen(
 
                 continueListening?.let { resume ->
                     item(
-                        key = "continue_listening",
+                        key = ContinueListeningItemKey,
                         contentType = "continue_listening"
                     ) {
                         ContinueListeningCard(
@@ -651,6 +594,7 @@ fun HomeScreen(
                             contentType = "recently_played_section"
                         ) {
                             RecentlyPlayedSection(
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 songs = remember(recentlyPlayedSongs) { recentlyPlayedSongs.toImmutableList() },
                                 onSongClick = { song ->
                                     if (recentlyPlayedQueue.isNotEmpty()) {
@@ -679,7 +623,7 @@ fun HomeScreen(
                         contentType = "foldable_dashboard_row"
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).fillMaxWidth(),
                             verticalAlignment = Alignment.Top
                         ) {
                             Box(modifier = Modifier.weight(1f)) {
@@ -688,22 +632,8 @@ fun HomeScreen(
                                     onClickOpen = {
                                         navController.navigateSafely(Screen.DailyMixScreen.route)
                                     },
-                                    onNavigateToAlbum = { song ->
-                                        navController.navigateSafelyReplacing(
-                                            route = Screen.AlbumDetail.createRoute(song.albumId),
-                                            patternToPop = Screen.AlbumDetail.route
-                                        )
-                                    },
-                                    onNavigateToArtist = { song ->
-                                        navController.navigateSafelyReplacing(
-                                            route = Screen.ArtistDetail.createRoute(song.artistId),
-                                            patternToPop = Screen.ArtistDetail.route
-                                        )
-                                    },
-                                    onNavigateToGenre = { song ->
-                                        song.genre?.let {
-                                            navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
-                                        }
+                                    onSongOptions = { song ->
+                                        songForOptions = HomeSongOptions(song, dailyMixSongs, dailyMixQueueName)
                                     },
                                     playerViewModel = playerViewModel,
                                     topSpacing = 0.dp
@@ -712,7 +642,7 @@ fun HomeScreen(
                             Box(modifier = Modifier.weight(1f)) {
                                 StatsOverviewCard(
                                     state = homeStatsOverviewState,
-                                    onClick = { navController.navigateSafely(Screen.Stats.route) }
+                                    onClick = onOpenStats
                                 )
                             }
                         }
@@ -731,7 +661,7 @@ fun HomeScreen(
                     item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
                         SmartMixEntry(
                             onClick = { smartMixViewModel.open(SmartMixTarget.Library) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).padding(horizontal = 16.dp),
                         )
                     }
 
@@ -741,6 +671,7 @@ fun HomeScreen(
                             contentType = "recently_added_section"
                         ) {
                             RecentlyAddedSection(
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 songs = homeMixPreviewSongs,
                                 onSongClick = { song ->
                                     playerViewModel.onSongListTap(
@@ -777,26 +708,13 @@ fun HomeScreen(
                             contentType = "daily_mix_section"
                         ) {
                             DailyMixSection(
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 songs = dailyMixSongs,
                                 onClickOpen = {
                                     navController.navigateSafely(Screen.DailyMixScreen.route)
                                 },
-                                onNavigateToAlbum = { song ->
-                                    navController.navigateSafelyReplacing(
-                                        route = Screen.AlbumDetail.createRoute(song.albumId),
-                                        patternToPop = Screen.AlbumDetail.route
-                                    )
-                                },
-                                onNavigateToArtist = { song ->
-                                    navController.navigateSafelyReplacing(
-                                        route = Screen.ArtistDetail.createRoute(song.artistId),
-                                        patternToPop = Screen.ArtistDetail.route
-                                    )
-                                },
-                                onNavigateToGenre = { song ->
-                                    song.genre?.let {
-                                        navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
-                                    }
+                                onSongOptions = { song ->
+                                    songForOptions = HomeSongOptions(song, dailyMixSongs, dailyMixQueueName)
                                 },
                                 playerViewModel = playerViewModel
                             )
@@ -816,7 +734,7 @@ fun HomeScreen(
                     item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
                         SmartMixEntry(
                             onClick = { smartMixViewModel.open(SmartMixTarget.Library) },
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null).padding(horizontal = 16.dp),
                         )
                     }
 
@@ -826,6 +744,7 @@ fun HomeScreen(
                             contentType = "recently_played_section"
                         ) {
                             RecentlyPlayedSection(
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 songs = remember(recentlyPlayedSongs) { recentlyPlayedSongs.toImmutableList() },
                                 onSongClick = { song ->
                                     if (recentlyPlayedQueue.isNotEmpty()) {
@@ -855,6 +774,7 @@ fun HomeScreen(
                             contentType = "recently_added_section"
                         ) {
                             RecentlyAddedSection(
+                                modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
                                 songs = homeMixPreviewSongs,
                                 onSongClick = { song ->
                                     playerViewModel.onSongListTap(
@@ -892,7 +812,8 @@ fun HomeScreen(
                     ) {
                         StatsOverviewCard(
                             state = homeStatsOverviewState,
-                            onClick = { navController.navigateSafely(Screen.Stats.route) }
+                            onClick = onOpenStats,
+                            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null)
                         )
                     }
                 }
@@ -918,20 +839,15 @@ fun HomeScreen(
         }
     }
     if (showOptionsBottomSheet) {
+        val sheetState = rememberModalSheetState()
+        val sheetCloser = rememberSheetCloser(sheetState, onDismiss = { showOptionsBottomSheet = false })
         ModalBottomSheet(
             onDismissRequest = { showOptionsBottomSheet = false },
             sheetState = sheetState
         ) {
             HomeOptionsBottomSheet(
                 onNavigateToMashup = {
-                    scope.launch {
-                        sheetState.hide()
-                    }.invokeOnCompletion {
-                        if (!sheetState.isVisible) {
-                            showOptionsBottomSheet = false
-                            navController.navigateSafely(Screen.DJSpace.route)
-                        }
-                    }
+                    sheetCloser.close { navController.navigateSafely(Screen.DJSpace.route) }
                 }
             )
         }
@@ -947,7 +863,7 @@ fun HomeScreen(
     if (showBetaInfoBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showBetaInfoBottomSheet = false },
-            sheetState = betaSheetState,
+            sheetState = rememberModalSheetState(),
         ) {
             BetaInfoBottomSheet()
         }
@@ -976,9 +892,6 @@ fun HomeScreen(
             playFromLibrary = playFromLibrary,
             playerViewModel = playerViewModel,
             onDismiss = { songForOptions = null },
-            onSongDeleted = { deletedSong ->
-                recentlyPlayedSongs = recentlyPlayedSongs.withoutSong(deletedSong.id)
-            },
             onNavigateToAlbum = { selectedSong ->
                 navController.navigateSafelyReplacing(
                     route = Screen.AlbumDetail.createRoute(selectedSong.albumId),
@@ -993,7 +906,7 @@ fun HomeScreen(
             },
             onNavigateToGenre = { selectedSong ->
                 selectedSong.genre?.let {
-                    navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                    navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                 }
             }
         )
@@ -1008,11 +921,56 @@ private data class HomeContinueListening(
     val durationMs: Long,
 )
 
+/**
+ * Keeps the rows on screen where they are when the item [key] has just left the list. The list
+ * holds its place by its first visible item; with that one gone it would put the next item at the
+ * same scroll offset, a whole row further up. Call it before the list is measured again.
+ */
+private fun LazyListState.holdPositionWithoutItem(key: Any) {
+    val measuredItems = layoutInfo.visibleItemsInfo
+    val removed = measuredItems.firstOrNull { it.index == firstVisibleItemIndex }?.takeIf { it.key == key } ?: return
+    val next = measuredItems.firstOrNull { it.index == removed.index + 1 } ?: return
+    requestScrollToItem(index = removed.index, scrollOffset = -next.offset)
+}
+
+/**
+ * The collage at Home's proportions. [enteredPattern] outlives the list item, so the pieces fly in
+ * once per pattern and not each time the collage scrolls back into view or Home is reopened.
+ */
+@Composable
+private fun YourMixCollage(
+    songs: ImmutableList<Song>,
+    sideBySide: Boolean,
+    pattern: CollagePattern,
+    settings: HomeCollageSettings,
+    enteredPattern: MutableState<CollagePattern?>,
+    animate: Boolean,
+    onSongLongClick: (Song) -> Unit,
+    onSongClick: (Song) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val animateEntrance = remember(pattern) { enteredPattern.value != pattern }
+    LaunchedEffect(pattern) { enteredPattern.value = pattern }
+    AlbumArtCollage(
+        modifier = modifier,
+        songs = songs,
+        padding = homeCollagePadding(sideBySide),
+        height = homeCollageHeight(sideBySide),
+        pattern = pattern,
+        motion = settings.motion,
+        spacing = settings.spacing,
+        animate = animate,
+        animateEntrance = animateEntrance,
+        onSongLongClick = onSongLongClick,
+        onSongClick = onSongClick
+    )
+}
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun YourMixLoadingPlaceholder() {
+private fun YourMixLoadingPlaceholder(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(256.dp)
             .padding(16.dp),
@@ -1027,12 +985,13 @@ private fun YourMixLoadingPlaceholder() {
 
 @Composable
 private fun YourMixEmptyPlaceholder(
-    onRefresh: () -> Unit
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
 
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 256.dp)
             .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -1079,16 +1038,7 @@ private fun YourMixEmptyPlaceholder(
 
             FilledTonalButton(
                 onClick = onRefresh,
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 22.dp,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusBR = 22.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusBL = 22.dp,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = 22.dp,
-                    smoothnessAsPercentBL = 60,
-                )
+                shape = appCornerShape(22.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Refresh,
@@ -1102,13 +1052,21 @@ private fun YourMixEmptyPlaceholder(
     }
 }
 
+/** Two lines on a phone; a narrow window or large interface size takes a third before it shrinks further. */
+private val YourMixTitleAutoSize = WholeWordAutoSize(
+    maxFontSizeSp = 64f,
+    minFontSizeSp = 16f,
+    thirdLineMaxFontSizeSp = 28f,
+    stepSp = 2f
+)
+
 @Composable
 fun YourMixHeader(
     song: String,
     isShuffleEnabled: Boolean = false,
-    onPlayShuffled: () -> Unit
+    onPlayShuffled: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val buttonCorners = 68.dp
     val colors = MaterialTheme.colorScheme
 
     val titleStyle = rememberYourMixTitleStyle()
@@ -1117,7 +1075,7 @@ fun YourMixHeader(
     // to the width it gets (split screen, the rail layout's header column) rather than
     // breaking mid-word.
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(256.dp)
             .padding(16.dp),
@@ -1132,15 +1090,11 @@ fun YourMixHeader(
             BasicText(
                 text = stringResource(R.string.home_your_mix_title),
                 style = titleStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-                // A word broken across lines needs a third line, which counts as overflow,
-                // so the size steps down until every word fits whole.
-                maxLines = 2,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                autoSize = TextAutoSize.StepBased(
-                    minFontSize = 28.sp,
-                    maxFontSize = titleStyle.fontSize,
-                    stepSize = 2.sp
-                )
+                autoSize = YourMixTitleAutoSize,
+                // The line below is measured first, so the title cannot take its room.
+                modifier = Modifier.weight(1f, fill = false)
             )
 
             Text(
@@ -1149,7 +1103,7 @@ fun YourMixHeader(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp)
+                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
             )
         }
         LargeExtendedFloatingActionButton(
@@ -1159,16 +1113,7 @@ fun YourMixHeader(
             onClick = onPlayShuffled,
             containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
             contentColor = if (isShuffleEnabled) colors.onPrimary else colors.onTertiaryContainer,
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTL = buttonCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = buttonCorners,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusBL = buttonCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = buttonCorners,
-                smoothnessAsPercentBL = 60,
-            )
+            shape = CircleShape
         ) {
             Icon(
                 painter = painterResource(R.drawable.rounded_shuffle_24),
@@ -1268,8 +1213,8 @@ fun SongListItemFavsWrapper(
     SongListItemFavs(
         modifier = modifier,
         cardCorners = 0.dp,
-        title = song.title,
-        artist = song.displayArtist,
+        title = titleLabel(song.title),
+        artist = artistLabel(song.displayArtist),
         albumArtUrl = song.albumArtUriString,
         isPlaying = isCurrentSong && playbackHighlight.isPlaying,
         isCurrentSong = isCurrentSong,

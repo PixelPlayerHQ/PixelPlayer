@@ -9,7 +9,7 @@
     <string name="auth_jellyfin_connection_subtitle">Masukkan URL server Jellyfin dan kredensial akun Anda.</string>
     <string name="auth_jellyfin_footer">Terhubung ke server Jellyfin untuk streaming pustaka musik Anda</string>
     <string name="auth_jellyfin_info_card">Terhubung ke server Jellyfin. HTTP dan HTTPS didukung untuk akses jaringan lokal.</string>
-    <string name="auth_jellyfin_password_hint">Kata sandi akun Jellyfin Anda.</string>
+    <string name="auth_jellyfin_password_hint">Kata sandi akun Jellyfin Anda. Kosongkan jika akun tidak memilikinya.</string>
     <string name="auth_jellyfin_server_url_hint">URL lengkap termasuk port. Alamat lokal, Tailscale, .local, dan .lan dapat menggunakan HTTP.</string>
     <string name="auth_jellyfin_subtitle">Hubungkan ke server media Jellyfin Anda</string>
     <string name="auth_jellyfin_title">Jellyfin</string>

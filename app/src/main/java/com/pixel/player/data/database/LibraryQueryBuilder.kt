@@ -7,12 +7,21 @@ import androidx.sqlite.db.SupportSQLiteQuery
  * Builds static, index-friendly SQL queries for library listing, pagination, and ID sorting.
  *
  * Room's compile-time `@Query` blocks with `ORDER BY CASE WHEN :sortOrder = ...` and
- * `WHERE (:applyDirectoryFilter = 0 OR ...)` prevent SQLite from proving which column or
+ * `WHERE (:filterMode = 0 OR ...)` prevent SQLite from proving which column or
  * predicate is active at prepare time, forcing full-table scans and temp B-tree sorts on every
- * Paging page load. Generating exact whitelisted SQL per active sort/filter lets SQLite use
- * `COLLATE NOCASE` composite indexes directly.
+ * Paging page load. Generating exact whitelisted SQL per active sort/filter lets SQLite read
+ * the rows from the index of that sort. Names are sorted by their `*_folded` columns, see
+ * [SongEntity.titleFolded].
+ *
+ * The lists name that index with `INDEXED BY`. Left alone, SQLite takes an index on `source_type`
+ * for a storage filter, or no index where one covers only the first part of the order, and then
+ * sorts the whole library again for every page. Only where a storage filter leaves at most
+ * [FEW_SONGS] is that the faster way: the sort index would be read to its end to find them.
  */
 internal object LibraryQueryBuilder {
+
+    /** About where sorting the songs a filter leaves costs as much as finding a page of them in sort order. */
+    const val FEW_SONGS = 1_000
 
     private const val SONG_LIST_PROJECTION = """
         id, title, artist_name, artist_id, album_artist, album_artist_id, album_name, album_id,
@@ -21,7 +30,7 @@ internal object LibraryQueryBuilder {
         year, date_added, mime_type, bitrate, sample_rate, artists_json, source_type,
         media_store_date_added, media_store_date_modified, title_user_edited,
         artist_user_edited, album_user_edited, genre_user_edited,
-        mb_recording_id, mb_release_id, mb_artist_id
+        mb_recording_id, mb_release_id, mb_artist_id, title_folded
     """
 
     private const val SONG_LIST_PROJECTION_QUALIFIED = """
@@ -42,72 +51,61 @@ internal object LibraryQueryBuilder {
         songs.mb_artist_id AS mb_artist_id
     """
 
-    private const val ALBUM_AGGREGATE_SELECT = """
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
-        FROM songs
-        INNER JOIN albums ON albums.id = songs.album_id
+    private const val ALBUM_COLUMNS = """
+        albums.id AS id, albums.title AS title, albums.artist_name AS artist_name,
+        albums.artist_id AS artist_id, albums.album_artist AS album_artist,
+        albums.album_art_uri_string AS album_art_uri_string, albums.date_added AS date_added,
+        albums.year AS year
     """
 
-    private const val ARTIST_AGGREGATE_SELECT = """
-        SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(songs.id) AS track_count
-        FROM songs
+    private const val ARTIST_COLUMNS = """
+        artists.id AS id, artists.name AS name, artists.image_url AS image_url,
+        artists.custom_image_uri AS custom_image_uri
     """
 
-    private const val TRACK_ARTIST_JOIN = """
-        INNER JOIN song_artist_cross_ref ON song_artist_cross_ref.song_id = songs.id
-        INNER JOIN artists ON artists.id = song_artist_cross_ref.artist_id
-    """
+    /**
+     * The rows that tie songs to the albums or artists of a list: one row of [table] per song,
+     * with the id of the album or artist in [ownerId].
+     */
+    private enum class SongLinks(val table: String, val ownerId: String) {
+        ALBUM("songs", "songs.album_id"),
+        ALBUM_ARTIST("songs", "songs.album_artist_id"),
+        TRACK_ARTIST("song_artist_cross_ref", "song_artist_cross_ref.artist_id");
 
-    private const val ALBUM_ARTIST_JOIN = """
-        INNER JOIN artists ON artists.id = songs.album_artist_id
-    """
+        /** Which of the rows count. Track artists only read `songs` when something is filtered. */
+        fun condition(filterMode: Int): String {
+            if (this != TRACK_ARTIST) return songFilters(filterMode)
+            val songCounts = "EXISTS (SELECT 1 FROM songs WHERE songs.id = song_artist_cross_ref.song_id " +
+                "AND ${songFilters(filterMode)})"
+            return if (filterMode == 0) "(NOT EXISTS (SELECT 1 FROM excluded_folders) OR $songCounts)" else songCounts
+        }
+    }
 
     fun buildSongsQuery(
         selectClause: String = SONG_LIST_PROJECTION,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int,
         secondarySortOrder: String? = null,
         limit: Int? = null,
-        offset: Int? = null
+        offset: Int? = null,
+        hasFewSongs: Boolean = false
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size + 2)
+        val args = ArrayList<Any>(2)
         val sql = StringBuilder(512)
         sql.append("SELECT ").append(selectClause).append(" FROM songs")
-        appendSongFilters(
-            sql = sql,
-            args = args,
-            tablePrefix = "",
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = filterMode
-        )
+        songListIndex(sortOrder, filterMode, hasFewSongs)?.let { sql.append(" INDEXED BY ").append(it) }
+        sql.append(" WHERE ").append(songFilters(filterMode))
         sql.append(" ORDER BY ").append(songOrderByClause(sortOrder, secondarySortOrder))
         appendLimitOffset(sql, args, limit, offset)
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
     }
 
     fun buildSongIdsSortedQuery(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int,
         secondarySortOrder: String? = null
     ): SupportSQLiteQuery = buildSongsQuery(
         selectClause = "id",
-        allowedParentDirs = allowedParentDirs,
-        applyDirectoryFilter = applyDirectoryFilter,
         sortOrder = sortOrder,
         filterMode = filterMode,
         secondarySortOrder = secondarySortOrder
@@ -115,88 +113,106 @@ internal object LibraryQueryBuilder {
 
     fun buildFavoriteSongsQuery(
         selectClause: String = SONG_LIST_PROJECTION_QUALIFIED,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         sortOrder: String,
-        filterMode: Int
-    ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size)
-        val sql = StringBuilder(512)
-        sql.append("SELECT ").append(selectClause)
-            .append(" FROM songs INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1")
-        appendSongFilters(
-            sql = sql,
-            args = args,
-            tablePrefix = "songs.",
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = filterMode
-        )
-        sql.append(" ORDER BY ").append(favoriteSongOrderByClause(sortOrder))
-        return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
-    }
-
-    fun buildAlbumsQuery(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         filterMode: Int,
-        sortOrder: String,
-        minTracks: Int,
         limit: Int? = null,
         offset: Int? = null
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size + 3)
-        val sql = StringBuilder(640)
-        sql.append(ALBUM_AGGREGATE_SELECT)
-        appendSongFilters(
-            sql = sql,
-            args = args,
-            tablePrefix = "songs.",
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = filterMode
-        )
-        sql.append(
-            " GROUP BY albums.id, albums.title, albums.artist_name, albums.artist_id, " +
-                "albums.album_artist, albums.album_art_uri_string, albums.date_added, albums.year"
-        )
-        if (minTracks > 1) {
-            sql.append(" HAVING COUNT(songs.id) >= ?")
-            args.add(minTracks)
-        }
-        sql.append(" ORDER BY ").append(albumOrderByClause(sortOrder))
+        val args = ArrayList<Any>(2)
+        val sql = StringBuilder(512)
+        sql.append("SELECT ").append(selectClause)
+            .append(" FROM songs INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1")
+            .append(" WHERE ").append(songFilters(filterMode))
+        sql.append(" ORDER BY ").append(favoriteSongOrderByClause(sortOrder))
         appendLimitOffset(sql, args, limit, offset)
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
     }
 
-    fun buildArtistsQuery(
-        byAlbumArtist: Boolean,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
+    fun buildAlbumsQuery(
         filterMode: Int,
         sortOrder: String,
         minTracks: Int,
         limit: Int? = null,
         offset: Int? = null
+    ): SupportSQLiteQuery = buildSongCountListQuery(
+        table = "albums",
+        columns = ALBUM_COLUMNS,
+        countColumn = "song_count",
+        links = SongLinks.ALBUM,
+        filterMode = filterMode,
+        sortIndex = albumSortIndex(sortOrder),
+        orderBy = albumOrderByClause(sortOrder),
+        minTracks = minTracks,
+        limit = limit,
+        offset = offset
+    )
+
+    fun buildArtistsQuery(
+        byAlbumArtist: Boolean,
+        filterMode: Int,
+        sortOrder: String,
+        minTracks: Int,
+        limit: Int? = null,
+        offset: Int? = null
+    ): SupportSQLiteQuery = buildSongCountListQuery(
+        table = "artists",
+        columns = ARTIST_COLUMNS,
+        countColumn = "track_count",
+        links = if (byAlbumArtist) SongLinks.ALBUM_ARTIST else SongLinks.TRACK_ARTIST,
+        filterMode = filterMode,
+        sortIndex = artistSortIndex(sortOrder),
+        orderBy = artistOrderByClause(sortOrder),
+        minTracks = minTracks,
+        limit = limit,
+        offset = offset
+    )
+
+    /**
+     * Lists the rows of [table] that have songs, with how many. The songs are counted for the rows
+     * of the page only, so a page costs the same in a library of any size. Without a [sortIndex]
+     * the list is sorted by that count, which needs the count of every row first.
+     *
+     * The stored `song_count` and `track_count` can't be used: they ignore the filters.
+     */
+    private fun buildSongCountListQuery(
+        table: String,
+        columns: String,
+        countColumn: String,
+        links: SongLinks,
+        filterMode: Int,
+        sortIndex: String?,
+        orderBy: String,
+        minTracks: Int,
+        limit: Int?,
+        offset: Int?
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size + 3)
-        val sql = StringBuilder(512)
-        sql.append(ARTIST_AGGREGATE_SELECT)
-        sql.append(if (byAlbumArtist) ALBUM_ARTIST_JOIN else TRACK_ARTIST_JOIN)
-        appendSongFilters(
-            sql = sql,
-            args = args,
-            tablePrefix = "songs.",
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = filterMode
-        )
-        sql.append(" GROUP BY artists.id")
-        if (minTracks > 1) {
-            sql.append(" HAVING COUNT(songs.id) >= ?")
-            args.add(minTracks)
+        val args = ArrayList<Any>(3)
+        val sql = StringBuilder(1024)
+        val condition = links.condition(filterMode)
+        if (sortIndex == null) {
+            sql.append("SELECT ").append(columns).append(", COUNT(*) AS ").append(countColumn)
+                .append(" FROM ").append(links.table)
+                .append(" CROSS JOIN ").append(table).append(" ON ").append(table).append(".id = ").append(links.ownerId)
+                .append(" WHERE ").append(condition)
+                .append(" GROUP BY ").append(links.ownerId)
+            if (minTracks > 1) {
+                sql.append(" HAVING COUNT(*) >= ?")
+                args.add(minTracks)
+            }
+        } else {
+            val songsOfRow = "FROM ${links.table} WHERE ${links.ownerId} = $table.id AND $condition"
+            sql.append("SELECT ").append(columns)
+                .append(", (SELECT COUNT(*) ").append(songsOfRow).append(") AS ").append(countColumn)
+                .append(" FROM ").append(table).append(" INDEXED BY ").append(sortIndex)
+                .append(" WHERE ")
+            if (minTracks > 1) {
+                sql.append("(SELECT COUNT(*) ").append(songsOfRow).append(") >= ?")
+                args.add(minTracks)
+            } else {
+                sql.append("EXISTS (SELECT 1 ").append(songsOfRow).append(')')
+            }
         }
-        sql.append(" ORDER BY ").append(artistOrderByClause(sortOrder))
+        sql.append(" ORDER BY ").append(orderBy)
         appendLimitOffset(sql, args, limit, offset)
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
     }
@@ -206,17 +222,15 @@ internal object LibraryQueryBuilder {
         val columnExpr: String,
         val descending: Boolean
     ) {
-        // The column is already NOCASE. Repeating COLLATE here turns the row-value seek into a
-        // scan of the whole index.
-        TITLE_AZ("song_title_az", "title", false),
-        TITLE_ZA("song_title_za", "title", true),
+        TITLE_AZ("song_title_az", "title_folded", false),
+        TITLE_ZA("song_title_za", "title_folded", true),
         DATE_ADDED_DESC("song_date_added", "date_added", true),
         DATE_ADDED_ASC("song_date_added_asc", "date_added", false),
         DURATION_DESC("song_duration", "duration", true),
         DURATION_ASC("song_duration_asc", "duration", false);
 
         fun extractValue(entity: SongEntity): Any = when (this) {
-            TITLE_AZ, TITLE_ZA -> entity.title
+            TITLE_AZ, TITLE_ZA -> entity.titleFolded.orEmpty()
             DATE_ADDED_DESC, DATE_ADDED_ASC -> entity.dateAdded
             DURATION_DESC, DURATION_ASC -> entity.duration
         }
@@ -229,23 +243,8 @@ internal object LibraryQueryBuilder {
         }
     }
 
-    fun buildSongsCountQuery(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        filterMode: Int
-    ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size)
-        val sql = StringBuilder(256)
-        sql.append("SELECT COUNT(*) FROM songs")
-        appendSongFilters(
-            sql = sql,
-            args = args,
-            tablePrefix = "",
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = filterMode
-        )
-        return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
+    fun buildSongsCountQuery(filterMode: Int): SupportSQLiteQuery {
+        return SimpleSQLiteQuery("SELECT COUNT(*) FROM songs WHERE ${songFilters(filterMode)}")
     }
 
     /**
@@ -255,33 +254,25 @@ internal object LibraryQueryBuilder {
      */
     fun buildSongsKeysetPageQuery(
         spec: KeysetSortSpec,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         filterMode: Int,
         anchorSortValue: Any,
         anchorSongId: Long,
         forward: Boolean,
-        limit: Int
+        limit: Int,
+        hasFewSongs: Boolean = false
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size + 3)
+        val args = ArrayList<Any>(3)
         val sql = StringBuilder(512)
         sql.append("SELECT ").append(SONG_LIST_PROJECTION).append(" FROM songs")
-        val hasWhere = appendSongFilters(
-            sql = sql,
-            args = args,
-            tablePrefix = "",
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = filterMode
-        )
+            .append(" INDEXED BY ").append(songListIndex(spec.sortKey, filterMode, hasFewSongs))
+            .append(" WHERE ").append(songFilters(filterMode))
         // Forward on ASC seeks `>` with ASC; forward on DESC seeks `<` with DESC.
         // Backward (Prepend) flips both the comparison and ORDER BY, and caller reverses the page.
         val queryDescending = if (forward) spec.descending else !spec.descending
         val comparator = if (queryDescending) "<" else ">"
         val direction = if (queryDescending) "DESC" else "ASC"
 
-        sql.append(if (hasWhere) " AND " else " WHERE ")
-            .append('(').append(spec.columnExpr).append(", id) ")
+        sql.append(" AND (").append(spec.columnExpr).append(", id) ")
             .append(comparator)
             .append(" (?, ?)")
         args.add(anchorSortValue)
@@ -295,42 +286,11 @@ internal object LibraryQueryBuilder {
         return SimpleSQLiteQuery(sql.toString(), args.toTypedArray())
     }
 
-    private fun appendSongFilters(
-        sql: StringBuilder,
-        args: MutableList<Any>,
-        tablePrefix: String,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
-        filterMode: Int
-    ): Boolean {
-        var hasWhere = false
-        if (applyDirectoryFilter) {
-            sql.append(" WHERE ")
-            hasWhere = true
-            if (allowedParentDirs.isEmpty()) {
-                sql.append(tablePrefix).append("id < 0")
-            } else {
-                sql.append("(").append(tablePrefix).append("id < 0 OR ")
-                    .append(tablePrefix).append("parent_directory_path IN (")
-                for (i in allowedParentDirs.indices) {
-                    if (i > 0) sql.append(',')
-                    sql.append('?')
-                    args.add(allowedParentDirs[i])
-                }
-                sql.append("))")
-            }
-        }
-
-        val sourcePredicate = when (filterMode) {
-            1 -> "${tablePrefix}source_type = 0"
-            2 -> "${tablePrefix}source_type != 0"
-            else -> null
-        }
-        if (sourcePredicate != null) {
-            sql.append(if (hasWhere) " AND " else " WHERE ").append(sourcePredicate)
-            hasWhere = true
-        }
-        return hasWhere
+    fun songFilters(filterMode: Int): String = when (filterMode) {
+        1 -> "$IN_INCLUDED_FOLDER AND songs.source_type = 0"
+        // Every server type is positive; an index can look up a range but not "!= 0".
+        2 -> "$IN_INCLUDED_FOLDER AND songs.source_type > 0"
+        else -> IN_INCLUDED_FOLDER
     }
 
     private fun appendLimitOffset(
@@ -347,6 +307,35 @@ internal object LibraryQueryBuilder {
                 args.add(offset)
             }
         }
+    }
+
+    /** The index a list of songs is read from. [hasFewSongs] says that [filterMode] leaves at most [FEW_SONGS]. */
+    private fun songListIndex(sortOrder: String, filterMode: Int, hasFewSongs: Boolean): String? =
+        if (hasFewSongs && filterMode != 0) "index_songs_source_type_album_id" else songSortIndex(sortOrder)
+
+    /** The index that starts with the column [sortOrder] sorts by, null when there is none. */
+    private fun songSortIndex(sortOrder: String): String? = when (sortOrder) {
+        "song_title_az", "song_title_za" -> "index_songs_title_folded_id"
+        "song_artist", "song_artist_desc" -> "index_songs_artist_name_folded_title_folded_id"
+        "song_album", "song_album_desc" -> "index_songs_album_name_folded_id"
+        "song_date_added", "song_date_added_asc" -> "index_songs_date_added_id"
+        "song_duration", "song_duration_asc" -> "index_songs_duration_id"
+        else -> null
+    }
+
+    /** The index that starts with the column [sortOrder] sorts by, null when sorting by song count. */
+    private fun albumSortIndex(sortOrder: String): String? = when (sortOrder) {
+        "album_artist", "album_artist_desc" -> "index_albums_album_artist_folded_title_folded_id"
+        "album_release_year", "album_release_year_asc" -> "index_albums_year"
+        "album_date_added" -> "index_albums_date_added"
+        "album_size_asc", "album_size_desc" -> null
+        else -> "index_albums_title_folded_artist_name_folded_id"
+    }
+
+    /** The index that starts with the column [sortOrder] sorts by, null when sorting by song count. */
+    private fun artistSortIndex(sortOrder: String): String? = when (sortOrder) {
+        "artist_num_songs_desc", "artist_num_songs_asc" -> null
+        else -> "index_artists_name_folded_id"
     }
 
     internal fun songOrderByClause(sortOrder: String, secondarySortOrder: String?): String {
@@ -375,8 +364,8 @@ internal object LibraryQueryBuilder {
         // scans the B-tree directly with zero TEMP B-TREE FOR ORDER BY.
         if (secondarySortOrder.isNullOrBlank()) {
             when (sortOrder) {
-                "song_title_az" -> return "title COLLATE NOCASE ASC, id ASC"
-                "song_title_za" -> return "title COLLATE NOCASE DESC, id DESC"
+                "song_title_az" -> return "title_folded ASC, id ASC"
+                "song_title_za" -> return "title_folded DESC, id DESC"
                 "song_date_added" -> return "date_added DESC, id DESC"
                 "song_date_added_asc" -> return "date_added ASC, id ASC"
                 "song_duration" -> return "duration DESC, id DESC"
@@ -387,7 +376,7 @@ internal object LibraryQueryBuilder {
         if (sortOrder != "song_title_az" && sortOrder != "song_title_za" &&
             secondarySortOrder != "song_title_az" && secondarySortOrder != "song_title_za"
         ) {
-            parts.add("title COLLATE NOCASE ASC")
+            parts.add("title_folded ASC")
         }
         parts.add("id ASC")
         return parts.joinToString(", ")
@@ -395,12 +384,12 @@ internal object LibraryQueryBuilder {
 
     private fun songSortExpression(sortOrder: String): String? = when (sortOrder) {
         "song_default_order" -> "track_number ASC"
-        "song_title_az" -> "title COLLATE NOCASE ASC"
-        "song_title_za" -> "title COLLATE NOCASE DESC"
-        "song_artist" -> "artist_name COLLATE NOCASE ASC"
-        "song_artist_desc" -> "artist_name COLLATE NOCASE DESC"
-        "song_album" -> "album_name COLLATE NOCASE ASC"
-        "song_album_desc" -> "album_name COLLATE NOCASE DESC"
+        "song_title_az" -> "title_folded ASC"
+        "song_title_za" -> "title_folded DESC"
+        "song_artist" -> "artist_name_folded ASC"
+        "song_artist_desc" -> "artist_name_folded DESC"
+        "song_album" -> "album_name_folded ASC"
+        "song_album_desc" -> "album_name_folded DESC"
         "song_date_added" -> "date_added DESC"
         "song_date_added_asc" -> "date_added ASC"
         "song_date_modified" -> "CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END DESC"
@@ -411,45 +400,45 @@ internal object LibraryQueryBuilder {
     }
 
     internal fun favoriteSongOrderByClause(sortOrder: String): String = when (sortOrder) {
-        "liked_title_az" -> "songs.title COLLATE NOCASE ASC, songs.id ASC"
-        "liked_title_za" -> "songs.title COLLATE NOCASE DESC, songs.id ASC"
-        "liked_artist" -> "songs.artist_name COLLATE NOCASE ASC, songs.title COLLATE NOCASE ASC, songs.id ASC"
-        "liked_artist_desc" -> "songs.artist_name COLLATE NOCASE DESC, songs.title COLLATE NOCASE ASC, songs.id ASC"
+        "liked_title_az" -> "songs.title_folded ASC, songs.id ASC"
+        "liked_title_za" -> "songs.title_folded DESC, songs.id ASC"
+        "liked_artist" -> "songs.artist_name_folded ASC, songs.title_folded ASC, songs.id ASC"
+        "liked_artist_desc" -> "songs.artist_name_folded DESC, songs.title_folded ASC, songs.id ASC"
         "liked_album" ->
-            "songs.album_name COLLATE NOCASE ASC, " +
+            "songs.album_name_folded ASC, " +
                 "CASE WHEN COALESCE(songs.disc_number, 0) <= 0 THEN 1 ELSE songs.disc_number END ASC, " +
                 "CASE WHEN songs.track_number > 0 THEN 0 ELSE 1 END ASC, " +
                 "CASE WHEN songs.track_number > 0 THEN songs.track_number END ASC, " +
-                "songs.title COLLATE NOCASE ASC, songs.id ASC"
+                "songs.title_folded ASC, songs.id ASC"
         "liked_album_desc" ->
-            "songs.album_name COLLATE NOCASE DESC, " +
+            "songs.album_name_folded DESC, " +
                 "CASE WHEN COALESCE(songs.disc_number, 0) <= 0 THEN 1 ELSE songs.disc_number END ASC, " +
                 "CASE WHEN songs.track_number > 0 THEN 0 ELSE 1 END ASC, " +
                 "CASE WHEN songs.track_number > 0 THEN songs.track_number END ASC, " +
-                "songs.title COLLATE NOCASE ASC, songs.id ASC"
+                "songs.title_folded ASC, songs.id ASC"
         "liked_date_liked" -> "favorites.timestamp DESC, favorites.songId DESC"
         "liked_date_liked_asc" -> "favorites.timestamp ASC, favorites.songId ASC"
-        else -> "songs.title COLLATE NOCASE ASC, songs.id ASC"
+        else -> "songs.title_folded ASC, songs.id ASC"
     }
 
     internal fun albumOrderByClause(sortOrder: String): String = when (sortOrder) {
-        "album_title_az" -> "albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        "album_title_za" -> "albums.title COLLATE NOCASE DESC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        "album_artist" -> "COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) COLLATE NOCASE ASC, albums.title COLLATE NOCASE ASC, albums.id ASC"
-        "album_artist_desc" -> "COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) COLLATE NOCASE DESC, albums.title COLLATE NOCASE ASC, albums.id ASC"
-        "album_release_year" -> "albums.year DESC, albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        "album_release_year_asc" -> "albums.year ASC, albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        "album_date_added" -> "albums.date_added DESC, albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        "album_size_asc" -> "COUNT(songs.id) ASC, albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        "album_size_desc" -> "COUNT(songs.id) DESC, albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
-        else -> "albums.title COLLATE NOCASE ASC, albums.artist_name COLLATE NOCASE ASC, albums.id ASC"
+        "album_title_az" -> "albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
+        "album_title_za" -> "albums.title_folded DESC, albums.artist_name_folded DESC, albums.id DESC"
+        "album_artist" -> "albums.album_artist_folded ASC, albums.title_folded ASC, albums.id ASC"
+        "album_artist_desc" -> "albums.album_artist_folded DESC, albums.title_folded ASC, albums.id ASC"
+        "album_release_year" -> "albums.year DESC, albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
+        "album_release_year_asc" -> "albums.year ASC, albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
+        "album_date_added" -> "albums.date_added DESC, albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
+        "album_size_asc" -> "COUNT(*) ASC, albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
+        "album_size_desc" -> "COUNT(*) DESC, albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
+        else -> "albums.title_folded ASC, albums.artist_name_folded ASC, albums.id ASC"
     }
 
     internal fun artistOrderByClause(sortOrder: String): String = when (sortOrder) {
-        "artist_name_az" -> "artists.name COLLATE NOCASE ASC, artists.id ASC"
-        "artist_name_za" -> "artists.name COLLATE NOCASE DESC, artists.id ASC"
-        "artist_num_songs_desc" -> "COUNT(songs.id) DESC, artists.name COLLATE NOCASE ASC, artists.id ASC"
-        "artist_num_songs_asc" -> "COUNT(songs.id) ASC, artists.name COLLATE NOCASE ASC, artists.id ASC"
-        else -> "artists.name COLLATE NOCASE ASC, artists.id ASC"
+        "artist_name_az" -> "artists.name_folded ASC, artists.id ASC"
+        "artist_name_za" -> "artists.name_folded DESC, artists.id DESC"
+        "artist_num_songs_desc" -> "COUNT(*) DESC, artists.name_folded ASC, artists.id ASC"
+        "artist_num_songs_asc" -> "COUNT(*) ASC, artists.name_folded ASC, artists.id ASC"
+        else -> "artists.name_folded ASC, artists.id ASC"
     }
 }

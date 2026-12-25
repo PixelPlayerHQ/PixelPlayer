@@ -1,5 +1,6 @@
 package com.pixel.player.data.playlist.nlp
 
+import com.pixel.player.utils.casingLocaleFor
 import java.util.Locale
 
 /**
@@ -172,15 +173,16 @@ object LocalMetadataHeuristics {
      */
     private fun smartCase(s: String): String {
         if (s.isBlank()) return s
-        val isUpper = s == s.uppercase(Locale.ROOT)
-        val isUniform = isUpper || s == s.lowercase(Locale.ROOT)
+        val locale = casingLocaleFor(s)
+        val isUpper = s == s.uppercase(locale)
+        val isUniform = isUpper || s == s.lowercase(locale)
         if (!isUniform || (isUpper && ' ' !in s)) return s
         return s.split(" ").mapIndexed { index, word ->
             when {
                 word.isEmpty() -> word
-                index > 0 && word.lowercase(Locale.ROOT) in LOWERCASE_PARTICLES -> word.lowercase(Locale.ROOT)
-                else -> word.replaceFirstChar { it.titlecase(Locale.ROOT) }.let { head ->
-                    head.take(1) + head.drop(1).lowercase(Locale.ROOT)
+                index > 0 && word.lowercase(locale) in LOWERCASE_PARTICLES -> word.lowercase(locale)
+                else -> word.replaceFirstChar { it.titlecase(locale) }.let { head ->
+                    head.take(1) + head.drop(1).lowercase(locale)
                 }
             }
         }.joinToString(" ")

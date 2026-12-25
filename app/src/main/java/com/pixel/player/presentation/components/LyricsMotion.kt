@@ -4,6 +4,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,10 +31,24 @@ internal const val LINE_FOCUS_MS = 420
 /** Quick to respond and slow to settle, so a line is readable well before it stops moving. */
 internal val LineFocusEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
+private const val SCROLL_STIFFNESS = 130f
+
 /** Brings the sung line in; it starts at the speed of the scroll it replaces. */
-internal val LyricsScrollSpring: AnimationSpec<Float> = spring(
+internal val LyricsScrollSpring: AnimationSpec<Float> = scrollSpring(SCROLL_STIFFNESS)
+
+/**
+ * Ends a scroll that already moves at [velocity] on a line [distancePx] away. A critically damped
+ * spring only passes its target when it starts faster than the distance times the square root of
+ * its stiffness, so a fast scroll gets a stiffer spring instead of passing the line and coming back.
+ */
+internal fun landingSpring(distancePx: Float, velocity: Float): SpringSpec<Float> {
+    val approachRate = if (distancePx == 0f) 0f else (velocity / distancePx).coerceAtLeast(0f)
+    return scrollSpring(maxOf(SCROLL_STIFFNESS, approachRate * approachRate))
+}
+
+private fun scrollSpring(stiffness: Float): SpringSpec<Float> = spring(
     dampingRatio = Spring.DampingRatioNoBouncy,
-    stiffness = 130f,
+    stiffness = stiffness,
     visibilityThreshold = 0.5f
 )
 
@@ -308,21 +323,3 @@ internal fun LyricsScrollCascadeEffect(cascade: LyricsScrollCascade) {
     }
 }
 
-/** Tells the list's own scrolling apart from the user's, which must not be interrupted. */
-internal class LyricsAutoScroll {
-    private var latestRun = 0
-
-    var isRunning = false
-        private set
-
-    suspend fun run(scroll: suspend () -> Unit) {
-        val run = ++latestRun
-        isRunning = true
-        try {
-            scroll()
-        } finally {
-            // A replaced scroll can end after its successor has begun.
-            if (run == latestRun) isRunning = false
-        }
-    }
-}

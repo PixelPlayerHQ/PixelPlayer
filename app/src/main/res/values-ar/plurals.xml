@@ -176,4 +176,12 @@
         <item quantity="many">%1$d إدخالًا</item>
         <item quantity="other">%1$d إدخال</item>
     </plurals>
+    <plurals name="detail_hero_album_count">
+        <item quantity="zero">%d ألبوم</item>
+        <item quantity="one">ألبوم واحد (%d)</item>
+        <item quantity="two">ألبومان (%d)</item>
+        <item quantity="few">%d ألبومات</item>
+        <item quantity="many">%d ألبوماً</item>
+        <item quantity="other">%d ألبوم</item>
+    </plurals>
 </resources>

@@ -7,16 +7,20 @@ import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.util.UnstableApi
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.roundToInt
 
 /**
  * An [AudioProcessor] that downmixes 5.1 (6-channel) and 7.1 (8-channel) surround audio
- * to stereo (2-channel) PCM using the standard Dolby downmix matrix coefficients.
+ * to stereo (2-channel) PCM with the ITU-R BS.775 coefficients.
  *
- * Downmix matrix:
+ * Downmix matrix, where `s` is 1 over the sum of the coefficients in the row:
  * ```
- *   L = FL + 0.707·FC + 0.707·SL [+ 0.707·SBL] + 0.707·LFE
- *   R = FR + 0.707·FC + 0.707·SR [+ 0.707·SBR] + 0.707·LFE
+ *   L = s·(FL + 0.707·FC + 0.707·SL [+ 0.707·SBL])
+ *   R = s·(FR + 0.707·FC + 0.707·SR [+ 0.707·SBR])
  * ```
+ * The scale keeps the mix within full scale however loud the channels are, at the price of a
+ * lower level than a stereo recording has. The LFE channel is left out, as the recommendation
+ * allows: it carries effects at +10 dB that stereo speakers cannot play.
  *
  * FFmpeg output channel order assumed:
  * - 5.1: FL, FR, FC, LFE, SL, SR
@@ -29,30 +33,59 @@ import java.nio.ByteOrder
 class SurroundDownmixProcessor : AudioProcessor {
 
     companion object {
-        /** Dolby standard surround downmix coefficient: 1/√2 ≈ 0.707 */
-        private const val COEFF_SURROUND = 0.707f
+        /** Centre and surround channels, relative to the front ones: 1/√2. */
+        private const val COEFF_SURROUND = 0.707
 
-        /** LFE (subwoofer) mix coefficient */
-        private const val COEFF_LFE = 0.707f
+        private const val SCALE_51 = 1.0 / (1.0 + 2 * COEFF_SURROUND)
+        private const val SCALE_71 = 1.0 / (1.0 + 3 * COEFF_SURROUND)
 
         /** Largest supported surround layout (7.1). */
         private const val MAX_SUPPORTED_CHANNELS = 8
 
-        private const val FL_51  = 0
-        private const val FR_51  = 1
-        private const val FC_51  = 2
-        private const val LFE_51 = 3
-        private const val SL_51  = 4
-        private const val SR_51  = 5
+        // Left channels; the right one follows each of them.
+        private const val FRONT = 0
+        private const val CENTRE = 2
+        private const val SIDE = 4
+        private const val BACK = 6
 
-        private const val FL_71  = 0
-        private const val FR_71  = 1
-        private const val FC_71  = 2
-        private const val LFE_71 = 3
-        private const val SL_71  = 4
-        private const val SR_71  = 5
-        private const val SBL_71 = 6
-        private const val SBR_71 = 7
+        private val NATURAL_ORDER = IntArray(MAX_SUPPORTED_CHANNELS) { it }
+
+        /** Whether [channelCount] is a layout with a stereo downmix: 5.1 or 7.1. */
+        fun canDownmix(channelCount: Int): Boolean = channelCount == 6 || channelCount == 8
+
+        /**
+         * Applies the same matrix to [frames] interleaved frames of [samples] in place, leaving
+         * stereo frames at the start of the array.
+         *
+         * @param channelCount samples per input frame.
+         * @param layout position of each channel, in the order above, inside an input frame.
+         */
+        fun downmixToStereo(samples: DoubleArray, frames: Int, channelCount: Int, layout: IntArray) =
+            downmix(samples, frames, channelCount, layout, hasBackChannels = layout.size == MAX_SUPPORTED_CHANNELS)
+
+        private fun downmix(
+            samples: DoubleArray,
+            frames: Int,
+            channelCount: Int,
+            layout: IntArray,
+            hasBackChannels: Boolean,
+        ) {
+            val scale = if (hasBackChannels) SCALE_71 else SCALE_51
+            for (frame in 0 until frames) {
+                val o = frame * channelCount
+                val centre = samples[o + layout[CENTRE]]
+                var leftSurround = samples[o + layout[SIDE]]
+                var rightSurround = samples[o + layout[SIDE + 1]]
+                if (hasBackChannels) {
+                    leftSurround += samples[o + layout[BACK]]
+                    rightSurround += samples[o + layout[BACK + 1]]
+                }
+                val left = samples[o + layout[FRONT]] + COEFF_SURROUND * (centre + leftSurround)
+                val right = samples[o + layout[FRONT + 1]] + COEFF_SURROUND * (centre + rightSurround)
+                samples[2 * frame] = scale * left
+                samples[2 * frame + 1] = scale * right
+            }
+        }
     }
 
     private var inputFormat: AudioFormat = AudioFormat.NOT_SET
@@ -61,11 +94,10 @@ class SurroundDownmixProcessor : AudioProcessor {
     private var reusableBuffer: ByteBuffer = AudioProcessor.EMPTY_BUFFER
     private var outputBuffer: ByteBuffer = AudioProcessor.EMPTY_BUFFER
     private var inputEnded = false
-    private val floatScratch = FloatArray(MAX_SUPPORTED_CHANNELS)
-    private val shortScratch = ShortArray(MAX_SUPPORTED_CHANNELS)
+    private val frame = DoubleArray(MAX_SUPPORTED_CHANNELS)
 
     override fun configure(inputAudioFormat: AudioFormat): AudioFormat {
-        val isSupported = (inputAudioFormat.channelCount == 6 || inputAudioFormat.channelCount == 8)
+        val isSupported = canDownmix(inputAudioFormat.channelCount)
                 && (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT || inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT)
 
         return if (isSupported) {
@@ -89,50 +121,22 @@ class SurroundDownmixProcessor : AudioProcessor {
         if (!isActive()) return
 
         val channelCount = inputFormat.channelCount
+        val isFloat = inputFormat.encoding == C.ENCODING_PCM_FLOAT
+        val sampleBytes = if (isFloat) Float.SIZE_BYTES else Short.SIZE_BYTES
+        val frameCount = inputBuffer.remaining() / (channelCount * sampleBytes)
+        outputBuffer = ensureOutputBuffer(frameCount * 2 * sampleBytes)
 
-        if (inputFormat.encoding == C.ENCODING_PCM_FLOAT) {
-            val bytesPerFrame = channelCount * Float.SIZE_BYTES
-            val frameCount = inputBuffer.remaining() / bytesPerFrame
-            outputBuffer = ensureOutputBuffer(frameCount * 2 * Float.SIZE_BYTES)
-
-            val floatInput = inputBuffer.duplicate().order(ByteOrder.nativeOrder()).asFloatBuffer()
-            repeat(frameCount) {
-                floatInput.get(floatScratch, 0, channelCount)
-                val left: Float
-                val right: Float
-                if (channelCount == 6) {
-                    left = downmix51Left(floatScratch)
-                    right = downmix51Right(floatScratch)
-                } else {
-                    left = downmix71Left(floatScratch)
-                    right = downmix71Right(floatScratch)
-                }
-                outputBuffer.putFloat(left.coerceIn(-1f, 1f))
-                outputBuffer.putFloat(right.coerceIn(-1f, 1f))
+        val input = inputBuffer.duplicate().order(ByteOrder.nativeOrder())
+        repeat(frameCount) {
+            for (i in 0 until channelCount) {
+                frame[i] = if (isFloat) input.getFloat().toDouble() else input.getShort().toDouble()
             }
-            inputBuffer.position(inputBuffer.limit())
-        } else {
-            val bytesPerFrame = channelCount * Short.SIZE_BYTES
-            val frameCount = inputBuffer.remaining() / bytesPerFrame
-            outputBuffer = ensureOutputBuffer(frameCount * 2 * Short.SIZE_BYTES)
-
-            val shortInput = inputBuffer.duplicate().order(ByteOrder.nativeOrder()).asShortBuffer()
-            repeat(frameCount) {
-                shortInput.get(shortScratch, 0, channelCount)
-                val left: Float
-                val right: Float
-                if (channelCount == 6) {
-                    left = downmix51Left(shortScratch)
-                    right = downmix51Right(shortScratch)
-                } else {
-                    left = downmix71Left(shortScratch)
-                    right = downmix71Right(shortScratch)
-                }
-                outputBuffer.putShort(left.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
-                outputBuffer.putShort(right.toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort())
+            downmix(frame, frames = 1, channelCount, NATURAL_ORDER, hasBackChannels = channelCount == 8)
+            for (i in 0..1) {
+                if (isFloat) outputBuffer.putFloat(frame[i].toFloat()) else outputBuffer.putShort(frame[i].roundToInt().toShort())
             }
-            inputBuffer.position(inputBuffer.limit())
         }
+        inputBuffer.position(inputBuffer.limit())
         outputBuffer.flip()
     }
 
@@ -167,41 +171,5 @@ class SurroundDownmixProcessor : AudioProcessor {
         reusableBuffer = AudioProcessor.EMPTY_BUFFER
         inputFormat = AudioFormat.NOT_SET
         outputFormat = AudioFormat.NOT_SET
-    }
-
-    /** Left channel for a 5.1 surround frame (FL, FR, FC, LFE, SL, SR). */
-    private fun downmix51Left(s: ShortArray): Float {
-        return s[FL_51] + COEFF_SURROUND * s[FC_51] + COEFF_SURROUND * s[SL_51] + COEFF_LFE * s[LFE_51]
-    }
-
-    /** Right channel for a 5.1 surround frame (FL, FR, FC, LFE, SL, SR). */
-    private fun downmix51Right(s: ShortArray): Float {
-        return s[FR_51] + COEFF_SURROUND * s[FC_51] + COEFF_SURROUND * s[SR_51] + COEFF_LFE * s[LFE_51]
-    }
-
-    /** Left channel for a 7.1 surround frame (FL, FR, FC, LFE, SL, SR, SBL, SBR). */
-    private fun downmix71Left(s: ShortArray): Float {
-        return s[FL_71] + COEFF_SURROUND * s[FC_71] + COEFF_SURROUND * s[SL_71] + COEFF_SURROUND * s[SBL_71] + COEFF_LFE * s[LFE_71]
-    }
-
-    /** Right channel for a 7.1 surround frame (FL, FR, FC, LFE, SL, SR, SBL, SBR). */
-    private fun downmix71Right(s: ShortArray): Float {
-        return s[FR_71] + COEFF_SURROUND * s[FC_71] + COEFF_SURROUND * s[SR_71] + COEFF_SURROUND * s[SBR_71] + COEFF_LFE * s[LFE_71]
-    }
-
-    private fun downmix51Left(s: FloatArray): Float {
-        return s[FL_51] + COEFF_SURROUND * s[FC_51] + COEFF_SURROUND * s[SL_51] + COEFF_LFE * s[LFE_51]
-    }
-
-    private fun downmix51Right(s: FloatArray): Float {
-        return s[FR_51] + COEFF_SURROUND * s[FC_51] + COEFF_SURROUND * s[SR_51] + COEFF_LFE * s[LFE_51]
-    }
-
-    private fun downmix71Left(s: FloatArray): Float {
-        return s[FL_71] + COEFF_SURROUND * s[FC_71] + COEFF_SURROUND * s[SL_71] + COEFF_SURROUND * s[SBL_71] + COEFF_LFE * s[LFE_71]
-    }
-
-    private fun downmix71Right(s: FloatArray): Float {
-        return s[FR_71] + COEFF_SURROUND * s[FC_71] + COEFF_SURROUND * s[SR_71] + COEFF_SURROUND * s[SBR_71] + COEFF_LFE * s[LFE_71]
     }
 }

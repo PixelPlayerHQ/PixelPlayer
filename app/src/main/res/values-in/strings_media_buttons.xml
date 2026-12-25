@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Aktifkan mode acak</string>
+    <string name="media_button_shuffle_off">Nonaktifkan mode acak</string>
+    <string name="media_button_repeat_off">Ulangi: nonaktif</string>
+    <string name="media_button_repeat_all">Ulangi: antrean</string>
+    <string name="media_button_repeat_one">Ulangi: lagu ini</string>
+</resources>

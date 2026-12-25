@@ -2,7 +2,6 @@ package com.pixel.player.presentation.components.player
 
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -29,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
 import com.pixel.player.presentation.components.LocalMaterialTheme
+import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -171,6 +172,9 @@ fun AnimatedPlaybackControls(
         label = "nextWeight"
     )
 
+    val previousButtonColor = animatePlayerColorAsState(colorPreviousButton)
+    val nextButtonColor = animatePlayerColorAsState(colorNextButton)
+
     Layout(
         modifier = modifier
             .fillMaxWidth()
@@ -179,7 +183,7 @@ fun AnimatedPlaybackControls(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(colorPreviousButton)
+                    .drawBehind { drawRect(previousButtonColor.value) }
                     .clickable(interactionSource = previousInteraction) {
                         lastClicked = PlaybackButtonType.PREVIOUS
                         squeeze.click(PlaybackButtonType.PREVIOUS)
@@ -223,7 +227,7 @@ fun AnimatedPlaybackControls(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(colorNextButton)
+                    .drawBehind { drawRect(nextButtonColor.value) }
                     .clickable(interactionSource = nextInteraction) {
                         lastClicked = PlaybackButtonType.NEXT
                         squeeze.click(PlaybackButtonType.NEXT)

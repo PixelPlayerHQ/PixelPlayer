@@ -8,9 +8,9 @@
     <string name="backup_encrypt_title">Krypter sikkerhetskopi</string>
     <string name="backup_encrypted_prompt_body">Denne sikkerhetskopien er beskyttet med et passord. Skriv det inn for å fortsette.</string>
     <string name="backup_encrypted_prompt_title">Kryptert sikkerhetskopi</string>
-    <string name="backup_entries_will_replace">%1$d oppføringer · Vil erstatte gjeldende data</string>
+    <string name="backup_entries_will_replace">Oppføringer: %1$d · Erstatter gjeldende data</string>
     <string name="backup_exporting">Eksporterer</string>
-    <string name="backup_history_modules_line">%1$d moduler · v%2$s · skjema v%3$d</string>
+    <string name="backup_history_modules_line">Moduler: %1$d · v%2$s · skjema v%3$d</string>
     <string name="backup_how_body">Velg seksjoner, eksporter en .pxpl-fil, og importer den senere. Gjenoppretting erstatter bare de valgte seksjonene.</string>
     <string name="backup_how_title">Hvordan sikkerhetskopi fungerer</string>
     <string name="backup_importing">Importerer</string>
@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Passord for sikkerhetskopi</string>
     <string name="backup_password_mismatch">Passordene er ikke like.</string>
     <string name="backup_password_too_short">Bruk minst 4 tegn.</string>
+    <string name="backup_password_lost">Appen ble startet på nytt mens du valgte en fil. Skriv inn passordet igjen for å lagre den krypterte sikkerhetskopien.</string>
     <string name="backup_sections_selected_format">%1$d av %2$d seksjoner valgt</string>
     <string name="backup_step_format">Trinn %1$d av %2$d</string>
     <string name="backup_summary_all">Alle seksjoner valgt.</string>
@@ -42,8 +43,8 @@
     <string name="dialog_regenerate">Regenerer</string>
     <string name="dialog_regenerate_daily_mix_body">Dette vil forkaste gjeldende miks og generere en ny basert på nylige lyttevaner.</string>
     <string name="dialog_regenerate_daily_mix_title">Regenerer Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Dette vil tømme cachede temadata og gjenoppbygge alle palettstiler for %1$d unike albumkunst-bilder.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Gjenoppbygger cachede palettvarianter for %1$d unike albumkunst-bilder. Dette kan ta tid for store biblioteker.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Dette tømmer lagrede temadata og gjenoppbygger omslagspalettene (antall: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Gjenoppbygger lagrede omslagspaletter (antall: %1$d). Dette kan ta tid for store biblioteker.</string>
     <string name="dialog_regenerate_palettes_title">Regenerer alle album-paletter?</string>
     <string name="dialog_regenerate_stats_body">Dette vil tømme statistikk-cachen og tvinge frem en ny beregning fra databasehistorikken.</string>
     <string name="dialog_regenerate_stats_title">Regenerer statistikk?</string>
@@ -53,14 +54,14 @@
     <string name="import_backup_toolbar_title">Importer sikkerhetskopi</string>
     <string name="import_browse_file">Bla etter fil</string>
     <string name="import_inspecting">Inspiserer…</string>
-    <string name="import_no_recent_subtitle">Tidligere importerte sikkerhetskopier vil vises her.</string>
+    <string name="import_no_recent_subtitle">Sikkerhetskopier du lagrer eller gjenoppretter, vises her.</string>
     <string name="import_no_recent_title">Ingen nylige sikkerhetskopier</string>
     <string name="import_recent_backups">Nylige sikkerhetskopier</string>
     <string name="label_disabled">Deaktivert</string>
     <string name="label_enabled">Aktivert</string>
     <string name="label_off">Av</string>
     <string name="label_on">På</string>
-    <string name="palette_force_regenerate_subtitle">Velg en sang for å tømme cachede temadata og regenerere alle palettstiler fra albumkunsten.</string>
+    <string name="palette_force_regenerate_subtitle">Velg en sang for å tømme cachede temadata og regenerere paletten fra albumkunsten.</string>
     <string name="palette_force_regenerate_title">Tving regenerering av album-palett</string>
     <string name="palette_regenerating_progress">Regenererer palett…</string>
     <string name="rebuild">Gjenoppbygg</string>
@@ -133,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Gjenskaper Daily Mix-spillelisten umiddelbart.</string>
     <string name="setcat_force_daily_mix_title">Tving regenerering av Daily Mix</string>
     <string name="setcat_force_palette_empty">Ingen sanger med albumkunst ble funnet.</string>
-    <string name="setcat_force_palette_subtitle">Gjenoppbygg alle cachede palettvarianter for hver albumkunst, eller velg én enkelt for å oppdatere.</string>
+    <string name="setcat_force_palette_subtitle">Gjenoppbygg den cachede paletten for hver albumkunst, eller velg én enkelt for å oppdatere.</string>
     <string name="setcat_force_palette_title">Tving regenerering av albumpalett</string>
     <string name="setcat_force_stats_subtitle">Tømmer cache og beregner statistikk på nytt.</string>
     <string name="setcat_force_stats_title">Tving regenerering av statistikk</string>
@@ -281,8 +282,8 @@
     <string name="toast_full_rescan_started">Fullstendig reskanning startet…</string>
     <string name="toast_library_sync_finished">Biblioteksynkronisering fullført</string>
     <string name="toast_rebuilding_database">Gjenoppbygger database…</string>
-    <string name="toast_regenerated_palettes_all">Regenererte %1$d albumkunstpaletter</string>
-    <string name="toast_regenerated_palettes_partial">Regenererte %1$d av %2$d albumkunstpaletter</string>
+    <string name="toast_regenerated_palettes_all">Regenererte albumkunstpaletter: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Regenererte albumkunstpaletter: %1$d av %2$d</string>
     <string name="toast_stats_regeneration_started">Regenerering av statistikk startet</string>
     <string name="working_ellipsis">Arbeider…</string>
     <string name="setcat_about_pixelplayer_title">Om PixelPlayer</string>
@@ -344,7 +345,7 @@
     <string name="setcat_m3u_sync_selected_folder">valgt mappe</string>
     <string name="setcat_m3u_sync_now_title">Synkroniser spillelister nå</string>
     <string name="setcat_m3u_sync_now_subtitle">Importer og eksporter endringer uten å overskrive konflikter</string>
-    <string name="setcat_m3u_sync_result">%1$d endret · %2$d konflikter · %3$d uløste oppføringer</string>
+    <string name="setcat_m3u_sync_result">Endret: %1$d · Konflikter: %2$d · Uløste oppføringer: %3$d</string>
     <string name="setcat_global_now_playing_theme_title">Bruk farger fra sangen som spilles i hele appen</string>
     <string name="setcat_global_now_playing_theme_subtitle">Farger hele appen etter albumbildet til gjeldende sang. Lyst og mørkt tema respekteres fortsatt.</string>
     <string name="setcat_keep_screen_awake_title">Hold skjermen våken under avspilling</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Grensesnittstørrelse</string>
     <string name="setcat_interface_scale_subtitle">Endre størrelsen på appens grensesnitt uten å endre Androids skjerminnstillinger.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>
-    <string name="backup_warning_payload_too_large">Dataene er %1$d MB, så forhåndsvisningen ble ikke kontrollert for å unngå å gå tom for minne.</string>
     <string name="backup_warning_legacy_schema">Dette er en eldre sikkerhetskopi (v%1$d). Noen nye moduler er kanskje ikke tilgjengelige.</string>
 </resources>

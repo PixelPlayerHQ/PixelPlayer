@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Jellyfin senkronizasyonu</string>
+    <string name="jellyfin_sync_notification_title">Jellyfin kitaplığınız senkronize ediliyor</string>
+    <string name="jellyfin_sync_waiting">Senkronizasyon, internete bağlandığınızda başlayacak.</string>
+    <string name="jellyfin_sync_library_failed">Çalma listeleri senkronize edildi ama kitaplık güncellenemedi. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Şarkılar senkronize edildi ama çalma listeleri güncellenemedi. %1$s</string>
+    <string name="jellyfin_session_expired_body">Jellyfin oturumunuzun süresi doldu, bu yüzden şarkıları çalınamıyor ve senkronize etnemiyor. Devam etmek için yeniden oturum açın. Beğenileriniz, şarkı sözleriniz ve gönderilmemiş çalma listesi değişiklikleriniz korunur.</string>
+    <string name="jellyfin_sign_in_again">Yeniden oturum aç</string>
+    <string name="jellyfin_sign_in_again_info">Beğenilerinizi, şarkı sözlerinizi ve gönderilmemiş çalma listesi değişikliklerinizi korumak için %1$s olarak oturum açın. Başka bir hesapla oturum açmak bu hesabın yerine geçer ve bunları, indirilen Jellyfin şarkılarıyla birlikte siler.</string>
+    <string name="jellyfin_libraries_load_failed">Kitaplıklar yüklenemedi. Yeniden denemek için dokunun.</string>
+    <string name="jellyfin_disconnect_title">Jellyfin bağlantısı kesilsin mi?</string>
+    <string name="jellyfin_disconnect_body">Şarkıları, çalma listeleri, beğenileri ve şarkı sözleri uygulamadan kaldırılır, bu sunucudan indirdiğiniz şarkılar da cihazdan silinir. Sunucuya henüz ulaşmamış çalma listesi değişiklikleri kaybolur. Sunucuda hiçbir şey değişmez.</string>
+    <string name="accounts_navidrome_disconnect_title">Navidrome / Subsonic bağlantısı kesilsin mi?</string>
+    <string name="accounts_navidrome_disconnect_body">Eklediğiniz bütün sunucular kaldırılır. Şarkıları, çalma listeleri, beğenileri ve şarkı sözleri uygulamadan kaldırılır, bu sunuculardan indirdiğiniz şarkılar da cihazdan silinir. Sunucuya henüz ulaşmamış çalma listesi değişiklikleri kaybolur. Sunucularda hiçbir şey değişmez.</string>
+</resources>

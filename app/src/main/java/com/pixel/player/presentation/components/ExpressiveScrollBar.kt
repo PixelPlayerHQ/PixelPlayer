@@ -7,7 +7,9 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -16,10 +18,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -42,9 +43,13 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.fastForEach
 import com.pixel.player.ui.theme.LocalShowScrollbar
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -62,174 +67,84 @@ private data class ScrollMetrics(
     val itemsPerLine: Int = 1
 )
 
-private data class VisibleGridLineMetrics(
-    val index: Int,
-    val offsetPx: Int,
-    val sizePx: Int
-)
-
-private fun estimateListFallbackStridePx(
-    visibleItems: List<LazyListItemInfo>,
-    spacingPx: Int
-): Float {
-    val strideSamples = visibleItems
-        .zipWithNext()
-        .mapNotNull { (current, next) ->
-            (next.offset - current.offset)
-                .takeIf { next.index == current.index + 1 && it > 0 }
-                ?.toFloat()
-        }
-
-    return medianOrNull(strideSamples)
-        ?: medianOrNull(visibleItems.map { it.size.toFloat() + spacingPx })
-        ?: 1f
-}
-
 private fun observeListLayoutMetrics(
     layoutInfo: LazyListLayoutInfo,
     tracker: AxisObservationTracker
 ) {
-    tracker.resetIfNeeded(
-        totalItemsCount = layoutInfo.totalItemsCount,
-        spacingPx = layoutInfo.mainAxisItemSpacing
-    )
-
-    val visibleItems = layoutInfo.visibleItemsInfo
-    if (visibleItems.isEmpty()) return
-
-    tracker.observeRepresentativeSample(
-        strideSamplePx = estimateListFallbackStridePx(
-            visibleItems = visibleItems,
-            spacingPx = layoutInfo.mainAxisItemSpacing
-        ),
-        itemSizeSamplePx = medianOrNull(visibleItems.map { it.size.toFloat() })
-    )
-
-    visibleItems.forEach { item ->
-        tracker.observeItemSize(index = item.index, sizePx = item.size.toFloat())
+    tracker.startFrame(layoutInfo.totalItemsCount, layoutInfo.mainAxisItemSpacing)
+    layoutInfo.visibleItemsInfo.fastForEach { item ->
+        tracker.addVisibleLine(item.index, item.offset, item.size)
     }
-
-    visibleItems
-        .zipWithNext()
-        .forEach { (current, next) ->
-            if (next.index == current.index + 1) {
-                tracker.observeStride(
-                    index = current.index,
-                    stridePx = (next.offset - current.offset).toFloat()
-                )
-            }
-        }
-
-    val lastVisibleItem = visibleItems.last()
-    if (lastVisibleItem.index < layoutInfo.totalItemsCount - 1) {
-        tracker.observeStride(
-            index = lastVisibleItem.index,
-            stridePx = (lastVisibleItem.size + layoutInfo.mainAxisItemSpacing).toFloat()
-        )
-    }
+    tracker.finishFrame(lineCount = layoutInfo.totalItemsCount)
 }
 
-private fun buildVisibleGridLines(layoutInfo: LazyGridLayoutInfo): List<VisibleGridLineMetrics> {
-    val isVertical =
-        layoutInfo.orientation == androidx.compose.foundation.gestures.Orientation.Vertical
-    val groupedLines = linkedMapOf<Int, MutableList<LazyGridItemInfo>>()
-
-    layoutInfo.visibleItemsInfo.forEach { item ->
-        val lineIndex = if (isVertical) item.row else item.column
-        if (lineIndex >= 0) {
-            groupedLines.getOrPut(lineIndex) { mutableListOf() }.add(item)
-        }
-    }
-
-    return groupedLines
-        .entries
-        .map { (lineIndex, itemsInLine) ->
-            VisibleGridLineMetrics(
-                index = lineIndex,
-                offsetPx = itemsInLine.minOf { if (isVertical) it.offset.y else it.offset.x },
-                sizePx = itemsInLine.maxOf { if (isVertical) it.size.height else it.size.width }
-            )
-        }
-        .sortedBy { it.index }
-}
-
-private fun estimateGridFallbackStridePx(
-    visibleLines: List<VisibleGridLineMetrics>,
-    spacingPx: Int
-): Float {
-    val strideSamples = visibleLines
-        .zipWithNext()
-        .mapNotNull { (current, next) ->
-            (next.offsetPx - current.offsetPx)
-                .takeIf { next.index == current.index + 1 && it > 0 }
-                ?.toFloat()
-        }
-
-    return medianOrNull(strideSamples)
-        ?: medianOrNull(visibleLines.map { it.sizePx.toFloat() + spacingPx })
-        ?: 1f
-}
-
+/** Returns the index of the first visible line. */
 private fun observeGridLayoutMetrics(
     layoutInfo: LazyGridLayoutInfo,
     tracker: AxisObservationTracker
-): List<VisibleGridLineMetrics> {
-    tracker.resetIfNeeded(
-        totalItemsCount = layoutInfo.totalItemsCount,
-        spacingPx = layoutInfo.mainAxisItemSpacing
-    )
+): Int {
+    val isVertical =
+        layoutInfo.orientation == androidx.compose.foundation.gestures.Orientation.Vertical
+    var firstLine = 0
+    var line = -1
+    var lineOffsetPx = 0
+    var lineSizePx = 0
 
-    val visibleLines = buildVisibleGridLines(layoutInfo)
-    if (visibleLines.isEmpty()) return visibleLines
-
-    tracker.observeRepresentativeSample(
-        strideSamplePx = estimateGridFallbackStridePx(
-            visibleLines = visibleLines,
-            spacingPx = layoutInfo.mainAxisItemSpacing
-        ),
-        itemSizeSamplePx = medianOrNull(visibleLines.map { it.sizePx.toFloat() })
-    )
-
-    visibleLines.forEach { line ->
-        tracker.observeItemSize(index = line.index, sizePx = line.sizePx.toFloat())
-    }
-
-    visibleLines
-        .zipWithNext()
-        .forEach { (current, next) ->
-            if (next.index == current.index + 1) {
-                tracker.observeStride(
-                    index = current.index,
-                    stridePx = (next.offsetPx - current.offsetPx).toFloat()
-                )
-            }
+    tracker.startFrame(layoutInfo.totalItemsCount, layoutInfo.mainAxisItemSpacing)
+    // The items of a line follow each other.
+    layoutInfo.visibleItemsInfo.fastForEach { item ->
+        val itemLine = if (isVertical) item.row else item.column
+        if (itemLine < 0) return@fastForEach
+        val offsetPx = if (isVertical) item.offset.y else item.offset.x
+        val sizePx = if (isVertical) item.size.height else item.size.width
+        if (itemLine == line) {
+            lineOffsetPx = minOf(lineOffsetPx, offsetPx)
+            lineSizePx = maxOf(lineSizePx, sizePx)
+        } else {
+            if (line >= 0) tracker.addVisibleLine(line, lineOffsetPx, lineSizePx) else firstLine = itemLine
+            line = itemLine
+            lineOffsetPx = offsetPx
+            lineSizePx = sizePx
         }
-
-    val totalLines = ((layoutInfo.totalItemsCount + layoutInfo.maxSpan - 1) / layoutInfo.maxSpan)
-        .coerceAtLeast(1)
-    val lastVisibleLine = visibleLines.last()
-    if (lastVisibleLine.index < totalLines - 1) {
-        tracker.observeStride(
-            index = lastVisibleLine.index,
-            stridePx = (lastVisibleLine.sizePx + layoutInfo.mainAxisItemSpacing).toFloat()
-        )
     }
-
-    return visibleLines
+    if (line >= 0) tracker.addVisibleLine(line, lineOffsetPx, lineSizePx)
+    val itemsPerLine = layoutInfo.maxSpan.coerceAtLeast(1)
+    tracker.finishFrame(lineCount = (layoutInfo.totalItemsCount + itemsPerLine - 1) / itemsPerLine)
+    return firstLine
 }
 
+/** Less than the height of any row [rememberScrollbarInset] is used with. */
+private val ScrollbarInsetRowHeight = 48.dp
+
 /**
- * End inset a list reserves for [ExpressiveScrollBar]. The bar only exists once the list can
- * scroll, which is known a frame after first layout, so switching the inset directly made the
- * whole list jump sideways; animating it lets the rows slide instead.
+ * More columns than any window gives the adaptive grids of playlists and folders. Dividing by it
+ * gives the least number of lines [rememberScrollbarInset] can count on.
+ */
+internal const val AdaptiveGridMaxColumns = 20
+
+/**
+ * Room at the end of a list for [ExpressiveScrollBar]. The bar only exists once the list can scroll,
+ * which is known a frame after the first layout. With so many rows that they cannot fit the window
+ * the room is there from the first frame; otherwise the rows slide when it turns out to be needed.
+ *
+ * @param rowCount the lines of a grid, or fewer when their number isn't known yet.
  */
 @Composable
-fun animatedScrollbarInset(visible: Boolean, shown: Dp, hidden: Dp = 0.dp): Dp {
-    val inset by animateDpAsState(
-        targetValue = if (visible) shown else hidden,
+fun rememberScrollbarInset(
+    listState: ScrollableState,
+    rowCount: Int,
+    shown: Dp,
+    hidden: Dp = 0.dp
+): PaddingValues {
+    val canScroll by remember(listState) {
+        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
+    }
+    val cannotFit = ScrollbarInsetRowHeight * rowCount > LocalWindowInfo.current.containerDpSize.height
+    val inset = animateDpAsState(
+        targetValue = if (LocalShowScrollbar.current && (cannotFit || canScroll)) shown else hidden,
         label = "scrollbarInset"
     )
-    return inset
+    return remember(inset) { DeferredPaddingValues(end = { inset.value }) }
 }
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
@@ -266,7 +181,8 @@ fun ExpressiveScrollBar(
     ) {
         val density = LocalDensity.current
         val constraintsMaxWidth = maxWidth
-        val constraintsMaxHeight = maxHeight
+        // Read through state because the gesture handlers below outlive a height change.
+        val constraintsMaxHeight by rememberUpdatedState(maxHeight)
         val coarseJumpThresholdPx = with(density) { 16.dp.toPx() }
         val smoothJumpMinDistancePx = with(density) { 10.dp.toPx() }
         if (!canScroll) return@BoxWithConstraints
@@ -329,15 +245,7 @@ fun ExpressiveScrollBar(
                 val viewportHeightPx =
                     (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
                         .coerceAtLeast(1f)
-                val itemStridePx = listMetricsTracker.representativeStridePx(
-                    fallbackStridePx = estimateListFallbackStridePx(
-                        visibleItems = visibleItems,
-                        spacingPx = layoutInfo.mainAxisItemSpacing
-                    )
-                )
-                val representativeItemSizePx = listMetricsTracker.representativeItemSizePx(
-                    fallbackItemSizePx = medianOrNull(visibleItems.map { it.size.toFloat() }) ?: 1f
-                )
+                val itemStridePx = listMetricsTracker.representativeStridePx
                 representativeStridePx = itemStridePx
                 itemsPerLine = 1
                 val estimatedVisibleItems = (viewportHeightPx / itemStridePx).coerceAtLeast(1f)
@@ -359,7 +267,7 @@ fun ExpressiveScrollBar(
                             representativeStridePx = itemStridePx
                         ) + listMetricsTracker.itemSizePx(
                             index = lastItemIndex,
-                            representativeItemSizePx = representativeItemSizePx
+                            representativeItemSizePx = listMetricsTracker.representativeItemSizePx
                         ) - viewportHeightPx
                     )
                     .coerceAtLeast(1f)
@@ -369,25 +277,16 @@ fun ExpressiveScrollBar(
                 val layoutInfo = gridState.layoutInfo
                 totalItemsCount = layoutInfo.totalItemsCount
 
-                val visibleLines = observeGridLayoutMetrics(layoutInfo, gridMetricsTracker)
+                val currentRow = observeGridLayoutMetrics(layoutInfo, gridMetricsTracker)
                 val viewportHeightPx =
                     (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset).toFloat()
                         .coerceAtLeast(1f)
                 val itemsPerRow = layoutInfo.maxSpan.coerceAtLeast(1)
                 val totalRows = ((totalItemsCount + itemsPerRow - 1) / itemsPerRow).coerceAtLeast(1)
-                val rowStridePx = gridMetricsTracker.representativeStridePx(
-                    fallbackStridePx = estimateGridFallbackStridePx(
-                        visibleLines = visibleLines,
-                        spacingPx = layoutInfo.mainAxisItemSpacing
-                    )
-                )
-                val representativeRowSizePx = gridMetricsTracker.representativeItemSizePx(
-                    fallbackItemSizePx = medianOrNull(visibleLines.map { it.sizePx.toFloat() }) ?: 1f
-                )
+                val rowStridePx = gridMetricsTracker.representativeStridePx
                 representativeStridePx = rowStridePx
                 itemsPerLine = itemsPerRow
                 val estimatedVisibleRows = (viewportHeightPx / rowStridePx).coerceAtLeast(1f)
-                val currentRow = visibleLines.firstOrNull()?.index ?: 0
                 val lastRowIndex = (totalRows - 1).coerceAtLeast(0)
 
                 currentScrollPx = (
@@ -406,7 +305,7 @@ fun ExpressiveScrollBar(
                             representativeStridePx = rowStridePx
                         ) + gridMetricsTracker.itemSizePx(
                             index = lastRowIndex,
-                            representativeItemSizePx = representativeRowSizePx
+                            representativeItemSizePx = gridMetricsTracker.representativeItemSizePx
                         ) - viewportHeightPx
                     )
                     .coerceAtLeast(1f)
@@ -526,10 +425,15 @@ fun ExpressiveScrollBar(
                 }
         }
 
-        LaunchedEffect(isDragging, dragProgress) {
-            if (isDragging && dragProgress >= 0f) {
-                displayedProgress.snapTo(dragProgress)
-                hasSyncedDisplayedProgress = true
+        // Reading the drag here rather than in composition keeps the scrollbar from recomposing
+        // with every move of the finger.
+        LaunchedEffect(isDragging) {
+            if (!isDragging) return@LaunchedEffect
+            snapshotFlow { dragProgress }.collect { progress ->
+                if (progress >= 0f) {
+                    displayedProgress.snapTo(progress)
+                    hasSyncedDisplayedProgress = true
+                }
             }
         }
 
@@ -550,7 +454,8 @@ fun ExpressiveScrollBar(
                 }
             }
         }
-        val showDragLabel = isDragging && !activeDragLabel.isNullOrBlank()
+        // Rows that are still loading have no label; the last one stays until they do.
+        val showDragLabel = isDragging && !(activeDragLabel ?: retainedDragLabel).isNullOrBlank()
 
         LaunchedEffect(activeDragLabel) {
             if (!activeDragLabel.isNullOrBlank()) {
@@ -582,7 +487,7 @@ fun ExpressiveScrollBar(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(listState, gridState) {
                     detectTapGestures(
                         onPress = {
                             isPressed = true
@@ -594,12 +499,13 @@ fun ExpressiveScrollBar(
                         }
                     )
                 }
-                .pointerInput(Unit) {
+                .pointerInput(listState, gridState) {
                     var grabOffset = 0f
 
                     detectDragGestures(
                         onDragStart = { offset ->
                             isDragging = true
+                            retainedDragLabel = null
 
                             val stats = getScrollStats()
                             val scrollableHeight = stats.scrollableHeight
@@ -649,7 +555,9 @@ fun ExpressiveScrollBar(
             val handleHeightPx = with(density) { minHeight.toPx() }
             val scrollableHeightPx = (availableHeightPx - handleHeightPx).coerceAtLeast(1f)
 
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            // The canvas draws the bar at the right edge; the icon and label below mirror themselves.
+            val canvasScaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+            Canvas(modifier = Modifier.fillMaxSize().scale(scaleX = canvasScaleX, scaleY = 1f)) {
                 val visualProgress = displayedProgress.value
                 val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                 val handleY = displayProgress * scrollableHeightPx

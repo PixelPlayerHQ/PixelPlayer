@@ -12,18 +12,24 @@ import com.pixel.player.data.repository.ArtistImageRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 import androidx.core.net.toUri
+import com.pixel.player.data.database.ArtistEntity
 import com.pixel.player.data.database.FavoritesDao
+import com.pixel.player.data.database.FavoritesEntity
 import com.pixel.player.data.database.GenreSongCountRow
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.PixelPlayerDatabase
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.database.SearchHistoryDao
 import com.pixel.player.data.database.SearchHistoryEntity
+import com.pixel.player.data.database.SearchQueryBuilder
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.toAlbum
 import com.pixel.player.data.database.toArtist
@@ -35,31 +41,34 @@ import com.pixel.player.data.model.Genre
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsSourcePreference
 import com.pixel.player.data.model.MusicFolder
+import com.pixel.player.data.model.OfflineLyrics
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchHistoryItem
 import com.pixel.player.data.model.SearchResultItem
 import com.pixel.player.data.model.SortOption
+import com.pixel.player.utils.QueueUtils
 import com.pixel.player.data.model.FolderSource
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.ui.theme.GenreThemeUtils
-import com.pixel.player.utils.DirectoryFilterUtils
 import com.pixel.player.utils.GenreParser
 import com.pixel.player.utils.LogUtils
 import com.pixel.player.utils.StorageType
 import com.pixel.player.utils.StorageUtils
+import com.pixel.player.utils.foldText
 import com.pixel.player.utils.lyricsContainPhrase
 import com.pixel.player.utils.normalizeLyricSearchQuery
 import com.pixel.player.utils.toHexString
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -67,13 +76,16 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
-import java.util.Locale
+import androidx.paging.InvalidatingPagingSourceFactory
 import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
@@ -88,7 +100,8 @@ import com.pixel.player.data.favorites.CloudFavoriteSync
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.navidrome.NavidromeSongUri
-import timber.log.Timber
+import com.pixel.player.data.navidrome.playlist.NavidromeAppPlaylistIds
+import com.pixel.player.utils.foldedNameOrder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -112,9 +125,10 @@ class MusicRepositoryImpl @Inject constructor(
 ) : MusicRepository {
 
     companion object {
-        /** Maximum number of search results to load at once to avoid memory issues with large libraries. */
-        private const val SEARCH_RESULTS_LIMIT = 100
         private const val LYRIC_SEARCH_BATCH_SIZE = 32
+        private const val SEARCH_HISTORY_SIZE = 15
+        /** How long artists wait for their images from music folders before they are shown without. */
+        private const val ARTIST_ARTWORK_WAIT_MS = 100L
         private const val UNKNOWN_GENRE_NAME = "Unknown"
         private const val UNKNOWN_GENRE_ID = "unknown"
         /** Songs per by-id query, under SQLite's 999 bound-variable limit. */
@@ -126,72 +140,63 @@ class MusicRepositoryImpl @Inject constructor(
     private val defaultLibraryPagingConfig = PagingConfig(
         pageSize = 50,
         enablePlaceholders = true,
-        maxSize = 250
+        maxSize = 250,
+        jumpThreshold = 250
     )
-    @Volatile private var prefetchJob: Job? = null
-    @Volatile private var activePrefetchArtistIds: Set<Long> = emptySet()
     @Volatile private var currentSongArtistPrefetchJob: Job? = null
     @Volatile private var currentSongArtistPrefetchSongId: Long? = null
 
-    private suspend fun Artist.withFolderArtwork(): Artist {
-        if (!customImageUri.isNullOrBlank()) return this
-        val folderImage = artistImageRepository.getFolderArtistImageUrl(id, name) ?: return this
-        return copy(imageUrl = folderImage)
-    }
-
     private fun Flow<List<Artist>>.withFolderArtwork(): Flow<List<Artist>> =
         combine(this, artistImageRepository.folderArtworkRevision) { artists, _ ->
-            if (artists.isEmpty() || !artistImageRepository.isFolderArtworkEnabled()) {
-                artists
+            artists.withFolderArtwork()
+        }
+
+    private suspend fun List<Artist>.withFolderArtwork(): List<Artist> {
+        if (isEmpty() || !artistImageRepository.isFolderArtworkEnabled()) return this
+        return map { artist ->
+            if (!artist.customImageUri.isNullOrBlank()) {
+                artist
             } else {
-                artists.map { artist ->
-                    if (!artist.customImageUri.isNullOrBlank()) {
-                        artist
-                    } else {
-                        val folderImage = artistImageRepository.getFolderArtistImageUrlAssumeEnabled(artist.id, artist.name)
-                        if (folderImage != null) artist.copy(imageUrl = folderImage) else artist
-                    }
+                val folderImage = artistImageRepository.getFolderArtistImageUrlAssumeEnabled(artist.id, artist.name)
+                if (folderImage != null) artist.copy(imageUrl = folderImage) else artist
+            }
+        }
+    }
+
+    /**
+     * Like [withFolderArtwork], for artists that should not wait long for their images: when looking
+     * through the folders takes a while, they come without the images first.
+     */
+    private fun Flow<List<Artist>>.withFolderArtworkWhenReady(): Flow<List<Artist>> =
+        combine(this, artistImageRepository.folderArtworkRevision) { artists, _ -> artists }
+            .transformLatest { artists ->
+                coroutineScope {
+                    val withArtwork = async { artists.withFolderArtwork() }
+                    withTimeoutOrNull(ARTIST_ARTWORK_WAIT_MS) { withArtwork.join() } ?: emit(artists)
+                    emit(withArtwork.await())
                 }
             }
+
+    /** Emits when the artist images found in music folders may have changed, or were switched on or off. */
+    private val folderArtworkChanges: Flow<Pair<Long, Int>?>
+        get() = combine(
+            userPreferencesRepository.useFolderAlbumArtFlow,
+            artistImageRepository.folderArtworkRevision,
+            artistImageRepository.foundFolderImages
+        ) { enabled, revision, foundImages -> (revision to foundImages).takeIf { enabled } }
+            .distinctUntilChanged()
+            .drop(1)
+
+    init {
+        repositoryScope.launch {
+            val localSongDao = database.localSongDao()
+            excludedFolders(
+                allowed = userPreferencesRepository.allowedDirectoriesFlow,
+                blocked = userPreferencesRepository.blockedDirectoriesFlow,
+                libraryFolders = localSongDao::getLibraryFolders
+            ).collect(localSongDao::setExcludedFolders)
         }
-
-    private fun normalizePath(path: String): String =
-        runCatching { File(path).canonicalPath }.getOrElse { File(path).absolutePath }
-
-    /** Cached directory filter — recomputed when allowed/blocked dirs preferences change or when the set of song folders changes. */
-    data class CachedDirFilter(val allowedParentDirs: List<String> = emptyList(), val applyFilter: Boolean = false)
-
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val cachedDirFilter: StateFlow<CachedDirFilter> = combine(
-        userPreferencesRepository.allowedDirectoriesFlow,
-        userPreferencesRepository.blockedDirectoriesFlow
-    ) { allowed, blocked -> allowed to blocked }
-        .flatMapLatest { (allowed, blocked) ->
-            if (blocked.isEmpty()) {
-                // No blocked dirs => no directory filter is applied. Avoid observing the
-                // songs table at all in this (common) case.
-                flowOf(CachedDirFilter(emptyList(), false))
-            } else {
-                // Recompute whenever the set of song folders changes (e.g. after a sync),
-                // so the filter never freezes at a stale/empty snapshot. Previously this
-                // was computed once, eagerly at construction — before the first sync — which
-                // on some devices left allowedParentDirs empty while applyFilter stayed true,
-                // making queue-building queries (getSongIdsSorted) return nothing and collapse
-                // the playback queue to just the tapped song.
-                musicDao.getDistinctParentDirectoriesFlow()
-                    .distinctUntilChanged()
-                    .map { parentDirs ->
-                        val (dirs, apply) = DirectoryFilterUtils.computeAllowedParentDirs(
-                            allowedDirs = allowed,
-                            blockedDirs = blocked,
-                            getAllParentDirs = { parentDirs },
-                            normalizePath = ::normalizePath
-                        )
-                        CachedDirFilter(dirs, apply)
-                    }
-            }
-        }
-        .stateIn(repositoryScope, SharingStarted.Eagerly, CachedDirFilter())
+    }
 
     private fun List<Artist>.missingImageCandidates(): List<Pair<Long, String>> =
         asSequence()
@@ -202,46 +207,14 @@ class MusicRepositoryImpl @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getAudioFiles(): Flow<List<Song>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getAllSongs(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
-                )
-            }.flatMapLatest { it }
-        }.map { entities ->
+        return musicDao.getAllSongs().map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().conflate().flowOn(Dispatchers.IO)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun isLibraryEmpty(): Flow<Boolean> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.hasAnySong(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
-                )
-            }.flatMapLatest { it }
-        }.map { hasAny -> !hasAny }
+        return musicDao.hasAnySong().map { hasAny -> !hasAny }
             .distinctUntilChanged().conflate().flowOn(Dispatchers.IO)
     }
 
@@ -256,31 +229,16 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter,
         minTracks: Int
     ): Flow<PagingData<Album>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    Pager(
-                        config = defaultLibraryPagingConfig,
-                        pagingSourceFactory = {
-                            musicDao.getAlbumsPaginated(
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter,
-                                filterMode = storageFilter.toFilterMode(),
-                                sortOrder = sortOption.storageKey,
-                                minTracks = minTracks
-                            )
-                        }
-                    ).flow
+        return Pager(
+            config = defaultLibraryPagingConfig,
+            pagingSourceFactory = {
+                musicDao.getAlbumsPaginated(
+                    filterMode = storageFilter.toFilterMode(),
+                    sortOrder = sortOption.storageKey,
+                    minTracks = minTracks
                 )
-            }.flatMapLatest { it }
-        }.map { pagingData ->
+            }
+        ).flow.map { pagingData ->
             pagingData.map { entity -> entity.toAlbum() }
         }.flowOn(Dispatchers.IO)
     }
@@ -291,44 +249,44 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter
     ): Flow<PagingData<Artist>> {
         return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow,
             userPreferencesRepository.groupByAlbumArtistFlow,
             userPreferencesRepository.minTracksPerArtistFlow,
-            artistImageRepository.folderArtworkRevision
-        ) { allowedDirs, blockedDirs, groupByAlbumArtist, minTracks, _ ->
-            ArtistListConfig(allowedDirs, blockedDirs, groupByAlbumArtist, minTracks)
-        }.flatMapLatest { (allowedDirs, blockedDirs, groupByAlbumArtist, minTracks) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    Pager(
-                        config = defaultLibraryPagingConfig,
-                        pagingSourceFactory = {
-                            if (groupByAlbumArtist) {
-                                musicDao.getArtistsPaginatedByAlbumArtist(
-                                    allowedParentDirs = allowedParentDirs,
-                                    applyDirectoryFilter = applyDirectoryFilter,
-                                    filterMode = storageFilter.toFilterMode(),
-                                    sortOrder = sortOption.storageKey,
-                                    minTracks = minTracks
-                                )
-                            } else {
-                                musicDao.getArtistsPaginated(
-                                    allowedParentDirs = allowedParentDirs,
-                                    applyDirectoryFilter = applyDirectoryFilter,
-                                    filterMode = storageFilter.toFilterMode(),
-                                    sortOrder = sortOption.storageKey,
-                                    minTracks = minTracks
-                                )
-                            }
-                        }
-                    ).flow
-                )
-            }.flatMapLatest { it }
+            ::Pair
+        ).flatMapLatest { (groupByAlbumArtist, minTracks) ->
+            channelFlow {
+                val pagingSourceFactory = InvalidatingPagingSourceFactory {
+                    if (groupByAlbumArtist) {
+                        musicDao.getArtistsPaginatedByAlbumArtist(
+                            filterMode = storageFilter.toFilterMode(),
+                            sortOrder = sortOption.storageKey,
+                            minTracks = minTracks
+                        )
+                    } else {
+                        musicDao.getArtistsPaginated(
+                            filterMode = storageFilter.toFilterMode(),
+                            sortOrder = sortOption.storageKey,
+                            minTracks = minTracks
+                        )
+                    }
+                }
+                // Reloads around the visible rows; a new Pager would load the list from its top.
+                launch { folderArtworkChanges.collect { pagingSourceFactory.invalidate() } }
+                Pager(config = defaultLibraryPagingConfig, pagingSourceFactory = pagingSourceFactory)
+                    .flow
+                    .collect { send(it) }
+            }
         }.map { pagingData ->
-            pagingData.map { entity -> entity.toArtist().withFolderArtwork() }
+            // The list has the images looked up for the rows on screen; a page doesn't wait for it.
+            val useFolderArtwork = artistImageRepository.isFolderArtworkEnabled()
+            pagingData.map { entity ->
+                val artist = entity.toArtist()
+                val folderImage = if (useFolderArtwork && artist.customImageUri.isNullOrBlank()) {
+                    artistImageRepository.knownFolderImage(artist.id)
+                } else {
+                    null
+                }
+                if (folderImage != null) artist.copy(imageUrl = folderImage) else artist
+            }
         }.flowOn(Dispatchers.IO)
     }
 
@@ -337,20 +295,13 @@ class MusicRepositoryImpl @Inject constructor(
         return songRepository.getPaginatedFavoriteSongs(sortOption, storageFilter)
     }
 
-    override suspend fun getFavoriteSongsOnce(storageFilter: StorageFilter): List<Song> {
-        return songRepository.getFavoriteSongsOnce(storageFilter)
-    }
-
     override suspend fun getFavoriteSongsPage(
         limit: Int,
         offset: Int,
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Song> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getFavoriteSongsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode(),
             limit = limit,
@@ -371,8 +322,16 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getRandomSongs(limit: Int): List<Song> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
-        musicDao.getRandomSongs(limit, filter.allowedParentDirs, filter.applyFilter).map { it.toSong() }
+        val libraryIds = musicDao.getSongIdsSorted(
+            sortOrder = SortOption.SongDefaultOrder.storageKey,
+            filterMode = StorageFilter.ALL.toFilterMode()
+        )
+        val ids = QueueUtils.sampleInOrder(libraryIds, limit)
+        val songsById = HashMap<Long, Song>(ids.size)
+        ids.chunked(SONGS_BY_ID_BATCH_SIZE).forEach { batch ->
+            musicDao.getSongsByIdsListSimple(batch).associateByTo(songsById, { it.id }, { it.toSong() })
+        }
+        ids.mapNotNull(songsById::get)
     }
 
     override suspend fun getSongsPage(
@@ -381,10 +340,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Song> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getSongsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode(),
             limit = limit,
@@ -402,10 +358,7 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter,
         minTracks: Int
     ): List<Album> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getAlbumsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode(),
             minTracks = minTracks,
@@ -414,20 +367,12 @@ class MusicRepositoryImpl @Inject constructor(
         ).map { it.toAlbum() }
     }
 
-    private data class ArtistListConfig(
-        val allowedDirs: Set<String>,
-        val blockedDirs: Set<String>,
-        val groupByAlbumArtist: Boolean,
-        val minTracks: Int
-    )
-
     override suspend fun getArtistsPage(
         limit: Int,
         offset: Int,
         sortOption: SortOption,
         storageFilter: StorageFilter
     ): List<Artist> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         val minTracks = userPreferencesRepository.minTracksPerArtistFlow.first()
         val pageQuery = if (userPreferencesRepository.groupByAlbumArtistFlow.first()) {
             musicDao::getArtistsPageByAlbumArtist
@@ -435,41 +380,16 @@ class MusicRepositoryImpl @Inject constructor(
             musicDao::getArtistsPage
         }
         pageQuery(
-            filter.allowedParentDirs,
-            filter.applyFilter,
             storageFilter.toFilterMode(),
             sortOption.storageKey,
             limit,
             offset,
             minTracks
-        ).map { it.toArtist().withFolderArtwork() }
+        ).map { it.toArtist() }.withFolderArtwork()
     }
 
     override suspend fun getFirstPlayableSong(): Song? = withContext(Dispatchers.IO) {
-        val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
-        val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
-        val (allowedParentDirs, applyDirectoryFilter) =
-            computeAllowedDirs(allowedDirs, blockedDirs)
-        musicDao.getFirstPlayableSong(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        )?.toSong()
-    }
-
-    /**
-     * Compute allowed parent directories by subtracting blocked dirs from all known dirs.
-     * Returns Pair(allowedDirs, applyFilter) for use with Room DAO filtered queries.
-     */
-    private suspend fun computeAllowedDirs(
-        allowedDirs: Set<String>,
-        blockedDirs: Set<String>
-    ): Pair<List<String>, Boolean> {
-        return DirectoryFilterUtils.computeAllowedParentDirs(
-            allowedDirs = allowedDirs,
-            blockedDirs = blockedDirs,
-            getAllParentDirs = { musicDao.getDistinctParentDirectories() },
-            normalizePath = ::normalizePath
-        )
+        musicDao.getFirstPlayableSong()?.toSong()
     }
 
     private fun StorageFilter.toFilterMode(): Int = when (this) {
@@ -478,63 +398,17 @@ class MusicRepositoryImpl @Inject constructor(
         StorageFilter.ONLINE -> 2
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun getAlbums(storageFilter: StorageFilter, minTracks: Int): Flow<List<Album>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            val (allowedParentDirs, applyFilter) = computeAllowedDirs(allowedDirs, blockedDirs)
-            musicDao.getAlbums(allowedParentDirs, applyFilter, storageFilter.toFilterMode(), minTracks)
-                .map { entities -> entities.map { it.toAlbum() } }
-                .distinctUntilChanged()
-        }.conflate().flowOn(Dispatchers.IO)
-    }
-
     override fun getAlbumById(id: Long): Flow<Album?> {
         return musicDao.getAlbumById(id).map { it?.toAlbum() }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun getArtists(storageFilter: StorageFilter): Flow<List<Artist>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            val (allowedParentDirs, applyFilter) = computeAllowedDirs(allowedDirs, blockedDirs)
-            musicDao.getArtistsWithSongCountsFiltered(
-                allowedParentDirs = allowedParentDirs,
-                applyDirectoryFilter = applyFilter,
-                filterMode = storageFilter.toFilterMode()
-            )
-                .distinctUntilChanged()
-                .map { entities -> entities.map { it.toArtist() } }
-                .withFolderArtwork()
-                .map { artists ->
-                    val missingImages = artists.missingImageCandidates()
-                    if (missingImages.isNotEmpty()) {
-                        val missingIds = missingImages.mapTo(HashSet(missingImages.size)) { it.first }
-                        val alreadyCovering = prefetchJob?.isActive == true &&
-                            activePrefetchArtistIds.containsAll(missingIds)
-                        if (!alreadyCovering) {
-                            prefetchJob?.cancel()
-                            activePrefetchArtistIds = missingIds
-                            prefetchJob = repositoryScope.launch {
-                                try {
-                                    artistImageRepository.prefetchArtistImages(missingImages)
-                                } finally {
-                                    activePrefetchArtistIds = emptySet()
-                                }
-                            }
-                        }
-                    }
-                    artists
-                }
-        }.conflate().flowOn(Dispatchers.IO)
+    override fun getArtistsByIds(artistIds: Collection<Long>): Flow<List<Artist>> {
+        val batches = artistIds.distinct().chunked(SONGS_BY_ID_BATCH_SIZE).map(musicDao::observeArtistsByIds)
+        if (batches.isEmpty()) return flowOf(emptyList())
+        return combine(batches) { entities -> entities.flatMap { batch -> batch.map { it.toArtist() } } }
+            .distinctUntilChanged()
+            .withFolderArtworkWhenReady()
+            .flowOn(Dispatchers.IO)
     }
 
     override fun getSongsForAlbum(albumId: Long): Flow<List<Song>> {
@@ -546,11 +420,16 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getArtistById(artistId: Long): Flow<Artist?> {
-        return combine(
-            musicDao.getArtistById(artistId),
-            artistImageRepository.folderArtworkRevision
-        ) { entity, _ -> entity?.toArtist()?.withFolderArtwork() }.flowOn(Dispatchers.IO)
+        return musicDao.getArtistById(artistId).toArtistFlow()
     }
+
+    override fun getAlbumArtist(albumId: Long): Flow<Artist?> = musicDao.getAlbumArtist(albumId).toArtistFlow()
+
+    private fun Flow<ArtistEntity?>.toArtistFlow(): Flow<Artist?> =
+        map { entity -> listOfNotNull(entity?.toArtist()) }
+            .withFolderArtworkWhenReady()
+            .map { it.firstOrNull() }
+            .flowOn(Dispatchers.IO)
 
     override suspend fun getArtistIdByName(name: String): Long? = withContext(Dispatchers.IO) {
         musicDao.getArtistIdByName(name)
@@ -615,27 +494,18 @@ class MusicRepositoryImpl @Inject constructor(
         }.flowOn(Dispatchers.IO)
     }
 
-    override fun searchSongs(query: String): Flow<List<Song>> {
-        if (query.isBlank()) return flowOf(emptyList())
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.searchSongsLimited(
-                        query = query,
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter,
-                        limit = SEARCH_RESULTS_LIMIT
-                    )
-                )
-            }.flatMapLatest { it }
-        }.map { entities ->
+    /** [query] as the search queries compare it with the folded columns; empty when nothing is left to look for. */
+    private fun searchTextOf(query: String): String = foldText(query).trim()
+
+    override fun searchSongs(
+        query: String,
+        storageFilter: StorageFilter,
+        favoritesOnly: Boolean,
+        limit: Int
+    ): Flow<List<Song>> {
+        val text = searchTextOf(query)
+        if (text.isEmpty()) return flowOf(emptyList())
+        return musicDao.searchSongs(text, storageFilter.toFilterMode(), favoritesOnly, limit).map { entities ->
             entities.map { it.toSong() }
         }.flowOn(Dispatchers.IO)
     }
@@ -644,26 +514,20 @@ class MusicRepositoryImpl @Inject constructor(
         val phrase = normalizeLyricSearchQuery(query)
         if (phrase.isEmpty()) return flowOf(emptyList())
 
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow,
-            database.invalidationTracker.createFlow("songs", "lyrics", emitInitialState = true)
-        ) { allowedDirs, blockedDirs, _ ->
-            allowedDirs to blockedDirs
-        }.mapLatest { (allowedDirs, blockedDirs) ->
-            val (allowedParents, applyFilter) = computeAllowedDirs(allowedDirs, blockedDirs)
-            val matchingIds = ArrayList<Long>(SEARCH_RESULTS_LIMIT)
+        val limit = SearchFilterType.LYRICS.songLimit
+        return database.invalidationTracker.createFlow(
+            "songs", "lyrics", "excluded_folders", emitInitialState = true
+        ).mapLatest {
+            val matchingIds = ArrayList<Long>(limit)
             var afterId = Long.MIN_VALUE
-            while (matchingIds.size < SEARCH_RESULTS_LIMIT) {
-                val rows = musicDao.getSongLyricSearchBatch(
-                    afterId, allowedParents, applyFilter, LYRIC_SEARCH_BATCH_SIZE
-                )
+            while (matchingIds.size < limit) {
+                val rows = musicDao.getSongLyricSearchBatch(afterId, LYRIC_SEARCH_BATCH_SIZE)
                 if (rows.isEmpty()) break
                 for (row in rows) {
                     currentCoroutineContext().ensureActive()
-                    if (lyricsContainPhrase(row.content, phrase)) {
+                    if (lyricsContainPhrase(row.id, row.content, phrase)) {
                         matchingIds.add(row.id)
-                        if (matchingIds.size == SEARCH_RESULTS_LIMIT) break
+                        if (matchingIds.size == limit) break
                     }
                 }
                 if (rows.size < LYRIC_SEARCH_BATCH_SIZE) break
@@ -673,45 +537,64 @@ class MusicRepositoryImpl @Inject constructor(
                 emptyList()
             } else {
                 musicDao.getSongsByIdsListSimple(matchingIds)
-                    .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+                    .sortedWith(compareBy(foldedNameOrder()) { it.title })
                     .map { SearchResultItem.SongItem(it.toSong()) }
             }
         }.flowOn(Dispatchers.IO)
     }
 
-    override fun searchAlbums(query: String, minTracks: Int): Flow<List<Album>> {
-        if (query.isBlank()) return flowOf(emptyList())
-        return musicDao.searchAlbums(query, emptyList(), false, minTracks).map { entities ->
+    override fun searchAlbums(query: String, minTracks: Int, storageFilter: StorageFilter): Flow<List<Album>> {
+        val text = searchTextOf(query)
+        if (text.isEmpty()) return flowOf(emptyList())
+        return musicDao.searchAlbums(text, minTracks, storageFilter.toFilterMode()).map { entities ->
             entities.map { it.toAlbum() }
         }.flowOn(Dispatchers.IO)
     }
 
-    override fun searchArtists(query: String): Flow<List<Artist>> {
-        if (query.isBlank()) return flowOf(emptyList())
-        return musicDao.searchArtists(query, emptyList(), false).map { entities ->
-            entities.map { it.toArtist() }
-        }.withFolderArtwork().flowOn(Dispatchers.IO)
+    override fun searchArtists(query: String, minTracks: Int, storageFilter: StorageFilter): Flow<List<Artist>> =
+        matchingArtists(query, minTracks, storageFilter).withFolderArtwork().flowOn(Dispatchers.IO)
+
+    private fun matchingArtists(query: String, minTracks: Int, storageFilter: StorageFilter): Flow<List<Artist>> {
+        val text = searchTextOf(query)
+        if (text.isEmpty()) return flowOf(emptyList())
+        return userPreferencesRepository.groupByAlbumArtistFlow.flatMapLatest { groupByAlbumArtist ->
+            musicDao.searchArtists(text, minTracks, groupByAlbumArtist, storageFilter.toFilterMode())
+        }.map { entities -> entities.map { it.toArtist() } }
     }
 
-    override suspend fun searchPlaylists(query: String): List<Playlist> {
-        if (query.isBlank()) return emptyList()
-        return playlistPreferencesRepository.userPlaylistsFlow.first()
-            .filter { playlist ->
-                playlist.name.contains(query, ignoreCase = true)
-            }
+    override suspend fun searchPlaylists(query: String): List<Playlist> =
+        playlistsNamed(query, playlistPreferencesRepository.getPlaylistRowsOnce())
+
+    private suspend fun playlistsNamed(query: String, rows: List<PlaylistEntity>): List<Playlist> {
+        val text = searchTextOf(query)
+        if (text.isEmpty()) return emptyList()
+        val matchingIds = SearchQueryBuilder.filter(rows, text) { foldText(it.name) }
+            .filterNot { isSwitchedOffServerPlaylist(it.id) }
+            .map { it.id }
+        return playlistPreferencesRepository.getPlaylistsOnce(matchingIds)
     }
+
+    private fun isSwitchedOffServerPlaylist(playlistId: String): Boolean =
+        NavidromeAppPlaylistIds.isServerPlaylist(playlistId) &&
+            navidromeAccountsProvider()?.isSwitchedOffPlaylist(playlistId) == true
 
     override fun searchAll(query: String, filterType: SearchFilterType): Flow<List<SearchResultItem>> {
         if (query.isBlank()) return flowOf(emptyList())
 
-        fun songs() = searchSongs(query).map { results -> results.map { SearchResultItem.SongItem(it) } }
+        fun songs() = searchSongs(query, limit = filterType.songLimit)
+            .map { results -> results.map { SearchResultItem.SongItem(it) } }
         fun albums() =
             userPreferencesRepository.minTracksPerAlbumFlow.flatMapLatest { minTracks ->
                 searchAlbums(query, minTracks).map { results -> results.map { SearchResultItem.AlbumItem(it) } }
             }
-        fun artists() = searchArtists(query).map { results -> results.map { SearchResultItem.ArtistItem(it) } }
-        fun playlists() = flow {
-            emit(searchPlaylists(query).map { SearchResultItem.PlaylistItem(it) })
+        fun artists() =
+            userPreferencesRepository.minTracksPerArtistFlow
+                .flatMapLatest { minTracks -> matchingArtists(query, minTracks, StorageFilter.ALL) }
+                .withFolderArtworkWhenReady()
+                .flowOn(Dispatchers.IO)
+                .map { results -> results.map { SearchResultItem.ArtistItem(it) } }
+        fun playlists() = playlistPreferencesRepository.playlistRowsFlow.mapLatest { rows ->
+            playlistsNamed(query, rows).map { SearchResultItem.PlaylistItem(it) }
         }
 
         return when (filterType) {
@@ -733,8 +616,10 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun addSearchHistoryItem(query: String) {
         withContext(Dispatchers.IO) {
-            searchHistoryDao.deleteByQuery(query)
-            searchHistoryDao.insert(SearchHistoryEntity(query = query, timestamp = System.currentTimeMillis()))
+            searchHistoryDao.add(
+                SearchHistoryEntity(query = query.trim(), timestamp = System.currentTimeMillis()),
+                count = SEARCH_HISTORY_SIZE
+            )
         }
     }
 
@@ -757,39 +642,19 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getMusicByGenre(genreId: String): Flow<List<Song>> {
-        return combine(
-            userPreferencesRepository.mockGenresEnabledFlow,
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { mockEnabled, allowedDirs, blockedDirs ->
-            Triple(mockEnabled, allowedDirs, blockedDirs)
-        }.flatMapLatest { (mockEnabled, allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                val genreName = if (mockEnabled) "Mock" else genreId
-                emit(
-                    if (genreName.equals(UNKNOWN_GENRE_ID, ignoreCase = true)) {
-                        musicDao.getUnknownGenreSongCandidates(
-                            noGenreCharacters = GenreParser.noGenreCharacters,
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter
-                        ).map { candidates ->
-                            candidates.filter { GenreParser.split(it.genre).isEmpty() }
-                        }
-                    } else {
-                        // A song stored as "Alternative; Indie Rock" belongs to both genres, so
-                        // the LIKE query only narrows the rows and the split genres decide.
-                        musicDao.getSongsWithGenreLike(
-                            pattern = GenreParser.likePattern(genreName),
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter
-                        ).map { candidates ->
-                            candidates.filter { GenreParser.matches(it.genre, genreName) }
-                        }
-                    }
-                )
-            }.flatMapLatest { it }
+        return userPreferencesRepository.mockGenresEnabledFlow.flatMapLatest { mockEnabled ->
+            val genreName = if (mockEnabled) "Mock" else genreId
+            if (genreName.equals(UNKNOWN_GENRE_ID, ignoreCase = true)) {
+                musicDao.getUnknownGenreSongCandidates(GenreParser.noGenreCharacters).map { candidates ->
+                    candidates.filter { GenreParser.split(it.genre).isEmpty() }
+                }
+            } else {
+                // A song stored as "Alternative; Indie Rock" belongs to both genres, so
+                // the LIKE query only narrows the rows and the split genres decide.
+                musicDao.getSongsWithGenreLike(GenreParser.likePattern(genreName)).map { candidates ->
+                    candidates.filter { GenreParser.matches(it.genre, genreName) }
+                }
+            }
         }.map { entities ->
             entities.map { it.toSong() }
         }.flowOn(Dispatchers.IO)
@@ -801,10 +666,10 @@ class MusicRepositoryImpl @Inject constructor(
         if (longIds.isEmpty()) return flowOf(emptyList())
         val uniqueLongIds = longIds.distinct()
         val entitiesFlow: Flow<List<SongEntity>> = if (uniqueLongIds.size <= SONGS_BY_ID_BATCH_SIZE) {
-            musicDao.getSongsByIds(uniqueLongIds, emptyList(), false)
+            musicDao.getSongsByIds(uniqueLongIds)
         } else {
             val chunkFlows = uniqueLongIds.chunked(SONGS_BY_ID_BATCH_SIZE).map { batch ->
-                musicDao.getSongsByIds(batch, emptyList(), false)
+                musicDao.getSongsByIds(batch)
             }
             combine(chunkFlows) { chunks ->
                 val totalSize = chunks.sumOf { it.size }
@@ -825,95 +690,46 @@ class MusicRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun invalidateCachesDependentOnAllowedDirectories() {
-        Timber.tag("MusicRepo").i("invalidateCachesDependentOnAllowedDirectories called. Reactive flows will update automatically.")
+    override suspend fun getAllSongsOnce(): List<Song> = withContext(Dispatchers.IO) {
+        musicDao.getAllSongs().first().map { it.toSong() }
     }
 
-    override suspend fun getAllSongsOnce(): List<Song> = withContext(Dispatchers.IO) {
-        val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
-        val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
-        val (allowedParentDirs, applyDirectoryFilter) =
-            computeAllowedDirs(allowedDirs, blockedDirs)
-        musicDao.getAllSongs(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter
-        ).first().map { it.toSong() }
+    // Never stops once collected: a change missed between two collectors would keep its number.
+    override val libraryVersion: Flow<Int> by lazy {
+        database.invalidationTracker.createFlow("songs", "excluded_folders", emitInitialState = true)
+            .withIndex()
+            .map { it.index }
+            .shareIn(repositoryScope, SharingStarted.Lazily, replay = 1)
     }
+
+    override val hiddenFolders: Flow<List<String>>
+        get() = database.localSongDao().observeExcludedFolders().distinctUntilChanged()
 
     override suspend fun getSongsByIdsOnce(songIds: Collection<String>): List<Song> = withContext(Dispatchers.IO) {
-        val longIds = songIds.mapNotNull { it.toLongOrNull() }
-        if (longIds.isEmpty()) return@withContext emptyList()
-        val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
-        val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
-        val (allowedParentDirs, applyDirectoryFilter) =
-            computeAllowedDirs(allowedDirs, blockedDirs)
-        // The directory filter runs here rather than in SQL: binding every allowed folder next
-        // to each batch of ids can pass SQLite's bound-variable limit on large libraries.
-        val allowedParentDirSet = allowedParentDirs.toHashSet()
-        longIds.chunked(SONGS_BY_ID_BATCH_SIZE).flatMap { batch ->
-            musicDao.getSongsByIds(
-                songIds = batch,
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false
-            ).first()
-        }.filter { entity ->
-            // Same rule as the DAO's filter: cloud songs (negative ids) always pass.
-            !applyDirectoryFilter || entity.id < 0 || entity.parentDirectoryPath in allowedParentDirSet
-        }.map { it.toSong() }
+        songIds.mapNotNull { it.toLongOrNull() }
+            .chunked(SONGS_BY_ID_BATCH_SIZE)
+            .flatMap { batch -> musicDao.getSongsByIds(batch).first() }
+            .map { it.toSong() }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    override fun getDistinctAlbumArtSongs(): Flow<List<Song>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getDistinctAlbumArtSongs(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
-                )
-            }.flatMapLatest { it }
-        }.map { entities ->
-            entities.map { it.toSong() }
-        }.distinctUntilChanged().flowOn(Dispatchers.IO)
+    override suspend fun getDistinctAlbumArtSongs(): List<Song> = withContext(Dispatchers.IO) {
+        musicDao.getDistinctAlbumArtSongs().map { it.toSong() }
     }
+
+    override fun getDistinctAlbumArtCount(): Flow<Int> =
+        musicDao.getDistinctAlbumArtCount().distinctUntilChanged()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getHomeMixPreviewSongs(limit: Int): Flow<List<Song>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getHomeMixPreviewSongs(
-                        limit = limit,
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    )
-                )
-            }.flatMapLatest { it }
-        }.map { entities ->
+        return musicDao.getHomeMixPreviewSongs(
+            limit = limit
+        ).map { entities ->
             entities.map { it.toSong() }
         }.distinctUntilChanged().flowOn(Dispatchers.IO)
     }
 
     override suspend fun getAllAlbumsOnce(storageFilter: StorageFilter, minTracks: Int): List<Album> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getAlbumsPage(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             sortOrder = SortOption.AlbumTitleAZ.storageKey,
             filterMode = storageFilter.toFilterMode(),
             minTracks = minTracks,
@@ -923,12 +739,9 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getAllArtistsOnce(): List<Artist> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getArtistsWithSongCountsFiltered(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             filterMode = StorageFilter.ALL.toFilterMode()
-        ).first().map { it.toArtist().withFolderArtwork() }
+        ).first().map { it.toArtist() }.withFolderArtwork()
     }
 
     /** The server favourite sync and server song id behind a cloud song, or null for local songs. */
@@ -993,6 +806,17 @@ class MusicRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun setFavoriteStatuses(songIds: Collection<String>, isFavorite: Boolean) =
+        withContext(Dispatchers.IO) {
+            // Cloud songs have negative ids, and each is also liked on its server.
+            val (cloudIds, deviceIds) = songIds.mapNotNull(String::toLongOrNull).partition { it < 0L }
+            favoritesDao.applyFavoriteChanges(
+                adds = if (isFavorite) deviceIds.map { FavoritesEntity(songId = it, isFavorite = true) } else emptyList(),
+                removes = if (isFavorite) emptyList() else deviceIds
+            )
+            cloudIds.forEach { setFavoriteStatus(it.toString(), isFavorite) }
+        }
+
     override suspend fun getFavoriteSongIdsOnce(): Set<String> = withContext(Dispatchers.IO) {
         favoritesDao.getFavoriteSongIdsOnce()
             .map { it.toString() }
@@ -1023,23 +847,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override fun getGenres(): Flow<List<Genre>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    musicDao.getGenreSongCounts(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter
-                    ).map(::buildGenres)
-                )
-            }.flatMapLatest { it }
-        }.conflate().flowOn(Dispatchers.IO)
+        return musicDao.getGenreSongCounts().map(::buildGenres).conflate().flowOn(Dispatchers.IO)
     }
 
     /**
@@ -1067,7 +875,7 @@ class MusicRepositoryImpl @Inject constructor(
         val knownGenres = songCounts.map { (key, songCount) ->
             val name = spellings.getValue(key).maxBy { it.value }.key
             buildGenre(name).copy(songCount = songCount)
-        }.sortedBy { it.name.lowercase(Locale.ROOT) }
+        }.sortedWith(compareBy(foldedNameOrder()) { it.name })
 
         return if (unknownSongCount > 0) {
             knownGenres + buildGenre(UNKNOWN_GENRE_NAME).copy(songCount = unknownSongCount)
@@ -1097,14 +905,13 @@ class MusicRepositoryImpl @Inject constructor(
     override suspend fun resolveLyrics(
         song: Song,
         sourcePreference: LyricsSourcePreference,
-        embeddedFallback: com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy,
-        forceRefresh: Boolean
+        embeddedFallback: com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
     ): com.pixel.player.data.model.LyricsResolution {
-        return lyricsRepository.resolveLyrics(song, sourcePreference, embeddedFallback, forceRefresh)
+        return lyricsRepository.resolveLyrics(song, sourcePreference, embeddedFallback)
     }
 
-    override suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>? {
-        return lyricsRepository.getStoredLyrics(song)
+    override suspend fun findOfflineLyrics(song: Song, sourcePreference: LyricsSourcePreference): OfflineLyrics {
+        return lyricsRepository.findOfflineLyrics(song, sourcePreference)
     }
 
     /**
@@ -1112,11 +919,14 @@ class MusicRepositoryImpl @Inject constructor(
      * and returns them as a parsed Lyrics object.
      *
      * @param song The song to look up lyrics for.
+     * @param replaced The lyrics the song showed until now.
      * @return A Result object containing the Lyrics object if found, or an error.
      */
-    override suspend fun getLyricsFromRemote(song: Song): Result<Pair<Lyrics, String>> {
-        return lyricsRepository.fetchFromRemote(song)
+    override suspend fun getLyricsFromRemote(song: Song, replaced: Lyrics?): Result<Pair<Lyrics, String>> {
+        return lyricsRepository.fetchFromRemote(song, replaced)
     }
+
+    override suspend fun currentLyrics(song: Song): Lyrics? = lyricsRepository.currentLyrics(song)
 
     override suspend fun searchRemoteLyrics(song: Song): Result<Pair<String, List<LyricsSearchResult>>> {
         return lyricsRepository.searchRemote(song)
@@ -1126,11 +936,15 @@ class MusicRepositoryImpl @Inject constructor(
         return lyricsRepository.searchRemoteByQuery(title, artist)
     }
 
-    override suspend fun updateLyrics(songId: Long, lyrics: String) {
-        lyricsRepository.updateLyrics(songId, lyrics)
+    override suspend fun updateLyrics(songId: String, lyrics: String, replaced: Lyrics?) {
+        lyricsRepository.updateLyrics(songId, lyrics, replaced)
     }
 
-    override suspend fun resetLyrics(songId: Long) {
+    override suspend fun savePickedLyrics(songId: String, lyrics: String, replaced: Lyrics?) {
+        lyricsRepository.savePickedLyrics(songId, lyrics, replaced)
+    }
+
+    override suspend fun resetLyrics(songId: String) {
         lyricsRepository.resetLyrics(songId)
     }
 
@@ -1140,62 +954,33 @@ class MusicRepositoryImpl @Inject constructor(
 
     override fun getMusicFolders(storageFilter: StorageFilter): Flow<List<MusicFolder>> {
         return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow,
-            userPreferencesRepository.isFolderFilterActiveFlow,
+            musicDao.getFolderSongs(filterMode = storageFilter.toFilterMode()).distinctUntilChanged(),
             userPreferencesRepository.foldersSourceFlow
-        ) { allowedDirs, blockedDirs, isFolderFilterActive, folderSource ->
-            FolderFlowConfig(
-                allowedDirs = allowedDirs,
-                blockedDirs = blockedDirs,
-                isFolderFilterActive = isFolderFilterActive,
-                folderSource = folderSource
-            )
-        }.flatMapLatest { config ->
-            flow {
-                val (allowedParentDirs, applyDirectoryFilter) = computeAllowedDirs(
-                    allowedDirs = config.allowedDirs,
-                    blockedDirs = config.blockedDirs
-                )
-                emit(
-                    musicDao.getFolderSongs(
-                        allowedParentDirs = allowedParentDirs,
-                        applyDirectoryFilter = applyDirectoryFilter,
-                        filterMode = storageFilter.toFilterMode()
-                    ).map { folderSongs ->
-                        folderTreeBuilder.buildFolderTree(
-                            folderSongs = folderSongs,
-                            allowedDirs = config.allowedDirs,
-                            blockedDirs = config.blockedDirs,
-                            isFolderFilterActive = config.isFolderFilterActive,
-                            folderSource = config.folderSource,
-                            context = context
-                        )
-                    }
-                )
-            }.flatMapLatest { it }
+        ) { folderSongs, folderSource ->
+            folderTreeBuilder.buildFolderTree(folderSongs, folderSource, context)
         }.conflate().flowOn(Dispatchers.IO)
     }
 
-    private data class FolderFlowConfig(
-        val allowedDirs: Set<String>,
-        val blockedDirs: Set<String>,
-        val isFolderFilterActive: Boolean,
-        val folderSource: FolderSource
-    )
+    override suspend fun hasMusicFolder(path: String): Boolean = withContext(Dispatchers.IO) {
+        val internalRoot = Environment.getExternalStorageDirectory().path
+        val isInternal = path == internalRoot || path.startsWith("$internalRoot/")
+        val showsInternal = userPreferencesRepository.foldersSourceFlow.first() == FolderSource.INTERNAL
+        if (isInternal != showsInternal) return@withContext false
 
-    override suspend fun deleteById(id: Long) {
-        musicDao.deleteById(id)
+        val storageRoots = StorageUtils.getAvailableStorages(context).mapTo(HashSet()) { it.path.path }
+        // The entry for a storage root lists only the songs directly in it.
+        musicDao.hasSongsInFolder(path, includeSubfolders = !folderTreeBuilder.isStorageRoot(path, storageRoots))
+    }
+
+    override suspend fun deleteSongs(songIds: List<Long>) {
+        musicDao.deleteSongsAndRelatedData(songIds)
     }
 
     override suspend fun getSongIdsSorted(
         sortOption: SortOption,
         storageFilter: com.pixel.player.data.model.StorageFilter
     ): List<Long> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getSongIdsSorted(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode(),
             secondarySortOrder = sortOption.resolveSecondarySongSort(
@@ -1208,10 +993,7 @@ class MusicRepositoryImpl @Inject constructor(
         sortOption: SortOption,
         storageFilter: com.pixel.player.data.model.StorageFilter
     ): List<Long> = withContext(Dispatchers.IO) {
-        val filter = cachedDirFilter.value
         musicDao.getFavoriteSongIdsSorted(
-            allowedParentDirs = filter.allowedParentDirs,
-            applyDirectoryFilter = filter.applyFilter,
             sortOrder = sortOption.storageKey,
             filterMode = storageFilter.toFilterMode()
         )

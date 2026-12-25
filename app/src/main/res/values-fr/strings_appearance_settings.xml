@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">Applique un flou progressif au contenu de l\'application à l\'ouverture du lecteur.</string>
     <string name="blur_settings_navigation_title">Flou de navigation</string>
     <string name="blur_settings_navigation_subtitle">Floute l\'écran en arrière-plan pendant la navigation et les gestes de retour. Désactivé, un simple calque sombre sépare les écrans.</string>
-    <string name="blur_settings_unsupported">Les effets de flou nécessitent Android 12 ou version ultérieure. Sur cet appareil, ces paramètres n\'ont aucun effet.</string>
+    <string name="blur_settings_unsupported">Le flou à l\'ouverture du lecteur et entre les écrans nécessite Android 12 ou une version ultérieure. Sur cet appareil, l\'interrupteur n\'agit que sur la pochette floutée derrière le lecteur.</string>
     <string name="navbar_style_settings_styles_section">Styles</string>
     <string name="navbar_style_settings_options_section">Options</string>
     <string name="navbar_style_settings_default_description">Une barre flottante aux coins arrondis, située au-dessus de la navigation système</string>
     <string name="navbar_style_settings_full_width_description">Une barre bord à bord fixée au bas de l\'écran</string>
     <string name="navbar_style_settings_corner_subtitle">Alignez les coins de la barre de navigation sur les coins physiques de votre appareil pour un rendu harmonieux.</string>
-    <string name="navbar_style_settings_note">L\'aperçu est affiché à la taille réelle de la barre, avec vos couleurs. Appuyez sur ses onglets pour voir l\'indicateur de sélection, et utilisez Appliquer pour conserver ce que vous voyez.</string>
+    <string name="navbar_style_settings_note">L\'aperçu est affiché à la taille réelle de la barre, avec vos couleurs. Appuyez sur ses onglets pour voir l\'indicateur de sélection, et utilisez Appliquer pour conserver ce que vous voyez. Dans les fenêtres larges, par exemple sur une tablette, un rail latéral remplace la barre : le style et le mode compact n\'y ont aucun effet.</string>
     <string name="navbar_style_settings_apply">Appliquer</string>
     <string name="navbar_style_settings_applied">Appliqué</string>
+    <string name="setcat_theme_preset_desc_app_colors">Par défaut utilise les couleurs de l\'application. AMOLED utilise des surfaces noir pur et reste toujours sombre.</string>
+    <string name="setcat_player_theme_app_colors">Couleurs de l\'application</string>
 </resources>

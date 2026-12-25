@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Pokud má interpret více alb, zobrazí se nejprve jen jejich záhlaví. Klepnutím na album zobrazíte jeho skladby.</string>
     <string name="artist_page_collapse_all_albums">Sbalit vše</string>
     <string name="artist_page_expand_all_albums">Rozbalit vše</string>
+    <string name="artist_page_photo_too_large">Tato fotka je příliš velká. Vyberte menší.</string>
+    <string name="artist_page_photo_unreadable">Tuto fotku nelze použít. Vyberte jinou.</string>
 </resources>

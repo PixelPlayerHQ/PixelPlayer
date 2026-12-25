@@ -20,7 +20,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Bibliothek ist auf dem neuesten Stand</string>
     <string name="library_m3e_scan_library">Bibliothek scannen</string>
-    <string name="library_m3e_search_empty_title">Keine Treffer</string>
     <string name="library_m3e_queue_empty_title">Queue ist leer</string>
     <string name="library_m3e_queue_empty_body">Spiele einen Song, ein Album oder eine Playlist ab, dann tauchen sie hier auf.</string>
     <string name="library_m3e_now_playing">Läuft gerade</string>

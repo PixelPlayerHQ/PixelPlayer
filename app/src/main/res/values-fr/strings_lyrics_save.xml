@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Mot à mot (LRC enrichi)</string>
+    <string name="save_word_synced_lyrics_note">Certains autres lecteurs affichent les repères de chaque mot sous forme de texte.</string>
+    <string name="save_lyrics_replace_title">Remplacer le fichier de paroles ?</string>
+    <string name="save_lyrics_replace_message">« %1$s » existe déjà à côté du morceau. L’enregistrement remplace tout son contenu.</string>
+    <string name="save_lyrics_replace_confirm">Remplacer</string>
+</resources>

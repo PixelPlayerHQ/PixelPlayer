@@ -11,8 +11,9 @@ import kotlinx.coroutines.flow.flowOf
 internal fun idleJellyfinPlaylistWriteBack(): JellyfinPlaylistWriteBack = mockk(relaxed = true) {
     every { hasPendingChanges(any()) } returns false
     every { pendingDeletes() } returns emptySet()
-    coEvery { enqueueDelete(any()) } returns true
+    coEvery { enqueueDeletes(any()) } answers { firstArg<Collection<String>>().toList() }
     coEvery { flush() } returns JellyfinPlaylistWriteBack.FlushResult.DONE
+    coEvery { saveFromServer(any(), any()) } coAnswers { secondArg<suspend () -> Unit>().invoke() }
 }
 
 /** An artist credit store that has recorded nothing. */

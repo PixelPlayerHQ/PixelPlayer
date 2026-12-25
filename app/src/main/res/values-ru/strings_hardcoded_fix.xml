@@ -50,8 +50,9 @@
     <string name="metadata_error_invalid_input">Введены недопустимые данные.</string>
     <string name="metadata_error_unsupported_format">Редактирование файлов этого формата не поддерживается.</string>
     <string name="metadata_error_write_failed">Не удалось записать метаданные в файл. Возможно, файл повреждён.</string>
-    <string name="metadata_error_timeout">Операция заняла слишком много времени и была отменена.</string>
-    <string name="metadata_error_file_corrupted">Похоже, файл повреждён или имеет неподдерживаемый формат.</string>
+    <string name="metadata_error_no_space">Недостаточно места, чтобы изменить эту песню. Освободите память устройства и повторите попытку.</string>
+    <string name="metadata_error_out_of_memory">Недостаточно оперативной памяти, чтобы изменить эту песню. Закройте другие приложения и повторите попытку.</string>
+    <string name="metadata_error_library_outdated">Данные об этой песне в медиатеке устарели и сейчас обновляются. Повторите попытку после сканирования.</string>
     <string name="metadata_error_io">Произошла ошибка при доступе к файлу. Попробуйте ещё раз.</string>
     <string name="metadata_error_unknown">При редактировании метаданных произошла неизвестная ошибка.</string>
     <string name="metadata_error_unsupported_source">Источник этого трека не поддерживает редактирование метаданных.</string>

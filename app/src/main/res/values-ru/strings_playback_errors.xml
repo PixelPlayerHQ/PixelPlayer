@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Не удалось воспроизвести «%1$s», пропускаем</string>
+    <string name="player_error_stopped">Не удалось воспроизвести «%1$s»</string>
+    <string name="player_server_waiting">Сервер недоступен. Ожидание подключения…</string>
+    <string name="player_server_unreachable">Сервер всё ещё недоступен. Нажмите «Воспроизвести», чтобы повторить попытку.</string>
+</resources>

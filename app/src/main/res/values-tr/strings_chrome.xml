@@ -3,7 +3,6 @@
     <string name="setup_gate_preparing">Kurulum hazırlanıyor…</string>
     <string name="song_info_label_provider">Sağlayıcı</string>
     <string name="song_info_label_path">Dosya yolu</string>
-    <string name="cd_playlist_artwork">Çalma Listesi</string>
     <string name="home_your_mix_subtitle">Bugün sizin için hazırlanan miks</string>
     <string name="home_your_mix_queue_name">Size Özel Miks</string>
     <string name="queue_name_liked_songs">Beğenilen Şarkılar</string>

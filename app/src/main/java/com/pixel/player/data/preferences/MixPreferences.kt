@@ -7,8 +7,9 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SongIdMoveBatch
+import com.pixel.player.data.playlist.nlp.MixReason
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,15 +34,15 @@ data class MixExclusions(
     fun filter(songs: List<Song>): List<Song> = if (isEmpty) songs else songs.filterNot(::excludes)
 }
 
-private val Context.smartMixDataStore: DataStore<Preferences> by preferencesDataStore(name = "smart_mix")
+private val Context.smartMixDataStore: DataStore<Preferences> by crashSafePreferencesDataStore(name = "smart_mix")
 
 /**
  * Smart Mix memory: requests that produced a mix (for the composer's suggestions), the songs of
  * the last few mixes (so a new mix does not repeat them), and which saved playlists came from
  * Smart Mix (generated playlists are exposure, never evidence of taste).
  *
- * Also holds the songs and albums the user excluded from mixes ([MixExclusions]); clearing the
- * Smart Mix history keeps them.
+ * Also holds the songs and albums the user excluded from mixes ([MixExclusions]) and, while a
+ * Smart Mix is the Daily Mix, why its songs are in it; clearing the Smart Mix history keeps both.
  *
  * Kept in its own store, not the shared settings store, because it is device-local listening
  * history: song ids from a backup would not match another library.
@@ -59,8 +60,12 @@ class MixPreferences internal constructor(
         /** JSON array, newest first. */
         val RECENT_REQUESTS = stringPreferencesKey("smart_mix_recent_requests_v1")
         val SAVED_PLAYLIST_IDS = stringSetPreferencesKey("smart_mix_saved_playlist_ids_v1")
+        /** JSON object: song id to its reasons. */
+        val DAILY_MIX_REASONS = stringPreferencesKey("daily_mix_reasons_v1")
         val EXCLUDED_SONG_IDS = stringSetPreferencesKey("excluded_song_ids")
         val EXCLUDED_ALBUM_IDS = stringSetPreferencesKey("excluded_album_ids")
+        /** Keys of the [SongIdMoveBatch]es the song ids here already follow. */
+        val APPLIED_SONG_ID_MOVES = stringSetPreferencesKey("applied_song_id_moves")
     }
 
     /** Songs of the last [GENERATIONS] mixes made within [FRESHNESS_WINDOW_MS]. Missing keys are neutral. */
@@ -111,6 +116,22 @@ class MixPreferences internal constructor(
         }
     }
 
+    /** Why each song of a Daily Mix made with Smart Mix is in it, by song id; empty for any other Daily Mix. */
+    suspend fun dailyMixReasons(): Map<String, List<MixReason>> =
+        dataStore.data.first()[Keys.DAILY_MIX_REASONS]
+            ?.let { runCatching { Json.decodeFromString<Map<String, List<MixReason>>>(it) }.getOrNull() }
+            .orEmpty()
+
+    suspend fun saveDailyMixReasons(reasons: Map<String, List<MixReason>>) {
+        dataStore.edit { prefs ->
+            if (reasons.isEmpty()) {
+                prefs.remove(Keys.DAILY_MIX_REASONS)
+            } else {
+                prefs[Keys.DAILY_MIX_REASONS] = Json.encodeToString(reasons)
+            }
+        }
+    }
+
     val mixExclusionsFlow: Flow<MixExclusions> =
         dataStore.data.map { prefs -> prefs.toMixExclusions() }.distinctUntilChanged()
 
@@ -127,14 +148,43 @@ class MixPreferences internal constructor(
     suspend fun toggleAlbumExcludedFromMix(albumId: Long): Boolean =
         toggle(Keys.EXCLUDED_ALBUM_IDS, albumId.toString())
 
-    private suspend fun toggle(key: Preferences.Key<Set<String>>, id: String): Boolean {
-        var excluded = false
-        dataStore.edit { prefs ->
-            val current = prefs[key].orEmpty()
-            excluded = id !in current
-            prefs[key] = if (excluded) current + id else current - id
+    /**
+     * Gives the excluded songs and those of earlier mixes their new ids. [batches] are all moves
+     * that are still noted; those that were applied here before are skipped.
+     */
+    suspend fun moveSongIds(batches: List<SongIdMoveBatch>) {
+        dataStore.orThrow.edit { prefs ->
+            val applied = prefs[Keys.APPLIED_SONG_ID_MOVES].orEmpty()
+            batches.filter { it.key !in applied }.forEach { batch ->
+                (Keys.MIX_IDS + Keys.EXCLUDED_SONG_IDS).forEach { key ->
+                    prefs[key]?.let { ids -> prefs[key] = ids.mapTo(HashSet()) { batch.newIdOf(it) } }
+                }
+                prefs[Keys.DAILY_MIX_REASONS]
+                    ?.let { runCatching { Json.decodeFromString<Map<String, List<MixReason>>>(it) }.getOrNull() }
+                    ?.let { reasons ->
+                        prefs[Keys.DAILY_MIX_REASONS] = Json.encodeToString(reasons.mapKeys { batch.newIdOf(it.key) })
+                    }
+            }
+            prefs[Keys.APPLIED_SONG_ID_MOVES] = batches.mapTo(HashSet()) { it.key }
         }
-        return excluded
+    }
+
+    /** Keeps the songs of excluded albums excluded that are in other albums now, by old album id. */
+    suspend fun moveExcludedAlbums(newIds: Map<Long, Set<Long>>) {
+        if (mixExclusions().albumIds.none(newIds::containsKey)) return
+        dataStore.edit { prefs ->
+            prefs[Keys.EXCLUDED_ALBUM_IDS] = prefs[Keys.EXCLUDED_ALBUM_IDS].orEmpty().flatMapTo(HashSet()) { id ->
+                id.toLongOrNull()?.let(newIds::get)?.map { it.toString() } ?: listOf(id)
+            }
+        }
+    }
+
+    private suspend fun toggle(key: Preferences.Key<Set<String>>, id: String): Boolean {
+        val saved = dataStore.edit { prefs ->
+            val current = prefs[key].orEmpty()
+            prefs[key] = if (id in current) current - id else current + id
+        }
+        return id in saved[key].orEmpty()
     }
 
     private fun Preferences.toMixExclusions() = MixExclusions(

@@ -29,21 +29,48 @@ class PlayerViewModelHydrationTest {
     }
 
     @Test
-    fun improvesLyricsLookupComparedTo_returnsTrueWhenHydrationAddsLyricsOrPath() {
-        val partialSong = testSong(path = "", lyrics = null)
-        val hydratedSong = testSong(path = "/music/track.mp3", lyrics = "Stored lyrics")
+    fun withRepositoryHydration_takesTheNewRevisionOfAChangedCover() {
+        val currentSong = testSong(albumArtUriString = "pixelplayer_local_art://song/42?t=1")
+        val repositorySong = testSong(albumArtUriString = "pixelplayer_local_art://song/42?t=2")
 
-        assertThat(hydratedSong.improvesLyricsLookupComparedTo(partialSong)).isTrue()
-        assertThat(partialSong.improvesLyricsLookupComparedTo(hydratedSong)).isFalse()
+        assertThat(currentSong.withRepositoryHydration(repositorySong).albumArtUriString)
+            .isEqualTo("pixelplayer_local_art://song/42?t=2")
     }
 
     @Test
-    fun parsePersistedLyrics_returnsParsedLyricsForNonBlankContent() {
-        val parsedLyrics = parsePersistedLyrics("[00:01.00]Line one")
+    fun withQueueItemArtwork_keepsTheLibraryRevisionOfTheSameCover() {
+        val librarySong = testSong(albumArtUriString = "pixelplayer_local_art://song/42?t=2")
 
-        assertThat(parsedLyrics).isNotNull()
-        assertThat(parsedLyrics!!.synced).isNotEmpty()
-        assertThat(parsedLyrics.synced!!.first().line).isEqualTo("Line one")
+        assertThat(librarySong.withQueueItemArtwork("pixelplayer_local_art://song/42?t=1"))
+            .isSameInstanceAs(librarySong)
+    }
+
+    @Test
+    fun improvesLyricsLookupComparedTo_startsOverWhenHydrationLocatesTheFile() {
+        val partialSong = testSong(path = "", lyrics = null)
+        val hydratedSong = testSong(path = "/music/track.mp3", lyrics = null)
+
+        // Also with lyrics on screen: the first lookup could not see the tag or the file next to it.
+        for (hasLyrics in listOf(true, false)) {
+            for (isLookupRunning in listOf(true, false)) {
+                assertThat(hydratedSong.improvesLyricsLookupComparedTo(partialSong, hasLyrics, isLookupRunning)).isTrue()
+                assertThat(partialSong.improvesLyricsLookupComparedTo(hydratedSong, hasLyrics, isLookupRunning)).isFalse()
+            }
+        }
+    }
+
+    @Test
+    fun improvesLyricsLookupComparedTo_leavesARunningLookupAloneWhenOnlySavedLyricsArrive() {
+        // The running lookup follows the source priority; the saved text must not cut it short.
+        val listSong = testSong(lyrics = null)
+        val hydratedSong = testSong(lyrics = "Stored lyrics")
+
+        fun shouldReload(hasLyrics: Boolean, isLookupRunning: Boolean) =
+            hydratedSong.improvesLyricsLookupComparedTo(listSong, hasLyrics, isLookupRunning)
+
+        assertThat(shouldReload(hasLyrics = false, isLookupRunning = true)).isFalse()
+        assertThat(shouldReload(hasLyrics = true, isLookupRunning = false)).isFalse()
+        assertThat(shouldReload(hasLyrics = false, isLookupRunning = false)).isTrue()
     }
 
     private fun testSong(

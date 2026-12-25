@@ -6,6 +6,7 @@ import com.pixel.player.data.database.AudioBookmarkEntity
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.repository.AudioBookmarkRepository
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.presentation.components.player.BookmarkDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -32,15 +33,15 @@ class AudioBookmarksViewModel @Inject constructor(
     fun observeSongs(songIds: List<String>): Flow<List<Song>> =
         musicRepository.getSongsByIds(songIds)
 
-    fun addBookmark(song: Song, title: String, timestampMs: Long) {
+    fun addBookmark(draft: BookmarkDraft, title: String) {
         viewModelScope.launch(Dispatchers.IO) {
             val bookmark = AudioBookmarkEntity(
-                songId = song.id,
-                songTitle = song.title,
-                artistName = song.displayArtist,
-                albumArtUri = song.albumArtUriString,
+                songId = draft.songId,
+                songTitle = draft.songTitle,
+                artistName = draft.artistName,
+                albumArtUri = draft.albumArtUri,
                 title = title,
-                timestampMs = timestampMs
+                timestampMs = draft.timestampMs
             )
             bookmarkRepository.insertBookmark(bookmark)
         }
@@ -59,11 +60,16 @@ class AudioBookmarksViewModel @Inject constructor(
         }
     }
 
+    private var relinkedBookmarks = false
+
     /**
      * Re-attaches bookmarks whose song id changed (rescan, or a restore before the library was
-     * scanned) to the song's current id.
+     * scanned) to the song's current id. Reads the library for each bookmark without a song, so
+     * it runs once per visit and not on every return from a folder.
      */
     fun relinkOrphanedBookmarks() {
+        if (relinkedBookmarks) return
+        relinkedBookmarks = true
         viewModelScope.launch(Dispatchers.IO) {
             runCatching { bookmarkRepository.relinkOrphanedBookmarks() }
                 .onFailure { Timber.w(it, "Failed to relink orphaned bookmarks") }

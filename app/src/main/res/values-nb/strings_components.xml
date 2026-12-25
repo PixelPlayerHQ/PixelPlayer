@@ -101,15 +101,12 @@
     <string name="no_internet_dialog_title">Ingen internettforbindelse</string>
     <string name="offline_screen_message">Vennligst sjekk internettforbindelsen din og prøv igjen for å få tilgang til dette innholdet.</string>
     <string name="offline_screen_title">Du er offline</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">Spilleliste opprettet og sanger lagt til</string>
     <string name="playlist_dismissed_message">Spilleliste lukket</string>
     <string name="playlist_picker_add_songs_title">Legg til %1$d sanger i…</string>
     <string name="playlist_picker_select_playlists">Velg spillelister</string>
     <string name="playlist_saved_toast">Lagret</string>
     <string name="playlist_songs_added_toast">Sanger lagt til i spillelister</string>
-    <string name="reorder_tabs_reordering">Endrer fanerekkefølge…</string>
     <string name="reorder_tabs_reset_dialog_body">Tilbakestill fanerekkefølgen til standard?</string>
     <string name="reorder_tabs_reset_dialog_title">Tilbakestill rekkefølge</string>
     <string name="reorder_tabs_sheet_title">Endre rekkefølge på bibliotekfaner</string>

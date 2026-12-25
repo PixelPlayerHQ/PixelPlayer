@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Synchro Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Synchronisation de votre bibliothèque Jellyfin</string>
+    <string name="jellyfin_sync_waiting">La synchronisation démarrera dès que vous serez en ligne.</string>
+    <string name="jellyfin_sync_library_failed">Playlists synchronisées, mais la bibliothèque n\'a pas pu être mise à jour. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Titres synchronisés, mais les playlists n\'ont pas pu être mises à jour. %1$s</string>
+    <string name="jellyfin_session_expired_body">Votre session Jellyfin a expiré : ses titres ne peuvent plus être lus ni synchronisés. Reconnectez-vous pour continuer. Vos titres aimés, vos paroles et vos modifications de playlists non envoyées sont conservés.</string>
+    <string name="jellyfin_sign_in_again">Se reconnecter</string>
+    <string name="jellyfin_sign_in_again_info">Connectez-vous en tant que %1$s pour conserver vos titres aimés, vos paroles et vos modifications de playlists non envoyées. Un autre compte remplacera celui-ci et les supprimera, ainsi que les titres Jellyfin téléchargés.</string>
+    <string name="jellyfin_libraries_load_failed">Impossible de charger les bibliothèques. Appuyez pour réessayer.</string>
+    <string name="jellyfin_disconnect_title">Déconnecter Jellyfin ?</string>
+    <string name="jellyfin_disconnect_body">Ses titres, playlists, titres aimés et paroles sont supprimés de l\'application, et les titres que vous en avez téléchargés sont effacés de cet appareil. Les modifications de playlists qui n\'ont pas atteint le serveur sont perdues. Rien ne change sur le serveur.</string>
+    <string name="accounts_navidrome_disconnect_title">Déconnecter Navidrome / Subsonic ?</string>
+    <string name="accounts_navidrome_disconnect_body">Tous les serveurs que vous avez ajoutés seront retirés. Leurs titres, playlists, titres aimés et paroles sont supprimés de l\'application, et les titres que vous en avez téléchargés sont effacés de cet appareil. Les modifications de playlists qui n\'ont pas atteint un serveur sont perdues. Rien ne change sur les serveurs.</string>
+</resources>

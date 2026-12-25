@@ -15,6 +15,8 @@ class MetadataEditStateHolderDeleteTest {
         musicRepository = mockk(relaxed = true),
         imageCacheManager = mockk(relaxed = true),
         themeStateHolder = mockk(relaxed = true),
+        replayGainManager = mockk(relaxed = true),
+        trackBpmRepository = mockk(relaxed = true),
         context = mockk(relaxed = true),
     )
 
@@ -23,6 +25,14 @@ class MetadataEditStateHolderDeleteTest {
         val missing = File(dir, "gone.mp3")
 
         assertThat(holder.deleteSong(song(missing.absolutePath))).isTrue()
+    }
+
+    @Test
+    fun deleteSong_serverSong_isNotReportedAsDeleted(@TempDir dir: File) = runTest {
+        val onServer = song(File(dir, "not-on-this-device.mp3").absolutePath)
+            .copy(id = "-7", contentUriString = "navidrome://7")
+
+        assertThat(holder.deleteSong(onServer)).isFalse()
     }
 
     private fun song(path: String) = Song(

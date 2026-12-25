@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">Aplica un desenfoque progresivo al contenido de la app al abrir el reproductor.</string>
     <string name="blur_settings_navigation_title">Desenfoque de navegación</string>
     <string name="blur_settings_navigation_subtitle">Desenfoca la pantalla de fondo al navegar y durante los gestos de volver. Si está desactivado, una capa oscura lisa separa las pantallas.</string>
-    <string name="blur_settings_unsupported">Los efectos de desenfoque requieren Android 12 o superior. En este dispositivo estos ajustes no tienen efecto.</string>
+    <string name="blur_settings_unsupported">El desenfoque al abrir el reproductor y entre pantallas requiere Android 12 o superior. En este dispositivo el interruptor solo afecta a la carátula desenfocada detrás del reproductor.</string>
     <string name="navbar_style_settings_styles_section">Estilos</string>
     <string name="navbar_style_settings_options_section">Opciones</string>
     <string name="navbar_style_settings_default_description">Una barra flotante con esquinas redondeadas, situada sobre la navegación del sistema</string>
     <string name="navbar_style_settings_full_width_description">Una barra que va de borde a borde, pegada a la parte inferior de la pantalla</string>
     <string name="navbar_style_settings_corner_subtitle">Iguala las esquinas de la barra de navegación con las esquinas físicas de tu dispositivo para lograr un aspecto continuo.</string>
-    <string name="navbar_style_settings_note">La vista previa se dibuja al tamaño real de la barra, con tus colores. Toca sus pestañas para ver el indicador de selección y usa Aplicar para conservar lo que ves.</string>
+    <string name="navbar_style_settings_note">La vista previa se dibuja al tamaño real de la barra, con tus colores. Toca sus pestañas para ver el indicador de selección y usa Aplicar para conservar lo que ves. En ventanas anchas, como en una tableta, un panel lateral sustituye a la barra, y el estilo y el modo compacto no tienen efecto.</string>
     <string name="navbar_style_settings_apply">Aplicar</string>
     <string name="navbar_style_settings_applied">Aplicado</string>
+    <string name="setcat_theme_preset_desc_app_colors">Predeterminado usa los colores de la aplicación. AMOLED usa superficies de negro puro y siempre se mantiene oscuro.</string>
+    <string name="setcat_player_theme_app_colors">Colores de la aplicación</string>
 </resources>

@@ -15,6 +15,7 @@
     <string name="sleep_timer_notification_paused_chip">일시정지됨</string>
     <string name="tile_sleep_timer">취침 타이머</string>
     <string name="tile_sleep_timer_start_subtitle">%1$d분 시작</string>
+    <string name="tile_sleep_timer_requested_subtitle">음악과 함께 시작</string>
     <string name="tile_sleep_timer_remaining_subtitle">%1$d분 남음</string>
     <string name="tile_sleep_timer_paused_subtitle">일시정지됨 · %1$d분</string>
     <string name="tile_sleep_timer_end_of_track_subtitle">트랙 끝</string>

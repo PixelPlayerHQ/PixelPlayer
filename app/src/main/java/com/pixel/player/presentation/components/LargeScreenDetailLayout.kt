@@ -1,7 +1,6 @@
 package com.pixel.player.presentation.components
 
 import android.content.res.Configuration
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +41,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -52,6 +52,13 @@ import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.R
 import com.pixel.player.ui.theme.LocalShowScrollbar
 import com.pixel.player.ui.theme.PixelPlayerStatusBarStyle
+
+/**
+ * Room the rows of an album, artist or genre page leave for the scrollbar. Taken from the start and
+ * kept, so that the rows are not laid out again when the bar shows up in the middle of a scroll.
+ */
+internal val detailScrollbarInset: Dp
+    @Composable get() = if (LocalShowScrollbar.current) 8.dp else 0.dp
 
 /** How an album or artist screen arranges itself in the current window. */
 internal enum class DetailLayoutMode {
@@ -69,7 +76,7 @@ private val PhoneSidePadding = 16.dp
 private val TabletColumnMinSidePadding = 24.dp
 private val TabletColumnMaxWidth = 720.dp
 private val DetailListMaxWidth = 880.dp
-private val TwoPaneScrollbarInset = 8.dp
+private val TwoPaneTopFade = 24.dp
 
 /**
  * A short window (a landscape phone, or a large screen split horizontally) keeps the phone
@@ -108,6 +115,8 @@ internal fun detailColumnSidePadding(mode: DetailLayoutMode, windowWidth: Dp): D
  * would crop the artwork to a thin strip and stretch every row across the display, so the
  * artwork, title and actions take a fixed pane and only the list scrolls.
  *
+ * @param listState shared with the other layouts of the page, so that turning or folding the
+ *   device keeps its place.
  * @param artwork drawn in a square slot of the size passed to it.
  * @param hero title, subtitle and buttons under the artwork.
  * @param topEndAction optional button mirroring the back button, at the far top corner.
@@ -117,6 +126,7 @@ internal fun detailColumnSidePadding(mode: DetailLayoutMode, windowWidth: Dp): D
  */
 @Composable
 internal fun TwoPaneDetailLayout(
+    listState: LazyListState,
     onBack: () -> Unit,
     artwork: @Composable (Modifier) -> Unit,
     hero: @Composable () -> Unit,
@@ -127,14 +137,23 @@ internal fun TwoPaneDetailLayout(
     listContent: LazyListScope.(scrollbarInset: Dp) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val listState = rememberLazyListState()
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomClearance = MiniPlayerHeight + navInset + 16.dp
     // Room for the back button and the top-end action above the content.
     val contentTop = statusBarTop + 64.dp
-    val backgroundBrush = remember(colors.primaryContainer, colors.surface) {
-        Brush.verticalGradient(listOf(colors.primaryContainer.copy(alpha = 0.32f), colors.surface))
+    val backgroundTint = colors.primaryContainer.copy(alpha = 0.32f)
+    val backgroundBrush = remember(backgroundTint, colors.surface) {
+        Brush.verticalGradient(listOf(backgroundTint, colors.surface))
+    }
+    // The background's top colour, over the rows that scroll under the clock and the top buttons.
+    val topBandBrush = remember(backgroundTint, colors.surface, contentTop) {
+        val topColor = backgroundTint.compositeOver(colors.surface)
+        Brush.verticalGradient(
+            0f to topColor,
+            1f - TwoPaneTopFade / contentTop to topColor,
+            1f to topColor.copy(alpha = 0f)
+        )
     }
 
     PixelPlayerStatusBarStyle(color = colors.surface)
@@ -145,10 +164,7 @@ internal fun TwoPaneDetailLayout(
             isScrollbarEnabled && (listState.canScrollForward || listState.canScrollBackward)
         }
     }
-    val scrollbarInset by animateDpAsState(
-        targetValue = if (showScrollBar) TwoPaneScrollbarInset else 0.dp,
-        label = "twoPaneScrollbarInset"
-    )
+    val scrollbarInset = detailScrollbarInset
 
     BoxWithConstraints(
         modifier = modifier
@@ -202,6 +218,12 @@ internal fun TwoPaneDetailLayout(
                 ) {
                     listContent(scrollbarInset)
                 }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(contentTop)
+                        .background(topBandBrush)
+                )
                 if (showScrollBar) {
                     ExpressiveScrollBar(
                         listState = listState,

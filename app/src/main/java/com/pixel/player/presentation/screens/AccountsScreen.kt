@@ -2,22 +2,17 @@
 
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,12 +20,12 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -41,7 +36,6 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.CloudQueue
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -63,7 +57,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,9 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
@@ -85,16 +76,25 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.R
 import com.pixel.player.data.listenbrainz.ListenBrainzProfileStats
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.LocalNetworkAccessCard
+import com.pixel.player.presentation.components.LocalNetworkPermissionRequest
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.jellyfin.JellyfinDisconnectDialog
 import com.pixel.player.presentation.jellyfin.auth.JellyfinLoginActivity
 import com.pixel.player.presentation.navidrome.NavidromeServerSummary
 import com.pixel.player.presentation.navidrome.auth.NavidromeLoginActivity
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
+import com.pixel.player.presentation.settings.search.settingHighlight
+import com.pixel.player.presentation.utils.rememberLoopingPhase
+import com.pixel.player.presentation.utils.thereAndBack
 import com.pixel.player.presentation.viewmodel.AccountsViewModel
 import com.pixel.player.presentation.viewmodel.ExternalAccountUiModel
 import com.pixel.player.presentation.viewmodel.ExternalServiceAccount
@@ -103,13 +103,15 @@ import com.pixel.player.presentation.viewmodel.ListenBrainzStatsUiState
 import com.pixel.player.presentation.viewmodel.ListenBrainzUiModel
 import com.pixel.player.utils.asString
 import java.text.NumberFormat
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
+
+private const val LISTENBRAINZ_SETTING_KEY = "item_accounts_listenbrainz"
 
 @Composable
 fun AccountsScreen(
     onBackClick: () -> Unit,
+    highlightKey: String? = null,
     onOpenNavidromeDashboard: () -> Unit = {},
     onOpenJellyfinDashboard: () -> Unit = {},
     viewModel: AccountsViewModel = hiltViewModel()
@@ -118,6 +120,7 @@ fun AccountsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listenBrainzConnectState by viewModel.listenBrainzConnectState.collectAsStateWithLifecycle()
     var showListenBrainzDialog by remember { mutableStateOf(false) }
+    var serviceToDisconnect by remember { mutableStateOf<ExternalServiceAccount?>(null) }
 
     LaunchedEffect(listenBrainzConnectState) {
         if (listenBrainzConnectState == ListenBrainzConnectState.Success) {
@@ -126,20 +129,19 @@ fun AccountsScreen(
         }
     }
 
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        val accounts = uiState.connectedAccounts
+        val connectedIndex = accounts.indexOfFirst { it.service == ExternalServiceAccount.LISTENBRAINZ }
+        when {
+            key != LISTENBRAINZ_SETTING_KEY || uiState.isLoading -> null
+            accounts.isEmpty() -> 0
+            // One title above the linked accounts, and another above the services still available.
+            connectedIndex >= 0 -> connectedIndex + 1
+            else -> accounts.size + 2
+        }
+    }
 
     val onConnectService: (ExternalServiceAccount) -> Unit = { service ->
         if (service == ExternalServiceAccount.LISTENBRAINZ) {
@@ -155,14 +157,17 @@ fun AccountsScreen(
         }
     }
 
-    Box(modifier = Modifier.nestedScroll(nestedScrollConnection).fillMaxSize()) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.settings_accounts_row_title),
+        onBackClick = onBackClick,
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = currentTopBarHeightDp + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
@@ -171,6 +176,7 @@ fun AccountsScreen(
         ) {
             if (uiState.connectedAccounts.isNotEmpty()) {
                 item {
+                    LocalNetworkAccessCard(modifier = Modifier.padding(bottom = 14.dp))
                     Text(
                         text = stringResource(R.string.presentation_batch_b_accounts_linked_services),
                         style = MaterialTheme.typography.titleLarge,
@@ -196,7 +202,14 @@ fun AccountsScreen(
                                 preferDashboard = true
                             )
                         },
-                        onLogout = { viewModel.logout(account.service) },
+                        onLogout = {
+                            // Nothing of the library hangs on ListenBrainz.
+                            if (account.service == ExternalServiceAccount.LISTENBRAINZ) {
+                                viewModel.logout(account.service)
+                            } else {
+                                serviceToDisconnect = account.service
+                            }
+                        },
                         painter = if (account.service == ExternalServiceAccount.JELLYFIN) {
                             painterResource(R.drawable.ic_jellyfin)
                         } else if (account.service == ExternalServiceAccount.NAVIDROME) {
@@ -224,8 +237,13 @@ fun AccountsScreen(
                                     )
                                 }
                             }
-                            else -> null
-                        }
+                            ExternalServiceAccount.JELLYFIN -> if (account.needsSignIn) {
+                                { SignInAgainNotice(onSignInAgain = { onConnectService(account.service) }) }
+                            } else {
+                                null
+                            }
+                        },
+                        modifier = Modifier.listenBrainzHighlight(account.service, highlightKey, appCornerShape(28.dp))
                     )
                 }
 
@@ -242,29 +260,44 @@ fun AccountsScreen(
                     item {
                         AvailableServicesCard(
                             disconnectedServices = uiState.disconnectedServices,
+                            highlightKey = highlightKey,
                             onConnect = onConnectService
                         )
                     }
                 }
-            } else {
+            } else if (!uiState.isLoading) {
                 item {
                     EmptyAccountsCard(
                         disconnectedServices = uiState.disconnectedServices,
+                        highlightKey = highlightKey,
                         onConnect = onConnectService
                     )
                 }
             }
         }
 
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.settings_accounts_row_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = onBackClick,
-            expandedTitleStartPadding = 20.dp,
-            collapsedTitleStartPadding = 68.dp
-        )
+        when (val service = serviceToDisconnect) {
+            ExternalServiceAccount.JELLYFIN -> JellyfinDisconnectDialog(
+                onDisconnect = {
+                    serviceToDisconnect = null
+                    viewModel.logout(service)
+                },
+                onDismiss = { serviceToDisconnect = null }
+            )
+            ExternalServiceAccount.NAVIDROME -> NavidromeDisconnectAllDialog(
+                onDisconnect = {
+                    serviceToDisconnect = null
+                    viewModel.logout(service)
+                },
+                onDismiss = { serviceToDisconnect = null }
+            )
+            ExternalServiceAccount.LISTENBRAINZ, null -> Unit
+        }
 
+        LocalNetworkPermissionRequest(
+            isNeeded = listenBrainzConnectState is ListenBrainzConnectState.NeedsLocalNetwork,
+            onAnswer = viewModel::onLocalNetworkAnswer
+        )
         if (showListenBrainzDialog) {
             ListenBrainzTokenDialog(
                 connectState = listenBrainzConnectState,
@@ -279,6 +312,48 @@ fun AccountsScreen(
     }
 }
 
+/** Disconnecting the service removes every server the user added. */
+@Composable
+private fun NavidromeDisconnectAllDialog(onDisconnect: () -> Unit, onDismiss: () -> Unit) {
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.accounts_navidrome_disconnect_title)) },
+        text = { Text(stringResource(R.string.accounts_navidrome_disconnect_body)) },
+        confirmButton = {
+            TextButton(onClick = onDisconnect) {
+                Text(stringResource(R.string.dash_action_disconnect), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun SignInAgainNotice(onSignInAgain: () -> Unit) {
+    Surface(
+        shape = appCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.jellyfin_session_expired_body),
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(onClick = onSignInAgain) {
+                Text(
+                    text = stringResource(R.string.jellyfin_sign_in_again),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun StatTile(
     title: String,
@@ -286,7 +361,7 @@ private fun StatTile(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier
     ) {
@@ -309,25 +384,36 @@ private fun StatTile(
     }
 }
 
+/** ListenBrainz is the one service settings search lists on its own. */
+private fun Modifier.listenBrainzHighlight(
+    service: ExternalServiceAccount,
+    highlightKey: String?,
+    shape: Shape
+): Modifier = if (service == ExternalServiceAccount.LISTENBRAINZ) {
+    settingHighlight(itemKey = LISTENBRAINZ_SETTING_KEY, highlightKey = highlightKey, shape = shape)
+} else {
+    this
+}
+
 @Composable
 private fun ConnectedAccountCard(
     account: ExternalAccountUiModel,
     onManage: () -> Unit,
     onLogout: () -> Unit,
     painter: androidx.compose.ui.graphics.painter.Painter? = null,
-    extraContent: (@Composable () -> Unit)? = null
+    extraContent: (@Composable () -> Unit)? = null,
+    modifier: Modifier = Modifier
 ) {
     val statusConnected = stringResource(R.string.presentation_batch_b_accounts_status_connected)
     val openService = stringResource(R.string.presentation_batch_b_accounts_open_service)
     val loggingOut = stringResource(R.string.presentation_batch_b_accounts_logging_out)
     val logOut = stringResource(R.string.cd_logout)
     val palette = servicePalette(account.service)
-    val cardShape = AbsoluteSmoothCornerShape(28.dp, 60)
 
     Card(
-        shape = cardShape,
+        shape = appCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(
@@ -348,7 +434,7 @@ private fun ConnectedAccountCard(
         )
     } else {
         Surface(
-            shape = AbsoluteSmoothCornerShape(16.dp, 60),
+            shape = appCornerShape(16.dp),
             color = palette.iconContainer
         ) {
             if (painter != null) {
@@ -392,22 +478,24 @@ private fun ConnectedAccountCard(
         )
     }
 
-    Surface(
-        shape = AbsoluteSmoothCornerShape(12.dp, 60),
-        color = palette.statusContainer
-    ) {
-        Text(
-            text = statusConnected,
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.statusTint,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+    if (!account.needsSignIn) {
+        Surface(
+            shape = appCornerShape(12.dp),
+            color = palette.statusContainer
+        ) {
+            Text(
+                text = statusConnected,
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.statusTint,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
     }
 }
 
             Surface(
-                shape = AbsoluteSmoothCornerShape(14.dp, 60),
+                shape = appCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 Row(
@@ -417,7 +505,7 @@ private fun ConnectedAccountCard(
                     Icon(
                         imageVector = Icons.Rounded.Sync,
                         contentDescription = null,
-                        tint = palette.iconTint,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(modifier = Modifier.size(8.dp))
@@ -436,14 +524,14 @@ private fun ConnectedAccountCard(
             FilledTonalButton(
                 onClick = onManage,
                 enabled = !account.isLoggingOut,
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = appCornerShape(18.dp),
                 colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
                     containerColor = palette.primaryActionContainer,
                     contentColor = palette.primaryActionTint,
                     disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
@@ -459,9 +547,9 @@ private fun ConnectedAccountCard(
             OutlinedButton(
                 onClick = onLogout,
                 enabled = !account.isLoggingOut,
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = appCornerShape(18.dp),
                 border = BorderStroke(1.dp, palette.primaryActionTint.copy(alpha = 0.45f)),
-                modifier = Modifier.fillMaxWidth().height(48.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
             ) {
                 if (account.isLoggingOut) {
                     LoadingIndicator(
@@ -486,12 +574,13 @@ private fun ConnectedAccountCard(
 @Composable
 private fun EmptyAccountsCard(
     disconnectedServices: ImmutableList<ExternalServiceAccount>,
+    highlightKey: String?,
     onConnect: (ExternalServiceAccount) -> Unit
 ) {
     val noLinkedTitle = stringResource(R.string.presentation_batch_b_accounts_no_linked_title)
     val noLinkedBody = stringResource(R.string.presentation_batch_b_accounts_no_linked_body)
     Card(
-        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+        shape = appCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -512,7 +601,7 @@ private fun EmptyAccountsCard(
             )
 
             disconnectedServices.forEach { service ->
-                ConnectServiceButton(service = service, onConnect = onConnect)
+                ConnectServiceButton(service = service, highlightKey = highlightKey, onConnect = onConnect)
             }
         }
     }
@@ -665,10 +754,11 @@ private fun safeStartActivity(
 @Composable
 private fun AvailableServicesCard(
     disconnectedServices: ImmutableList<ExternalServiceAccount>,
+    highlightKey: String?,
     onConnect: (ExternalServiceAccount) -> Unit
 ) {
     Card(
-        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+        shape = appCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
@@ -678,7 +768,7 @@ private fun AvailableServicesCard(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             disconnectedServices.forEach { service ->
-                ConnectServiceButton(service = service, onConnect = onConnect)
+                ConnectServiceButton(service = service, highlightKey = highlightKey, onConnect = onConnect)
             }
         }
     }
@@ -687,17 +777,21 @@ private fun AvailableServicesCard(
 @Composable
 private fun ConnectServiceButton(
     service: ExternalServiceAccount,
+    highlightKey: String?,
     onConnect: (ExternalServiceAccount) -> Unit
 ) {
     val connectTemplate = stringResource(R.string.presentation_batch_b_accounts_connect_service)
     FilledTonalButton(
         onClick = { onConnect(service) },
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         colors = androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(
             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
             disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ),
-        modifier = Modifier.fillMaxWidth().height(48.dp)
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .listenBrainzHighlight(service, highlightKey, appCornerShape(18.dp))
     ) {
         when (service) {
             ExternalServiceAccount.JELLYFIN -> Icon(
@@ -718,7 +812,8 @@ private fun ConnectServiceButton(
         }
         Spacer(modifier = Modifier.size(8.dp))
         Text(
-            text = connectTemplate.format(serviceDisplayName(service))
+            text = connectTemplate.format(serviceDisplayName(service)),
+            textAlign = TextAlign.Center
         )
     }
 }
@@ -746,7 +841,7 @@ private fun ListenBrainzCardExtras(
         }
         if (model.needsReauth) {
             Surface(
-                shape = AbsoluteSmoothCornerShape(14.dp, 60),
+                shape = appCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.errorContainer,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -829,13 +924,7 @@ private fun ListenBrainzStatsContent(
 
 @Composable
 private fun ListenBrainzStatsSkeleton() {
-    val shimmer = rememberInfiniteTransition(label = "lbSkeleton")
-    val progress = shimmer.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing)),
-        label = "lbSkeletonSweep"
-    )
+    val progress = rememberLoopingPhase(running = true, periodMillis = 1300)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -843,18 +932,18 @@ private fun ListenBrainzStatsSkeleton() {
         ) {
             SkeletonBlock(
                 progress = progress,
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = appCornerShape(18.dp),
                 modifier = Modifier.weight(1f).height(70.dp)
             )
             SkeletonBlock(
                 progress = progress,
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = appCornerShape(18.dp),
                 modifier = Modifier.weight(1f).height(70.dp)
             )
         }
         SkeletonBlock(
             progress = progress,
-            shape = AbsoluteSmoothCornerShape(14.dp, 60),
+            shape = appCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth().height(44.dp)
         )
     }
@@ -903,7 +992,7 @@ private fun ListenBrainzNowPlayingRow(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
-        shape = AbsoluteSmoothCornerShape(14.dp, 60),
+        shape = appCornerShape(14.dp),
         color = containerColor,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -912,14 +1001,10 @@ private fun ListenBrainzNowPlayingRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             val iconModifier = if (isPlaying) {
-                val pulse = rememberInfiniteTransition(label = "scrobblePulse")
-                val pulseAlpha by pulse.animateFloat(
-                    initialValue = 0.35f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(650), RepeatMode.Reverse),
-                    label = "scrobblePulseAlpha"
-                )
-                Modifier.size(16.dp).graphicsLayer { alpha = pulseAlpha }
+                val pulse = rememberLoopingPhase(running = true, periodMillis = 1300)
+                Modifier.size(16.dp).graphicsLayer {
+                    alpha = 0.35f + 0.65f * FastOutSlowInEasing.transform(thereAndBack(pulse.floatValue))
+                }
             } else {
                 Modifier.size(16.dp)
             }
@@ -1000,7 +1085,7 @@ private fun ListenBrainzTokenDialog(
     var serverUrl by remember { mutableStateOf(initialServerUrl.orEmpty()) }
     val failedState = connectState as? ListenBrainzConnectState.Failed
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.accounts_listenbrainz_token_dialog_title)) },
         text = {
@@ -1014,7 +1099,7 @@ private fun ListenBrainzTokenDialog(
                     onValueChange = { token = it },
                     label = { Text(stringResource(R.string.accounts_listenbrainz_token_hint)) },
                     singleLine = true,
-                    isError = failedState != null && !failedState.invalidUrl,
+                    isError = failedState != null && !failedState.invalidUrl && !failedState.localNetworkDenied,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     modifier = Modifier.fillMaxWidth()
@@ -1034,10 +1119,10 @@ private fun ListenBrainzTokenDialog(
                 if (failedState != null) {
                     Text(
                         text = stringResource(
-                            if (failedState.invalidUrl) {
-                                R.string.accounts_listenbrainz_invalid_url
-                            } else {
-                                R.string.accounts_listenbrainz_connect_failed
+                            when {
+                                failedState.invalidUrl -> R.string.accounts_listenbrainz_invalid_url
+                                failedState.localNetworkDenied -> R.string.auth_local_network_permission_denied
+                                else -> R.string.accounts_listenbrainz_connect_failed
                             }
                         ),
                         style = MaterialTheme.typography.bodySmall,

@@ -50,8 +50,9 @@
     <string name="metadata_error_invalid_input">Zadané údaje nejsou platné.</string>
     <string name="metadata_error_unsupported_format">Úpravy tohoto formátu souboru nejsou podporovány.</string>
     <string name="metadata_error_write_failed">Metadata se nepodařilo zapsat do souboru. Soubor může být poškozený.</string>
-    <string name="metadata_error_timeout">Operace trvala příliš dlouho a byla zrušena.</string>
-    <string name="metadata_error_file_corrupted">Soubor je zřejmě poškozený nebo má nepodporovaný formát.</string>
+    <string name="metadata_error_no_space">Na úpravu této skladby není dost volného místa. Uvolněte úložiště a zkuste to znovu.</string>
+    <string name="metadata_error_out_of_memory">Na úpravu této skladby není dost paměti. Zavřete jiné aplikace a zkuste to znovu.</string>
+    <string name="metadata_error_library_outdated">Knihovna má o této skladbě zastaralé údaje a právě se obnovuje. Zkuste to znovu po dokončení prohledávání.</string>
     <string name="metadata_error_io">Při přístupu k souboru došlo k chybě. Zkuste to znovu.</string>
     <string name="metadata_error_unknown">Při úpravě metadat došlo k neznámé chybě.</string>
     <string name="metadata_error_unsupported_source">Zdroj této skladby nepodporuje úpravu metadat.</string>

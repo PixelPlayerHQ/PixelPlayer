@@ -17,8 +17,9 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Mood
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +39,8 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.playlist.nlp.MoodProfile
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 /**
  * Shows "Why this song?" for a queued song Keep playing added; returns the stable handler that
@@ -53,22 +56,31 @@ fun rememberWhyThisSong(reasonsFor: (String) -> List<MixReason>?): (Song) -> Uni
     return remember { { song: Song -> shown = song } }
 }
 
-/** "Why this song?": the reasons a generated mix or Keep playing picked [song]. */
+/**
+ * "Why this song?": the reasons a generated mix or Keep playing picked [song]. Null [reasons] are
+ * still loading; empty ones could not be loaded.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun WhyThisSongDialog(song: Song, reasons: List<MixReason>, onDismiss: () -> Unit) {
-    AlertDialog(
+fun WhyThisSongDialog(song: Song, reasons: List<MixReason>?, onDismiss: () -> Unit) {
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
         title = { Text(stringResource(R.string.why_this_song_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    stringResource(R.string.why_this_song_song, song.title, song.displayArtist),
+                    stringResource(R.string.why_this_song_song, titleLabel(song.title), artistLabel(song.displayArtist)),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                reasons.forEach { reason ->
+                if (reasons == null) {
+                    LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
+                } else if (reasons.isEmpty()) {
+                    Text(stringResource(R.string.why_this_song_failed), style = MaterialTheme.typography.bodyMedium)
+                }
+                reasons?.forEach { reason ->
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             reason.icon(),

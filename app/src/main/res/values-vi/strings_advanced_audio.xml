@@ -25,6 +25,8 @@
     <string name="parametric_eq_preamp">Tiền khuếch đại</string>
     <string name="parametric_eq_add_filter">Thêm bộ lọc</string>
     <string name="parametric_eq_reset">Đặt lại</string>
+    <string name="parametric_eq_reset_confirm_title">Đặt lại EQ tham số?</string>
+    <string name="parametric_eq_reset_confirm_body">Tất cả bộ lọc sẽ bị xóa và tiền khuếch đại trở về 0 dB. Không thể hoàn tác thao tác này.</string>
     <string name="parametric_eq_empty">Chưa có bộ lọc. Thêm một bộ lọc để điều chỉnh dải tần.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Bộ lọc %1$d · %2$s</string>
@@ -45,6 +47,7 @@
     <string name="crossfeed_level_light">Nhẹ</string>
     <string name="crossfeed_level_medium">Vừa</string>
     <string name="crossfeed_level_strong">Mạnh</string>
+    <string name="effect_stereo_only_note">%1$s không có tác dụng với bản nhạc 5.1 và 7.1 ở chế độ đầu ra âm thanh hiện tại.</string>
     <string name="night_mode_title">Chế độ ban đêm</string>
     <string name="night_mode_subtitle">Cân bằng đoạn to và đoạn nhỏ để bạn có thể nghe ở âm lượng thấp mà không phải liên tục chỉnh nút âm lượng</string>
     <string name="night_mode_light">Nhẹ</string>

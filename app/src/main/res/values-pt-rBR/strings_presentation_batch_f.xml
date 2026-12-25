@@ -34,7 +34,6 @@
     <string name="presentation_batch_f_change">Alterar</string>
     <string name="presentation_batch_f_remove">Remover</string>
     <string name="presentation_batch_f_playlist_name_label">Nome da playlist</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Meu mix incrível</string>
     <string name="presentation_batch_f_edit_cover_title">Editar capa</string>
     <string name="presentation_batch_f_adjust_cover_title">Ajuste a capa</string>
     <string name="presentation_batch_f_adjust_cover_hint">Use gestos de pinça e arraste para encontrar o enquadramento perfeito</string>
@@ -132,7 +131,7 @@
     <string name="presentation_batch_f_album_art_quality_original_line">Original - Qualidade máxima</string>
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
-    <string name="presentation_batch_f_dot_space_suffix">· %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_unknown_short">\?</string>
     <string name="presentation_batch_f_done">Concluído</string>
 </resources>

@@ -26,6 +26,7 @@
     <string name="radio_retry">Reintentar</string>
     <string name="radio_choose_country">Elige un país</string>
     <string name="radio_search_countries">Buscar países</string>
+    <string name="radio_no_country_results">Ningún país coincide con tu búsqueda.</string>
     <plurals name="radio_station_count">
         <item quantity="one">%1$d emisora</item>
         <item quantity="many">%1$d emisoras</item>

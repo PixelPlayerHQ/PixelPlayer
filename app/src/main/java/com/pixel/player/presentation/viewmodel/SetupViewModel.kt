@@ -19,10 +19,12 @@ import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.preferences.AppThemeMode
+import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.utils.hasAudioReadPermission
 import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -44,11 +46,10 @@ data class BackupPasswordRequest(val uri: Uri, val wrongPassword: Boolean = fals
 data class SetupUiState(
     val mediaPermissionGranted: Boolean = false,
     val notificationsPermissionGranted: Boolean = false,
-    val isLoadingDirectories: Boolean = false,
     val blockedDirectories: Set<String> = emptySet(),
     val libraryNavigationMode: String = "tab_row",
     val navBarStyle: String = "default",
-    val navBarCornerRadius: Int = 28,
+    val navBarCornerRadius: Int = DEFAULT_NAV_BAR_CORNER_RADIUS,
     val externalLyricsEnabled: Boolean = false,
     val externalArtistImagesEnabled: Boolean = false,
     val alarmsPermissionGranted: Boolean = false,
@@ -61,13 +62,6 @@ data class SetupUiState(
 ) {
     val isBackupInProgress: Boolean
         get() = isInspectingBackup || isRestoringBackup
-
-    val allPermissionsGranted: Boolean
-        get() {
-            val mediaOk = mediaPermissionGranted
-            val notificationsOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationsPermissionGranted else true
-            return mediaOk && notificationsOk
-        }
 }
 
 sealed interface SetupEvent {
@@ -104,14 +98,10 @@ class SetupViewModel @Inject constructor(
     private val fileExplorerStateHolder = FileExplorerStateHolder(userPreferencesRepository, viewModelScope, context)
 
     val currentPath = fileExplorerStateHolder.currentPath
-    val currentDirectoryChildren = fileExplorerStateHolder.currentDirectoryChildren
-    val blockedDirectories = fileExplorerStateHolder.blockedDirectories
+    val directory = fileExplorerStateHolder.directory
     val availableStorages = fileExplorerStateHolder.availableStorages
     val selectedStorageIndex = fileExplorerStateHolder.selectedStorageIndex
-    val isLoadingDirectories = fileExplorerStateHolder.isLoading
-    val isExplorerPriming = fileExplorerStateHolder.isPrimingExplorer
     val isExplorerReady = fileExplorerStateHolder.isExplorerReady
-    val isCurrentDirectoryResolved = fileExplorerStateHolder.isCurrentDirectoryResolved
     private var hasPendingDirectoryRuleChanges = false
     private var latestDirectoryRuleUpdateJob: Job? = null
 
@@ -157,12 +147,6 @@ class SetupViewModel @Inject constructor(
                 }
             }
         }
-
-        viewModelScope.launch {
-            fileExplorerStateHolder.isLoading.collect { loading ->
-                _uiState.update { it.copy(isLoadingDirectories = loading) }
-            }
-        }
     }
     
     private data class SetupPrefsUpdate(
@@ -176,12 +160,6 @@ class SetupViewModel @Inject constructor(
     )
 
     fun checkPermissions(context: Context) {
-        val mediaPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
-        } else {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-        }
-
         val notificationsPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else {
@@ -197,7 +175,7 @@ class SetupViewModel @Inject constructor(
 
         _uiState.update {
             it.copy(
-                mediaPermissionGranted = mediaPermissionGranted,
+                mediaPermissionGranted = hasAudioReadPermission(context),
                 notificationsPermissionGranted = notificationsPermissionGranted,
                 alarmsPermissionGranted = alarmsPermissionGranted
             )
@@ -238,10 +216,6 @@ class SetupViewModel @Inject constructor(
 
     fun selectStorage(index: Int) {
         fileExplorerStateHolder.selectStorage(index)
-    }
-
-    fun refreshAvailableStorages() {
-        fileExplorerStateHolder.refreshAvailableStorages()
     }
 
     fun refreshCurrentDirectory() {
@@ -330,7 +304,7 @@ class SetupViewModel @Inject constructor(
             val result = try {
                 backupManager.inspectBackup(uri, passphrase)
             } catch (e: CancellationException) {
-                backupManager.discardDecryptedBackup(uri)
+                backupManager.discardInspectedBackup(uri)
                 throw e
             }
             val error = result.exceptionOrNull()
@@ -347,7 +321,7 @@ class SetupViewModel @Inject constructor(
                 )
             }
             if (error != null && request == null) {
-                backupManager.discardDecryptedBackup(uri)
+                backupManager.discardInspectedBackup(uri)
                 _events.send(
                     SetupEvent.Message(
                         context.getString(
@@ -385,7 +359,7 @@ class SetupViewModel @Inject constructor(
     }
 
     private fun discardRestorePreview() {
-        _uiState.value.restorePlan?.let { backupManager.discardDecryptedBackup(it.backupUri.toUri()) }
+        _uiState.value.restorePlan?.let { backupManager.discardInspectedBackup(it.backupUri.toUri()) }
     }
 
     fun restoreFromPlan() {
@@ -410,7 +384,7 @@ class SetupViewModel @Inject constructor(
                 )
             }
 
-            val result = backupManager.restore(plan.backupUri.toUri(), plan) { progress ->
+            val result = backupManager.restore(plan) { progress ->
                 _uiState.update { state -> state.copy(backupTransferProgress = progress) }
             }
 
@@ -454,7 +428,7 @@ class SetupViewModel @Inject constructor(
     private suspend fun completeSetup(syncAfter: Boolean) {
         userPreferencesRepository.setInitialSetupDone(true)
         if (syncAfter) {
-            syncManager.fullSync(deepScan = false)
+            syncManager.syncAfterSetup()
         }
     }
 }

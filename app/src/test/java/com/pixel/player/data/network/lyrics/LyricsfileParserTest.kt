@@ -127,7 +127,28 @@ class LyricsfileParserTest {
         """.trimIndent() + "\n"
 
         assertThat(LyricsfileParser.toEnhancedLrc(lyricsfile))
-            .isEqualTo("[00:01.33]First line\n[00:05.48]<00:05.48>Second: <00:06.00>line")
+            .isEqualTo("[00:01.33]First line\n[00:04.27]\n[00:05.48]<00:05.48>Second: <00:06.00>line")
+    }
+
+    @Test
+    fun `lyricsfile with nothing but breaks counts as not synced`() {
+        val breaksOnly = "version: '1.0'\nlines:\n  - text: ''\n    start_ms: 0\n  - text: ' '\n    start_ms: 9000"
+        val response = LrcLibResponse(
+            id = 1,
+            name = "Song",
+            artistName = "Artist",
+            albumName = "Album",
+            duration = 180.0,
+            plainLyrics = "Plain words",
+            syncedLyrics = null,
+            lyricsfile = breaksOnly
+        )
+
+        assertThat(LyricsfileParser.toEnhancedLrc(breaksOnly)).isNull()
+        assertThat(response.preferredLyricsContent()).isEqualTo("Plain words")
+        assertThat(response.hasSyncedContent).isFalse()
+        assertThat(response.copy(lyricsfile = breaksOnly.replace("' '", "Sung")).hasSyncedContent).isTrue()
+        assertThat(response.copy(syncedLyrics = "[00:01.00]Sung").hasSyncedContent).isTrue()
     }
 
     @Test

@@ -4,26 +4,38 @@ import com.pixel.player.data.database.JellyfinDao
 import com.pixel.player.data.database.JellyfinPlaylistEntity
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.jellyfin.JellyfinRepository
+import com.pixel.player.data.jellyfin.model.JellyfinPlaylist
 import com.pixel.player.data.model.Playlist
+import com.pixel.player.data.navidrome.playlist.LOCAL_PLAYLIST_SOURCE
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp
+import com.pixel.player.data.navidrome.playlist.isSameOpAs
 import com.pixel.player.data.navidrome.playlist.mergeServerPlaylistOrder
+import com.pixel.player.data.navidrome.playlist.missingServerSongs
 import com.pixel.player.data.navidrome.playlist.navidromePlaylistEditOps
 import com.pixel.player.data.navidrome.playlist.plusCoalesced
+import com.pixel.player.data.navidrome.playlist.removedCopyIndexes
+import com.pixel.player.data.navidrome.playlist.updateCreate
 import com.pixel.player.data.network.jellyfin.JellyfinApiService
 import com.pixel.player.data.network.jellyfin.JellyfinHttpException
 import com.pixel.player.data.network.jellyfin.JellyfinPlaylistEntry
+import com.pixel.player.data.network.jellyfin.JellyfinPlaylistNotReplaceableException
+import com.pixel.player.data.network.jellyfin.JellyfinResponseParser
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.di.AppScope
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 import javax.inject.Inject
@@ -41,7 +53,10 @@ interface JellyfinPlaylistRetryScheduler {
  * Every edit is first applied to the app playlist, then queued per account and sent in order. A
  * failure the server may get over (no network, HTTP 5xx/429, an expired session) keeps the op
  * queued and schedules a retry; a refusal drops it, and the playlist is reloaded from the server
- * so the app shows what the server has.
+ * so the app shows what the server has. A playlist the server refuses to create stays as a local
+ * one ([playlistsKeptLocally]).
+ *
+ * An answer can get lost after the server took a change, so sending any op twice must do no harm.
  *
  * Jellyfin doesn't list a playlist's owner or share rights with the playlist, so a playlist only
  * becomes read-only here once the server refuses a change with HTTP 403 (a playlist another user
@@ -82,6 +97,17 @@ class JellyfinPlaylistWriteBack @Inject constructor(
     private val queueMutex = Mutex()
     private val flushMutex = Mutex()
 
+    /**
+     * Held while an app playlist is edited together with its queue, and while a playlist moves from
+     * its pending id to the one it keeps, so neither misses what the other changed.
+     */
+    private val editMutex = Mutex()
+
+    private val _playlistsKeptLocally = Channel<String>(Channel.BUFFERED)
+
+    /** Names of playlists the server refused to create, to tell the user once (one collector gets each). */
+    val playlistsKeptLocally: Flow<String> = _playlistsKeptLocally.receiveAsFlow()
+
     /** Whether a Jellyfin account is connected, so Jellyfin playlists can be created. */
     val isAvailable: StateFlow<Boolean> = _isAvailable.asStateFlow()
 
@@ -89,11 +115,11 @@ class JellyfinPlaylistWriteBack @Inject constructor(
     val readOnlyPlaylistIds: StateFlow<Set<String>> = _readOnlyPlaylistIds.asStateFlow()
 
     /**
-     * Called by [JellyfinRepository] on start-up and after a login, with its `server|userId`
-     * account key (null when logged out).
+     * Called by [JellyfinRepository] on start-up and after a login with the account's Jellyfin user
+     * id (null when logged out), which unlike the server's address never changes.
      */
-    fun onLoggedIn(accountKey: String?) {
-        val newAccount = accountKey?.takeIf { it.isNotBlank() }?.let(::storageIdOf)
+    fun onLoggedIn(userId: String?) {
+        val newAccount = userId?.takeIf { it.isNotBlank() }?.let(::storageIdOf)
         account = newAccount
         _isAvailable.value = newAccount != null
         _readOnlyPlaylistIds.value = newAccount
@@ -102,15 +128,24 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         if (newAccount != null && store.ops(newAccount).isNotEmpty()) retryScheduler.scheduleRetry()
     }
 
-    /** Forgets the account's queued changes and removes app playlists that never reached its server. */
-    suspend fun onLoggedOut() {
-        val loggedOut = account ?: return
+    /**
+     * Returns once no change of a signed-out account is being sent any more. Until then another
+     * account must not sign in, or the rest of that change would go out in its name.
+     */
+    suspend fun awaitIdle() = flushMutex.withLock { }
+
+    /**
+     * Forgets the queued changes of [userId] (by default the signed-in account) and removes app
+     * playlists that never reached its server.
+     */
+    suspend fun onLoggedOut(userId: String? = null) {
+        val loggedOut = userId?.let(::storageIdOf) ?: account ?: return
         account = null
         _isAvailable.value = false
         _readOnlyPlaylistIds.value = emptySet()
         retryScheduler.cancel()
         queueMutex.withLock { store.clear(loggedOut) }
-        playlistPreferencesRepository.getPlaylistsOnce()
+        playlistPreferencesRepository.getPlaylistRowsOnce()
             .filter { isPendingPlaylist(it.id) }
             .forEach { playlistPreferencesRepository.deletePlaylist(it.id) }
     }
@@ -144,18 +179,27 @@ class JellyfinPlaylistWriteBack @Inject constructor(
      *
      * @return how many songs were taken back out.
      */
-    suspend fun trackEdits(appPlaylistIds: Collection<String>?, edit: suspend () -> Unit): Int {
+    suspend fun trackEdits(appPlaylistIds: Collection<String>?, edit: suspend () -> Unit): Int =
+        editMutex.withLock {
+            // A playlist can have got its server id since the caller read it.
+            trackEditsLocked(appPlaylistIds?.map { playlistPreferencesRepository.currentPlaylistId(it) }?.distinct(), edit)
+        }
+
+    private suspend fun trackEditsLocked(appPlaylistIds: List<String>?, edit: suspend () -> Unit): Int {
         if (account == null) {
             edit()
             return 0
         }
-        val before = playlistPreferencesRepository.getPlaylistsOnce().filter {
-            isServerPlaylist(it.id) && canEdit(it.id) && (appPlaylistIds == null || it.id in appPlaylistIds)
+        fun isTracked(playlistId: String) = isServerPlaylist(playlistId) && canEdit(playlistId)
+        val before = if (appPlaylistIds == null) {
+            playlistPreferencesRepository.getPlaylistsOnce().filter { isTracked(it.id) }
+        } else {
+            playlistPreferencesRepository.getPlaylistsOnce(appPlaylistIds.filter(::isTracked))
         }
         edit()
         if (before.isEmpty()) return 0
 
-        val afterById = playlistPreferencesRepository.getPlaylistsOnce().associateBy { it.id }
+        val afterById = playlistPreferencesRepository.getPlaylistsOnce(before.map { it.id }).associateBy { it.id }
         val changed = before.mapNotNull { old ->
             afterById[old.id]?.takeIf { it.name != old.name || it.songIds != old.songIds }?.let { old to it }
         }
@@ -168,7 +212,9 @@ class JellyfinPlaylistWriteBack @Inject constructor(
             val oldSongs = old.songIds.toHashSet()
             val notOnServer = new.songIds.filter { it !in serverIds && it !in oldSongs }
             if (notOnServer.isNotEmpty()) {
-                playlistPreferencesRepository.replacePlaylistSongs(new.id, new.songIds - notOnServer.toHashSet())
+                playlistPreferencesRepository.updateSongsInPlaylist(
+                    new.id, added = emptyList(), removed = notOnServer.toHashSet()
+                )
                 takenOut += notOnServer.size
             }
             // A playlist still waiting to be created sends its latest state when it is.
@@ -186,38 +232,56 @@ class JellyfinPlaylistWriteBack @Inject constructor(
     }
 
     /**
-     * Deletes the Jellyfin playlist behind [appPlaylistId] here and on the server.
-     *
-     * @return false when the playlist is read-only for this account, so nothing was deleted.
+     * Runs [save], which writes [serverPlaylistId] as the server has it over the app playlist,
+     * unless changes made here still wait to be sent. No edit is under way meanwhile, so none gets
+     * lost and none is mistaken for a change the server made.
      */
-    suspend fun deletePlaylist(appPlaylistId: String): Boolean {
-        if (isPendingPlaylist(appPlaylistId)) {
-            account?.let { acct ->
-                queueMutex.withLock {
-                    store.setOps(acct, store.ops(acct).filterNot {
-                        it is NavidromePlaylistOp.Create && it.pendingAppPlaylistId == appPlaylistId
-                    })
-                }
-            }
-            playlistPreferencesRepository.deletePlaylist(appPlaylistId)
-            return true
-        }
-        val serverPlaylistId = serverPlaylistId(appPlaylistId) ?: return false
-        if (!canEdit(appPlaylistId)) return false
-        repository.get().deletePlaylist(serverPlaylistId)
-        return true
+    suspend fun saveFromServer(serverPlaylistId: String, save: suspend () -> Unit) = editMutex.withLock {
+        if (!hasPendingChanges(serverPlaylistId)) save()
     }
 
     /**
-     * Queues the server deletion of [serverPlaylistId]; [JellyfinRepository.deletePlaylist] calls
-     * this before deleting its copy.
+     * Deletes the Jellyfin playlists behind [appPlaylistIds] here and on the server.
      *
-     * @return false when the playlist is read-only for this account and must stay.
+     * @return the ones that stay because they are read-only for this account.
      */
-    suspend fun enqueueDelete(serverPlaylistId: String): Boolean {
-        if (!canEdit(appPlaylistId(serverPlaylistId))) return false
-        enqueue(listOf(NavidromePlaylistOp.Delete(serverPlaylistId)))
-        return true
+    suspend fun deletePlaylists(appPlaylistIds: Collection<String>): List<String> {
+        val onServer = editMutex.withLock {
+            // Read under the lock: a playlist being created gets another id while this waits for it.
+            val (onServer, onDevice) = appPlaylistIds.map { playlistPreferencesRepository.currentPlaylistId(it) }
+                .partition { serverPlaylistId(it) != null }
+            onDevice.forEach { deletePlaylistOnDevice(it) }
+            onServer
+        }
+        val (deletable, kept) = onServer.partition(::canEdit)
+        if (deletable.isNotEmpty()) repository.get().deletePlaylists(deletable.mapNotNull(::serverPlaylistId))
+        return kept
+    }
+
+    /** Deletes a playlist the server doesn't have, with its queued creation. Call with [editMutex] held. */
+    private suspend fun deletePlaylistOnDevice(appPlaylistId: String) {
+        account?.let { acct ->
+            val creation = queueMutex.withLock {
+                val queue = store.ops(acct)
+                queue.filterIsInstance<NavidromePlaylistOp.Create>().find { it.pendingAppPlaylistId == appPlaylistId }
+                    ?.also { store.setOps(acct, queue - it) }
+            }
+            // The server made it already, only the app's copy hadn't moved to the new id.
+            creation?.createdId?.let { enqueue(listOf(NavidromePlaylistOp.Delete(it))) }
+        }
+        playlistPreferencesRepository.deletePlaylist(appPlaylistId)
+    }
+
+    /**
+     * Queues the server deletion of [serverPlaylistIds]; [JellyfinRepository.deletePlaylists] calls
+     * this before deleting its copies.
+     *
+     * @return the ones queued; the others are read-only for this account and must stay.
+     */
+    suspend fun enqueueDeletes(serverPlaylistIds: Collection<String>): List<String> {
+        val deletable = serverPlaylistIds.filter { canEdit(appPlaylistId(it)) }
+        enqueue(deletable.map(NavidromePlaylistOp::Delete))
+        return deletable
     }
 
     /** Forgets read-only marks of playlists that are gone from the server ([serverPlaylistIds] are the ones left). */
@@ -242,7 +306,9 @@ class JellyfinPlaylistWriteBack @Inject constructor(
     /** Sends every queued op, in order, stopping at the first one to retry later. */
     suspend fun flush(): FlushResult {
         val work = FlushWork()
+        val acct = account
         val result = flushMutex.withLock { sendQueued(work) }
+        if (account != acct) return result
         // Reloads go through the repository's own sync, which flushes first: so outside the lock.
         if (work.restorePlaylists) repository.get().syncPlaylists()
         val toReload = work.reload.filterNot { it in work.deleted || hasPendingChanges(it) }
@@ -275,7 +341,7 @@ class JellyfinPlaylistWriteBack @Inject constructor(
             }
             queueMutex.withLock {
                 val queue = store.ops(acct)
-                val index = queue.indexOf(op)
+                val index = queue.indexOfFirst { it.isSameOpAs(op) }
                 if (index >= 0) store.setOps(acct, queue.toMutableList().apply { removeAt(index) })
             }
         }
@@ -286,20 +352,15 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         val op = dropped.op
         Timber.w(dropped.error, "JellyfinPlaylists: server refused %s", op::class.simpleName)
         if (op is NavidromePlaylistOp.Create) {
-            // Creation was refused (e.g. HTTP 403/400): convert the pending playlist to a local
-            // playlist so it is editable instead of staying an orphaned jellyfin_playlist:pending-*
-            // entry whose edits are silently ignored.
-            val pending = findAppPlaylist(op.pendingAppPlaylistId)
-            if (pending != null) {
-                playlistPreferencesRepository.updatePlaylist(
-                    pending.copy(id = UUID.randomUUID().toString(), source = LOCAL_PLAYLIST_SOURCE)
-                )
-                playlistPreferencesRepository.deletePlaylist(op.pendingAppPlaylistId)
-            }
+            keepOnDevice(op.pendingAppPlaylistId)
             return
         }
         val playlistId = op.playlistId ?: return
-        if ((dropped.error as? JellyfinHttpException)?.statusCode == HTTP_FORBIDDEN) {
+        if (op is NavidromePlaylistOp.Delete) {
+            // The server still has the playlist, so it comes back. Only its owner may delete one
+            // others can edit, so this doesn't make it read-only.
+            work.restorePlaylists = true
+        } else if ((dropped.error as? JellyfinHttpException)?.statusCode == HTTP_FORBIDDEN) {
             // The rest of this playlist's queue would be refused the same way.
             queueMutex.withLock {
                 store.setOps(acct, store.ops(acct).filterNot { it.playlistId == playlistId && it != op })
@@ -308,8 +369,6 @@ class JellyfinPlaylistWriteBack @Inject constructor(
             store.setReadOnlyPlaylistIds(acct, readOnly)
             _readOnlyPlaylistIds.value = readOnly.mapTo(HashSet(), ::appPlaylistId)
         }
-        // A refused deletion brings the playlist back, as the server still has it.
-        if (op is NavidromePlaylistOp.Delete) work.restorePlaylists = true
         work.reload += playlistId
     }
 
@@ -334,6 +393,27 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         return true
     }
 
+    private suspend fun updateQueuedCreate(
+        acct: String,
+        op: NavidromePlaylistOp.Create,
+        transform: (NavidromePlaylistOp.Create) -> NavidromePlaylistOp.Create
+    ) = queueMutex.withLock {
+        store.setOps(acct, store.ops(acct).updateCreate(op.pendingAppPlaylistId, transform))
+    }
+
+    /** Turns a playlist the server won't take into a local one, which stays editable and is backed up. */
+    private suspend fun keepOnDevice(pendingAppPlaylistId: String) {
+        val name = findAppPlaylist(pendingAppPlaylistId)?.name ?: return
+        val kept = editMutex.withLock {
+            playlistPreferencesRepository.rekeyPlaylist(
+                pendingAppPlaylistId,
+                UUID.randomUUID().toString(),
+                LOCAL_PLAYLIST_SOURCE
+            )
+        }
+        if (kept) _playlistsKeptLocally.trySend(name)
+    }
+
     private suspend fun execute(acct: String, op: NavidromePlaylistOp): Outcome = when (op) {
         is NavidromePlaylistOp.Create -> create(acct, op)
         is NavidromePlaylistOp.Rename -> {
@@ -342,7 +422,8 @@ class JellyfinPlaylistWriteBack @Inject constructor(
             Outcome.Applied(op.playlistId)
         }
         is NavidromePlaylistOp.AddSongs -> {
-            api.addToPlaylist(op.playlistId, op.songIds).getOrThrow()
+            val missing = missingServerSongs(serverSongIds(op.playlistId), op.songIds)
+            if (missing.isNotEmpty()) api.addToPlaylist(op.playlistId, missing).getOrThrow()
             Outcome.Applied(op.playlistId)
         }
         is NavidromePlaylistOp.RemoveSongs -> {
@@ -351,9 +432,30 @@ class JellyfinPlaylistWriteBack @Inject constructor(
             if (entryIds.isNotEmpty()) api.removeFromPlaylist(op.playlistId, entryIds).getOrThrow()
             Outcome.Applied(op.playlistId)
         }
+        is NavidromePlaylistOp.RemoveCopies -> {
+            val entries = serverEntries(op.playlistId)
+            val songIds = entries.map { it.itemId }
+            val removed = removedCopyIndexes(songIds, op).toHashSet()
+            if (removed.isNotEmpty()) {
+                if (entries.shareIds()) {
+                    val left = songIds.filterIndexed { index, _ -> index !in removed }
+                    api.replacePlaylistItems(op.playlistId, songIds, left).getOrThrow()
+                } else {
+                    api.removeFromPlaylist(op.playlistId, removed.map { entries[it].entryId }).getOrThrow()
+                }
+            }
+            Outcome.Applied(op.playlistId)
+        }
         is NavidromePlaylistOp.Reorder -> {
-            jellyfinPlaylistMoves(serverEntries(op.playlistId), op.songIds).forEach { (entryId, newIndex) ->
-                api.movePlaylistItem(op.playlistId, entryId, newIndex).getOrThrow()
+            val entries = serverEntries(op.playlistId)
+            if (entries.shareIds()) {
+                val songIds = entries.map { it.itemId }
+                val ordered = mergeServerPlaylistOrder(songIds, op.songIds)
+                if (ordered != songIds) api.replacePlaylistItems(op.playlistId, songIds, ordered).getOrThrow()
+            } else {
+                jellyfinPlaylistMoves(entries, op.songIds).forEach { (entryId, newIndex) ->
+                    api.movePlaylistItem(op.playlistId, entryId, newIndex).getOrThrow()
+                }
             }
             Outcome.Applied(op.playlistId)
         }
@@ -366,53 +468,108 @@ class JellyfinPlaylistWriteBack @Inject constructor(
     }
 
     private suspend fun create(acct: String, op: NavidromePlaylistOp.Create): Outcome {
-        val pendingId = op.pendingAppPlaylistId
-        val local = findAppPlaylist(pendingId) ?: return Outcome.Applied(null)
-        val localServerIds = resolveServerSongIds(local.songIds)
-        val sentSongs = local.songIds.mapNotNull(localServerIds::get)
-        val createdId = api.createPlaylist(local.name, sentSongs).getOrThrow()
-        if (createdId == null) {
-            // Created, but the server didn't say under which id: the next sync brings it in.
-            Timber.w("JellyfinPlaylists: server did not return the created playlist")
-            playlistPreferencesRepository.deletePlaylist(pendingId)
-            return Outcome.Applied(null)
-        }
+        if (op.sent != null && op.createdId != null) return finishCreate(acct, op, op.sent, op.createdId)
 
-        jellyfinDao.insertPlaylist(
-            JellyfinPlaylistEntity(
-                id = createdId,
+        val local = findAppPlaylist(op.pendingAppPlaylistId) ?: return Outcome.Applied(null)
+        val leftBehindId = op.sent?.let { findSentPlaylist(it) }
+        val sent: NavidromePlaylistOp.SentPlaylist
+        val createdId: String
+        if (op.sent != null && leftBehindId != null) {
+            sent = op.sent
+            createdId = leftBehindId
+        } else {
+            val serverIds = resolveServerSongIds(local.songIds)
+            sent = NavidromePlaylistOp.SentPlaylist(
                 name = local.name,
-                songCount = sentSongs.size,
-                duration = 0L,
-                lastSyncTime = System.currentTimeMillis()
+                songIds = local.songIds.mapNotNull(serverIds::get),
+                // As the server has them now: one made elsewhere since the last sync isn't ours.
+                existingIds = serverPlaylists().filter { it.name == local.name }.map { it.id }
             )
-        )
-        // Re-key the app playlist to the server id, keeping edits made while the request ran.
-        val current = findAppPlaylist(pendingId) ?: local
-        playlistPreferencesRepository.updatePlaylist(
-            current.copy(id = appPlaylistId(createdId), source = PLAYLIST_SOURCE)
-        )
-        playlistPreferencesRepository.deletePlaylist(pendingId)
-        if (account == acct) {
-            val currentServerIds = resolveServerSongIds(current.songIds)
-            appendOps(
-                navidromePlaylistEditOps(
-                    playlistId = createdId,
-                    beforeName = local.name,
-                    before = sentSongs,
-                    afterName = current.name,
-                    after = current.songIds.mapNotNull(currentServerIds::get)
+            // Recorded first: the server may take the request without its answer arriving.
+            updateQueuedCreate(acct, op) { it.copy(sent = sent) }
+            createdId = api.createPlaylist(sent.name, sent.songIds).getOrThrow()
+                ?: findSentPlaylist(sent)
+                ?: return Outcome.Dropped(op, IOException("The server didn't list the playlist it created"))
+        }
+        // Recorded before the playlist moves to its server id, where only this leads to it if the
+        // process ends before the edits made since are queued.
+        updateQueuedCreate(acct, op) { it.copy(sent = sent, createdId = createdId) }
+        return finishCreate(acct, op, sent, createdId)
+    }
+
+    /**
+     * Moves the app playlist of [op] to [createdId], which the server gave it, and queues the edits
+     * made since [sent]. Can be repeated from any point it was interrupted at.
+     */
+    private suspend fun finishCreate(
+        acct: String,
+        op: NavidromePlaylistOp.Create,
+        sent: NavidromePlaylistOp.SentPlaylist,
+        createdId: String
+    ): Outcome {
+        return editMutex.withLock {
+            // Logging out removed the pending playlist along with its queue.
+            if (account != acct) return@withLock Outcome.Applied(null)
+            if (queueMutex.withLock { store.ops(acct).none { it.isSameOpAs(op) } }) {
+                // Deleted here while the request ran.
+                appendOps(listOf(NavidromePlaylistOp.Delete(createdId)))
+                return@withLock Outcome.Applied(null)
+            }
+            // Finds nothing to move when it already did before an interruption.
+            playlistPreferencesRepository.rekeyPlaylist(op.pendingAppPlaylistId, appPlaylistId(createdId), PLAYLIST_SOURCE)
+            jellyfinDao.insertPlaylist(
+                JellyfinPlaylistEntity(
+                    id = createdId,
+                    name = sent.name,
+                    songCount = sent.songIds.size,
+                    duration = 0L,
+                    lastSyncTime = System.currentTimeMillis()
                 )
             )
+            val edits = findAppPlaylist(appPlaylistId(createdId))?.let { current ->
+                val serverIds = resolveServerSongIds(current.songIds)
+                navidromePlaylistEditOps(
+                    playlistId = createdId,
+                    beforeName = sent.name,
+                    before = sent.songIds,
+                    afterName = current.name,
+                    after = current.songIds.mapNotNull(serverIds::get)
+                )
+            }.orEmpty()
+            // One write puts them in the place of the creation, and of edits queued since it was
+            // interrupted, which they include.
+            queueMutex.withLock {
+                store.setOps(acct, edits + store.ops(acct).filterNot { it.playlistId == createdId })
+            }
+            Outcome.Applied(createdId)
         }
-        return Outcome.Applied(createdId)
     }
+
+    /**
+     * Id of the playlist a request to create [sent] left on the server, if it got that far. Null
+     * also when several could be it: a second copy does less harm than taking over someone's playlist.
+     */
+    private suspend fun findSentPlaylist(sent: NavidromePlaylistOp.SentPlaylist): String? =
+        serverPlaylists()
+            .filter { it.name == sent.name && it.id !in sent.existingIds }
+            .filter { serverSongIds(it.id) == sent.songIds }
+            .singleOrNull()
+            ?.id
+
+    private suspend fun serverPlaylists(): List<JellyfinPlaylist> =
+        JellyfinResponseParser.parsePlaylists(api.getPlaylists().getOrThrow())
+
+    private suspend fun serverSongIds(playlistId: String): List<String> = serverEntries(playlistId).map { it.itemId }
 
     private suspend fun serverEntries(playlistId: String): List<JellyfinPlaylistEntry> =
         api.getPlaylistEntries(playlistId).getOrThrow()
 
+    /**
+     * The playlist stored under exactly this id. A pending playlist that already moved to its server
+     * id must not be found by its old one: [create] would send it again.
+     */
     private suspend fun findAppPlaylist(appPlaylistId: String): Playlist? =
-        playlistPreferencesRepository.getPlaylistsOnce().find { it.id == appPlaylistId }
+        playlistPreferencesRepository.getPlaylistsOnce(listOf(appPlaylistId)).firstOrNull()
 
     /** App song id → Jellyfin item id, for the [appSongIds] that are Jellyfin songs. */
     private suspend fun resolveServerSongIds(appSongIds: Collection<String>): Map<String, String> {
@@ -438,14 +595,14 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         return result
     }
 
-    /** Hashes the account key so the stored keys don't carry the server address or user id. */
-    private fun storageIdOf(accountKey: String): String =
+    /** Hashes the user id so the stored keys don't carry it. */
+    private fun storageIdOf(userId: String): String =
         MessageDigest.getInstance("SHA-256")
-            .digest(accountKey.toByteArray(Charsets.UTF_8))
+            .digest(userId.toByteArray(Charsets.UTF_8))
             .take(STORAGE_ID_BYTES)
             .joinToString("") { "%02x".format(it) }
 
-    private fun isPendingPlaylist(appPlaylistId: String): Boolean = appPlaylistId.startsWith(PENDING_PREFIX)
+    private fun isPendingPlaylist(appPlaylistId: String): Boolean = isPendingPlaylistId(appPlaylistId)
 
     private fun serverPlaylistId(appPlaylistId: String): String? =
         appPlaylistId.takeIf { isServerPlaylist(it) && !isPendingPlaylist(it) }?.removePrefix(APP_PLAYLIST_PREFIX)
@@ -454,7 +611,6 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         /** Same prefix [JellyfinRepository] gives the app copies of server playlists. */
         const val APP_PLAYLIST_PREFIX = "jellyfin_playlist:"
         const val PLAYLIST_SOURCE = "JELLYFIN"
-        private const val LOCAL_PLAYLIST_SOURCE = "LOCAL"
         private const val PENDING_PREFIX = "${APP_PLAYLIST_PREFIX}pending-"
 
         private const val DIRECT_SONG_ID_PREFIX = "jellyfin_"
@@ -465,6 +621,9 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         private const val HTTP_NOT_FOUND = 404
 
         fun appPlaylistId(serverPlaylistId: String): String = "$APP_PLAYLIST_PREFIX$serverPlaylistId"
+
+        /** Whether [appPlaylistId] is a playlist still waiting to be created on the server. */
+        fun isPendingPlaylistId(appPlaylistId: String): Boolean = appPlaylistId.startsWith(PENDING_PREFIX)
     }
 }
 
@@ -475,14 +634,19 @@ class JellyfinPlaylistWriteBack @Inject constructor(
 internal fun isRetryableJellyfinWriteBackFailure(error: Throwable): Boolean = when (error) {
     is JellyfinHttpException -> error.statusCode == 401 || error.statusCode == 408 ||
         error.statusCode == 429 || error.statusCode >= 500
+    is JellyfinPlaylistNotReplaceableException -> false
     else -> true
 }
+
+/** Whether an entry id stands for several entries, so that the server's calls for one can hit another. */
+private fun List<JellyfinPlaylistEntry>.shareIds(): Boolean = distinctBy { it.entryId }.size < size
 
 /**
  * The `Move` calls, as (entry id, new index) pairs in call order, that put the playlist [entries]
  * in the order of [desiredOrder] (song ids, see [mergeServerPlaylistOrder]). Entries that are
  * already in order relative to each other (the longest such run) stay put, so dragging one song
- * costs one call. Each index is the entry's final position, as Jellyfin's `Move` takes it.
+ * costs one call. Each index is the entry's final position, as Jellyfin's `Move` takes it. Every
+ * entry needs an id of its own.
  */
 internal fun jellyfinPlaylistMoves(
     entries: List<JellyfinPlaylistEntry>,

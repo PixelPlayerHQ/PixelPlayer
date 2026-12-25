@@ -9,6 +9,7 @@ import coil.size.Dimension
 import coil.size.Size
 import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.navidrome.NavidromeCoverUri
+import com.pixel.player.data.navidrome.NavidromeRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import okhttp3.OkHttpClient
@@ -31,36 +32,40 @@ private const val THUMBNAIL_COVER_SIZE_PX = 300
 /** Requested size buckets, smallest first; `0` (original) is larger than any of them. */
 private val COVER_SIZE_BUCKETS = listOf(THUMBNAIL_COVER_SIZE_PX, RemoteArtworkCache.DEFAULT_COVER_SIZE_PX, 800, 0)
 
-/** Buckets whose cached file can serve a request for [sizePx]: itself, then the larger ones. */
-internal fun coverSizesServing(sizePx: Int): List<Int> {
-    val index = COVER_SIZE_BUCKETS.indexOf(sizePx)
-    return if (index < 0) listOf(sizePx) else COVER_SIZE_BUCKETS.subList(index, COVER_SIZE_BUCKETS.size)
-}
+/** Every bucket, for when any copy of a cover is better than none. */
+internal val coverSizesLargestFirst: List<Int> = COVER_SIZE_BUCKETS.asReversed()
+
+/** Buckets whose cached file can serve a request for the bucket [sizePx]: itself, then the larger ones. */
+internal fun coverSizesServing(sizePx: Int): List<Int> =
+    COVER_SIZE_BUCKETS.subList(COVER_SIZE_BUCKETS.indexOf(sizePx), COVER_SIZE_BUCKETS.size)
+
+/**
+ * Coil request parameter: download the size asked for even when a larger copy is cached. For other
+ * apps, which can't be handed an original of any size.
+ */
+internal const val EXACT_COVER_SIZE_PARAMETER = "exact_cover_size"
 
 /**
  * Resolves the server cover size to request for cloud artwork.
  *
- * Explicit `?size=` parameters win (`0` requests the server's original image). Otherwise, Coil's
- * requested [Size] is mapped into stable cache buckets (`300` for list thumbnails, `500`, `800`,
- * or `0` for original quality) so small rows don't download grid-sized covers and hero headers
- * and high-DPI views do not upscale 500px server-recompressed thumbnails.
+ * An explicit `?size=` parameter wins over Coil's requested [Size]. Either is mapped into stable
+ * cache buckets (`300` for list thumbnails, `500`, `800`, or `0` for the server's original) so small
+ * rows don't download grid-sized covers, hero headers and high-DPI views do not upscale 500px
+ * server-recompressed thumbnails, and every request can use a copy another one has cached.
  */
 internal fun resolveCloudCoverSize(explicitSizeParam: Int?, requestedSize: Size?): Int {
-    if (explicitSizeParam != null) return explicitSizeParam.coerceAtLeast(0)
+    if (explicitSizeParam != null) return coverSizeBucket(explicitSizeParam)
     if (requestedSize == null) return RemoteArtworkCache.DEFAULT_COVER_SIZE_PX
     if (requestedSize == Size.ORIGINAL) return 0
 
     val widthPx = (requestedSize.width as? Dimension.Pixels)?.px ?: 0
     val heightPx = (requestedSize.height as? Dimension.Pixels)?.px ?: 0
-    val maxPx = maxOf(widthPx, heightPx)
-    if (maxPx <= 0) return 0
-    return when {
-        maxPx <= THUMBNAIL_COVER_SIZE_PX -> THUMBNAIL_COVER_SIZE_PX
-        maxPx <= RemoteArtworkCache.DEFAULT_COVER_SIZE_PX -> RemoteArtworkCache.DEFAULT_COVER_SIZE_PX
-        maxPx <= 800 -> 800
-        else -> 0
-    }
+    return coverSizeBucket(maxOf(widthPx, heightPx))
 }
+
+/** The smallest bucket that isn't smaller than [sizePx]; 0 or less asks for the original. */
+private fun coverSizeBucket(sizePx: Int): Int =
+    if (sizePx <= 0) 0 else COVER_SIZE_BUCKETS.firstOrNull { it >= sizePx } ?: 0
 
 /**
  * Custom Coil Fetcher for Navidrome album art.
@@ -75,7 +80,8 @@ class NavidromeCoilFetcher(
     private val accounts: NavidromeAccounts,
     private val okHttpClient: OkHttpClient,
     private val cacheDir: File,
-    private val requestedSize: Size? = null
+    private val requestedSize: Size? = null,
+    private val exactSize: Boolean = false
 ) : Fetcher {
 
     companion object {
@@ -127,17 +133,27 @@ class NavidromeCoilFetcher(
             requestedSize = requestedSize
         )
 
-        // A larger cached copy serves a smaller request; Coil scales it down.
-        for (size in coverSizesServing(sizeParam)) {
-            val candidate = File(cacheDir, RemoteArtworkCache.cacheFileName(NavidromeCoverUri.SCHEME, coverArtId, size, partition))
-            RemoteArtworkCache.cachedResult(candidate)?.let { return it }
+        fun filesOf(sizes: List<Int>) = sizes.map { size ->
+            File(cacheDir, RemoteArtworkCache.cacheFileName(NavidromeCoverUri.SCHEME, coverArtId, size, partition))
         }
-        val cachedFile = File(
-            cacheDir,
-            RemoteArtworkCache.cacheFileName(NavidromeCoverUri.SCHEME, coverArtId, sizeParam, partition)
-        )
 
-        val coverArtUrl = repository.getCoverArtUrl(coverArtId, sizeParam)
+        // A larger cached copy serves a smaller request; Coil scales it down.
+        val usableSizes = if (exactSize) listOf(sizeParam) else coverSizesServing(sizeParam)
+        RemoteArtworkCache.firstCachedResult(filesOf(usableSizes))?.let { return it }
+
+        val downloaded = download(repository, coverArtId, sizeParam, filesOf(listOf(sizeParam)).single())
+        if (downloaded != null || exactSize) return downloaded
+        // Offline, a list may have cached a smaller copy than the player asks for.
+        return RemoteArtworkCache.firstCachedResult(filesOf(coverSizesLargestFirst))
+    }
+
+    private suspend fun download(
+        repository: NavidromeRepository,
+        coverArtId: String,
+        sizePx: Int,
+        file: File
+    ): FetchResult? {
+        val coverArtUrl = repository.getCoverArtUrl(coverArtId, sizePx)
         if (coverArtUrl.isNullOrBlank()) {
             if (shouldLogFailure("no_url_$coverArtId")) {
                 Timber.w("$TAG: No cover art URL for $coverArtId")
@@ -147,11 +163,11 @@ class NavidromeCoilFetcher(
 
         return try {
             val request = Request.Builder().url(coverArtUrl).get().build()
-            RemoteArtworkCache.download(okHttpClient, request, cachedFile, downloadLimiterFor(repository.serverUrl))
+            RemoteArtworkCache.download(okHttpClient, request, file, downloadLimiterFor(repository.serverUrl))
         } catch (e: Exception) {
             // A cancelled fetch (its list item scrolled away) is not a failed download.
             if (e is CancellationException) throw e
-            if (shouldLogFailure("download_$coverArtId")) {
+            if (e !is RemoteArtworkCache.ServerUnreachableException && shouldLogFailure("download_$coverArtId")) {
                 Timber.w(e, "$TAG: Failed to download cover art for $coverArtId")
             }
             null
@@ -172,7 +188,10 @@ class NavidromeCoilFetcher(
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             return if (data.scheme == NavidromeCoverUri.SCHEME) {
                 val cache = cacheDir ?: options.context.cacheDir.also { cacheDir = it }
-                NavidromeCoilFetcher(data, accounts.get(), okHttpClient.get(), cache, options.size)
+                NavidromeCoilFetcher(
+                    data, accounts.get(), okHttpClient.get(), cache, options.size,
+                    exactSize = options.parameters.value<Boolean>(EXACT_COVER_SIZE_PARAMETER) == true
+                )
             } else {
                 null
             }

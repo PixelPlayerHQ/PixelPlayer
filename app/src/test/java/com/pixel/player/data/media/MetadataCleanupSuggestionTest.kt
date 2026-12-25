@@ -23,6 +23,17 @@ class MetadataCleanupSuggestionTest {
     }
 
     @Test
+    fun `Turkish names keep the dots of their letters and other names are not made Turkish`() {
+        fun titleOf(text: String) = MetadataCleanupSuggestion.of(title = text, artist = "", album = "")?.title
+
+        assertThat(titleOf("BARIŞ MANÇO")).isEqualTo("Barış Manço")
+        assertThat(titleOf("DENİZ ÜSTÜ KÖPÜRÜR")).isEqualTo("Deniz Üstü Köpürür")
+        assertThat(titleOf("istanbul hatırası")).isEqualTo("İstanbul Hatırası")
+        assertThat(titleOf("IN THE CITY")).isEqualTo("In the City")
+        assertThat(titleOf("ŞIVAN PERWER")).isEqualTo("Şivan Perwer")
+    }
+
+    @Test
     fun `collapses extra whitespace`() {
         val suggestion = MetadataCleanupSuggestion.of(
             title = "  Hello   World ",

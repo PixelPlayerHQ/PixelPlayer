@@ -12,6 +12,17 @@ import java.nio.ByteOrder
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** What decoding a file for its loudness led to. */
+sealed interface LoudnessAnalysis {
+    data class Measured(val loudness: LoudnessMeasurement) : LoudnessAnalysis
+
+    /** Another try would end the same: no audio track, a sample format nothing reads, or silence. */
+    data object Unmeasurable : LoudnessAnalysis
+
+    /** Reading or decoding failed, which may work another time. */
+    data object Failed : LoudnessAnalysis
+}
+
 /**
  * Decodes an audio file with the platform codecs and measures its integrated loudness.
  * Runs on the caller's thread; meant for a background worker.
@@ -25,17 +36,19 @@ class LoudnessAnalyzer @Inject constructor() {
         val encoding: Int,
     )
 
-    suspend fun analyze(path: String): LoudnessMeasurement? {
+    suspend fun analyze(path: String): LoudnessAnalysis {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
             extractor.setDataSource(path)
             val trackIndex = (0 until extractor.trackCount).firstOrNull { index ->
                 extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: return null
+            } ?: return LoudnessAnalysis.Unmeasurable
             extractor.selectTrack(trackIndex)
-            val baseFormat = extractor.getTrackFormat(trackIndex)
-            val mime = baseFormat.getString(MediaFormat.KEY_MIME) ?: return null
+            val trackFormat = extractor.getTrackFormat(trackIndex)
+            val mime = trackFormat.getString(MediaFormat.KEY_MIME) ?: return LoudnessAnalysis.Unmeasurable
+            // Formats the extractor decodes itself (WAV, FLAC) only say here how their samples are stored.
+            val defaultEncoding = trackFormat.pcmEncoding ?: AudioFormat.ENCODING_PCM_16BIT
 
             val decoder = configureDecoder(mime, extractor, trackIndex).also { codec = it }
             decoder.start()
@@ -52,7 +65,7 @@ class LoudnessAnalyzer @Inject constructor() {
                 if (!inputDone) {
                     val inIndex = decoder.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
                     if (inIndex >= 0) {
-                        val buffer = decoder.getInputBuffer(inIndex) ?: return null
+                        val buffer = decoder.getInputBuffer(inIndex) ?: return LoudnessAnalysis.Failed
                         val size = extractor.readSampleData(buffer, 0)
                         if (size < 0) {
                             decoder.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -68,16 +81,17 @@ class LoudnessAnalyzer @Inject constructor() {
                 when {
                     outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         stalledOutputPolls = 0
-                        config = createMeterConfig(decoder.outputFormat, path) ?: return null
+                        config = createMeterConfig(decoder.outputFormat, defaultEncoding, path)
+                            ?: return LoudnessAnalysis.Unmeasurable
                     }
                     outIndex >= 0 -> {
                         stalledOutputPolls = 0
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                         if (info.size > 0 && config == null) {
                             // Some decoders never announce a format change; validate and read now.
-                            config = createMeterConfig(decoder.outputFormat, path) ?: run {
+                            config = createMeterConfig(decoder.outputFormat, defaultEncoding, path) ?: run {
                                 decoder.releaseOutputBuffer(outIndex, false)
-                                return null
+                                return LoudnessAnalysis.Unmeasurable
                             }
                         }
                         val active = config
@@ -108,16 +122,22 @@ class LoudnessAnalyzer @Inject constructor() {
                         stalledOutputPolls++
                         if (stalledOutputPolls >= MAX_STALLED_OUTPUT_POLLS) {
                             Timber.tag(TAG).w("Loudness decoder stalled waiting for EOS on %s", path)
-                            return null
+                            return LoudnessAnalysis.Failed
                         }
                     }
                 }
             }
-            return config?.meter?.result()
+            // Nothing at all came out of the decoder.
+            val meter = config?.meter ?: return LoudnessAnalysis.Failed
+            if (meter.hasInvalidSamples) {
+                Timber.tag(TAG).w("Decoder returned broken samples for %s", path)
+                return LoudnessAnalysis.Failed
+            }
+            return meter.result()?.let(LoudnessAnalysis::Measured) ?: LoudnessAnalysis.Unmeasurable
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.tag(TAG).w(e, "Loudness analysis failed for %s", path)
-            return null
+            return LoudnessAnalysis.Failed
         } finally {
             codec?.let { runCatching { it.stop() }; runCatching { it.release() } }
             extractor.release()
@@ -126,33 +146,40 @@ class LoudnessAnalyzer @Inject constructor() {
 
     /**
      * Requests float PCM so hi-res sources stay exact, falling back to default 16-bit PCM on OEM
-     * decoders that reject [MediaFormat.KEY_PCM_ENCODING] during configure.
+     * decoders that reject [MediaFormat.KEY_PCM_ENCODING] during configure. The raw decoder must
+     * keep the track's own encoding: it passes samples through and would only relabel them.
      */
     private fun configureDecoder(mime: String, extractor: MediaExtractor, trackIndex: Int): MediaCodec {
+        if (mime == MediaFormat.MIMETYPE_AUDIO_RAW) {
+            return MediaCodec.createDecoderByType(mime).configuredOrReleased(extractor.getTrackFormat(trackIndex))
+        }
         val floatFormat = extractor.getTrackFormat(trackIndex).apply {
             setInteger(MediaFormat.KEY_PCM_ENCODING, AudioFormat.ENCODING_PCM_FLOAT)
         }
         val first = MediaCodec.createDecoderByType(mime)
         return try {
-            first.configure(floatFormat, null, null, 0)
-            first
+            first.configuredOrReleased(floatFormat)
         } catch (e: Exception) {
-            runCatching { first.release() }
             Timber.tag(TAG).d(e, "Float PCM configure rejected for %s; retrying with default PCM", mime)
-            MediaCodec.createDecoderByType(mime).apply {
-                configure(extractor.getTrackFormat(trackIndex), null, null, 0)
-            }
+            MediaCodec.createDecoderByType(mime).configuredOrReleased(extractor.getTrackFormat(trackIndex))
         }
     }
 
-    private fun createMeterConfig(format: MediaFormat, path: String): MeterConfig? {
+    private fun MediaCodec.configuredOrReleased(format: MediaFormat): MediaCodec = try {
+        configure(format, null, null, 0)
+        this
+    } catch (e: Exception) {
+        release()
+        throw e
+    }
+
+    private val MediaFormat.pcmEncoding: Int?
+        get() = if (containsKey(MediaFormat.KEY_PCM_ENCODING)) getInteger(MediaFormat.KEY_PCM_ENCODING) else null
+
+    private fun createMeterConfig(format: MediaFormat, defaultEncoding: Int, path: String): MeterConfig? {
         val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
-        val encoding = if (format.containsKey(MediaFormat.KEY_PCM_ENCODING)) {
-            format.getInteger(MediaFormat.KEY_PCM_ENCODING)
-        } else {
-            AudioFormat.ENCODING_PCM_16BIT
-        }
+        val encoding = format.pcmEncoding ?: defaultEncoding
         if (!isSupportedPcmEncoding(encoding) || rate <= 0 || channels <= 0) {
             Timber.tag(TAG).d("Unsupported PCM format (encoding=%d, rate=%d, ch=%d) for %s", encoding, rate, channels, path)
             return null

@@ -26,6 +26,7 @@
     <string name="radio_retry">Yeniden deneyin</string>
     <string name="radio_choose_country">Bir ülke seçin</string>
     <string name="radio_search_countries">Ülke ara</string>
+    <string name="radio_no_country_results">Aramanızla eşleşen ülke yok.</string>
     <plurals name="radio_station_count">
         <item quantity="one">%1$d istasyon</item>
         <item quantity="other">%1$d istasyon</item>

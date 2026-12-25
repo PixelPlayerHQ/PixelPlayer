@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Below the songs of a search with more matches than are listed. %1$d is 100 or 1000. -->
+    <string name="search_songs_limited">Showing the top %1$d. Keep typing to narrow them down.</string>
+</resources>

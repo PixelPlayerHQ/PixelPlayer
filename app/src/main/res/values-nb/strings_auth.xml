@@ -9,7 +9,7 @@
     <string name="auth_jellyfin_connection_subtitle">Skriv inn Jellyfin-server-URL og kontoinformasjon.</string>
     <string name="auth_jellyfin_footer">Kobler til Jellyfin-servere for strømming av musikkbiblioteket ditt</string>
     <string name="auth_jellyfin_info_card">Kobler til Jellyfin-servere. Både HTTP og HTTPS støttes for tilgang i lokalt nettverk.</string>
-    <string name="auth_jellyfin_password_hint">Passordet til Jellyfin-kontoen din.</string>
+    <string name="auth_jellyfin_password_hint">Passordet til Jellyfin-kontoen din. La feltet stå tomt hvis kontoen ikke har noe.</string>
     <string name="auth_jellyfin_server_url_hint">Full URL inkludert port. Lokale adresser, Tailscale, .local og .lan kan bruke HTTP.</string>
     <string name="auth_jellyfin_subtitle">Koble til Jellyfin-medieserveren din</string>
     <string name="auth_jellyfin_title">Jellyfin</string>

@@ -2,10 +2,10 @@
 <resources>
     <string name="navidrome_auth_method_label">Oturum açma yöntemi</string>
     <string name="navidrome_auth_method_token">Jeton</string>
-    <string name="navidrome_auth_method_password">Parola</string>
+    <string name="navidrome_auth_method_password">Şifre</string>
     <string name="navidrome_auth_method_api_key">API anahtarı</string>
-    <string name="navidrome_auth_method_token_hint">Parolanız yerine tuzlanmış bir jeton gönderir. Çoğu sunucuyla çalışır.</string>
-    <string name="navidrome_auth_method_password_hint">Parolanızı kodlayarak her istekle birlikte gönderir. Nextcloud Music ve Airsonic\'teki LDAP hesapları için gerekir.</string>
+    <string name="navidrome_auth_method_token_hint">Şifreniz yerine tuzlanmış bir jeton gönderir. Çoğu sunucuyla çalışır.</string>
+    <string name="navidrome_auth_method_password_hint">Şifrenizi kodlayarak her istekle birlikte gönderir. Nextcloud Music ve Airsonic\'teki LDAP hesapları için gerekir.</string>
     <string name="navidrome_auth_method_api_key_hint">Sunucunuzun web arayüzünde bir API anahtarı oluşturun. Kullanıcı adı isteğe bağlıdır.</string>
     <string name="navidrome_auth_method_api_key_lms_hint">LMS, API anahtarıyla oturum açar. LMS web arayüzünde bir tane oluşturun. Kullanıcı adı isteğe bağlıdır.</string>
     <string name="navidrome_username_optional">Kullanıcı adı (isteğe bağlı)</string>
@@ -25,9 +25,9 @@
     <string name="subsonic_feature_sonic_similarity">Ses benzerliği</string>
     <string name="subsonic_features_none">Temel Subsonic özellikleri</string>
     <string name="subsonic_server_unknown">Sunucu ayrıntıları henüz mevcut değil.</string>
-    <string name="navidrome_error_wrong_credentials">Kullanıcı adı veya parola yanlış. Tekrar denemeden önce kontrol edin: Navidrome ve bazı diğer sunucular birkaç başarısız denemeden sonra oturum açmayı kısa süreliğine engeller.</string>
+    <string name="navidrome_error_wrong_credentials">Kullanıcı adı veya şifre yanlış. Tekrar denemeden önce kontrol edin: Navidrome ve bazı diğer sunucular birkaç başarısız denemeden sonra oturum açmayı kısa süreliğine engeller.</string>
     <string name="navidrome_error_invalid_api_key">Sunucu bu API anahtarını reddetti. Tekrar denemeden önce kontrol edin: Navidrome ve bazı diğer sunucular birkaç başarısız denemeden sonra oturum açmayı kısa süreliğine engeller.</string>
-    <string name="navidrome_error_token_unsupported">Bu sunucu jetonla oturum açmayı kabul etmiyor. Parola\'yı seçip tekrar deneyin.</string>
+    <string name="navidrome_error_token_unsupported">Bu sunucu jetonla oturum açmayı kabul etmiyor. Şifre\'yi seçip tekrar deneyin.</string>
     <string name="navidrome_error_auth_method_unsupported">Bu sunucu seçilen oturum açma yöntemini desteklemiyor. Başka bir yöntem seçip tekrar deneyin.</string>
     <string name="navidrome_error_not_authorized">Sunucu erişimi reddetti. Kendi oturum açma ekranı olan bir ters proxy arkasındaysa /rest/ adresine giden isteklere izin verin.</string>
     <string name="navidrome_error_server_too_old">Bu sunucunun Subsonic API\'si PixelPlayer için çok eski.</string>

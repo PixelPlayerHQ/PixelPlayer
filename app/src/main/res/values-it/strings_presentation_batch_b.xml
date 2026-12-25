@@ -31,7 +31,7 @@
     <string name="presentation_batch_b_new_genre">Nuovo genere</string>
     <string name="presentation_batch_b_new_name">Nuovo nome</string>
     <string name="presentation_batch_b_play_it">Riproduci</string>
-    <string name="presentation_batch_b_play_latest">Riproduci le più recenti</string>
+    <string name="presentation_batch_b_play_latest">Ascolta recenti</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">Tocca su \'Aggiungi brani\' per iniziare.</string>
     <string name="presentation_batch_b_playlist_empty_folder_body">Questa cartella non contiene brani.</string>
     <string name="presentation_batch_b_playlist_empty_smart_body">Nessun brano corrisponde ancora a questa regola smart.</string>

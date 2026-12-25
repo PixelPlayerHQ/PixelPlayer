@@ -1,7 +1,6 @@
 package com.pixel.player.presentation.components.scoped
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -13,7 +12,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -25,8 +23,10 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @Stable
 internal data class SheetInteractionState(
+    val playerCardShape: Shape,
+    /** For the card's shadow, see [CardShadowShape]. */
     val playerShadowShape: Shape,
-    /** Clip the card with this and [playerTopClipShape]; together they equal [playerShadowShape]. */
+    /** Clip the card with this and [playerTopClipShape]; together they equal [playerCardShape]. */
     val playerBottomClipShape: Shape,
     val playerTopClipShape: Shape,
     val sheetVerticalDragGestureHandler: SheetVerticalDragGestureHandler,
@@ -36,13 +36,8 @@ internal data class SheetInteractionState(
 @Composable
 internal fun rememberSheetInteractionState(
     scope: CoroutineScope,
-    velocityTracker: VelocityTracker,
     sheetMotionController: SheetMotionController,
     playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
-    currentSheetTranslationY: Animatable<Float, AnimationVector1D>,
-    visualOvershootScaleY: Animatable<Float, AnimationVector1D>,
-    sheetCollapsedTargetY: Float,
-    sheetExpandedTargetY: Float,
     miniPlayerContentHeightPx: Float,
     currentSheetContentState: PlayerSheetState,
     showPlayerContentArea: Boolean,
@@ -52,12 +47,7 @@ internal fun rememberSheetInteractionState(
     isDragging: Boolean,
     collapsedDismissOffsetY: Animatable<Float, AnimationVector1D>,
     collapsedDismissEnabled: Boolean,
-    collapsedDismissTravelPx: Float,
-    onAnimateSheet: suspend (
-        targetExpanded: Boolean,
-        animationSpec: AnimationSpec<Float>?,
-        initialVelocity: Float
-    ) -> Unit,
+    collapsedDismissTravelPxProvider: () -> Float,
     onExpandSheetState: () -> Unit,
     onCollapseSheetState: () -> Unit,
     onDraggingChange: (Boolean) -> Unit,
@@ -67,7 +57,7 @@ internal fun rememberSheetInteractionState(
 ): SheetInteractionState {
     val useSmoothCornersState = rememberUpdatedState(useSmoothCorners)
     val isDraggingState = rememberUpdatedState(isDragging)
-    val playerShadowShape = remember(
+    val playerCardShape = remember(
         overallSheetTopCornerRadiusProvider,
         playerContentActualBottomRadiusProvider,
         playerContentExpansionFraction
@@ -82,65 +72,56 @@ internal fun rememberSheetInteractionState(
             }
         )
     }
-    val playerBottomClipShape = remember(playerShadowShape) {
-        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Bottom)
+    val playerShadowShape = remember(
+        overallSheetTopCornerRadiusProvider,
+        playerContentActualBottomRadiusProvider
+    ) {
+        CardShadowShape(overallSheetTopCornerRadiusProvider, playerContentActualBottomRadiusProvider)
     }
-    val playerTopClipShape = remember(playerShadowShape) {
-        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Top)
+    val playerBottomClipShape = remember(playerCardShape) {
+        PlayerCardClipShape(playerCardShape, PlayerCardCorners.Bottom)
+    }
+    val playerTopClipShape = remember(playerCardShape) {
+        PlayerCardClipShape(playerCardShape, PlayerCardCorners.Top)
     }
 
-    val collapsedYState = rememberUpdatedState(sheetCollapsedTargetY)
-    val expandedYState = rememberUpdatedState(sheetExpandedTargetY)
     val miniHeightState = rememberUpdatedState(miniPlayerContentHeightPx)
     val densityState = rememberUpdatedState(LocalDensity.current)
     val currentSheetState = rememberUpdatedState(currentSheetContentState)
-    val onAnimateSheetState = rememberUpdatedState(onAnimateSheet)
     val onExpandSheetStateState = rememberUpdatedState(onExpandSheetState)
     val onCollapseSheetStateState = rememberUpdatedState(onCollapseSheetState)
     val onDraggingChangeState = rememberUpdatedState(onDraggingChange)
     val onDraggingPlayerAreaChangeState = rememberUpdatedState(onDraggingPlayerAreaChange)
     val collapsedDismissEnabledState = rememberUpdatedState(collapsedDismissEnabled)
-    val collapsedDismissTravelPxState = rememberUpdatedState(collapsedDismissTravelPx)
+    val collapsedDismissTravelPxState = rememberUpdatedState(collapsedDismissTravelPxProvider)
     val onCollapsedDismissStartedState = rememberUpdatedState(onCollapsedDismissStarted)
     val onCollapsedDismissCommittedState = rememberUpdatedState(onCollapsedDismissCommitted)
 
     val sheetVerticalDragGestureHandler = remember(
         scope,
-        velocityTracker,
         sheetMotionController,
-        playerContentExpansionFraction,
-        currentSheetTranslationY,
-        visualOvershootScaleY,
         collapsedDismissOffsetY
     ) {
         SheetVerticalDragGestureHandler(
             scope = scope,
-            velocityTracker = velocityTracker,
             densityProvider = { densityState.value },
             sheetMotionController = sheetMotionController,
-            playerContentExpansionFraction = playerContentExpansionFraction,
-            currentSheetTranslationY = currentSheetTranslationY,
-            expandedYProvider = { expandedYState.value },
-            collapsedYProvider = { collapsedYState.value },
             miniHeightPxProvider = { miniHeightState.value },
             currentSheetStateProvider = { currentSheetState.value },
-            visualOvershootScaleY = visualOvershootScaleY,
             onDraggingChange = { onDraggingChangeState.value(it) },
             onDraggingPlayerAreaChange = { onDraggingPlayerAreaChangeState.value(it) },
-            onAnimateSheet = { targetExpanded, animationSpec, initialVelocity ->
-                onAnimateSheetState.value(targetExpanded, animationSpec, initialVelocity)
-            },
             onExpandSheetState = { onExpandSheetStateState.value() },
             onCollapseSheetState = { onCollapseSheetStateState.value() },
             dismissOffsetY = collapsedDismissOffsetY,
             collapsedDismissEnabledProvider = { collapsedDismissEnabledState.value },
-            collapsedDismissTravelPxProvider = { collapsedDismissTravelPxState.value },
+            collapsedDismissTravelPxProvider = { collapsedDismissTravelPxState.value() },
             onCollapsedDismissStarted = { onCollapsedDismissStartedState.value() },
             onCollapsedDismissCommitted = { onCollapsedDismissCommittedState.value() }
         )
     }
 
     return SheetInteractionState(
+        playerCardShape = playerCardShape,
         playerShadowShape = playerShadowShape,
         playerBottomClipShape = playerBottomClipShape,
         playerTopClipShape = playerTopClipShape,
@@ -154,8 +135,8 @@ private class PlayerSheetDynamicShape(
     private val bottomRadiusProvider: () -> Dp,
     private val useSmoothShapeProvider: () -> Boolean
 ) : Shape {
-    // UnifiedPlayerSheetV2 uses this Shape for the shadow layer and the background of one Box, and
-    // both PlayerCardClipShapes derive from it. Caching the last Outline builds it once per frame.
+    // UnifiedPlayerSheetV2 draws the card's background with this Shape and both
+    // PlayerCardClipShapes derive from it. Caching the last Outline builds it once per frame.
     private var cachedWidth = Float.NaN
     private var cachedHeight = Float.NaN
     private var cachedTopRadiusPx = Float.NaN

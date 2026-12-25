@@ -8,12 +8,14 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Manages album art cache with LRU eviction policy.
  * 
  * Features:
  * - Configurable max cache size (default 200MB)
+ * - Measures the folder only after enough new covers were written, not on every write
  * - LRU eviction based on file lastModified timestamp
  * - Cleanup of orphaned cache files for deleted songs
  * - Thread-safe operations
@@ -21,11 +23,6 @@ import java.util.Locale
 object AlbumArtCacheManager {
     
     private const val TAG = "AlbumArtCacheManager"
-    
-    /**
-     * Maximum cache size in bytes (200MB default)
-     */
-    const val DEFAULT_MAX_CACHE_SIZE_BYTES = 200L * 1024 * 1024
     
     /**
      * Prefix for album art cache files
@@ -37,29 +34,33 @@ object AlbumArtCacheManager {
      */
     private const val NO_ART_SUFFIX = "_no.jpg"
     
-    /**
-     * Percentage of cache to clean when limit is exceeded (25%)
-     */
-    private const val CLEANUP_PERCENTAGE = 0.25
+    /** A cache over its limit is cleaned down to this percentage of it. */
+    private const val TARGET_PERCENT = 90
     
+    /**
+     * The folder is measured again after this fraction of the limit has been written, so the cache
+     * can exceed its limit by at most that much.
+     */
+    private const val CHECK_INTERVAL_DIVISOR = 20
+
     /**
      * Mutex to prevent concurrent cleanup operations
      */
     private val cleanupMutex = Mutex()
-    
+
     /**
-     * Last cleanup timestamp to prevent too frequent cleanups
+     * Bytes that may still be written before the folder has to be measured. Starts at zero because
+     * the size left behind by the previous process is unknown.
      */
-    @Volatile
-    private var lastCleanupTime = 0L
+    private val bytesUntilCheck = AtomicLong()
 
     @Volatile
     var configuredCacheLimitMb: Long = 200L
-    
-    /**
-     * Minimum interval between cleanups (5 minutes)
-     */
-    private const val MIN_CLEANUP_INTERVAL_MS = 5 * 60 * 1000L
+        set(value) {
+            if (field == value) return
+            field = value
+            bytesUntilCheck.set(0L)
+        }
 
     private data class CacheEvictionCandidate(
         val file: File,
@@ -68,39 +69,35 @@ object AlbumArtCacheManager {
     )
     
     /**
-     * Cleans the cache if it exceeds the maximum size.
-     * Uses LRU policy to remove the oldest 25% of files.
-     * 
+     * Accounts for a cover of [sizeBytes] just written to the cache. When enough has been written
+     * since the last check, measures the folder and, if it exceeds [configuredCacheLimitMb],
+     * removes the least recently used files.
+     *
      * @param context Application context
-     * @param maxCacheSizeMb Maximum cache size limit in MB (default: 200MB)
      * @return Number of files deleted, or 0 if no cleanup was needed
      */
-    suspend fun cleanCacheIfNeeded(context: Context, maxCacheSizeMb: Long = 200L): Int {
-        val maxCacheSizeBytes = maxCacheSizeMb * 1024 * 1024
-        return cleanCacheIfNeededInternal(context, maxCacheSizeBytes)
+    suspend fun onCoverCached(context: Context, sizeBytes: Long): Int {
+        if (bytesUntilCheck.addAndGet(-sizeBytes) > 0L) return 0
+        return withContext(Dispatchers.IO) { cleanCacheIfOverLimit(context) }
     }
 
-    private suspend fun cleanCacheIfNeededInternal(context: Context, maxCacheSizeBytes: Long): Int = withContext(Dispatchers.IO) {
-        val now = System.currentTimeMillis()
-        if (now - lastCleanupTime < MIN_CLEANUP_INTERVAL_MS) {
-            return@withContext 0
-        }
-        
+    /** Changes the limit and removes what no longer fits. Returns the number of files deleted. */
+    suspend fun applyLimit(context: Context, limitMb: Long): Int {
+        configuredCacheLimitMb = limitMb
+        return withContext(Dispatchers.IO) { cleanCacheIfOverLimit(context) }
+    }
+
+    private suspend fun cleanCacheIfOverLimit(context: Context): Int =
         cleanupMutex.withLock {
-            if (now - lastCleanupTime < MIN_CLEANUP_INTERVAL_MS) {
-                return@withLock 0
-            }
-            
-            val cacheDir = AlbumArtUtils.getAlbumArtDir(context)
-            val artFiles = getAlbumArtFiles(cacheDir)
-            
-            if (artFiles.isEmpty()) {
-                return@withLock 0
-            }
-            
+            // Another write measured the folder while this one waited.
+            if (bytesUntilCheck.get() > 0L) return@withLock 0
+
+            val maxCacheSizeBytes = configuredCacheLimitMb * 1024 * 1024
+            val artFiles = getAlbumArtFiles(AlbumArtUtils.getAlbumArtDir(context))
             val currentSize = artFiles.sumOf { it.length() }
-            
+
             if (currentSize <= maxCacheSizeBytes) {
+                bytesUntilCheck.set(maxCacheSizeBytes / CHECK_INTERVAL_DIVISOR)
                 return@withLock 0
             }
             
@@ -108,7 +105,7 @@ object AlbumArtCacheManager {
             
             val filesToDelete = snapshotFilesForCleanup(
                 artFiles = artFiles,
-                cleanupPercentage = CLEANUP_PERCENTAGE
+                bytesToFree = currentSize - maxCacheSizeBytes * TARGET_PERCENT / 100
             )
             
             var deletedCount = 0
@@ -122,16 +119,19 @@ object AlbumArtCacheManager {
                 }
             }
             
-            lastCleanupTime = System.currentTimeMillis()
+            // Still over the limit, because files could not be deleted: try again with the next write.
+            bytesUntilCheck.set(
+                if (currentSize - freedBytes > maxCacheSizeBytes) 0L else maxCacheSizeBytes / CHECK_INTERVAL_DIVISOR
+            )
             
             Timber.tag(TAG).d("Cleaned $deletedCount files, freed ${freedBytes / 1024}KB")
             
             deletedCount
         }
-    }
     
     /**
-     * Cleans orphaned cache files for songs that no longer exist.
+     * Cleans orphaned cache files: those of songs that no longer exist and those of no use any
+     * more, from an older cache version or an interrupted write.
      * Should be called after sync operations.
      * 
      * @param context Application context
@@ -154,7 +154,8 @@ object AlbumArtCacheManager {
             
             for (file in allArtFiles) {
                 val songId = extractSongIdFromFilename(file.name)
-                if (songId != null && songId !in validSongIds) {
+                val isOrphaned = songId != null && songId !in validSongIds
+                if (isOrphaned || AlbumArtUtils.isObsoleteCacheFile(file)) {
                     if (file.delete()) {
                         deletedCount++
                     }
@@ -234,14 +235,12 @@ object AlbumArtCacheManager {
         }?.toList() ?: emptyList()
     }
 
+    /** The oldest of [artFiles] that together hold at least [bytesToFree]. */
     internal fun snapshotFilesForCleanup(
         artFiles: List<File>,
-        cleanupPercentage: Double
+        bytesToFree: Long
     ): List<File> {
-        if (artFiles.isEmpty()) return emptyList()
-
-        val deleteCount = (artFiles.size * cleanupPercentage).toInt().coerceAtLeast(1)
-
+        var freedBytes = 0L
         return artFiles.asSequence()
             .map { file ->
                 CacheEvictionCandidate(
@@ -254,8 +253,8 @@ object AlbumArtCacheManager {
                 compareBy<CacheEvictionCandidate> { it.lastModifiedSnapshot }
                     .thenBy { it.absolutePathSnapshot }
             )
-            .take(deleteCount)
             .map(CacheEvictionCandidate::file)
+            .takeWhile { file -> (freedBytes < bytesToFree).also { freedBytes += file.length() } }
             .toList()
     }
     

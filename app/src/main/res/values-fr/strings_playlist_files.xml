@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">« %1$s » créée avec %2$d de %3$d titre. Les autres sont introuvables dans votre bibliothèque.</item>
+        <item quantity="many">« %1$s » créée avec %2$d des %3$d titres. Les autres sont introuvables dans votre bibliothèque.</item>
+        <item quantity="other">« %1$s » créée avec %2$d des %3$d titres. Les autres sont introuvables dans votre bibliothèque.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Aucun titre de ce fichier n\'est dans votre bibliothèque</string>
+    <string name="m3u_export_done">« %1$s » exportée</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">« %1$s » exportée avec %2$d de %3$d titre. Les autres sont absents de votre bibliothèque.</item>
+        <item quantity="many">« %1$s » exportée avec %2$d des %3$d titres. Les autres sont absents de votre bibliothèque.</item>
+        <item quantity="other">« %1$s » exportée avec %2$d des %3$d titres. Les autres sont absents de votre bibliothèque.</item>
+    </plurals>
+    <string name="m3u_export_failed">Impossible d\'exporter « %1$s »</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">La liste est plus longue. Seul le premier titre (%1$d) a été lu.</item>
+        <item quantity="many">La liste est plus longue. Seuls les %1$d premiers titres ont été lus.</item>
+        <item quantity="other">La liste est plus longue. Seuls les %1$d premiers titres ont été lus.</item>
+    </plurals>
+    <string name="import_list_discard_title">Abandonner vos corrections ?</string>
+    <string name="import_list_discard_body">Les correspondances que vous avez vérifiées ou modifiées seront perdues.</string>
+    <string name="import_list_discard_confirm">Abandonner</string>
+    <string name="m3u_conflicts_title">Résoudre les conflits</string>
+    <string name="m3u_conflicts_subtitle">Certaines playlists diffèrent de leur fichier. Choisissez ce que vous voulez garder.</string>
+    <string name="m3u_conflict_both_changed">Modifiée dans l\'application et dans le fichier</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d titre de cette playlist est absent de votre bibliothèque</item>
+        <item quantity="many">%1$d titres de cette playlist sont absents de votre bibliothèque</item>
+        <item quantity="other">%1$d titres de cette playlist sont absents de votre bibliothèque</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">S\'ils se trouvent sur une carte mémoire ou un serveur non connecté, reconnectez-le et relancez plutôt la synchronisation.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d titre du fichier est introuvable dans votre bibliothèque</item>
+        <item quantity="many">%1$d titres du fichier sont introuvables dans votre bibliothèque</item>
+        <item quantity="other">%1$d titres du fichier sont introuvables dans votre bibliothèque</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Le fichier n\'est plus dans le dossier</string>
+    <string name="m3u_conflict_playlist_deleted">Vous avez supprimé cette playlist, mais son fichier contient peut-être des modifications plus récentes</string>
+    <string name="m3u_conflict_duplicate_files">Le dossier contient plusieurs fichiers pour cette playlist. Supprimez ceux dont vous n\'avez pas besoin.</string>
+    <string name="m3u_conflict_id_in_use">Le fichier correspond à une playlist qui n\'est pas synchronisée, comme celle d\'un serveur ou une playlist intelligente. Déplacez-le hors du dossier.</string>
+    <string name="m3u_conflict_unreadable_file">Le fichier est vide ou illisible. Remplacez-le ou supprimez-le.</string>
+    <string name="m3u_choice_write">Garder la version de l\'application</string>
+    <string name="m3u_choice_write_body">Le fichier est réécrit avec la playlist de l\'application.</string>
+    <string name="m3u_choice_write_without">Écrire le fichier sans eux</string>
+    <string name="m3u_choice_write_without_body">Le fichier est écrit sans les titres manquants. Ils restent dans la playlist et reviendront dans le fichier dès qu\'ils seront de nouveau dans votre bibliothèque.</string>
+    <string name="m3u_choice_read">Garder la version du fichier</string>
+    <string name="m3u_choice_read_body">La playlist de l\'application reprend les titres du fichier.</string>
+    <string name="m3u_choice_read_matched_body">La playlist de l\'application reprend les titres du fichier présents dans votre bibliothèque. Les autres disparaîtront aussi du fichier dès que vous modifierez la playlist.</string>
+    <string name="m3u_choice_remove_songs">Les retirer de la playlist</string>
+    <string name="m3u_choice_remove_songs_body">Ils disparaissent de la playlist et du fichier.</string>
+    <string name="m3u_choice_delete_playlist">Supprimer la playlist</string>
+    <string name="m3u_choice_delete_playlist_body">Elle est aussi supprimée dans l\'application. Cette action est irréversible.</string>
+    <string name="m3u_choice_remove_file">Retirer le fichier</string>
+    <string name="m3u_choice_remove_file_body">Il est renommé en .bak et ne compte plus comme une playlist.</string>
+</resources>

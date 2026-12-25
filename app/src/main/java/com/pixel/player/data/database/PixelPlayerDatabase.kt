@@ -1,5 +1,6 @@
 package com.pixel.player.data.database
 
+import android.os.Build
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
@@ -26,7 +27,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ListenBrainzPendingListenEntity::class,
         AudioBookmarkEntity::class,
         OfflineTrackEntity::class,
-        PlaybackEventEntity::class
+        PlaybackEventEntity::class,
+        RemovedSongEntity::class,
+        HiddenArtistEntity::class,
+        SongIdMoveEntity::class,
+        ExcludedFolderEntity::class,
+        LyricsLookupEntity::class
     ],
     version = 1,
     exportSchema = true
@@ -46,6 +52,7 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
     abstract fun audioBookmarkDao(): AudioBookmarkDao
     abstract fun offlineTrackDao(): OfflineTrackDao
     abstract fun playbackEventDao(): PlaybackEventDao
+    abstract fun localSongDao(): LocalSongDao
 
     companion object {
         fun installFavoriteSyncTriggers(db: SupportSQLiteDatabase) {
@@ -117,7 +124,7 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                     AFTER INSERT ON songs
                     BEGIN
                         INSERT INTO songs_fts(rowid, title, artist_name)
-                        VALUES (NEW.id, NEW.title, NEW.artist_name);
+                        VALUES (NEW.id, NEW.title_folded, NEW.artist_name_folded);
                     END
                 """.trimIndent()
             )
@@ -125,12 +132,13 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
             db.execSQL(
                 """
                     CREATE TRIGGER IF NOT EXISTS trg_songs_fts_update
-                    AFTER UPDATE OF title, artist_name ON songs
-                    WHEN OLD.title IS NOT NEW.title OR OLD.artist_name IS NOT NEW.artist_name
+                    AFTER UPDATE OF title_folded, artist_name_folded ON songs
+                    WHEN OLD.title_folded IS NOT NEW.title_folded
+                        OR OLD.artist_name_folded IS NOT NEW.artist_name_folded
                     BEGIN
                         DELETE FROM songs_fts WHERE rowid = OLD.id;
                         INSERT INTO songs_fts(rowid, title, artist_name)
-                        VALUES (NEW.id, NEW.title, NEW.artist_name);
+                        VALUES (NEW.id, NEW.title_folded, NEW.artist_name_folded);
                     END
                 """.trimIndent()
             )
@@ -159,11 +167,19 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                     // Tune SQLite for WAL throughput, mmap zero-copy reads, and low fsync stalls.
                     // Using query() rather than execSQL() keeps compatibility with Android SQLite
                     // wrappers that reject row-returning PRAGMAs in execSQL(); a cursor runs its
-                    // statement only once it is read, hence moveToFirst().
+                    // statement only once it is read, hence moveToFirst(). These reach the
+                    // connections that are open now, the writer above all; readers opened later
+                    // for parallel queries keep SQLite's defaults.
                     runCatching { db.query("PRAGMA synchronous = NORMAL").use { it.moveToFirst() } }
                     runCatching { db.query("PRAGMA temp_store = MEMORY").use { it.moveToFirst() } }
                     runCatching { db.query("PRAGMA cache_size = -8000").use { it.moveToFirst() } }
-                    runCatching { db.query("PRAGMA mmap_size = 33554432").use { it.moveToFirst() } }
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                        // Runs on every connection, also those opened later. Before Android 13 a
+                        // statement that returns a row makes opening those connections fail.
+                        runCatching { db.execPerConnectionSQL("PRAGMA mmap_size = 33554432", null) }
+                    } else {
+                        runCatching { db.query("PRAGMA mmap_size = 33554432").use { it.moveToFirst() } }
+                    }
                     runCatching { db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() } }
                 }
             }

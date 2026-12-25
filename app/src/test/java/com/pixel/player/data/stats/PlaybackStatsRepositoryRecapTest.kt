@@ -71,6 +71,9 @@ class PlaybackStatsRepositoryRecapTest {
         assertThat(endingYear.summary.totalDurationMs).isAtLeast(minutes(10) - 1)
         assertThat(endingYear.summary.totalDurationMs).isAtMost(minutes(10))
         assertThat(newYear.summary.totalDurationMs).isEqualTo(minutes(10))
+        // Its time is split, but it was played once: in the year it started in.
+        assertThat(endingYear.summary.totalPlayCount).isEqualTo(1)
+        assertThat(newYear.summary.totalPlayCount).isEqualTo(0)
     }
 
     @Test

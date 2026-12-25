@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Not enough free storage</string>
+    <string name="cloud_downloads_waiting_for_space">Free up some space and the waiting downloads continue.</string>
+    <string name="cloud_download_error_connection">The connection to the server was lost</string>
+    <string name="cloud_download_error_access_denied">The server refused access. Check your account.</string>
+    <string name="cloud_download_error_not_found">The server no longer has this track</string>
+    <string name="cloud_download_error_server">The server reported an error</string>
+    <string name="cloud_download_error_not_audio">The server did not send an audio file</string>
+    <string name="cloud_download_error_too_large">The file is too large to download</string>
+    <string name="cloud_download_error_account">The account of this track is not connected</string>
+    <string name="cloud_download_error_interrupted">The download was interrupted too often. Keep the app open and try again.</string>
+    <string name="cloud_download_already_queued">These tracks are already downloaded or queued.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">%1$d download failed</item>
+        <item quantity="other">%1$d downloads failed</item>
+    </plurals>
+</resources>

@@ -6,11 +6,16 @@ import com.pixel.player.utils.splitArtistsByDelimiters
 
 /**
  * Shared data class for bulk sync operations across cloud music repositories.
+ *
+ * @property libraryError Why the library's songs could not be read, when only the playlists were synced.
+ * @property playlistsError Why the playlists could not be read, when only the library was synced.
  */
 data class BulkSyncResult(
     val playlistCount: Int,
     val syncedSongCount: Int,
-    val failedPlaylistCount: Int
+    val failedPlaylistCount: Int,
+    val libraryError: Throwable? = null,
+    val playlistsError: Throwable? = null
 )
 
 /**

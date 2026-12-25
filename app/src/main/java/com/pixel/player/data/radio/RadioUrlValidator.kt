@@ -80,6 +80,15 @@ object RadioUrlValidator {
         }
     }
 
+    /**
+     * Whether a station's host name may resolve to [address]. Besides public addresses these are
+     * the ones of 198.18.0.0/15: VPN and proxy apps in fake-IP mode answer every DNS query from
+     * that range and route the connection themselves. Home networks do not use it, and a URL that
+     * names such an address directly stays blocked.
+     */
+    fun isAllowedDnsAnswer(address: InetAddress): Boolean =
+        isPublicAddress(address) || (address is Inet4Address && isFakeIpRange(address.address))
+
     private fun isNonPublicIpLiteral(host: String): Boolean {
         parseIpv4Literal(host)?.let { return !isPublicIpv4Bytes(it) }
         if (':' in host) {
@@ -105,6 +114,10 @@ object RadioUrlValidator {
         return bytes
     }
 
+    /** 198.18.0.0/15, reserved for benchmarking networks. */
+    private fun isFakeIpRange(ipv4: ByteArray): Boolean =
+        (ipv4[0].toInt() and 0xFF) == 198 && (ipv4[1].toInt() and 0xFF) in 18..19
+
     private fun isPublicIpv4Bytes(bytes: ByteArray): Boolean {
         if (bytes.size != 4) return false
         val b0 = bytes[0].toInt() and 0xFF
@@ -120,7 +133,7 @@ object RadioUrlValidator {
             b0 == 192 && b1 == 0 && b2 == 0 -> false // 192.0.0.0/24 IETF protocol assignments
             b0 == 192 && b1 == 0 && b2 == 2 -> false // 192.0.2.0/24 TEST-NET-1
             b0 == 192 && b1 == 168 -> false // 192.168.0.0/16 RFC1918
-            b0 == 198 && b1 in 18..19 -> false // 198.18.0.0/15 benchmarking
+            isFakeIpRange(bytes) -> false
             b0 == 198 && b1 == 51 && b2 == 100 -> false // 198.51.100.0/24 TEST-NET-2
             b0 == 203 && b1 == 0 && b2 == 113 -> false // 203.0.113.0/24 TEST-NET-3
             b0 >= 224 -> false // multicast & reserved

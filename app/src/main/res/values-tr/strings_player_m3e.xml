@@ -42,7 +42,6 @@
     <string name="player_buttons_hide_action">⋯ menüsüne taşı</string>
     <string name="player_buttons_reset_dialog_title">Düğmeleri sıfırla</string>
     <string name="player_buttons_reset_dialog_body">Varsayılan düğmelere ve sıralamaya geri dönülsün mü?</string>
-    <string name="player_buttons_saving">Düğmeler kaydediliyor…</string>
     <string name="setting_mini_player_progress_title">Mini oynatıcı ilerlemesi</string>
     <string name="setting_mini_player_progress_desc">Mini oynatıcının şarkının ne kadarının çalındığını nasıl göstereceği.</string>
     <string name="setting_mini_player_progress_ring">Halka</string>

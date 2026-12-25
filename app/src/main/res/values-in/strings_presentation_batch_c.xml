@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">Tambahkan lagu terpilih</string>
     <string name="cd_create_new_playlist">Buat playlist baru</string>
     <string name="cd_locate_current_song">Temukan lagu saat ini</string>
-    <string name="cd_no_songs_in_library">Tidak ada lagu ditemukan</string>
     <string name="cd_sort_options">Opsi pengurutan</string>
     <string name="lib_empty_albums_all_subtitle">Album akan muncul di sini segera setelah pustaka Anda memiliki trek yang dikelompokkan.</string>
     <string name="lib_empty_albums_all_title">Tidak ada album yang tersedia</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">Gagal memuat album</string>
     <string name="library_error_loading_artists">Gagal memuat artis</string>
     <string name="library_error_loading_songs">Gagal memuat lagu</string>
-    <string name="library_no_songs_in_library_message">Tidak ada lagu ditemukan di pustaka Anda.</string>
-    <string name="library_no_songs_rescan_hint">Coba pindai ulang pustaka Anda di pengaturan jika Anda memiliki musik di perangkat Anda.</string>
     <string name="library_retry">Coba lagi</string>
     <string name="library_storage_filter_all_songs">Semua Lagu</string>
     <string name="library_storage_filter_offline">Lokal</string>

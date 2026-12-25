@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Tidak dapat memutar “%1$s”, dilewati</string>
+    <string name="player_error_stopped">Tidak dapat memutar “%1$s”</string>
+    <string name="player_server_waiting">Tidak dapat menjangkau server. Menunggu koneksi…</string>
+    <string name="player_server_unreachable">Server masih tidak dapat dijangkau. Tekan putar untuk mencoba lagi.</string>
+</resources>

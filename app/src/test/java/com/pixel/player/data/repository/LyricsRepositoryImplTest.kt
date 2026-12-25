@@ -1,234 +1,70 @@
 package com.pixel.player.data.repository
 
-import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.LyricsEntity
-import com.pixel.player.data.database.LyricsDao
+import com.pixel.player.data.database.LyricsOrigin
+import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsSourcePreference
-import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.data.model.SyncedWord
-import com.pixel.player.data.network.lyrics.LrcLibApiService
-import com.pixel.player.data.network.lyrics.LrcLibResponse
-import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.LyricsUtils
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
 import java.io.File
 import java.nio.file.Files
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
 class LyricsRepositoryImplTest {
 
-    @Test
-    fun getLyrics_returnsSongLyricsBeforeNeedingStorageRead() = runTest {
-        val repository = LyricsRepositoryImpl(
-            context = mockk<Context>(relaxed = true),
-            lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
-            lyricsDao = mockk<LyricsDao>(relaxed = true),
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = Song(
-            id = "12",
-            title = "Track",
-            artist = "Artist",
-            artistId = 5L,
-            album = "Album",
-            albumId = 8L,
-            path = "",
-            contentUriString = "",
-            albumArtUriString = null,
-            duration = 180_000L,
-            lyrics = "[00:01.00]Hello again",
-            mimeType = "audio/mpeg",
-            bitrate = 320_000,
-            sampleRate = 44_100
-        )
-
-        val lyrics = repository.getLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST)
-
-        assertThat(lyrics).isNotNull()
-        assertThat(lyrics!!.areFromRemote).isFalse()
-        assertThat(lyrics.synced).isNotEmpty()
-        assertThat(lyrics.synced!!.first().line).isEqualTo("Hello again")
-    }
-
-    @Test
-    fun getLyrics_apiFirst_usesStoredLyricsBeforeCallingLrcLib() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val repository = LyricsRepositoryImpl(
-            context = mockk<Context>(relaxed = true),
-            lrcLibApiService = apiService,
-            lyricsDao = mockk<LyricsDao>(relaxed = true),
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = Song(
-            id = "45",
-            title = "Already Here",
-            artist = "Artist",
-            artistId = 5L,
-            album = "Album",
-            albumId = 8L,
-            path = "",
-            contentUriString = "",
-            albumArtUriString = null,
-            duration = 180_000L,
-            lyrics = "These lyrics are already saved",
-            mimeType = "audio/mpeg",
-            bitrate = 320_000,
-            sampleRate = 44_100
-        )
-
-        val lyrics = repository.getLyrics(song, LyricsSourcePreference.API_FIRST)
-
-        assertThat(lyrics).isNotNull()
-        assertThat(lyrics!!.plain).containsExactly("These lyrics are already saved")
-        assertThat(lyrics.areFromRemote).isFalse()
-        coVerify(exactly = 0) { apiService.searchLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { apiService.getLyrics(any(), any(), any(), any()) }
-    }
-
-    @Test
-    fun fetchFromRemote_returnsStoredLyricsWithoutCallingApi() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(77L) } returns LyricsEntity(
-            songId = 77L,
-            content = "[00:01.00]Stored line",
-            isSynced = true,
-            source = "manual"
-        )
-        val repository = LyricsRepositoryImpl(
-            context = mockk<Context>(relaxed = true),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = Song(
-            id = "77",
-            title = "Stored Track",
-            artist = "Artist",
-            artistId = 5L,
-            album = "Album",
-            albumId = 8L,
-            path = "",
-            contentUriString = "",
-            albumArtUriString = null,
-            duration = 180_000L,
-            lyrics = null,
-            mimeType = "audio/mpeg",
-            bitrate = 320_000,
-            sampleRate = 44_100
-        )
-
-        val result = repository.fetchFromRemote(song)
-
-        assertThat(result.isSuccess).isTrue()
-        val (lyrics, rawLyrics) = result.getOrThrow()
-        assertThat(rawLyrics).isEqualTo("[00:01.00]Stored line")
-        assertThat(lyrics.synced).isNotEmpty()
-        assertThat(lyrics.areFromRemote).isFalse()
-        coVerify(exactly = 0) { apiService.searchLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { apiService.getLyrics(any(), any(), any(), any()) }
-    }
+    // Matching what LRCLIB returns
 
     @Test
     fun fetchFromRemote_whenExternalLyricsDisabled_doesNotCallLrcLib() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(105L) } returns null
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
-            id = "105",
-            title = "Remote Track",
-            artist = "Remote Artist",
-            duration = 180_000L
-        )
+        val dao = FakeLyricsDao()
+        val lrcLib = FakeLrcLib { listOf(lrcLibRecord("Remote Track", "Remote Artist")) }
+        val repository = lyricsRepository(dao, lrcLib, lyricsPreferences(externalLyricsEnabled = false))
 
-        val result = repository.fetchFromRemote(song)
+        val result = repository.fetchFromRemote(lyricsSong("105", "Remote Track", "Remote Artist"), replaced = null)
 
         assertThat(result.isFailure).isTrue()
-        coVerify(exactly = 0) { apiService.searchLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { apiService.getLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { lyricsDao.insert(any()) }
+        assertThat(lrcLib.queries).isEmpty()
+        assertThat(dao.rows).isEmpty()
+    }
+
+    @Test
+    fun searchRemote_whenARequestFails_doesNotClaimThereAreNoLyrics() = runTest {
+        val lrcLib = FakeLrcLib { query ->
+            if (query.artist == null) emptyList() else throw IllegalStateException("Not the answer of LRCLIB")
+        }
+
+        val result = lyricsRepository(lrcLib = lrcLib).searchRemote(lyricsSong("105", "Remote Track", "Remote Artist"))
+
+        assertThat(result.exceptionOrNull()).isInstanceOf(LyricsException::class.java)
     }
 
     @Test
     fun fetchFromRemote_rejectsDurationOnlySearchMatch() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(101L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(
-            lrcResponse(
-                name = "Completely Different Song",
-                artistName = "Different Artist",
-                duration = 180.0
-            )
-        )
-        coEvery { apiService.getLyrics(any(), any(), any(), any()) } returns null
-
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
-            id = "101",
-            title = "Actual Song",
-            artist = "Actual Artist",
-            duration = 180_000L
+        val dao = FakeLyricsDao()
+        val repository = lyricsRepository(
+            dao,
+            FakeLrcLib { listOf(lrcLibRecord("Completely Different Song", "Different Artist")) }
         )
 
-        val result = repository.fetchFromRemote(song)
+        val result = repository.fetchFromRemote(lyricsSong("101", "Actual Song", "Actual Artist"), replaced = null)
 
-        assertThat(result.isFailure).isTrue()
-        coVerify(exactly = 0) { lyricsDao.insert(any()) }
+        assertThat(result.exceptionOrNull()).isInstanceOf(NoLyricsFoundException::class.java)
+        assertThat(dao.rows).isEmpty()
     }
 
     @Test
     fun fetchFromRemote_rejectsOriginalLyricsForRemix() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        val originalSongLyrics = lrcResponse(
-            name = "Midnight City",
-            artistName = "M83",
-            duration = 242.0
+        val dao = FakeLyricsDao()
+        val repository = lyricsRepository(
+            dao,
+            FakeLrcLib { listOf(lrcLibRecord("Midnight City", "M83", duration = 242.0)) }
         )
-        coEvery { lyricsDao.getLyrics(102L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(originalSongLyrics)
-        coEvery { apiService.getLyrics(any(), any(), any(), any()) } returns originalSongLyrics
-
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
+        val song = lyricsSong(
             id = "102",
             title = "Midnight City (Remix)",
             artist = "M83",
@@ -236,33 +72,19 @@ class LyricsRepositoryImplTest {
             duration = 242_000L
         )
 
-        val result = repository.fetchFromRemote(song)
-
-        assertThat(result.isFailure).isTrue()
-        coVerify(exactly = 0) { lyricsDao.insert(any()) }
+        assertThat(repository.fetchFromRemote(song, replaced = null).isFailure).isTrue()
+        assertThat(repository.lyricsFor(song)).isNull()
+        assertThat(dao.rows).isEmpty()
     }
 
     @Test
     fun fetchFromRemote_acceptsMatchingRemixVariant() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        val remixLyrics = lrcResponse(
-            name = "Midnight City (Eric Prydz Remix)",
-            artistName = "M83",
-            duration = 242.0
+        val dao = FakeLyricsDao()
+        val repository = lyricsRepository(
+            dao,
+            FakeLrcLib { listOf(lrcLibRecord("Midnight City (Eric Prydz Remix)", "M83", duration = 242.0)) }
         )
-        coEvery { lyricsDao.getLyrics(103L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(remixLyrics)
-
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
+        val song = lyricsSong(
             id = "103",
             title = "Midnight City (Eric Prydz Remix)",
             artist = "M83",
@@ -270,54 +92,29 @@ class LyricsRepositoryImplTest {
             duration = 242_000L
         )
 
-        val result = repository.fetchFromRemote(song)
+        val (lyrics, _) = repository.fetchFromRemote(song, replaced = null).getOrThrow()
 
-        assertThat(result.isSuccess).isTrue()
-        assertThat(result.getOrThrow().first.areFromRemote).isTrue()
-        coVerify(exactly = 1) { lyricsDao.insert(any()) }
+        assertThat(lyrics.areFromRemote).isTrue()
+        assertThat(dao.rows[103L]?.source).isEqualTo(LyricsOrigin.PICKED)
     }
 
     @Test
     fun fetchFromRemote_acceptsRomanizedTitleMatchForNonLatinSong() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        val romanizedLyrics = lrcResponse(
-            name = "Nabi",
-            artistName = "IU",
-            duration = 200.0
-        )
-        coEvery { lyricsDao.getLyrics(107L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(romanizedLyrics)
-
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
-            id = "107",
-            title = "나비",
-            artist = "IU",
-            duration = 200_000L
+        val repository = lyricsRepository(
+            lrcLib = FakeLrcLib { listOf(lrcLibRecord("Nabi", "IU", duration = 200.0)) }
         )
 
-        val result = repository.fetchFromRemote(song)
+        val result = repository.fetchFromRemote(lyricsSong("107", "나비", "IU", duration = 200_000L), replaced = null)
 
         assertThat(result.isSuccess).isTrue()
-        coVerify(exactly = 1) { lyricsDao.insert(any()) }
     }
 
     @Test
     fun fetchFromRemote_prefersLrclibWordSyncedLyricsfile() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        val wordSynced = lrcResponse(
-            name = "Word Song",
-            artistName = "Word Artist",
-            duration = 180.0,
+        val dao = FakeLyricsDao()
+        val wordSynced = lrcLibRecord(
+            "Word Song",
+            "Word Artist",
             lyricsfile = """
                 version: '1.0'
                 lines:
@@ -333,58 +130,25 @@ class LyricsRepositoryImplTest {
                         end_ms: 3000
             """.trimIndent(),
         )
-        coEvery { lyricsDao.getLyrics(106L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(wordSynced)
+        val repository = lyricsRepository(dao, FakeLrcLib { listOf(wordSynced) })
 
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
-            id = "106",
-            title = "Word Song",
-            artist = "Word Artist",
-            duration = 180_000L,
-        )
+        val (lyrics, rawLyrics) = repository
+            .fetchFromRemote(lyricsSong("106", "Word Song", "Word Artist"), replaced = null)
+            .getOrThrow()
 
-        val result = repository.fetchFromRemote(song)
-
-        assertThat(result.isSuccess).isTrue()
-        val (lyrics, rawLyrics) = result.getOrThrow()
-        assertThat(lyrics.synced!!.single().words).hasSize(2)
-        assertThat(lyrics.synced!!.single().words!!.map { it.time })
-            .containsExactly(1000, 1800).inOrder()
+        assertThat(lyrics.synced!!.single().words!!.map { it.time }).containsExactly(1000, 1800).inOrder()
         assertThat(rawLyrics).contains("<00:01.00>Hello ")
-        coVerify(exactly = 1) {
-            lyricsDao.insert(match { it.isSynced && it.content == rawLyrics })
-        }
+        val saved = dao.rows.getValue(106L)
+        assertThat(saved.content).isEqualTo(rawLyrics)
+        assertThat(saved.isSynced).isTrue()
     }
 
     @Test
     fun fetchFromRemote_doesNotTreatArtistNameInFilePathAsVariant() = runTest {
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        val lyrics = lrcResponse(
-            name = "Black Magic",
-            artistName = "Little Mix",
-            duration = 211.0
+        val repository = lyricsRepository(
+            lrcLib = FakeLrcLib { listOf(lrcLibRecord("Black Magic", "Little Mix", duration = 211.0)) }
         )
-        coEvery { lyricsDao.getLyrics(104L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(lyrics)
-
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
+        val song = lyricsSong(
             id = "104",
             title = "Black Magic",
             artist = "Little Mix",
@@ -392,94 +156,182 @@ class LyricsRepositoryImplTest {
             duration = 211_000L
         )
 
-        val result = repository.fetchFromRemote(song)
-
-        assertThat(result.isSuccess).isTrue()
-        coVerify(exactly = 1) { lyricsDao.insert(any()) }
+        assertThat(repository.fetchFromRemote(song, replaced = null).isSuccess).isTrue()
     }
 
     @Test
-    fun getLyrics_prefersACleanStoredCopyOverOneDamagedIntoReplacementCharacters() = runTest {
-        // Builds before 0.3.0-alpha.19 could save Vietnamese lyrics back with U+FFFD in place
-        // of letters; a clean copy elsewhere must win over the damaged one.
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(131L) } returns LyricsEntity(
-            songId = 131L,
-            content = "[00:01.00]Anh vẫn nhớ thân em",
-            isSynced = true,
-            source = "manual"
-        )
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(id = "131", title = "Mùa Thu", artist = "Sài Gòn Echo", duration = 180_000L)
-            .copy(lyrics = "[00:01.00]Anh v\uFFFDn nh? th\uFFFDn em")
+    fun aQuickAnswerFullOfOtherArtistsDoesNotEndTheSearch() = runTest {
+        // LRCLIB answers a title-only search first, and for a common title without the right artist.
+        val lrcLib = FakeLrcLib { query ->
+            if (query.title != null && query.artist != null) {
+                delay(100)
+                listOf(lrcLibRecord("Stay", "Rihanna"))
+            } else {
+                listOf(lrcLibRecord("Stay", "Zedd"), lrcLibRecord("Stay", "Hurts"))
+            }
+        }
+        val song = lyricsSong("201", "Stay", "Rihanna")
 
-        val lyrics = repository.getLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST)
+        val searched = lyricsRepository(lrcLib = lrcLib).searchRemote(song).getOrThrow().second
+        val automatic = lyricsRepository(lrcLib = lrcLib).lyricsFor(song)
 
-        assertThat(lyrics!!.synced!!.single().line).isEqualTo("Anh vẫn nhớ thân em")
+        assertThat(searched.map { it.record.artistName }).containsExactly("Rihanna")
+        assertThat(automatic).isNotNull()
+    }
+
+    /** Whether a record titled [recordTitle] is taken for the song [title] by the same artist. */
+    private suspend fun isMatch(title: String, recordTitle: String): Boolean =
+        lyricsRepository(lrcLib = FakeLrcLib { listOf(lrcLibRecord(recordTitle, "Queen")) })
+            .lyricsFor(lyricsSong("202", title, "Queen")) != null
+
+    @Test
+    fun qualifiersThatOnlyNameAReleaseDoNotStandInTheWay() = runTest {
+        val releases = listOf(
+            "Imagine (Remastered 2010)",
+            "Imagine - 2010 Remaster",
+            "Imagine (Digitally Remastered)",
+            "Imagine (Deluxe Edition)",
+            "Imagine (Album Version)",
+            "Imagine [Official Music Video]",
+            "Imagine (Bonus Track)"
+        )
+        for (title in releases) {
+            assertThat(listOf(title, isMatch(title, "Imagine"), isMatch("Imagine", title)))
+                .isEqualTo(listOf(title, true, true))
+        }
+        assertThat(isMatch("Love Story (Acoustic Version)", "Love Story (Acoustic)")).isTrue()
     }
 
     @Test
-    fun getLyrics_replacesDamagedStoredLyricsWithACleanLrcFileNextToTheSong() = runTest {
+    fun qualifiersThatNameAnotherRecordingStayStrict() = runTest {
+        val recordings = mapOf(
+            "Roxanne (Live)" to "Roxanne",
+            "Roxanne (Live) [2003 Remaster]" to "Roxanne",
+            "Roxanne (Radio Edit)" to "Roxanne",
+            "Roxanne (Acoustic Version)" to "Roxanne",
+            "Roxanne (Extended Version)" to "Roxanne",
+            "Roxanne (Slowed)" to "Roxanne",
+            "Roxanne (Taylor's Version)" to "Roxanne",
+            "Love Story (Live) (Taylor's Version)" to "Love Story (Live)",
+            "Love Story (Live)" to "Love Story (Live) (Taylor's Version)"
+        )
+        for ((title, recordTitle) in recordings) {
+            assertThat(title to isMatch(title, recordTitle)).isEqualTo(title to false)
+        }
+    }
+
+    @Test
+    fun aLiveRecordingListedDifferentlyIsFoundByTheShortTitle() = runTest {
+        val lrcLib = FakeLrcLib { query ->
+            if (query.title == "Roxanne") listOf(lrcLibRecord("Roxanne - Live", "The Police")) else emptyList()
+        }
+
+        assertThat(lyricsRepository(lrcLib = lrcLib).lyricsFor(lyricsSong("204", "Roxanne (Live)", "The Police"))).isNotNull()
+    }
+
+    @Test
+    fun aFileWithoutAnArtistTagIsReadAsArtistAndSongInEitherOrder() = runTest {
+        for (title in listOf("Linkin Park - Numb", "Numb - Linkin Park", "01. Linkin Park - Numb")) {
+            val lrcLib = FakeLrcLib { listOf(lrcLibRecord("Numb", "Linkin Park")) }
+
+            val lyrics = lyricsRepository(lrcLib = lrcLib).lyricsFor(lyricsSong("205", title, "<unknown>"))
+
+            assertThat(title to (lyrics != null)).isEqualTo(title to true)
+            assertThat(lrcLib.queries.none { "<unknown>" in listOfNotNull(it.text, it.artist) }).isTrue()
+        }
+    }
+
+    @Test
+    fun aFileWithoutAnArtistTagDoesNotGetLyricsOfAnotherSong() = runTest {
+        val answers = mapOf(
+            // LRCLIB lists many uploads titled "Artist - Song" or after the artist alone.
+            "Linkin Park - Numb HD" to listOf(
+                lrcLibRecord("Linkin Park", "Linkin Park"),
+                lrcLibRecord("Linkin Park - In The End", "Linkin Park"),
+                lrcLibRecord("In The End", "Linkin Park")
+            ),
+            // A version or guest after the song does not turn the artist into a title.
+            "Linkin Park - Numb Live" to listOf(lrcLibRecord("Linkin Park", "Someone")),
+            "Eminem - Stan feat. Dido" to listOf(lrcLibRecord("Eminem", "Someone"))
+        )
+        for ((title, records) in answers) {
+            val lyrics = lyricsRepository(lrcLib = FakeLrcLib { records }).lyricsFor(lyricsSong("206", title, "<unknown>"))
+
+            assertThat(title to lyrics).isEqualTo(title to null)
+        }
+    }
+
+    @Test
+    fun aFileWithoutAnArtistTagMayNameAGuestOrAVersionInItsTitle() = runTest {
+        val cases = listOf(
+            Triple("Eminem - Stan (feat. Dido)", "Stan (feat. Dido)", "Eminem"),
+            Triple("Bohemian Rhapsody - Remastered 2011", "Bohemian Rhapsody", "Queen"),
+            Triple("Numb - Live (2003)", "Numb (Live)", "Linkin Park"),
+            Triple("Lightning Crashes - Live", "Lightning Crashes", "Live"),
+            Triple("Rammstein - Radio", "Radio", "Rammstein")
+        )
+        for ((title, recordTitle, recordArtist) in cases) {
+            val record = lrcLibRecord(recordTitle, recordArtist)
+            // LRCLIB lists a record only when it has every word asked for.
+            val lrcLib = FakeLrcLib { query ->
+                listOf(record).filter {
+                    words(query.text.orEmpty()).all { it in words("$recordTitle $recordArtist") } &&
+                        words(query.title.orEmpty()).all { it in words(recordTitle) } &&
+                        words(query.artist.orEmpty()).all { it in words(recordArtist) }
+                }
+            }
+            // The library sync credits the guest next to the missing artist.
+            val song = lyricsSong("208", title, "<unknown>").copy(
+                artists = listOf(ArtistRef(1L, "<unknown>", isPrimary = true)) +
+                    if ("Dido" in title) listOf(ArtistRef(2L, "Dido")) else emptyList()
+            )
+            val repository = lyricsRepository(lrcLib = lrcLib)
+
+            assertThat(title to (repository.lyricsFor(song) != null)).isEqualTo(title to true)
+            assertThat(title to repository.searchRemote(song).getOrNull()?.second?.size).isEqualTo(title to 1)
+        }
+    }
+
+    private fun words(text: String) = text.lowercase().split(Regex("""\W+""")).filter { it.isNotEmpty() }.toSet()
+
+    // Lyrics damaged into U+FFFD: builds before 0.3.0-alpha.19 could save Vietnamese lyrics that way.
+
+    @Test
+    fun damagedTagLyricsGiveWayToACleanLrcFile() = runTest {
         val musicDir = Files.createTempDirectory("pixelplayer-music").toFile()
         File(musicDir, "Mua Thu.lrc").writeText("[00:01.00]Anh vẫn nhớ thân em")
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(132L) } returns null
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
-            id = "132",
-            title = "Mùa Thu",
-            artist = "Sài Gòn Echo",
-            path = File(musicDir, "Mua Thu.flac").path,
-            duration = 180_000L
-        ).copy(lyrics = "[00:01.00]Anh v�n nh? th�n em")
+        val song = lyricsSong("132", "Mùa Thu", "Sài Gòn Echo", path = File(musicDir, "Mua Thu.flac").path)
+        val repository = lyricsRepository(tagFields = mapOf("LYRICS" to arrayOf("[00:01.00]Anh v�n nh? th�n em")))
 
-        val lyrics = repository.getLyrics(song, LyricsSourcePreference.API_FIRST)
-
-        assertThat(lyrics!!.synced!!.single().line).isEqualTo("Anh vẫn nhớ thân em")
-        coVerify(exactly = 0) { apiService.searchLyrics(any(), any(), any(), any()) }
+        assertThat(repository.lyricsFor(song).firstLine()).isEqualTo("Anh vẫn nhớ thân em")
     }
 
     @Test
-    fun getLyrics_keepsDamagedStoredLyricsWhenNoCleanCopyExists() = runTest {
-        // Lyrics the user imported or picked stay visible, and no automatic search replaces them.
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(133L) } returns LyricsEntity(
-            songId = 133L,
-            content = "[00:01.00]Anh v�n nh� em",
-            isSynced = true,
-            source = "manual"
-        )
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = true),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(id = "133", title = "Mùa Thu", artist = "Sài Gòn Echo", duration = 180_000L)
+    fun damagedLyricsTheUserChoseAreNeverSearchedForOnline() = runTest {
+        val dao = FakeLyricsDao()
+        dao.rows[133L] = LyricsEntity(133L, "[00:01.00]Anh v�n nh� em", isSynced = true, source = LyricsOrigin.MANUAL)
+        val lrcLib = FakeLrcLib { listOf(lrcLibRecord("Mùa Thu", "Sài Gòn Echo")) }
+        val song = lyricsSong("133", "Mùa Thu", "Sài Gòn Echo")
 
-        val lyrics = repository.getLyrics(song, LyricsSourcePreference.API_FIRST)
+        val withoutCleanCopy = lyricsRepository(dao, lrcLib).lyricsFor(song, LyricsSourcePreference.API_FIRST)
+        val withCleanTag = lyricsRepository(
+            dao, lrcLib, tagFields = mapOf("LYRICS" to arrayOf("[00:01.00]Anh vẫn nhớ em"))
+        ).lyricsFor(song, LyricsSourcePreference.API_FIRST)
 
-        assertThat(lyrics!!.synced!!.single().line).isEqualTo("Anh v�n nh� em")
-        coVerify(exactly = 0) { apiService.searchLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { lyricsDao.insert(any()) }
+        assertThat(withoutCleanCopy.firstLine()).isEqualTo("Anh v�n nh� em")
+        assertThat(withCleanTag.firstLine()).isEqualTo("Anh vẫn nhớ em")
+        assertThat(lrcLib.queries).isEmpty()
+        assertThat(dao.rows.getValue(133L).source).isEqualTo(LyricsOrigin.MANUAL)
+    }
+
+    @Test
+    fun aLrcFileWithDamagedBackingVocalsIsNotTakenAsTheCleanCopy() = runTest {
+        val musicDir = Files.createTempDirectory("pixelplayer-music").toFile()
+        File(musicDir, "Mua Thu.lrc").writeText("[00:01.00]Anh vẫn nhớ thân em\n[bg:(th�n em)]")
+        val song = lyricsSong("134", "Mùa Thu", "Sài Gòn Echo", path = File(musicDir, "Mua Thu.flac").path)
+        val repository = lyricsRepository(tagFields = mapOf("LYRICS" to arrayOf("[00:01.00]Anh v�n nh� th�n em")))
+
+        assertThat(repository.lyricsFor(song).firstLine()).isEqualTo("Anh v�n nh� th�n em")
     }
 
     @Test
@@ -518,175 +370,5 @@ class LyricsRepositoryImplTest {
         )
 
         assertThat(lyrics.containsReplacementCharacter()).isFalse()
-    }
-
-    @Test
-    fun getLyrics_doesNotTakeALrcFileWithDamagedBackingVocalsAsTheCleanCopy() = runTest {
-        val musicDir = Files.createTempDirectory("pixelplayer-music").toFile()
-        File(musicDir, "Mua Thu.lrc").writeText("[00:01.00]Anh vẫn nhớ thân em\n[bg:(th�n em)]")
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(134L) } returns null
-        val repository = LyricsRepositoryImpl(
-            context = testContext(),
-            lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
-            cloudSongLyrics = mockk(relaxed = true)
-        )
-        val song = testSong(
-            id = "134",
-            title = "Mùa Thu",
-            artist = "Sài Gòn Echo",
-            path = File(musicDir, "Mua Thu.flac").path,
-            duration = 180_000L
-        ).copy(lyrics = "[00:01.00]Anh v�n nh� th�n em")
-
-        val lyrics = repository.getLyrics(song, LyricsSourcePreference.LOCAL_FIRST)
-
-        assertThat(lyrics!!.synced!!.single().line).isEqualTo("Anh v�n nh� th�n em")
-    }
-
-    @Test
-    fun fetchFromRemote_diskCacheKeepsSingersAndBackgroundVocals() = runTest {
-        val filesDir = Files.createTempDirectory("pixelplayer-lyrics-test").toFile()
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(107L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(
-            lrcResponse(name = "Bones", artistName = "Neon Duo", duration = 180.0).copy(
-                syncedLyrics = """
-                    [00:02.00]v1:<00:02.00>There's <00:02.60>a <00:03.00>whis<00:03.40>per<00:04.00>
-                    [bg:<00:04.20>(whis<00:04.60>per)]
-                    [00:07.00]v2:<00:07.00>Kee<00:07.40>ping <00:07.90>me
-                """.trimIndent()
-            )
-        )
-        val song = testSong(id = "107", title = "Bones", artist = "Neon Duo", duration = 180_000L)
-        LyricsRepositoryImpl(
-            context = testContext(filesDir),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        ).fetchFromRemote(song).getOrThrow()
-
-        // A fresh repository has no memory cache, so this reads the JSON written above.
-        val cached = LyricsRepositoryImpl(
-            context = testContext(filesDir),
-            lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
-            lyricsDao = mockk<LyricsDao>(relaxed = true),
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
-            cloudSongLyrics = mockk(relaxed = true)
-        ).getLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST)
-
-        val lines = cached!!.synced!!
-        assertThat(lines.map { it.voice }).containsExactly(1, 2).inOrder()
-        assertThat(lines.first().words!!.map { it.word }).containsExactly("There's", "a", "whis", "per").inOrder()
-        assertThat(lines.first().words!!.last().endTime).isEqualTo(4_000)
-        assertThat(lines.first().background!!.text).isEqualTo("(whisper)")
-        assertThat(lines[1].words!!.map { it.startsNewWord }).containsExactly(true, false, true).inOrder()
-    }
-
-    @Test
-    fun fetchFromRemote_diskCacheKeepsABackingOnlyLinesTranslationApartFromALineSungWithIt() = runTest {
-        val filesDir = Files.createTempDirectory("pixelplayer-lyrics-test").toFile()
-        val apiService = mockk<LrcLibApiService>(relaxed = true)
-        val lyricsDao = mockk<LyricsDao>(relaxed = true)
-        coEvery { lyricsDao.getLyrics(108L) } returns null
-        coEvery { apiService.searchLyrics(any(), any(), any(), any()) } returns arrayOf(
-            lrcResponse(name = "Echoes", artistName = "Neon Duo", duration = 180.0).copy(
-                syncedLyrics = """
-                    [00:10.00]v2:
-                    [bg:<00:10.00>(Ooh <00:10.50>ooh)]
-                    [tr:(Uh uh)]
-                    [00:10.00]v2:<00:10.00>Sung <00:10.50>line
-                    [00:14.00]v2:
-                    [bg:<00:14.00>(Aah)]
-                    [00:14.00]v2:<00:14.00>Next <00:14.50>line
-                """.trimIndent()
-            )
-        )
-        val song = testSong(id = "108", title = "Echoes", artist = "Neon Duo", duration = 180_000L)
-        LyricsRepositoryImpl(
-            context = testContext(filesDir),
-            lrcLibApiService = apiService,
-            lyricsDao = lyricsDao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(),
-            cloudSongLyrics = mockk(relaxed = true)
-        ).fetchFromRemote(song).getOrThrow()
-
-        // A fresh repository has no memory cache, so this reads the JSON written above.
-        val cached = LyricsRepositoryImpl(
-            context = testContext(filesDir),
-            lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
-            lyricsDao = mockk<LyricsDao>(relaxed = true),
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
-            cloudSongLyrics = mockk(relaxed = true)
-        ).getLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST)
-
-        val lines = cached!!.synced!!
-        assertThat(lines.map { it.line }).containsExactly("", "Sung line", "", "Next line").inOrder()
-        assertThat(lines.map { it.translation }).containsExactly("(Uh uh)", null, null, null).inOrder()
-        assertThat(lines.map { it.background?.text }).containsExactly("(Ooh ooh)", null, "(Aah)", null).inOrder()
-    }
-
-    private fun testContext(filesDir: File = Files.createTempDirectory("pixelplayer-lyrics-test").toFile()): Context {
-        return mockk<Context>(relaxed = true) {
-            every { this@mockk.filesDir } returns filesDir
-        }
-    }
-
-    private fun userPreferencesRepository(externalLyricsEnabled: Boolean = true): UserPreferencesRepository {
-        return mockk {
-            every { this@mockk.externalLyricsEnabledFlow } returns flowOf(externalLyricsEnabled)
-        }
-    }
-
-    private fun testSong(
-        id: String,
-        title: String,
-        artist: String,
-        path: String = "",
-        duration: Long
-    ): Song {
-        return Song(
-            id = id,
-            title = title,
-            artist = artist,
-            artistId = 5L,
-            album = "Album",
-            albumId = 8L,
-            path = path,
-            contentUriString = "",
-            albumArtUriString = null,
-            duration = duration,
-            lyrics = null,
-            mimeType = "audio/mpeg",
-            bitrate = 320_000,
-            sampleRate = 44_100
-        )
-    }
-
-    private fun lrcResponse(
-        name: String,
-        artistName: String,
-        duration: Double,
-        lyricsfile: String? = null,
-    ): LrcLibResponse {
-        return LrcLibResponse(
-            id = name.hashCode(),
-            name = name,
-            artistName = artistName,
-            albumName = "Album",
-            duration = duration,
-            plainLyrics = null,
-            syncedLyrics = "[00:01.00]First line\n[00:05.00]Second line",
-            lyricsfile = lyricsfile,
-        )
     }
 }

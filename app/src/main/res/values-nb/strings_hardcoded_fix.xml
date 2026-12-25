@@ -48,8 +48,9 @@
     <string name="metadata_error_invalid_input">Ugyldige inndata.</string>
     <string name="metadata_error_unsupported_format">Dette filformatet kan ikke redigeres.</string>
     <string name="metadata_error_write_failed">Kunne ikke skrive metadata til filen. Filen kan være skadet.</string>
-    <string name="metadata_error_timeout">Operasjonen tok for lang tid og ble avbrutt.</string>
-    <string name="metadata_error_file_corrupted">Filen ser ut til å være skadet eller i et format som ikke støttes.</string>
+    <string name="metadata_error_no_space">Ikke nok ledig plass til å redigere denne sangen. Frigjør lagringsplass og prøv igjen.</string>
+    <string name="metadata_error_out_of_memory">Ikke nok minne til å redigere denne sangen. Lukk andre apper og prøv igjen.</string>
+    <string name="metadata_error_library_outdated">Biblioteket er utdatert for denne sangen og oppdateres nå. Prøv igjen når skanningen er ferdig.</string>
     <string name="metadata_error_io">Det oppsto en feil under tilgang til filen. Prøv igjen.</string>
     <string name="metadata_error_unknown">Det oppsto en ukjent feil under redigering av metadata.</string>
     <string name="metadata_error_unsupported_source">Denne sangkilden støtter ikke redigering av metadata.</string>

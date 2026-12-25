@@ -1,8 +1,5 @@
 package com.pixel.player.presentation.screens
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,11 +30,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.pixel.player.R
+import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
+import com.pixel.player.presentation.navigation.PlayerSheetBackCoordinator
 
 /**
  * Material 3 Expressive FAB menu for the Playlists tab. The "+" turns into "×" as it opens
@@ -47,9 +47,11 @@ import com.pixel.player.R
 @Composable
 internal fun LibraryPlaylistsFabMenu(
     visible: Boolean,
+    backCoordinator: PlayerSheetBackCoordinator,
     onNewPlaylist: () -> Unit,
     onSmartMix: () -> Unit,
     onImportM3u: () -> Unit,
+    onImportList: () -> Unit,
     onExportAll: () -> Unit,
     canExport: Boolean,
     menuPadding: PaddingValues,
@@ -60,7 +62,7 @@ internal fun LibraryPlaylistsFabMenu(
     LaunchedEffect(visible) {
         if (!visible) expanded = false
     }
-    BackHandler(enabled = expanded) { expanded = false }
+    PlayerSheetAwareBackHandler(coordinator = backCoordinator, enabled = expanded) { expanded = false }
 
     val colors = MaterialTheme.colorScheme
     val closedContainer = colors.primaryContainer
@@ -75,34 +77,18 @@ internal fun LibraryPlaylistsFabMenu(
         action()
     }
 
-    val scrimAlphaState = animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "PlaylistsFabMenuScrim"
-    )
-    val showScrim by androidx.compose.runtime.remember(scrimAlphaState) {
-        androidx.compose.runtime.derivedStateOf { scrimAlphaState.value > 0f }
-    }
-    val scrimColor = colors.scrim.copy(alpha = ScrimOpacity)
     Box(modifier = modifier.fillMaxSize()) {
-        // Dims what the open menu covers and closes it on a tap outside, like other FAB menus.
-        if (showScrim) {
+        // Closes the open menu on a tap outside. Not dimmed: the top bar, mini player and
+        // navigation lie outside this layer and would stay bright.
+        if (expanded) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = scrimAlphaState.value }
-                    .background(scrimColor)
-                    .then(
-                        if (expanded) {
-                            Modifier.clickable(
-                                interactionSource = null,
-                                indication = null,
-                                onClickLabel = closeLabel,
-                                onClick = { expanded = false }
-                            )
-                        } else {
-                            Modifier
-                        }
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = closeLabel,
+                        onClick = { expanded = false }
                     )
             )
         }
@@ -152,6 +138,11 @@ internal fun LibraryPlaylistsFabMenu(
                 icon = { Icon(Icons.Rounded.FileDownload, contentDescription = null) },
                 text = { Text(stringResource(R.string.library_m3e_import_m3u)) }
             )
+            FloatingActionButtonMenuItem(
+                onClick = { pick(onImportList) },
+                icon = { Icon(painterResource(R.drawable.rounded_upload_file_24), contentDescription = null) },
+                text = { Text(stringResource(R.string.import_list_creation_title)) }
+            )
             if (canExport) {
                 FloatingActionButtonMenuItem(
                     onClick = { pick(onExportAll) },
@@ -162,5 +153,3 @@ internal fun LibraryPlaylistsFabMenu(
         }
     }
 }
-
-private const val ScrimOpacity = 0.32f

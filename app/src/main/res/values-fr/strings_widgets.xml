@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Lecteur adaptatif</string>
+    <string name="widget_bar_label">Barre de lecture</string>
+    <string name="widget_control_label">Commandes de lecture</string>
+    <string name="widget_grid_label">Lecteur carré</string>
     <string name="widget_lyrics_label">Paroles</string>
     <string name="widget_lyrics_desc">La ligne de paroles en cours et la suivante, avec lecture/pause</string>
     <string name="widget_lyrics_idle">Lancez une chanson pour voir ses paroles ici</string>

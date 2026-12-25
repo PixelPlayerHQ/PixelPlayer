@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Tệp sao lưu bị hỏng.</string>
     <string name="backup_error_too_old">Bản sao lưu này đến từ phiên bản không còn được hỗ trợ.</string>
     <string name="backup_error_write">Không lưu được tệp sao lưu. Hãy kiểm tra dung lượng trống rồi thử lại.</string>
+    <string name="backup_error_section_too_large">Mục này quá lớn để sao lưu. Hãy bỏ chọn mục này rồi thử lại.</string>
+    <string name="backup_error_access_lost">PixelPlayer không còn đọc được tệp này. Hãy chọn lại từ các tệp của bạn.</string>
+    <string name="backup_warning_section_too_large">Mục này quá lớn để khôi phục nên bị bỏ qua.</string>
     <string name="backup_warning_extension">Tên tệp không kết thúc bằng .pxpl, nên có thể đây không phải bản sao lưu.</string>
     <string name="backup_warning_unknown_files">Bản sao lưu chứa tệp mà PixelPlayer không nhận ra. Chúng sẽ bị bỏ qua.</string>
     <string name="backup_warning_newer_version">Bản sao lưu này đến từ phiên bản mới hơn. Một số dữ liệu có thể không được khôi phục.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Nhập URL máy chủ hợp lệ.</string>
     <string name="server_url_error_credentials">URL máy chủ không được chứa tên người dùng hoặc mật khẩu.</string>
     <string name="server_url_error_https_required">Dùng https:// cho máy chủ ngoài mạng cục bộ của bạn.</string>
-    <string name="jellyfin_sync_all_running">Đang đồng bộ tất cả danh sách phát và bài hát…</string>
-    <string name="jellyfin_sync_playlists_running">Đang đồng bộ danh sách phát…</string>
     <string name="jellyfin_sync_songs_running">Đang đồng bộ bài hát…</string>
     <string name="jellyfin_sync_all_done">Đã đồng bộ. Danh sách phát: %1$d, bài hát: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Đã đồng bộ. Danh sách phát: %1$d, bài hát: %2$d, danh sách phát lỗi: %3$d</string>

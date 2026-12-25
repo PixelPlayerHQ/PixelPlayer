@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Synchronizace Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Synchronizace knihovny Jellyfin</string>
+    <string name="jellyfin_sync_waiting">Synchronizace začne, jakmile budete online.</string>
+    <string name="jellyfin_sync_library_failed">Playlisty jsou synchronizované, ale knihovnu se nepodařilo aktualizovat. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Skladby jsou synchronizované, ale playlisty se nepodařilo aktualizovat. %1$s</string>
+    <string name="jellyfin_session_expired_body">Platnost přihlášení k Jellyfinu vypršela, takže jeho skladby nelze přehrávat ani synchronizovat. Chcete-li pokračovat, přihlaste se znovu. Oblíbené položky, texty skladeb a neodeslané změny playlistů zůstanou zachovány.</string>
+    <string name="jellyfin_sign_in_again">Přihlásit se znovu</string>
+    <string name="jellyfin_sign_in_again_info">Přihlaste se jako %1$s, abyste si zachovali oblíbené položky, texty skladeb a neodeslané změny playlistů. Přihlášení jiným účtem tento účet nahradí a smaže je i se skladbami staženými z Jellyfinu.</string>
+    <string name="jellyfin_libraries_load_failed">Knihovny se nepodařilo načíst. Klepnutím to zkusíte znovu.</string>
+    <string name="jellyfin_disconnect_title">Odpojit Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Z aplikace zmizí jeho skladby, playlisty, oblíbené položky a texty skladeb a skladby, které jste z něj stáhli, se z tohoto zařízení smažou. Změny playlistů, které se ještě nedostaly na server, budou ztraceny. Na serveru se nic nezmění.</string>
+    <string name="accounts_navidrome_disconnect_title">Odpojit Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Tím odeberete všechny přidané servery. Z aplikace zmizí jejich skladby, playlisty, oblíbené položky a texty skladeb a skladby, které jste z nich stáhli, se z tohoto zařízení smažou. Změny playlistů, které se ještě nedostaly na server, budou ztraceny. Na serverech se nic nezmění.</string>
+</resources>

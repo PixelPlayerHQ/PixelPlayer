@@ -90,7 +90,6 @@
     <string name="cd_play_playlist">Playlist abspielen</string>
     <string name="cd_remove">Entfernen</string>
     <string name="cd_reset_defaults">Standardwerte wiederherstellen</string>
-    <string name="cd_search_history_icon">Verlauf</string>
     <string name="cd_search_icon">Suchen</string>
     <string name="cd_shuffle_play">Zufallswiedergabe starten</string>
     <string name="detail_hero_shuffle">Zufallswiedergabe</string>
@@ -100,8 +99,6 @@
     <string name="detail_hero_add_to_playlist">Zu Playlist hinzufügen</string>
     <string name="detail_hero_play_next">Als Nächstes abspielen</string>
     <string name="detail_hero_add_to_queue">Zur Queue hinzufügen</string>
-    <string name="detail_hero_album_count_many">%1$d Alben</string>
-    <string name="detail_hero_album_count_one">1 Album</string>
     <string name="detail_hero_duration_minutes">%1$d Min.</string>
     <string name="detail_hero_duration_hours">%1$d Std. %2$d Min.</string>
     <string name="cd_song_cover">Song-Cover</string>
@@ -124,7 +121,6 @@
     <string name="dash_libraries_all_subtitle">Jede Bibliothek einbeziehen, die dieser Server bereitstellt</string>
     <string name="dash_libraries_change">Ändern</string>
     <string name="dash_libraries_folder_subtitle">Diese Bibliothek beim nächsten Bibliotheks-Sync einbeziehen</string>
-    <string name="dash_libraries_load_failed">Bibliotheken konnten nicht geladen werden; der Sync verwendet alle</string>
     <string name="dash_libraries_more_count">+%1$d weitere</string>
     <string name="dash_libraries_not_music">Keine Musikbibliothek</string>
     <string name="dash_libraries_selected_count">%1$d von %2$d ausgewählt</string>
@@ -135,11 +131,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Auf Synchronisieren tippen, um Jellyfin-Playlists abzurufen</string>
     <string name="dash_playlists_empty_hint_subsonic">Auf Synchronisieren tippen, um Playlists abzurufen</string>
     <string name="dash_playlists_empty_title">Noch keine Playlists synchronisiert</string>
-    <string name="dash_playlists_synced_count">%1$d Playlists synchronisiert</string>
     <string name="dash_quick_actions">Schnellaktionen</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Verbindung zum Jellyfin-Server verwalten.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Navidrome, Airsonic und andere Subsonic-kompatible Server verwalten.</string>
-    <string name="dash_song_count">%1$d Songs</string>
     <string name="dash_status_fetching_playlists">Playlists abrufen…</string>
     <string name="dash_status_library_sync_complete">Bibliotheks-Synchronisierung abgeschlossen</string>
     <string name="dash_status_sync_complete">Synchronisierung abgeschlossen</string>
@@ -177,7 +171,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Keine Ergebnisse für \"%1$s\"</string>
     <string name="search_no_results_found">Keine Ergebnisse gefunden.</string>
-    <string name="search_nothing_found">Nichts gefunden</string>
     <string name="search_placeholder">Suchen…</string>
     <string name="search_try_different_or_filters">Anderen Suchbegriff versuchen oder Filter prüfen.</string>
     <string name="search_filter_all">Alle</string>
@@ -223,6 +216,8 @@
     <string name="setup_battery_optimization_description">Manche Geräte beenden Apps im Hintergrund aggressiv. Akku-Optimierung für PixelPlayer deaktivieren, damit die Wiedergabe nicht unterbrochen wird.</string>
     <string name="setup_disable_battery_optimization">Optimierung deaktivieren</string>
     <string name="setup_permission_granted">Berechtigung erteilt</string>
+    <string name="setup_open_settings">Einstellungen öffnen</string>
+    <string name="setup_permission_blocked_description">Android zeigt diese Anfrage nicht noch einmal an. Du kannst die Berechtigung in den App-Einstellungen erteilen.</string>
     <string name="setup_permission_media_title">Medienberechtigung</string>
     <string name="setup_permission_notifications_description">Musik vom Sperrbildschirm und der Benachrichtigungsleiste steuern.</string>
     <string name="setup_permission_notifications_title">Benachrichtigungen</string>
@@ -249,11 +244,11 @@
     <string name="tab_songs">SONGS</string>
     <string name="toast_added_to_queue">Zur Queue hinzugefügt</string>
     <string name="toast_crash_log_copied">Absturzprotokoll in die Zwischenablage kopiert</string>
-    <string name="toast_grant_all_permissions">Bitte alle erforderlichen Berechtigungen erteilen.</string>
     <string name="toast_grant_permission_first">Bitte zuerst die erforderliche Berechtigung erteilen.</string>
     <string name="toast_grant_storage_first">Zuerst Speicherberechtigung erteilen</string>
     <string name="toast_playing_next">Wird als nächstes gespielt</string>
     <string name="toast_playlist_created">Playlist erfolgreich erstellt</string>
+    <string name="playlist_create_failed">Playlist konnte nicht erstellt werden. Versuche es noch einmal.</string>
     <string name="unknown_version">Unbekannte Version</string>
     <string name="word_delimiter_add_title">Neues Wort-Trennzeichen hinzufügen</string>
     <string name="word_delimiter_empty">Keine Wort-Trennzeichen konfiguriert</string>

@@ -2,7 +2,6 @@ package com.pixel.player.presentation.navidrome.streaming
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,9 +44,11 @@ import com.pixel.player.data.navidrome.playback.NavidromeTranscodeProfile
 import com.pixel.player.data.preferences.NavidromeStreamingPreferencesRepository.Target
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.ThemeSelectorItem
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SegmentedRowGap
@@ -69,17 +70,27 @@ fun NavidromeStreamingSettingsScreen(
     val supportedFormats = viewModel.supportedFormats
 
     val lazyListState = rememberLazyListState()
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        // Item 0 is the note above the profiles.
+        when (key) {
+            NavidromeStreamingSettingKeys.UNMETERED -> 1
+            NavidromeStreamingSettingKeys.METERED -> 2
+            NavidromeStreamingSettingKeys.DOWNLOAD -> 3
+            else -> null
+        }
+    }
 
     CollapsibleTopBarScreen(
         title = stringResource(R.string.navidrome_streaming_title),
         onBackClick = onBack,
         lazyListState = lazyListState
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = topBarHeight + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 bottom = MiniPlayerHeight +
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
             )

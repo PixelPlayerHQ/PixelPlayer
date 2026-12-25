@@ -1,69 +1,41 @@
 package com.pixel.player.presentation.components.scoped
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.ui.util.lerp
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
-import kotlin.math.abs
 
-internal data class SheetVerticalDragFrame(
-    val translationY: Float,
-    val expansionFraction: Float
-)
+/** Release speed, in dp/s, from which the direction of the fling decides on its own. */
+internal const val SHEET_FLING_VELOCITY_DP = 125f
 
-internal fun computeSheetVerticalDragFrame(
-    currentTranslationY: Float,
-    dragAmount: Float,
-    expandedY: Float,
-    collapsedY: Float,
-    miniHeightPx: Float,
-    initialFractionOnDragStart: Float,
-    initialYOnDragStart: Float
-): SheetVerticalDragFrame {
-    val newY = (currentTranslationY + dragAmount)
-        .coerceIn(
-            expandedY - miniHeightPx * 0.2f,
-            collapsedY + miniHeightPx * 0.2f
-        )
-    val denominator = (collapsedY - expandedY).coerceAtLeast(1f)
-    val dragRatio = (initialYOnDragStart - newY) / denominator
-    val newFraction = (initialFractionOnDragStart + dragRatio).coerceIn(0f, 1f)
-    return SheetVerticalDragFrame(
-        translationY = newY,
-        expansionFraction = newFraction
-    )
-}
+/** Share of the track the card has to leave behind before letting it go at rest moves it on. */
+private const val SHEET_COMMIT_FRACTION = 0.1f
 
+/**
+ * Where a released card goes. A finger that is still moving shows the way. One that has stopped
+ * counts only if the card is clearly off its starting place, so pulling it out and pushing it back
+ * leaves the sheet as it was.
+ *
+ * @param dragY net travel of the finger, positive downwards.
+ */
 internal fun resolveVerticalSheetTargetState(
-    currentSheetContentState: PlayerSheetState,
-    accumulatedDragY: Float,
-    minDragThresholdPx: Float,
-    verticalVelocity: Float,
-    velocityThreshold: Float,
-    currentFraction: Float
-): PlayerSheetState {
-    return when {
-        currentSheetContentState == PlayerSheetState.EXPANDED &&
-            accumulatedDragY <= 0f -> PlayerSheetState.EXPANDED
+    currentSheetState: PlayerSheetState,
+    dragY: Float,
+    velocityY: Float,
+    flingVelocity: Float,
+    expansionFraction: Float
+): PlayerSheetState = when {
+    velocityY <= -flingVelocity -> PlayerSheetState.EXPANDED
+    velocityY >= flingVelocity -> PlayerSheetState.COLLAPSED
 
-        abs(accumulatedDragY) > minDragThresholdPx ->
-            if (accumulatedDragY < 0) PlayerSheetState.EXPANDED else PlayerSheetState.COLLAPSED
+    currentSheetState == PlayerSheetState.EXPANDED ->
+        if (dragY > 0f && expansionFraction < 1f - SHEET_COMMIT_FRACTION) {
+            PlayerSheetState.COLLAPSED
+        } else {
+            PlayerSheetState.EXPANDED
+        }
 
-        abs(verticalVelocity) > velocityThreshold ->
-            if (verticalVelocity < 0) PlayerSheetState.EXPANDED else PlayerSheetState.COLLAPSED
-
-        else ->
-            if (currentFraction > 0.5f) PlayerSheetState.EXPANDED else PlayerSheetState.COLLAPSED
-    }
-}
-
-internal fun collapseSpringDampingForFraction(currentFraction: Float): Float {
-    return lerp(
-        start = Spring.DampingRatioNoBouncy,
-        stop = Spring.DampingRatioLowBouncy,
-        fraction = currentFraction
-    )
-}
-
-internal fun collapseInitialSquashForFraction(currentFraction: Float): Float {
-    return lerp(1.0f, 0.97f, currentFraction)
+    else ->
+        if (dragY < 0f && expansionFraction > SHEET_COMMIT_FRACTION) {
+            PlayerSheetState.EXPANDED
+        } else {
+            PlayerSheetState.COLLAPSED
+        }
 }

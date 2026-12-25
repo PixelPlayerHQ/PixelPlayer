@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.screens
 
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -9,21 +10,17 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -33,6 +30,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Person
@@ -41,7 +39,6 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -63,38 +60,35 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import com.pixel.player.R
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
-import com.pixel.player.presentation.components.ExpressiveTopBarContent
-import com.pixel.player.presentation.settings.search.LocalSettingsHighlightTarget
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.ArtistSettingsViewModel
-import kotlinx.coroutines.delay
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.miniPlayerClearance
+import com.pixel.player.presentation.components.screenContentPadding
 
 // LazyColumn indices of the sections below that settings search can point into.
 private const val ARTIST_SETTINGS_LIBRARY_ORG_ITEM_INDEX = 2
@@ -108,49 +102,25 @@ fun ArtistSettingsScreen(
     viewModel: ArtistSettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    // The sections live in separate lazy items, and on a short or landscape screen the lower
-    // ones start below the viewport, so they are never composed and their row cannot scroll
-    // itself into view. Bring the target's item in first; the row then clears the bars itself.
-    // Skipped once the highlight was consumed, so returning here or rotating does not scroll.
-    val highlightPending = LocalSettingsHighlightTarget.current != null
-    LaunchedEffect(highlightKey) {
-        if (!highlightPending) return@LaunchedEffect
-        val targetIndex = when (highlightKey) {
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        when (key) {
             "item_artist_group_by_album_artist" -> ARTIST_SETTINGS_LIBRARY_ORG_ITEM_INDEX
             "item_artist_albums_collapsed_by_default" -> ARTIST_SETTINGS_ARTIST_PAGE_ITEM_INDEX
-            else -> return@LaunchedEffect
+            else -> null
         }
-        delay(200)
-        lazyListState.animateScrollToItem(targetIndex)
     }
 
-    Box(
-        modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
-            .fillMaxSize()
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.setcat_artists_title),
+        onBackClick = rememberBackAction(navController),
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = currentTopBarHeightDp + 8.dp, bottom = 100.dp)
+            contentPadding = screenContentPadding(topBar = topBar, top = 8.dp, bottom = miniPlayerClearance())
         ) {
             // Item order matters: the search-highlight scroll above targets items by index.
             item {
@@ -196,7 +166,7 @@ fun ArtistSettingsScreen(
                             },
                             trailingIcon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                     contentDescription = stringResource(R.string.presentation_batch_g_artist_cd_configure),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -228,7 +198,7 @@ fun ArtistSettingsScreen(
                             },
                             trailingIcon = {
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                     contentDescription = stringResource(R.string.presentation_batch_g_artist_cd_configure),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -337,13 +307,6 @@ fun ArtistSettingsScreen(
                 )
             }
         }
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.setcat_artists_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = { navController.popBackStack() },
-            expandedTitleStartPadding = 20.dp
-        )
     }
 }
 
@@ -503,31 +466,23 @@ private fun ExamplesCard(
             Spacer(modifier = Modifier.height(12.dp))
 
             examples.forEach { (input, output) ->
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(vertical = 4.dp)
-                ) {
+                Row(modifier = Modifier.padding(vertical = 4.dp)) {
                     Text(
                         text = stringResource(R.string.presentation_batch_h_artist_example_bullet),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.tertiary,
                         modifier = Modifier.padding(end = 8.dp)
                     )
+                    // One text, so that a long example wraps between words.
+                    val arrow = stringResource(R.string.presentation_batch_g_artist_example_arrow)
+                    val colors = MaterialTheme.colorScheme
                     Text(
-                        text = input,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = stringResource(R.string.presentation_batch_g_artist_example_arrow),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = output,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        text = buildAnnotatedString {
+                            withStyle(SpanStyle(color = colors.onSurface, fontWeight = FontWeight.Medium)) { append(input) }
+                            withStyle(SpanStyle(color = colors.onSurfaceVariant)) { append(" $arrow ") }
+                            withStyle(SpanStyle(color = colors.primary)) { append(output) }
+                        },
+                        style = MaterialTheme.typography.bodyMedium
                     )
                 }
             }

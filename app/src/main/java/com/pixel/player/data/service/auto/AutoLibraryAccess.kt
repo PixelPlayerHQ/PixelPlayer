@@ -3,7 +3,6 @@ package com.pixel.player.data.service.auto
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
-import android.os.Build
 
 /**
  * Who may browse and search the library and start browse ids or voice requests. Plain playback
@@ -34,6 +33,11 @@ internal object AutoLibraryAccess {
         hexToBytes("fdb00c43dbde8b51cb312aa81d3b5fa17713adb94b28f598d77f8eb89daceedf"),
         hexToBytes("1ca8dcc0bed3cbd872d2cb791200c0292ca9975768a82d676b8b424fb65b5295"),
     )
+
+    /** Whether [uid] is a verified car screen, for callers that come without a package name to trust. */
+    fun isCarHost(context: Context, uid: Int): Boolean =
+        runCatching { context.packageManager.getPackagesForUid(uid) }.getOrNull().orEmpty()
+            .any { it in CAR_HOST_PACKAGES && canBrowseLibrary(context, it, uid, isTrusted = false) }
 
     /**
      * Verifies whether a controller may browse/search the library or resume the saved queue.
@@ -68,13 +72,9 @@ internal object AutoLibraryAccess {
                 }.getOrDefault(false)
             },
             hasSigningCertificate = { callerUid, certSha256 ->
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    runCatching {
-                        pm.hasSigningCertificate(callerUid, certSha256, PackageManager.CERT_INPUT_SHA256)
-                    }.getOrDefault(false)
-                } else {
-                    false
-                }
+                runCatching {
+                    pm.hasSigningCertificate(callerUid, certSha256, PackageManager.CERT_INPUT_SHA256)
+                }.getOrDefault(false)
             },
         )
     }

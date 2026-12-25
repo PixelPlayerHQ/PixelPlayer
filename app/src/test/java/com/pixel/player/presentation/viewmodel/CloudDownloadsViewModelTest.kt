@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.MainCoroutineExtension
 import com.pixel.player.R
@@ -10,13 +11,15 @@ import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.repository.MusicRepository
 import app.cash.turbine.test
-import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -43,7 +46,7 @@ class CloudDownloadsViewModelTest {
             .containsExactly("queued", "downloading")
             .inOrder()
         assertThat(state.failed.map { it.downloadId }).containsExactly("failed")
-        assertThat(state.usedBytes).isEqualTo(16_000L)
+        assertThat(state.usedBytes).isEqualTo(24_000L)
         assertThat(state.totalCount).isEqualTo(4)
     }
 
@@ -123,9 +126,28 @@ class CloudDownloadsViewModelTest {
         viewModel.feedback.test {
             viewModel.downloadAll()
             viewModel.downloadAll()
-            assertThat(awaitItem()).isEqualTo(CloudDownloadFeedback(R.string.cloud_download_batch_queued, 1))
+            assertThat(awaitItem()).isEqualTo(CloudDownloadFeedback.Queued(1))
             coVerify(exactly = 1) { repository.enqueueAll(listOf(navidrome, jellyfin)) }
         }
+    }
+
+    @Test
+    fun `download all still queues the library when the screen closes while it is read`() = runTest {
+        val library = CompletableDeferred<List<Song>>()
+        val music = mockk<MusicRepository>()
+        coEvery { music.getAllSongsOnce() } coAnswers { library.await() }
+        val repository = mockk<CloudOfflineRepository>()
+        every { repository.observeAll() } returns flowOf(emptyList())
+        coEvery { repository.enqueueAll(any()) } returns 1
+        val viewModel = viewModel(repository, music)
+
+        viewModel.downloadAll()
+        advanceUntilIdle()
+        viewModel.viewModelScope.cancel()
+        library.complete(listOf(song("jellyfin", "jellyfin://two")))
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { repository.enqueueAll(match { songs -> songs.single().id == "jellyfin" }) }
     }
 
     @Test
@@ -138,7 +160,7 @@ class CloudDownloadsViewModelTest {
 
         viewModel.feedback.test {
             viewModel.downloadAll()
-            assertThat(awaitItem()).isEqualTo(CloudDownloadFeedback(R.string.cloud_download_no_synced_tracks))
+            assertThat(awaitItem()).isEqualTo(CloudDownloadFeedback.Message(R.string.cloud_download_no_synced_tracks))
             coVerify(exactly = 0) { repository.enqueueAll(any()) }
         }
     }
@@ -149,8 +171,8 @@ class CloudDownloadsViewModelTest {
     ): CloudDownloadsViewModel {
         val exports = mockk<CloudDownloadExports>()
         every { exports.folder } returns flowOf(null)
-        coEvery { repository.resumePendingDownloads() } just Runs
-        return CloudDownloadsViewModel(repository, music, exports)
+        coEvery { repository.resumePendingDownloads() } returns false
+        return CloudDownloadsViewModel(repository, music, exports, CoroutineScope(Dispatchers.Main))
     }
 
     private fun download(
@@ -164,7 +186,7 @@ class CloudDownloadsViewModelTest {
         bytesDownloaded = bytes,
         totalBytes = null,
         localPath = null,
-        errorMessage = null,
+        error = null,
         title = id,
         provider = "navidrome"
     )

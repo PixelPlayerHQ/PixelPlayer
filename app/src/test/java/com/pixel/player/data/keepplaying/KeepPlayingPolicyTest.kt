@@ -17,7 +17,8 @@ class KeepPlayingPolicyTest {
         repeatMode: Int = Player.REPEAT_MODE_OFF,
         circular: Boolean = false,
         inTransition: Boolean = false,
-    ) = KeepPlayingQueueState(itemCount, remaining, repeatMode, circular, inTransition)
+        playWhenReady: Boolean = true,
+    ) = KeepPlayingQueueState(itemCount, remaining, repeatMode, circular, inTransition, playWhenReady)
 
     private fun song(id: String) = Song.emptySong().copy(id = id, title = "Song $id")
 
@@ -34,8 +35,9 @@ class KeepPlayingPolicyTest {
     }
 
     @Test
-    fun `nothing is added when off, looping, mid-crossfade or empty`() {
+    fun `nothing is added when off, paused, looping, mid-crossfade or empty`() {
         assertThat(KeepPlayingPolicy.shouldExtend(false, state())).isFalse()
+        assertThat(KeepPlayingPolicy.shouldExtend(true, state(playWhenReady = false))).isFalse()
         assertThat(KeepPlayingPolicy.shouldExtend(true, state(repeatMode = Player.REPEAT_MODE_ONE))).isFalse()
         assertThat(KeepPlayingPolicy.shouldExtend(true, state(repeatMode = Player.REPEAT_MODE_ALL))).isFalse()
         assertThat(KeepPlayingPolicy.shouldExtend(true, state(circular = true))).isFalse()
@@ -52,9 +54,33 @@ class KeepPlayingPolicyTest {
 
         assertThat(picks.toList().map { it.id }).containsExactly("a", "b", "c").inOrder()
         assertThat(picks.isFull).isTrue()
-        assertThat(picks.accepts("d")).isTrue()
-        assertThat(picks.accepts("a")).isFalse()
-        assertThat(picks.accepts("queued")).isFalse()
+        assertThat(picks.accepts(song("d"))).isTrue()
+        assertThat(picks.accepts(song("a"))).isFalse()
+        assertThat(picks.accepts(song("queued"))).isFalse()
+    }
+
+    @Test
+    fun `another copy of a queued or already picked recording is skipped`() {
+        fun track(id: String, title: String, durationMs: Long = 200_000L) =
+            song(id).copy(title = title, artist = "Queen", duration = durationMs)
+        val picks = AppendableSongs(
+            count = 5,
+            excludedIds = setOf("album1"),
+            playedSongs = listOf(track("album1", "Innuendo")),
+        )
+
+        assertThat(picks.accepts(track("deluxe1", "Innuendo", durationMs = 201_500L))).isFalse()
+        picks.offer(
+            listOf(
+                track("deluxe1", "Innuendo", durationMs = 201_500L),
+                track("live1", "Innuendo (Live)"),
+                track("extended1", "Innuendo", durationMs = 320_000L),
+                track("album2", "Headlong"),
+                track("deluxe2", "Headlong"),
+            )
+        )
+
+        assertThat(picks.toList().map { it.id }).containsExactly("live1", "extended1", "album2").inOrder()
     }
 
     @Test

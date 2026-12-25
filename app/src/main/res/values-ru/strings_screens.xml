@@ -96,7 +96,6 @@
     <string name="cd_play_playlist">Воспроизвести плейлист</string>
     <string name="cd_remove">Удалить</string>
     <string name="cd_reset_defaults">Сбросить настройки</string>
-    <string name="cd_search_history_icon">История</string>
     <string name="cd_search_icon">Поиск</string>
     <string name="cd_shuffle_play">Случайное воспроизведение</string>
     <string name="detail_hero_shuffle">Перемешать</string>
@@ -106,8 +105,6 @@
     <string name="detail_hero_add_to_playlist">Добавить в плейлист</string>
     <string name="detail_hero_play_next">Воспроизвести следующим</string>
     <string name="detail_hero_add_to_queue">Добавить в очередь</string>
-    <string name="detail_hero_album_count_many">Альбомов: %1$d</string>
-    <string name="detail_hero_album_count_one">1 альбом</string>
     <string name="detail_hero_duration_minutes">%1$d мин</string>
     <string name="detail_hero_duration_hours">%1$d ч %2$d мин</string>
     <string name="cd_song_cover">Обложка песни</string>
@@ -130,7 +127,6 @@
     <string name="dash_libraries_all_subtitle">Включить все библиотеки, доступные на этом сервере</string>
     <string name="dash_libraries_change">Изменить</string>
     <string name="dash_libraries_folder_subtitle">Включить эту библиотеку в следующую синхронизацию</string>
-    <string name="dash_libraries_load_failed">Не удалось загрузить библиотеки; синхронизируются все</string>
     <string name="dash_libraries_more_count">ещё %1$d</string>
     <string name="dash_libraries_not_music">Не музыкальная библиотека</string>
     <string name="dash_libraries_selected_count">Выбрано %1$d из %2$d</string>
@@ -141,11 +137,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Нажмите «Синхронизировать», чтобы получить плейлисты Jellyfin</string>
     <string name="dash_playlists_empty_hint_subsonic">Нажмите «Синхронизировать», чтобы загрузить плейлисты</string>
     <string name="dash_playlists_empty_title">Плейлисты ещё не синхронизированы</string>
-    <string name="dash_playlists_synced_count">%1$d плейлистов синхронизировано</string>
     <string name="dash_quick_actions">Быстрые действия</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Управление подключением к серверу Jellyfin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Управляйте серверами Navidrome, Airsonic и другими совместимыми с Subsonic.</string>
-    <string name="dash_song_count">%1$d песен</string>
     <string name="dash_status_fetching_playlists">Получение плейлистов…</string>
     <string name="dash_status_library_sync_complete">Синхронизация медиатеки завершена</string>
     <string name="dash_status_sync_complete">Синхронизация завершена</string>
@@ -183,7 +177,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Нет результатов для «%1$s»</string>
     <string name="search_no_results_found">Результаты не найдены.</string>
-    <string name="search_nothing_found">Ничего не найдено</string>
     <string name="search_placeholder">Поиск…</string>
     <string name="search_try_different_or_filters">Попробуйте другой запрос или проверьте фильтры.</string>
     <string name="search_filter_all">Все</string>
@@ -229,6 +222,8 @@
     <string name="setup_battery_optimization_description">Некоторые устройства Android агрессивно закрывают фоновые приложения. Отключите оптимизацию батареи для PixelPlayer, чтобы избежать неожиданных прерываний воспроизведения.</string>
     <string name="setup_disable_battery_optimization">Отключить оптимизацию</string>
     <string name="setup_permission_granted">Разрешение предоставлено</string>
+    <string name="setup_open_settings">Открыть настройки</string>
+    <string name="setup_permission_blocked_description">Android больше не покажет этот запрос. Разрешение можно выдать в настройках приложения.</string>
     <string name="setup_permission_media_title">Доступ к медиафайлам</string>
     <string name="setup_permission_notifications_description">Включите уведомления, чтобы управлять музыкой с экрана блокировки и панели уведомлений.</string>
     <string name="setup_permission_notifications_title">Уведомления</string>
@@ -255,11 +250,11 @@
     <string name="tab_songs">ТРЕКИ</string>
     <string name="toast_added_to_queue">Добавлено в очередь</string>
     <string name="toast_crash_log_copied">Журнал сбоя скопирован в буфер обмена</string>
-    <string name="toast_grant_all_permissions">Пожалуйста, предоставьте все необходимые разрешения.</string>
     <string name="toast_grant_permission_first">Сначала предоставьте необходимое разрешение.</string>
     <string name="toast_grant_storage_first">Сначала предоставьте доступ к хранилищу</string>
     <string name="toast_playing_next">Будет воспроизведено следующим</string>
     <string name="toast_playlist_created">Плейлист успешно создан</string>
+    <string name="playlist_create_failed">Не удалось создать плейлист. Попробуйте ещё раз.</string>
     <string name="unknown_version">Неизвестная версия</string>
     <string name="word_delimiter_add_title">Добавить разделитель слов</string>
     <string name="word_delimiter_empty">Разделители слов не настроены</string>

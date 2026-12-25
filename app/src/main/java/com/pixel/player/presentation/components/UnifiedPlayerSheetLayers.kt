@@ -19,15 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +36,8 @@ import com.pixel.player.data.preferences.FullPlayerLoadingTweaks
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.presentation.components.player.FullPlayerContent
 import com.pixel.player.presentation.components.player.PlayerCoverBackdrop
+import com.pixel.player.presentation.components.player.PlayerPanelState
+import com.pixel.player.presentation.components.player.QueueSource
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.presentation.components.scoped.FullPlayerVisualState
 import com.pixel.player.presentation.components.scoped.miniPlayerLayerOffsetXPx
@@ -51,8 +52,6 @@ import com.pixel.player.presentation.viewmodel.StablePlayerState
 @Composable
 internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     currentSong: Song?,
-    miniPlayerScheme: ColorScheme?,
-    overallSheetTopCornerRadiusProvider: () -> Dp,
     infrequentPlayerState: StablePlayerState,
     isOutputConnecting: Boolean,
     isPreparingPlayback: Boolean,
@@ -61,10 +60,11 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     coverBackdrop: ImageBitmap?,
     bottomSheetOpenFractionProvider: () -> Float,
     isQueueOccludingPlayer: Boolean,
+    isQueueSheetOpen: Boolean,
+    panels: PlayerPanelState,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
-    currentQueueSourceName: String,
-    currentQueueSource: PlaybackQueueSource?,
+    queueSource: QueueSource,
     nowPlayingControls: NowPlayingControlsPreferences,
     currentSheetContentState: PlayerSheetState,
     carouselStyle: String,
@@ -80,7 +80,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
-    onSongInfoClick: (Song) -> Unit = {},
+    onSongInfoClick: (Song, Int) -> Unit = { _, _ -> },
     onEqualizerClick: () -> Unit = {},
     onQueueSourceClick: (PlaybackQueueSource) -> Unit = {}
 ) {
@@ -92,81 +92,84 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 modifier = Modifier
                     .fillMaxWidth()
                     .requiredHeight(containerHeight)
-                    .graphicsLayer { alpha = playerContentExpansionFraction.value.coerceIn(0f, 1f) }
+                    .graphicsLayer {
+                        alpha = playerContentExpansionFraction.value.coerceIn(0f, 1f)
+                        // A single image needs no full-screen buffer to fade.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
             )
         }
-        miniPlayerScheme?.let { readyScheme ->
-            CompositionLocalProvider(
-                LocalMaterialTheme provides readyScheme
+        CompositionLocalProvider(
+            LocalMaterialTheme provides albumColorScheme
+        ) {
+            val miniPlayerZIndex by remember {
+                derivedStateOf {
+                    if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .graphicsLayer {
+                        alpha = (1f - playerContentExpansionFraction.value * 2f)
+                            .coerceIn(0f, 1f)
+                    }
+                    // The layers are measured at full sheet width while the player expands;
+                    // inset the mini player back to the card so it stays aligned with it.
+                    .layout { measurable, constraints ->
+                        val fraction = playerContentExpansionFraction.value
+                        val startPaddingPx =
+                            sheetHorizontalPaddingPx(currentHorizontalPaddingStartPxProvider())
+                        val endPaddingPx =
+                            sheetHorizontalPaddingPx(currentHorizontalPaddingEndPxProvider())
+                        val miniWidthPx = miniPlayerLayerWidthPx(
+                            playerContentWidthPx = constraints.maxWidth,
+                            startPaddingPx = startPaddingPx,
+                            endPaddingPx = endPaddingPx,
+                            expansionFraction = fraction
+                        )
+                        val placeable = measurable.measure(
+                            constraints.copy(minWidth = miniWidthPx, maxWidth = miniWidthPx)
+                        )
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.placeRelative(
+                                miniPlayerLayerOffsetXPx(startPaddingPx, fraction),
+                                0
+                            )
+                        }
+                    }
+                    .zIndex(miniPlayerZIndex)
+                    .focusReachableWhile { currentSheetContentState == PlayerSheetState.COLLAPSED }
             ) {
-                val miniPlayerZIndex by remember {
-                    derivedStateOf {
-                        if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
+                val isMiniPlayerVisible by remember {
+                    derivedStateOf { playerContentExpansionFraction.value < 0.01f }
+                }
+                val latestMiniPlayerState = rememberUpdatedState(infrequentPlayerState)
+                // Read only while the mini player draws its progress (ring, fill or line).
+                val miniProgressFractionProvider = remember(currentPositionProvider) {
+                    {
+                        val duration = latestMiniPlayerState.value.totalDuration
+                        if (duration <= 0L) 0f
+                        else (currentPositionProvider().toFloat() / duration).coerceIn(0f, 1f)
                     }
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(MiniPlayerHeight)
-                        .graphicsLayer {
-                            alpha = (1f - playerContentExpansionFraction.value * 2f)
-                                .coerceIn(0f, 1f)
-                        }
-                        // The layers are measured at full sheet width while the player expands;
-                        // inset the mini player back to the card so it stays aligned with it.
-                        .layout { measurable, constraints ->
-                            val fraction = playerContentExpansionFraction.value
-                            val startPaddingPx =
-                                sheetHorizontalPaddingPx(currentHorizontalPaddingStartPxProvider())
-                            val endPaddingPx =
-                                sheetHorizontalPaddingPx(currentHorizontalPaddingEndPxProvider())
-                            val miniWidthPx = miniPlayerLayerWidthPx(
-                                playerContentWidthPx = constraints.maxWidth,
-                                startPaddingPx = startPaddingPx,
-                                endPaddingPx = endPaddingPx,
-                                expansionFraction = fraction
-                            )
-                            val placeable = measurable.measure(
-                                constraints.copy(minWidth = miniWidthPx, maxWidth = miniWidthPx)
-                            )
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                placeable.placeRelative(
-                                    miniPlayerLayerOffsetXPx(startPaddingPx, fraction),
-                                    0
-                                )
-                            }
-                        }
-                        .zIndex(miniPlayerZIndex)
-                ) {
-                    val isMiniPlayerVisible by remember {
-                        derivedStateOf { playerContentExpansionFraction.value < 0.01f }
-                    }
-                    val latestMiniPlayerState = rememberUpdatedState(infrequentPlayerState)
-                    // Read only while the mini player draws its progress (ring, fill or line).
-                    val miniProgressFractionProvider = remember(currentPositionProvider) {
-                        {
-                            val duration = latestMiniPlayerState.value.totalDuration
-                            if (duration <= 0L) 0f
-                            else (currentPositionProvider().toFloat() / duration).coerceIn(0f, 1f)
-                        }
-                    }
-                    MiniPlayerContentInternal(
-                        song = currentSongNonNull,
-                        isPlaying = infrequentPlayerState.isPlaying,
-                        isOutputConnecting = isOutputConnecting,
-                        isPreparingPlayback = isPreparingPlayback,
-                        onPlayPause = { playerViewModel.playPause() },
-                        onPrevious = { playerViewModel.previousSong() },
-                        onNext = { playerViewModel.nextSong() },
-                        canScroll = isMiniPlayerVisible && infrequentPlayerState.isPlaying,
-                        progressStyle = nowPlayingControls.miniPlayerProgressStyle,
-                        progressFractionProvider = miniProgressFractionProvider,
-                        playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
-                        isVisible = isMiniPlayerVisible,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
+                MiniPlayerContentInternal(
+                    song = currentSongNonNull,
+                        isPlaying = infrequentPlayerState.showPauseButton,
+                    isOutputConnecting = isOutputConnecting,
+                    isPreparingPlayback = isPreparingPlayback,
+                    onPlayPause = { playerViewModel.playPause() },
+                    onPrevious = { playerViewModel.previousSong() },
+                    onNext = { playerViewModel.nextSong() },
+                    canScroll = isMiniPlayerVisible && infrequentPlayerState.isPlaying,
+                    progressStyle = nowPlayingControls.miniPlayerProgressStyle,
+                    progressFractionProvider = miniProgressFractionProvider,
+                    playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
+                    isVisible = isMiniPlayerVisible,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
 
@@ -212,6 +215,9 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         }
                         .zIndex(fullPlayerZIndex)
                         .offset { fullPlayerOffsetState.value }
+                        .focusReachableWhile {
+                            currentSheetContentState == PlayerSheetState.EXPANDED && !isQueueSheetOpen
+                        }
                 ) {
                     val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)
                     val latestIsFavorite = rememberUpdatedState(isFavorite)
@@ -223,6 +229,9 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     }
                     val playWhenReadyProvider = remember {
                         { latestInfrequentPlayerState.value.playWhenReady }
+                    }
+                    val showPauseButtonProvider = remember {
+                        { latestInfrequentPlayerState.value.showPauseButton }
                     }
                     val repeatModeProvider = remember {
                         { latestInfrequentPlayerState.value.repeatMode }
@@ -255,12 +264,11 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     FullPlayerContent(
                         currentSong = currentSongNonNull,
                         currentPlaybackQueue = currentPlaybackQueue,
-                        currentQueueSourceName = currentQueueSourceName,
-                        currentQueueSource = currentQueueSource,
+                        queueSource = queueSource,
                         nowPlayingControls = nowPlayingControls,
+                        isOnCoverBackdrop = coverBackdrop != null,
                         currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                         isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
-                        shuffleTransitionInProgress = infrequentPlayerState.isShuffleTransitionInProgress,
                         repeatMode = infrequentPlayerState.repeatMode,
                         allowRealtimeUpdates = fullPlayerRuntimePolicy.allowRealtimeUpdates,
                         expansionFractionProvider = expansionFractionProvider,
@@ -272,6 +280,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         currentPositionProvider = currentPositionProvider,
                         isPlayingProvider = isPlayingProvider,
                         playWhenReadyProvider = playWhenReadyProvider,
+                        showPauseButtonProvider = showPauseButtonProvider,
                         repeatModeProvider = repeatModeProvider,
                         isShuffleEnabledProvider = isShuffleEnabledProvider,
                         totalDurationProvider = totalDurationProvider,
@@ -292,7 +301,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onFavoriteToggle = onFavoriteToggle,
                         onSongInfoClick = onSongInfoClick,
                         onEqualizerClick = onEqualizerClick,
-                        onQueueSourceClick = onQueueSourceClick
+                        onQueueSourceClick = onQueueSourceClick,
+                        panels = panels
                     )
                 }
             }
@@ -307,8 +317,7 @@ internal fun UnifiedPlayerPrewarmLayer(
     currentSong: Song?,
     containerHeight: Dp,
     albumColorScheme: ColorScheme,
-    currentQueueSourceName: String,
-    currentQueueSource: PlaybackQueueSource?,
+    queueSource: QueueSource,
     nowPlayingControls: NowPlayingControlsPreferences,
     infrequentPlayerState: StablePlayerState,
     carouselStyle: String,
@@ -339,6 +348,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                 val latestIsFavorite = rememberUpdatedState(isFavorite)
                 val isPlayingProvider = remember { { latestInfrequentPlayerState.value.isPlaying } }
                 val playWhenReadyProvider = remember { { latestInfrequentPlayerState.value.playWhenReady } }
+                val showPauseButtonProvider = remember { { latestInfrequentPlayerState.value.showPauseButton } }
                 val repeatModeProvider = remember { { latestInfrequentPlayerState.value.repeatMode } }
                 val isShuffleEnabledProvider = remember { { latestInfrequentPlayerState.value.isShuffleEnabled } }
                 val totalDurationProvider = remember { { latestInfrequentPlayerState.value.totalDuration } }
@@ -355,12 +365,10 @@ internal fun UnifiedPlayerPrewarmLayer(
                 FullPlayerContent(
                     currentSong = currentSong,
                     currentPlaybackQueue = currentPlaybackQueue,
-                    currentQueueSourceName = currentQueueSourceName,
-                    currentQueueSource = currentQueueSource,
+                    queueSource = queueSource,
                     nowPlayingControls = nowPlayingControls,
                     currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                     isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
-                    shuffleTransitionInProgress = infrequentPlayerState.isShuffleTransitionInProgress,
                     repeatMode = infrequentPlayerState.repeatMode,
                     allowRealtimeUpdates = false,
                     expansionFractionProvider = { 1f },
@@ -371,6 +379,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                     currentPositionProvider = currentPositionProvider,
                     isPlayingProvider = isPlayingProvider,
                     playWhenReadyProvider = playWhenReadyProvider,
+                    showPauseButtonProvider = showPauseButtonProvider,
                     repeatModeProvider = repeatModeProvider,
                     isShuffleEnabledProvider = isShuffleEnabledProvider,
                     totalDurationProvider = totalDurationProvider,

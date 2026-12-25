@@ -47,7 +47,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimeScroll
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,7 +79,6 @@ import com.pixel.player.data.service.SleepTimerFormat
 import com.pixel.player.data.service.SleepTimerSession
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
-import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
@@ -97,6 +95,7 @@ fun TimerOptionsBottomSheet(
     durationTimer: SleepTimerSession.Timer.Duration?,
     isEndOfTrackTimerActive: Boolean,
     playCount: Float,
+    isLiveStation: Boolean,
     onDismiss: () -> Unit,
     onStartTimer: (minutes: Int) -> Unit,
     onPauseTimer: () -> Unit,
@@ -196,39 +195,42 @@ fun TimerOptionsBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // A live stream has no end to stop at and cannot be played a number of times.
+            if (!isLiveStation) {
+                Spacer(modifier = Modifier.height(16.dp))
 
-            SegmentedActionGroup {
-                SegmentedSwitchItem(
-                    label = stringResource(R.string.sleep_timer_ui_end_of_current_track),
-                    checked = isEndOfTrackTimerActive,
-                    enabled = !countedPlayActive,
-                    onCheckedChange = { enabled ->
-                        performAppCompatHapticFeedback(
-                            view,
-                            appHapticsConfig,
-                            HapticFeedbackConstantsCompat.GESTURE_START
-                        )
-                        onSetEndOfTrackTimer(enabled)
-                    },
-                    thumbContent = if (isEndOfTrackTimerActive) {
-                        {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.cd_switch_on),
-                                modifier = Modifier.size(SwitchDefaults.IconSize)
+                SegmentedActionGroup {
+                    SegmentedSwitchItem(
+                        label = stringResource(R.string.sleep_timer_ui_end_of_current_track),
+                        checked = isEndOfTrackTimerActive,
+                        enabled = !countedPlayActive,
+                        onCheckedChange = { enabled ->
+                            performAppCompatHapticFeedback(
+                                view,
+                                appHapticsConfig,
+                                HapticFeedbackConstantsCompat.GESTURE_START
                             )
+                            onSetEndOfTrackTimer(enabled)
+                        },
+                        thumbContent = if (isEndOfTrackTimerActive) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = stringResource(R.string.cd_switch_on),
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        } else {
+                            null
                         }
-                    } else {
-                        null
-                    }
-                )
-                PlayCountRow(
-                    playCount = playCount,
-                    enabled = durationTimer == null && !isEndOfTrackTimerActive,
-                    onPlayCounter = onPlayCounter,
-                    onCancelCountedPlay = onCancelCountedPlay,
-                )
+                    )
+                    PlayCountRow(
+                        playCount = playCount,
+                        enabled = durationTimer == null && !isEndOfTrackTimerActive,
+                        onPlayCounter = onPlayCounter,
+                        onCancelCountedPlay = onCancelCountedPlay,
+                    )
+                }
             }
         }
     }
@@ -251,8 +253,6 @@ private fun SleepTimerCountdown(
             delay((value - 1L) % 1000L + 1L)
         }
     }
-    val animationsEnabled = rememberSystemAnimationsEnabled()
-    val waving = animationsEnabled && !timer.isPaused
     val density = LocalDensity.current
     val stroke = remember(density) {
         Stroke(width = with(density) { 10.dp.toPx() }, cap = StrokeCap.Round)
@@ -278,8 +278,8 @@ private fun SleepTimerCountdown(
                 trackStroke = stroke,
                 // The default amplitude flattens the wave near a full ring, which is where a
                 // countdown spends its first minutes.
-                amplitude = if (waving) FullAmplitude else NoAmplitude,
-                waveSpeed = if (waving) WavyProgressIndicatorDefaults.CircularWavelength / 2 else 0.dp,
+                amplitude = if (timer.isPaused) NoAmplitude else FullAmplitude,
+                waveSpeed = 0.dp,
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
@@ -306,15 +306,17 @@ private fun SleepTimerCountdown(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilledTonalButton(
                 onClick = onExtend,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.heightIn(min = 56.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
             ) {
                 Text(stringResource(R.string.sleep_timer_action_extend, SleepTimerCommands.EXTEND_STEP_MINUTES))
             }
@@ -338,7 +340,9 @@ private fun SleepTimerCountdown(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                 ),
-                modifier = Modifier.heightIn(min = 56.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
             ) {
                 Text(stringResource(R.string.sleep_timer_action_cancel))
             }
@@ -547,7 +551,12 @@ private fun PlayCountRow(
                     modifier = Modifier.heightIn(min = 32.dp),
                 )
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .sliderSemantics(
+                    name = stringResource(R.string.sleep_timer_ui_play_count_label, timesPart),
+                    value = timesPart
+                )
         )
     }
 }

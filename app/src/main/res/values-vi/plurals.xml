@@ -66,4 +66,7 @@
     <plurals name="backup_issue_entries">
         <item quantity="other">%1$d mục</item>
     </plurals>
+    <plurals name="detail_hero_album_count">
+        <item quantity="other">%d album</item>
+    </plurals>
 </resources>

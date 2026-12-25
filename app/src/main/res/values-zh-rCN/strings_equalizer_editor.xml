@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">已开启：%1$s</string>
     <string name="eq_sound_effects">音效</string>
     <string name="eq_presets_built_in">内置</string>
+    <string name="eq_preset_delete_title">删除“%1$s”？</string>
+    <string name="eq_preset_delete_body">该预设也会从均衡器页面以及所有使用它的歌单中移除。此操作无法撤销。</string>
 </resources>

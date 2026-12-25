@@ -28,6 +28,16 @@ class LibraryGenresSortTest {
     }
 
     @Test
+    fun `accented names sort with their letter`() {
+        val accented = listOf(genre("zouk", "Zouk", 1), genre("çiftetelli", "Çiftetelli", 1), genre("electro", "Électro", 1), genre("disco", "Disco", 1))
+
+        assertEquals(
+            listOf("Çiftetelli", "Disco", "Électro", "Zouk"),
+            sortGenresList(accented, SortOption.GenreNameAZ).map { it.name }
+        )
+    }
+
+    @Test
     fun `song count sorts break ties by name and keep Unknown last`() {
         assertEquals(
             listOf("House", "Electronic", "ambient", "Jazz", "Unknown"),

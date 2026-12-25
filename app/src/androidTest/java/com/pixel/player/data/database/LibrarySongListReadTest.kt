@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -45,7 +47,8 @@ class LibrarySongListReadTest {
             )
         )
 
-        val result = dao.getAllSongs(listOf("/music"), true).first()
+        database.localSongDao().setExcludedFolders(setOf("/blocked"))
+        val result = dao.getAllSongs().first()
 
         assertEquals(setOf(1L, -3L), result.map { it.id }.toSet())
         assertTrue(result.all { it.lyrics == null })
@@ -57,6 +60,38 @@ class LibrarySongListReadTest {
         dao.updateLyrics(1, "short lyrics")
         assertEquals("short lyrics", dao.getSongByIdOnce(1)?.lyrics)
         assertNull(dao.getSongByIdOnce(2)?.lyrics)
+    }
+
+    /** Every window of a long read has to see the same songs, or it ends with a missing row. */
+    @Test
+    fun longReadsSurviveSongsDeletedMeanwhile() = runBlocking<Unit> {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "long_reads_test.db"
+        context.deleteDatabase(name)
+        // On disk, so that reads and deletes use connections of their own.
+        val onDisk = Room.databaseBuilder(context, PixelPlayerDatabase::class.java, name)
+            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
+            .build()
+        try {
+            val songs = onDisk.musicDao()
+            songs.insertArtists(listOf(ArtistEntity(101, "Artist", 3)))
+            songs.insertAlbums(listOf(AlbumEntity(201, "Album", "Artist", 101, null, 3, 0, 2026)))
+            songs.insertSongs((1L..20_000L).map(::song))
+
+            val deletes = launch(Dispatchers.IO) {
+                for (id in 1L..2_000L) songs.deleteSongsByIds(listOf(id))
+            }
+            while (deletes.isActive) {
+                songs.getFolderSongs(filterMode = 0).first()
+                songs.getAllLocalSongSummaries()
+                songs.getDeviceCapabilitySongRows()
+            }
+
+            assertEquals(18_000, songs.getAllLocalSongSummaries().size)
+        } finally {
+            onDisk.close()
+            context.deleteDatabase(name)
+        }
     }
 
     private fun song(id: Long) = SongEntity(

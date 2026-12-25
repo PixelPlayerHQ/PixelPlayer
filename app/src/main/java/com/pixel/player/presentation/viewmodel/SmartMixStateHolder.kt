@@ -5,6 +5,8 @@ import com.pixel.player.R
 import com.pixel.player.data.DailyMixManager
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.NlpPlaylistGenerator
+import com.pixel.player.data.playlist.nlp.LibraryIndex
+import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.playlist.nlp.MixSuggestion
 import com.pixel.player.data.playlist.nlp.MixSuggestionEngine
 import com.pixel.player.data.playlist.nlp.MixSuggestionPlays
@@ -86,10 +88,14 @@ class SmartMixStateHolder @Inject constructor(
     /** One-off confirmations for the host to show. */
     val messages: SharedFlow<String> = _messages.asSharedFlow()
 
+    /** What [_mixSuggestions] was last checked for. */
+    @Volatile
+    private var checkedSuggestions: SuggestionCheck? = null
+
     private var suggestionsJob: Job? = null
     private var generationJob: Job? = null
     private var mixRequestId = 0L
-    private var dailyMixUndo: Pair<List<Song>, List<String>>? = null
+    private var dailyMixUndo: DailyMixUndo? = null
 
     fun open(target: SmartMixTarget) {
         if (_mixActionInProgress.value) return
@@ -100,6 +106,7 @@ class SmartMixStateHolder @Inject constructor(
 
     fun dismiss() {
         if (_mixActionInProgress.value) return
+        suggestionsJob?.cancel()
         resetMixPreview()
         _target.value = null
     }
@@ -117,7 +124,9 @@ class SmartMixStateHolder @Inject constructor(
 
     /**
      * Rebuilds the suggestions from the library, listening history, recent requests and the
-     * time of day. Runs off the main thread; a failure keeps the previous rows.
+     * time of day. Runs off the main thread; a failure keeps the previous rows. Finding out which
+     * suggestions give a mix reads the whole library, so it is done once for all of them, and
+     * not again while the library and the suggestions to check stay the same.
      */
     private fun refreshMixSuggestions() {
         suggestionsJob?.cancel()
@@ -127,14 +136,18 @@ class SmartMixStateHolder @Inject constructor(
                 val songs = mixPreferences.mixExclusions().filter(musicRepository.getAllSongsOnce())
                 val plays = dailyMixManager.getAllEngagementStats()
                     .mapValues { (_, stats) -> MixSuggestionPlays(stats.playCount, stats.lastPlayedTimestamp) }
-                // Only offer what would actually produce a mix from this library.
-                val probe = generator.createMixProbe(songs)
                 val resources = context.resources
-                _mixSuggestions.value = MixSuggestionEngine.suggest(
+                val candidates = MixSuggestionEngine.candidates(
                     songs, plays, mixPreferences.recentMixRequests(), System.currentTimeMillis(),
-                    canMix = { probe.canMix(it.requestText(resources)) },
                     textOf = { it.requestText(resources) },
                 )
+                val check = SuggestionCheck(LibraryIndex.signatureOf(songs), candidates.map { it.requestText(resources) })
+                if (check == checkedSuggestions) return@launch
+                // Only offer what would actually produce a mix from this library.
+                val mixable = generator.mixableRequests(songs, check.requests)
+                val rows = MixSuggestionEngine.rows(candidates) { it.requestText(resources) in mixable }
+                checkedSuggestions = check
+                _mixSuggestions.value = rows
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -153,8 +166,9 @@ class SmartMixStateHolder @Inject constructor(
     }
 
     /**
-     * Generates a preview of up to [maxSongs] songs. The length is an upper bound filled with
-     * every match: both bounds are [maxSongs], so an artist request is not cut to a random few.
+     * Generates a preview of up to [maxSongs] songs, or as many as [prompt] asks for in words. The
+     * length is an upper bound filled with every match: both bounds are [maxSongs], so an artist
+     * request is not cut to a random few.
      */
     fun generate(prompt: String, maxSongs: Int) {
         if (prompt.isBlank() || _isGenerating.value || _mixActionInProgress.value) return
@@ -171,15 +185,16 @@ class SmartMixStateHolder @Inject constructor(
             val thinkingWindow = launch(start = CoroutineStart.UNDISPATCHED) { delay(MIX_MIN_THINKING_MS) }
             try {
                 val mix = generator.generate(prompt, length, length)
-                val songs = mix.songs.distinctBy { it.id }.take(length)
+                val songs = mix.songs.distinctBy { it.id }.take(MAX_MIX_LENGTH)
                 thinkingWindow.join()
                 if (requestId != mixRequestId) return@launch
                 if (songs.isEmpty()) {
-                    _error.value = context.getString(R.string.mix_no_matches)
+                    _error.value = noMatchesMessage(prompt)
                     return@launch
                 }
                 val request = prompt.replace(DIRECTIVE, " ").trim()
                 val requestedCount = REQUESTED_LENGTH.find(prompt)?.groupValues?.get(1)?.toIntOrNull()
+                    ?: mix.requestedSongs
                 // Remembered only once it produced a mix, so suggestions never offer a dead end.
                 scope.launch {
                     try {
@@ -206,13 +221,18 @@ class SmartMixStateHolder @Inject constructor(
                 thinkingWindow.join()
                 if (requestId == mixRequestId) {
                     Timber.tag(TAG).e(error, "Mix preview failed")
-                    _error.value = context.getString(R.string.mix_no_matches)
+                    _error.value = noMatchesMessage(prompt)
                 }
             } finally {
                 if (requestId == mixRequestId) _isGenerating.value = false
             }
         }
     }
+
+    /** Suggests setting the energy back to Auto only when it is not. */
+    private fun noMatchesMessage(prompt: String): String = context.getString(
+        if (REQUESTED_ENERGY in prompt) R.string.mix_no_matches else R.string.mix_no_matches_auto_energy
+    )
 
     fun saveMixPreview(name: String) {
         val preview = _mixPreview.value ?: return
@@ -221,7 +241,8 @@ class SmartMixStateHolder @Inject constructor(
         _error.value = null
         scope.launch {
             try {
-                val existingNames = playlistPreferencesRepository.getPlaylistsOnce().map { it.name.trim() }.toSet()
+                val existingNames =
+                    playlistPreferencesRepository.getPlaylistRowsOnce().mapTo(HashSet()) { it.name.trim() }
                 val resolvedName = uniqueName(name.trim(), existingNames)
                 val playlist = playlistPreferencesRepository.createPlaylist(
                     name = resolvedName,
@@ -250,21 +271,20 @@ class SmartMixStateHolder @Inject constructor(
         }
     }
 
-    /** Closes the composer and hands back the preview to play, or null when there is none. */
-    fun takeMixPreviewForPlayback(): MixPreview? {
-        val preview = _mixPreview.value ?: return null
-        if (_mixActionInProgress.value || preview.songs.isEmpty()) return null
-        dismiss()
-        return preview
-    }
+    /** The preview to play, or null when there is none. The composer closes itself. */
+    fun mixPreviewForPlayback(): MixPreview? =
+        _mixPreview.value?.takeIf { !_mixActionInProgress.value && it.songs.isNotEmpty() }
 
     /** Replaces today's Daily Mix with the preview; [undoDailyMixUpdate] restores the previous one. */
     fun applyMixPreviewForToday() {
         val preview = _mixPreview.value ?: return
         if (_mixActionInProgress.value || !preview.isDailyMix) return
-        dailyMixUndo = dailyMixStateHolder.dailyMixSongs.value.toList() to preview.songs.map { it.id }
-        dailyMixStateHolder.setDailyMixSongs(preview.songs)
-        dismiss()
+        dailyMixUndo = DailyMixUndo(
+            previousSongs = dailyMixStateHolder.dailyMixSongs.value,
+            previousReasons = dailyMixStateHolder.dailyMixReasons,
+            appliedIds = preview.songs.map { it.id },
+        )
+        dailyMixStateHolder.setDailyMixSongs(preview.songs, preview.reasons)
         _dailyMixUndoId.value = preview.requestId
     }
 
@@ -272,8 +292,8 @@ class SmartMixStateHolder @Inject constructor(
         if (_dailyMixUndoId.value != undoId) return
         val undo = dailyMixUndo ?: return
         // Do not overwrite a newer automatic refresh or an edit made after this replacement.
-        if (dailyMixStateHolder.dailyMixSongs.value.map { it.id } == undo.second) {
-            dailyMixStateHolder.setDailyMixSongs(undo.first)
+        if (dailyMixStateHolder.dailyMixSongs.value.map { it.id } == undo.appliedIds) {
+            dailyMixStateHolder.setDailyMixSongs(undo.previousSongs, undo.previousReasons)
         }
         clearDailyMixUndo(undoId)
     }
@@ -289,6 +309,7 @@ class SmartMixStateHolder @Inject constructor(
     suspend fun clearHistory() {
         generator.clearHistory()
         suggestionsJob?.cancel()
+        checkedSuggestions = null
         _mixSuggestions.value = emptyList()
     }
 
@@ -301,12 +322,23 @@ class SmartMixStateHolder @Inject constructor(
         return "$base $counter"
     }
 
+    /** The Daily Mix a Smart Mix replaced, and the songs of that Smart Mix. */
+    private class DailyMixUndo(
+        val previousSongs: List<Song>,
+        val previousReasons: Map<String, List<MixReason>>,
+        val appliedIds: List<String>,
+    )
+
+    /** The library and the [requests] that a set of suggestions was checked for. */
+    private data class SuggestionCheck(val librarySignature: Long, val requests: List<String>)
+
     private companion object {
         const val TAG = "SmartMix"
         const val MAX_MIX_LENGTH = 100
         const val MAX_NAME_LENGTH = 60
         val DIRECTIVE = Regex("(?i)\\[(?:Target BPM|Target Length):[^\\]]*\\]")
         val REQUESTED_LENGTH = Regex("(?i)\\[Target Length:\\s*(\\d+) songs\\]")
+        val REQUESTED_ENERGY = Regex("(?i)\\[Target BPM:")
         val WHITESPACE = Regex("\\s+")
     }
 }

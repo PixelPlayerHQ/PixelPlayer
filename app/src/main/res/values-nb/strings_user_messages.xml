@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Sikkerhetskopifilen er skadet.</string>
     <string name="backup_error_too_old">Denne sikkerhetskopien er fra en versjon som ikke lenger støttes.</string>
     <string name="backup_error_write">Sikkerhetskopien kunne ikke lagres. Sjekk ledig plass og prøv igjen.</string>
+    <string name="backup_error_section_too_large">Denne delen er for stor for en sikkerhetskopi. Utelat den og prøv igjen.</string>
+    <string name="backup_error_access_lost">PixelPlayer kan ikke lese denne filen lenger. Velg den på nytt blant filene dine.</string>
+    <string name="backup_warning_section_too_large">Denne delen er for stor til å gjenopprettes, så den utelates.</string>
     <string name="backup_warning_extension">Filnavnet slutter ikke på .pxpl, så dette er kanskje ikke en sikkerhetskopi.</string>
     <string name="backup_warning_unknown_files">Sikkerhetskopien inneholder filer PixelPlayer ikke kjenner. De blir ignorert.</string>
     <string name="backup_warning_newer_version">Denne sikkerhetskopien er fra en nyere versjon. Noen data blir kanskje ikke gjenopprettet.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Skriv inn en gyldig server-URL.</string>
     <string name="server_url_error_credentials">Server-URL-en kan ikke inneholde brukernavn eller passord.</string>
     <string name="server_url_error_https_required">Bruk https:// for servere utenfor det lokale nettverket ditt.</string>
-    <string name="jellyfin_sync_all_running">Synkroniserer alle spillelister og låter…</string>
-    <string name="jellyfin_sync_playlists_running">Synkroniserer spillelister…</string>
     <string name="jellyfin_sync_songs_running">Synkroniserer låter…</string>
     <string name="jellyfin_sync_all_done">Synkronisert. Spillelister: %1$d, låter: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synkronisert. Spillelister: %1$d, låter: %2$d, mislykkede spillelister: %3$d</string>

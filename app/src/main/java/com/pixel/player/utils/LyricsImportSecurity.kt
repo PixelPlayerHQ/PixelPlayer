@@ -6,9 +6,7 @@ import com.pixel.player.data.model.Lyrics
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.InputStream
-import java.nio.ByteBuffer
-import java.nio.charset.CharacterCodingException
-import java.nio.charset.CodingErrorAction
+import timber.log.Timber
 
 data class ValidatedLyricsImport(
     val sanitizedContent: String,
@@ -36,7 +34,6 @@ object LyricsImportSecurity {
     // routinely exceed 256 KB. Give them a separate higher ceiling while
     // keeping the tighter limit for plain LRC files.
     const val MAX_TTML_FILE_BYTES = 1024 * 1024 // 1 MB
-    const val MAX_LYRICS_TEXT_CHARS = 50_000
 
     private enum class LyricsDocumentFormat(
         val extension: String,
@@ -121,28 +118,6 @@ object LyricsImportSecurity {
         }
     }
 
-    fun validateImportedLrcContent(rawText: String): LyricsImportValidationResult {
-        val sanitized = sanitizeImportedLyrics(rawText)
-        if (sanitized.isBlank()) {
-            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.EMPTY_CONTENT)
-        }
-        if (sanitized.length > MAX_LYRICS_TEXT_CHARS) {
-            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.FILE_TOO_LARGE)
-        }
-
-        val parsed = LyricsUtils.parseLyrics(sanitized)
-        if (parsed.synced.isNullOrEmpty()) {
-            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_LYRICS_CONTENT)
-        }
-
-        return LyricsImportValidationResult.Valid(
-            ValidatedLyricsImport(
-                sanitizedContent = sanitized,
-                parsedLyrics = parsed
-            )
-        )
-    }
-
     @StringRes
     fun messageFor(reason: LyricsImportFailureReason): Int {
         return when (reason) {
@@ -172,38 +147,28 @@ object LyricsImportSecurity {
             return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.FILE_TOO_LARGE)
         }
 
-        val decoded = decodeText(payload)
-            ?: return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_ENCODING)
+        val decoded = payload.decodeTextFile()
+        if (decoded == null) {
+            Timber.w("Skipping a lyrics file in an unknown encoding (%d bytes)", payload.size)
+            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_ENCODING)
+        }
         if (format == LyricsDocumentFormat.TTML && decoded.contains("<!DOCTYPE", ignoreCase = true)) {
             return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_LYRICS_CONTENT)
         }
 
-        for (normalized in normalizationCandidates(decoded, format)) {
-            val validation = validateImportedLrcContent(normalized)
-            if (validation is LyricsImportValidationResult.Valid) {
-                return validation
-            }
+        // A .ttml file is stored as the LRC it converts to, unless it holds LRC already.
+        val converted = if (format == LyricsDocumentFormat.TTML) TtmlLyricsParser.parseToEnhancedLrc(decoded) else null
+        val sanitized = sanitizeImportedLyrics(converted ?: decoded)
+        if (sanitized.isBlank()) {
+            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.EMPTY_CONTENT)
         }
-
-        return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_LYRICS_CONTENT)
-    }
-
-    private fun normalizationCandidates(
-        decoded: String,
-        format: LyricsDocumentFormat
-    ): List<String> {
-        val candidates = when (format) {
-            LyricsDocumentFormat.LRC -> listOfNotNull(
-                sanitizeImportedLyrics(decoded),
-                TtmlLyricsParser.parseToEnhancedLrc(decoded)?.let(::sanitizeImportedLyrics)
-            )
-            LyricsDocumentFormat.TTML -> listOfNotNull(
-                TtmlLyricsParser.parseToEnhancedLrc(decoded)?.let(::sanitizeImportedLyrics),
-                sanitizeImportedLyrics(decoded)
-            )
+        val parsed = LyricsUtils.parseLyrics(sanitized)
+        if (parsed.synced.isNullOrEmpty()) {
+            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_LYRICS_CONTENT)
         }
-
-        return candidates.distinct().filter { it.isNotBlank() }
+        return LyricsImportValidationResult.Valid(
+            ValidatedLyricsImport(sanitizedContent = sanitized, parsedLyrics = parsed)
+        )
     }
 
     private fun resolveDocumentFormat(fileName: String?): LyricsDocumentFormat? {
@@ -249,57 +214,11 @@ object LyricsImportSecurity {
         return output.toByteArray()
     }
 
-    private fun decodeText(payload: ByteArray): String? {
-        val (charset, offset) = when {
-            payload.startsWithUtf8Bom() -> Charsets.UTF_8 to 3
-            payload.startsWithUtf16LeBom() -> Charsets.UTF_16LE to 2
-            payload.startsWithUtf16BeBom() -> Charsets.UTF_16BE to 2
-            else -> Charsets.UTF_8 to 0
-        }
-
-        return try {
-            charset.newDecoder()
-                .onMalformedInput(CodingErrorAction.REPORT)
-                .onUnmappableCharacter(CodingErrorAction.REPORT)
-                .decode(ByteBuffer.wrap(payload, offset, payload.size - offset))
-                .toString()
-        } catch (_: CharacterCodingException) {
-            null
-        }
-    }
-
     private fun sanitizeImportedLyrics(rawText: String): String {
         return rawText
             .replace("\r\n", "\n")
             .replace('\r', '\n')
-            .lineSequence()
-            .map(::sanitizeLyricsLineForStorage)
-            .joinToString("\n")
+            .let(::stripInvisibleCharacters)
             .trim()
     }
-
-    private fun sanitizeLyricsLineForStorage(rawLine: String): String {
-        return rawLine
-            .trimEnd('\uFEFF')
-            .filterNot { char ->
-                Character.getType(char).toByte() == Character.FORMAT ||
-                    (Character.isISOControl(char) && char != '\t')
-            }
-    }
-
-    private fun ByteArray.startsWithUtf8Bom(): Boolean =
-        size >= 3 &&
-            this[0] == 0xEF.toByte() &&
-            this[1] == 0xBB.toByte() &&
-            this[2] == 0xBF.toByte()
-
-    private fun ByteArray.startsWithUtf16LeBom(): Boolean =
-        size >= 2 &&
-            this[0] == 0xFF.toByte() &&
-            this[1] == 0xFE.toByte()
-
-    private fun ByteArray.startsWithUtf16BeBom(): Boolean =
-        size >= 2 &&
-            this[0] == 0xFE.toByte() &&
-            this[1] == 0xFF.toByte()
 }

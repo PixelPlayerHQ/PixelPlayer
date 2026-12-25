@@ -39,6 +39,9 @@ internal class QueueSheetController(
     // cleanup cannot overwrite the visibility chosen by the newer operation.
     private var operationToken = 0
 
+    /** The operation whose animation is moving the sheet, if one is. */
+    private var animatingToken: Int? = null
+
     private fun nextOperationToken(): Int {
         operationToken += 1
         return operationToken
@@ -69,14 +72,17 @@ internal class QueueSheetController(
         }
     }
 
+    /**
+     * Puts the sheet where it belongs after its height changed. A running animation goes on: an
+     * opening sheet ends at the top at any height, and a closing one is moved once it is hidden.
+     */
     suspend fun syncOffsetToVisibility() {
         val hiddenOffset = hiddenOffsetProvider()
-        if (hiddenOffset <= 0f) return
-        val targetOffset = if (showQueueSheetProvider()) {
-            if (queueSheetOffset.value > hiddenOffset) 0f
-            else queueSheetOffset.value.coerceIn(0f, hiddenOffset)
-        } else {
-            hiddenOffset
+        if (hiddenOffset <= 0f || animatingToken != null) return
+        val targetOffset = when {
+            !showQueueSheetProvider() -> hiddenOffset
+            dragOffsetCache != null -> queueSheetOffset.value.coerceIn(0f, hiddenOffset)
+            else -> 0f
         }
         queueSheetOffset.snapTo(targetOffset)
     }
@@ -90,6 +96,11 @@ internal class QueueSheetController(
 
     suspend fun forceCollapseIfInteractionDisabled() {
         if (allowInteractionProvider()) return
+        // Also stops an opening animation, which would show the sheet again when it ends.
+        nextOperationToken()
+        animationJob?.cancel()
+        animationJob = null
+        resetDragPipeline()
         onShowQueueSheetChange(false)
         val hiddenOffset = hiddenOffsetProvider()
         if (hiddenOffset > 0f) {
@@ -115,26 +126,27 @@ internal class QueueSheetController(
         }
         val target = if (targetExpanded) 0f else hiddenOffset
         val shouldPrewarmFirstFrame = targetExpanded && !showQueueSheetProvider()
-        onShowQueueSheetChange(true)
-        if (shouldPrewarmFirstFrame) {
-            queueSheetOffset.snapTo(hiddenOffset)
-            if (coroutineContext[MonotonicFrameClock] != null) {
-                withFrameNanos { }
-            } else {
-                yield()
-            }
-        }
-        val travelFraction = if (hiddenOffset > 0f) {
-            (abs(queueSheetOffset.value - target) / hiddenOffset).coerceIn(0f, 1f)
-        } else {
-            1f
-        }
-        val durationMillis = if (targetExpanded) {
-            (220f + (120f * travelFraction)).toInt()
-        } else {
-            (190f + (110f * travelFraction)).toInt()
-        }
+        animatingToken = token
         try {
+            onShowQueueSheetChange(true)
+            if (shouldPrewarmFirstFrame) {
+                queueSheetOffset.snapTo(hiddenOffset)
+                if (coroutineContext[MonotonicFrameClock] != null) {
+                    withFrameNanos { }
+                } else {
+                    yield()
+                }
+            }
+            val travelFraction = if (hiddenOffset > 0f) {
+                (abs(queueSheetOffset.value - target) / hiddenOffset).coerceIn(0f, 1f)
+            } else {
+                1f
+            }
+            val durationMillis = if (targetExpanded) {
+                (220f + (120f * travelFraction)).toInt()
+            } else {
+                (190f + (110f * travelFraction)).toInt()
+            }
             queueSheetOffset.animateTo(
                 targetValue = target,
                 animationSpec = tween(
@@ -143,6 +155,7 @@ internal class QueueSheetController(
                 )
             )
         } finally {
+            if (animatingToken == token) animatingToken = null
             if (token == operationToken) {
                 onShowQueueSheetChange(targetExpanded)
             }
@@ -196,9 +209,9 @@ internal class QueueSheetController(
         val isFastUpward = velocity < -520f
         val isFastDownward = velocity > 450f
         val minFlingTravelPx = minFlingTravelPxProvider()
-        val hasMeaningfulUpwardTravel = totalDrag < -minFlingTravelPx
-        val hasQuickUpwardTravel = totalDrag < -(minFlingTravelPx * 0.35f)
-        val shouldExpandFromQuickFling = isFastUpward && hasQuickUpwardTravel
+        val quickFlingTravelPx = minFlingTravelPx * 0.35f
+        val shouldExpandFromQuickFling = isFastUpward && totalDrag < -quickFlingTravelPx
+        val shouldCollapseFromQuickFling = isFastDownward && totalDrag > quickFlingTravelPx
         val dragThresholdPx = dragThresholdPxProvider()
 
         val hasCommittedDownwardDrag = totalDrag > dragThresholdPx
@@ -206,8 +219,7 @@ internal class QueueSheetController(
 
         val shouldExpand = when {
             shouldExpandFromQuickFling -> true
-            isFastUpward && hasMeaningfulUpwardTravel -> true
-            isFastDownward -> false
+            shouldCollapseFromQuickFling -> false
             hasCommittedDownwardDrag -> false
             hasCommittedUpwardDrag -> true
             else -> settledOffset < hiddenOffset * 0.5f

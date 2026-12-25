@@ -47,7 +47,7 @@ class RecapMixRepository @Inject constructor(
      * Returns the name it was saved under.
      */
     suspend fun saveAsPlaylist(name: String, songs: List<Song>): String {
-        val existing = playlistPreferencesRepository.getPlaylistsOnce()
+        val existing = playlistPreferencesRepository.getPlaylistRowsOnce()
             .mapTo(HashSet()) { it.name.trim().lowercase(Locale.ROOT) }
         val resolved = generateSequence(1) { it + 1 }
             .map { number -> if (number == 1) name else "$name $number" }

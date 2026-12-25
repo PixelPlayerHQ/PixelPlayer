@@ -34,7 +34,7 @@ class RestoreIssuesTest {
     @Test
     fun `playlist entry problems are grouped like other modules`() {
         val payload = """{"playlists": [{"name": "A"}, {"name": "B"}, {"id": "3"}]}"""
-        val result = ModuleSchemaValidator(ContentSanitizer()).validate(BackupSection.PLAYLISTS, payload)
+        val result = ModuleSchemaValidator(ContentSanitizer()).validate(BackupSection.PLAYLISTS, payload.reader())
         val warnings = (result as BackupValidationResult.Invalid).warnings
 
         assertEquals(

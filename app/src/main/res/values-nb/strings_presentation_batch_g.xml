@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">De indekserte sporene dine samsvarer med dekoderne Android rapporterer på denne enheten.</string>
     <string name="device_capabilities_finding_clear_title">Ingen alvorlige inkompatibiliteter</string>
     <string name="device_capabilities_finding_resample_body">Biblioteket når %1$d Hz, over gjeldende utgangssamplingsfrekvens.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d lokale spor kan bli resamplert</string>
+    <string name="device_capabilities_finding_resample_title">Lokale spor som kan bli resamplet: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">En fullstendig biblioteksskanning kan fylle inn manglende MIME-, bitrate- og samplingsfrekvensdata.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d spor har ukjent metadata</string>
+    <string name="device_capabilities_finding_unknown_title">Spor med ukjente metadata: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formater som bør gjennomgås: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d spor kan kanskje ikke dekodes nativt</string>
+    <string name="device_capabilities_finding_unsupported_title">Spor som kanskje ikke kan spilles: %1$d</string>
     <string name="device_capabilities_findings_title">Kompatibilitetsfunn</string>
     <string name="device_capabilities_format_hardware">Maskinvaredekoder</string>
     <string name="device_capabilities_format_library_count">%1$d i bibliotek</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Programvaredekoder</string>
     <string name="device_capabilities_format_unsupported">Ingen dekoder rapportert</string>
-    <string name="device_capabilities_formats_supported_count">%1$d støttede spor</string>
+    <string name="device_capabilities_formats_supported_count">Støttede spor: %1$d</string>
     <string name="device_capabilities_formats_title">Formatkompatibilitet</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d ukjent format</string>
+    <string name="device_capabilities_formats_unknown_count">Ukjent format: %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">32-bit float lydutgang</string>
     <string name="device_capabilities_memory_available_of">tilgjengelig av %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">Ytelsesrapport</string>
     <string name="device_capabilities_review_title">Avspilling krever gjennomgang</string>
     <string name="device_capabilities_storage_available">Tilgjengelig</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d skysanger</string>
+    <string name="device_capabilities_storage_cloud_count">Skysanger: %1$d</string>
     <string name="device_capabilities_storage_device_used">Brukt på enheten</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d lokale sanger</string>
+    <string name="device_capabilities_storage_music_count">Lokale sanger: %1$d</string>
     <string name="device_capabilities_storage_music_footprint">Musikkfotavtrykk</string>
     <string name="device_capabilities_storage_music_size">Musikkstørrelse</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Lokal musikklagring</string>
     <string name="device_capabilities_storage_total">%1$s totalt</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d filer kan ikke leses</string>
+    <string name="device_capabilities_storage_unavailable_count">Uleselige filer: %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">Grense: %1$d album per valg.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Kø og avspilling følger valgrekkefølgen din.</string>
@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (med escape-tegn)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (med escape-tegn)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Eksempler</string>
     <string name="presentation_batch_g_artist_extract_from_title">Hent artister fra tittel</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Gjenkjenn feat., ft., with i sangtitler</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Opprettet</string>
     <string name="presentation_batch_g_backup_details">Detaljer om sikkerhetskopi</string>
     <string name="presentation_batch_g_backup_device">Enhet</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d oppføringer · Vil erstatte gjeldende data</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d av %2$d moduler valgt</string>
     <string name="presentation_batch_g_backup_restore_modules">Gjenopprett moduler</string>
     <string name="presentation_batch_g_backup_restore_selected">Gjenopprett valgte</string>
@@ -300,6 +299,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Ingen data om konsentrasjon ennå</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Trykk på Spill av for å begynne å bygge lyttetidslinjen din</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Ingen lyttedata ennå</string>
+    <string name="stats_empty_range_title">Ingenting spilt i denne perioden</string>
+    <string name="stats_empty_range_subtitle">Velg en annen periode for å se det du har hørt på tidligere.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Lytt til favorittene dine for å se dem her.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Ingen toppspor</string>
     <string name="presentation_batch_g_stats_grouped_4h">Gruppert i segmenter på 4 timer</string>
@@ -349,7 +350,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Lyttetid</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total lyttetid i det valgte tidsrommet.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Antall avspillinger</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Hvor mange sesjoner du har fullført per segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Hvor mange avspillinger som startet i hvert segment.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Årlige søyler oppsummerer hele historikken din.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Delt inn i vinduer på 4 timer for å vise dagsrytmen din.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Ukentlige søyler viser månedens trend.</string>
@@ -360,12 +361,11 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Hvordan lyttetiden din er fordelt på toppsporene dine.</string>
     <string name="presentation_batch_g_streaming_subtitle">Strøm musikk fra dine skykontoer</string>
     <string name="presentation_batch_g_streaming_title">Skystrømming</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Endringslogg</string>
     <string name="presentation_batch_g_yes">Ja</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (;, ,, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere sammenlignes uten hensyn til store og små bokstaver. «Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler. Skråstrek bakover () kan brukes som escape-tegn for tegndelimitere.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (;, ,, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere sammenlignes uten hensyn til store og små bokstaver.\n\n«Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler.\n\nSkråstrek bakover (\\) kan brukes som escape-tegn for tegndelimitere.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Velkommen til PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Oppdater til den nyeste PixelPlayer-versjonen og bekreft at problemet fortsatt oppstår.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer-versjon:</string>
@@ -498,4 +498,5 @@
         <item>Vårrengjøring: ubrukt kode fjernet, utdaterte API-er migrert og avhengigheter oppdatert.</item>
     </string-array>
     <string name="selection_select_between">Velg alle mellom valgte spor</string>
+    <string name="device_capabilities_format_built_in">Dekoder innebygd i appen</string>
 </resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Поделиться станцией</string>
+    <string name="song_share_needs_download">Сначала скачайте этот трек, чтобы им поделиться.</string>
+    <string name="song_cancel_download">Отменить скачивание</string>
+    <string name="song_remove_from_queue">Убрать из очереди</string>
+    <string name="song_like_needs_library">В избранное можно добавить только треки из медиатеки.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d трек будет пропущен. Изменять можно только треки, сохранённые на этом устройстве.</item>
+        <item quantity="few">%d трека будут пропущены. Изменять можно только треки, сохранённые на этом устройстве.</item>
+        <item quantity="many">%d треков будут пропущены. Изменять можно только треки, сохранённые на этом устройстве.</item>
+        <item quantity="other">%d трека будут пропущены. Изменять можно только треки, сохранённые на этом устройстве.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">Не удалось добавить %d трек. Треки с сервера нужно сначала скачать.</item>
+        <item quantity="few">Не удалось добавить %d трека. Треки с сервера нужно сначала скачать.</item>
+        <item quantity="many">Не удалось добавить %d треков. Треки с сервера нужно сначала скачать.</item>
+        <item quantity="other">Не удалось добавить %d трека. Треки с сервера нужно сначала скачать.</item>
+    </plurals>
+</resources>

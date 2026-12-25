@@ -6,11 +6,13 @@ import com.pixel.player.data.model.Album
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsSourcePreference
+import com.pixel.player.data.model.OfflineLyrics
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchHistoryItem
 import com.pixel.player.data.model.SearchResultItem
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.StorageFilter
 import kotlinx.coroutines.flow.Flow
 
 interface MusicRepository {
@@ -56,13 +58,6 @@ interface MusicRepository {
     ): Flow<PagingData<Song>>
 
     /**
-     * Returns all favorite songs as a list (for playback queue on shuffle).
-     */
-    suspend fun getFavoriteSongsOnce(
-        storageFilter: com.pixel.player.data.model.StorageFilter = com.pixel.player.data.model.StorageFilter.ALL
-    ): List<Song>
-
-    /**
      * Returns a bounded favorites page without materializing the full favorites list.
      */
     suspend fun getFavoriteSongsPage(
@@ -91,10 +86,8 @@ interface MusicRepository {
     fun getCloudSongCountFlow(): Flow<Int>
 
     /**
-     * Returns a random selection of songs for efficient shuffle.
-     * Uses database-level RANDOM() for performance.
-     * @param limit Maximum number of songs to return.
-     * @return List of randomly selected songs.
+     * Up to [limit] different library songs, picked at random and in library order: that is the
+     * order shuffle off goes back to, so whoever plays them has to mix them.
      */
     suspend fun getRandomSongs(limit: Int): List<Song>
 
@@ -136,27 +129,22 @@ interface MusicRepository {
     suspend fun getFirstPlayableSong(): Song?
 
     /**
-     * Returns the filtered list of albums.
-     * @return Flow that emits a complete list of Album objects.
-     */
-    fun getAlbums(
-        storageFilter: com.pixel.player.data.model.StorageFilter = com.pixel.player.data.model.StorageFilter.ALL,
-        minTracks: Int = 1
-    ): Flow<List<Album>>
-
-    /**
-     * Returns the filtered list of artists.
-     * @return Flow that emits a complete list of Artist objects.
-     */
-    fun getArtists(
-        storageFilter: com.pixel.player.data.model.StorageFilter = com.pixel.player.data.model.StorageFilter.ALL
-    ): Flow<List<Artist>>
-
-    /**
      * Returns the complete list of songs once.
      * @return List of Song objects.
      */
     suspend fun getAllSongsOnce(): List<Song>
+
+    /**
+     * A number that changes whenever the library's songs or its excluded folders change, for
+     * callers that keep songs they read. The current one is emitted first.
+     */
+    val libraryVersion: Flow<Int>
+
+    /**
+     * The folders whose songs are hidden until a sync takes them out of the library. Emits the
+     * current ones first, and new ones once every read of the library leaves out their songs.
+     */
+    val hiddenFolders: Flow<List<String>>
 
     /**
      * The songs among [songIds] that [getAllSongsOnce] would return, under the same directory
@@ -168,7 +156,10 @@ interface MusicRepository {
      * Returns one representative song per unique album art URI for maintenance tools that
      * operate on artwork-derived palettes.
      */
-    fun getDistinctAlbumArtSongs(): Flow<List<Song>>
+    suspend fun getDistinctAlbumArtSongs(): List<Song>
+
+    /** How many songs [getDistinctAlbumArtSongs] returns, without reading them. */
+    fun getDistinctAlbumArtCount(): Flow<Int>
 
     /**
      * Returns a bounded preview sample for Home without materializing the full library in UI.
@@ -242,11 +233,26 @@ interface MusicRepository {
 
     fun getAllUniqueAlbumArtUris(): Flow<List<Uri>>
 
-    suspend fun invalidateCachesDependentOnAllowedDirectories()
-
-    fun searchSongs(query: String): Flow<List<Song>>
-    fun searchAlbums(query: String, minTracks: Int = 1): Flow<List<Album>>
-    fun searchArtists(query: String): Flow<List<Artist>>
+    /**
+     * Songs matching [query], the best [limit] of those that pass the filters: the title [query]
+     * first, then titles that start with it. Like every search here it ignores case and accents.
+     */
+    fun searchSongs(
+        query: String,
+        storageFilter: StorageFilter = StorageFilter.ALL,
+        favoritesOnly: Boolean = false,
+        limit: Int = SearchFilterType.ALL.songLimit
+    ): Flow<List<Song>>
+    fun searchAlbums(
+        query: String,
+        minTracks: Int = 1,
+        storageFilter: StorageFilter = StorageFilter.ALL
+    ): Flow<List<Album>>
+    fun searchArtists(
+        query: String,
+        minTracks: Int = 1,
+        storageFilter: StorageFilter = StorageFilter.ALL
+    ): Flow<List<Artist>>
     suspend fun searchPlaylists(query: String): List<Playlist>
     fun searchAll(query: String, filterType: SearchFilterType): Flow<List<SearchResultItem>>
 
@@ -276,6 +282,9 @@ interface MusicRepository {
      */
     suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean)
 
+    /** [setFavoriteStatus] for many songs, with one write for all that are on the device. */
+    suspend fun setFavoriteStatuses(songIds: Collection<String>, isFavorite: Boolean)
+
     /**
      * Returns favorite song IDs directly from Room (favorites table).
      */
@@ -293,6 +302,15 @@ interface MusicRepository {
      */
     fun getSong(songId: String): Flow<Song?>
     fun getArtistById(artistId: Long): Flow<Artist?>
+
+    /** The artists among [artistIds] that are in the library, in no particular order. */
+    fun getArtistsByIds(artistIds: Collection<Long>): Flow<List<Artist>>
+
+    /**
+     * The artist an album is credited to: its album artist or, without that tag, its display artist.
+     * Null when that is no artist of the library, as for an untagged compilation.
+     */
+    fun getAlbumArtist(albumId: Long): Flow<Artist?>
     suspend fun getArtistIdByName(name: String): Long?
     fun getArtistsForSong(songId: Long): Flow<List<Artist>>
 
@@ -305,13 +323,17 @@ interface MusicRepository {
     suspend fun resolveLyrics(
         song: Song,
         sourcePreference: LyricsSourcePreference,
-        embeddedFallback: com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy,
-        forceRefresh: Boolean = false
+        embeddedFallback: com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
     ): com.pixel.player.data.model.LyricsResolution
 
-    suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>?
+    /** The lyrics [song] has without a request, from the sources ranked above an online search. */
+    suspend fun findOfflineLyrics(song: Song, sourcePreference: LyricsSourcePreference): OfflineLyrics
 
-    suspend fun getLyricsFromRemote(song: Song): Result<Pair<Lyrics, String>>
+    /** The lyrics [song] shows now under the user's source priority, as far as no request is needed. */
+    suspend fun currentLyrics(song: Song): Lyrics?
+
+    /** Fetches lyrics online and saves them as the user's choice in place of the [replaced] ones. */
+    suspend fun getLyricsFromRemote(song: Song, replaced: Lyrics?): Result<Pair<Lyrics, String>>
 
     /**
      * Search for lyrics remotely, less specific than `getLyricsFromRemote` but more lenient
@@ -327,9 +349,16 @@ interface MusicRepository {
      */
     suspend fun searchRemoteLyricsByQuery(title: String, artist: String? = null): Result<Pair<String, List<LyricsSearchResult>>>
 
-    suspend fun updateLyrics(songId: Long, lyrics: String)
+    /**
+     * Saves lyrics the user imported or edited; no automatic source replaces them. The song's sync
+     * offset stays only when they have the same times as the [replaced] lyrics the song showed.
+     */
+    suspend fun updateLyrics(songId: String, lyrics: String, replaced: Lyrics?)
 
-    suspend fun resetLyrics(songId: Long)
+    /** Like [updateLyrics], for lyrics the user picked from an online search. */
+    suspend fun savePickedLyrics(songId: String, lyrics: String, replaced: Lyrics?)
+
+    suspend fun resetLyrics(songId: String)
 
     suspend fun resetAllLyrics()
 
@@ -337,7 +366,11 @@ interface MusicRepository {
         storageFilter: com.pixel.player.data.model.StorageFilter = com.pixel.player.data.model.StorageFilter.ALL
     ): Flow<List<com.pixel.player.data.model.MusicFolder>>
 
-    suspend fun deleteById(id: Long)
+    /** Whether [getMusicFolders] has the folder at [path], without reading the whole library. */
+    suspend fun hasMusicFolder(path: String): Boolean
+
+    /** Deletes songs whose files are gone, with their likes and lyrics. */
+    suspend fun deleteSongs(songIds: List<Long>)
 
     suspend fun getSongIdsSorted(
         sortOption: com.pixel.player.data.model.SortOption,

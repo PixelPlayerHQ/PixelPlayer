@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Spazio di archiviazione insufficiente</string>
+    <string name="cloud_downloads_waiting_for_space">Libera spazio e i download in attesa riprenderanno.</string>
+    <string name="cloud_download_error_connection">La connessione al server si è interrotta</string>
+    <string name="cloud_download_error_access_denied">Il server ha negato l\'accesso. Controlla il tuo account.</string>
+    <string name="cloud_download_error_not_found">Il server non ha più questa traccia</string>
+    <string name="cloud_download_error_server">Il server ha segnalato un errore</string>
+    <string name="cloud_download_error_not_audio">Il server non ha inviato un file audio</string>
+    <string name="cloud_download_error_too_large">Il file è troppo grande per essere scaricato</string>
+    <string name="cloud_download_error_account">L\'account di questa traccia non è collegato</string>
+    <string name="cloud_download_error_interrupted">Il download è stato interrotto troppe volte. Tieni aperta l\'app e riprova.</string>
+    <string name="cloud_download_already_queued">Queste tracce sono già scaricate o in coda.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">%1$d download non riuscito</item>
+        <item quantity="many">%1$d download non riusciti</item>
+        <item quantity="other">%1$d download non riusciti</item>
+    </plurals>
+</resources>

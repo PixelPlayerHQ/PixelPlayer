@@ -63,7 +63,9 @@ class RuleBasedShuffleTest {
         val anchorIndex = songs.indexOfFirst { it.id == "a-2" }
 
         repeat(20) { seed ->
-            val order = RuleBasedShuffle.anchoredSongs(songs, anchorIndex, startAtZero = true, rules = spread, random = Random(seed))
+            val order = RuleBasedShuffle
+                .anchoredOrder(songs, anchorIndex, startAtZero = true, rules = spread, random = Random(seed))
+                .map(songs::get)
 
             assertThat(order.first().id).isEqualTo("a-2")
             assertThat(adjacentRepeats(order)).isEqualTo(0)
@@ -74,7 +76,9 @@ class RuleBasedShuffleTest {
     fun `an anchor kept in place stays at its index`() {
         val songs = songs(artistCounts = mapOf("a" to 5, "b" to 5))
 
-        val order = RuleBasedShuffle.anchoredSongs(songs, anchorIndex = 4, startAtZero = false, rules = spread, random = Random(3))
+        val order = RuleBasedShuffle
+            .anchoredOrder(songs, anchorIndex = 4, startAtZero = false, rules = spread, random = Random(3))
+            .map(songs::get)
 
         assertThat(order[4]).isEqualTo(songs[4])
         assertThat(order.map { it.id }).containsExactlyElementsIn(songs.map { it.id })

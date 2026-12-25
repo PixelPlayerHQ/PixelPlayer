@@ -126,4 +126,15 @@ class JellyfinResponseParserTest {
         assertFalse(plainSong.isFavorite)
         assertEquals(0L, plainSong.dateAdded)
     }
+
+    @Test
+    fun `the server's normalization gains are read, and stay unknown when it sends none`() {
+        val song = JellyfinResponseParser.parseSong(
+            item("Audio", "Audio").put("NormalizationGain", -7.5).put("AlbumNormalizationGain", JSONObject.NULL)
+        )
+
+        assertEquals(-7.5f, song.replayGainTrackDb)
+        assertNull(song.replayGainAlbumDb)
+        assertNull(JellyfinResponseParser.parseSong(item("Audio", "Audio")).replayGainTrackDb)
+    }
 }

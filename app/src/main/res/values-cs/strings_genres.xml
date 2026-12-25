@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Žánry</string>
     <string name="lib_empty_genres_title">Žádné žánry nenalezeny</string>
     <string name="lib_empty_genres_subtitle">Tady se zobrazí žánry z metadat vašich skladeb.</string>
+    <string name="genre_page_empty_title">V tomto žánru nejsou žádné skladby</string>
+    <string name="genre_page_empty_subtitle">Tady se zobrazí skladby, které mají tento žánr v metadatech.</string>
+    <string name="genre_page_load_failed">Tento žánr se nepodařilo načíst</string>
 </resources>

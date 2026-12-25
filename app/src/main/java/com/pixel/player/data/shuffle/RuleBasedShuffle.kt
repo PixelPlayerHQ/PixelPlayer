@@ -24,35 +24,32 @@ object RuleBasedShuffle {
     private val UNKNOWN_ARTISTS = setOf("", "unknown", "unknown artist", "<unknown>")
 
     /**
-     * [songs] with the song at [anchorIndex] kept in place, at the start when [startAtZero], and
-     * the others shuffled by [rules]. The playing song leads, so the first shuffled song avoids
-     * its artist too.
+     * The indices of [songs] with [anchorIndex] kept in place, at the start when [startAtZero],
+     * and the others shuffled by [rules]. The playing song leads, so the first shuffled song
+     * avoids its artist too.
      */
-    fun anchoredSongs(
+    fun anchoredOrder(
         songs: List<Song>,
         anchorIndex: Int,
         startAtZero: Boolean,
         rules: ShuffleRules,
         random: Random = Random.Default,
-    ): List<Song> {
-        if (songs.size <= 1) return songs.toList()
+    ): List<Int> {
+        if (songs.size <= 1) return songs.indices.toList()
         val anchor = anchorIndex.coerceIn(0, songs.lastIndex)
-        val anchorSong = songs[anchor]
-        val others = ArrayList<Song>(songs.size - 1)
-        songs.forEachIndexed { index, song -> if (index != anchor) others += song }
         val leads = startAtZero || anchor == 0
         val ordered = order(
-            items = others,
+            items = songs.indices - anchor,
             rules = rules,
             random = random,
-            isLiked = { it.id in rules.likedSongIds },
-            artistOf = ::artistOf,
-            previousArtist = if (leads) artistOf(anchorSong) else null,
+            isLiked = { songs[it].id in rules.likedSongIds },
+            artistOf = { artistOf(songs[it]) },
+            previousArtist = if (leads) artistOf(songs[anchor]) else null,
         )
-        val result = ArrayList<Song>(songs.size)
+        val result = ArrayList<Int>(songs.size)
         val insertAt = if (leads) 0 else anchor
         for (index in 0 until insertAt) result += ordered[index]
-        result += anchorSong
+        result += anchor
         for (index in insertAt until ordered.size) result += ordered[index]
         return result
     }

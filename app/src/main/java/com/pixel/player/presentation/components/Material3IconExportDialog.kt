@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.components
 
+import com.pixel.player.ui.theme.appCornerShape
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -87,7 +88,6 @@ import com.pixel.player.utils.resolveIconColors
 import com.pixel.player.utils.saveMaterial3IconToGallery
 import com.pixel.player.utils.shareMaterial3Icon
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
  * Previews the app icon in the current theme's colors and exports it as a PNG: to the gallery,
@@ -137,9 +137,9 @@ fun Material3IconExportDialog(
         Surface(
             modifier = Modifier
                 .padding(20.dp)
-                .fillMaxWidth()
-                .widthIn(max = 420.dp),
-            shape = AbsoluteSmoothCornerShape(30.dp, 60),
+                .widthIn(max = 420.dp)
+                .fillMaxWidth(),
+            shape = appCornerShape(30.dp),
             color = colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
         ) {
@@ -347,7 +347,7 @@ private fun IconPreviewStage(
 
     Surface(
         modifier = modifier,
-        shape = AbsoluteSmoothCornerShape(24.dp, 60),
+        shape = appCornerShape(24.dp),
         color = colorScheme.surfaceContainerLowest,
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {

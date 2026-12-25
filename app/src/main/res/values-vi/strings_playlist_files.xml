@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="other">Đã tạo “%1$s” với %2$d trong %3$d bài hát. Không tìm thấy các bài còn lại trong thư viện của bạn.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Không có bài hát nào trong tệp này nằm trong thư viện của bạn</string>
+    <string name="m3u_export_done">Đã xuất “%1$s”</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="other">Đã xuất “%1$s” với %2$d trong %3$d bài hát. Các bài còn lại không có trong thư viện của bạn.</item>
+    </plurals>
+    <string name="m3u_export_failed">Không thể xuất “%1$s”</string>
+    <plurals name="import_list_truncated">
+        <item quantity="other">Danh sách còn dài hơn. Chỉ %1$d bài hát đầu tiên được đọc.</item>
+    </plurals>
+    <string name="import_list_discard_title">Bỏ các chỉnh sửa của bạn?</string>
+    <string name="import_list_discard_body">Những kết quả khớp bạn đã kiểm tra hoặc thay đổi sẽ bị mất.</string>
+    <string name="import_list_discard_confirm">Bỏ</string>
+    <string name="m3u_conflicts_title">Giải quyết xung đột</string>
+    <string name="m3u_conflicts_subtitle">Một số danh sách phát khác với tệp của chúng. Hãy chọn nội dung muốn giữ.</string>
+    <string name="m3u_conflict_both_changed">Đã thay đổi cả trong ứng dụng lẫn trong tệp</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="other">%1$d bài hát của danh sách phát này không có trong thư viện của bạn</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Nếu các bài hát nằm trên thẻ nhớ hoặc máy chủ chưa kết nối, hãy kết nối rồi đồng bộ lại.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="other">Không tìm thấy %1$d bài hát trong tệp ở thư viện của bạn</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Tệp không còn trong thư mục</string>
+    <string name="m3u_conflict_playlist_deleted">Bạn đã xóa danh sách phát này, nhưng tệp của nó có thể chứa thay đổi mới hơn</string>
+    <string name="m3u_conflict_duplicate_files">Thư mục có nhiều tệp cho danh sách phát này. Hãy xóa những tệp bạn không cần.</string>
+    <string name="m3u_conflict_id_in_use">Tệp thuộc về một danh sách phát không được đồng bộ, chẳng hạn danh sách trên máy chủ hoặc danh sách thông minh. Hãy chuyển tệp ra khỏi thư mục.</string>
+    <string name="m3u_conflict_unreadable_file">Tệp trống hoặc không đọc được. Hãy thay thế hoặc xóa tệp.</string>
+    <string name="m3u_choice_write">Giữ phiên bản trong ứng dụng</string>
+    <string name="m3u_choice_write_body">Tệp được ghi lại theo danh sách phát trong ứng dụng.</string>
+    <string name="m3u_choice_write_without">Ghi tệp mà không có các bài đó</string>
+    <string name="m3u_choice_write_without_body">Tệp được ghi mà không có các bài hát bị thiếu. Chúng vẫn ở trong danh sách phát và sẽ trở lại tệp khi có lại trong thư viện của bạn.</string>
+    <string name="m3u_choice_read">Giữ phiên bản trong tệp</string>
+    <string name="m3u_choice_read_body">Danh sách phát trong ứng dụng sẽ có các bài hát từ tệp.</string>
+    <string name="m3u_choice_read_matched_body">Danh sách phát trong ứng dụng sẽ có những bài hát từ tệp có trong thư viện của bạn. Các bài khác cũng sẽ biến mất khỏi tệp khi bạn thay đổi danh sách phát.</string>
+    <string name="m3u_choice_remove_songs">Xóa chúng khỏi danh sách phát</string>
+    <string name="m3u_choice_remove_songs_body">Chúng biến mất khỏi cả danh sách phát lẫn tệp.</string>
+    <string name="m3u_choice_delete_playlist">Xóa danh sách phát</string>
+    <string name="m3u_choice_delete_playlist_body">Danh sách phát cũng bị xóa trong ứng dụng. Không thể hoàn tác.</string>
+    <string name="m3u_choice_remove_file">Loại bỏ tệp</string>
+    <string name="m3u_choice_remove_file_body">Tệp được đổi đuôi thành .bak nên không còn được tính là danh sách phát.</string>
+</resources>

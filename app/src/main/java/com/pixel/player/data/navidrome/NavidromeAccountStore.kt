@@ -5,8 +5,8 @@ package com.pixel.player.data.navidrome
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
+import com.pixel.player.data.preferences.CredentialPreferences
+import com.pixel.player.data.preferences.openCredentialPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +31,12 @@ class NavidromeAccountStore internal constructor(
 ) {
     @Inject
     constructor(@ApplicationContext context: Context, presence: NavidromeAccountPresence) :
-        this(createCredentialPrefs(context), onHasAccounts = presence::update)
+        this(openCredentialPreferences(context, PREFS_NAME), presence)
+
+    private constructor(opened: CredentialPreferences, presence: NavidromeAccountPresence) : this(
+        opened.prefs,
+        onHasAccounts = { hasAccounts -> if (hasAccounts || !opened.isFallback) presence.update(hasAccounts) }
+    )
 
     private val lock = Any()
     private val _accounts = MutableStateFlow(migrateAndLoad())
@@ -137,31 +142,5 @@ class NavidromeAccountStore internal constructor(
             LEGACY_SERVER_URL, LEGACY_USERNAME, LEGACY_PASSWORD, LEGACY_AUTH_METHOD,
             LEGACY_CAPABILITIES, LEGACY_LAST_FULL_SYNC
         )
-
-        private fun createEncryptedPrefs(context: Context): SharedPreferences {
-            val masterKey = MasterKey.Builder(context)
-                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-                .build()
-            return EncryptedSharedPreferences.create(
-                context,
-                PREFS_NAME,
-                masterKey,
-                EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-                EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-            )
-        }
-
-        fun createCredentialPrefs(context: Context): SharedPreferences = try {
-            createEncryptedPrefs(context)
-        } catch (e: Exception) {
-            Timber.e(e, "NavidromeAccounts: EncryptedSharedPreferences unreadable, deleting and recreating")
-            context.deleteSharedPreferences(PREFS_NAME)
-            try {
-                createEncryptedPrefs(context)
-            } catch (e2: Exception) {
-                Timber.e(e2, "NavidromeAccounts: Encrypted prefs unavailable, falling back to plain")
-                context.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE)
-            }
-        }
     }
 }

@@ -21,7 +21,7 @@ fun jellyfinErrorText(error: Throwable, signingIn: Boolean): UserText = when (er
         error.statusCode == 404 && signingIn -> userText(R.string.jellyfin_error_not_jellyfin)
         else -> userText(R.string.navidrome_error_server_error, error.statusCode)
     }
-    is JSONException -> userText(if (signingIn) R.string.jellyfin_error_not_jellyfin else R.string.error_unknown)
+    is JSONException -> userText(R.string.jellyfin_error_not_jellyfin)
     is SSLException -> userText(R.string.navidrome_error_secure_connection)
     is UnknownHostException, is ConnectException, is NoRouteToHostException, is InterruptedIOException ->
         userText(R.string.navidrome_error_unreachable)

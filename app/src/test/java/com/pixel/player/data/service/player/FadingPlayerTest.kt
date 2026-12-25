@@ -292,6 +292,23 @@ class FadingPlayerTest {
     }
 
     @Test
+    fun `a song started within the pause fade is not paused by it`() = runTest(dispatcher) {
+        val state = InnerState(volume = 0.8f, isPlaying = true)
+        val inner = innerPlayer(state)
+        val player = FadingPlayer(inner, TestScope(dispatcher))
+        player.pause()
+        advanceTimeBy(100)
+        assertTrue(state.volume < 0.8f)
+
+        player.cancelPauseFade()
+        advanceUntilIdle()
+
+        assertTrue(state.playWhenReady)
+        assertEquals(0.8f, state.volume)
+        verify(exactly = 0) { inner.pause() }
+    }
+
+    @Test
     fun `stop during the pause fade restores the volume and never pauses after`() =
         runTest(dispatcher) {
             val state = InnerState(volume = 1f, isPlaying = true)
@@ -408,12 +425,42 @@ class FadingPlayerTest {
     }
 
     @Test
-    fun `stop without a fade keeps the volume ReplayGain set on the inner player`() =
+    fun `play while playback is already requested leaves the volume alone`() = runTest(dispatcher) {
+        // Buffering after a skip during a crossfade, whose fade owns the volume right now.
+        val state = InnerState(volume = 0.3f, isPlaying = false, playWhenReady = true)
+        val player = FadingPlayer(innerPlayer(state), TestScope(dispatcher))
+
+        player.play()
+        assertEquals(0.3f, state.volume)
+        state.volume = 1f
+        advanceUntilIdle()
+
+        assertEquals(1f, state.volume)
+    }
+
+    @Test
+    fun `an abandoned fade no longer touches the player`() = runTest(dispatcher) {
+        val state = InnerState(volume = 1f, isPlaying = true)
+        val inner = innerPlayer(state)
+        val player = FadingPlayer(inner, TestScope(dispatcher))
+
+        player.pause()
+        advanceTimeBy(250)
+        val volume = state.volume
+        player.abandonFade()
+        advanceUntilIdle()
+
+        assertEquals(volume, state.volume)
+        verify(exactly = 0) { inner.pause() }
+    }
+
+    @Test
+    fun `stop without a fade keeps the volume the engine set on the inner player`() =
         runTest(dispatcher) {
             val state = InnerState(volume = 1f, isPlaying = true)
             val player = FadingPlayer(innerPlayer(state), TestScope(dispatcher))
 
-            // ReplayGain writes directly to the inner player, bypassing the wrapper.
+            // A crossfade writes directly to the inner player, bypassing the wrapper.
             state.volume = 0.4f
             player.stop()
             advanceUntilIdle()

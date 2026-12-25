@@ -3,6 +3,8 @@ package com.pixel.player.data.playlist.importer
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.playlist.readPlaylistText
+import java.io.ByteArrayInputStream
 import org.junit.jupiter.api.Test
 
 class PlaylistImportTest {
@@ -131,6 +133,40 @@ class PlaylistImportTest {
         ).inOrder()
         assertThat(parsed.entries[0].durationMs).isEqualTo(354_000)
         assertThat(parsed.entries.map { matcher.match(it).song?.id }).containsExactly("7", "5").inOrder()
+    }
+
+    @Test
+    fun `a list longer than the limit says that its end is missing`() {
+        val limit = PlaylistTextParser.MAX_ENTRIES
+        val csvHeader = "Track Name,Artist Name\n"
+        val lists = mapOf<String, (Int) -> String>(
+            "list.txt" to { count -> (1..count).joinToString("\n") { "Artist - Song $it" } },
+            "list.m3u" to { count -> "#EXTM3U\n" + (1..count).joinToString("\n") { "Music/Song $it.mp3" } },
+            "list.csv" to { count -> csvHeader + (1..count).joinToString("\n") { "Song $it,Artist" } },
+        )
+
+        for ((fileName, list) in lists) {
+            val complete = PlaylistTextParser.parse(list(limit), fileName)
+            assertThat(complete.entries).hasSize(limit)
+            assertThat(complete.isTruncated).isFalse()
+
+            val longer = PlaylistTextParser.parse(list(limit + 1), fileName)
+            assertThat(longer.entries).hasSize(limit)
+            assertThat(longer.isTruncated).isTrue()
+        }
+    }
+
+    @Test
+    fun `an iTunes export in UTF-16 with bare CR line ends reads row by row`() {
+        val export = "Name\tArtist\tAlbum\rSeñorita\tShawn Mendes\tSeñorita\rHalo\tBeyoncé\tI Am\r"
+        val bytes = byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + export.toByteArray(Charsets.UTF_16LE)
+
+        val text = checkNotNull(ByteArrayInputStream(bytes).readPlaylistText(maxBytes = 10_000))
+        val parsed = PlaylistTextParser.parse(text, "Mix.txt")
+
+        assertThat(parsed.format).isEqualTo(ImportFormat.CSV)
+        assertThat(parsed.entries.map { it.artist to it.title })
+            .containsExactly("Shawn Mendes" to "Señorita", "Beyoncé" to "Halo").inOrder()
     }
 
     @Test

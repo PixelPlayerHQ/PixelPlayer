@@ -96,12 +96,6 @@ class ArtistSettingsViewModel @Inject constructor(
         }
     }
 
-    fun setArtistDelimiters(delimiters: List<String>) {
-        viewModelScope.launch {
-            userPreferencesRepository.setArtistDelimiters(delimiters)
-        }
-    }
-
     fun addDelimiter(delimiter: String): Boolean {
         val trimmed = delimiter.trim()
         if (trimmed.isEmpty()) return false
@@ -110,7 +104,9 @@ class ArtistSettingsViewModel @Inject constructor(
         if (current.contains(trimmed)) return false
         
         viewModelScope.launch {
-            userPreferencesRepository.setArtistDelimiters(current + trimmed)
+            userPreferencesRepository.updateArtistDelimiters { stored ->
+                if (trimmed in stored) stored else stored + trimmed
+            }
         }
         return true
     }
@@ -120,7 +116,7 @@ class ArtistSettingsViewModel @Inject constructor(
         if (current.size <= 1) return
         
         viewModelScope.launch {
-            userPreferencesRepository.setArtistDelimiters(current - delimiter)
+            userPreferencesRepository.updateArtistDelimiters { it - delimiter }
         }
     }
 
@@ -138,15 +134,16 @@ class ArtistSettingsViewModel @Inject constructor(
         if (current.any { it.equals(trimmed, ignoreCase = true) }) return false
 
         viewModelScope.launch {
-            userPreferencesRepository.setArtistWordDelimiters(current + trimmed)
+            userPreferencesRepository.updateArtistWordDelimiters { stored ->
+                if (stored.any { it.equals(trimmed, ignoreCase = true) }) stored else stored + trimmed
+            }
         }
         return true
     }
 
     fun removeWordDelimiter(delimiter: String) {
-        val current = _uiState.value.wordDelimiters
         viewModelScope.launch {
-            userPreferencesRepository.setArtistWordDelimiters(current - delimiter)
+            userPreferencesRepository.updateArtistWordDelimiters { it - delimiter }
         }
     }
 

@@ -84,10 +84,13 @@ class EqualizerEditorTest {
         val updated = edited.withPresetUpdated(saved.name, edited.curve.bands)
         assertThat(updated.curve.presetId).isEqualTo(saved.name)
 
-        val oldCurve = updated.undone().undone().curve
+        val undone = updated.undone().undone()
+        val oldCurve = undone.curve
         assertThat(oldCurve.bands).isEqualTo(saved.bandLevels)
         assertThat(oldCurve.presetId).isEqualTo("custom")
         assertThat(oldCurve.editingPresetId).isEqualTo(saved.name)
+        // Playing Custom means playing the draft, so picking it again changes nothing.
+        assertThat(undone.customDraft).isEqualTo(oldCurve.bands)
     }
 
     @Test

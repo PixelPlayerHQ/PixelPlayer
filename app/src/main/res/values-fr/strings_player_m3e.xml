@@ -43,7 +43,6 @@
     <string name="player_buttons_hide_action">Déplacer vers le menu ⋯</string>
     <string name="player_buttons_reset_dialog_title">Réinitialiser les boutons</string>
     <string name="player_buttons_reset_dialog_body">Revenir aux boutons et à l\'ordre par défaut ?</string>
-    <string name="player_buttons_saving">Enregistrement des boutons…</string>
     <string name="setting_mini_player_progress_title">Progression du mini-lecteur</string>
     <string name="setting_mini_player_progress_desc">Comment le mini-lecteur indique la progression de la chanson.</string>
     <string name="setting_mini_player_progress_ring">Anneau</string>

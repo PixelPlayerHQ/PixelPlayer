@@ -45,3 +45,18 @@ sealed interface LyricsResolution {
      */
     data class EmbeddedUnusable(val issue: EmbeddedLyricsIssue) : LyricsResolution
 }
+
+/** What the sources ranked above an online search have for a song. Finding out never goes online. */
+sealed interface OfflineLyrics {
+    data class Found(val lyrics: Lyrics, val origin: Origin) : OfflineLyrics
+
+    /** [unreadableTag] says why the song's own lyrics tag was skipped, when it has one. */
+    data class Missing(val unreadableTag: EmbeddedLyricsIssueKind? = null) : OfflineLyrics
+
+    enum class Origin {
+        /** Picked, imported or edited by the user, or found online earlier. */
+        SAVED,
+        EMBEDDED,
+        LOCAL_FILE
+    }
+}

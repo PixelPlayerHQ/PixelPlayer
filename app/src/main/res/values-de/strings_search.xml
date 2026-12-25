@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_songs_limited">Die besten %1$d werden angezeigt. Tippe weiter, um die Suche einzugrenzen.</string>
+</resources>

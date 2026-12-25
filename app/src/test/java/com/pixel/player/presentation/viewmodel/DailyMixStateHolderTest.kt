@@ -2,10 +2,14 @@ package com.pixel.player.presentation.viewmodel
 
 import com.pixel.player.data.DailyMixManager
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SongIdMove
+import com.pixel.player.data.model.SongIdMoveBatch
+import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.preferences.MixExclusions
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.data.worker.SongIdMoves
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -19,11 +23,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -36,7 +44,8 @@ class DailyMixStateHolderTest {
     private val musicRepository = mockk<MusicRepository>(relaxed = true)
     private val dailyMixManager = mockk<DailyMixManager>(relaxed = true)
     private val mixPreferences = mockk<MixPreferences>(relaxed = true)
-    private val favorites = flowOf(emptySet<String>())
+    private val appliedMoves = MutableSharedFlow<List<SongIdMoveBatch>>()
+    private val songIdMoves = mockk<SongIdMoves> { every { applied } returns appliedMoves }
 
     @Volatile
     private var library: List<Song> = emptyList()
@@ -51,13 +60,14 @@ class DailyMixStateHolderTest {
         every { preferences.lastDailyMixUpdateFlow } returns flowOf(lastUpdateMillis)
         every { preferences.dailyMixReplacedAtFlow } returns flowOf(savedReplacedAtMillis)
         every { preferences.dailyMixSongIdsFlow } returns flowOf(dailyMixIds)
+        every { preferences.yourMixSongIdsFlow } returns flowOf(emptyList())
         coEvery { musicRepository.getSongsByIdsOnce(any()) } answers {
             val ids = firstArg<Collection<String>>()
             library.filter { it.id in ids }
         }
         coEvery { mixPreferences.mixExclusions() } returns MixExclusions()
         every { mixPreferences.mixExclusionsFlow } returns flowOf(MixExclusions())
-        return DailyMixStateHolder(dailyMixManager, preferences, musicRepository, mixPreferences)
+        return DailyMixStateHolder(dailyMixManager, preferences, musicRepository, mixPreferences, songIdMoves)
     }
 
     @Test
@@ -67,14 +77,44 @@ class DailyMixStateHolderTest {
         coEvery { mixPreferences.mixExclusions() } returns MixExclusions(setOf("b"), setOf(2L))
         coEvery { musicRepository.getAllSongsOnce() } returns
             listOf(song("a"), song("b"), song("c").copy(albumId = 2L))
-        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } returns listOf(song("a"))
-        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("a"))
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any(), any()) } returns listOf(song("a"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any(), any()) } returns listOf(song("a"))
         holder.initialize(owner)
-        holder.updateDailyMix(favorites)
+        holder.forceUpdate()
         coVerify(timeout = 5_000) {
-            dailyMixManager.generateDailyMix(match { it.map(Song::id) == listOf("a") }, any(), any(), any())
-            dailyMixManager.generateYourMix(match { it.map(Song::id) == listOf("a") }, any(), any())
+            dailyMixManager.generateDailyMix(match { it.map(Song::id) == listOf("a") }, any(), any(), any(), any())
+            dailyMixManager.generateYourMix(match { it.map(Song::id) == listOf("a") }, any(), any(), any())
         }
+        owner.cancel()
+    }
+
+    @Test
+    fun `an empty library ends loading with an empty mix`() = runTest {
+        val owner = CoroutineScope(Dispatchers.Default + Job())
+        val holder = holder(lastUpdateMillis = 0L, dailyMixIds = emptyList(), songsStillInLibrary = emptyList())
+        coEvery { musicRepository.getAllSongsOnce() } returns emptyList()
+        holder.initialize(owner)
+        assertTrue(holder.isDailyMixLoading.value)
+
+        holder.checkAndUpdateIfNeeded()
+
+        withContext(Dispatchers.Default) { withTimeout(5_000) { holder.isDailyMixLoading.first { !it } } }
+        assertTrue(holder.dailyMixSongs.value.isEmpty())
+        owner.cancel()
+    }
+
+    @Test
+    fun `a saved Smart Mix comes back with its reasons`() = runTest {
+        val owner = CoroutineScope(Dispatchers.Default + Job())
+        val holder = holder(System.currentTimeMillis(), listOf("a"), listOf(song("a")))
+        val reasons = mapOf("a" to listOf(MixReason.Era(1994)))
+        coEvery { mixPreferences.dailyMixReasons() } returns reasons
+        holder.initialize(owner)
+
+        holder.loadPersistedDailyMix()
+
+        withContext(Dispatchers.Default) { withTimeout(5_000) { holder.dailyMixSongs.first { it.isNotEmpty() } } }
+        assertEquals(reasons, holder.dailyMixReasons)
         owner.cancel()
     }
 
@@ -125,7 +165,7 @@ class DailyMixStateHolderTest {
         coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("a"))
         holder.initialize(owner)
         holder.setDailyMixSongs(listOf(song("a")))
-        holder.updateDailyMix(favorites)
+        holder.forceUpdate()
         val deadline = System.currentTimeMillis() + 5_000
         while (holder.dailyMixSongs.value.isNotEmpty() && System.currentTimeMillis() < deadline) {
             Thread.sleep(20)
@@ -157,7 +197,7 @@ class DailyMixStateHolderTest {
         )
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         runCurrent()
 
         coVerify(exactly = 0) { musicRepository.getAllSongsOnce() }
@@ -176,7 +216,7 @@ class DailyMixStateHolderTest {
         )
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         runCurrent()
 
         coVerify(timeout = 5_000) { musicRepository.getAllSongsOnce() }
@@ -193,7 +233,7 @@ class DailyMixStateHolderTest {
         )
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         runCurrent()
 
         coVerify(timeout = 5_000) { musicRepository.getAllSongsOnce() }
@@ -217,11 +257,11 @@ class DailyMixStateHolderTest {
         }
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         coVerify(timeout = 5_000) { musicRepository.getAllSongsOnce() }
         // e.g. the first sync finishing while the startup check still reads an empty library
-        holder.checkAndUpdateIfNeeded(favorites)
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
+        holder.checkAndUpdateIfNeeded()
         coVerify(exactly = 1) { musicRepository.getAllSongsOnce() }
 
         firstRead.complete(Unit)
@@ -246,9 +286,9 @@ class DailyMixStateHolderTest {
         }
         holder.initialize(owner)
 
-        holder.updateDailyMix(favorites)
+        holder.forceUpdate()
         coVerify(timeout = 5_000) { musicRepository.getAllSongsOnce() }
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         coVerify(exactly = 1) { musicRepository.getAllSongsOnce() }
 
         firstRead.complete(Unit)
@@ -265,13 +305,13 @@ class DailyMixStateHolderTest {
             songsStillInLibrary = listOf(song("smart"), song("other"))
         )
         coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("smart"), song("other"))
-        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } returns listOf(song("other"))
-        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any(), any()) } returns listOf(song("other"))
         holder.initialize(owner)
 
         // e.g. a Smart Mix applied after midnight, before the day's first check
         holder.setDailyMixSongs(listOf(song("smart")))
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
 
         coVerify(timeout = 5_000) { preferences.saveYourMixSongIds(listOf("other")) }
         assertEquals(listOf("smart"), holder.dailyMixSongs.value.map { it.id })
@@ -291,11 +331,11 @@ class DailyMixStateHolderTest {
             savedReplacedAtMillis = System.currentTimeMillis()
         )
         coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("smart"), song("other"))
-        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } returns listOf(song("other"))
-        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any(), any()) } returns listOf(song("other"))
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
 
         coVerify(timeout = 5_000) { preferences.saveYourMixSongIds(listOf("other")) }
         coVerify(exactly = 0) { preferences.saveDailyMixSongIds(any()) }
@@ -312,13 +352,13 @@ class DailyMixStateHolderTest {
             savedReplacedAtMillis = System.currentTimeMillis()
         )
         coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("other"))
-        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } returns listOf(song("other"))
-        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any(), any()) } returns listOf(song("other"))
         holder.initialize(owner)
         // A Smart Mix applied earlier today whose only song a sync has since removed
         holder.setDailyMixSongs(listOf(song("removed")))
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
 
         coVerify(timeout = 5_000) { preferences.saveDailyMixSongIds(listOf("other")) }
         assertEquals(listOf("other"), holder.dailyMixSongs.value.map { it.id })
@@ -337,15 +377,15 @@ class DailyMixStateHolderTest {
         coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("smart"), song("other"))
         val generating = CompletableDeferred<Unit>()
         val finishGenerating = CompletableDeferred<Unit>()
-        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } coAnswers {
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any(), any()) } coAnswers {
             generating.complete(Unit)
             finishGenerating.await()
             listOf(song("other"))
         }
-        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any(), any()) } returns listOf(song("other"))
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         generating.await()
         holder.setDailyMixSongs(listOf(song("smart")))
         finishGenerating.complete(Unit)
@@ -368,8 +408,8 @@ class DailyMixStateHolderTest {
             savedReplacedAtMillis = System.currentTimeMillis()
         )
         coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("smart"), song("other"))
-        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } returns listOf(song("other"))
-        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any(), any()) } returns listOf(song("other"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any(), any()) } returns listOf(song("other"))
         val lookups = AtomicInteger()
         val keepCheckLooking = CompletableDeferred<Unit>()
         val finishLookup = CompletableDeferred<Unit>()
@@ -383,7 +423,7 @@ class DailyMixStateHolderTest {
         }
         holder.initialize(owner)
 
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         keepCheckLooking.await()
         holder.setDailyMixSongs(listOf(song("smart")))
         finishLookup.complete(Unit)
@@ -432,12 +472,37 @@ class DailyMixStateHolderTest {
         runCurrent()
 
         library = listOf(song("a"), song("c").copy(title = "Renamed"))
-        holder.checkAndUpdateIfNeeded(favorites)
+        holder.checkAndUpdateIfNeeded()
         runCurrent()
 
         assertEquals(listOf("c", "a"), holder.dailyMixSongs.value.map { it.id })
         assertEquals("Renamed", holder.dailyMixSongs.value.first().title)
         coVerify(exactly = 0) { musicRepository.getAllSongsOnce() }
+        owner.cancel()
+    }
+
+    @Test
+    fun `the shown mix keeps its songs when their ids swap`() = runTest {
+        val owner = ownerScope()
+        val first = song("1").copy(title = "First")
+        val second = song("2").copy(title = "Second")
+        val holder = holder(System.currentTimeMillis(), listOf("1"), listOf(first.copy(id = "2"), second.copy(id = "1")))
+        holder.initialize(owner)
+        holder.setDailyMixSongs(listOf(first), mapOf("1" to emptyList()))
+        runCurrent()
+
+        appliedMoves.emit(
+            listOf(
+                SongIdMoveBatch(
+                    "swap",
+                    listOf(SongIdMove("1", "2", "First", 180_000L), SongIdMove("2", "1", "Second", 180_000L))
+                )
+            )
+        )
+        runCurrent()
+
+        assertEquals(listOf("2" to "First"), holder.dailyMixSongs.value.map { it.id to it.title })
+        assertEquals(setOf("2"), holder.dailyMixReasons.keys)
         owner.cancel()
     }
 

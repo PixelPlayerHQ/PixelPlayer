@@ -1,6 +1,7 @@
 package com.pixel.player.utils
 
 import android.content.Context
+import android.content.res.Resources
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.OptIn
@@ -98,6 +99,25 @@ object MediaItemBuilder {
     fun playlistIdOf(item: MediaItem): String? =
         item.mediaMetadata.extras?.getString(EXTRA_PLAYLIST_ID)?.takeIf { it.isNotBlank() }
 
+    /**
+     * Index of a queued item in the order from before shuffle was turned on. It tells copies of a
+     * song apart, which the media id and the playlist cannot.
+     */
+    const val EXTRA_ORIGINAL_POSITION = "originalPosition"
+
+    fun originalPositionOf(item: MediaItem): Int? =
+        item.mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_ORIGINAL_POSITION) }?.getInt(EXTRA_ORIGINAL_POSITION)
+
+    /** Returns [item] tagged with its [position] in the original order, keeping its other extras. */
+    fun withOriginalPosition(item: MediaItem, position: Int): MediaItem {
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply {
+            putInt(EXTRA_ORIGINAL_POSITION, position)
+        }
+        return item.buildUpon()
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
     /** Returns [item] tagged with [playlistId], keeping its other extras. */
     fun withPlaylistId(item: MediaItem, playlistId: String?): MediaItem {
         if (playlistId.isNullOrBlank() || playlistIdOf(item) == playlistId) return item
@@ -106,6 +126,28 @@ object MediaItemBuilder {
         }
         return item.buildUpon()
             .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    /**
+     * Returns [item] with the cover [rawArtworkUri], or null when it already has that one. The
+     * item may name it by the address other apps get.
+     */
+    fun withArtwork(item: MediaItem, rawArtworkUri: String, packageName: String): MediaItem? {
+        val current = item.mediaMetadata.artworkUri?.toString()
+        if (current != null && SharedArtworkContentProvider.toInternalArtworkUri(current, packageName) == rawArtworkUri) {
+            return null
+        }
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply {
+            putString(EXTERNAL_EXTRA_ALBUM_ART, rawArtworkUri)
+        }
+        return item.buildUpon()
+            .setMediaMetadata(
+                item.mediaMetadata.buildUpon()
+                    .setArtworkUri(artworkUri(rawArtworkUri) ?: return null)
+                    .setExtras(extras)
+                    .build()
+            )
             .build()
     }
 
@@ -123,6 +165,62 @@ object MediaItemBuilder {
     const val EXTERNAL_EXTRA_SAMPLE_RATE = EXTERNAL_EXTRA_PREFIX + "SAMPLE_RATE"
     const val EXTERNAL_EXTRA_FILE_PATH = EXTERNAL_EXTRA_PREFIX + "FILE_PATH"
     const val EXTERNAL_EXTRA_NAVIDROME_ID = EXTERNAL_EXTRA_PREFIX + "NAVIDROME_ID"
+
+    /** The stored names of an item whose placeholders [withNameLabels] replaced. */
+    private const val EXTRA_STORED_TITLE = EXTERNAL_EXTRA_PREFIX + "STORED_TITLE"
+    private const val EXTRA_STORED_ARTIST = EXTERNAL_EXTRA_PREFIX + "STORED_ARTIST"
+    private const val EXTRA_STORED_ALBUM = EXTERNAL_EXTRA_PREFIX + "STORED_ALBUM"
+
+    /**
+     * [metadata] with the placeholders of missing tags in the app's language, for whoever shows
+     * the session. The app reads the names of its songs back with [withStoredNames], because it
+     * recognises a missing tag by the placeholder. Returns [metadata] itself when nothing changes.
+     */
+    fun withNameLabels(metadata: MediaMetadata, resources: Resources): MediaMetadata {
+        val title = metadata.title?.toString()
+        val artist = metadata.artist?.toString()
+        val album = metadata.albumTitle?.toString()
+        val titleLabel = title?.let(resources::titleLabel)
+        val artistLabel = artist?.let(resources::artistLabel)
+        val albumLabel = album?.let(resources::albumLabel)
+        if (titleLabel == title && artistLabel == artist && albumLabel == album) return metadata
+        val extras = Bundle(metadata.extras ?: Bundle()).apply {
+            if (titleLabel != title) putString(EXTRA_STORED_TITLE, title)
+            if (artistLabel != artist) putString(EXTRA_STORED_ARTIST, artist)
+            if (albumLabel != album) putString(EXTRA_STORED_ALBUM, album)
+        }
+        return metadata.buildUpon()
+            .setTitle(titleLabel)
+            .setArtist(artistLabel)
+            .setAlbumTitle(albumLabel)
+            .setExtras(extras)
+            .build()
+    }
+
+    /** Undoes [withNameLabels] on an item read from the session. */
+    fun withStoredNames(item: MediaItem): MediaItem {
+        val metadata = item.mediaMetadata
+        val extras = metadata.extras ?: return item
+        val title = extras.getString(EXTRA_STORED_TITLE)
+        val artist = extras.getString(EXTRA_STORED_ARTIST)
+        val album = extras.getString(EXTRA_STORED_ALBUM)
+        if (title == null && artist == null && album == null) return item
+        val storedExtras = Bundle(extras).apply {
+            remove(EXTRA_STORED_TITLE)
+            remove(EXTRA_STORED_ARTIST)
+            remove(EXTRA_STORED_ALBUM)
+        }
+        return item.buildUpon()
+            .setMediaMetadata(
+                metadata.buildUpon()
+                    .setTitle(title ?: metadata.title)
+                    .setArtist(artist ?: metadata.artist)
+                    .setAlbumTitle(album ?: metadata.albumTitle)
+                    .setExtras(storedExtras)
+                    .build()
+            )
+            .build()
+    }
 
     fun build(song: Song): MediaItem {
         return MediaItem.Builder()

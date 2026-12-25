@@ -30,6 +30,8 @@
     <string name="parametric_eq_preamp">المضخم المسبق</string>
     <string name="parametric_eq_add_filter">إضافة مرشح</string>
     <string name="parametric_eq_reset">إعادة تعيين</string>
+    <string name="parametric_eq_reset_confirm_title">إعادة تعيين المعادل البارامتري؟</string>
+    <string name="parametric_eq_reset_confirm_body">سيؤدي هذا إلى إزالة كل المرشحات وإعادة المضخم المسبق إلى 0 ديسيبل. لا يمكن التراجع عن ذلك.</string>
     <string name="parametric_eq_empty">لا توجد مرشحات بعد. أضف واحداً لتشكيل نطاق ترددي.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">المرشح %1$d · %2$s</string>
@@ -50,6 +52,7 @@
     <string name="crossfeed_level_light">خفيف</string>
     <string name="crossfeed_level_medium">متوسط</string>
     <string name="crossfeed_level_strong">قوي</string>
+    <string name="effect_stereo_only_note">لا يعمل تأثير «%1$s» مع مقاطع 5.1 و7.1 في وضع إخراج الصوت الحالي.</string>
     <string name="night_mode_title">الوضع الليلي</string>
     <string name="night_mode_subtitle">يوازن بين المقاطع الصاخبة والهادئة، لتستمع بصوت منخفض دون الحاجة إلى تحريك زر مستوى الصوت باستمرار</string>
     <string name="night_mode_light">خفيف</string>

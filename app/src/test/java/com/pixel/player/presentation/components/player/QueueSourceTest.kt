@@ -1,8 +1,10 @@
 package com.pixel.player.presentation.components.player
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.database.ArtistIds
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.navidrome.NavidromeUnifiedIds
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import org.junit.jupiter.api.Test
 
@@ -94,6 +96,29 @@ class QueueSourceTest {
         assertThat(source).isEqualTo(
             QueueSource("Blue", PlaybackQueueSource.Album(10L, songIdHint = "2"))
         )
+    }
+
+    @Test
+    fun `an unnamed queue of one server album is recognised as that album`() {
+        val albumId = NavidromeUnifiedIds.albumId("account", "al-1", "Blue")
+        val queue = listOf(song("1", albumId = albumId), song("2", albumId = albumId))
+
+        val source = resolveQueueSource("Current Context", null, queue, queue.first())
+
+        assertThat(source).isEqualTo(QueueSource("Blue", PlaybackQueueSource.Album(albumId, songIdHint = "1")))
+    }
+
+    @Test
+    fun `an unnamed queue of one server artist links to the artist`() {
+        val artistId = ArtistIds.forName("Joni Mitchell")
+        val queue = listOf(
+            song("1", albumId = -1L, album = "", artistId = artistId),
+            song("2", albumId = -1L, album = "", artistId = artistId)
+        )
+
+        val source = resolveQueueSource("Current Context", null, queue, queue.first())
+
+        assertThat(source).isEqualTo(QueueSource("Joni Mitchell", PlaybackQueueSource.Artist(artistId)))
     }
 
     @Test

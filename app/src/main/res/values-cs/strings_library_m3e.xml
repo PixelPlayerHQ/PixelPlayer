@@ -22,7 +22,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Knihovna je aktuální</string>
     <string name="library_m3e_scan_library">Prohledat knihovnu</string>
-    <string name="library_m3e_search_empty_title">Nic neodpovídá</string>
     <string name="library_m3e_queue_empty_title">Fronta je prázdná</string>
     <string name="library_m3e_queue_empty_body">Přehrajte skladbu, album nebo playlist a objeví se tady.</string>
     <string name="library_m3e_now_playing">Právě hraje</string>

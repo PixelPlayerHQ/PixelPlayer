@@ -8,6 +8,7 @@ import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.service.player.DualPlayerEngine
+import com.pixel.player.presentation.viewmodel.QueueStateHolder
 import com.pixel.player.utils.MediaItemBuilder
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -25,8 +26,8 @@ import javax.inject.Singleton
  * Keep playing and Start radio: adds similar songs when the queue is about to end.
  *
  * MusicService attaches it to the player engine and calls [onPlaybackChanged] when the queue,
- * the current song, the repeat mode or a crossfade changes. When Keep playing is on, or the
- * queue was started with [beginRadio], and the current song is one of the last two (with no
+ * the current song, play/pause, the repeat mode or a crossfade changes. When Keep playing is on,
+ * or the queue was started with [beginRadio], and one of the last two songs is playing (with no
  * repeat or circular playback), one job at a time asks [KeepPlayingEngine] for a batch and
  * appends it. Everything here runs on the main thread.
  */
@@ -34,6 +35,7 @@ import javax.inject.Singleton
 class KeepPlayingController @Inject constructor(
     private val keepPlayingEngine: KeepPlayingEngine,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val queueStateHolder: QueueStateHolder,
 ) {
     private val _addedMediaIds = MutableStateFlow<Set<String>>(emptySet())
 
@@ -62,7 +64,7 @@ class KeepPlayingController @Inject constructor(
     /** End of the queue (last song, queue length) a batch came back empty for; not asked again. */
     private var exhaustedTail: Pair<String, Int>? = null
 
-    /** A batch that arrived during a crossfade, appended once it finishes. */
+    /** A batch for the end of the queue it names, appended once no crossfade runs and music plays. */
     private var pendingBatch: Pair<Pair<String, Int>, List<KeepPlayingPick>>? = null
 
     /** Waits for the queue to settle before deciding to add songs. */
@@ -111,9 +113,8 @@ class KeepPlayingController @Inject constructor(
      * its last song changes (a new queue, or songs the user adds).
      */
     fun clearAddedSongs() {
-        val engine = playerEngine ?: return
-        if (engine.isTransitionRunning()) return
-        val player = engine.masterPlayer
+        // During a crossfade the user sees, and edits, the incoming player's queue.
+        val player = playerEngine?.presentedPlayer ?: return
         val added = _addedMediaIds.value
         if (added.isEmpty()) return
         val toRemove = upcomingAddedIndicesDescending(
@@ -138,12 +139,12 @@ class KeepPlayingController @Inject constructor(
         pruneAddedIds(player)
     }
 
-    /** The queue, the current song, the repeat mode, a crossfade or the setting changed. */
+    /** The queue, the current song, play/pause, the repeat mode, a crossfade or the setting changed. */
     fun onPlaybackChanged() {
         val engine = playerEngine ?: return
         val player = engine.masterPlayer
         if (_addedMediaIds.value.isNotEmpty()) pruneAddedIds(player)
-        if (!engine.isTransitionRunning()) {
+        if (!engine.isTransitionRunning() && player.playWhenReady) {
             pendingBatch?.let { (tail, songs) ->
                 pendingBatch = null
                 append(engine, tail, songs)
@@ -153,10 +154,11 @@ class KeepPlayingController @Inject constructor(
         settleJob = null
         if (fetch.isRunning || queueTailToExtend(engine, player) == null) return
         val launchScope = scope ?: return
-        // Playback sets the first song alone and attaches the rest of a long queue moments
-        // later; deciding only once the queue has settled keeps the batch from landing in it.
+        // Playback sets the first song alone and attaches the rest of a long queue later, so the
+        // end of the queue is only known once it is whole.
         settleJob = launchScope.launch {
             delay(QUEUE_SETTLE_MS)
+            queueStateHolder.awaitRestoredQueue()
             startFetch()
         }
     }
@@ -169,6 +171,7 @@ class KeepPlayingController @Inject constructor(
             repeatMode = player.repeatMode,
             circularQueuePlayback = engine.circularQueuePlayback,
             queueInTransition = engine.isTransitionRunning(),
+            playWhenReady = player.playWhenReady,
         )
         if (!KeepPlayingPolicy.shouldExtend(isActive(player), state)) return null
         val lastId = lastIdInPlayOrder(player) ?: return null
@@ -197,13 +200,8 @@ class KeepPlayingController @Inject constructor(
                 Timber.tag(TAG).w(e, "Could not choose songs to keep playing")
                 emptyList()
             }
-            val currentEngine = playerEngine ?: return@launch
-            if (currentEngine.isTransitionRunning()) {
-                pendingBatch = tail to picks
-            } else {
-                append(currentEngine, tail, picks)
-            }
-            // Changes made while this job ran were not looked at; check once it has finished.
+            pendingBatch = tail to picks
+            // Once this job has finished: appends the batch, or looks at what changed meanwhile.
             launchScope.launch { onPlaybackChanged() }
         }
     }
@@ -214,10 +212,9 @@ class KeepPlayingController @Inject constructor(
             exhaustedTail = tail
             return
         }
-        // The queue changed while the songs were chosen (new queue, edits, Keep playing off).
-        if (!isActive(player) || lastIdInPlayOrder(player) != tail.first || player.mediaItemCount != tail.second) {
-            return
-        }
+        // Something changed while the songs were chosen: a new queue, which may hold just its first
+        // song yet, an edit, a skip back, the repeat mode, or Keep playing is off.
+        if (queueStateHolder.isQueueIncomplete || queueTailToExtend(engine, player) != tail) return
         val queuedIds = HashSet<String>(player.mediaItemCount).apply {
             for (i in 0 until player.mediaItemCount) add(player.getMediaItemAt(i).mediaId)
         }

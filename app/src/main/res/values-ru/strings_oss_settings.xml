@@ -13,6 +13,7 @@
     <string name="tile_play_music">Включить музыку</string>
     <string name="setcat_bluetooth_autoplay_title">Автозапуск по Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Запускает музыку при подключении аудиоустройства Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">Чтобы замечать подключение устройств Bluetooth, PixelPlayer нужно разрешение «Устройства поблизости».</string>
     <string name="setcat_bluetooth_autoplay_source_title">Действие автозапуска по Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">Что воспроизводить при подключении</string>
     <string name="setcat_bluetooth_autoplay_source_last">Продолжить последнюю очередь</string>

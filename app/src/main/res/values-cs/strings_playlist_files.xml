@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">Playlist „%1$s“ byl vytvořen s %2$d z %3$d skladby. Zbytek se nepodařilo najít ve vaší knihovně.</item>
+        <item quantity="few">Playlist „%1$s“ byl vytvořen s %2$d ze %3$d skladeb. Zbytek se nepodařilo najít ve vaší knihovně.</item>
+        <item quantity="many">Playlist „%1$s“ byl vytvořen s %2$d z %3$d skladby. Zbytek se nepodařilo najít ve vaší knihovně.</item>
+        <item quantity="other">Playlist „%1$s“ byl vytvořen s %2$d z %3$d skladeb. Zbytek se nepodařilo najít ve vaší knihovně.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Žádná skladba z tohoto souboru není ve vaší knihovně</string>
+    <string name="m3u_export_done">Playlist „%1$s“ byl exportován</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">Playlist „%1$s“ byl exportován s %2$d z %3$d skladby. Zbytek není ve vaší knihovně.</item>
+        <item quantity="few">Playlist „%1$s“ byl exportován s %2$d ze %3$d skladeb. Zbytek není ve vaší knihovně.</item>
+        <item quantity="many">Playlist „%1$s“ byl exportován s %2$d z %3$d skladby. Zbytek není ve vaší knihovně.</item>
+        <item quantity="other">Playlist „%1$s“ byl exportován s %2$d z %3$d skladeb. Zbytek není ve vaší knihovně.</item>
+    </plurals>
+    <string name="m3u_export_failed">Playlist „%1$s“ se nepodařilo exportovat</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">Seznam je delší. Načetla se jen první %1$d skladba.</item>
+        <item quantity="few">Seznam je delší. Načetly se jen první %1$d skladby.</item>
+        <item quantity="many">Seznam je delší. Načetlo se jen prvních %1$d skladby.</item>
+        <item quantity="other">Seznam je delší. Načetlo se jen prvních %1$d skladeb.</item>
+    </plurals>
+    <string name="import_list_discard_title">Zahodit vaše opravy?</string>
+    <string name="import_list_discard_body">Shody, které jste zkontrolovali nebo změnili, budou ztraceny.</string>
+    <string name="import_list_discard_confirm">Zahodit</string>
+    <string name="m3u_conflicts_title">Vyřešit konflikty</string>
+    <string name="m3u_conflicts_subtitle">Některé playlisty se liší od svých souborů. Vyberte, co chcete zachovat.</string>
+    <string name="m3u_conflict_both_changed">Změněno v aplikaci i v souboru</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d skladba tohoto playlistu není ve vaší knihovně</item>
+        <item quantity="few">%1$d skladby tohoto playlistu nejsou ve vaší knihovně</item>
+        <item quantity="many">%1$d skladby tohoto playlistu není ve vaší knihovně</item>
+        <item quantity="other">%1$d skladeb tohoto playlistu není ve vaší knihovně</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Pokud jsou na paměťové kartě nebo serveru, který není připojený, raději ho připojte a synchronizujte znovu.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d skladbu ze souboru se nepodařilo najít ve vaší knihovně</item>
+        <item quantity="few">%1$d skladby ze souboru se nepodařilo najít ve vaší knihovně</item>
+        <item quantity="many">%1$d skladby ze souboru se nepodařilo najít ve vaší knihovně</item>
+        <item quantity="other">%1$d skladeb ze souboru se nepodařilo najít ve vaší knihovně</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Soubor už ve složce není</string>
+    <string name="m3u_conflict_playlist_deleted">Tento playlist jste smazali, ale jeho soubor může obsahovat novější změny</string>
+    <string name="m3u_conflict_duplicate_files">Ve složce je pro tento playlist více souborů. Smažte ty, které nepotřebujete.</string>
+    <string name="m3u_conflict_id_in_use">Soubor patří playlistu, který se nesynchronizuje, například serverovému nebo chytrému. Přesuňte soubor ze složky.</string>
+    <string name="m3u_conflict_unreadable_file">Soubor je prázdný nebo ho nelze přečíst. Nahraďte ho nebo smažte.</string>
+    <string name="m3u_choice_write">Zachovat verzi z aplikace</string>
+    <string name="m3u_choice_write_body">Soubor se znovu zapíše podle playlistu v aplikaci.</string>
+    <string name="m3u_choice_write_without">Zapsat soubor bez nich</string>
+    <string name="m3u_choice_write_without_body">Soubor se zapíše bez chybějících skladeb. V playlistu zůstanou a do souboru se vrátí, až budou znovu ve vaší knihovně.</string>
+    <string name="m3u_choice_read">Zachovat verzi ze souboru</string>
+    <string name="m3u_choice_read_body">Playlist v aplikaci převezme skladby ze souboru.</string>
+    <string name="m3u_choice_read_matched_body">Playlist v aplikaci převezme ze souboru skladby, které jsou ve vaší knihovně. Ostatní zmizí i ze souboru, jakmile playlist změníte.</string>
+    <string name="m3u_choice_remove_songs">Odebrat je z playlistu</string>
+    <string name="m3u_choice_remove_songs_body">Zmizí z playlistu i ze souboru.</string>
+    <string name="m3u_choice_delete_playlist">Smazat playlist</string>
+    <string name="m3u_choice_delete_playlist_body">Smaže se i v aplikaci. Tuto akci nelze vrátit zpět.</string>
+    <string name="m3u_choice_remove_file">Odstranit soubor</string>
+    <string name="m3u_choice_remove_file_body">Přejmenuje se na .bak, takže se už nebude považovat za playlist.</string>
+</resources>

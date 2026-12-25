@@ -45,8 +45,11 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -220,7 +223,8 @@ fun rememberCollectionRadioStarter(
                 playerViewModel.playSongs(
                     songsToPlay = seeds,
                     startSong = seed,
-                    queueName = resources.getString(R.string.keep_playing_radio_queue_name, collectionName)
+                    queueName = resources.getString(R.string.keep_playing_radio_queue_name, collectionName),
+                    mixWithLibrary = false
                 )
             }
         }
@@ -263,6 +267,8 @@ private const val CapHeightRatio = 0.7f
  *   text are centred as one block, with a true [gap] between them;
  * - vertically, the icon is centred on the middle of the label's cap height instead of on
  *   the text line box, which sits lower than the letters because of the descender space.
+ *
+ * Without room for the whole label only the icon is drawn; screen readers still get the label.
  */
 @Composable
 private fun PlayLabel(
@@ -283,7 +289,8 @@ private fun PlayLabel(
                 maxLines = 1,
                 softWrap = false
             )
-        }
+        },
+        modifier = Modifier.clearAndSetSemantics { this.text = AnnotatedString(text) }
     ) { measurables, constraints ->
         val iconPlaceable = measurables[0].measure(Constraints())
         val iconSizePx = iconPlaceable.width.toFloat()
@@ -292,13 +299,12 @@ private fun PlayLabel(
         val gapPx = gap.roundToPx()
         val visibleIconWidth = iconPlaceable.width - insetStart - insetEnd
 
-        val textPlaceable = measurables[1].measure(
-            constraints.copy(
-                minWidth = 0,
-                minHeight = 0,
-                maxWidth = (constraints.maxWidth - visibleIconWidth - gapPx).coerceAtLeast(0)
-            )
-        )
+        val textPlaceable = measurables[1].measure(Constraints())
+        if (visibleIconWidth + gapPx + textPlaceable.width > constraints.maxWidth) {
+            return@Layout layout(visibleIconWidth, iconPlaceable.height) {
+                iconPlaceable.placeRelative(-insetStart, 0)
+            }
+        }
         val baseline = textPlaceable[FirstBaseline].takeIf { it != AlignmentLine.Unspecified }
             ?: textPlaceable.height
         val capCenter = baseline - (style.fontSize.toPx() * CapHeightRatio / 2f).roundToInt()

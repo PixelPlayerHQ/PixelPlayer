@@ -49,8 +49,10 @@ internal class PlaybackSpeedScope {
     }
 
     /**
-     * Reconciles local scope state with an active override reported by `MusicService`
-     * (for example, after `PlayerViewModel` is recreated while a scoped track is still playing).
+     * Reconciles local scope state with the override `MusicService` reports (for example, after
+     * `PlayerViewModel` is recreated while a scoped track is still playing). A song without a
+     * speed had it turned off. Without a song, no override is active: another song started, which
+     * this side may not know yet, so the speeds saved for later stay.
      */
     fun syncFromService(
         serviceSongId: String?,
@@ -63,13 +65,8 @@ internal class PlaybackSpeedScope {
             scopedSongId = activeSongId
             return if (currentSongId == null || currentSongId == activeSongId) serviceSpeed else null
         }
-        val songId = currentSongId?.takeIf { it.isNotBlank() }
-        if (songId != null && scopedSongId == songId) {
-            savedSpeedsBySongId.remove(songId)
-            scopedSongId = null
-        } else if (songId == null) {
-            scopedSongId = null
-        }
+        if (activeSongId != null) savedSpeedsBySongId.remove(activeSongId)
+        scopedSongId = null
         return null
     }
 }

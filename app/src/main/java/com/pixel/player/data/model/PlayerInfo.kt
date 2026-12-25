@@ -1,36 +1,22 @@
 package com.pixel.player.data.model
 
+import java.util.Base64
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 @Serializable
 data class QueueItem(
-    val id: Long,
+    /** The player's id for the song, which is not a number for files opened from other apps. */
+    val mediaId: String,
     val albumArtUri: String? = null,
     val title: String = "",
     val artist: String = "",
-) {
-    override fun equals(other: Any?): Boolean {
-        if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-
-        other as QueueItem
-
-        if (id != other.id) return false
-        if (albumArtUri != other.albumArtUri) return false
-        if (title != other.title) return false
-        if (artist != other.artist) return false
-
-        return true
-    }
-
-    override fun hashCode(): Int {
-        var result = id.hashCode()
-        result = 31 * result + (albumArtUri?.hashCode() ?: 0)
-        result = 31 * result + title.hashCode()
-        result = 31 * result + artist.hashCode()
-        return result
-    }
-}
+)
 
 @Serializable
 data class WidgetThemeColors(
@@ -59,65 +45,63 @@ data class WidgetThemeColors(
     val darkPrevNextIcon: Int
 )
 
+/** The player as the widgets show it. */
 @Serializable
 data class PlayerInfo(
+    val mediaId: String = "",
     val songTitle: String = "",
     val artistName: String = "",
     val isPlaying: Boolean = false,
-    val albumArtUri: String? = null,
-    val albumArtBitmapData: ByteArray? = null,
-    val currentPositionMs: Long = 0L,
-    val totalDurationMs: Long = 0L,
+    /** The encoded cover, small enough for a widget. */
+    @Serializable(with = Base64ByteArraySerializer::class)
+    val albumArt: ByteArray? = null,
     val isFavorite: Boolean = false,
-    val lyrics: Lyrics? = null,
-    val isLoadingLyrics: Boolean = false,
     val queue: List<QueueItem> = emptyList(),
+    /** Null for the system's colors. */
     val themeColors: WidgetThemeColors? = null,
     val isShuffleEnabled: Boolean = false,
     val repeatMode: Int = 0,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (javaClass != other?.javaClass) return false
-
-        other as PlayerInfo
-
-        if (songTitle != other.songTitle) return false
-        if (artistName != other.artistName) return false
-        if (isPlaying != other.isPlaying) return false
-        if (albumArtUri != other.albumArtUri) return false
-        if (albumArtBitmapData != null) {
-            if (other.albumArtBitmapData == null) return false
-            if (!albumArtBitmapData.contentEquals(other.albumArtBitmapData)) return false
-        } else if (other.albumArtBitmapData != null) return false
-        if (currentPositionMs != other.currentPositionMs) return false
-        if (totalDurationMs != other.totalDurationMs) return false
-        if (isFavorite != other.isFavorite) return false
-        if (queue != other.queue) return false
-        if (lyrics != other.lyrics) return false
-        if (isLoadingLyrics != other.isLoadingLyrics) return false
-        if (themeColors != other.themeColors) return false
-        if (isShuffleEnabled != other.isShuffleEnabled) return false
-        if (repeatMode != other.repeatMode) return false
-
-        return true
+        if (other !is PlayerInfo) return false
+        return mediaId == other.mediaId &&
+            songTitle == other.songTitle &&
+            artistName == other.artistName &&
+            isPlaying == other.isPlaying &&
+            isFavorite == other.isFavorite &&
+            queue == other.queue &&
+            themeColors == other.themeColors &&
+            isShuffleEnabled == other.isShuffleEnabled &&
+            repeatMode == other.repeatMode &&
+            albumArt.contentEquals(other.albumArt)
     }
 
     override fun hashCode(): Int {
-        var result = songTitle.hashCode()
+        var result = mediaId.hashCode()
+        result = 31 * result + songTitle.hashCode()
         result = 31 * result + artistName.hashCode()
         result = 31 * result + isPlaying.hashCode()
-        result = 31 * result + (albumArtUri?.hashCode() ?: 0)
-        result = 31 * result + (albumArtBitmapData?.contentHashCode() ?: 0)
-        result = 31 * result + currentPositionMs.hashCode()
-        result = 31 * result + totalDurationMs.hashCode()
+        result = 31 * result + albumArt.contentHashCode()
         result = 31 * result + isFavorite.hashCode()
         result = 31 * result + queue.hashCode()
-        result = 31 * result + (lyrics?.hashCode() ?: 0)
-        result = 31 * result + isLoadingLyrics.hashCode()
         result = 31 * result + (themeColors?.hashCode() ?: 0)
         result = 31 * result + isShuffleEnabled.hashCode()
         result = 31 * result + repeatMode
         return result
+    }
+}
+
+/** JSON writes a byte array as a list of numbers, almost four times its size. */
+internal object Base64ByteArraySerializer : KSerializer<ByteArray> {
+    override val descriptor = PrimitiveSerialDescriptor("Base64ByteArray", PrimitiveKind.STRING)
+
+    override fun serialize(encoder: Encoder, value: ByteArray) =
+        encoder.encodeString(Base64.getEncoder().encodeToString(value))
+
+    override fun deserialize(decoder: Decoder): ByteArray = try {
+        Base64.getDecoder().decode(decoder.decodeString())
+    } catch (e: IllegalArgumentException) {
+        throw SerializationException("Not Base64", e)
     }
 }

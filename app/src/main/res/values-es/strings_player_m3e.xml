@@ -43,7 +43,6 @@
     <string name="player_buttons_hide_action">Mover al menú ⋯</string>
     <string name="player_buttons_reset_dialog_title">Restablecer botones</string>
     <string name="player_buttons_reset_dialog_body">¿Volver a los botones y el orden predeterminados?</string>
-    <string name="player_buttons_saving">Guardando botones…</string>
     <string name="setting_mini_player_progress_title">Progreso del mini reproductor</string>
     <string name="setting_mini_player_progress_desc">Cómo muestra el mini reproductor el avance de la canción.</string>
     <string name="setting_mini_player_progress_ring">Anillo</string>

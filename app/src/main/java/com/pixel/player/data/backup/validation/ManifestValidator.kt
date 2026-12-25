@@ -5,6 +5,7 @@ import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupValidationResult
 import com.pixel.player.data.backup.model.Severity
 import com.pixel.player.data.backup.model.ValidationError
+import java.io.File
 import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -34,7 +35,9 @@ class ManifestValidator @Inject constructor() {
             errors.add(ValidationError("TIMESTAMP_OLD", "Backup has an unusually old timestamp.", severity = Severity.WARNING))
         }
 
-        val knownKeys = BackupSection.entries.map { it.key }.toSet()
+        val knownKeys = BackupSection.entries.flatMapTo(hashSetOf(BackupManifest.SONG_METADATA_KEY)) { section ->
+            manifest.waitingModules(section).keys + section.key
+        }
         manifest.modules.keys.forEach { key ->
             if (key !in knownKeys) {
                 errors.add(ValidationError(
@@ -64,17 +67,25 @@ class ManifestValidator @Inject constructor() {
      * algorithm prefix can only come from a corrupted or tampered archive — treat it as a
      * verification failure rather than silently skipping the check.
      */
-    fun verifyChecksum(moduleKey: String, payload: String, manifest: BackupManifest): Boolean {
+    fun verifyChecksum(moduleKey: String, payload: File, manifest: BackupManifest): Boolean {
         val expectedChecksum = manifest.modules[moduleKey]?.checksum ?: return false
         if (!expectedChecksum.startsWith("sha256:")) return false
 
         val expectedHash = expectedChecksum.removePrefix("sha256:")
-        val actualHash = sha256(payload.toByteArray(Charsets.UTF_8))
+        val actualHash = sha256(payload)
         return expectedHash.equals(actualHash, ignoreCase = true)
     }
 
-    private fun sha256(data: ByteArray): String {
+    private fun sha256(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")
-        return digest.digest(data).joinToString("") { "%02x".format(it) }
+        file.inputStream().use { input ->
+            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+            while (true) {
+                val read = input.read(buffer)
+                if (read == -1) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
     }
 }

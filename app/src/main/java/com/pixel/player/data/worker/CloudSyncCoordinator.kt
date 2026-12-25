@@ -19,8 +19,7 @@ class CloudSyncCoordinator @Inject constructor(
         get() = navidromeAccounts.enabledRepositories.value.any(::needsServerSync)
 
     private fun needsServerSync(repository: NavidromeRepository): Boolean =
-        repository.isLoggedIn &&
-            System.currentTimeMillis() - repository.lastFullSyncTime >= NavidromeRepository.SYNC_THRESHOLD_MS
+        repository.isLoggedIn && repository.isFullSyncDue
 
     suspend fun syncUnifiedCloudLibraries() {
         syncNavidromeData()
@@ -34,6 +33,7 @@ class CloudSyncCoordinator @Inject constructor(
      * sync next to it.
      */
     private suspend fun syncNavidromeData() {
+        hideSwitchedOffAccounts()
         navidromeAccounts.enabledRepositories.value.forEach { repository ->
             try {
                 repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
@@ -53,13 +53,26 @@ class CloudSyncCoordinator @Inject constructor(
         }
     }
 
-    private suspend fun syncJellyfinCache() {
-        if (!jellyfinRepository.isLoggedIn) return
+    /** Finishes switching off or removing an account when the process ended in the middle of it. */
+    private suspend fun hideSwitchedOffAccounts() {
+        navidromeAccounts.repositories.value.filterNot { it.isLoggedIn }.forEach { repository ->
+            try {
+                navidromeAccounts.hideIfSwitchedOff(repository.accountId)
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                Timber.tag(TAG).e(error, "Failed to hide the songs of a switched-off account")
+            }
+        }
+    }
 
+    private suspend fun syncJellyfinCache() {
         try {
+            jellyfinRepository.finishInterruptedRemoval()
+            if (!jellyfinRepository.isLoggedIn) return
             jellyfinRepository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
             jellyfinRepository.syncFavorites()
         } catch (error: Exception) {
+            if (error is CancellationException) throw error
             Timber.tag(TAG).e(error, "Failed to sync Jellyfin cached data")
         }
     }

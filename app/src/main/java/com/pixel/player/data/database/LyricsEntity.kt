@@ -14,5 +14,8 @@ data class LyricsEntity(
     @SerializedName(value = "isSynced", alternate = ["is_synced"])
     val isSynced: Boolean = false,
     @SerializedName("source")
-    val source: String? = null
+    val source: String? = null,
+    /** lastModified of the .lrc/.ttml file the content was read from; null for every other source. */
+    @SerializedName("fileModifiedAt")
+    val fileModifiedAt: Long? = null
 )

@@ -34,21 +34,24 @@ class UpdateCheckWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         val update = try {
-            updateManager.findUpdate()
+            updateManager.checkInBackground()
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             Timber.w(error, "Background update check failed")
-            return Result.retry()
-        }
-        val available = update as? UpdateStatus.Available ?: return Result.success()
-        if (available.requiresReinstall) return Result.success()
+            // While the server stays unreachable, the next daily run is soon enough.
+            return if (runAttemptCount < MAX_RETRIES) Result.retry() else Result.success()
+        } ?: return Result.success()
 
-        val versionName = available.release.versionName
+        val versionName = update.versionName
         if (preferences.getLastNotifiedUpdateVersion() == versionName) return Result.success()
         if (UpdateNotifications.showUpdateAvailable(applicationContext, versionName)) {
             preferences.setLastNotifiedUpdateVersion(versionName)
         }
         return Result.success()
+    }
+
+    private companion object {
+        const val MAX_RETRIES = 2
     }
 }
 

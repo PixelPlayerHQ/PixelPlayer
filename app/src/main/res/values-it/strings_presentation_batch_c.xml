@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">Aggiungi brani selezionati</string>
     <string name="cd_create_new_playlist">Crea nuova playlist</string>
     <string name="cd_locate_current_song">Trova brano attuale</string>
-    <string name="cd_no_songs_in_library">Nessun brano trovato</string>
     <string name="cd_sort_options">Opzioni di ordinamento</string>
     <string name="lib_empty_albums_all_subtitle">Gli album appariranno qui non appena la tua libreria avrà raggruppato i brani.</string>
     <string name="lib_empty_albums_all_title">Nessun album disponibile</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">Errore caricamento album</string>
     <string name="library_error_loading_artists">Errore caricamento artisti</string>
     <string name="library_error_loading_songs">Errore caricamento brani</string>
-    <string name="library_no_songs_in_library_message">Nessun brano trovato nella tua libreria.</string>
-    <string name="library_no_songs_rescan_hint">Prova a ripetere la scansione della libreria nelle impostazioni se hai musica sul dispositivo.</string>
     <string name="library_retry">Riprova</string>
     <string name="library_storage_filter_all_songs">Tutti i brani</string>
     <string name="library_storage_filter_offline">Locale</string>

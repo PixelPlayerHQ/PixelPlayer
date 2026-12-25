@@ -17,22 +17,21 @@ internal class NavidromeSongCacheLock(
     fun isCurrentAccount(serverKey: String): Boolean = currentServerKey() == serverKey
 
     /**
-     * Runs [write] for [serverKey]'s songs after bumping its revision. Fails when the account
-     * changed (logout, new login) since the sync started, so a late sync never refills a cleared cache.
+     * Runs [write] for [serverKey]'s cached rows. Fails when the account changed (logout, new login)
+     * since the sync started, so a late sync never refills a cleared cache.
+     *
+     * [write] calls [markSongsChanged] before it changes a row the unified library is built from.
      */
     suspend fun <T> write(serverKey: String, write: suspend () -> T): T = mutex.withLock {
         check(currentServerKey() == serverKey) { "The Navidrome / Subsonic account changed during sync" }
-        // Bumped first so a write that outlives the bump can't leave the unified library looking current.
-        stateStore.update(serverKey) { it.copy(songCacheRevision = it.songCacheRevision + 1) }
         write()
     }
 
     /**
-     * Runs [write] for non-song metadata (such as playlist headers) under the account lock without
-     * bumping [NavidromeSyncState.songCacheRevision], still aborting if the account was removed.
+     * Makes the next unified-library rebuild due. Only inside [write], and before the rows change:
+     * a write that outlives this can't leave the unified library looking current.
      */
-    suspend fun <T> writeMetadata(serverKey: String, write: suspend () -> T): T = mutex.withLock {
-        check(currentServerKey() == serverKey) { "The Navidrome / Subsonic account changed during sync" }
-        write()
+    fun markSongsChanged(serverKey: String) {
+        stateStore.update(serverKey) { it.copy(songCacheRevision = it.songCacheRevision + 1) }
     }
 }

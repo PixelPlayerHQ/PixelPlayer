@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Word by word (enhanced LRC)</string>
+    <string name="save_word_synced_lyrics_note">Some other players show the word times as text.</string>
+    <string name="save_lyrics_replace_title">Replace the lyrics file?</string>
+    <string name="save_lyrics_replace_message">“%1$s” is already next to the song. Saving replaces everything in it.</string>
+    <string name="save_lyrics_replace_confirm">Replace</string>
+</resources>

@@ -87,6 +87,20 @@ class AudioMetadataReaderTest {
     }
 
     @Test
+    fun `JAudioTagger fallback prefers the front cover over a picture before it`() {
+        val file = writeTaggedWav()
+        val audioFile = AudioFileIO.read(file)
+        audioFile.tag.deleteArtworkField()
+        audioFile.tag.setField(pngArtwork(PNG_SIGNATURE + ByteArray(8) { 1 }, type = 4))
+        audioFile.tag.addField(pngArtwork(COVER_BYTES, type = 3))
+        audioFile.commit()
+
+        val metadata = AudioMetadataReader.readWithJAudioTagger(file, readArtwork = true)
+
+        assertArrayEquals(COVER_BYTES, metadata?.artwork?.bytes)
+    }
+
+    @Test
     fun `firstMusicBrainzId returns the first well-formed id and drops malformed values`() {
         val recording = "a1b2c3d4-0000-4000-8000-123456789ABC"
 
@@ -137,15 +151,15 @@ class AudioMetadataReaderTest {
         val audioFile = AudioFileIO.read(file)
         val tag = audioFile.tagOrCreateAndSetDefault
         tag.setField(FieldKey.TITLE, TITLE)
-        tag.setField(
-            AndroidArtwork().apply {
-                binaryData = COVER_BYTES
-                mimeType = "image/png"
-                pictureType = 3
-            }
-        )
+        tag.setField(pngArtwork(COVER_BYTES, type = 3))
         audioFile.commit()
         return file
+    }
+
+    private fun pngArtwork(bytes: ByteArray, type: Int) = AndroidArtwork().apply {
+        binaryData = bytes
+        mimeType = "image/png"
+        pictureType = type
     }
 
     /** A 44-byte-header, mono, 16-bit PCM WAV holding a tenth of a second of silence. */

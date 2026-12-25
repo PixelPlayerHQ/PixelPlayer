@@ -113,6 +113,30 @@ class LyricsWordHighlightTest {
         assertTrue(frame.fraction in 0f..1f)
     }
 
+    @Test
+    fun heldSyllables_inAScriptWithoutSpaces_areOnlyTheOnesSungLong() {
+        val line = listOf(
+            SyncedWord(time = 1_000, word = "君"),
+            SyncedWord(time = 1_300, word = "が", startsNewWord = false),
+            SyncedWord(time = 1_600, word = "好", startsNewWord = false),
+            SyncedWord(time = 3_100, word = "き", startsNewWord = false, endTime = 3_400)
+        )
+
+        assertEquals(
+            listOf(HeldSyllables(first = 2, last = 2, startMs = 1_600, endMs = 3_100)),
+            resolveHeldSyllables(line, nextClusterStartMs = null, lineEndMs = 4_000)
+        )
+    }
+
+    @Test
+    fun heldSyllables_inASpacedScript_areTheWholeWord() {
+        assertEquals(
+            listOf(HeldSyllables(first = 0, last = 1, startMs = 3_000, endMs = 4_200)),
+            resolveHeldSyllables(whisper, nextClusterStartMs = 4_200, lineEndMs = 6_000)
+        )
+        assertTrue(resolveHeldSyllables(whisper, nextClusterStartMs = 3_800, lineEndMs = 6_000).isEmpty())
+    }
+
     private data class LitPart(val line: Int, val left: Float, val right: Float, val alpha: Float)
 
     private fun litParts(span: SyllableSpan, syllableAlpha: Float): List<LitPart> = buildList {

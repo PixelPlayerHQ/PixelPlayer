@@ -30,6 +30,7 @@
     <string name="presentation_batch_e_queue_named_suffix">File d\'attente %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">File d\'attente</string>
     <string name="presentation_batch_e_queue_subtitle_empty">La file d\'attente est vide pour le moment.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Plus aucune piste en attente.</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="one">%d piste en attente.</item>
         <item quantity="other">%d pistes en attente.</item>

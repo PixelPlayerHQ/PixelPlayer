@@ -4,7 +4,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -33,8 +32,12 @@ import com.pixel.player.data.library.DuplicateFinder
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.viewmodel.DuplicateSongsViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.titleLabel
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -50,18 +53,18 @@ fun DuplicateSongsScreen(
 
     CollapsibleTopBarScreen(
         title = duplicatesQueueName,
-        onBackClick = { navController.navigateUp() },
+        onBackClick = rememberBackAction(navController),
         lazyListState = lazyListState
-    ) { topBarHeight ->
+    ) { topBar ->
         when {
             uiState.isLoading -> {
-                Box(Modifier.fillMaxSize().padding(top = topBarHeight), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(topBar.padding), contentAlignment = Alignment.Center) {
                     ContainedLoadingIndicator()
                 }
             }
 
             uiState.groups.isEmpty() -> {
-                Box(Modifier.fillMaxSize().padding(top = topBarHeight), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(topBar.padding), contentAlignment = Alignment.Center) {
                     Text(
                         stringResource(R.string.duplicates_none),
                         style = MaterialTheme.typography.bodyLarge,
@@ -74,8 +77,9 @@ fun DuplicateSongsScreen(
                 LazyColumn(
                     state = lazyListState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = topBarHeight + 8.dp,
+                    contentPadding = screenContentPadding(
+                        topBar = topBar,
+                        top = 8.dp,
                         bottom = MiniPlayerHeight +
                             WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
                     ),
@@ -133,7 +137,7 @@ private fun DuplicateGroupCard(
                     .padding(vertical = 6.dp)
             ) {
                 Text(
-                    text = song.album.ifBlank { song.title },
+                    text = albumLabel(song.album).ifBlank { titleLabel(song.title) },
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis

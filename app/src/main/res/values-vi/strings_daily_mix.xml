@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Bản phối hàng ngày của bạn đang trống</string>
+    <string name="daily_mix_empty_body">Hiện không có bài hát nào trong thư viện có thể đưa vào đây. Hãy thêm nhạc hoặc thêm lại các bài hát và album bạn đã loại khỏi Mix, rồi tạo lại.</string>
+    <string name="why_this_song_failed">Không tải được lý do.</string>
+</resources>

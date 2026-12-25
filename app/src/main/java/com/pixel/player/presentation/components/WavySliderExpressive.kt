@@ -4,9 +4,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,44 +32,27 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.times
+import com.pixel.player.presentation.components.player.seekbar.normalizedSeekValue
+import com.pixel.player.presentation.components.player.seekbar.seekbarInput
 import com.pixel.player.presentation.utils.runOnDecorativeFrames
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
-/**
- * Normalizes [value] into 0..1. Non-finite input is treated as 0 so a single bad value can never
- * poison the rendered progress (NaN would survive every later interpolation).
- */
-private fun normalizeValue(value: Float, valueRange: ClosedFloatingPointRange<Float>): Float {
-    if (!value.isFinite()) return 0f
-    val span = valueRange.endInclusive - valueRange.start
-    if (span == 0f) return 0f
-    return ((value - valueRange.start) / span).coerceIn(0f, 1f)
-}
-
+/** A seek bar whose played part is a wave. [value] and what the callbacks get run from 0 to 1. */
 @Composable
 fun WavySliderExpressive(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
+    onValueCommit: (Float) -> Unit,
+    onValueCancel: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    interactionSource: MutableInteractionSource? = null,
-    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
-    onValueChangeFinished: (() -> Unit)? = null,
-    onValueCommit: ((Float) -> Unit)? = null,
     activeTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
     inactiveTrackColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
     thumbColor: Color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
@@ -87,8 +67,7 @@ fun WavySliderExpressive(
 
     waveAmplitudeWhenPlaying: Dp = 4.dp,
     thumbLineHeightWhenInteracting: Dp = 24.dp,
-    semanticsLabel: String? = null,
-    semanticsProgressStep: Float = 0.01f
+    semanticsLabel: String? = null
 ) {
     val density = LocalDensity.current
     val strokeWidthPx = with(density) { strokeWidth.toPx() }
@@ -105,31 +84,11 @@ fun WavySliderExpressive(
     // captured lambda would keep reading the abandoned state forever.
     val latestValueProvider by rememberUpdatedState(value)
 
-    val normalizedValueState = remember(valueRange) {
-        derivedStateOf {
-            val v = latestValueProvider()
-            if (valueRange.endInclusive == valueRange.start) 0f
-            else normalizeValue(v, valueRange)
-        }
+    val normalizedValueState = remember {
+        derivedStateOf { normalizedSeekValue(latestValueProvider()) }
     }
 
-    val safeSemanticsStep = semanticsProgressStep.coerceIn(0.005f, 0.25f)
-    val semanticNormalizedValueState = remember(safeSemanticsStep, normalizedValueState) {
-        derivedStateOf {
-            val norm = normalizedValueState.value
-            ((norm / safeSemanticsStep).roundToInt() * safeSemanticsStep).coerceIn(0f, 1f)
-        }
-    }
-    val semanticSliderValueState = remember(valueRange, semanticNormalizedValueState) {
-        derivedStateOf {
-            valueRange.start + semanticNormalizedValueState.value * (valueRange.endInclusive - valueRange.start)
-        }
-    }
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
-    val latestOnValueCommit by rememberUpdatedState(onValueCommit)
-    var isPointerSeeking by remember { mutableStateOf(false) }
-    val isInteracting = isPointerSeeking
+    var isInteracting by remember { mutableStateOf(false) }
 
     val thumbInteractionFraction by animateFloatAsState(
         targetValue = if (isInteracting) 1f else 0f,
@@ -164,9 +123,7 @@ fun WavySliderExpressive(
     }
 
     val renderedNormalizedProgress = remember {
-        val initialNorm = if (valueRange.endInclusive == valueRange.start) 0f
-            else normalizeValue(latestValueProvider(), valueRange)
-        mutableFloatStateOf(initialNorm)
+        mutableFloatStateOf(normalizedSeekValue(latestValueProvider()))
     }
     var lastProgressUpdateNanos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(isInteracting, enabled, isVisible, normalizedValueState) {
@@ -220,29 +177,21 @@ fun WavySliderExpressive(
         modifier = modifier
             .fillMaxWidth()
             .height(containerHeight)
-            .clearAndSetSemantics {
-                if (!semanticsLabel.isNullOrBlank()) {
-                    contentDescription = semanticsLabel
-                }
-                progressBarRangeInfo = ProgressBarRangeInfo(
-                    current = semanticSliderValueState.value,
-                    range = valueRange.start..valueRange.endInclusive,
-                    steps = 0
-                )
-                if (enabled) {
-                    setProgress { requested ->
-                        val coerced = requested.coerceIn(valueRange.start, valueRange.endInclusive)
-                        latestOnValueChange(coerced)
-                        latestOnValueCommit?.invoke(coerced)
-                            ?: latestOnValueChangeFinished?.invoke()
-                        true
-                    }
-                }
-            },
+            .seekbarInput(
+                value = value,
+                enabled = enabled,
+                edgePaddingPx = trackEdgePaddingPx,
+                semanticsLabel = semanticsLabel,
+                focusColor = thumbColor,
+                onValueChange = onValueChange,
+                onValueCommit = onValueCommit,
+                onValueCancel = onValueCancel,
+                onInteractionChange = { isInteracting = it }
+            ),
         contentAlignment = Alignment.Center
     ) {
-        // Media progress is never mirrored: the track, the thumb and the touch math below all use
-        // absolute x coordinates.
+        // Media progress is never mirrored: the track, the thumb and the touch math of
+        // seekbarInput all use absolute x coordinates.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             if (isVisible) {
                 WavyProgressTrack(
@@ -295,74 +244,6 @@ fun WavySliderExpressive(
                     cornerRadius = CornerRadius(currentWidth / 2f)
                 )
             }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .pointerInput(enabled, valueRange, trackEdgePaddingPx) {
-                        if (!enabled) return@pointerInput
-
-                        fun valueForX(rawX: Float): Float {
-                            val edgePadding = trackEdgePaddingPx.coerceIn(0f, size.width / 2f)
-                            val trackStart = edgePadding
-                            val trackEnd = size.width - edgePadding
-                            val trackWidth = (trackEnd - trackStart).coerceAtLeast(1f)
-                            val normalized = ((rawX - trackStart) / trackWidth).coerceIn(0f, 1f)
-                            return valueRange.start +
-                                normalized * (valueRange.endInclusive - valueRange.start)
-                        }
-
-                        awaitEachGesture {
-                            var gestureValue: Float? = null
-                            var committed = false
-                            try {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                isPointerSeeking = true
-                                down.consume()
-                                var latestGestureValue = valueForX(down.position.x)
-                                gestureValue = latestGestureValue
-                                latestOnValueChange(latestGestureValue)
-
-                                var pointerId = down.id
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == pointerId }
-                                        ?: event.changes.firstOrNull { it.pressed }
-                                        ?: break
-
-                                    pointerId = change.id
-                                    if (!change.pressed) {
-                                        change.consume()
-                                        break
-                                    }
-
-                                    if (change.position != change.previousPosition) {
-                                        change.consume()
-                                        latestGestureValue = valueForX(change.position.x)
-                                        gestureValue = latestGestureValue
-                                        latestOnValueChange(latestGestureValue)
-                                    }
-                                }
-
-                                committed = true
-                                latestOnValueCommit?.invoke(latestGestureValue)
-                                    ?: latestOnValueChangeFinished?.invoke()
-                            } finally {
-                                isPointerSeeking = false
-                                // A gesture can be torn down without an up event (pointerInput restart
-                                // or disposal). Always terminate it, otherwise callers that latch a
-                                // "user is scrubbing" flag in onValueChange stay latched forever and
-                                // stop following playback.
-                                if (!committed) {
-                                    gestureValue?.let { pendingValue ->
-                                        latestOnValueCommit?.invoke(pendingValue)
-                                            ?: latestOnValueChangeFinished?.invoke()
-                                    }
-                                }
-                            }
-                        }
-                    }
-            )
         }
     }
 }

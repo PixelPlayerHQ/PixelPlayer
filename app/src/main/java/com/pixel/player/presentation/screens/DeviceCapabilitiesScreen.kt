@@ -2,6 +2,7 @@
 
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import android.content.Intent
 import android.text.format.Formatter
 import android.widget.Toast
@@ -10,8 +11,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -25,7 +27,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -65,17 +66,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -91,13 +89,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.pixel.player.R
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.CollapsibleTopBarState
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
+import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.AudioCapabilities
 import com.pixel.player.presentation.viewmodel.AudioOutputCategory
 import com.pixel.player.presentation.viewmodel.DeviceCapabilitiesState
 import com.pixel.player.presentation.viewmodel.DeviceCapabilitiesViewModel
 import com.pixel.player.presentation.viewmodel.ExoPlayerInfo
+import com.pixel.player.presentation.viewmodel.FormatDecoder
 import com.pixel.player.presentation.viewmodel.FormatSupportInfo
 import com.pixel.player.presentation.viewmodel.LocalMusicStorageSummary
 import com.pixel.player.presentation.viewmodel.MemorySummary
@@ -106,49 +108,40 @@ import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.WholeWordAutoSize
+import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.navigation.rememberBackAction
+
+private const val DIAGNOSTICS_SETTING_KEY = "item_device_capabilities_performance_diagnostics"
 
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DeviceCapabilitiesScreen(
     navController: NavController,
+    highlightKey: String? = null,
     viewModel: DeviceCapabilitiesViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 188.dp
-    val topBarState = rememberCollapsibleTopBarState(
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.settings_category_device_capabilities_title),
+        onBackClick = rememberBackAction(navController),
         lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    Box(
-        modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
-            .fillMaxSize()
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-
+        expandedHeight = 188.dp,
+        titleMaxLines = 2
+    ) { topBar ->
         if (state.isLoading) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = currentTopBarHeightDp),
+                    .padding(topBar.padding),
                 contentAlignment = Alignment.Center
             ) {
                 ContainedLoadingIndicator()
@@ -157,23 +150,14 @@ fun DeviceCapabilitiesScreen(
             DeviceCapabilitiesContent(
                 state = state,
                 lazyListState = lazyListState,
-                topPadding = currentTopBarHeightDp,
+                highlightKey = highlightKey,
+                topBar = topBar,
                 onGenerateReport = viewModel::generatePerformanceReport,
                 onAdvancedDiagnosticsChange = viewModel::setAdvancedPerformanceDiagnosticsEnabled,
                 onMarkLagNow = viewModel::markLagNow,
                 modifier = Modifier.fillMaxSize()
             )
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.settings_category_device_capabilities_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = { navController.popBackStack() },
-            expandedTitleStartPadding = 20.dp,
-            collapsedTitleStartPadding = 68.dp,
-            maxLines = 2
-        )
     }
 }
 
@@ -181,16 +165,22 @@ fun DeviceCapabilitiesScreen(
 private fun DeviceCapabilitiesContent(
     state: DeviceCapabilitiesState,
     lazyListState: LazyListState,
-    topPadding: Dp,
+    highlightKey: String?,
+    topBar: CollapsibleTopBarState,
     onGenerateReport: () -> Unit,
     onAdvancedDiagnosticsChange: (Boolean) -> Unit,
     onMarkLagNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        // The performance report, with the diagnostics switch, is always the last item.
+        (lazyListState.layoutInfo.totalItemsCount - 1).takeIf { key == DIAGNOSTICS_SETTING_KEY && it >= 0 }
+    }
     LazyColumn(
         state = lazyListState,
-        contentPadding = PaddingValues(
-            top = topPadding + 8.dp,
+        contentPadding = screenContentPadding(
+            topBar = topBar,
+            top = 8.dp,
             start = 16.dp,
             end = 16.dp,
             bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
@@ -248,6 +238,7 @@ private fun DeviceCapabilitiesContent(
                 isGenerating = state.isGeneratingReport,
                 advancedDiagnosticsEnabled = state.advancedDiagnosticsEnabled,
                 advancedDiagnosticsExpiresAtEpochMs = state.advancedDiagnosticsExpiresAtEpochMs,
+                highlightKey = highlightKey,
                 onGenerate = onGenerateReport,
                 onAdvancedDiagnosticsChange = onAdvancedDiagnosticsChange,
                 onMarkLagNow = onMarkLagNow
@@ -262,6 +253,7 @@ private fun PerformanceReportCard(
     isGenerating: Boolean,
     advancedDiagnosticsEnabled: Boolean,
     advancedDiagnosticsExpiresAtEpochMs: Long?,
+    highlightKey: String?,
     onGenerate: () -> Unit,
     onAdvancedDiagnosticsChange: (Boolean) -> Unit,
     onMarkLagNow: () -> Unit,
@@ -287,7 +279,12 @@ private fun PerformanceReportCard(
         AdvancedDiagnosticsToggleRow(
             enabled = advancedDiagnosticsEnabled,
             expiresAtEpochMs = advancedDiagnosticsExpiresAtEpochMs,
-            onEnabledChange = onAdvancedDiagnosticsChange
+            onEnabledChange = onAdvancedDiagnosticsChange,
+            modifier = Modifier.settingHighlight(
+                itemKey = DIAGNOSTICS_SETTING_KEY,
+                highlightKey = highlightKey,
+                shape = appCornerShape(18.dp)
+            )
         )
 
         if (advancedDiagnosticsEnabled) {
@@ -368,7 +365,7 @@ private fun PerformanceReportCard(
 
         if (report != null) {
             Surface(
-                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                shape = appCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -398,7 +395,7 @@ private fun AdvancedDiagnosticsToggleRow(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -420,7 +417,10 @@ private fun AdvancedDiagnosticsToggleRow(
                     text = if (enabled && expiresAtEpochMs != null) {
                         stringResource(
                             R.string.device_capabilities_advanced_diagnostics_expires,
-                            formatDiagnosticsExpiry(expiresAtEpochMs)
+                            formatDiagnosticsExpiry(
+                                expiresAtEpochMs,
+                                is24Hour = android.text.format.DateFormat.is24HourFormat(LocalContext.current)
+                            )
                         )
                     } else {
                         stringResource(R.string.device_capabilities_advanced_diagnostics_description)
@@ -438,11 +438,15 @@ private fun AdvancedDiagnosticsToggleRow(
 }
 
 private val DiagnosticsExpiryFormatters =
-    java.util.concurrent.ConcurrentHashMap<Locale, java.time.format.DateTimeFormatter>()
+    java.util.concurrent.ConcurrentHashMap<Pair<Locale, Boolean>, java.time.format.DateTimeFormatter>()
 
-private fun formatDiagnosticsExpiry(epochMs: Long): String {
-    val formatter = DiagnosticsExpiryFormatters.computeIfAbsent(Locale.getDefault()) {
-        java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(it, "MMMdHm"), it)
+private fun formatDiagnosticsExpiry(epochMs: Long, is24Hour: Boolean): String {
+    val formatter = DiagnosticsExpiryFormatters.computeIfAbsent(Locale.getDefault() to is24Hour) { (locale, _) ->
+        val skeleton = if (is24Hour) "MMMdHm" else "MMMdhm"
+        java.time.format.DateTimeFormatter.ofPattern(
+            android.text.format.DateFormat.getBestDateTimePattern(locale, skeleton),
+            locale
+        )
     }
     return java.time.Instant.ofEpochMilli(epochMs)
         .atZone(java.time.ZoneId.systemDefault())
@@ -472,7 +476,7 @@ private fun PlaybackReadinessCard(
     }
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(32.dp, 60),
+        shape = appCornerShape(32.dp),
         color = containerColor
     ) {
         Column(
@@ -604,7 +608,7 @@ private fun LocalMusicStorageCard(
         }
 
         if (storageSummary.cloudSongCount > 0 || storageSummary.unavailableLocalFileCount > 0) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChipFlow {
                 if (storageSummary.cloudSongCount > 0) {
                     TonalChip(
                         text = stringResource(
@@ -771,7 +775,7 @@ private fun FormatCompatibilityCard(
         )
 
         playbackCompatibility?.let { compatibility ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChipFlow {
                 TonalChip(
                     text = stringResource(
                         R.string.device_capabilities_formats_supported_count,
@@ -913,7 +917,7 @@ private fun CapabilityCard(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(28.dp, 60),
+        shape = appCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         tonalElevation = 0.dp
     ) {
@@ -975,6 +979,10 @@ private fun StatusIcon(
     }
 }
 
+/** Narrow tiles: at large font sizes a word would not fit otherwise. */
+private val MetricLabelAutoSize = WholeWordAutoSize(maxFontSizeSp = 11f, minFontSizeSp = 7f)
+private val InfoLabelAutoSize = WholeWordAutoSize(maxFontSizeSp = 12f, minFontSizeSp = 7f)
+
 @Composable
 private fun HeroMetricTile(
     label: String,
@@ -987,7 +995,7 @@ private fun HeroMetricTile(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = 82.dp),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         color = containerColor
     ) {
         Column(
@@ -1006,6 +1014,7 @@ private fun HeroMetricTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
+                autoSize = MetricLabelAutoSize,
                 color = contentColor.copy(alpha = 0.76f),
                 maxLines = 2,
                 textAlign = TextAlign.Center,
@@ -1027,7 +1036,7 @@ private fun InfoTile(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = 86.dp),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -1049,6 +1058,7 @@ private fun InfoTile(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
+                    autoSize = InfoLabelAutoSize,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1080,22 +1090,22 @@ private fun FormatSupportTile(
     format: FormatSupportInfo,
     modifier: Modifier = Modifier
 ) {
-    val statusColor = when {
-        !format.isDecoderAvailable -> MaterialTheme.colorScheme.errorContainer
-        format.isHardwareAccelerated -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.tertiaryContainer
+    val statusColor = when (format.decoder) {
+        FormatDecoder.None -> MaterialTheme.colorScheme.errorContainer
+        FormatDecoder.Hardware -> MaterialTheme.colorScheme.primaryContainer
+        FormatDecoder.Software, FormatDecoder.BuiltIn -> MaterialTheme.colorScheme.tertiaryContainer
     }
-    val statusContentColor = when {
-        !format.isDecoderAvailable -> MaterialTheme.colorScheme.onErrorContainer
-        format.isHardwareAccelerated -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onTertiaryContainer
+    val statusContentColor = when (format.decoder) {
+        FormatDecoder.None -> MaterialTheme.colorScheme.onErrorContainer
+        FormatDecoder.Hardware -> MaterialTheme.colorScheme.onPrimaryContainer
+        FormatDecoder.Software, FormatDecoder.BuiltIn -> MaterialTheme.colorScheme.onTertiaryContainer
     }
 
     Surface(
         modifier = modifier
             .fillMaxHeight()
             .defaultMinSize(minHeight = 112.dp),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
@@ -1121,7 +1131,7 @@ private fun FormatSupportTile(
                     color = statusColor
                 ) {
                     Icon(
-                        imageVector = if (format.isDecoderAvailable) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                        imageVector = if (format.decoder == FormatDecoder.None) Icons.Rounded.ErrorOutline else Icons.Rounded.CheckCircle,
                         contentDescription = null,
                         tint = statusContentColor,
                         modifier = Modifier
@@ -1131,15 +1141,21 @@ private fun FormatSupportTile(
                 }
             }
             Text(
-                text = when {
-                    !format.isDecoderAvailable -> stringResource(R.string.device_capabilities_format_unsupported)
-                    format.isHardwareAccelerated -> stringResource(R.string.device_capabilities_format_hardware)
-                    else -> stringResource(R.string.device_capabilities_format_software)
-                },
+                text = stringResource(
+                    when (format.decoder) {
+                        FormatDecoder.None -> R.string.device_capabilities_format_unsupported
+                        FormatDecoder.Hardware -> R.string.device_capabilities_format_hardware
+                        FormatDecoder.Software -> R.string.device_capabilities_format_software
+                        FormatDecoder.BuiltIn -> R.string.device_capabilities_format_built_in
+                    }
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
                 if (format.isOffloadSupported) {
                     TonalChip(
                         text = stringResource(R.string.device_capabilities_format_offload),
@@ -1218,7 +1234,7 @@ private fun OutputRouteRow(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(16.dp, 60),
+        shape = appCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Row(
@@ -1280,7 +1296,7 @@ private fun FindingRow(
 
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(18.dp, 60),
+        shape = appCornerShape(18.dp),
         color = containerColor
     ) {
         Row(
@@ -1353,6 +1369,17 @@ private fun TonalChip(
     }
 }
 
+/** Chips that wrap to the next line when a translation or a large font makes them too wide. */
+@Composable
+private fun ChipFlow(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        content = content
+    )
+}
+
 @Composable
 private fun ChipRow(
     chips: ImmutableList<String>,
@@ -1369,10 +1396,7 @@ private fun ChipRow(
         return
     }
 
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
+    ChipFlow(modifier) {
         chips.take(3).forEach {
             TonalChip(text = it)
         }

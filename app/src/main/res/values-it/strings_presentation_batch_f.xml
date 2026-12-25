@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Smart</string>
     <string name="presentation_batch_f_curve">Curva</string>
     <string name="presentation_batch_f_done">Fatto</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Modifica copertina</string>
     <string name="presentation_batch_f_edit_playlist">Modifica playlist</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Risoluzione copertina album</string>
@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Seleziona immagine</string>
     <string name="presentation_batch_f_playlist_name_label">Nome playlist</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">La mia fantastica mix</string>
     <string name="presentation_batch_f_rebuild_database">Ricostruisci database</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Scansiona l\'intera libreria per file nuovi e modificati.</string>
     <string name="presentation_batch_f_refresh_library_title">Aggiorna libreria</string>

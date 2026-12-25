@@ -8,15 +8,16 @@ import java.util.Locale
 /**
  * Structured, shareable diagnostic snapshot for performance investigations.
  * Designed so a user can export one report and let us classify whether lag
- * comes from scanning, metadata, artwork, playback prepare, transitions,
- * offload, widgets, MediaSession, or UI work.
+ * comes from scanning, metadata, artwork, decoder start-up, offload, widgets,
+ * connected controllers, or UI work.
  *
  * The model is deliberately a pure data structure (no Android imports) so it can
  * be unit tested on the JVM. [DebugPerformanceReportCollector] populates it.
  *
  * Privacy: this report contains only aggregates, counts, device capabilities and
- * format metadata. It never includes file paths, titles, artists, or any other
- * library content, so it is safe to share.
+ * format metadata, and the package names of apps that connected to the player. It
+ * never includes file paths, titles, artists, or any other library content, so it
+ * is safe to share.
  */
 @Serializable
 data class DebugPerformanceReport(
@@ -84,12 +85,10 @@ data class DebugPerformanceReport(
         section("ARTWORK")
         kv("Embedded art seen", artwork.embeddedArtSeen.toString())
         kv("Max embedded bytes", artwork.maxEmbeddedBytes?.let(::bytes) ?: NOT_OBSERVED)
-        kv("Max decoded dimensions (observed)", dimensions(artwork.maxDecodedWidth, artwork.maxDecodedHeight))
         kv("Cache hits", artwork.cacheHits.toString())
         kv("Cache misses", artwork.cacheMisses.toString())
         kv("Fresh extractions", artwork.freshExtractions.toString())
         kv("Extraction timing", artwork.extractionTiming?.format() ?: NOT_OBSERVED)
-        kv("Decode timing", artwork.decodeTiming?.format() ?: NOT_OBSERVED)
 
         section("PLAYBACK")
         kv("Current MIME", playback.currentMime ?: NOT_PLAYING)
@@ -108,15 +107,9 @@ data class DebugPerformanceReport(
 
         section("CONTROLLERS")
         kv("Widget active", controllers.widgetActive.toString())
-        kv("Wear active", controllers.wearActive.toString())
-        if (controllers.connectedControllers.isNotEmpty()) {
-            appendLine("  Connected controllers:")
-            controllers.connectedControllers.forEach {
-                val tags = buildList {
-                    if (it.isWear) add("wear")
-                }.joinToString(",").ifEmpty { "external" }
-                appendLine("    ${it.packageName} ($tags)")
-            }
+        if (controllers.connectedPackages.isNotEmpty()) {
+            appendLine("  Other apps that connected:")
+            controllers.connectedPackages.forEach { appendLine("    $it") }
         }
 
         section("TIMINGS (ms)")
@@ -167,7 +160,7 @@ data class DebugPerformanceReport(
     }
 
     companion object {
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
         private const val UNKNOWN = "unknown"
         private const val NOT_OBSERVED = "not observed"
         private const val NOT_PLAYING = "not playing"
@@ -201,9 +194,6 @@ data class DebugPerformanceReport(
             min == max -> "${max ?: UNKNOWN} Hz"
             else -> "${min ?: "?"}–${max ?: "?"} Hz"
         }
-
-        private fun dimensions(w: Int?, h: Int?): String =
-            if (w == null || h == null) NOT_OBSERVED else "${w}x$h"
 
         private fun estSizes(library: LibrarySection): String {
             val min = library.estFileSizeMinBytes
@@ -268,13 +258,10 @@ data class HiResSection(
 data class ArtworkSection(
     val embeddedArtSeen: Boolean,
     val maxEmbeddedBytes: Long?,
-    val maxDecodedWidth: Int?,
-    val maxDecodedHeight: Int?,
     val cacheHits: Long,
     val cacheMisses: Long,
     val freshExtractions: Long,
-    val extractionTiming: ReportTiming?,
-    val decodeTiming: ReportTiming?
+    val extractionTiming: ReportTiming?
 )
 
 @Serializable
@@ -299,14 +286,7 @@ data class PlaybackSection(
 @Serializable
 data class ControllerSection(
     val widgetActive: Boolean,
-    val wearActive: Boolean,
-    val connectedControllers: List<ConnectedController>
-)
-
-@Serializable
-data class ConnectedController(
-    val packageName: String,
-    val isWear: Boolean
+    val connectedPackages: List<String>
 )
 
 @Serializable

@@ -4,15 +4,16 @@ import com.pixel.player.presentation.navigation.navigateToTopLevelSafely
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.pixel.player.BottomNavItem
 import com.pixel.player.data.preferences.NavBarStyle
@@ -40,6 +42,7 @@ internal val NavBarCompactContentHeight = 64.dp
 internal val NavBarContentHeightFullWidth = NavBarContentHeight
 private val MainScreenBottomGradientExtraHeight = MiniPlayerHeight + MiniPlayerBottomSpacer + 8.dp
 internal val MaxNavigationBarBottomInset = 96.dp
+internal val NavBarLabelMinFontSize = 9.sp
 
 internal fun sanitizeNavigationBarBottomInset(systemNavBarInset: Dp): Dp {
     if (!systemNavBarInset.value.isFinite()) return 0.dp
@@ -91,7 +94,7 @@ internal fun resolveNavBarSurfaceHeight(
 internal fun resolveNavBarOccupiedHeight(
     systemNavBarInset: Dp,
     compactMode: Boolean,
-    useNavigationRail: Boolean = false
+    useNavigationRail: Boolean
 ): Dp = if (useNavigationRail) 0.dp else resolveNavBarContentHeight(compactMode) + systemNavBarInset
 
 @Composable
@@ -102,13 +105,17 @@ private fun PlayerInternalNavigationItemsRow(
     modifier: Modifier = Modifier,
     navBarStyle: String,
     compactMode: Boolean,
-    bottomBarPadding: Dp,
+    bottomBarPadding: PaddingValues,
     onSearchIconDoubleTap: () -> Unit
 ) {
     val navBarInsetPadding = sanitizeNavigationBarBottomInset(
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     )
-    val innerRowPadding = (navBarInsetPadding - bottomBarPadding).coerceAtLeast(0.dp)
+    val innerRowPadding = remember(navBarInsetPadding, bottomBarPadding) {
+        DeferredPaddingValues {
+            (navBarInsetPadding - bottomBarPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
+        }
+    }
     val latestCurrentRoute by rememberUpdatedState(currentRoute)
     val latestOnSearchIconDoubleTap by rememberUpdatedState(onSearchIconDoubleTap)
     val latestNavigationEnabled by rememberUpdatedState(currentRoute != null)
@@ -116,14 +123,16 @@ private fun PlayerInternalNavigationItemsRow(
     val rowModifier = if (navBarStyle == NavBarStyle.FULL_WIDTH) {
         modifier
             .fillMaxWidth()
-            .padding(top = 0.dp, bottom = innerRowPadding, start = 12.dp, end = 12.dp)
+            .padding(horizontal = 12.dp)
+            .padding(innerRowPadding)
     } else {
         modifier
-            .padding(start = 10.dp, end = 10.dp, bottom = innerRowPadding)
+            .padding(horizontal = 10.dp)
+            .padding(innerRowPadding)
             .fillMaxWidth()
     }
     Row(
-        modifier = rowModifier,
+        modifier = rowModifier.selectableGroup(),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -162,7 +171,8 @@ private fun PlayerInternalNavigationItemsRow(
                 null
             } else {
                 remember(label) {
-                    { Text(label) }
+                    // The bar's height leaves room for one line only.
+                    { ButtonLabel(label, minFontSize = NavBarLabelMinFontSize) }
                 }
             }
             val onClickLambda: () -> Unit = remember(item.screen.route, navController, scope) {
@@ -236,7 +246,7 @@ fun PlayerInternalNavigationBar(
     modifier: Modifier = Modifier,
     navBarStyle: String,
     compactMode: Boolean,
-    bottomBarPadding: Dp = 0.dp,
+    bottomBarPadding: PaddingValues,
     onSearchIconDoubleTap: () -> Unit = {}
 ) {
     PlayerInternalNavigationItemsRow(

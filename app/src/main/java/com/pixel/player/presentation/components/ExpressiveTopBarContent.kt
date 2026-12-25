@@ -1,225 +1,262 @@
 package com.pixel.player.presentation.components
 
-import com.pixel.player.ui.theme.rememberDisplayFont
-
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
-import androidx.compose.ui.text.ExperimentalTextApi
-import androidx.compose.ui.text.style.TextOverflow
 import com.pixel.player.R
+import com.pixel.player.ui.theme.rememberDisplayFont
 import kotlin.math.roundToInt
 
-private const val DefaultTopBarTitleWidthAxis = 100f
-private const val DefaultTopBarTitleCompressedWidthAxis = 78f
-private const val TopBarTitleRoundedAxis = 100f
-private const val TopBarTitleXtraAxis = 520f
-private const val TopBarTitleYopqAxis = 90f
-private const val TopBarTitleYtlcAxis = 505f
+private const val DefaultTitleWidthAxis = 100f
+private const val NarrowestTitleWidthAxis = 78f
+private const val TitleRoundedAxis = 100f
+private const val TitleXtraAxis = 520f
+private const val TitleYopqAxis = 90f
+private const val TitleYtlcAxis = 505f
 
+private val CollapsedTitleStartPadding = 68.dp
+private val CollapsedTitleHeight = 56.dp
+
+private enum class TopBarSlot { ExpandedTitle, CollapsedTitle, Subtitle }
+
+/** The font width that lets a title of [naturalWidthPx] fit on one line, as far as the font goes. */
+internal fun topBarTitleWidthAxis(naturalWidthPx: Float, availableWidthPx: Float): Float =
+    if (naturalWidthPx <= availableWidthPx) {
+        DefaultTitleWidthAxis
+    } else {
+        (DefaultTitleWidthAxis * availableWidthPx / naturalWidthPx)
+            .coerceIn(NarrowestTitleWidthAxis, DefaultTitleWidthAxis)
+            .roundToInt()
+            .toFloat()
+    }
+
+/**
+ * Title and subtitle of a collapsing bar, which has to give it the bar's full height. The title is
+ * laid out for the open and for the collapsed bar only and scaled in between. A title that fits at
+ * its normal width in both looks the same in both and is one text; otherwise the two cross-fade.
+ */
 @Composable
-fun ExpressiveTopBarContent(
+internal fun ExpressiveTopBarContent(
     title: String,
-    collapseFraction: Float,
+    state: CollapsibleTopBarState,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    collapsedTitleStartPadding: Dp = 56.dp,
-    expandedTitleStartPadding: Dp = 16.dp,
+    expandedTitleStartPadding: Dp = 20.dp,
     collapsedTitleEndPadding: Dp = 24.dp,
     expandedTitleEndPadding: Dp = 24.dp,
-    containerHeightRange: Pair<Dp, Dp> = 88.dp to 56.dp,
-    collapsedTitleVerticalBias: Float = -1f,
+    expandedTitleHeight: Dp = 88.dp,
     titleStyle: TextStyle = MaterialTheme.typography.headlineMedium,
-    titleScaleRange: Pair<Float, Float> = 1.2f to 0.8f,
-    titleFontSizeRange: Pair<TextUnit, TextUnit>? = null,
+    titleFontSizeRange: Pair<TextUnit, TextUnit> = titleStyle.fontSize * 1.2f to titleStyle.fontSize * 0.8f,
     maxLines: Int = 2,
-    collapsedSubtitleMaxLines: Int = 1,
+    collapsedMaxLines: Int = 1,
     expandedSubtitleMaxLines: Int = 1,
-    contentColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
-    subtitleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    fadeSubtitleOnCollapse: Boolean = true,
-    enableCollapsedTitleWidthCompression: Boolean = true,
-    enableExpandedTitleWidthCompression: Boolean = true,
-    titleWidthCompressionThreshold: Dp? = null,
-    titleMinWidthAxis: Float = DefaultTopBarTitleCompressedWidthAxis,
-    marqueeCollapsedTitle: Boolean = false,
-    supportingContent: (@Composable () -> Unit)? = null
+    titleColor: ColorProducer,
+    titleAlpha: () -> Float = { 1f },
+    subtitleAlpha: () -> Float = { 1f - state.collapseFraction },
+    marqueeCollapsedTitle: Boolean = false
 ) {
-    val clampedFraction = collapseFraction.coerceIn(0f, 1f)
-    val marqueeTitle = marqueeCollapsedTitle && maxLines == 1 && clampedFraction == 1f &&
-        contentColor.alpha > 0f
-    val titleScale = lerp(titleScaleRange.first, titleScaleRange.second, clampedFraction)
-    val titlePaddingStart = lerp(expandedTitleStartPadding, collapsedTitleStartPadding, clampedFraction)
-    val titlePaddingEnd = lerp(expandedTitleEndPadding, collapsedTitleEndPadding, clampedFraction)
-    val titleVerticalBias = lerp(1f, collapsedTitleVerticalBias, clampedFraction)
-    val animatedTitleAlignment = BiasAlignment(horizontalBias = -1f, verticalBias = titleVerticalBias)
-    val titleContainerHeight = lerp(containerHeightRange.first, containerHeightRange.second, clampedFraction)
-    val subtitleAlpha = if (fadeSubtitleOnCollapse) 1f - clampedFraction else 1f
-    val subtitleMaxLines = if (clampedFraction < 0.5f) expandedSubtitleMaxLines else collapsedSubtitleMaxLines
-    val titleFontSize = (titleFontSizeRange?.let { lerp(it.first, it.second, clampedFraction) } ?: titleStyle.fontSize) * titleScale
+    val isMostlyCollapsed by remember(state) { derivedStateOf { state.collapseFraction >= 0.5f } }
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val sanitizedMinWidthAxis = titleMinWidthAxis.coerceIn(1f, DefaultTopBarTitleWidthAxis)
-    val expandedMinWidthAxis = if (enableExpandedTitleWidthCompression) sanitizedMinWidthAxis else DefaultTopBarTitleWidthAxis
-    val collapsedMinWidthAxis = if (enableCollapsedTitleWidthCompression) sanitizedMinWidthAxis else DefaultTopBarTitleWidthAxis
-    val currentMinWidthAxis = lerp(expandedMinWidthAxis, collapsedMinWidthAxis, clampedFraction)
-    val titleFontWeight = FontWeight.Bold
+    val (expandedFontSize, collapsedFontSize) = titleFontSizeRange
+    val naturalStyle = titleStyle.forTitle(titleStyle.fontSize, DefaultTitleWidthAxis)
+    val naturalWidthPx = remember(title, naturalStyle, textMeasurer) {
+        textMeasurer.measure(text = title, style = naturalStyle, softWrap = false, maxLines = 1).size.width
+    }
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-        val availableTitleWidthPx = with(density) {
-            (maxWidth - titlePaddingStart - titlePaddingEnd).coerceAtLeast(0.dp).roundToPx()
-        }
-        val thresholdWidthPx = with(density) {
-            titleWidthCompressionThreshold?.coerceAtLeast(0.dp)?.roundToPx()
-        }
-        val compressionTargetWidthPx = thresholdWidthPx
-            ?.coerceAtMost(availableTitleWidthPx)
-            ?: availableTitleWidthPx
-        val referenceFontSize = titleStyle.fontSize
-        val referenceTitleStyle = remember(titleStyle, titleFontWeight) {
-            titleStyle.copy(
-                fontSize = referenceFontSize,
-                lineHeight = referenceFontSize * 1.1f,
-                fontWeight = titleFontWeight,
-                fontFamily = null
-            )
-        }
-        val defaultFlexFontFamily = rememberRoundedFlexFontFamily(
-            fontWeight = titleFontWeight,
-            widthAxis = DefaultTopBarTitleWidthAxis
-        )
-        val referenceMeasureStyle = remember(referenceTitleStyle, defaultFlexFontFamily) {
-            referenceTitleStyle.copy(fontFamily = defaultFlexFontFamily)
-        }
-        val referenceNaturalTitleWidthPx = remember(title, referenceMeasureStyle) {
-            textMeasurer.measure(
-                text = AnnotatedString(title),
-                style = referenceMeasureStyle,
-                overflow = TextOverflow.Clip,
-                softWrap = false,
-                maxLines = 1
-            ).size.width
-        }
-        val fontSizeRatio = if (referenceFontSize.value > 0f) {
-            titleFontSize.value / referenceFontSize.value
-        } else {
-            1f
-        }
-        val naturalTitleWidthPx = (referenceNaturalTitleWidthPx * fontSizeRatio).roundToInt()
-        val shouldCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis &&
-                availableTitleWidthPx > 0 &&
-                naturalTitleWidthPx > compressionTargetWidthPx
-        val resolvedWidthAxis = if (shouldCompressTitle && naturalTitleWidthPx > 0) {
-            (DefaultTopBarTitleWidthAxis * compressionTargetWidthPx.toFloat() / naturalTitleWidthPx.toFloat())
-                .coerceIn(currentMinWidthAxis, DefaultTopBarTitleWidthAxis)
-                .roundToInt()
-                .toFloat()
-        } else {
-            DefaultTopBarTitleWidthAxis
-        }
-        val resolvedFontFamily = if (resolvedWidthAxis == DefaultTopBarTitleWidthAxis) {
-            defaultFlexFontFamily
-        } else {
-            rememberRoundedFlexFontFamily(
-                fontWeight = titleFontWeight,
-                widthAxis = resolvedWidthAxis
-            )
-        }
-        val resolvedTitleStyle = titleStyle.copy(
-            fontSize = titleFontSize,
-            lineHeight = titleFontSize * 1.1f,
-            fontWeight = titleFontWeight,
-            fontFamily = resolvedFontFamily
-        )
+        fun availableWidthPx(start: Dp, end: Dp): Float =
+            (constraints.maxWidth - with(density) { (start + end).toPx() }).coerceAtLeast(0f)
 
-        Box(
-            modifier = Modifier
-                .align(animatedTitleAlignment)
-                .height(titleContainerHeight)
-                .fillMaxWidth()
-                .padding(start = titlePaddingStart, end = titlePaddingEnd)
-        ) {
-            Column(
-                modifier = Modifier.align(Alignment.CenterStart)
-            ) {
-                Text(
+        val expandedWidthPx = availableWidthPx(expandedTitleStartPadding, expandedTitleEndPadding)
+        val collapsedWidthPx = availableWidthPx(CollapsedTitleStartPadding, collapsedTitleEndPadding)
+        val expandedNaturalWidthPx = naturalWidthPx * (expandedFontSize.value / titleStyle.fontSize.value)
+        val collapsedNaturalWidthPx = naturalWidthPx * (collapsedFontSize.value / titleStyle.fontSize.value)
+        val isOneText = expandedNaturalWidthPx <= expandedWidthPx && collapsedNaturalWidthPx <= collapsedWidthPx
+        val collapsedScale = collapsedFontSize.value / expandedFontSize.value
+
+        val currentTitleAlpha by rememberUpdatedState(titleAlpha)
+        val isTitleMoving by remember(state, marqueeCollapsedTitle, collapsedMaxLines) {
+            derivedStateOf {
+                marqueeCollapsedTitle && collapsedMaxLines == 1 &&
+                    state.collapseFraction == 1f && currentTitleAlpha() > 0f
+            }
+        }
+
+        Layout(
+            content = {
+                BasicText(
                     text = title,
-                    style = resolvedTitleStyle,
-                    color = contentColor,
+                    style = titleStyle.forTitle(
+                        expandedFontSize,
+                        topBarTitleWidthAxis(expandedNaturalWidthPx, expandedWidthPx)
+                    ),
+                    color = titleColor,
                     maxLines = maxLines,
-                    overflow = if (marqueeTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
-                    softWrap = !marqueeTitle,
-                    modifier = Modifier.graphicsLayer {
-                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0.5f)
-                    }.albumTitleMarquee(marqueeTitle)
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .layoutId(TopBarSlot.ExpandedTitle)
+                        .hiddenFromScreenReaders(!isOneText && isMostlyCollapsed)
                 )
+                if (!isOneText) {
+                    BasicText(
+                        text = title,
+                        style = titleStyle.forTitle(
+                            collapsedFontSize,
+                            topBarTitleWidthAxis(collapsedNaturalWidthPx, collapsedWidthPx)
+                        ),
+                        color = titleColor,
+                        maxLines = collapsedMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .layoutId(TopBarSlot.CollapsedTitle)
+                            .hiddenFromScreenReaders(!isMostlyCollapsed)
+                            .albumTitleMarquee(title, isTitleMoving)
+                    )
+                }
                 if (!subtitle.isNullOrEmpty()) {
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.labelLarge,
-                        color = subtitleColor,
-                        maxLines = subtitleMaxLines,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.graphicsLayer { alpha = subtitleAlpha }
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = if (isMostlyCollapsed) 1 else expandedSubtitleMaxLines,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.layoutId(TopBarSlot.Subtitle)
                     )
                 }
-                if (supportingContent != null) {
-                    Box(modifier = Modifier.graphicsLayer { alpha = 1f - clampedFraction }) {
-                        supportingContent()
+            },
+            modifier = Modifier.fillMaxSize()
+        ) { measurables, constraints ->
+            fun measure(slot: TopBarSlot, maxWidth: Int, height: Dp): Placeable? =
+                measurables.find(slot)?.measure(
+                    Constraints(maxWidth = maxWidth, maxHeight = height.roundToPx())
+                )
+
+            val expandedTitle = measure(
+                TopBarSlot.ExpandedTitle,
+                // Known to fit, so a rounded pixel must not cut it off.
+                if (isOneText) Constraints.Infinity else expandedWidthPx.toInt(),
+                expandedTitleHeight
+            )!!
+            val collapsedTitle =
+                measure(TopBarSlot.CollapsedTitle, collapsedWidthPx.toInt(), CollapsedTitleHeight)
+            val subtitleText = measure(
+                TopBarSlot.Subtitle,
+                (if (isMostlyCollapsed) collapsedWidthPx else expandedWidthPx).toInt(),
+                expandedTitleHeight
+            )
+            val collapsedTitleHeightPx = collapsedTitle?.height ?: (expandedTitle.height * collapsedScale).roundToInt()
+            val isSubtitleKept =
+                collapsedTitleHeightPx + (subtitleText?.height ?: 0) <= CollapsedTitleHeight.roundToPx()
+            val textOrigin = TransformOrigin(if (layoutDirection == LayoutDirection.Rtl) 1f else 0f, 0f)
+
+            layout(constraints.maxWidth, constraints.maxHeight) {
+                val fraction = state.collapseFraction
+                val barHeight = constraints.maxHeight - (state.maxHeightPx - state.heightPx)
+                val boxHeight = lerp(expandedTitleHeight.toPx(), CollapsedTitleHeight.toPx(), fraction)
+                val titleHeight = lerp(
+                    expandedTitle.height.toFloat(),
+                    collapsedTitleHeightPx.toFloat(),
+                    fraction
+                )
+                // At large font sizes the collapsed bar only has room for the title.
+                val subtitleVisibility = if (isSubtitleKept) 1f else 1f - fraction
+                val subtitleHeight = (subtitleText?.height ?: 0) * subtitleVisibility
+                // The box travels from the bottom of the open bar to the top, the texts centered in it.
+                val top = (barHeight - boxHeight) * (1f - fraction) +
+                    (boxHeight - titleHeight - subtitleHeight) / 2f
+                val start = lerp(expandedTitleStartPadding.toPx(), CollapsedTitleStartPadding.toPx(), fraction)
+
+                fun Placeable.placeTitle(scaleFrom: Float, scaleTo: Float, visibility: Float) =
+                    placeRelativeWithLayer(start.roundToInt(), top.roundToInt()) {
+                        scaleX = lerp(scaleFrom, scaleTo, fraction)
+                        scaleY = scaleX
+                        transformOrigin = textOrigin
+                        alpha = visibility * titleAlpha()
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
                     }
+
+                val collapsedVisibility =
+                    if (collapsedTitle == null) 0f else ((fraction - 0.4f) / 0.2f).coerceIn(0f, 1f)
+                expandedTitle.placeTitle(1f, collapsedScale, 1f - collapsedVisibility)
+                collapsedTitle?.placeTitle(1f / collapsedScale, 1f, collapsedVisibility)
+                subtitleText?.placeRelativeWithLayer(start.roundToInt(), (top + titleHeight).roundToInt()) {
+                    alpha = subtitleAlpha() * subtitleVisibility
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                 }
             }
         }
     }
 }
 
+private fun List<Measurable>.find(slot: TopBarSlot): Measurable? = firstOrNull { it.layoutId == slot }
+
+private fun Modifier.hiddenFromScreenReaders(hidden: Boolean): Modifier =
+    if (hidden) clearAndSetSemantics { } else this
+
+/** The bar's bold variable-font look of this style, spaced evenly while it is scaled. */
+@Composable
+private fun TextStyle.forTitle(fontSize: TextUnit, widthAxis: Float): TextStyle {
+    val fontFamily = rememberTitleFont(widthAxis)
+    return remember(this, fontSize, fontFamily) {
+        copy(
+            fontSize = fontSize,
+            lineHeight = fontSize * 1.1f,
+            fontWeight = FontWeight.Bold,
+            fontFamily = fontFamily,
+            textMotion = TextMotion.Animated
+        )
+    }
+}
+
 @OptIn(ExperimentalTextApi::class)
 @Composable
-private fun rememberRoundedFlexFontFamily(
-    fontWeight: FontWeight,
-    widthAxis: Float
-): FontFamily {
-    val sanitizedWidthAxis = widthAxis.coerceIn(1f, DefaultTopBarTitleWidthAxis).roundToInt().toFloat()
-    return rememberDisplayFont(fontWeight, sanitizedWidthAxis) {
+private fun rememberTitleFont(widthAxis: Float): FontFamily =
+    rememberDisplayFont(FontWeight.Bold, widthAxis) {
         FontFamily(
             Font(
                 resId = R.font.gflex_variable,
-                weight = fontWeight,
+                weight = FontWeight.Bold,
                 variationSettings = FontVariation.Settings(
-                    FontVariation.weight(fontWeight.weight),
-                    FontVariation.width(sanitizedWidthAxis),
-                    FontVariation.Setting("ROND", TopBarTitleRoundedAxis),
-                    FontVariation.Setting("XTRA", TopBarTitleXtraAxis),
-                    FontVariation.Setting("YOPQ", TopBarTitleYopqAxis),
-                    FontVariation.Setting("YTLC", TopBarTitleYtlcAxis)
+                    FontVariation.weight(FontWeight.Bold.weight),
+                    FontVariation.width(widthAxis),
+                    FontVariation.Setting("ROND", TitleRoundedAxis),
+                    FontVariation.Setting("XTRA", TitleXtraAxis),
+                    FontVariation.Setting("YOPQ", TitleYopqAxis),
+                    FontVariation.Setting("YTLC", TitleYtlcAxis)
                 )
             )
         )
     }
-}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">„%1$s“ konnte nicht abgespielt werden und wird übersprungen</string>
+    <string name="player_error_stopped">„%1$s“ konnte nicht abgespielt werden</string>
+    <string name="player_server_waiting">Server nicht erreichbar. Warten auf die Verbindung…</string>
+    <string name="player_server_unreachable">Der Server ist weiterhin nicht erreichbar. Drücke auf Wiedergabe, um es erneut zu versuchen.</string>
+</resources>

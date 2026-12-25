@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">선택한 곡 추가</string>
     <string name="cd_create_new_playlist">새 플레이리스트 생성</string>
     <string name="cd_locate_current_song">현재 곡 위치 찾기</string>
-    <string name="cd_no_songs_in_library">곡을 찾을 수 없음</string>
     <string name="cd_sort_options">정렬 옵션</string>
     <string name="lib_empty_albums_all_subtitle">라이브러리의 트랙이 그룹화되는 대로 앨범이 여기에 표시됩니다.</string>
     <string name="lib_empty_albums_all_title">사용 가능한 앨범 없음</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">앨범을 불러오는 중 오류 발생</string>
     <string name="library_error_loading_artists">아티스트를 불러오는 중 오류 발생</string>
     <string name="library_error_loading_songs">곡을 불러오는 중 오류 발생</string>
-    <string name="library_no_songs_in_library_message">라이브러리에 곡이 없습니다.</string>
-    <string name="library_no_songs_rescan_hint">기기에 음악이 있는 경우 설정에서 라이브러리를 다시 스캔해 보세요.</string>
     <string name="library_retry">재시도</string>
     <string name="library_storage_filter_all_songs">전체 곡</string>
     <string name="library_storage_filter_offline">로컬</string>

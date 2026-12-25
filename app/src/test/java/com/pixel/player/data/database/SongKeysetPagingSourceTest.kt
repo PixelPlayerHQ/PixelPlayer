@@ -52,8 +52,6 @@ class SongKeysetPagingSourceTest {
             database = null,
             musicDao = musicDao,
             spec = LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ,
-            allowedParentDirs = emptyList(),
-            applyDirectoryFilter = false,
             filterMode = 0
         )
 
@@ -64,7 +62,7 @@ class SongKeysetPagingSourceTest {
         assertThat(refresh.itemsBefore).isEqualTo(0)
         assertThat(refresh.itemsAfter).isEqualTo(3)
         assertThat(refresh.prevKey).isNull()
-        assertThat(refresh.nextKey).isEqualTo(SongPageKey.After("Bravo", 2L, 2))
+        assertThat(refresh.nextKey).isEqualTo(SongPageKey.After("bravo", 2L, 2))
 
         val append = source.load(
             PagingSource.LoadParams.Append(key = refresh.nextKey!!, loadSize = 2, placeholdersEnabled = true)
@@ -72,8 +70,8 @@ class SongKeysetPagingSourceTest {
         assertThat(append.data.map { it.title }).containsExactly("Charlie", "Delta").inOrder()
         assertThat(append.itemsBefore).isEqualTo(2)
         assertThat(append.itemsAfter).isEqualTo(1)
-        assertThat(append.prevKey).isEqualTo(SongPageKey.Before("Charlie", 3L, 2))
-        assertThat(append.nextKey).isEqualTo(SongPageKey.After("Delta", 4L, 4))
+        assertThat(append.prevKey).isEqualTo(SongPageKey.Before("charlie", 3L, 2))
+        assertThat(append.nextKey).isEqualTo(SongPageKey.After("delta", 4L, 4))
 
         val prepend = source.load(
             PagingSource.LoadParams.Prepend(key = append.prevKey!!, loadSize = 2, placeholdersEnabled = true)
@@ -82,7 +80,7 @@ class SongKeysetPagingSourceTest {
         assertThat(prepend.itemsBefore).isEqualTo(0)
         assertThat(prepend.itemsAfter).isEqualTo(3)
         assertThat(prepend.prevKey).isNull()
-        assertThat(prepend.nextKey).isEqualTo(SongPageKey.After("Bravo", 2L, 2))
+        assertThat(prepend.nextKey).isEqualTo(SongPageKey.After("bravo", 2L, 2))
 
         val refreshKey = source.getRefreshKey(
             PagingState(
@@ -93,5 +91,39 @@ class SongKeysetPagingSourceTest {
             )
         )
         assertThat(refreshKey).isEqualTo(SongPageKey.Offset(2))
+    }
+
+    @Test
+    fun `a jump far down the list loads its rows by position and the ones above by key`() = runTest {
+        val rows = (0..9).map { fakeSong(it + 1L, "Song $it") }
+        val musicDao = mockk<MusicDao>()
+        val queries = mutableListOf<String>()
+        coEvery { musicDao.countSongsRaw(any()) } returns rows.size
+        coEvery { musicDao.getSongsPageRaw(any()) } answers {
+            val sql = firstArg<SupportSQLiteQuery>().sql
+            queries += sql
+            if (sql.contains("OFFSET")) rows.subList(8, 10) else rows.subList(6, 8).asReversed()
+        }
+        val source = SongKeysetPagingSource(
+            database = null,
+            musicDao = musicDao,
+            spec = LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ,
+            filterMode = 0
+        )
+        assertThat(source.jumpingSupported).isTrue()
+
+        val landed = source.load(
+            PagingSource.LoadParams.Refresh(key = SongPageKey.Offset(8), loadSize = 2, placeholdersEnabled = true)
+        ) as PagingSource.LoadResult.Page
+        assertThat(landed.data).isEqualTo(rows.subList(8, 10))
+        assertThat(landed.itemsBefore).isEqualTo(8)
+        assertThat(landed.nextKey).isNull()
+
+        val above = source.load(
+            PagingSource.LoadParams.Prepend(key = landed.prevKey!!, loadSize = 2, placeholdersEnabled = true)
+        ) as PagingSource.LoadResult.Page
+        assertThat(above.data).isEqualTo(rows.subList(6, 8))
+        assertThat(above.itemsBefore).isEqualTo(6)
+        assertThat(queries.last()).doesNotContain("OFFSET")
     }
 }

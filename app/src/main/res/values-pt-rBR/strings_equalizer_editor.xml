@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Ativado: %1$s</string>
     <string name="eq_sound_effects">Efeitos sonoros</string>
     <string name="eq_presets_built_in">Integradas</string>
+    <string name="eq_preset_delete_title">Excluir “%1$s”?</string>
+    <string name="eq_preset_delete_body">A predefinição também some da tela do equalizador e de todas as playlists que a usam. Não é possível desfazer essa ação.</string>
 </resources>

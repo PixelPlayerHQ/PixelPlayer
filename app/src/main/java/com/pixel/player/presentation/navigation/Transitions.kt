@@ -27,6 +27,9 @@ internal const val SCREEN_BACK_DURATION = 520
 /** Share of the back transition the finger can seek; the rest is always left for the commit. */
 internal const val BACK_GESTURE_SHARE = .4f
 
+/** More back transitions than anyone can overlap; keeps [ScreenMotion] from collecting old ids. */
+private const val MaxInterruptedDismissals = 4
+
 internal val LocalScreenMotion = staticCompositionLocalOf<ScreenMotion?> { null }
 
 /**
@@ -45,6 +48,8 @@ internal class ScreenMotion(
     private var fromId: String? by mutableStateOf(null)
     private var toId: String? by mutableStateOf(null)
     private var popping by mutableStateOf(false)
+    /** Screens whose dismissal the next transition overtook. They are still drawn and must keep leaving. */
+    private var interruptedDismissals by mutableStateOf(emptyList<String>())
     var swipeDirection: Int = 1
         private set
 
@@ -55,6 +60,7 @@ internal class ScreenMotion(
         null -> null
         fromId -> if (popping) ScreenMotionRole.Dismiss else ScreenMotionRole.Recede
         toId -> if (popping) ScreenMotionRole.Return else ScreenMotionRole.Reveal
+        in interruptedDismissals -> ScreenMotionRole.Dismiss
         else -> null
     }
 
@@ -65,6 +71,13 @@ internal class ScreenMotion(
     }
 
     private fun record(from: String, to: String, isPop: Boolean) {
+        val dismissed = fromId
+        val leaving = if (popping && dismissed != null && from == toId) {
+            interruptedDismissals + dismissed
+        } else {
+            interruptedDismissals
+        }
+        interruptedDismissals = leaving.filter { it != from && it != to }.takeLast(MaxInterruptedDismissals)
         fromId = from
         toId = to
         popping = isPop

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Rediger %d sang</item>
+        <item quantity="other">Rediger %d sanger</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Dette erstatter coveret til den valgte sangen.</item>
+        <item quantity="other">Dette erstatter coverne til alle de %d valgte sangene.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d sang oppdatert</item>
+        <item quantity="other">%d sanger oppdatert</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Oppdaterer sang %1$d av %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Redigering av tagger</string>
+    <string name="bulk_tag_edit_already_running">Sanger oppdateres fortsatt. Prøv igjen når det er ferdig.</string>
+    <string name="tag_error_too_long">%1$s: skriv inn maks. %2$d tegn</string>
+    <string name="tag_error_gain">%1$s: skriv inn et tall i dB, for eksempel -6.50</string>
+    <string name="tag_error_no_title">Skriv inn en tittel</string>
+    <string name="tag_error_field_count">Du kan endre maks. %1$d egendefinerte felt om gangen</string>
+    <string name="tag_error_field_reserved">%1$s kan ikke være et egendefinert felt. Bruk feltet for det i dette skjemaet.</string>
+    <string name="tag_error_field_twice">Feltet %1$s er lagt inn to ganger</string>
+    <string name="tag_error_field_no_value">Skriv inn en verdi for %1$s</string>
+    <string name="tag_error_field_no_name">Skriv inn et navn for hvert egendefinert felt</string>
+    <string name="tag_error_field_name_characters">Feltnavn kan bare inneholde A–Z, 0–9, mellomrom, punktum, bindestrek og understrek</string>
+    <string name="no_app_to_pick_files">Ingen app på denne enheten kan åpne filvelgeren</string>
+</resources>

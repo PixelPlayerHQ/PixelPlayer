@@ -9,7 +9,7 @@
     <string name="auth_jellyfin_connection_subtitle">أدخل رابط خادم Jellyfin وبيانات اعتماد الحساب.</string>
     <string name="auth_jellyfin_footer">يتصل بخوادم Jellyfin لبث مكتبتك الموسيقية</string>
     <string name="auth_jellyfin_info_card">يتصل بخوادم Jellyfin. يتم دعم كل من HTTP وHTTPS للوصول عبر الشبكة المحلية.</string>
-    <string name="auth_jellyfin_password_hint">كلمة المرور لحساب Jellyfin الخاص بك.</string>
+    <string name="auth_jellyfin_password_hint">كلمة المرور لحساب Jellyfin الخاص بك. اتركها فارغة إذا كان الحساب بلا كلمة مرور.</string>
     <string name="auth_jellyfin_server_url_hint">الرابط الكامل بما في ذلك المنفذ. يمكن للعناوين المحلية وTailscale و.local و.lan استخدام HTTP.</string>
     <string name="auth_jellyfin_subtitle">اتصل بخادم وسائط Jellyfin الخاص بك</string>
     <string name="auth_jellyfin_title">Jellyfin</string>

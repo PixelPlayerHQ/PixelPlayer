@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">Плейлист «%1$s» создан: %2$d из %3$d трека. Остальные не найдены в вашей медиатеке.</item>
+        <item quantity="few">Плейлист «%1$s» создан: %2$d из %3$d треков. Остальные не найдены в вашей медиатеке.</item>
+        <item quantity="many">Плейлист «%1$s» создан: %2$d из %3$d треков. Остальные не найдены в вашей медиатеке.</item>
+        <item quantity="other">Плейлист «%1$s» создан: %2$d из %3$d трека. Остальные не найдены в вашей медиатеке.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Ни одного трека из этого файла нет в вашей медиатеке</string>
+    <string name="m3u_export_done">Плейлист «%1$s» экспортирован</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">Плейлист «%1$s» экспортирован: %2$d из %3$d трека. Остальных нет в вашей медиатеке.</item>
+        <item quantity="few">Плейлист «%1$s» экспортирован: %2$d из %3$d треков. Остальных нет в вашей медиатеке.</item>
+        <item quantity="many">Плейлист «%1$s» экспортирован: %2$d из %3$d треков. Остальных нет в вашей медиатеке.</item>
+        <item quantity="other">Плейлист «%1$s» экспортирован: %2$d из %3$d трека. Остальных нет в вашей медиатеке.</item>
+    </plurals>
+    <string name="m3u_export_failed">Не удалось экспортировать плейлист «%1$s»</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">Список длиннее. Прочитан только первый %1$d трек.</item>
+        <item quantity="few">Список длиннее. Прочитаны только первые %1$d трека.</item>
+        <item quantity="many">Список длиннее. Прочитаны только первые %1$d треков.</item>
+        <item quantity="other">Список длиннее. Прочитаны только первые %1$d трека.</item>
+    </plurals>
+    <string name="import_list_discard_title">Отменить ваши исправления?</string>
+    <string name="import_list_discard_body">Проверенные и изменённые вами совпадения будут потеряны.</string>
+    <string name="import_list_discard_confirm">Отменить исправления</string>
+    <string name="m3u_conflicts_title">Разрешить конфликты</string>
+    <string name="m3u_conflicts_subtitle">Некоторые плейлисты отличаются от своих файлов. Выберите, что оставить.</string>
+    <string name="m3u_conflict_both_changed">Изменён и в приложении, и в файле</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d трека из этого плейлиста нет в вашей медиатеке</item>
+        <item quantity="few">%1$d треков из этого плейлиста нет в вашей медиатеке</item>
+        <item quantity="many">%1$d треков из этого плейлиста нет в вашей медиатеке</item>
+        <item quantity="other">%1$d трека из этого плейлиста нет в вашей медиатеке</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Если они на неподключённой карте памяти или сервере, лучше подключите их и повторите синхронизацию.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d трек из файла не найден в вашей медиатеке</item>
+        <item quantity="few">%1$d трека из файла не найдены в вашей медиатеке</item>
+        <item quantity="many">%1$d треков из файла не найдены в вашей медиатеке</item>
+        <item quantity="other">%1$d трека из файла не найдены в вашей медиатеке</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Файла больше нет в папке</string>
+    <string name="m3u_conflict_playlist_deleted">Вы удалили этот плейлист, но в его файле могут быть более новые изменения</string>
+    <string name="m3u_conflict_duplicate_files">В папке несколько файлов этого плейлиста. Удалите лишние.</string>
+    <string name="m3u_conflict_id_in_use">Файл относится к плейлисту, который не синхронизируется, например серверному или умному. Уберите файл из папки.</string>
+    <string name="m3u_conflict_unreadable_file">Файл пуст или не читается. Замените или удалите его.</string>
+    <string name="m3u_choice_write">Оставить версию из приложения</string>
+    <string name="m3u_choice_write_body">Файл будет записан заново по плейлисту из приложения.</string>
+    <string name="m3u_choice_write_without">Записать файл без них</string>
+    <string name="m3u_choice_write_without_body">Файл будет записан без недостающих треков. Они останутся в плейлисте и вернутся в файл, когда снова появятся в медиатеке.</string>
+    <string name="m3u_choice_read">Оставить версию из файла</string>
+    <string name="m3u_choice_read_body">Плейлист в приложении получит треки из файла.</string>
+    <string name="m3u_choice_read_matched_body">Плейлист в приложении получит те треки из файла, которые есть в медиатеке. Остальные исчезнут и из файла, когда вы измените плейлист.</string>
+    <string name="m3u_choice_remove_songs">Убрать их из плейлиста</string>
+    <string name="m3u_choice_remove_songs_body">Они исчезнут и из плейлиста, и из файла.</string>
+    <string name="m3u_choice_delete_playlist">Удалить плейлист</string>
+    <string name="m3u_choice_delete_playlist_body">Он будет удалён и в приложении. Это действие нельзя отменить.</string>
+    <string name="m3u_choice_remove_file">Убрать файл</string>
+    <string name="m3u_choice_remove_file_body">Он будет переименован в .bak и перестанет считаться плейлистом.</string>
+</resources>

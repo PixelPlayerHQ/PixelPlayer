@@ -33,7 +33,6 @@
     <string name="presentation_batch_f_change">Změnit</string>
     <string name="presentation_batch_f_remove">Odebrat</string>
     <string name="presentation_batch_f_playlist_name_label">Název playlistu</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Můj úžasný mix</string>
     <string name="presentation_batch_f_edit_cover_title">Upravit obal</string>
     <string name="presentation_batch_f_adjust_cover_title">Upravit výřez obalu</string>
     <string name="presentation_batch_f_adjust_cover_hint">Obrázek můžete přiblížit prsty nebo posunout podle potřeby</string>
@@ -133,6 +132,6 @@
     <string name="presentation_batch_f_done">Hotovo</string>
     <string name="presentation_batch_f_sync_progress_indeterminate">%1$s…</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
-    <string name="presentation_batch_f_dot_space_suffix">· %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_unknown_short">\?</string>
 </resources>

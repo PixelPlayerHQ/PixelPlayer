@@ -13,7 +13,7 @@
     <string name="device_capabilities_finding_unknown_body">Pemindaian ulang pustaka lengkap dapat mengisi data MIME, bitrate, dan sample-rate yang hilang.</string>
     <string name="device_capabilities_finding_unknown_title">%1$d trek memiliki metadata tidak diketahui</string>
     <string name="device_capabilities_finding_unsupported_body">Format untuk ditinjau: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d trek mungkin tidak didekode secara native</string>
+    <string name="device_capabilities_finding_unsupported_title">Trek yang mungkin tidak dapat diputar: %1$d</string>
     <string name="device_capabilities_findings_title">Temuan Kompatibilitas</string>
     <string name="device_capabilities_format_hardware">Dekoder perangkat keras</string>
     <string name="device_capabilities_format_library_count">%1$d di pustaka</string>
@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Lagu (ft. B)\" oleh A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (diloloskan)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (diloloskan)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Contoh</string>
     <string name="presentation_batch_g_artist_extract_from_title">Ekstrak Artis dari Judul</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Deteksi feat., ft., with dalam judul lagu</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Dibuat</string>
     <string name="presentation_batch_g_backup_details">Detail Cadangan</string>
     <string name="presentation_batch_g_backup_device">Perangkat</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d entri · Akan menggantikan data saat ini</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d dari %2$d modul terpilih</string>
     <string name="presentation_batch_g_backup_restore_modules">Pulihkan Modul</string>
     <string name="presentation_batch_g_backup_restore_selected">Pulihkan yang terpilih</string>
@@ -300,6 +299,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Belum ada data konsentrasi</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Tekan putar untuk mulai membangun lini masa mendengarkan Anda</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Belum ada data mendengarkan</string>
+    <string name="stats_empty_range_title">Tidak ada yang diputar dalam periode ini</string>
+    <string name="stats_empty_range_subtitle">Pilih periode lain untuk melihat riwayat mendengarkan Anda sebelumnya.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Dengarkan favorit Anda untuk melihatnya disorot di sini.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Tidak ada trek teratas</string>
     <string name="presentation_batch_g_stats_grouped_4h">Dikelompokkan dalam segmen 4 jam</string>
@@ -347,7 +348,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Waktu mendengarkan</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total waktu mendengarkan dalam rentang yang dipilih.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Jumlah pemutaran</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Berapa banyak sesi yang Anda selesaikan per segmen.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Berapa banyak pemutaran yang dimulai di setiap segmen.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Bilah tahunan merangkum riwayat lengkap Anda.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Dibagi menjadi jendela 4 jam untuk mengungkapkan ritme harian Anda.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Bilah mingguan menunjukkan tren bulan ini.</string>
@@ -358,16 +359,11 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Bagaimana waktu mendengarkan Anda tersebar di antara trek teratas Anda.</string>
     <string name="presentation_batch_g_streaming_subtitle">Streaming musik dari akun cloud Anda</string>
     <string name="presentation_batch_g_streaming_title">Cloud Streaming</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Log Perubahan</string>
     <string name="presentation_batch_g_yes">Ya</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer memisahkan tag artis menggunakan pemisah karakter (;, ,, &amp;) dan pemisah kata (feat., ft., vs., x). Pemisah kata dicocokkan tanpa peka huruf besar-kecil.
-
-\"Ekstrak Artis dari Judul\" mendeteksi pola seperti (feat. Artis) pada judul lagu.
-
-Garis miring terbalik (\) dapat digunakan untuk meloloskan pemisah karakter.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer memisahkan tag artis menggunakan pemisah karakter (;, ,, &amp;) dan pemisah kata (feat., ft., vs., x). Pemisah kata dicocokkan tanpa peka huruf besar-kecil.\n\n\"Ekstrak Artis dari Judul\" mendeteksi pola seperti (feat. Artis) pada judul lagu.\n\nGaris miring terbalik (\\) dapat digunakan untuk meloloskan pemisah karakter.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Selamat datang di PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Perbarui ke versi PixelPlayer terbaru dan pastikan masalah tetap terjadi.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Versi PixelPlayer:</string>
@@ -500,4 +496,5 @@ Garis miring terbalik (\) dapat digunakan untuk meloloskan pemisah karakter.</st
         <item>Bersih-bersih besar: kode mati dihapus, API yang usang dimigrasikan, dan dependensi diperbarui.</item>
     </string-array>
     <string name="selection_select_between">Pilih semua di antara trek terpilih</string>
+    <string name="device_capabilities_format_built_in">Dekoder bawaan aplikasi</string>
 </resources>

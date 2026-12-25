@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Palavra por palavra (LRC avançado)</string>
+    <string name="save_word_synced_lyrics_note">Alguns outros players mostram os tempos das palavras como texto.</string>
+    <string name="save_lyrics_replace_title">Substituir o arquivo de letra?</string>
+    <string name="save_lyrics_replace_message">“%1$s” já está ao lado da música. Salvar substitui todo o conteúdo dele.</string>
+    <string name="save_lyrics_replace_confirm">Substituir</string>
+</resources>

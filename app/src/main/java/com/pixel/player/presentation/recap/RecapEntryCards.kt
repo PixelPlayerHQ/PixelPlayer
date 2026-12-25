@@ -42,11 +42,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
-import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.appCornerShape
 import kotlinx.collections.immutable.ImmutableList
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
  * Stats screen entry to the recaps in [entries] (most relevant first): the first one as the
@@ -67,7 +66,7 @@ fun RecapStatsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+            .clip(appCornerShape(28.dp))
             .background(container)
     ) {
         Row(
@@ -164,20 +163,19 @@ fun RecapHomeCard(
 ) {
     val container = MaterialTheme.colorScheme.primary
     val content = MaterialTheme.colorScheme.onPrimary
-    val motionEnabled = rememberSystemAnimationsEnabled()
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+            .clip(appCornerShape(28.dp))
             .background(container)
             .clickable(onClick = onOpen)
     ) {
         RecapBackdropShape(
             shape = MaterialShapes.Cookie12Sided.toShape(),
             color = content.copy(alpha = 0.12f),
-            active = motionEnabled,
+            active = true,
             size = 220.dp,
             modifier = Modifier
                 .align(Alignment.BottomEnd)

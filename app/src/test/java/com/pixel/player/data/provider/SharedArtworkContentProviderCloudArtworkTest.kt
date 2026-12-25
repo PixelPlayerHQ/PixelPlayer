@@ -81,6 +81,19 @@ class SharedArtworkContentProviderCloudArtworkTest {
     }
 
     @Test
+    fun `cover the app cached in another size is served, a larger one first`() {
+        val small = File(cacheDir, "navidrome_cover_al-12_300.jpg").apply { writeBytes(pngBytes) }
+        assertThat(SharedArtworkContentProvider.resolveCachedCloudArtwork(cacheDir, "navidrome_cover://al-12", coverBounds))
+            .isEqualTo(small)
+        assertThat(SharedArtworkContentProvider.needsCloudDownload(cacheDir, "navidrome_cover://al-12", small)).isTrue()
+
+        val played = File(cacheDir, "navidrome_cover_al-12_800.jpg").apply { writeBytes(pngBytes) }
+        assertThat(SharedArtworkContentProvider.resolveCachedCloudArtwork(cacheDir, "navidrome_cover://al-12", coverBounds))
+            .isEqualTo(played)
+        assertThat(SharedArtworkContentProvider.needsCloudDownload(cacheDir, "navidrome_cover://al-12", played)).isFalse()
+    }
+
+    @Test
     fun `cached server error body is not served as artwork`() {
         File(cacheDir, "navidrome_cover_al-12_500.jpg")
             .writeText("""{"subsonic-response":{"status":"failed"}}""")

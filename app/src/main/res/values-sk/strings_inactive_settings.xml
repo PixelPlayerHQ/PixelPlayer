@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Prelínanie je vypnuté, takže nastavenia na tejto stránke nemajú žiadny účinok. Tento prepínač ho zapne pre celé prehrávanie.</string>
+    <string name="transition_crossfade_on_note">Platí pre celé prehrávanie, nielen pre túto stránku.</string>
+    <string name="collage_auto_rotate_note">Automatické striedanie je zapnuté, takže domovská obrazovka pri každej návšteve ukáže ďalší štýl. Tu vybraný štýl sa použije, keď striedanie vypnete.</string>
+    <string name="keep_playing_circular_queue_note">Nemá žiadny účinok, kým je zapnuté „%1$s“, pretože front sa potom začína odznova.</string>
+    <string name="lyrics_option_needs_online">Najprv zapnite „%1$s“.</string>
+</resources>

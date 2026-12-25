@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">歌曲淡入淡出已关闭，因此本页设置不会生效。打开此开关后，将对所有播放启用淡入淡出。</string>
+    <string name="transition_crossfade_on_note">适用于所有播放，而不仅是本页。</string>
+    <string name="collage_auto_rotate_note">自动切换已开启，因此每次进入首页都会显示下一种样式。关闭自动切换后，才会使用你在此选择的样式。</string>
+    <string name="keep_playing_circular_queue_note">“%1$s”开启时不起作用，因为队列会从头重新开始。</string>
+    <string name="lyrics_option_needs_online">请先开启“%1$s”。</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="one">%d şarkı kullanılamıyor</item>
+        <item quantity="other">%d şarkı kullanılamıyor</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Silinmiş ya da bağlı olmayan bir hafıza kartında veya sunucuda.</string>
+    <string name="playlist_unavailable_remove_title">Kullanılamayan şarkılar kaldırılsın mı?</string>
+    <string name="playlist_unavailable_remove_body">Yalnızca bu çalma listesinden kaldırılırlar. Bağlı olmayan bir hafıza kartındaki veya sunucudaki şarkılar kendiliğinden geri gelmez.</string>
+</resources>

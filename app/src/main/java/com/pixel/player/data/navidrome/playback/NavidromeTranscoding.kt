@@ -33,7 +33,10 @@ data class NavidromeTranscodeProfile(
     val cacheKey: String
         get() = if (isOriginal) ORIGINAL_KEY else "${format.storageKey}-$bitRateKbps"
 
-    /** `stream` parameters for playback; transcoded streams also get an estimated length. */
+    /**
+     * `stream` parameters for playback and downloads. They never ask for `estimateContentLength`:
+     * Opus and AAC don't meet the estimate, and servers cut the stream there or break the connection.
+     */
     fun streamParams(timeOffsetSeconds: Int? = null): SubsonicStreamParams =
         if (isOriginal) {
             SubsonicStreamParams.ORIGINAL
@@ -41,17 +44,8 @@ data class NavidromeTranscodeProfile(
             SubsonicStreamParams(
                 maxBitRate = bitRateKbps,
                 format = format.subsonicFormat,
-                estimateContentLength = true,
                 timeOffsetSeconds = timeOffsetSeconds
             )
-        }
-
-    /** `stream` parameters for an offline download, which needs the exact length, not an estimate. */
-    fun downloadParams(): SubsonicStreamParams =
-        if (isOriginal) {
-            SubsonicStreamParams.ORIGINAL
-        } else {
-            SubsonicStreamParams(maxBitRate = bitRateKbps, format = format.subsonicFormat)
         }
 
     /**
@@ -101,7 +95,6 @@ data class NavidromeTranscodeSettings(
 data class SubsonicStreamParams(
     val maxBitRate: Int = 0,
     val format: String? = null,
-    val estimateContentLength: Boolean = false,
     val timeOffsetSeconds: Int? = null
 ) {
     companion object {

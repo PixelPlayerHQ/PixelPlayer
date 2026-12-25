@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -61,6 +62,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -77,12 +79,21 @@ import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
 
 private val SettingsRowShape = RoundedCornerShape(SegmentedRowCorner)
+
+/** Older versions have no colors from the wallpaper, and the default theme uses the app's own. */
+internal val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+internal val themePresetDescriptionRes =
+    if (hasWallpaperColors) R.string.setcat_theme_preset_desc else R.string.setcat_theme_preset_desc_app_colors
 
 @Composable
 fun SettingsSection(title: String, icon: @Composable () -> Unit, content: @Composable () -> Unit) {
@@ -333,10 +344,7 @@ fun ThemeSelectorItem(
             title = label,
             options = options,
             selectedKey = selectedKey,
-            onSelect = { key ->
-                onSelectionChanged(key)
-                showSheet = false
-            },
+            onSelect = onSelectionChanged,
             onDismiss = { showSheet = false },
             optionDescriptions = optionDescriptions,
             disabledOptionKeys = disabledOptionKeys
@@ -345,9 +353,8 @@ fun ThemeSelectorItem(
 }
 
 /**
- * Bottom sheet listing [options] (key to label) with [selectedKey] checked. [onSelect] receives
- * the tapped key; callers decide whether to dismiss. Keys in [disabledOptionKeys] are shown but
- * cannot be picked.
+ * Bottom sheet listing [options] (key to label) with [selectedKey] checked. A tap closes the sheet
+ * and then hands the key to [onSelect]. Keys in [disabledOptionKeys] are shown but cannot be picked.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -360,8 +367,12 @@ fun OptionSelectionSheet(
         optionDescriptions: Map<String, String> = emptyMap(),
         disabledOptionKeys: Set<String> = emptySet()
 ) {
+    val sheetState = rememberModalSheetState()
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+
     androidx.compose.material3.ModalBottomSheet(
-        onDismissRequest = onDismiss
+        onDismissRequest = onDismiss,
+        sheetState = sheetState
     ) {
         Column(modifier = Modifier.padding(bottom = 24.dp)) {
             SheetTitle(title)
@@ -395,7 +406,7 @@ fun OptionSelectionSheet(
                     )
 
                     Surface(
-                        onClick = { onSelect(key) },
+                        onClick = { sheetCloser.close { onSelect(key) } },
                         enabled = isEnabled,
                         color = containerColor,
                         interactionSource = interactionSource,
@@ -480,10 +491,12 @@ fun SliderSettingsItem(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = modifier.fillMaxWidth().clip(SettingsRowShape)
     ) {
+        val currentValueText = valueText(value)
         Column(modifier = Modifier.padding(16.dp)) {
+            // The slider speaks both texts.
             Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
             ) {
                 Text(
                         text = label,
@@ -493,7 +506,7 @@ fun SliderSettingsItem(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                        text = valueText(value),
+                        text = currentValueText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -508,7 +521,9 @@ fun SliderSettingsItem(
                     valueRange = valueRange
                 ),
                 onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,)
+                onValueChangeFinished = onValueChangeFinished,
+                modifier = Modifier.sliderSemantics(label, currentValueText)
+            )
         }
     }
 }
@@ -614,7 +629,8 @@ fun RefreshLibraryItem(
                 if (syncProgress.hasProgress) {
                     LinearWavyProgressIndicator(
                             progress = { syncProgress.progress },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            waveSpeed = 0.dp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -728,7 +744,8 @@ fun RefreshLyricsItem(
                 Spacer(modifier = Modifier.height(12.dp))
                 LinearWavyProgressIndicator(
                         progress = { progress.progress },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth(),
+                        waveSpeed = 0.dp
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(

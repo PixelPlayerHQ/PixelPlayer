@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Sincronización de Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Sincronizando tu biblioteca de Jellyfin</string>
+    <string name="jellyfin_sync_waiting">La sincronización empezará cuando tengas conexión.</string>
+    <string name="jellyfin_sync_library_failed">Listas sincronizadas, pero no se pudo actualizar la biblioteca. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Canciones sincronizadas, pero no se pudieron actualizar las listas. %1$s</string>
+    <string name="jellyfin_session_expired_body">Tu sesión de Jellyfin ha caducado, así que sus canciones no se pueden reproducir ni sincronizar. Vuelve a iniciar sesión para continuar. Se conservan tus favoritas, las letras y los cambios de listas sin enviar.</string>
+    <string name="jellyfin_sign_in_again">Volver a iniciar sesión</string>
+    <string name="jellyfin_sign_in_again_info">Inicia sesión como %1$s para conservar tus favoritas, las letras y los cambios de listas sin enviar. Si entras con otra cuenta, sustituirá a esta y todo eso se borrará, junto con las canciones descargadas de Jellyfin.</string>
+    <string name="jellyfin_libraries_load_failed">No se pudieron cargar las bibliotecas. Toca para reintentar.</string>
+    <string name="jellyfin_disconnect_title">¿Desconectar Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Sus canciones, listas, favoritas y letras salen de la app, y las canciones que descargaste de él se borran de este dispositivo. Se pierden los cambios de listas que aún no han llegado al servidor. No se cambia nada en el servidor.</string>
+    <string name="accounts_navidrome_disconnect_title">¿Desconectar Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Esto quita todos los servidores que añadiste. Sus canciones, listas, favoritas y letras salen de la app, y las canciones que descargaste de ellos se borran de este dispositivo. Se pierden los cambios de listas que aún no han llegado a un servidor. No se cambia nada en los servidores.</string>
+</resources>

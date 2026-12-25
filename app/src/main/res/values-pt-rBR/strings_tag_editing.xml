@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Editar %d música</item>
+        <item quantity="many">Editar %d músicas</item>
+        <item quantity="other">Editar %d músicas</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Isso substituirá a capa de %d música selecionada.</item>
+        <item quantity="many">Isso substituirá as capas de todas as %d músicas selecionadas.</item>
+        <item quantity="other">Isso substituirá as capas de todas as %d músicas selecionadas.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d música atualizada</item>
+        <item quantity="many">%d músicas atualizadas</item>
+        <item quantity="other">%d músicas atualizadas</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Atualizando a música %1$d de %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Edição de tags</string>
+    <string name="bulk_tag_edit_already_running">As músicas ainda estão sendo atualizadas. Tente de novo quando terminar.</string>
+    <string name="tag_error_too_long">%1$s: digite no máximo %2$d caracteres</string>
+    <string name="tag_error_gain">%1$s: digite um número em dB, como -6.50</string>
+    <string name="tag_error_no_title">Digite um título</string>
+    <string name="tag_error_field_count">É possível alterar no máximo %1$d campos personalizados por vez</string>
+    <string name="tag_error_field_reserved">%1$s não pode ser um campo personalizado. Use o campo próprio neste formulário.</string>
+    <string name="tag_error_field_twice">O campo %1$s aparece duas vezes</string>
+    <string name="tag_error_field_no_value">Digite um valor para %1$s</string>
+    <string name="tag_error_field_no_name">Digite um nome para cada campo personalizado</string>
+    <string name="tag_error_field_name_characters">Os nomes dos campos só podem ter A–Z, 0–9, espaços, pontos, hifens e sublinhados</string>
+    <string name="no_app_to_pick_files">Nenhum app neste dispositivo pode abrir o seletor de arquivos</string>
+</resources>

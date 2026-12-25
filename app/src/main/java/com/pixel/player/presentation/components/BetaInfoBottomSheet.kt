@@ -63,9 +63,8 @@ import com.pixel.player.BuildConfig
 import com.pixel.player.R
 import com.pixel.player.data.update.UpdateChannel
 import com.pixel.player.presentation.components.subcomps.SineWaveLine
-import com.pixel.player.ui.theme.ExpTitleTypography
 import com.pixel.player.ui.theme.RoundedSans
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.pixel.player.ui.theme.appCornerShape
 
 @Composable
 fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
@@ -93,7 +92,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
                     Text(
                         text = BuildConfig.VERSION_NAME,
                         fontFamily = RoundedSans,
-                        style = ExpTitleTypography.displaySmall,
+                        style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))
@@ -116,16 +115,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
             item(key = "welcome") {
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTR = fabCornerRadius,
-                        cornerRadiusTL = fabCornerRadius,
-                        cornerRadiusBL = fabCornerRadius,
-                        cornerRadiusBR = fabCornerRadius,
-                        smoothnessAsPercentTR = 60,
-                        smoothnessAsPercentTL = 60,
-                        smoothnessAsPercentBL = 60,
-                        smoothnessAsPercentBR = 60
-                    ),
+                    shape = appCornerShape(fabCornerRadius),
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Row(
@@ -369,22 +359,13 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
         }
         ExtendedFloatingActionButton(
             onClick = { launchUrl(context, reportUrl) },
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTR = fabCornerRadius,
-                cornerRadiusTL = fabCornerRadius,
-                cornerRadiusBL = fabCornerRadius,
-                cornerRadiusBR = fabCornerRadius,
-                smoothnessAsPercentTR = 60,
-                smoothnessAsPercentTL = 60,
-                smoothnessAsPercentBL = 60,
-                smoothnessAsPercentBR = 60
-            ),
+            shape = appCornerShape(fabCornerRadius),
             containerColor = MaterialTheme.colorScheme.primaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             icon = {
                 Icon(
                     painter = painterResource(id = R.drawable.github),
-                    contentDescription = null
+                    contentDescription = stringResource(R.string.presentation_batch_g_beta_sheet_report_bug)
                 )
             },
             text = {
@@ -462,16 +443,7 @@ private fun GitHubReportCard(
                 FilledTonalButton(
                     onClick = onOpenIssues,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTR = 14.dp,
-                        cornerRadiusTL = 14.dp,
-                        cornerRadiusBL = 14.dp,
-                        cornerRadiusBR = 14.dp,
-                        smoothnessAsPercentTR = 60,
-                        smoothnessAsPercentTL = 60,
-                        smoothnessAsPercentBL = 60,
-                        smoothnessAsPercentBR = 60
-                    ),
+                    shape = appCornerShape(14.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                     )
@@ -481,16 +453,7 @@ private fun GitHubReportCard(
                 Button(
                     onClick = onReportIssue,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTR = 14.dp,
-                        cornerRadiusTL = 14.dp,
-                        cornerRadiusBL = 14.dp,
-                        cornerRadiusBR = 14.dp,
-                        smoothnessAsPercentTR = 60,
-                        smoothnessAsPercentTL = 60,
-                        smoothnessAsPercentBL = 60,
-                        smoothnessAsPercentBR = 60
-                    )
+                    shape = appCornerShape(14.dp)
                 ) {
                     Text(text = stringResource(R.string.presentation_batch_g_beta_sheet_report_bug))
                 }
@@ -579,16 +542,7 @@ private fun BetaCardSurface(
     onClick: (() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val shape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = 18.dp,
-        cornerRadiusTL = 18.dp,
-        cornerRadiusBL = 18.dp,
-        cornerRadiusBR = 18.dp,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentBR = 60
-    )
+    val shape = appCornerShape(18.dp)
 
     if (onClick == null) {
         Surface(

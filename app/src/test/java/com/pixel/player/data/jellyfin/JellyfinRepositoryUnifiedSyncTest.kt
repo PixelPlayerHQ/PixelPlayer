@@ -55,7 +55,14 @@ class JellyfinRepositoryUnifiedSyncTest {
 
     // The encrypted preferences are unavailable on the JVM, so the repository falls back to
     // plain ones; an in-memory map stands in for them.
-    private val prefs = InMemorySharedPreferences()
+    private val prefs = InMemorySharedPreferences().apply {
+        edit()
+            .putString("server_url", "https://jf.example")
+            .putString("username", "alice")
+            .putString("access_token", "token")
+            .putString("user_id", "user-1")
+            .apply()
+    }
 
     private fun repository(): JellyfinRepository {
         every { userPreferencesRepository.groupByAlbumArtistFlow } returns groupByAlbumArtist
@@ -63,7 +70,9 @@ class JellyfinRepositoryUnifiedSyncTest {
         every { userPreferencesRepository.artistDelimitersFlow } returns artistDelimiters
         every { userPreferencesRepository.jellyfinSyncFavoritesFlow } returns flowOf(false)
         coEvery { favoritesDao.getFavoriteSongIdsOnce() } returns emptyList()
-        coEvery { musicDao.getAllJellyfinSongIds() } returns emptyList()
+        coEvery { musicDao.getAllJellyfinSongs() } returns emptyList()
+        coEvery { jellyfinDao.getAllDistinctJellyfinIds() } returns emptyList()
+        coEvery { jellyfinDao.hasSongsOutsideLibrary(any()) } returns true
         coEvery { musicDao.getJellyfinSongCount() } answers { unifiedSongCount }
         coEvery {
             musicDao.incrementalSyncMusicData(
@@ -76,11 +85,14 @@ class JellyfinRepositoryUnifiedSyncTest {
             musicDao = musicDao,
             favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true) {
-                every { userPlaylistsFlow } returns flowOf(emptyList())
+                coEvery { getPlaylistOnce(any()) } returns null
             },
             userPreferencesRepository = userPreferencesRepository,
             artistCreditsStore = artistCredits,
             playlistWriteBack = idleJellyfinPlaylistWriteBack(),
+            libraryStaging = mockk(relaxed = true),
+            accountCleanup = { mockk(relaxed = true) },
+            workManager = { mockk(relaxed = true) },
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -118,7 +130,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             cachedSong("d2t2", "Cabinet Battle #1", track = 2, disc = 2)
         )
 
-        repository().syncUnifiedLibrarySongsFromJellyfin()
+        repository().syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         val discAndTrackByTitle = syncedSongs.captured.associate {
             it.title to (it.discNumber to it.trackNumber)
@@ -139,7 +151,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             cachedSong("single", "Single", track = 1, disc = 0)
         )
 
-        repository().syncUnifiedLibrarySongsFromJellyfin()
+        repository().syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         assertThat(syncedSongs.captured.single().discNumber).isNull()
     }
@@ -161,7 +173,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             )
         )
 
-        repository().syncUnifiedLibrarySongsFromJellyfin()
+        repository().syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         val artistNames = syncedArtists.captured.map { it.name }
         assertThat(artistNames).containsAtLeast("1tbsp", "Beaks", "AC/DC", "Earth, Wind & Fire")
@@ -189,11 +201,11 @@ class JellyfinRepositoryUnifiedSyncTest {
         coEvery { jellyfinDao.getDistinctJellyfinSongs(any()) } returns listOf(
             cachedSong("d1t1", "Alexander Hamilton", track = 1, disc = 1)
         )
-        coEvery { jellyfinDao.deleteSongsByPlaylist(any()) } just Runs
+        coEvery { jellyfinDao.replacePlaylistSongs(any(), any()) } just Runs
         coEvery { jellyfinDao.getPlaylistById(any()) } returns null
         coEvery { api.getPlaylistItems("playlist") } returns Result.success(emptyList())
         val repository = repository()
-        repository.syncUnifiedLibrarySongsFromJellyfin()
+        repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         // A playlist sync writes the cache without rebuilding the unified library itself.
         repository.syncPlaylistSongs("playlist")
@@ -210,7 +222,7 @@ class JellyfinRepositoryUnifiedSyncTest {
         coEvery { jellyfinDao.getDistinctJellyfinSongs(any()) } answers { cachedRows }
         val writeStarted = CompletableDeferred<Unit>()
         val finishWrite = CompletableDeferred<Unit>()
-        coEvery { jellyfinDao.deleteSongsByPlaylist(any()) } coAnswers {
+        coEvery { jellyfinDao.replacePlaylistSongs(any(), any()) } coAnswers {
             writeStarted.complete(Unit)
             finishWrite.await()
             cachedRows = newRows
@@ -244,7 +256,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             cachedSong("d1t1", "Alexander Hamilton", track = 1, disc = 1)
         )
         val repository = repository()
-        repository.syncUnifiedLibrarySongsFromJellyfin()
+        repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         groupByAlbumArtist.value = false
         repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
@@ -258,7 +270,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             cachedSong("d1t1", "Alexander Hamilton", track = 1, disc = 1)
         )
         val repository = repository()
-        repository.syncUnifiedLibrarySongsFromJellyfin()
+        repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         artistDelimiters.value = listOf(";")
         repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
@@ -274,7 +286,7 @@ class JellyfinRepositoryUnifiedSyncTest {
         )
         artistDelimiters.value = listOf("/", ",", "&")
 
-        repository().syncUnifiedLibrarySongsFromJellyfin()
+        repository().syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         assertThat(artistNamesOf("acdc")).containsExactly("AC/DC")
         assertThat(artistNamesOf("duet")).containsExactly("Alice", "Bob").inOrder()
@@ -292,7 +304,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             mapOf("song" to CloudArtistCredit(artists = listOf("Tyler, The Creator", "Kali Uchis")))
         )
 
-        repository().syncUnifiedLibrarySongsFromJellyfin()
+        repository().syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         assertThat(artistNamesOf("song")).containsExactly("Tyler, The Creator", "Kali Uchis").inOrder()
         val song = syncedSongs.captured.single()
@@ -311,7 +323,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             cachedSong("d1t1", "Alexander Hamilton", track = 1, disc = 1)
         )
         val repository = repository()
-        repository.syncUnifiedLibrarySongsFromJellyfin()
+        repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         unifiedSongCount = 0
         repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()

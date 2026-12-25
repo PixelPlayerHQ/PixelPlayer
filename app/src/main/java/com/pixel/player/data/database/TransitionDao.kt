@@ -13,7 +13,8 @@ import kotlinx.coroutines.flow.Flow
 interface TransitionDao {
 
     /**
-     * Inserts a new rule or updates an existing one if it matches a unique index.
+     * Inserts a new rule or updates the one with the same id. Default rules go through
+     * [replacePlaylistDefaultRule].
      */
     @Upsert
     suspend fun setRule(rule: TransitionRuleEntity)
@@ -52,6 +53,16 @@ interface TransitionDao {
      */
     @Query("DELETE FROM transition_rules WHERE playlistId = :playlistId AND fromTrackId IS NULL AND toTrackId IS NULL")
     suspend fun deletePlaylistDefaultRule(playlistId: String)
+
+    /**
+     * Saves [rule] as the only default rule of its playlist. The unique index does not cover
+     * defaults, because SQLite treats their null track ids as distinct.
+     */
+    @Transaction
+    suspend fun replacePlaylistDefaultRule(rule: TransitionRuleEntity) {
+        deletePlaylistDefaultRule(rule.playlistId)
+        setRule(rule)
+    }
 
     /**
      * Deletes every rule (default and specific) that belongs to a playlist.

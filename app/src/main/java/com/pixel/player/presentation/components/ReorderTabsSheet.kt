@@ -32,8 +32,7 @@ fun ReorderTabsSheet(
             showAction = stringResource(R.string.reorder_tabs_show_action),
             hideAction = stringResource(R.string.reorder_tabs_hide_action),
             resetTitle = stringResource(R.string.reorder_tabs_reset_dialog_title),
-            resetBody = stringResource(R.string.reorder_tabs_reset_dialog_body),
-            saving = stringResource(R.string.reorder_tabs_reordering)
+            resetBody = stringResource(R.string.reorder_tabs_reset_dialog_body)
         ),
         onSave = onReorder,
         onReset = onReset,

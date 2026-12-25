@@ -41,7 +41,6 @@
     <string name="player_buttons_hide_action">Pindahkan ke menu ⋯</string>
     <string name="player_buttons_reset_dialog_title">Setel ulang tombol</string>
     <string name="player_buttons_reset_dialog_body">Kembali ke tombol dan urutan bawaan?</string>
-    <string name="player_buttons_saving">Menyimpan tombol…</string>
     <string name="setting_mini_player_progress_title">Progres pemutar mini</string>
     <string name="setting_mini_player_progress_desc">Cara pemutar mini menampilkan sejauh mana lagu telah diputar.</string>
     <string name="setting_mini_player_progress_ring">Cincin</string>

@@ -4,6 +4,7 @@ import com.pixel.player.data.model.BackgroundVocals
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.data.model.SyncedWord
+import com.pixel.player.utils.LyricsFileFormat
 import com.pixel.player.utils.LyricsUtils
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -226,7 +227,7 @@ class LyricsClipboardTextTest {
             [00:10.00]<00:10.00>Sung <00:10.50>line
             """.trimIndent()
         )
-        val saved = LyricsUtils.parseLyrics(LyricsUtils.toLrcString(parsed))
+        val saved = LyricsUtils.parseLyrics(LyricsUtils.toLrcString(parsed, LyricsFileFormat.LINE_SYNCED))
 
         assertEquals("(ooh)\nSung line", LyricsClipboardText.fullLyrics(saved, includeBackground = true))
         assertEquals("Sung line", LyricsClipboardText.fullLyrics(saved, includeBackground = false))
@@ -234,8 +235,7 @@ class LyricsClipboardTextTest {
 
     @Test
     fun syncedLine_wordTimedLine_matchesTheWordsTheScreenDraws() {
-        // Kugou producers can omit spaces between timed Latin tokens. The parser keeps the raw
-        // text in `line` but marks the word boundary, and the lyrics screen draws "Hello world".
+        // Kugou producers can omit spaces between timed Latin tokens.
         val lyrics = LyricsUtils.parseLyrics("[1000,2000]<0,500,0>Hello<500,500,0>world")
         val line = requireNotNull(lyrics.synced).single()
 

@@ -30,4 +30,5 @@
     <string name="engine_ab_loop_active">Ripetizione da %1$s a %2$s</string>
     <string name="engine_ab_loop_b_too_close">B deve essere almeno mezzo secondo dopo A.</string>
     <string name="engine_ab_loop_long_press_label">Imposta punto di ripetizione A-B</string>
+    <string name="engine_loudness_scan_waiting_battery">Inizierà quando la batteria non sarà più scarica</string>
 </resources>

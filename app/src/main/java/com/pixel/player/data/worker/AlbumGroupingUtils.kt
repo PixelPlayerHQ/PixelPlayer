@@ -1,28 +1,39 @@
 package com.pixel.player.data.worker
 
 import com.pixel.player.data.database.AlbumEntity
+import com.pixel.player.data.database.ArtistIds
 import com.pixel.player.data.database.LocalAlbumGroupingSource
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.utils.LocalArtworkUri
 import com.pixel.player.utils.normalizeMetadataText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 import com.pixel.player.utils.splitArtistsByDelimiters
+import com.pixel.player.utils.stableHash60
 
 internal data class AlbumGroupingKey(
     val normalizedTitle: String,
     val identity: String
 )
 
+/** Finds the album of each scanned local song. [storedAlbumIds] are the ids of all stored albums. */
 internal class LocalAlbumIndex(
-    existingAlbums: List<AlbumEntity>,
     private val groupByTitle: Boolean,
-    existingSources: List<LocalAlbumGroupingSource> = emptyList(),
+    storedAlbumIds: Collection<Long> = emptyList(),
 ) {
     private val albumIds = mutableMapOf<AlbumGroupingKey, Long>()
-    private val usedIds = if (groupByTitle) existingAlbums.mapTo(hashSetOf()) { it.id } else null
-    private var nextAvailableId = Long.MAX_VALUE
 
-    init {
+    /**
+     * Ids that belong to an album. Without title grouping a stored album counts only once a song
+     * with its title is scanned: until then the scan may be giving that very album a new title.
+     */
+    private val usedIds: HashSet<Long> = if (groupByTitle) storedAlbumIds.toHashSet() else HashSet()
+
+    /**
+     * Lets songs join [existingAlbums] under their stored ids. All stored albums with the same
+     * title, and the [existingSources] of their tracks, have to be added in one call.
+     */
+    fun addStored(existingAlbums: List<AlbumEntity>, existingSources: List<LocalAlbumGroupingSource>) {
+        existingAlbums.mapTo(usedIds) { it.id }
         if (!groupByTitle && existingSources.isNotEmpty()) {
             // The keys of an album's stored tracks are exact, so they win over the keys built from
             // the album below. Those only know its display artist, which can differ from the album
@@ -54,15 +65,23 @@ internal class LocalAlbumIndex(
         }
     }
 
-    fun idFor(song: SongEntity): Long =
-        albumIds.getOrPut(buildAlbumGroupingKey(song, groupByTitle)) {
-            if (usedIds == null || usedIds.add(song.albumId)) {
+    /**
+     * [mediaStoreAlbum] is the title [SongEntity.albumId] stands for. For a file whose tags
+     * MediaStore can't read, that is its folder, shared by every such album in the folder. So an
+     * album with another title, or whose MediaStore id belongs to an album with another key, gets
+     * an id derived from its own key.
+     */
+    fun idFor(song: SongEntity, mediaStoreAlbum: String): Long {
+        val key = buildAlbumGroupingKey(song, groupByTitle)
+        return albumIds.getOrPut(key) {
+            val isMediaStoreAlbum = normalizedAlbumTitle(mediaStoreAlbum) == normalizedAlbumTitle(song.albumName)
+            if (isMediaStoreAlbum && usedIds.add(song.albumId)) {
                 song.albumId
             } else {
-                while (!usedIds.add(nextAvailableId)) nextAvailableId--
-                nextAvailableId--
+                "${key.normalizedTitle}\u0000${key.identity}".stableHash60()
             }
         }
+    }
 }
 
 internal fun normalizedAlbumTitle(title: String): String =
@@ -181,23 +200,34 @@ private fun isUnknownArtistPlaceholder(value: String): Boolean =
  * An incremental update must choose album metadata from the whole release, not only from its
  * changed tracks. Changed tracks come first and replace their [stored] rows. Tracks that weren't
  * stored yet come last, so adding one doesn't change the album's title, year, date or cover.
+ *
+ * A scan that reads an album in several batches passes the changed tracks of its earlier batches
+ * as [rescannedIds]; they come before this batch, so the batch size doesn't affect the result.
  */
-internal fun mergeAlbumTracks(updated: List<SongEntity>, stored: List<SongEntity>): List<SongEntity> {
+internal fun mergeAlbumTracks(
+    updated: List<SongEntity>,
+    stored: List<SongEntity>,
+    rescannedIds: Set<Long> = emptySet()
+): List<SongEntity> {
     if (stored.isEmpty()) return updated
     val storedIds = stored.mapTo(HashSet(stored.size)) { it.id }
     val (changed, added) = updated.partition { it.id in storedIds }
     val changedIds = changed.mapTo(HashSet(changed.size)) { it.id }
-    return changed + stored.filterNot { it.id in changedIds }.sortedBy(SongEntity::id) + added
+    val (rescanned, untouched) = stored
+        .filterNot { it.id in changedIds }
+        .sortedBy(SongEntity::id)
+        .partition { it.id in rescannedIds }
+    return rescanned + changed + untouched + added
 }
 
 internal fun resolveAlbumDisplayArtistId(
     displayArtist: String,
     songs: List<SongEntity>,
-    artistNameToId: Map<String, Long>,
+    knownArtistIds: Set<Long>,
     artistDelimiters: List<String>,
     wordDelimiters: List<String> = emptyList()
 ): Long {
-    artistNameToId[displayArtist.trim()]?.let { return it }
+    ArtistIds.forName(displayArtist).takeIf { it in knownArtistIds }?.let { return it }
     // A compilation credit must not fall back to one of its track artists.
     if (displayArtist.equals(VARIOUS_ARTISTS, ignoreCase = true)) return 0L
 
@@ -206,7 +236,7 @@ internal fun resolveAlbumDisplayArtistId(
         .firstOrNull()
         ?.trim()
     if (!primaryArtistName.isNullOrEmpty()) {
-        artistNameToId[primaryArtistName]?.let { return it }
+        ArtistIds.forName(primaryArtistName).takeIf { it in knownArtistIds }?.let { return it }
     }
 
     return songs.firstOrNull()?.artistId ?: 0L

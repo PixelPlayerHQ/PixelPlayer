@@ -6,8 +6,8 @@ import android.graphics.Bitmap
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.ColorUtils
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
+import com.google.android.material.color.utilities.ColorUtils
 import com.google.android.material.color.utilities.DynamicScheme
 import com.google.android.material.color.utilities.Hct
 import com.google.android.material.color.utilities.MathUtils
@@ -110,8 +110,6 @@ private const val ACCURATE_CHROMA_BELOW_WEIGHT = 0.04
 private const val ACCURATE_CUTOFF_CHROMA = 3.5
 private const val ACCURATE_MAX_HUE_DIFFERENCE = 64
 private const val ACCURATE_MIN_HUE_DIFFERENCE = 10
-
-fun clearExtractedColorCache() = Unit
 
 fun extractSeedColor(
     bitmap: Bitmap,
@@ -629,14 +627,10 @@ private fun isArgbNearGrayscale(argb: Int): Boolean {
     ) <= MAX_GRAYSCALE_CHANNEL_DELTA
 }
 
+/** Grays of the same tone, because the roles take their contrast from it. */
 private fun ColorScheme.toGrayscaleColorScheme(): ColorScheme {
-    fun convert(color: Color): Color {
-        val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(color.toArgb(), hsl)
-        hsl[0] = 0f
-        hsl[1] = 0f
-        return Color(ColorUtils.HSLToColor(hsl))
-    }
+    fun convert(color: Color): Color =
+        Color(ColorUtils.argbFromLstar(ColorUtils.lstarFromArgb(color.toArgb())))
 
     return copy(
         primary = convert(primary),

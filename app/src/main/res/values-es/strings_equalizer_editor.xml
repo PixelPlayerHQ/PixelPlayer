@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Activado: %1$s</string>
     <string name="eq_sound_effects">Efectos de sonido</string>
     <string name="eq_presets_built_in">Integrados</string>
+    <string name="eq_preset_delete_title">¿Eliminar «%1$s»?</string>
+    <string name="eq_preset_delete_body">El preajuste también desaparecerá de la pantalla del ecualizador y de todas las listas que lo usan. Esta acción no se puede deshacer.</string>
 </resources>

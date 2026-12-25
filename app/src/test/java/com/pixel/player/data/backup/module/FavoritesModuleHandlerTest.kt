@@ -1,13 +1,15 @@
 package com.pixel.player.data.backup.module
 
 import com.google.gson.GsonBuilder
+import com.pixel.player.data.backup.model.BackupSection
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.database.FavoritesDao
 import com.pixel.player.data.database.FavoritesEntity
 import com.pixel.player.data.database.MusicDao
-import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.SongSummary
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -15,26 +17,31 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FavoritesModuleHandlerTest {
 
+    @TempDir
+    lateinit var tempDir: File
+
     private val favoritesDao: FavoritesDao = mockk(relaxed = true)
     private val musicDao: MusicDao = mockk(relaxed = true)
-    private val handler = FavoritesModuleHandler(
-        favoritesDao = favoritesDao,
-        songResolver = BackupSongResolver(musicDao),
-        gson = GsonBuilder().serializeNulls().create()
-    )
+    private val pendingStore by lazy {
+        PendingRestoreStore(mockk { every { filesDir } returns tempDir })
+    }
+    private val handler by lazy {
+        FavoritesModuleHandler(
+            favoritesDao = favoritesDao,
+            songResolver = BackupSongResolver(musicDao),
+            pendingStore = pendingStore,
+            gson = GsonBuilder().serializeNulls().create()
+        )
+    }
 
     private fun summary(id: Long, title: String, artist: String = "Artist", album: String = "Album") =
         SongSummary(id, title, artist, album, 200_000)
-
-    private fun cloudSong(id: Long) = SongEntity(
-        id = id, title = "Cloud", artistName = "Artist", artistId = 1, albumName = "Album", albumId = 1,
-        contentUriString = "navidrome://$id", albumArtUriString = null, duration = 200_000, genre = null,
-        filePath = "", parentDirectoryPath = ""
-    )
 
     private fun favorite(songId: Long) =
         FavoritesEntity(songId = songId, isFavorite = true, timestamp = 1_700_000_000_000L)
@@ -50,7 +57,6 @@ class FavoritesModuleHandlerTest {
     fun setUp() {
         coEvery { favoritesDao.getAllFavoritesOnce() } returns emptyList()
         coEvery { musicDao.getAllLocalSongSummaries() } returns emptyList()
-        coEvery { musicDao.getSongsByIdsListSimple(any()) } returns emptyList()
     }
 
     @Test
@@ -114,31 +120,64 @@ class FavoritesModuleHandlerTest {
     }
 
     @Test
-    fun `restore drops legacy entries whose id does not exist locally`() = runTest {
-        val payload = """
-            [
-              {"song_id": 123, "is_favorite": true, "added_at": 1700000000000}
-            ]
-        """.trimIndent()
+    fun `legacy entries whose id is missing from the library wait for it`() = runTest {
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(999L, "Other"))
 
-        handler.restore(payload)
+        handler.restore("""[{"song_id": 123, "is_favorite": true, "added_at": 1700000000000}]""")
+        coVerify(exactly = 0) { favoritesDao.replaceAll(any()) }
 
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(999L, "Other"), summary(123L, "Song"))
+        handler.applyPending(pendingStore)
+
+        coVerify(exactly = 1) { favoritesDao.insertAll(listOf(favorite(123L))) }
+        assertTrue(pendingStore.waitingFor(BackupSection.FAVORITES).isEmpty())
+    }
+
+    @Test
+    fun `a favorite found later does not replace the one the user set meanwhile`() = runTest {
+        handler.restore(songPayload)
+        coEvery { favoritesDao.getAllFavoritesOnce() } returns listOf(favorite(999L).copy(timestamp = 5L))
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(999L, "Song"))
+
+        handler.applyPending(pendingStore)
+
+        coVerify(exactly = 1) { favoritesDao.insertAll(emptyList()) }
         coVerify(exactly = 0) { favoritesDao.replaceAll(any()) }
     }
 
     @Test
-    fun `restore keeps cloud favorites in the library by id and drops missing ones`() = runTest {
-        coEvery { musicDao.getSongsByIdsListSimple(any()) } returns listOf(cloudSong(-9_000_000_000_001L))
+    fun `cloud favorites are restored by id before their server is signed in`() = runTest {
         val payload = """
             [
               {"songId": -9000000000001, "isFavorite": true, "timestamp": 1700000000000},
-              {"songId": -9000000000002, "isFavorite": true, "timestamp": 1700000000000}
+              {"songId": -12000000000002, "isFavorite": true, "timestamp": 1700000000000}
             ]
         """.trimIndent()
 
         handler.restore(payload)
 
-        coVerify(exactly = 1) { favoritesDao.replaceAll(listOf(favorite(-9_000_000_000_001L))) }
+        coVerify(exactly = 1) {
+            favoritesDao.replaceAll(listOf(favorite(-9_000_000_000_001L), favorite(-12_000_000_000_002L)))
+        }
+    }
+
+    @Test
+    fun `cloud favorites do not replace local ones while no local entry resolves`() = runTest {
+        coEvery { favoritesDao.getAllFavoritesOnce() } returns listOf(favorite(555L))
+        val payload = """
+            [
+              {"songId": 123, "isFavorite": true, "timestamp": 1700000000000,
+               "metadata": {"title": "Song", "artist": "Artist", "album": "Album", "duration": 200000}},
+              {"songId": -9000000000001, "isFavorite": true, "timestamp": 1700000000000}
+            ]
+        """.trimIndent()
+
+        handler.restore(payload)
+
+        coVerify(exactly = 1) {
+            favoritesDao.replaceAll(listOf(favorite(-9_000_000_000_001L), favorite(555L)))
+        }
+        assertTrue(pendingStore.waitingFor(BackupSection.FAVORITES).isNotEmpty())
     }
 
     @Test

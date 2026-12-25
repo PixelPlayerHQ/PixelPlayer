@@ -13,6 +13,7 @@
     <string name="tile_play_music">Phát nhạc</string>
     <string name="setcat_bluetooth_autoplay_title">Tự động phát qua Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Tự động phát nhạc khi kết nối thiết bị âm thanh Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer cần quyền “Thiết bị ở gần” để biết khi nào một thiết bị Bluetooth kết nối.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Hành động tự động phát qua Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">Phát gì khi kết nối</string>
     <string name="setcat_bluetooth_autoplay_source_last">Tiếp tục hàng đợi gần nhất</string>

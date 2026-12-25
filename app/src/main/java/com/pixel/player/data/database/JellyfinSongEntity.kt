@@ -34,7 +34,9 @@ data class JellyfinSongEntity(
     val bitRate: Int?,
     @ColumnInfo(name = "mime_type") val mimeType: String?,
     val path: String,
-    @ColumnInfo(name = "date_added") val dateAdded: Long
+    @ColumnInfo(name = "date_added") val dateAdded: Long,
+    @ColumnInfo(name = "replay_gain_track_db") val replayGainTrackDb: Float? = null,
+    @ColumnInfo(name = "replay_gain_album_db") val replayGainAlbumDb: Float? = null
 )
 
 fun JellyfinSongEntity.toSong(): Song {
@@ -80,6 +82,8 @@ fun JellyfinSong.toEntity(playlistId: String): JellyfinSongEntity {
         bitRate = bitRate,
         mimeType = resolvedMimeType,
         path = path,
-        dateAdded = dateAdded.takeIf { it > 0L } ?: System.currentTimeMillis()
+        dateAdded = dateAdded.takeIf { it > 0L } ?: System.currentTimeMillis(),
+        replayGainTrackDb = replayGainTrackDb,
+        replayGainAlbumDb = replayGainAlbumDb
     )
 }

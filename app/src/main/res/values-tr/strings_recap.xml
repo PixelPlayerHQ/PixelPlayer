@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="recap_card_title">%1$d Özetin</string>
-    <string name="recap_card_title_so_far">Şimdiye kadar %1$d</string>
-    <string name="recap_card_subtitle">Müzik dolu yılını yeniden yaşa</string>
-    <string name="recap_card_subtitle_so_far">Müzik yılının nasıl şekillendiğine bak</string>
-    <string name="recap_home_card_title">%1$d Özetin hazır</string>
-    <string name="recap_home_card_subtitle">Yılına damga vuran şarkıları, sanatçıları ve anları yeniden yaşa.</string>
+    <string name="recap_card_title">%1$d Özetiniz</string>
+    <string name="recap_card_title_so_far">Şu ana kadarki %1$d yılınız</string>
+    <string name="recap_card_subtitle">Müzik dolu yılınızı yeniden yaşayın</string>
+    <string name="recap_card_subtitle_so_far">Müzik dolu yılınızın nasıl şekillendiğini görün</string>
+    <string name="recap_home_card_title">%1$d Özetiniz hazır</string>
+    <string name="recap_home_card_subtitle">Yılınıza damga vuran şarkıları, sanatçıları ve anları yeniden yaşayın.</string>
     <string name="recap_home_card_open">Özeti aç</string>
     <string name="recap_home_card_dismiss">Gizle</string>
     <string name="recap_cd_close">Özeti kapat</string>
@@ -16,13 +16,13 @@
     <string name="recap_action_previous_slide">Önceki slayt</string>
     <string name="recap_close">Kapat</string>
     <string name="recap_not_enough_title">Henüz yeterince dinleme yok</string>
-    <string name="recap_not_enough_subtitle">Müzik dinlemeye devam et, %1$d özetin dolacak.</string>
+    <string name="recap_not_enough_subtitle">Müzik dinlemeye devam edin, %1$d özetiniz dolacak.</string>
     <string name="recap_intro_kicker">PixelPlayer Özeti</string>
-    <string name="recap_intro_title">Müzikle geçen yılın</string>
-    <string name="recap_intro_title_so_far">Şimdiye kadarki yılın</string>
-    <string name="recap_intro_subtitle">Yılına eşlik eden şarkılara, sanatçılara ve anlara bir bakış.</string>
-    <string name="recap_tap_hint">Devam etmek için dokun</string>
-    <string name="recap_minutes_kicker">%1$d yılında müzik dinlediğin süre</string>
+    <string name="recap_intro_title">Müzik dolu yılınız</string>
+    <string name="recap_intro_title_so_far">Şu ana kadarki yılınız</string>
+    <string name="recap_intro_subtitle">Yılınıza eşlik eden şarkılara, sanatçılara ve anlara bir bakış.</string>
+    <string name="recap_tap_hint">Devam etmek için dokunun</string>
+    <string name="recap_minutes_kicker">%1$d yılında müzik dinlediğiniz süre</string>
     <plurals name="recap_minutes_unit" tools:ignore="ImpliedQuantity">
         <item quantity="one">dakika</item>
         <item quantity="other">dakika</item>
@@ -37,22 +37,22 @@
     </plurals>
     <string name="recap_minutes_daily_average">Günlük ortalama</string>
     <string name="recap_minutes_active_days">Müzikli günler</string>
-    <string name="recap_months_kicker">En yoğun ayın</string>
+    <string name="recap_months_kicker">En yoğun ayınız</string>
     <string name="recap_months_detail">%1$s dinleme</string>
-    <string name="recap_clock_kicker">Dinleme saatin</string>
+    <string name="recap_clock_kicker">Dinleme saatiniz</string>
     <string name="recap_personality_early_bird">Erkenci</string>
-    <string name="recap_personality_early_bird_desc">Güne müzikle başladın. Sabahlar senin zamanındı.</string>
+    <string name="recap_personality_early_bird_desc">Güne müzikle başladınız. Sabahlar sizin zamanınızdı.</string>
     <string name="recap_personality_daytime">Gündüz dinleyicisi</string>
-    <string name="recap_personality_daytime_desc">Müzik, geç sabahtan öğleden sonraya kadar gün boyu sana eşlik etti.</string>
+    <string name="recap_personality_daytime_desc">Müzik, geç sabahtan öğleden sonraya kadar gün boyu size eşlik etti.</string>
     <string name="recap_personality_evening">Akşam keyifçisi</string>
     <string name="recap_personality_evening_desc">Gün sakinleştikçe müziğin sesi yükseldi.</string>
     <string name="recap_personality_night_owl">Gece kuşu</string>
-    <string name="recap_personality_night_owl_desc">Saat ilerledikçe daha çok dinledin.</string>
-    <string name="recap_clock_favorite_day">En sevdiğin gün: %1$s</string>
+    <string name="recap_personality_night_owl_desc">Saat ilerledikçe daha çok dinlediniz.</string>
+    <string name="recap_clock_favorite_day">En sevdiğiniz gün: %1$s</string>
     <string name="recap_cd_chart_entry">%1$s: %2$s</string>
     <string name="recap_cd_months_chart">Aylara göre dinleme: %1$s</string>
     <string name="recap_cd_clock_chart">Saatlere göre dinleme: %1$s</string>
-    <string name="recap_dedication_kicker">En uzun serin</string>
+    <string name="recap_dedication_kicker">En uzun seriniz</string>
     <plurals name="recap_streak_unit" tools:ignore="ImpliedQuantity">
         <item quantity="one">gün üst üste</item>
         <item quantity="other">gün üst üste</item>
@@ -60,27 +60,27 @@
     <string name="recap_dedication_longest_session">En uzun oturum</string>
     <string name="recap_dedication_biggest_day">En yoğun gün</string>
     <string name="recap_dedication_first_song">Yılın ilk şarkısı</string>
-    <string name="recap_genres_kicker">En çok dinlediğin türler</string>
-    <string name="recap_genres_share">Dinlediklerinin %1$s kadarı</string>
-    <string name="recap_decade_kicker">Senin dönemin</string>
+    <string name="recap_genres_kicker">En çok dinlediğiniz türler</string>
+    <string name="recap_genres_share">Dinlediklerinizin %1$s kadarı</string>
+    <string name="recap_decade_kicker">Sizin döneminiz</string>
     <string name="recap_decade_value">%1$d yılları</string>
-    <string name="recap_decade_detail">Dinlediklerinin %1$s kadarı bu on yılda çıkan müziklerdi.</string>
-    <string name="recap_albums_kicker">En çok dinlediğin albümler</string>
+    <string name="recap_decade_detail">Dinlediklerinizin %1$s kadarı bu on yılda çıkan müziklerdi.</string>
+    <string name="recap_albums_kicker">En çok dinlediğiniz albümler</string>
     <plurals name="recap_unique_albums">
-        <item quantity="one">Rotasyonunda %d albüm vardı</item>
-        <item quantity="other">Rotasyonunda %d albüm vardı</item>
+        <item quantity="one">Rotasyonunuzda %d albüm vardı</item>
+        <item quantity="other">Rotasyonunuzda %d albüm vardı</item>
     </plurals>
-    <string name="recap_artists_kicker">En çok dinlediğin sanatçı</string>
+    <string name="recap_artists_kicker">En çok dinlediğiniz sanatçı</string>
     <plurals name="recap_unique_artists">
-        <item quantity="one">%d sanatçı dinledin</item>
-        <item quantity="other">%d farklı sanatçı dinledin</item>
+        <item quantity="one">%d sanatçı dinlediniz</item>
+        <item quantity="other">%d farklı sanatçı dinlediniz</item>
     </plurals>
-    <string name="recap_songs_kicker">En çok dinlediğin şarkı</string>
+    <string name="recap_songs_kicker">En çok dinlediğiniz şarkı</string>
     <plurals name="recap_unique_songs">
-        <item quantity="one">%d şarkı çaldın</item>
-        <item quantity="other">%d farklı şarkı çaldın</item>
+        <item quantity="one">%d şarkı çaldınız</item>
+        <item quantity="other">%d farklı şarkı çaldınız</item>
     </plurals>
-    <string name="recap_summary_kicker">Bir bakışta yılın</string>
+    <string name="recap_summary_kicker">Yılınıza bir bakış</string>
     <string name="recap_summary_title">%1$d Müzik Özetim</string>
     <string name="recap_summary_title_so_far">%1$d Özetim: şimdiye kadar</string>
     <string name="recap_summary_minutes">Dinlenen dakika</string>
@@ -90,7 +90,7 @@
     <string name="recap_summary_top_album">Bir numaralı albüm</string>
     <string name="recap_summary_listening_style">Dinleme tarzı</string>
     <string name="recap_share">Paylaş</string>
-    <string name="recap_share_chooser_title">Özetini paylaş</string>
+    <string name="recap_share_chooser_title">Özetinizi paylaşın</string>
     <string name="recap_share_text">%1$d müzik özetim, PixelPlayer ile oluşturuldu</string>
     <string name="recap_share_failed">Özet görseli oluşturulamadı</string>
     <string name="recap_replay">Tekrar izle</string>

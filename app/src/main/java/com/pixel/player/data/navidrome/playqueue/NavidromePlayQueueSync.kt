@@ -1,6 +1,7 @@
 package com.pixel.player.data.navidrome.playqueue
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Timeline
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.toSong
 import com.pixel.player.data.model.Song
@@ -16,6 +17,7 @@ import com.pixel.player.data.service.player.DualPlayerEngine
 import com.pixel.player.di.AppScope
 import com.pixel.player.utils.MediaItemBuilder
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -51,16 +54,20 @@ data class PlayQueueSnapshot(
 }
 
 /**
- * The player's queue as read on its thread, all server songs. The accounts its songs belong to
- * are looked up later, in the background: they may still be opening when the queue is read.
+ * The player's queue at one moment. A [timeline] never changes, so [toSnapshot] can go through a
+ * long queue later, in the background: the accounts the songs belong to may still be opening.
  */
 internal class CapturedPlayQueue(
-    private val songs: List<NavidromeSongRef>,
+    private val timeline: Timeline,
     private val currentIndex: Int,
     private val positionMs: Long
 ) {
-    /** The queue to save, or null unless every song belongs to one account ([accountOf]). */
+    /** The queue to save, or null unless every item is a song of one account ([accountOf]). */
     fun toSnapshot(accountOf: (NavidromeSongRef) -> String?): PlayQueueSnapshot? {
+        val window = Timeline.Window()
+        val songs = List(timeline.windowCount) {
+            timeline.getWindow(it, window).mediaItem.navidromeSongRef() ?: return null
+        }
         val accountId = accountOf(songs.firstOrNull() ?: return null) ?: return null
         if (songs.any { accountOf(it) != accountId }) return null
         return playQueueSnapshot(songs.map { it.songId }, currentIndex, positionMs, accountId = accountId)
@@ -122,7 +129,7 @@ class NavidromePlayQueueSync @Inject constructor(
             saveScope = appScope,
             debounceMs = SAVE_DEBOUNCE_MS,
             periodMs = SAVE_PERIOD_MS,
-            capture = { if (saveEnabled) engine.captureServerPlayQueue() else null },
+            capture = { if (saveEnabled) engine.capturePlayQueue() else null },
             resolve = { captured ->
                 val accounts = accountsLoader.await()
                 captured.toSnapshot(accounts::accountIdOf)
@@ -160,10 +167,10 @@ class NavidromePlayQueueSync @Inject constructor(
      * The newest queue saved on any switched-on server, with library copies of its songs where
      * the library has them. Null when no server has a queue; fails only when every server failed.
      */
-    suspend fun loadServerQueue(): Result<NavidromeServerPlayQueue?> {
+    suspend fun loadServerQueue(): Result<NavidromeServerPlayQueue?> = withContext(Dispatchers.Default) {
         val accounts = accountsLoader.await()
         val repositories = accounts.enabledRepositories.value
-        if (repositories.isEmpty()) return Result.failure(IllegalStateException("Not logged in"))
+        if (repositories.isEmpty()) return@withContext Result.failure(IllegalStateException("Not logged in"))
         var firstError: Throwable? = null
         val queues = repositories.mapNotNull { repository ->
             repository.api.loadPlayQueueState()
@@ -174,7 +181,7 @@ class NavidromePlayQueueSync @Inject constructor(
                 ?.takeIf { it.songs.isNotEmpty() }
                 ?.let { repository to it }
         }
-        if (queues.isEmpty()) return firstError?.let { Result.failure(it) } ?: Result.success(null)
+        if (queues.isEmpty()) return@withContext firstError?.let { Result.failure(it) } ?: Result.success(null)
         val (repository, queue) = queues.maxBy { (_, queue) -> queue.changed }
 
         val unifiedIds = repository.unifiedSongIds(queue.songs.mapTo(LinkedHashSet()) { it.id }).values
@@ -185,7 +192,7 @@ class NavidromePlayQueueSync @Inject constructor(
                 if (accounts.accountIdOf(ref) == repository.accountId) librarySongs[ref.songId] = entity.toSong()
             }
         }
-        return Result.success(mapServerPlayQueue(queue, librarySongs, repository.accountId))
+        Result.success(mapServerPlayQueue(queue, librarySongs, repository.accountId))
     }
 
     private companion object {
@@ -262,16 +269,16 @@ fun MediaItem.navidromeSongRef(): NavidromeSongRef? {
 /** The server song id of [this] media item, or null for any other source. */
 fun MediaItem.navidromeSongId(): String? = navidromeSongRef()?.songId
 
-/** The whole queue when every entry is a server song; null otherwise. Main thread. */
-private fun DualPlayerEngine.captureServerPlayQueue(): CapturedPlayQueue? {
-    val player = masterPlayer
-    val count = player.mediaItemCount
-    if (count == 0) return null
-    val songs = ArrayList<NavidromeSongRef>(count)
-    for (index in 0 until count) {
-        songs += player.getMediaItemAt(index).navidromeSongRef() ?: return null
-    }
-    return CapturedPlayQueue(songs, player.currentMediaItemIndex, player.currentPosition)
+/** The whole queue as the user sees it now, or null while it is empty. Main thread. */
+internal fun DualPlayerEngine.capturePlayQueue(): CapturedPlayQueue? {
+    val player = presentedPlayer
+    val timeline = player.currentTimeline
+    if (timeline.isEmpty) return null
+    return CapturedPlayQueue(
+        timeline = timeline,
+        currentIndex = player.currentMediaItemIndex,
+        positionMs = player.currentPosition
+    )
 }
 
 /**

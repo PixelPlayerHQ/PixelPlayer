@@ -73,12 +73,17 @@ sealed interface AutomationCommand {
 
         /**
          * The command for [action] with the extras [extra] returns by key, or null when the action
-         * is unknown or an extra is missing or invalid. Numbers and booleans are accepted as
-         * typed values or as text, since automation apps often send every extra as a string.
+         * is unknown or an extra is missing or invalid. Automation apps guess the type of an
+         * extra, so numbers and booleans are accepted as text, and names (an album called 1989)
+         * as numbers and booleans.
          */
         fun parse(action: String?, extra: (String) -> Any?): AutomationCommand? {
             fun text(key: String, maxLength: Int): String? {
-                val value = extra(key) as? String ?: return null
+                val value = when (val raw = extra(key)) {
+                    is String -> raw
+                    is Number, is Boolean -> raw.toString()
+                    else -> return null
+                }
                 return value.replace(CONTROL_CHARACTERS, " ").trim()
                     .takeIf { it.isNotEmpty() && it.length <= maxLength }
             }

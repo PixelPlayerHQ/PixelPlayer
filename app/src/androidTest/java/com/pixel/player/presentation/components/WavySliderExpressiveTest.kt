@@ -53,6 +53,8 @@ class WavySliderExpressiveTest {
             WavySliderExpressive(
                 value = { position.value },
                 onValueChange = {},
+                onValueCommit = {},
+                onValueCancel = {},
                 semanticsLabel = LABEL
             )
         }
@@ -75,6 +77,8 @@ class WavySliderExpressiveTest {
             WavySliderExpressive(
                 value = { position.floatValue },
                 onValueChange = {},
+                onValueCommit = {},
+                onValueCancel = {},
                 semanticsLabel = LABEL
             )
         }
@@ -105,6 +109,8 @@ class WavySliderExpressiveTest {
             WavySliderExpressive(
                 value = { 0.5f },
                 onValueChange = {},
+                onValueCommit = {},
+                onValueCancel = {},
                 isPlaying = isPlaying,
                 semanticsLabel = LABEL
             )
@@ -178,6 +184,8 @@ class WavySliderExpressiveTest {
             WavySliderExpressive(
                 value = { 0.5f },
                 onValueChange = {},
+                onValueCommit = {},
+                onValueCancel = {},
                 isPlaying = isPlaying(),
                 semanticsLabel = LABEL
             )

@@ -34,7 +34,6 @@
     <string name="presentation_batch_f_change">Thay đổi</string>
     <string name="presentation_batch_f_remove">Xóa</string>
     <string name="presentation_batch_f_playlist_name_label">Tên danh sách phát</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Bản phối tuyệt vời của tôi</string>
     <string name="presentation_batch_f_edit_cover_title">Chỉnh sửa ảnh bìa</string>
     <string name="presentation_batch_f_adjust_cover_title">Điều chỉnh ảnh bìa của bạn</string>
     <string name="presentation_batch_f_adjust_cover_hint">Dùng cử chỉ chụm và kéo để căn khung hoàn hảo.</string>
@@ -132,7 +131,7 @@
     <string name="presentation_batch_f_album_art_quality_original_line">Gốc - Chất lượng tối đa</string>
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_unknown_short">\?</string>
     <string name="presentation_batch_f_done">Xong</string>
 </resources>

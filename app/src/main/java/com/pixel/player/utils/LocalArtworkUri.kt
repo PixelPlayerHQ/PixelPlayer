@@ -1,7 +1,16 @@
 package com.pixel.player.utils
 
 import android.net.Uri
+import java.io.File
 
+/**
+ * Covers of songs on the device: `pixelplayer_local_art://song/<id>[?t=<token>]`.
+ *
+ * The token stands for the state of the audio file the cover was read from. Everything derived from
+ * a cover (decoded images, palettes) is keyed by the whole URI, so a file that changed or moved gets
+ * new entries and a rescan of an unchanged one keeps the old ones. Rows written by older versions
+ * have no token or another form of it.
+ */
 object LocalArtworkUri {
     const val SCHEME = "pixelplayer_local_art"
     private val LEGACY_SCHEME = charArrayOf(
@@ -12,7 +21,18 @@ object LocalArtworkUri {
     private const val CACHE_BUST_QUERY = "t"
 
     fun buildSongUri(songId: Long): String = "$SCHEME://$HOST_SONG/$songId"
-    fun buildSongUriWithTimestamp(songId: Long): String = buildSongUri(songId) + "?t=${System.currentTimeMillis()}"
+
+    /**
+     * The URI of the cover [filePath] has now, the same for a library scan and for a song just
+     * edited in the app. The size tells apart two edits within the resolution of the modification
+     * time. The folder counts because it may hold the cover, and moving a file changes neither.
+     */
+    fun buildSongUriForFile(songId: Long, filePath: String): String {
+        val file = File(filePath)
+        val token = listOf(file.lastModified(), file.length(), file.parent.hashCode().toLong())
+            .joinToString("-") { it.toString(radix = 36) }
+        return "${buildSongUri(songId)}?$CACHE_BUST_QUERY=$token"
+    }
 
     fun isLocalArtworkUri(uriString: String?): Boolean {
         return uriString?.let { it.startsWith("$SCHEME://") || it.startsWith("$LEGACY_SCHEME://") } == true

@@ -6,16 +6,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
-import androidx.glance.GlanceTheme
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -38,8 +34,8 @@ class GridWidget2x2 : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            val playerInfo = currentState<PlayerInfo>()
-            GlanceTheme {
+            val playerInfo = currentPlayerInfo()
+            WidgetTheme(playerInfo.themeColors) {
                 GridWidget2x2Content(playerInfo = playerInfo, context = context)
             }
         }
@@ -51,20 +47,14 @@ class GridWidget2x2 : GlanceAppWidget() {
         context: Context
     ) {
         val isPlaying = playerInfo.isPlaying
-        val albumArtBitmapData = playerInfo.albumArtBitmapData
-        val albumArtUri = playerInfo.albumArtUri
-
         val colors = playerInfo.getWidgetColors()
 
-        val widgetCornerRadius = 28.dp
         val itemCornerRadius = 16.dp
 
         val size = LocalSize.current
         val minSide = min(size.width, size.height)
-        
-        val dynamicIconSize = (minSide.value * 0.14f).dp
-        val dynamicPlayIconSize = (minSide.value * 0.16f).dp
-        val albumArtSize = (minSide.value * 0.40f).dp
+        val dynamicIconSize = minSide * 0.14f
+        val dynamicPlayIconSize = minSide * 0.16f
 
         Box(
             modifier = GlanceModifier
@@ -75,8 +65,7 @@ class GridWidget2x2 : GlanceAppWidget() {
             Box(
                 modifier = GlanceModifier
                     .size(minSide)
-                    .background(colors.surface)
-                    .cornerRadius(widgetCornerRadius)
+                    .roundedBackground(colors.surface, 28.dp)
                     .padding(16.dp)
             ) {
                 Column(
@@ -87,18 +76,9 @@ class GridWidget2x2 : GlanceAppWidget() {
                             .defaultWeight()
                             .fillMaxWidth()
                     ) {
-                        AlbumArtImage(
-                            modifier = GlanceModifier
-                                .defaultWeight()
-                                .fillMaxHeight(),
-                            bitmapData = albumArtBitmapData,
-                            albumArtUri = albumArtUri,
-                            size = albumArtSize,
-                            context = context,
-                            cornerRadius = itemCornerRadius
-                        )
+                        AlbumArtImage(cover = rememberCover(playerInfo), shape = gridCoverShape(size))
 
-                        Spacer(GlanceModifier.width(6.dp))
+                        Spacer(GlanceModifier.width(GRID_GAP))
 
                         PlayPauseButton(
                             modifier = GlanceModifier
@@ -112,35 +92,38 @@ class GridWidget2x2 : GlanceAppWidget() {
                         )
                     }
 
-                    Spacer(GlanceModifier.height(6.dp))
+                    Spacer(GlanceModifier.height(GRID_GAP))
 
-                    Row(
+                    LeftToRightRow(
                         modifier = GlanceModifier
                             .defaultWeight()
-                            .fillMaxWidth()
-                    ) {
-                        PreviousButton(
-                            modifier = GlanceModifier
-                                .defaultWeight()
-                                .fillMaxHeight(),
-                            backgroundColor = colors.prevNextBackground,
-                            iconColor = colors.prevNextIcon,
-                            cornerRadius = itemCornerRadius,
-                            iconSize = dynamicIconSize
+                            .fillMaxWidth(),
+                        gap = GRID_GAP,
+                        items = listOf(
+                            {
+                                PreviousButton(
+                                    modifier = GlanceModifier
+                                        .defaultWeight()
+                                        .fillMaxHeight(),
+                                    backgroundColor = colors.prevNextBackground,
+                                    iconColor = colors.prevNextIcon,
+                                    cornerRadius = itemCornerRadius,
+                                    iconSize = dynamicIconSize
+                                )
+                            },
+                            {
+                                NextButton(
+                                    modifier = GlanceModifier
+                                        .defaultWeight()
+                                        .fillMaxHeight(),
+                                    backgroundColor = colors.prevNextBackground,
+                                    iconColor = colors.prevNextIcon,
+                                    cornerRadius = itemCornerRadius,
+                                    iconSize = dynamicIconSize
+                                )
+                            }
                         )
-
-                        Spacer(GlanceModifier.width(6.dp))
-
-                        NextButton(
-                            modifier = GlanceModifier
-                                .defaultWeight()
-                                .fillMaxHeight(),
-                            backgroundColor = colors.prevNextBackground,
-                            iconColor = colors.prevNextIcon,
-                            cornerRadius = itemCornerRadius,
-                            iconSize = dynamicIconSize
-                        )
-                    }
+                    )
                 }
             }
         }

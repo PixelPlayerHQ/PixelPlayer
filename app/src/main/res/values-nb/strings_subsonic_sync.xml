@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Navidrome / Subsonic-spilleliste</string>
     <string name="subsonic_playlist_create_subtitle">Lagres på serveren din, så den vises i de andre appene dine også.</string>
     <string name="subsonic_playlist_read_only">Denne spillelisten på serveren er skrivebeskyttet, så den kan ikke endres her.</string>
+    <string name="server_playlist_kept_locally">«%1$s» kunne ikke opprettes på serveren, så den blir bare liggende på denne enheten.</string>
     <string name="subsonic_playlist_delete_confirm_body">«%1$s» blir også slettet fra Navidrome / Subsonic-serveren din.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="one">%d sang ligger ikke på serveren din, så den ble ikke lagt til.</item>

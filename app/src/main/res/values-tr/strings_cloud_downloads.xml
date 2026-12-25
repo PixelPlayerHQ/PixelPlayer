@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Yeterli boş alan yok</string>
+    <string name="cloud_downloads_waiting_for_space">Yer açtığınızda bekleyen indirmeler devam eder.</string>
+    <string name="cloud_download_error_connection">Sunucuyla bağlantı koptu</string>
+    <string name="cloud_download_error_access_denied">Sunucu erişime izin vermedi. Hesabınızı kontrol edin.</string>
+    <string name="cloud_download_error_not_found">Bu parça artık sunucuda yok</string>
+    <string name="cloud_download_error_server">Sunucu bir hata bildirdi</string>
+    <string name="cloud_download_error_not_audio">Sunucu bir ses dosyası göndermedi</string>
+    <string name="cloud_download_error_too_large">Dosya indirilemeyecek kadar büyük</string>
+    <string name="cloud_download_error_account">Bu parçanın hesabı bağlı değil</string>
+    <string name="cloud_download_error_interrupted">İndirme çok sık kesildi. Uygulamayı açık tutup yeniden deneyin.</string>
+    <string name="cloud_download_already_queued">Bu parçalar zaten indirilmiş veya kuyrukta.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">%1$d indirme başarısız oldu</item>
+        <item quantity="other">%1$d indirme başarısız oldu</item>
+    </plurals>
+</resources>

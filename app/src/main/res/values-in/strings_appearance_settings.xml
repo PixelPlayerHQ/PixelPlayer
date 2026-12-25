@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">Terapkan blur progresif pada konten aplikasi saat membuka pemutar.</string>
     <string name="blur_settings_navigation_title">Blur navigasi</string>
     <string name="blur_settings_navigation_subtitle">Blur layar di belakang saat Anda bernavigasi dan selama gerakan kembali. Jika dimatikan, lapisan gelap polos memisahkan layar.</string>
-    <string name="blur_settings_unsupported">Efek blur memerlukan Android 12 atau lebih baru. Di perangkat ini pengaturan tersebut tidak berpengaruh.</string>
+    <string name="blur_settings_unsupported">Blur saat pemutar dibuka dan antarlayar memerlukan Android 12 atau lebih baru. Di perangkat ini, sakelar hanya memengaruhi sampul blur di belakang pemutar.</string>
     <string name="navbar_style_settings_styles_section">Gaya</string>
     <string name="navbar_style_settings_options_section">Opsi</string>
     <string name="navbar_style_settings_default_description">Bilah mengambang dengan sudut membulat, berada di atas navigasi sistem</string>
     <string name="navbar_style_settings_full_width_description">Bilah penuh selebar layar yang menempel di bagian bawah</string>
     <string name="navbar_style_settings_corner_subtitle">Sesuaikan sudut bentuk navbar dengan sudut fisik perangkat Anda agar tampilan menyatu.</string>
-    <string name="navbar_style_settings_note">Pratinjau ditampilkan pada ukuran bilah sebenarnya, dengan warna Anda. Ketuk tabnya untuk melihat indikator terpilih, dan gunakan Terapkan untuk menyimpan yang Anda lihat.</string>
+    <string name="navbar_style_settings_note">Pratinjau ditampilkan pada ukuran bilah sebenarnya, dengan warna Anda. Ketuk tabnya untuk melihat indikator terpilih, dan gunakan Terapkan untuk menyimpan yang Anda lihat. Di jendela lebar, misalnya di tablet, bilah ini diganti dengan rel samping sehingga gaya dan mode ringkas tidak berpengaruh.</string>
     <string name="navbar_style_settings_apply">Terapkan</string>
     <string name="navbar_style_settings_applied">Diterapkan</string>
+    <string name="setcat_theme_preset_desc_app_colors">Default menggunakan warna bawaan aplikasi. AMOLED menggunakan permukaan hitam pekat dan selalu tetap gelap.</string>
+    <string name="setcat_player_theme_app_colors">Warna aplikasi</string>
 </resources>

@@ -52,6 +52,21 @@ class AppLanguageTest {
     }
 
     @Test
+    fun `normalize recognizes the forms in which Android returns a language`() {
+        assertEquals("in", AppLanguage.normalize("id"))
+        assertEquals("in", AppLanguage.normalize("id-ID"))
+        assertEquals("de", AppLanguage.normalize("de-AT"))
+        assertEquals("pt-BR", AppLanguage.normalize("pt"))
+        assertEquals("zh-CN", AppLanguage.normalize("zh-Hans-CN"))
+    }
+
+    @Test
+    fun `traditional Chinese is not taken for the simplified Chinese the app has`() {
+        assertEquals(AppLanguage.SYSTEM.tag, AppLanguage.normalize("zh-TW"))
+        assertEquals(AppLanguage.SYSTEM.tag, AppLanguage.normalize("zh-Hant-HK"))
+    }
+
+    @Test
     fun `every supported tag survives normalize unchanged`() {
         AppLanguage.entries.forEach { language ->
             assertEquals(language.tag, AppLanguage.normalize(language.tag))
@@ -67,7 +82,7 @@ class AppLanguageTest {
         assertEquals(AppLanguage.supportedLanguageTags, options.keys)
 
         val otherLabels = options.entries.drop(1).map { it.value }
-        assertEquals(otherLabels.sortedBy { it.lowercase() }, otherLabels)
+        assertEquals(listOf("Bahasa Indonesia", "Čeština", "Deutsch", "English"), otherLabels.take(4))
         assertEquals("Türkçe", options.getValue("tr"))
     }
 }

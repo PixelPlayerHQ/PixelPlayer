@@ -22,33 +22,42 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
 import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.stats.displayNameRes
+import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.formatListeningDurationCompact
 import com.pixel.player.utils.formatListeningDurationLong
+import com.pixel.player.utils.titleLabel
 
 /**
  * Song options row: opens the editor with a song card for [song]. [isCurrentSong] is asked on
- * tap, so the card says "Now playing" only for the song that is playing then.
+ * tap, so the card says "Now playing" only for the song that is playing then. The editor stays
+ * open when the song's details change, as they do when its lyrics are found.
  */
 @Composable
 fun SongShareCardButton(song: Song, isCurrentSong: () -> Boolean, modifier: Modifier = Modifier) {
-    var content by remember(song) { mutableStateOf<ShareCardContent?>(null) }
+    var content by remember(song.id) { mutableStateOf<ShareCardContent?>(null) }
+    val resources = LocalResources.current
     SegmentedActionItem(
         label = stringResource(R.string.song_share_card_action),
         icon = rememberVectorPainter(Icons.Rounded.Image),
-        onClick = { content = ShareCardContent.NowPlaying(song.toShareCardSubject(), isCurrentSong()) },
+        onClick = { content = ShareCardContent.NowPlaying(song.toShareCardSubject(resources), isCurrentSong()) },
         modifier = modifier,
     )
     content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
 }
 
-/** Stats top bar action: a listening receipt of the selected range. Hidden until there is data. */
+/**
+ * Stats top bar action: a listening receipt of the selected range. Hidden until there is data.
+ * The editor keeps the receipt it was opened with: the summary behind it changes with every song
+ * that is played.
+ */
 @Composable
 fun StatsShareCardButton(summary: PlaybackStatsSummary?, modifier: Modifier = Modifier) {
+    var content by remember { mutableStateOf<ShareCardContent?>(null) }
+    content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
     val topSongs = summary?.topSongs.orEmpty()
     if (summary == null || topSongs.isEmpty()) return
     val resources = LocalResources.current
     val rangeLabel = stringResource(summary.range.displayNameRes())
-    var content by remember(summary) { mutableStateOf<ShareCardContent?>(null) }
     FilledIconButton(
         modifier = modifier,
         onClick = { content = listeningShareContent(resources, summary, rangeLabel) },
@@ -59,7 +68,6 @@ fun StatsShareCardButton(summary: PlaybackStatsSummary?, modifier: Modifier = Mo
     ) {
         Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.stats_share_card_cd))
     }
-    content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
 }
 
 private fun listeningShareContent(
@@ -71,8 +79,8 @@ private fun listeningShareContent(
     val entries = ShareCardAspect.STORY.listeningEntries
     return ShareCardContent.Listening(
         subject = ShareCardSubject(
-            title = top.title,
-            artist = top.artist,
+            title = resources.titleLabel(top.title),
+            artist = resources.artistLabel(top.artist),
             album = "",
             artworkUri = top.albumArtUri,
             durationMs = top.totalDurationMs,
@@ -84,8 +92,8 @@ private fun listeningShareContent(
         uniqueSongs = summary.uniqueSongs,
         topSongs = summary.topSongs.take(entries).map { song ->
             ShareCardRankedEntry(
-                title = song.title,
-                subtitle = song.artist,
+                title = resources.titleLabel(song.title),
+                subtitle = resources.artistLabel(song.artist),
                 value = resources.getQuantityString(R.plurals.share_card_play_count, song.playCount, song.playCount),
             )
         },

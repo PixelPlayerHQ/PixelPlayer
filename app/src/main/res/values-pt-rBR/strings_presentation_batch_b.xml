@@ -44,7 +44,7 @@
     <string name="presentation_batch_b_genre_name_label">Nome do gênero</string>
     <string name="presentation_batch_b_select_icon">Selecionar ícone</string>
     <string name="presentation_batch_b_recently_played_title">Reproduzidas recentemente</string>
-    <string name="presentation_batch_b_play_latest">Reproduzir mais recentes</string>
+    <string name="presentation_batch_b_play_latest">Tocar recentes</string>
     <string name="presentation_batch_b_recent_empty_title">Nenhuma reprodução recente em %1$s</string>
     <string name="presentation_batch_b_recent_empty_subtitle">Altere o período ou reproduza mais músicas para preencher esta linha do tempo.</string>
     <string name="presentation_batch_b_queue_recently_played">Reproduzidas recentemente</string>

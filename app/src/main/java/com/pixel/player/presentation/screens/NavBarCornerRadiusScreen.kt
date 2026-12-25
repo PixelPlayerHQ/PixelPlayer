@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,11 +11,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Refresh
@@ -39,30 +43,26 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.pixel.player.R
+import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MAX_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MIN_NAV_BAR_CORNER_RADIUS
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.resolveNavBarSurfaceHeight
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import androidx.compose.ui.res.stringResource
-
-const val DEFAULT_NAV_BAR_CORNER_RADIUS = 28f
 
 /**
  * Full-screen corner radius picker for the setup flow. Settings use [NavBarStyleSettingsScreen],
@@ -81,16 +81,12 @@ fun NavBarCornerRadiusContent(
         coerceIn(MIN_NAV_BAR_CORNER_RADIUS.toFloat(), MAX_NAV_BAR_CORNER_RADIUS.toFloat())
 
     var sliderValue by remember { mutableFloatStateOf(initialRadius.safeRadius()) }
-    var hasBeenAdjusted by remember { mutableStateOf(sliderValue != DEFAULT_NAV_BAR_CORNER_RADIUS) }
+    val hasBeenAdjusted = sliderValue != DEFAULT_NAV_BAR_CORNER_RADIUS.toFloat()
 
     val haptic = LocalHapticFeedback.current
 
     LaunchedEffect(initialRadius) {
         sliderValue = initialRadius.safeRadius()
-    }
-    
-    LaunchedEffect(sliderValue) {
-        hasBeenAdjusted = sliderValue != DEFAULT_NAV_BAR_CORNER_RADIUS
     }
 
     Scaffold(
@@ -131,17 +127,18 @@ fun NavBarCornerRadiusContent(
             )
         }
     ) { paddingValues ->
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(top = paddingValues.calculateTopPadding())
                 .padding(bottom = if (isFullWidth) 0.dp else paddingValues.calculateBottomPadding())
         ) {
-            
             Column(
                 modifier = Modifier
-                    .fillMaxSize()
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -164,15 +161,13 @@ fun NavBarCornerRadiusContent(
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(16.dp))
             }
 
             Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -195,13 +190,14 @@ fun NavBarCornerRadiusContent(
                             Text(
                                 text = stringResource(R.string.presentation_batch_b_corner_radius_label),
                                 style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
 
                             if (hasBeenAdjusted) {
                                 FilledTonalButton(
                                     onClick = {
-                                        sliderValue = DEFAULT_NAV_BAR_CORNER_RADIUS.safeRadius()
+                                        sliderValue = DEFAULT_NAV_BAR_CORNER_RADIUS.toFloat()
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                     },
                                     shapes = ButtonDefaults.shapes(),
@@ -210,7 +206,7 @@ fun NavBarCornerRadiusContent(
                                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                                     ),
                                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                    modifier = Modifier.height(32.dp)
+                                    modifier = Modifier.heightIn(min = 32.dp)
                                 ) {
                                     Icon(
                                         Icons.Rounded.Refresh,
@@ -255,7 +251,11 @@ fun NavBarCornerRadiusContent(
                                         inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                     ),
                                     modifier = Modifier
-                                        .fillMaxWidth(),
+                                        .fillMaxWidth()
+                                        .sliderSemantics(
+                                            name = stringResource(R.string.presentation_batch_b_corner_radius_label),
+                                            value = stringResource(R.string.presentation_batch_b_corner_dp_format, sliderValue.toInt())
+                                        ),
                                     track = { sliderState ->
                                         SliderDefaults.Track(
                                             sliderState = sliderState,
@@ -267,7 +267,8 @@ fun NavBarCornerRadiusContent(
                             }
                             
                             Text(
-                                modifier = Modifier.width(46.dp),
+                                modifier = Modifier.widthIn(min = 46.dp),
+                                maxLines = 1,
                                 text = stringResource(
                                     R.string.presentation_batch_b_corner_dp_format,
                                     sliderValue.toInt()
@@ -293,26 +294,13 @@ fun NavBarCornerRadiusContent(
                         .padding(horizontal = if (isFullWidth) 0.dp else bottomPadding),
                     color = MaterialTheme.colorScheme.onBackground,
                     shape = if (isFullWidth) {
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = sliderValue.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusTR = sliderValue.dp,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusBL = 0.dp,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusBR = 0.dp,
-                            smoothnessAsPercentBR = 60
-                        )
+                        appCornerShape(topStart = sliderValue.dp, topEnd = sliderValue.dp)
                     } else {
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = 10.dp,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusTR = 10.dp,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusBR = sliderValue.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusBL = sliderValue.dp,
-                            smoothnessAsPercentTR = 60
+                        appCornerShape(
+                            topStart = 10.dp,
+                            topEnd = 10.dp,
+                            bottomEnd = sliderValue.dp,
+                            bottomStart = sliderValue.dp
                         )
                     }
                 ) {

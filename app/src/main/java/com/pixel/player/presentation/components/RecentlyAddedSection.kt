@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import coil.size.Size
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 import kotlinx.collections.immutable.ImmutableList
 
 private const val HomeRecentlyAddedLimit = 20
@@ -171,7 +173,7 @@ private fun RecentlyAddedSongCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = song.title,
+                text = titleLabel(song.title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor,
@@ -180,7 +182,7 @@ private fun RecentlyAddedSongCard(
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
-                text = song.displayArtist,
+                text = artistLabel(song.displayArtist),
                 style = MaterialTheme.typography.bodySmall,
                 color = artistColor,
                 maxLines = 1,

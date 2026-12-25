@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Danh sách phát Navidrome / Subsonic</string>
     <string name="subsonic_playlist_create_subtitle">Được lưu trên máy chủ của bạn nên cũng xuất hiện trong các ứng dụng khác.</string>
     <string name="subsonic_playlist_read_only">Danh sách phát trên máy chủ này chỉ đọc nên không thể thay đổi tại đây.</string>
+    <string name="server_playlist_kept_locally">Không thể tạo “%1$s” trên máy chủ, nên danh sách này chỉ được giữ trên thiết bị này.</string>
     <string name="subsonic_playlist_delete_confirm_body">“%1$s” cũng sẽ bị xóa khỏi máy chủ Navidrome / Subsonic của bạn.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="other">%d bài hát không có trên máy chủ của bạn nên không được thêm vào.</item>

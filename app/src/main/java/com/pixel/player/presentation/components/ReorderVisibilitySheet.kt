@@ -1,17 +1,13 @@
 package com.pixel.player.presentation.components
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,9 +20,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Remove
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FabPosition
@@ -47,7 +41,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +53,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.view.HapticFeedbackConstantsCompat
 import com.pixel.player.R
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.getSegmentedItemShape
@@ -69,8 +63,6 @@ import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -86,8 +78,7 @@ internal class ReorderVisibilityLabels(
     val showAction: String,
     val hideAction: String,
     val resetTitle: String,
-    val resetBody: String,
-    val saving: String
+    val resetBody: String
 )
 
 private val DraggedRowShape = RoundedCornerShape(SegmentedGroupCorner)
@@ -132,7 +123,7 @@ internal fun ReorderVisibilitySheet(
     }
 
     if (showResetDialog) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { showResetDialog = false },
             title = { Text(labels.resetTitle) },
             text = { Text(labels.resetBody) },
@@ -160,7 +151,7 @@ internal fun ReorderVisibilitySheet(
     }
 
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
     val listState = rememberLazyListState()
     val view = LocalView.current
     val appHapticsConfig = LocalAppHapticsConfig.current
@@ -173,12 +164,11 @@ internal fun ReorderVisibilitySheet(
             performAppCompatHapticFeedback(
                 view,
                 appHapticsConfig,
-                HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
+                HapticFeedbackConstantsCompat.SEGMENT_FREQUENT_TICK
             )
         },
         lazyListState = listState
     )
-    var isLoading by remember { mutableStateOf(false) }
 
     val entriesByKey = entries.associateBy { it.key }
     val hiddenEntries = hiddenKeys(entries.map { it.key }, localKeys).mapNotNull(entriesByKey::get)
@@ -198,13 +188,8 @@ internal fun ReorderVisibilitySheet(
                 FloatingToolBar(
                     onReset = { showResetDialog = true },
                     onClick = {
-                        scope.launch {
-                            isLoading = true
-                            delay(700)
-                            onSave(localKeys)
-                            isLoading = false
-                            onDismiss()
-                        }
+                        onSave(localKeys)
+                        sheetCloser.close()
                     }
                 )
             },
@@ -212,99 +197,85 @@ internal fun ReorderVisibilitySheet(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface
         ) { paddingValues ->
-            Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-                if (isLoading) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        ContainedLoadingIndicator()
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(labels.saving)
-                    }
-                } else {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-                        // Leaves room for the last hidden row above the floating toolbar.
-                        contentPadding = PaddingValues(bottom = 120.dp),
-                        verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
-                    ) {
-                        item(key = "visible_header", contentType = "header") {
-                            SectionHeader(title = labels.visibleTitle, count = localKeys.size)
-                        }
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize().padding(paddingValues).padding(horizontal = 16.dp),
+                // Leaves room for the last hidden row above the floating toolbar.
+                contentPadding = PaddingValues(bottom = 120.dp),
+                verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
+            ) {
+                item(key = "visible_header", contentType = "header") {
+                    SectionHeader(title = labels.visibleTitle, count = localKeys.size)
+                }
 
-                        itemsIndexed(localKeys, key = { _, key -> key }, contentType = { _, _ -> "visible" }) { index, key ->
-                            val entry = entriesByKey[key]
-                            ReorderableItem(reorderableState, key = key) { isDragging ->
-                                VisibleRow(
-                                    label = entry?.label ?: key,
-                                    icon = entry?.icon,
-                                    hideAction = labels.hideAction,
-                                    shape = segmentedRowShape(index, localKeys.size),
-                                    isDragging = isDragging,
-                                    canHide = localKeys.size > 1,
-                                    dragHandle = {
-                                        FilledIconButton(
-                                            onClick = {},
-                                            modifier = Modifier
-                                                .draggableHandle(
-                                                    onDragStarted = {
-                                                        performAppCompatHapticFeedback(
-                                                            view,
-                                                            appHapticsConfig,
-                                                            HapticFeedbackConstants.GESTURE_START
-                                                        )
-                                                    },
-                                                    onDragStopped = {
-                                                        performAppCompatHapticFeedback(
-                                                            view,
-                                                            appHapticsConfig,
-                                                            HapticFeedbackConstants.GESTURE_END
-                                                        )
-                                                    }
+                itemsIndexed(localKeys, key = { _, key -> key }, contentType = { _, _ -> "visible" }) { index, key ->
+                    val entry = entriesByKey[key]
+                    ReorderableItem(reorderableState, key = key) { isDragging ->
+                        VisibleRow(
+                            label = entry?.label ?: key,
+                            icon = entry?.icon,
+                            hideAction = labels.hideAction,
+                            shape = segmentedRowShape(index, localKeys.size),
+                            isDragging = isDragging,
+                            canHide = localKeys.size > 1,
+                            dragHandle = {
+                                FilledIconButton(
+                                    onClick = {},
+                                    modifier = Modifier
+                                        .draggableHandle(
+                                            onDragStarted = {
+                                                performAppCompatHapticFeedback(
+                                                    view,
+                                                    appHapticsConfig,
+                                                    HapticFeedbackConstantsCompat.GESTURE_START
                                                 )
-                                                .size(44.dp),
-                                            colors = IconButtonDefaults.filledIconButtonColors(
-                                                containerColor = Color.Transparent,
-                                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.DragIndicator,
-                                                contentDescription = stringResource(R.string.cd_drag_handle)
-                                            )
-                                        }
-                                    },
-                                    onHide = {
-                                        if (localKeys.size > 1) {
-                                            localKeys = (localKeys - key).toImmutableList()
-                                        }
-                                    }
-                                )
+                                            },
+                                            onDragStopped = {
+                                                performAppCompatHapticFeedback(
+                                                    view,
+                                                    appHapticsConfig,
+                                                    HapticFeedbackConstantsCompat.GESTURE_END
+                                                )
+                                            }
+                                        )
+                                        .size(44.dp),
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = Color.Transparent,
+                                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.DragIndicator,
+                                        contentDescription = stringResource(R.string.cd_drag_handle)
+                                    )
+                                }
+                            },
+                            onHide = {
+                                if (localKeys.size > 1) {
+                                    localKeys = (localKeys - key).toImmutableList()
+                                }
                             }
-                        }
+                        )
+                    }
+                }
 
-                        if (hiddenEntries.isNotEmpty()) {
-                            item(key = "hidden_header", contentType = "header") {
-                                SectionHeader(title = labels.hiddenTitle, count = hiddenEntries.size)
+                if (hiddenEntries.isNotEmpty()) {
+                    item(key = "hidden_header", contentType = "header") {
+                        SectionHeader(title = labels.hiddenTitle, count = hiddenEntries.size)
+                    }
+                    itemsIndexed(
+                        hiddenEntries,
+                        key = { _, entry -> "hidden_${entry.key}" },
+                        contentType = { _, _ -> "hidden" }
+                    ) { index, entry ->
+                        HiddenRow(
+                            entry = entry,
+                            shape = segmentedRowShape(index, hiddenEntries.size),
+                            showAction = labels.showAction,
+                            onShow = {
+                                localKeys = (localKeys + entry.key).toImmutableList()
                             }
-                            itemsIndexed(
-                                hiddenEntries,
-                                key = { _, entry -> "hidden_${entry.key}" },
-                                contentType = { _, _ -> "hidden" }
-                            ) { index, entry ->
-                                HiddenRow(
-                                    entry = entry,
-                                    shape = segmentedRowShape(index, hiddenEntries.size),
-                                    showAction = labels.showAction,
-                                    onShow = {
-                                        localKeys = (localKeys + entry.key).toImmutableList()
-                                    }
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }

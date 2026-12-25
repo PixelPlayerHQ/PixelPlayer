@@ -1,7 +1,28 @@
 package com.pixel.player.data.worker
 
+import com.pixel.player.data.database.ArtistIds
+import com.pixel.player.data.model.ArtistRef
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.extractArtistsFromTitle
 import com.pixel.player.utils.splitArtistsByDelimiters
+import kotlinx.coroutines.flow.first
+
+/**
+ * The artists credited by an artist name and a title, split by the user's settings the way the
+ * library sync splits them. The first one is the primary artist; the list is never empty.
+ */
+internal suspend fun UserPreferencesRepository.creditedArtists(artist: String, title: String): List<ArtistRef> =
+    collectArtistNames(
+        rawArtistName = artist,
+        title = title,
+        artistDelimiters = artistDelimitersFlow.first(),
+        wordDelimiters = artistWordDelimitersFlow.first(),
+        extractFromTitle = extractArtistsFromTitleFlow.first()
+    )
+        .map(String::trim)
+        .filter(String::isNotEmpty)
+        .ifEmpty { listOf("Unknown Artist") }
+        .mapIndexed { index, name -> ArtistRef(id = ArtistIds.forName(name), name = name, isPrimary = index == 0) }
 
 internal fun collectArtistNames(
     rawArtistName: String,

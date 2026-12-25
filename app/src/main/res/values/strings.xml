@@ -49,7 +49,7 @@
     <string name="lyrics_network_error">Network error. Please check your internet connection.</string>
     <string name="lyrics_server_error">Server error (code %d). Please try again later.</string>
     <string name="lyrics_remote_disabled">Online lyrics are disabled in settings.</string>
-    <string name="found_n_matches_format">Found %d match(es)</string>
+    <string name="found_n_matches_format">Matches found: %d</string>
     <string name="searched_for_x_format">Searched for \"%s\"</string>
     <string name="searching_lyrics">Searching for lyrics…</string>
     <string name="lyrics_already_available">Lyrics already available. Online fetch skipped.</string>
@@ -68,11 +68,7 @@
 
     <string name="sync_scanning">Scanning music files…</string>
     <string name="sync_processing">Processing files…</string>
-    <string name="sync_files_progress">%1$d of %2$d files</string>
     <string name="sync_in_progress">Syncing library…</string>
-    <string name="sync_complete">Sync complete</string>
-    <string name="sync_pending">Waiting…</string>
-    <string name="syncing_library">Syncing library…</string>
     <string name="sync_preparing_library">Preparing your library…</string>
     <string name="sync_scanned_count">Scanned %1$d of %2$d songs</string>
     <string name="library_background_sync_lyrics">Scanning lyrics…</string>
@@ -81,9 +77,8 @@
     <string name="unknown_song_title">Unknown track</string>
     <string name="unknown_artist">Unknown artist</string>
     <string name="unknown_album">Unknown album</string>
+    <string name="unknown_genre">Unknown genre</string>
     <string name="artist_picker_title">Pick an Artist</string>
-    <string name="artist_picker_count_single">1 artist</string>
-    <string name="artist_picker_count_multiple">%1$d artists</string>
     <string name="artist_picker_primary_label">Primary artist</string>
     <string name="artist_picker_shortcut_label">Artist page</string>
     <string name="external_queue_label">Quick play</string>
@@ -157,6 +152,7 @@
     <string name="player_audio_output_unknown_device">Audio device</string>
     <string name="player_audio_output_more_devices">More devices</string>
     <string name="player_audio_output_more_devices_subtitle">Connect or switch using the system output picker</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">Connect or switch in Bluetooth settings</string>
     <string name="player_no_songs_to_shuffle">No songs to shuffle.</string>
     <string name="player_queue_name_selected_albums">Selected Albums</string>
     <string name="player_no_playable_songs_in_albums">No playable songs found in selected albums</string>
@@ -164,20 +160,20 @@
     <string name="player_queue_name_selected_genres">Selected Genres</string>
     <string name="player_could_not_queue_genres">Could not queue selected genres</string>
     <string name="player_only_first_n_albums_queued">Only the first %1$d albums were queued</string>
-    <string name="player_albums_queued_format">%1$d albums queued (%2$d songs)</string>
+    <string name="player_albums_queued_format">Albums queued: %1$d (songs: %2$d)</string>
     <string name="player_could_not_queue_albums">Could not queue selected albums</string>
     <string name="player_only_first_n_albums_next">Only the first %1$d albums were added as next</string>
-    <string name="player_albums_will_play_next_format">%1$d albums will play next</string>
+    <string name="player_albums_will_play_next_format">Albums playing next: %1$d</string>
     <string name="player_could_not_add_albums_next">Could not add selected albums as next</string>
     <string name="player_only_first_n_albums_added_queue">Only the first %1$d albums were added to queue</string>
-    <string name="player_albums_added_to_queue_format">%1$d albums added to queue</string>
+    <string name="player_albums_added_to_queue_format">Albums added to queue: %1$d</string>
     <string name="player_could_not_add_albums_queue">Could not add selected albums to queue</string>
     <string name="player_all_songs_already_in_favorites">All songs already in favorites</string>
     <string name="player_no_songs_were_in_favorites">No songs were in favorites</string>
     <string name="player_creating_zip">Creating ZIP file…</string>
     <string name="player_share_zip_failed_format">Failed to share: %1$s</string>
     <string name="player_cannot_delete_currently_playing">Cannot delete currently playing song</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">%1$d files deleted (%2$d skipped - playing)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">Files deleted: %1$d. Skipped: %2$d (playing now, or not a file on this device)</string>
     <string name="player_batch_delete_partial_format">%1$d of %2$d files deleted</string>
     <string name="player_delete_files_failed">Failed to delete files</string>
     <string name="player_file_deleted">File deleted</string>
@@ -193,16 +189,12 @@
     <string name="metadata_restore_done">Restored the songs an interrupted save left incomplete</string>
     <string name="metadata_restore_incomplete">Some songs could not be restored yet. The app will try again later.</string>
     <string name="metadata_restore_permission_denied">Songs not restored. The app will ask again later or when you edit one.</string>
-    <string name="player_updating_n_songs">Updating %1$d songs…</string>
-    <string name="player_batch_genre_updated_all">Successfully updated %1$d songs!</string>
-    <string name="player_batch_genre_updated_partial">Updated %1$d songs. Failed: %2$d</string>
     <string name="playlist_restored_toast">Playlist restored</string>
     <string name="delete_songs_permanent_message">These songs will be permanently deleted from your device and cannot be recovered.</string>
     <string name="delete_action">Delete</string>
 
-    <string name="sleep_timer_n_minutes_format">%1$d minutes</string>
     <string name="sleep_timer_display_eot">End of track</string>
-    <string name="sleep_timer_set_for_minutes_toast">Timer set for %1$d minutes.</string>
+    <string name="sleep_timer_set_for_minutes_toast">Timer set for %1$d min.</string>
     <string name="sleep_timer_cancelled_toast">Timer cancelled.</string>
     <string name="sleep_timer_eot_no_song_toast">Cannot enable end of track: no active song.</string>
     <string name="sleep_timer_eot_song_changed_toast">End of track timer deactivated: song changed from %1$s to %2$s.</string>
@@ -220,24 +212,21 @@
     <string name="backup_manifest_schema_v">v%1$d</string>
     <string name="backup_manifest_device_line">%1$s %2$s</string>
 
-    <string name="batch_edit_toolbar_title">Edit %d Songs</string>
     <string name="batch_edit_info_message">Only modified fields will be updated. Leave fields empty to keep existing values.</string>
     <string name="batch_edit_mixed_values">(Mixed values)</string>
     <string name="batch_edit_optional">(Optional - leave empty to skip)</string>
-    <string name="batch_edit_success">Successfully updated %d songs</string>
     <string name="batch_edit_partial_success">Updated %1$d of %2$d songs. Some files could not be edited.</string>
     <string name="batch_edit_failed">Failed to update songs</string>
 
     <string name="batch_edit_cover_art_heading">Batch Cover Art</string>
-    <string name="batch_edit_cover_art_hint">This will replace the cover art for all %d selected songs</string>
     <string name="batch_edit_set_cover_art">Set Cover Art for All</string>
     <string name="batch_edit_remove_all_art">Remove All Cover Art</string>
     <string name="batch_edit_multiple_covers">(Multiple different covers)</string>
 
-    <string name="player_error_skipping">Couldn\'t play this track — skipping</string>
     <string name="player_unsupported_format">Can\'t play %1$s: this device has no decoder for %2$s</string>
     <string name="player_unsupported_format_unknown">this format</string>
     <string name="sync_failed_toast">Library sync failed. Pull down to refresh and try again.</string>
+    <string name="settings_reset_toast">Your settings were damaged and have been reset.</string>
 
     <string name="a11y_toggle_on">On</string>
     <string name="a11y_toggle_off">Off</string>
@@ -246,8 +235,8 @@
 
     <string name="duplicates_title">Duplicate tracks</string>
     <string name="duplicates_none">No duplicate tracks found.</string>
-    <string name="duplicates_summary">%1$d groups · %2$d tracks</string>
-    <string name="duplicates_group_count">%1$d copies</string>
+    <string name="duplicates_summary">Groups: %1$d · Tracks: %2$d</string>
+    <string name="duplicates_group_count">Copies: %1$d</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
     <string name="setcat_find_duplicates_title">Find duplicate tracks</string>
     <string name="setcat_find_duplicates_subtitle">Scan your library for tracks that appear more than once.</string>
@@ -274,14 +263,13 @@
     <string name="cloud_downloads_failed_fallback">Download failed</string>
     <string name="cloud_downloads_empty_title">No offline downloads</string>
     <string name="cloud_downloads_empty_subtitle">Cloud tracks you download will appear here.</string>
-    <string name="cloud_download_selected_count">Download %1$d cloud tracks</string>
+    <string name="cloud_download_selected_count">Download cloud tracks (%1$d)</string>
     <string name="cloud_download_all_action">Download all cloud tracks</string>
     <string name="cloud_download_all_title">Download all cloud tracks?</string>
     <string name="cloud_download_all_description">This queues tracks from your synced cloud libraries for offline listening. Tracks already downloaded or in progress are skipped.</string>
     <string name="cloud_download_queueing">Queuing downloads…</string>
     <string name="cloud_download_no_synced_tracks">No synced cloud tracks. Sync a cloud library first.</string>
     <string name="cloud_download_nothing_to_queue">All synced cloud tracks are already downloaded or queued.</string>
-    <string name="cloud_download_batch_queued">Queued downloads: %1$d</string>
     <string name="cloud_download_batch_failed">Could not queue all cloud downloads. Check Downloads for any tracks already queued.</string>
     <string name="cloud_download_export_folder_title">Export folder</string>
     <string name="cloud_download_export_folder_description">Offline copies always stay private to PixelPlayer. Choose a folder, such as Music, to also save a separate copy of new downloads.</string>
@@ -293,7 +281,6 @@
     <string name="cloud_download_export_copy">Export a copy</string>
     <string name="cloud_download_export_completed">Copy saved to the export folder.</string>
     <string name="cloud_download_export_failed">Could not save the copy. Check access to the export folder.</string>
-    <string name="cloud_download_results_channel">Cloud download results</string>
     <string name="cloud_download_saved_offline">Track saved for offline playback</string>
     <string name="cloud_download_saved_and_exported">Track saved offline and exported</string>
     <string name="cloud_download_saved_export_failed">Track saved offline, but export failed</string>

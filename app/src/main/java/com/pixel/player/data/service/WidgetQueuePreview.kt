@@ -2,6 +2,7 @@ package com.pixel.player.data.service
 
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import com.pixel.player.data.model.QueueItem
 
 internal fun widgetQueuePreviewIndices(
@@ -28,7 +29,7 @@ internal fun MediaItem.toWidgetQueueItem(
     fallbackArtist: String = "",
     fallbackArtworkUri: String? = null,
 ): QueueItem? {
-    val songId = mediaId.toLongOrNull() ?: return null
+    if (mediaId.isBlank()) return null
     val title = sequenceOf(
         mediaMetadata.title,
         mediaMetadata.displayTitle,
@@ -46,9 +47,19 @@ internal fun MediaItem.toWidgetQueueItem(
         ?: mediaMetadata.artworkUri?.toString()
 
     return QueueItem(
-        id = songId,
+        mediaId = mediaId,
         albumArtUri = artworkUri,
         title = title,
         artist = artist,
     )
+}
+
+/**
+ * Index of the song a widget lists as the [copy]th (from 0) with this [mediaId]. The widget lists
+ * what comes next, so copies are counted from there.
+ */
+internal fun Player.indexOfNextCopy(mediaId: String, copy: Int): Int? {
+    val next = (currentMediaItemIndex + 1).coerceAtMost(mediaItemCount)
+    val copies = ((next until mediaItemCount) + (0 until next)).filter { getMediaItemAt(it).mediaId == mediaId }
+    return copies.getOrNull(copy) ?: copies.firstOrNull()
 }

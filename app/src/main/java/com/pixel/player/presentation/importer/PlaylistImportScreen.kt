@@ -1,14 +1,15 @@
 package com.pixel.player.presentation.importer
 
 import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -52,6 +53,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -74,18 +76,30 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.playlist.importer.PlaylistTextParser
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.utils.getSegmentedItemShape
+import com.pixel.player.presentation.viewmodel.PlayerViewModel
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 import com.pixel.player.ui.theme.SegmentedRowGap
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 /** Mime types of the lists the importer reads; many file managers label CSV and M3U loosely. */
-private val IMPORT_MIME_TYPES = arrayOf(
+internal val PLAYLIST_FILE_MIME_TYPES = arrayOf(
     "text/*",
     "text/csv",
     "text/comma-separated-values",
@@ -103,20 +117,45 @@ private enum class ImportFilter { ALL, REVIEW, MISSING }
 @Composable
 fun PlaylistImportScreen(
     navController: NavController,
+    playerViewModel: PlayerViewModel,
     viewModel: PlaylistImportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     LaunchedEffect(viewModel) {
-        viewModel.created.collect { playlistId ->
+        viewModel.created.collect { playlist ->
             Toast.makeText(
                 context,
-                resources.getString(R.string.import_list_created, viewModel.state.value.name.trim()),
+                resources.getString(R.string.import_list_created, playlist.name),
                 Toast.LENGTH_SHORT,
             ).show()
-            navController.navigateSafelyReplacing(Screen.PlaylistDetail.createRoute(playlistId), Screen.PlaylistImport.route)
+            navController.navigateSafelyReplacing(Screen.PlaylistDetail.createRoute(playlist.id), Screen.PlaylistImport.route)
         }
+    }
+
+    val goBack = rememberBackAction(navController)
+    var discarding by remember { mutableStateOf<DiscardingAction?>(null) }
+    fun discard(action: DiscardingAction) = when (action) {
+        DiscardingAction.LEAVE -> goBack()
+        DiscardingAction.START_OVER -> viewModel.startOver()
+    }
+    fun requestDiscard(action: DiscardingAction) {
+        if (state.hasCorrections) discarding = action else discard(action)
+    }
+    PlayerSheetAwareBackHandler(
+        coordinator = playerViewModel.playerSheetBackCoordinator,
+        enabled = state.hasCorrections,
+        onBack = { discarding = DiscardingAction.LEAVE },
+    )
+    discarding?.let { action ->
+        DiscardCorrectionsDialog(
+            onConfirm = {
+                discarding = null
+                discard(action)
+            },
+            onDismiss = { discarding = null },
+        )
     }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -135,7 +174,7 @@ fun PlaylistImportScreen(
                 },
                 navigationIcon = {
                     ExpressiveBackButton(
-                        onClick = { navController.popBackStack() },
+                        onClick = { requestDiscard(DiscardingAction.LEAVE) },
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 },
@@ -144,6 +183,7 @@ fun PlaylistImportScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 scrollBehavior = scrollBehavior,
+                contentPadding = LocalScreenSideMargins.current + TopAppBarDefaults.ContentPadding,
             )
         },
     ) { padding ->
@@ -152,31 +192,62 @@ fun PlaylistImportScreen(
             when (state.phase) {
                 PlaylistImportState.Phase.SOURCE -> ImportSource(
                     error = state.error,
+                    pastedText = viewModel.pastedText,
                     bottomInset = bottomInset,
                     onFile = viewModel::importFile,
-                    onText = viewModel::importText,
+                    onPastedTextChange = viewModel::editPastedText,
+                    onMatchText = viewModel::importPastedText,
                 )
                 PlaylistImportState.Phase.MATCHING -> ImportMatching()
-                PlaylistImportState.Phase.REVIEW -> ImportReview(state, bottomInset, viewModel)
+                PlaylistImportState.Phase.REVIEW -> ImportReview(
+                    state = state,
+                    bottomInset = bottomInset,
+                    viewModel = viewModel,
+                    onStartOver = { requestDiscard(DiscardingAction.START_OVER) },
+                )
             }
         }
     }
 }
 
+/** What loses the corrections of the matches. */
+private enum class DiscardingAction { LEAVE, START_OVER }
+
+@Composable
+private fun DiscardCorrectionsDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.import_list_discard_title)) },
+        text = { Text(stringResource(R.string.import_list_discard_body)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.import_list_discard_confirm), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.cancel))
+            }
+        },
+    )
+}
+
 @Composable
 private fun ImportSource(
     error: Int?,
+    pastedText: String,
     bottomInset: androidx.compose.ui.unit.Dp,
     onFile: (android.net.Uri) -> Unit,
-    onText: (String) -> Unit,
+    onPastedTextChange: (String) -> Unit,
+    onMatchText: () -> Unit,
 ) {
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onFile) }
-    var pasted by rememberSaveable { mutableStateOf("") }
+    val picker = rememberPickerLauncher(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(onFile) }
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
             .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(LocalScreenSideMargins.current)
             .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = bottomInset),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -190,7 +261,7 @@ private fun ImportSource(
             Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
         FilledTonalButton(
-            onClick = { picker.launch(IMPORT_MIME_TYPES) },
+            onClick = { picker.launch(PLAYLIST_FILE_MIME_TYPES) },
             shapes = ButtonDefaults.shapes(),
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
@@ -200,8 +271,8 @@ private fun ImportSource(
         }
         Text(stringResource(R.string.import_list_paste_label), style = MaterialTheme.typography.titleSmall)
         OutlinedTextField(
-            value = pasted,
-            onValueChange = { pasted = it },
+            value = pastedText,
+            onValueChange = onPastedTextChange,
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(stringResource(R.string.import_list_paste_hint)) },
             minLines = 6,
@@ -209,9 +280,9 @@ private fun ImportSource(
             shape = RoundedCornerShape(20.dp),
         )
         Button(
-            onClick = { onText(pasted) },
+            onClick = onMatchText,
             shapes = ButtonDefaults.shapes(),
-            enabled = pasted.isNotBlank(),
+            enabled = pastedText.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             Text(stringResource(R.string.import_list_match_action))
@@ -233,7 +304,14 @@ private fun ImportMatching() {
 }
 
 @Composable
-private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compose.ui.unit.Dp, viewModel: PlaylistImportViewModel) {
+private fun ImportReview(
+    state: PlaylistImportState,
+    bottomInset: androidx.compose.ui.unit.Dp,
+    viewModel: PlaylistImportViewModel,
+    onStartOver: () -> Unit,
+) {
+    // A song listed twice is matched twice, but the playlist gets it once.
+    val playlistSongCount = remember(state.rows) { state.playlistSongIds.size }
     var filter by rememberSaveable { mutableStateOf(ImportFilter.ALL) }
     var fixing by remember { mutableStateOf<ImportRow?>(null) }
     val shown = remember(state.rows, filter) {
@@ -246,7 +324,7 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 72.dp),
+            contentPadding = screenContentPadding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 72.dp),
             verticalArrangement = Arrangement.spacedBy(SegmentedRowGap),
         ) {
             item(key = "header") {
@@ -265,9 +343,20 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = viewModel::startOver, shapes = ButtonDefaults.shapes()) {
+                        TextButton(onClick = onStartOver, shapes = ButtonDefaults.shapes()) {
                             Text(stringResource(R.string.import_list_start_over))
                         }
+                    }
+                    if (state.isTruncated) {
+                        Text(
+                            pluralStringResource(
+                                R.plurals.import_list_truncated,
+                                PlaylistTextParser.MAX_ENTRIES,
+                                PlaylistTextParser.MAX_ENTRIES,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ImportFilter.entries.forEach { option ->
@@ -300,14 +389,15 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
         Button(
             onClick = viewModel::create,
             shapes = ButtonDefaults.shapes(),
-            enabled = state.songCount > 0 && !state.isCreating,
+            enabled = playlistSongCount > 0 && !state.isCreating,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .padding(LocalScreenSideMargins.current)
                 .padding(start = 16.dp, end = 16.dp, bottom = bottomInset)
                 .fillMaxWidth()
                 .height(56.dp),
         ) {
-            Text(pluralStringResource(R.plurals.import_list_create_action, state.songCount, state.songCount))
+            Text(pluralStringResource(R.plurals.import_list_create_action, playlistSongCount, playlistSongCount))
         }
     }
     fixing?.let { row ->
@@ -346,8 +436,8 @@ private fun ImportRowItem(row: ImportRow, index: Int, count: Int, onClick: () ->
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val song = row.song
                 if (song != null && row.status != ImportRowStatus.SKIPPED) {
-                    Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(song.displayArtist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                    Text(titleLabel(song.title), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(artistLabel(song.displayArtist), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 statusLabel(row.status)?.let { label ->
@@ -372,52 +462,58 @@ private fun statusLabel(status: ImportRowStatus): String? = when (status) {
 @Composable
 private fun FixMatchSheet(row: ImportRow, viewModel: PlaylistImportViewModel, onDismiss: () -> Unit) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
     val initialQuery = remember(row.index) { row.entry.title }
     var query by rememberSaveable(row.index) { mutableStateOf(initialQuery) }
     LaunchedEffect(query) { viewModel.search(query) }
-    val results by viewModel.searchResults.collectAsStateWithLifecycle()
+    DisposableEffect(viewModel) { onDispose { viewModel.endSearch() } }
+    val searchResults by viewModel.searchResults.collectAsStateWithLifecycle()
+    val songs = searchResults?.songs.orEmpty()
+    // Only once the search for the current text has run.
+    val foundNothing = songs.isEmpty() && query.isNotBlank() && searchResults?.query == query.trim()
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).imePadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+        // One height however many results there are, so the sheet does not jump while typing.
+        LazyColumn(
+            Modifier.fillMaxWidth().height(560.dp).imePadding(),
+            contentPadding = PaddingValues(horizontal = 20.dp),
         ) {
-            SheetTitle(stringResource(R.string.import_list_fix_title), contentPadding = PaddingValues(0.dp))
-            Text(row.entry.source, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (row.song != null && row.status == ImportRowStatus.REVIEW) {
-                    Button(onClick = { viewModel.confirm(row.index); onDismiss() }, shapes = ButtonDefaults.shapes()) {
-                        Text(stringResource(R.string.import_list_confirm_match))
+            // Scrolls with the results: in a short window it would leave no room for them.
+            item(key = "header", contentType = "header") {
+                Column(Modifier.padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SheetTitle(stringResource(R.string.import_list_fix_title), contentPadding = PaddingValues(0.dp))
+                    Text(row.entry.source, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (row.song != null && row.status == ImportRowStatus.REVIEW) {
+                            Button(onClick = { sheetCloser.close { viewModel.confirm(row.index) } }, shapes = ButtonDefaults.shapes()) {
+                                Text(stringResource(R.string.import_list_confirm_match))
+                            }
+                        }
+                        OutlinedButton(onClick = { sheetCloser.close { viewModel.skip(row.index) } }, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.import_list_fix_skip))
+                        }
                     }
-                }
-                OutlinedButton(onClick = { viewModel.skip(row.index); onDismiss() }, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.import_list_fix_skip))
+                    OutlinedTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        label = { Text(stringResource(R.string.import_list_fix_search)) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                    )
                 }
             }
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(stringResource(R.string.import_list_fix_search)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-            )
-            LazyColumn(Modifier.fillMaxWidth().height(360.dp)) {
-                if (results.isEmpty() && query.isNotBlank()) {
-                    item {
-                        Text(
-                            stringResource(R.string.import_list_fix_no_results),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(vertical = 16.dp),
-                        )
-                    }
+            if (foundNothing) {
+                item(key = "no_results", contentType = "no_results") {
+                    Text(
+                        stringResource(R.string.import_list_fix_no_results),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 16.dp),
+                    )
                 }
-                items(results, key = { it.id }, contentType = { "import_match" }) { song ->
-                    SearchResultRow(song) {
-                        viewModel.replace(row.index, song)
-                        onDismiss()
-                    }
-                    HorizontalDivider()
-                }
+            }
+            items(songs, key = { it.id }, contentType = { "import_match" }) { song ->
+                SearchResultRow(song) { sheetCloser.close { viewModel.replace(row.index, song) } }
+                HorizontalDivider()
             }
         }
     }
@@ -431,9 +527,9 @@ private fun SearchResultRow(song: Song, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp),
     ) {
-        Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(titleLabel(song.title), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
-            listOf(song.displayArtist, song.album).filter { it.isNotBlank() }.joinToString(" · "),
+            listOf(artistLabel(song.displayArtist), albumLabel(song.album)).filter { it.isNotBlank() }.joinToString(" · "),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,

@@ -96,14 +96,13 @@
     <string name="setup_app_navigation_title">App Navigation</string>
     <string name="setup_app_navigation_subtitle">Choose the style of the bottom navigation bar.</string>
     <string name="setup_navbar_default_style">Default Style</string>
-    <string name="setup_navbar_footer">You can change this later in Settings &gt; Appearance &gt; Navbar Style.</string>
+    <string name="setup_navbar_footer">You can change this later in Settings &gt; Appearance &gt; NavBar Style.</string>
     <string name="skip_for_now">Skip for now</string>
     <string name="skip_not_now">Skip / Not now</string>
     <string name="restoring">Restoring</string>
     <string name="restore_selected">Restore selected</string>
     <string name="customize_corner_radius">Customize Corner Radius</string>
     <string name="toast_grant_permission_first">Please grant the required permission first.</string>
-    <string name="toast_grant_all_permissions">Please grant all required permissions.</string>
     <string name="toast_grant_storage_first">Grant storage permissions first</string>
 
     <string name="cd_expand_menu">Expand menu</string>
@@ -120,6 +119,8 @@
     <string name="setup_permission_media_title">Media Permission</string>
     <string name="setup_permission_media_description">PixelPlayer needs access to your audio files to build your music library.</string>
     <string name="setup_permission_granted">Permission Granted</string>
+    <string name="setup_open_settings">Open settings</string>
+    <string name="setup_permission_blocked_description">Android will not show this request again. You can allow it in the app\'s settings.</string>
     <string name="setup_grant_media_permission">Grant Media Permission</string>
     <string name="setup_permission_notifications_title">Notifications</string>
     <string name="setup_permission_notifications_description">Enable notifications to control your music from the lock screen and notification shade.</string>
@@ -168,8 +169,6 @@
     <string name="detail_hero_add_to_playlist">Add to playlist</string>
     <string name="detail_hero_play_next">Play next</string>
     <string name="detail_hero_add_to_queue">Add to queue</string>
-    <string name="detail_hero_album_count_many">%1$d Albums</string>
-    <string name="detail_hero_album_count_one">1 Album</string>
     <string name="detail_hero_duration_minutes">%1$d min</string>
     <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
     <string name="mashup_cd_play_pause">Play/Pause</string>
@@ -192,10 +191,8 @@
     <string name="cd_clear_search_query">Clear search</string>
     <string name="recent_searches">Recent searches</string>
     <string name="clear_all">Clear all</string>
-    <string name="cd_search_history_icon">History</string>
     <string name="cd_delete_search_history_item">Delete search history item</string>
     <string name="search_no_results_for_query">No results for \"%1$s\"</string>
-    <string name="search_nothing_found">Nothing found</string>
     <string name="search_try_different_or_filters">Try a different search term or check your filters.</string>
     <string name="search_filter_all">All</string>
     <string name="search_no_results_found">No results found.</string>
@@ -252,7 +249,6 @@
     <string name="cd_contributor_icon">Icon of %1$s</string>
 
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
-    <string name="dash_playlists_synced_count">%1$d playlists synced</string>
     <string name="dash_title_playlists">Playlists</string>
     <string name="dash_library_playlist_title">Library</string>
     <string name="dash_action_sync">Sync</string>
@@ -267,7 +263,6 @@
     <string name="dash_libraries_selected_count">%1$d of %2$d selected</string>
     <string name="dash_libraries_more_count">+%1$d more</string>
     <string name="dash_libraries_change">Change</string>
-    <string name="dash_libraries_load_failed">Could not load libraries; sync uses all</string>
     <string name="dash_libraries_sheet_subtitle">Choose which server libraries are included when syncing the main library.</string>
     <string name="dash_libraries_all_subtitle">Include every library exposed by this server</string>
     <string name="dash_libraries_folder_subtitle">Include this library in the next library sync</string>
@@ -281,10 +276,10 @@
     <string name="dash_status_updating_local">Updating local library…</string>
     <string name="dash_status_sync_complete">Sync complete</string>
     <string name="dash_status_library_sync_complete">Library sync complete</string>
-    <string name="dash_song_count">%1$d songs</string>
     <string name="cd_sync">Sync</string>
     <string name="cd_logout">Log out</string>
     <string name="toast_playlist_created">Playlist created successfully</string>
+    <string name="playlist_create_failed">Couldn\'t create the playlist. Try again.</string>
     <string name="toast_added_to_queue">Added to queue</string>
     <string name="toast_playing_next">Playing next</string>
     <string name="error_share_song_format">Could not share song: %1$s</string>

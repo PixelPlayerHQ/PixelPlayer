@@ -11,25 +11,38 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LocalHostDefaultProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -48,8 +61,11 @@ import kotlin.math.roundToInt
 
 private const val NavigationBlurRadiusDp = 24f
 
-/** Settings-style lists stay readable on wide windows: centered, at most this wide. */
+/** Settings-style lists stay readable on wide windows: centered, at most this wide. See [LocalScreenSideMargins]. */
 val SettingsContentMaxWidth: Dp = 840.dp
+
+/** The same for the library, Search and pages of songs, whose rows hold more side by side. */
+val SongListMaxWidth: Dp = 880.dp
 
 /** Corner radius of a depth surface while it waits off-screen or behind another one. */
 private const val RestingCornerRadiusDp = 32f
@@ -59,6 +75,18 @@ private const val DepthEffectMaxMillis = 350
 
 private val DepthEffectEasing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)
 
+private val LocalPageColor = staticCompositionLocalOf<MutableState<Color>?> { null }
+
+/**
+ * Tells the wrapper around a page with a palette of its own which [color] the page is painted in,
+ * so that what the wrapper draws over the page matches it.
+ */
+@Composable
+fun ReportPageColor(color: Color) {
+    val pageColor = LocalPageColor.current ?: return
+    SideEffect { pageColor.value = color }
+}
+
 @OptIn(UnstableApi::class)
 @Composable
 fun ScreenWrapper(
@@ -67,6 +95,7 @@ fun ScreenWrapper(
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
     contentMaxWidth: Dp = Dp.Unspecified,
+    fadeUnderNavigationButtons: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
@@ -76,6 +105,7 @@ fun ScreenWrapper(
         animatedVisibilityScope = animatedVisibilityScope,
         modifier = modifier,
         contentMaxWidth = contentMaxWidth,
+        fadeUnderNavigationButtons = fadeUnderNavigationButtons,
         content = content
     )
 }
@@ -94,6 +124,7 @@ internal fun ScreenSurface(
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
     contentMaxWidth: Dp = Dp.Unspecified,
+    fadeUnderNavigationButtons: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -201,6 +232,8 @@ internal fun ScreenSurface(
     } else depth.value
 
     val blurEffectCache = remember { BlurEffectCache() }
+    // Screens arrive from the end side of the reading direction and leave towards it.
+    val endSide = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
     Box(modifier = modifier.fillMaxSize()) {
         Box(
@@ -224,7 +257,7 @@ internal fun ScreenSurface(
                                 transformOrigin = TransformOrigin(.5f, .5f)
                                 scaleX = FloatingSurfaceMotion.scale(reveal, 0f)
                                 scaleY = scaleX
-                                translationX = size.width * (1f - reveal)
+                                translationX = endSide * size.width * (1f - reveal)
                                 radius = FloatingSurfaceMotion.CornerRadiusDp * (1f - reveal)
                                 surfaceAlpha = FastOutSlowInEasing.transform(visibility)
                             }
@@ -241,9 +274,9 @@ internal fun ScreenSurface(
                                 scaleX = ScreenSurfaceMotion.exitScale(close, backProgress)
                                 scaleY = scaleX
                                 // Drifts toward the side the swipe started from while dragging, then
-                                // always leaves to the right.
+                                // always leaves to the side it came from.
                                 translationX = size.width * ScreenSurfaceMotion.exitHorizontalTravel(
-                                    ScreenSurfaceMotion.exitSlide(commit), backProgress, screenMotion.swipeDirection
+                                    ScreenSurfaceMotion.exitSlide(commit), backProgress, screenMotion.swipeDirection, endSide
                                 )
                                 // Slightly follows the finger up and down; on release it settles back
                                 // from where it was while the screen leaves.
@@ -255,10 +288,10 @@ internal fun ScreenSurface(
                             }
                             ScreenMotionRole.Recede -> {
                                 // Shares the incoming screen's clock and easing: the previous screen
-                                // slides left as the next one arrives from the right.
+                                // slides away as the next one arrives from the other side.
                                 val departure = FastOutSlowInEasing.transform(1f - visibility)
                                 transformOrigin = TransformOrigin(.5f, 1f)
-                                translationX = -size.width * .25f * departure
+                                translationX = -endSide * size.width * .25f * departure
                                 scaleX = 1f - .04f * departure
                                 scaleY = scaleX
                                 radius = FloatingSurfaceMotion.CornerRadiusDp * departure
@@ -309,23 +342,29 @@ internal fun ScreenSurface(
                         renderEffect = blurEffectCache.get(quantizedPx)
                     }
                 }
-                .background(MaterialTheme.colorScheme.background),
-            contentAlignment = Alignment.TopCenter
+                .background(MaterialTheme.colorScheme.background)
         ) {
             // NavHost gets its back events through a bridge; the screen's own handlers belong to
             // the dispatcher outside it.
             val hostDefaults = LocalScreenHostDefaults.current
+            val pageColor = remember { mutableStateOf(Color.Unspecified) }
             val body: @Composable () -> Unit = {
-                if (contentMaxWidth.isSpecified) {
-                    Box(modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxSize()) { content() }
-                } else {
-                    content()
+                CompositionLocalProvider(LocalPageColor provides pageColor) {
+                    if (contentMaxWidth.isSpecified) {
+                        ProvideScreenSideMargins(maxContentWidth = contentMaxWidth, content = content)
+                    } else {
+                        content()
+                    }
                 }
             }
             if (hostDefaults != null) {
                 CompositionLocalProvider(LocalHostDefaultProvider provides hostDefaults, content = body)
             } else {
                 body()
+            }
+            // Main tabs draw a fade of their own that also covers the navigation bar.
+            if (fadeUnderNavigationButtons && !isMainRootScreen) {
+                NavigationButtonsFade(pageColor, Modifier.align(Alignment.BottomCenter))
             }
         }
 
@@ -340,4 +379,23 @@ internal fun ScreenSurface(
                 }
         )
     }
+}
+
+/**
+ * Fades the page out under the back, home and recents buttons, so scrolled text does not run
+ * through them. It has no height with gesture navigation, which has nothing to tap there.
+ */
+@Composable
+private fun NavigationButtonsFade(reportedColor: State<Color>, modifier: Modifier = Modifier) {
+    val appBackground = MaterialTheme.colorScheme.background
+    val pageColor = reportedColor.value.takeOrElse { appBackground }
+    val fade = remember(pageColor) {
+        Brush.verticalGradient(0f to pageColor.copy(alpha = 0f), .5f to pageColor.copy(alpha = .85f), 1f to pageColor)
+    }
+    Spacer(
+        modifier = modifier
+            .fillMaxWidth()
+            .windowInsetsBottomHeight(WindowInsets.tappableElement)
+            .background(fade)
+    )
 }

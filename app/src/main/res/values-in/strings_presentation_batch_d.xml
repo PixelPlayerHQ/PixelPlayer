@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">Total tumpang tindih %1$ds</string>
     <string name="presentation_batch_d_transition_duration_title">Durasi Transisi</string>
     <string name="presentation_batch_d_transition_fade_in">Fade In</string>
+    <string name="transition_curve_linear">Linear</string>
+    <string name="transition_curve_exponential">Eksponensial</string>
+    <string name="transition_curve_logarithmic">Logaritmik</string>
+    <string name="transition_curve_s">Kurva S</string>
     <string name="presentation_batch_d_transition_fade_out">Fade Out</string>
     <string name="presentation_batch_d_transition_intro_global">Konfigurasi ini berlaku untuk semua sumber pemutaran kecuali ditimpa.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Konfigurasikan perilaku default untuk playlist khusus ini.</string>

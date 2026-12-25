@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Günlük Miksiniz boş</string>
+    <string name="daily_mix_empty_body">Şu anda kitaplığınızda mikse girebilecek şarkı yok. Müzik ekleyin ya da miksten hariç tuttuğunuz şarkı ve albümleri yeniden dahil edin, ardından miksi yeniden oluşturun.</string>
+    <string name="why_this_song_failed">Nedenler yüklenemedi.</string>
+</resources>

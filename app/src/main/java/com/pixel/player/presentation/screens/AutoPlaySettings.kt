@@ -1,30 +1,45 @@
 package com.pixel.player.presentation.screens
 
 import android.Manifest
-import android.content.pm.PackageManager
+import android.content.Intent
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.core.content.ContextCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.preferences.AutoPlaySource
+import com.pixel.player.presentation.components.rememberAppMultiplePermissionsState
+import com.pixel.player.presentation.settings.search.highlightItemKey
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.SettingsUiState
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 
+private val bluetoothAutoPlayPermissions =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        listOf(Manifest.permission.BLUETOOTH_CONNECT)
+    } else {
+        emptyList()
+    }
+
 /**
  * Bluetooth auto play rows of the Headphones section: the switch, which asks for
  * BLUETOOTH_CONNECT on Android 12+ (the app cannot see connections without it), and what to
- * play once it is on.
+ * play once it is on. Without the permission it shows as off whatever the preference says, for
+ * example after restoring a backup: nothing would play, and a tap asks for it again.
  */
 @Composable
 internal fun BluetoothAutoPlaySettingItems(
@@ -33,22 +48,38 @@ internal fun BluetoothAutoPlaySettingItems(
     highlightKey: String?,
 ) {
     val context = LocalContext.current
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) settingsViewModel.setBluetoothAutoPlay(true)
+    val activity = LocalActivity.current
+    // Closing the dialog without an answer looks the same as Android not showing it any more, so
+    // only the second such result in a row opens the system settings.
+    var mayBeBlocked by rememberSaveable { mutableStateOf(false) }
+    val permissionMessage = stringResource(R.string.setcat_bluetooth_autoplay_permission_required)
+    val permissionState = rememberAppMultiplePermissionsState(bluetoothAutoPlayPermissions) { grants ->
+        val granted = grants.values.singleOrNull()
+        if (granted == true) {
+            settingsViewModel.setBluetoothAutoPlay(true)
+        } else {
+            Toast.makeText(context, permissionMessage, Toast.LENGTH_LONG).show()
+            val looksBlocked = needsSystemSettings(
+                granted,
+                canAskAgain = activity != null &&
+                    bluetoothAutoPlayPermissions.any(activity::shouldShowRequestPermissionRationale)
+            )
+            if (looksBlocked && mayBeBlocked) {
+                activity?.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:${context.packageName}".toUri())
+                )
+            }
+            mayBeBlocked = looksBlocked
+        }
     }
+    val isOn = uiState.bluetoothAutoPlay && permissionState.allPermissionsGranted
     SwitchSettingItem(
         title = stringResource(R.string.setcat_bluetooth_autoplay_title),
         subtitle = stringResource(R.string.setcat_bluetooth_autoplay_subtitle),
-        checked = uiState.bluetoothAutoPlay,
+        checked = isOn,
         onCheckedChange = { enabled ->
-            val needsPermission = enabled &&
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) !=
-                PackageManager.PERMISSION_GRANTED
-            if (needsPermission) {
-                permissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            if (enabled && !permissionState.allPermissionsGranted) {
+                permissionState.launchMultiplePermissionRequest()
             } else {
                 settingsViewModel.setBluetoothAutoPlay(enabled)
             }
@@ -56,9 +87,18 @@ internal fun BluetoothAutoPlaySettingItems(
         leadingIcon = {
             Icon(painterResource(R.drawable.rounded_headphones_24), null, tint = MaterialTheme.colorScheme.secondary)
         },
-        modifier = Modifier.settingHighlight("item_playback_bluetooth_autoplay", highlightKey)
+        // Without the permission the source is hidden although the preference is on.
+        modifier = Modifier.settingHighlight(
+            highlightItemKey(
+                itemKey = "item_playback_bluetooth_autoplay",
+                dependentKey = "item_playback_bluetooth_autoplay_source",
+                isDependentHidden = !isOn,
+                highlightKey = highlightKey
+            ),
+            highlightKey
+        )
     )
-    if (uiState.bluetoothAutoPlay) {
+    AnimatedVisibility(visible = isOn) {
         AutoPlaySourceSelector(
             label = stringResource(R.string.setcat_bluetooth_autoplay_source_title),
             description = stringResource(R.string.setcat_bluetooth_autoplay_source_description),

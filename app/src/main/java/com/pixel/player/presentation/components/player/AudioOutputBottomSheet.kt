@@ -168,7 +168,13 @@ private fun MoreDevicesRow(onClick: () -> Unit) {
     SegmentedActionGroup {
         SegmentedActionItem(
             label = stringResource(R.string.player_audio_output_more_devices),
-            supportingText = stringResource(R.string.player_audio_output_more_devices_subtitle),
+            supportingText = stringResource(
+                if (hasSystemOutputSwitcher()) {
+                    R.string.player_audio_output_more_devices_subtitle
+                } else {
+                    R.string.player_audio_output_bluetooth_settings_subtitle
+                }
+            ),
             icon = rememberVectorPainter(Icons.Rounded.Devices),
             onClick = onClick,
             trailingContent = {
@@ -183,19 +189,36 @@ private fun MoreDevicesRow(onClick: () -> Unit) {
     }
 }
 
-/** Android 14+ system output switcher, else Bluetooth settings to connect a paired device. */
+/** Android 12 and 13 have an output switcher too, but no way for an app to open it. */
+private fun hasSystemOutputSwitcher(): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ||
+        Build.VERSION.SDK_INT == Build.VERSION_CODES.R
+
+/** The system's output switcher, else Bluetooth settings to connect a paired device. */
 private fun openSystemOutputSwitcher(context: Context) {
-    val shown = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE &&
-        runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
-    if (shown) return
-    try {
-        context.startActivity(
-            Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    val isShown = when {
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+            runCatching { MediaRouter2.getInstance(context).showSystemOutputSwitcher() }.getOrDefault(false)
+        Build.VERSION.SDK_INT == Build.VERSION_CODES.R -> context.startSettings(
+            Intent(ACTION_MEDIA_OUTPUT_PANEL).putExtra(EXTRA_PANEL_PACKAGE_NAME, context.packageName)
         )
-    } catch (e: ActivityNotFoundException) {
-        Timber.w(e, "No activity to pick an audio output")
+        else -> false
     }
+    if (!isShown) context.startSettings(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
 }
+
+/** Returns whether there is an activity for [intent]. */
+private fun Context.startSettings(intent: Intent): Boolean = try {
+    startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    true
+} catch (e: ActivityNotFoundException) {
+    Timber.w(e, "No activity to pick an audio output")
+    false
+}
+
+/** The output panel of Android 11's Settings app, whose names are not in the SDK. */
+private const val ACTION_MEDIA_OUTPUT_PANEL = "com.android.settings.panel.action.MEDIA_OUTPUT"
+private const val EXTRA_PANEL_PACKAGE_NAME = "com.android.settings.panel.extra.PACKAGE_NAME"
 
 internal fun AudioOutputKind.icon(): ImageVector = when (this) {
     AudioOutputKind.PhoneSpeaker -> Icons.Rounded.PhoneAndroid

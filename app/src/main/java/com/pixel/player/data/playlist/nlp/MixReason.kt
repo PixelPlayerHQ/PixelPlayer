@@ -2,59 +2,79 @@ package com.pixel.player.data.playlist.nlp
 
 import androidx.compose.runtime.Immutable
 import com.pixel.player.data.model.Song
+import kotlinx.serialization.Serializable
 
 /**
  * Why a generated mix (Smart Mix, a Daily Mix made with it, Keep playing) picked a song, as
  * shown by "Why this song?". Each is a short fact the ranker actually used.
  */
 @Immutable
+@Serializable
 sealed interface MixReason {
     /** The request named this artist. */
+    @Serializable
     data class RequestedArtist(val artist: String) : MixReason
 
     /** The request asked for music like [artist]; this song shares its genres. */
+    @Serializable
     data class SimilarArtist(val artist: String) : MixReason
 
+    @Serializable
     data class MatchedGenre(val genre: String) : MixReason
 
     /** Released in the requested years. */
+    @Serializable
     data class Era(val year: Int) : MixReason
 
     /** The song's genre fits the requested mood. */
+    @Serializable
     data class Mood(val mood: MoodProfile) : MixReason
 
+    @Serializable
     data class Tempo(val bpm: Int) : MixReason
 
     /** The title or album has words of the request. */
+    @Serializable
     data object MatchedWords : MixReason
 
+    @Serializable
     data object Liked : MixReason
 
+    @Serializable
     data class PlayedOften(val plays: Int) : MixReason
 
+    @Serializable
     data object NotPlayedYet : MixReason
 
+    @Serializable
     data object RecentlyAdded : MixReason
 
     /** Daily Mix: one of the artists the user plays most. */
+    @Serializable
     data class FrequentArtist(val artist: String) : MixReason
 
     /** Daily Mix: one of the genres the user plays most. */
+    @Serializable
     data class FrequentGenre(val genre: String) : MixReason
 
     /** Keep playing: by the same artist as [seedTitle] in the queue. */
+    @Serializable
     data class SameArtistAs(val seedTitle: String) : MixReason
 
     /** Keep playing: the same genre as [seedTitle] in the queue. */
+    @Serializable
     data class SameGenreAs(val seedTitle: String, val genre: String) : MixReason
 
     /** Keep playing: from around the same years as [seedTitle] in the queue. */
+    @Serializable
     data class SameEraAs(val seedTitle: String, val year: Int) : MixReason
 
     /** Keep playing: the Navidrome/Subsonic server lists it as similar to [seedTitle]. */
+    @Serializable
     data class ServerSimilar(val seedTitle: String) : MixReason
 
     /** No single strong signal: it rounds out the mix. */
+    @Serializable
     data object RoundsOut : MixReason
 }
 
@@ -69,7 +89,7 @@ object MixReasons {
 
     /**
      * Why [indexed] fits the Smart Mix request [parsed]. [similarArtistName] is the display
-     * name of [ParsedQuery.similarToArtist]; [recentlyAddedIds] the newest songs of the library.
+     * name of [PlaylistIntentEngine.ParsedQuery.similarToArtist].
      */
     fun forSmartMix(
         indexed: IndexedSong,
@@ -77,24 +97,20 @@ object MixReasons {
         playCount: Int,
         bpm: Float?,
         similarArtistName: String?,
-        recentlyAddedIds: Set<String>,
     ): List<MixReason> {
         val song = indexed.song
         val reasons = ArrayList<MixReason>(MAX_REASONS)
-        if (parsed.requiredArtists.isNotEmpty() && indexed.artistNames.any { it in parsed.requiredArtists }) {
-            reasons += MixReason.RequestedArtist(song.primaryArtist.name)
-        }
-        if (parsed.similarToArtist != null && similarArtistName != null &&
-            indexed.normalizedArtist != parsed.similarToArtist &&
-            indexed.genreStems.any { it in parsed.similarSeedGenreStems }
-        ) {
+        // The requested artist may be a guest on someone else's song.
+        indexed.creditedAs(parsed.requiredArtists)?.let { reasons += MixReason.RequestedArtist(it) }
+        if (similarArtistName != null && indexed.genreStems.any { it in parsed.similarSeedGenreStems }) {
             reasons += MixReason.SimilarArtist(similarArtistName)
         }
         val genreMatched = (parsed.matchedGenreStems.isNotEmpty() && indexed.genreStems.any { it in parsed.matchedGenreStems }) ||
             parsed.requiredGenres.any { GenreTaxonomy.matchesGenre(indexed.evidenceGenre, it) } ||
+            parsed.requiredGenreTags.any { GenreTaxonomy.containsTag(indexed.evidenceGenre, it) } ||
             (parsed.queryGenreFamilies.isNotEmpty() && indexed.genreFamily in parsed.queryGenreFamilies)
         if (genreMatched) displayGenre(indexed)?.let { reasons += MixReason.MatchedGenre(it) }
-        if (parsed.yearRange != null && song.year in parsed.yearRange) reasons += MixReason.Era(song.year)
+        if (parsed.yearRanges.any { song.year in it }) reasons += MixReason.Era(song.year)
         parsed.moods.firstOrNull { it.kind == MoodKind.GENRE && it in indexed.genreMoods }?.let { reasons += MixReason.Mood(it) }
         val targetBpm = parsed.effectiveTargetBpm
         if (targetBpm != null && bpm != null && kotlin.math.abs(bpm - targetBpm) <= TEMPO_TOLERANCE_BPM) {
@@ -103,8 +119,12 @@ object MixReasons {
         if (reasons.isEmpty() && parsed.contentStems.any { it in indexed.titleStems || it in indexed.albumStems }) {
             reasons += MixReason.MatchedWords
         }
-        if (MoodProfile.DISCOVERY in parsed.moods && playCount == 0) reasons += MixReason.NotPlayedYet
-        if (MoodProfile.RECENT in parsed.moods && song.id in recentlyAddedIds) reasons += MixReason.RecentlyAdded
+        if (playCount == 0 && (MoodProfile.DISCOVERY in parsed.moods || MoodProfile.UNPLAYED in parsed.moods)) {
+            reasons += MixReason.NotPlayedYet
+        }
+        // Every song of such a mix is there for its date or its plays, however old or few they are.
+        if (MoodProfile.RECENT in parsed.moods) reasons += MixReason.RecentlyAdded
+        if (MoodProfile.MOST_PLAYED in parsed.moods && playCount > 0) reasons += MixReason.PlayedOften(playCount)
         addHabits(reasons, song, playCount)
         return finish(reasons)
     }

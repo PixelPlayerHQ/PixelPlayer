@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Ak sú hlasy v texte označené (v1:, v2:), zobrazí každého speváka na inej strane</string>
     <string name="lyrics_background_vocals_title">Sprievodné vokály</string>
     <string name="lyrics_background_vocals_subtitle">Zobraziť sprievodné vokály menším písmom pod hlavným riadkom</string>
+    <string name="lyrics_cd_open_full_screen">Otvoriť text skladby na celú obrazovku</string>
 </resources>

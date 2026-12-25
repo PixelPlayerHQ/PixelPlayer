@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">La dissolvenza incrociata è disattivata, quindi le impostazioni di questa pagina non hanno effetto. Questo interruttore la attiva per tutta la riproduzione.</string>
+    <string name="transition_crossfade_on_note">Vale per tutta la riproduzione, non solo per questa pagina.</string>
+    <string name="collage_auto_rotate_note">La rotazione automatica è attiva, quindi Home mostra lo stile successivo a ogni visita. Lo stile scelto qui viene usato quando la disattivi.</string>
+    <string name="keep_playing_circular_queue_note">Non ha effetto finché “%1$s” è attiva, perché la coda ricomincia dall’inizio.</string>
+    <string name="lyrics_option_needs_online">Attiva prima “%1$s”.</string>
+</resources>

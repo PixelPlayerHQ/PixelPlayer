@@ -54,7 +54,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,7 +66,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -72,6 +74,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -93,13 +96,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import com.pixel.player.R
+import com.pixel.player.presentation.utils.UnscaledMotion
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.presentation.utils.withDecorativeFrames
 import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.RecapMixSaveResult
 import com.pixel.player.presentation.viewmodel.RecapViewModel
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.applySystemBarIcons
+import com.pixel.player.presentation.navigation.rememberBackAction
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -121,11 +128,6 @@ private const val PREVIOUS_TAP_ZONE = 0.3f
 /** Space the progress bar and buttons take above the slides, below the status bar. */
 private val ChromeHeight = 72.dp
 
-/** Runs the slide timer at its real length whatever the system animator duration scale. */
-private object UnscaledMotion : MotionDurationScale {
-    override val scaleFactor: Float get() = 1f
-}
-
 /** Keeps each slide's scroll position across configuration changes, as rememberScrollState does. */
 private val SlideScrollStatesSaver = listSaver<List<ScrollState>, Int>(
     save = { states -> states.map { it.value } },
@@ -145,7 +147,7 @@ fun RecapScreen(
 ) {
     val uiState by recapViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val onClose: () -> Unit = { navController.popBackStack() }
+    val onClose: () -> Unit = rememberBackAction(navController)
 
     when (val state = uiState) {
         RecapUiState.Loading -> RecapStatusPage(onClose = onClose) {
@@ -162,6 +164,7 @@ fun RecapScreen(
             val mixName = remember(period, resources) { recapMixName(resources, period) }
             val shareFailed = stringResource(R.string.recap_share_failed)
             val scope = rememberCoroutineScope()
+            var isSharing by remember { mutableStateOf(false) }
             LaunchedEffect(recapViewModel) {
                 recapViewModel.mixSaveResults.collect { result ->
                     Toast.makeText(context, result.message(resources), Toast.LENGTH_SHORT).show()
@@ -173,8 +176,10 @@ fun RecapScreen(
                 RecapStory(
                     model = state.model,
                     onClose = onClose,
+                    isSharing = isSharing,
                     onShare = { layer ->
                         scope.launch {
+                            isSharing = true
                             try {
                                 if (!layer.hasContent) error("Summary card has not been drawn yet")
                                 shareRecapImage(context, layer, period)
@@ -183,6 +188,8 @@ fun RecapScreen(
                             } catch (throwable: Exception) {
                                 Timber.e(throwable, "Failed to share the %s recap", period.id)
                                 Toast.makeText(context, shareFailed, Toast.LENGTH_SHORT).show()
+                            } finally {
+                                isSharing = false
                             }
                         }
                     },
@@ -211,6 +218,7 @@ internal fun RecapMixSaveResult.message(resources: Resources): String = when (th
 @Composable
 private fun RecapStory(
     model: RecapUiModel,
+    isSharing: Boolean,
     onClose: () -> Unit,
     onShare: (GraphicsLayer) -> Unit,
     onPlayMix: () -> Unit,
@@ -235,6 +243,19 @@ private fun RecapStory(
     // The timer's move to the next slide, kept so pausing or leaving the app can stop it mid-way.
     // Only read in coroutines, so setting it never recomposes the story.
     val autoMove = remember { mutableStateOf<Job?>(null) }
+    // Moves to another slide started by a tap or the timer. A pager in motion takes a touch as
+    // the start of a drag, which would swallow quick taps, so it takes no drags meanwhile.
+    // Counted because the next tap's move starts before the one it replaces has ended.
+    var runningMoves by remember { mutableIntStateOf(0) }
+    val isMoving by remember { derivedStateOf { runningMoves > 0 } }
+    suspend fun moveTo(page: Int) {
+        runningMoves++
+        try {
+            pagerState.animateScrollToPage(page)
+        } finally {
+            runningMoves--
+        }
+    }
     // Hoisted out of the pages so the timer can tell when a slide that does not fit (landscape,
     // large fonts) is being scrolled.
     val slideScrollStates = rememberSaveable(slides.size, saver = SlideScrollStatesSaver) {
@@ -263,7 +284,7 @@ private fun RecapStory(
                 .collectLatest { blocked ->
                     if (blocked) return@collectLatest
                     // A full bar while this slide is still the settled one means its move to the
-                    // next slide was undone (tapped or dragged back mid-way): give it its time
+                    // next slide was undone (tapped back or paused mid-way): give it its time
                     // again rather than moving straight on.
                     if (progress.value >= 1f && page < lastIndex) progress.snapTo(0f)
                     val remaining = ((1f - progress.value) * SLIDE_DURATION_MS).roundToInt()
@@ -271,12 +292,14 @@ private fun RecapStory(
                         // Reading time, not decoration: the system animation speed must not
                         // stretch or shorten it.
                         withContext(UnscaledMotion) {
-                            progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+                            withDecorativeFrames {
+                                progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+                            }
                         }
                     }
                     // Scrolling flips isScrollInProgress, which would cancel this collector.
                     if (page < lastIndex) {
-                        autoMove.value = scope.launch { pagerState.animateScrollToPage(page + 1) }
+                        autoMove.value = scope.launch { moveTo(page + 1) }
                     }
                 }
         }
@@ -298,7 +321,7 @@ private fun RecapStory(
     fun goTo(page: Int) {
         if (page !in slides.indices) return
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        scope.launch { pagerState.animateScrollToPage(page) }
+        scope.launch { moveTo(page) }
     }
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -309,9 +332,10 @@ private fun RecapStory(
         top = safeDrawing.calculateTopPadding() + ChromeHeight,
         bottom = safeDrawing.calculateBottomPadding() + 24.dp
     )
-    val summaryActions = remember(onShare, onPlayMix, onSaveMix) {
+    val summaryActions = remember(onShare, isSharing, onPlayMix, onSaveMix) {
         RecapSummaryActions(
             onShare = onShare,
+            isSharing = isSharing,
             onPlayMix = onPlayMix,
             onSaveMix = onSaveMix,
             onReplay = { scope.launch { pagerState.scrollToPage(0) } }
@@ -335,6 +359,7 @@ private fun RecapStory(
             state = pagerState,
             key = { slides[it].key },
             beyondViewportPageCount = 0,
+            userScrollEnabled = !isMoving,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics {
@@ -555,12 +580,17 @@ private fun RecapSystemBarsAppearance(lightBackground: Boolean) {
         onDispose {
             controller.isAppearanceLightStatusBars = lightStatusBars
             controller.isAppearanceLightNavigationBars = lightNavigationBars
+            window.applySystemBarIcons()
         }
     }
-    // Every composition, so it also wins over the theme re-applying its own appearance.
-    SideEffect {
-        controller.isAppearanceLightStatusBars = lightBackground
-        controller.isAppearanceLightNavigationBars = lightBackground
+    // The theme re-applies its own appearance after every configuration change (rotation, fold);
+    // keying on the configuration re-asserts this one after it.
+    key(LocalConfiguration.current) {
+        SideEffect {
+            controller.isAppearanceLightStatusBars = lightBackground
+            controller.isAppearanceLightNavigationBars = lightBackground
+            window.applySystemBarIcons()
+        }
     }
 }
 

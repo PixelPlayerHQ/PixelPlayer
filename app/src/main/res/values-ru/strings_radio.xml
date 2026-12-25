@@ -26,6 +26,7 @@
     <string name="radio_retry">Повторить</string>
     <string name="radio_choose_country">Выберите страну</string>
     <string name="radio_search_countries">Поиск стран</string>
+    <string name="radio_no_country_results">По вашему запросу стран не найдено.</string>
     <plurals name="radio_station_count">
         <item quantity="one">%1$d станция</item>
         <item quantity="few">%1$d станции</item>

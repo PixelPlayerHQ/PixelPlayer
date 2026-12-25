@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Plasser hver sanger på sin egen side når sangteksten markerer stemmer (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Bakgrunnsvokal</string>
     <string name="lyrics_background_vocals_subtitle">Vis bakgrunnsvokal med mindre tekst under hovedlinjen</string>
+    <string name="lyrics_cd_open_full_screen">Åpne sangteksten i fullskjerm</string>
 </resources>

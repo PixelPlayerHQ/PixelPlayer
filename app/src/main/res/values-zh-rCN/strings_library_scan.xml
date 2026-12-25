@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_scan_notification_channel">扫描曲库</string>
+</resources>

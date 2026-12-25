@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">جاري قراءة الألبومات: %1$d من %2$d</string>
     <string name="navidrome_sync_playlists_progress_format">جاري تحديث قوائم التشغيل: %1$d من %2$d</string>
     <string name="navidrome_sync_notification_channel">مزامنة Navidrome / Subsonic</string>
-    <string name="navidrome_sync_notification_title">جاري مزامنة مكتبة Navidrome / Subsonic الخاصة بك</string>
+    <string name="navidrome_sync_notification_title">جارٍ مزامنة %1$s</string>
     <string name="navidrome_sync_error_empty_library">لم يُعِدِ الخادم أي أغانٍ، لذا بقيت مكتبتك كما هي.</string>
     <string name="navidrome_sync_error_playlists_unreadable">تعذرت قراءة قوائم التشغيل من الخادم.</string>
     <string name="navidrome_sync_error_network">تعذر الوصول إلى الخادم. سيعيد PixelPlayer المحاولة.</string>
+    <string name="navidrome_playlist_sync_error_network">تعذّر الوصول إلى الخادم.</string>
+    <string name="navidrome_playlist_sync_waiting">في انتظار الاتصال…</string>
+    <string name="navidrome_libraries_load_failed">تعذّر تحميل المكتبات. انقر للمحاولة مرة أخرى.</string>
     <string name="navidrome_sync_error_server_format">أجاب الخادم بخطأ (HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">رفض الخادم المزامنة: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

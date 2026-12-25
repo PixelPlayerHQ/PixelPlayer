@@ -32,4 +32,5 @@
     <string name="engine_ab_loop_active">Opakuje sa od %1$s do %2$s</string>
     <string name="engine_ab_loop_b_too_close">B musí byť aspoň pol sekundy po A.</string>
     <string name="engine_ab_loop_long_press_label">Nastaviť bod opakovania A-B</string>
+    <string name="engine_loudness_scan_waiting_battery">Spustí sa, keď batéria už nebude takmer vybitá</string>
 </resources>

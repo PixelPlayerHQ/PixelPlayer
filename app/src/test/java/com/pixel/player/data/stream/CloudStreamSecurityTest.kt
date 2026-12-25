@@ -1,5 +1,6 @@
 package com.pixel.player.data.stream
 
+import kotlinx.coroutines.runBlocking
 import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
@@ -14,7 +15,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
-import java.io.IOException
 import java.net.InetAddress
 import java.net.UnknownHostException
 
@@ -215,9 +215,10 @@ class CloudStreamSecurityTest {
             .header("Authorization", "secret")
             .build()
 
-        CloudStreamSecurity.executeSafeStreamCall(client, initial, setOf("music.example.com")).use { response ->
-            assertEquals(200, response.code)
+        val status = runBlocking {
+            CloudStreamSecurity.executeSafeStreamCall(client, initial, setOf("music.example.com")) { it.code }
         }
+        assertEquals(200, status)
 
         assertEquals(
             listOf("/start", "/hop", "/final"),
@@ -236,13 +237,15 @@ class CloudStreamSecurityTest {
         }
         val initial = Request.Builder().url("http://192.168.1.20:4533/rest/stream.view?id=1").build()
 
-        assertThrows(IOException::class.java) {
-            CloudStreamSecurity.executeSafeStreamCall(
-                client,
-                initial,
-                setOf("192.168.1.20", "169.254.169.254"),
-                allowHttpForAllowedHosts = true
-            )
+        assertThrows(UnsafeStreamException::class.java) {
+            runBlocking {
+                CloudStreamSecurity.executeSafeStreamCall(
+                    client,
+                    initial,
+                    setOf("192.168.1.20", "169.254.169.254"),
+                    allowHttpForAllowedHosts = true
+                ) { it.code }
+            }
         }
         assertEquals(1, seen.size)
     }
@@ -255,8 +258,10 @@ class CloudStreamSecurityTest {
         }
         val initial = Request.Builder().url("https://music.example.com/start").build()
 
-        assertThrows(IOException::class.java) {
-            CloudStreamSecurity.executeSafeStreamCall(client, initial, setOf("music.example.com"))
+        assertThrows(UnsafeStreamException::class.java) {
+            runBlocking {
+                CloudStreamSecurity.executeSafeStreamCall(client, initial, setOf("music.example.com")) { it.code }
+            }
         }
         assertEquals(CloudStreamSecurity.MAX_REDIRECT_HOPS + 1, seen.size)
     }
@@ -391,6 +396,12 @@ class CloudStreamSecurityTest {
             mixedDns.lookup("rebind.music.example.com")
         }
 
+        // Two link-local addresses leave nothing to connect to.
+        val linkLocalOnly = CloudStreamSecurity.createSafeStreamDns(
+            delegate = Dns { listOf(InetAddress.getByName("fe80::1"), InetAddress.getByName("169.254.7.7")) }
+        )
+        assertThrows(UnknownHostException::class.java) { linkLocalOnly.lookup("nas.local") }
+
         // Public IP and LAN IP (with allowPrivateNetwork = true) are allowed.
         val publicAddr = InetAddress.getByName("93.184.216.34")
         val lanAddr = InetAddress.getByName("192.168.1.20")
@@ -414,13 +425,42 @@ class CloudStreamSecurityTest {
     }
 
     @Test
+    fun `a home server that also announces link-local addresses is reached at its real one`() {
+        val lan = InetAddress.getByName("192.168.1.20")
+        val uniqueLocal = InetAddress.getByName("fd12:3456::20")
+        val dns = CloudStreamSecurity.createSafeStreamDns(
+            delegate = Dns {
+                listOf(InetAddress.getByName("fe80::1c2b:3aff:fe4d:5e6f"), lan, InetAddress.getByName("169.254.12.3"), uniqueLocal)
+            }
+        )
+
+        assertEquals(listOf(lan, uniqueLocal), dns.lookup("macmini.local"))
+    }
+
+    @Test
+    fun `isLocalNetworkHost leaves out vpn addresses and the device itself`() {
+        listOf(
+            "192.168.1.20", "10.0.0.5", "172.20.0.3", "169.254.7.7", "mynas", "nas.local", "nas.lan", "nas.home.arpa",
+            "fd00::1", "[fe80::abcd]",
+        ).forEach { host -> assertTrue(CloudStreamSecurity.isLocalNetworkHost(host), "$host is on the local network") }
+
+        listOf(
+            "localhost", "127.0.0.1", "::1", "100.101.102.103", "box.tailnet.ts.net", "music.example.com", "8.8.8.8",
+            "fd7a:115c:a1e0::6a01:203",
+            "2606:4700::1111", "",
+        ).forEach { host -> assertFalse(CloudStreamSecurity.isLocalNetworkHost(host), "'$host' is not on the local network") }
+    }
+
+    @Test
     fun `executeSafeStreamCall rejects unsafe initial request and ssl-redirecting clients`() {
         val seen = mutableListOf<Request>()
         val client = fakeUpstream(seen) { ok(it) }
         val unsafeInitial = Request.Builder().url("https://evil.example.org/audio.mp3").build()
 
-        assertThrows(IOException::class.java) {
-            CloudStreamSecurity.executeSafeStreamCall(client, unsafeInitial, setOf("music.example.com"))
+        assertThrows(UnsafeStreamException::class.java) {
+            runBlocking {
+                CloudStreamSecurity.executeSafeStreamCall(client, unsafeInitial, setOf("music.example.com")) { it.code }
+            }
         }
         assertEquals(0, seen.size)
 
@@ -430,7 +470,9 @@ class CloudStreamSecurityTest {
             .build()
         val safeInitial = Request.Builder().url("https://music.example.com/audio.mp3").build()
         assertThrows(IllegalArgumentException::class.java) {
-            CloudStreamSecurity.executeSafeStreamCall(sslRedirectClient, safeInitial, setOf("music.example.com"))
+            runBlocking {
+                CloudStreamSecurity.executeSafeStreamCall(sslRedirectClient, safeInitial, setOf("music.example.com")) { it.code }
+            }
         }
     }
 

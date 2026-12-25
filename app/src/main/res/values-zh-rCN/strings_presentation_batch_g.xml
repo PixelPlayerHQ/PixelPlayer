@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">收听时长</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">所选时间范围内的总收听时长。</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">播放次数</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">各时间段内完成的播放会话数量。</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">各时间段内开始的播放次数。</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">平均会话</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">各时间段的平均收听时长。</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -29,6 +29,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">收听时间线</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">暂无收听数据</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">开始播放音乐，生成你的收听时间线</string>
+    <string name="stats_empty_range_title">此时间段内没有播放记录</string>
+    <string name="stats_empty_range_subtitle">选择其他时间段即可查看更早的收听记录。</string>
     <string name="presentation_batch_g_stats_rhythm_daily">每日节律</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">每周节律</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">每月节律</string>
@@ -127,7 +129,7 @@
     <string name="device_capabilities_findings_title">兼容性检测结果</string>
     <string name="device_capabilities_finding_clear_title">无重大兼容问题</string>
     <string name="device_capabilities_finding_clear_body">索引的曲目均可匹配本设备Android提供的解码器。</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d 首曲目可能无法原生解码</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d 首曲目可能无法播放</string>
     <string name="device_capabilities_finding_unsupported_body">需要检查的格式：%1$s。</string>
     <string name="device_capabilities_finding_resample_title">%1$d 首本地曲目可能会被重采样</string>
     <string name="device_capabilities_finding_resample_body">曲库最高采样率达到 %1$d 赫兹，高于当前输出采样率。</string>
@@ -166,8 +168,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">按专辑艺术家分组</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">艺术家列表与专辑将按照专辑艺术家分组，避免合作、合辑艺术家扰乱列表。</string>
     <string name="presentation_batch_g_artist_info_title">关于多艺术家解析</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。反斜杠 () 可用来转义字符分隔符。</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。\n\n“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。\n\n反斜杠 (\\) 可用来转义字符分隔符。</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">示例</string>
     <string name="presentation_batch_g_artist_ex_1_in">"Artist1; Artist2"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1，Artist2</string>
@@ -177,8 +179,8 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello，Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">"Song (ft. B)" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A，B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">"AC\\DC"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC（已转义）</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates（已转义）</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">需要重新扫描</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">艺术家解析设置已变更，请重新扫描曲库以生效。</string>
     <string name="presentation_batch_g_artist_rescan_scanning">扫描中…</string>
@@ -225,7 +227,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">%1$s 的更多选项</string>
     <string name="presentation_batch_g_list_cd_album_art_for">%1$s 的专辑封面</string>
     <string name="presentation_batch_g_list_cd_playing">正在播放</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_overview_title">收听统计</string>
     <string name="presentation_batch_g_stats_overview_total_plays">总播放次数</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">日均播放</string>
@@ -355,7 +356,6 @@
     <string name="presentation_batch_g_backup_transfer_progress">正在传输数据…</string>
     <string name="presentation_batch_g_backup_cd_select_all">全选</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">清空选择</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d 条数据 · 将会覆盖当前数据</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">云端播放</string>
     <string name="presentation_batch_g_player_cd_collapse">收起播放器</string>
     <string name="presentation_batch_g_player_cd_queue">播放队列</string>
@@ -498,4 +498,5 @@
         <item>代码清理：删除废弃代码，迁移废弃API，升级第三方依赖。</item>
     </string-array>
     <string name="selection_select_between">选择所选曲目之间的全部曲目</string>
+    <string name="device_capabilities_format_built_in">应用内置软件解码器</string>
 </resources>

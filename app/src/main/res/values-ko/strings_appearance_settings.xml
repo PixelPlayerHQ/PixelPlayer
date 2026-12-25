@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">플레이어를 열 때 앱 콘텐츠에 점진적 블러를 적용합니다.</string>
     <string name="blur_settings_navigation_title">내비게이션 블러</string>
     <string name="blur_settings_navigation_subtitle">화면을 이동하거나 뒤로 가기 제스처를 사용할 때 뒤쪽 화면을 블러 처리합니다. 끄면 단순한 어두운 레이어로 화면을 구분합니다.</string>
-    <string name="blur_settings_unsupported">블러 효과에는 Android 12 이상이 필요합니다. 이 기기에서는 이 설정이 적용되지 않습니다.</string>
+    <string name="blur_settings_unsupported">플레이어를 열 때와 화면 전환 시의 블러에는 Android 12 이상이 필요합니다. 이 기기에서는 이 스위치가 플레이어 뒤의 흐린 앨범 아트에만 적용됩니다.</string>
     <string name="navbar_style_settings_styles_section">스타일</string>
     <string name="navbar_style_settings_options_section">옵션</string>
     <string name="navbar_style_settings_default_description">시스템 내비게이션 위에 떠 있는 둥근 모서리의 플로팅 바</string>
     <string name="navbar_style_settings_full_width_description">화면 하단에 붙은 화면 전체 너비의 바</string>
     <string name="navbar_style_settings_corner_subtitle">내비게이션 바 모양의 모서리를 기기 화면의 물리적 모서리에 맞춰 매끄럽게 보이도록 합니다.</string>
-    <string name="navbar_style_settings_note">미리보기는 실제 바 크기와 선택한 색상으로 표시됩니다. 탭을 눌러 선택 표시를 확인하고, 마음에 들면 적용을 눌러 저장하세요.</string>
+    <string name="navbar_style_settings_note">미리보기는 실제 바 크기와 선택한 색상으로 표시됩니다. 탭을 눌러 선택 표시를 확인하고, 마음에 들면 적용을 눌러 저장하세요. 태블릿처럼 창이 넓을 때는 이 바 대신 측면 레일이 표시되므로 스타일과 컴팩트 모드가 적용되지 않습니다.</string>
     <string name="navbar_style_settings_apply">적용</string>
     <string name="navbar_style_settings_applied">적용됨</string>
+    <string name="setcat_theme_preset_desc_app_colors">기본은 앱 고유의 색상을 사용합니다. AMOLED는 완전한 검은색 표면을 사용하며 항상 어둡게 유지됩니다.</string>
+    <string name="setcat_player_theme_app_colors">앱 색상</string>
 </resources>

@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">O arquivo de backup está danificado.</string>
     <string name="backup_error_too_old">Este backup é de uma versão que não é mais compatível.</string>
     <string name="backup_error_write">Não foi possível salvar o backup. Verifique o espaço livre e tente de novo.</string>
+    <string name="backup_error_section_too_large">Esta seção é grande demais para um backup. Deixe-a de fora e tente novamente.</string>
+    <string name="backup_error_access_lost">O PixelPlayer não consegue mais ler este arquivo. Escolha-o novamente nos seus arquivos.</string>
+    <string name="backup_warning_section_too_large">Esta seção é grande demais para ser restaurada, então ficou de fora.</string>
     <string name="backup_warning_extension">O nome do arquivo não termina em .pxpl, então talvez não seja um backup.</string>
     <string name="backup_warning_unknown_files">O backup contém arquivos que o PixelPlayer não conhece. Eles são ignorados.</string>
     <string name="backup_warning_newer_version">Este backup é de uma versão mais recente. Alguns dados podem não ser restaurados.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Digite uma URL de servidor válida.</string>
     <string name="server_url_error_credentials">A URL do servidor não pode conter nome de usuário nem senha.</string>
     <string name="server_url_error_https_required">Use https:// para servidores fora da sua rede local.</string>
-    <string name="jellyfin_sync_all_running">Sincronizando todas as playlists e músicas…</string>
-    <string name="jellyfin_sync_playlists_running">Sincronizando playlists…</string>
     <string name="jellyfin_sync_songs_running">Sincronizando músicas…</string>
     <string name="jellyfin_sync_all_done">Sincronizado. Playlists: %1$d, músicas: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Sincronizado. Playlists: %1$d, músicas: %2$d, playlists com falha: %3$d</string>

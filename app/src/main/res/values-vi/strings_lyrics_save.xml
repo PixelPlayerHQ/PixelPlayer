@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Theo từng từ (LRC nâng cao)</string>
+    <string name="save_word_synced_lyrics_note">Một số trình phát khác hiển thị mốc thời gian của từng từ dưới dạng văn bản.</string>
+    <string name="save_lyrics_replace_title">Thay thế tệp lời bài hát?</string>
+    <string name="save_lyrics_replace_message">“%1$s” đã có sẵn bên cạnh bài hát. Khi lưu, toàn bộ nội dung của tệp sẽ bị thay thế.</string>
+    <string name="save_lyrics_replace_confirm">Thay thế</string>
+</resources>

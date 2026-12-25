@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalResources
 import com.pixel.player.R
 import com.pixel.player.utils.formatListeningDurationCompact
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 // The recap's single say on how listening time reads. Slides and the share card go through
 // these helpers instead of picking a Formats.kt style each, so they cannot drift apart again.
@@ -28,6 +29,15 @@ internal fun formatRecapDuration(milliseconds: Long): String =
  * Rounds down like [formatRecapDuration], so "1h 20m" elsewhere is 80 here, never 81.
  */
 internal fun recapListenedMinutes(milliseconds: Long): Long = TimeUnit.MILLISECONDS.toMinutes(milliseconds)
+
+/**
+ * [milliseconds] as the nearest whole number of [unit]s, for "that's about 2 days"; null when it
+ * is not even one full unit.
+ */
+internal fun recapNearestWhole(milliseconds: Long, unit: TimeUnit): Int? {
+    val unitMs = unit.toMillis(1)
+    return if (milliseconds < unitMs) null else (milliseconds.toDouble() / unitMs).roundToInt()
+}
 
 /**
  * What a chart of listening durations reads out to screen readers in place of its bars: every

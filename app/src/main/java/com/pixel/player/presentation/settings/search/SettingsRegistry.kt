@@ -6,8 +6,16 @@ import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.screens.themePresetDescriptionRes
+import com.pixel.player.presentation.viewmodel.SettingsUiState
 
 object SettingsRegistry {
+
+    /** The setting that a result for [spec] opens: itself, or the one to switch on while its row is hidden. */
+    fun shownSetting(spec: SettingSpec, uiState: SettingsUiState): SettingSpec {
+        val parent = spec.parentId?.takeUnless { spec.isAvailable(uiState) } ?: return spec
+        return shownSetting(allSettings.first { it.id == parent }, uiState)
+    }
 
     val allSettings: List<SettingSpec> by lazy {
         listOf(
@@ -106,12 +114,12 @@ object SettingsRegistry {
                 itemKey = "item_listening_stats",
                 titleRes = R.string.presentation_batch_g_stats_title,
                 category = SettingsCategory.LIBRARY,
-                subscreenRoute = Screen.Stats.route,
+                subscreenRoute = Screen.Stats.createRoute(),
                 type = SettingType.ACTION,
                 keywordsStatic = listOf(
                     "stats", "statistics", "listening", "history", "habits", "top songs", "most played", "heavy rotation"
                 ),
-                onAction = { it.navigateSafely(Screen.Stats.route) }
+                onAction = { it.navigateSafely(Screen.Stats.createRoute()) }
             ),
             // An action for the same reason: the recap hub declares no highlightKey argument.
             SettingSpec(
@@ -477,7 +485,7 @@ object SettingsRegistry {
                 id = "appearance_theme_preset",
                 itemKey = "item_appearance_theme_preset",
                 titleRes = R.string.setcat_theme_preset_label,
-                subtitleRes = R.string.setcat_theme_preset_desc,
+                subtitleRes = themePresetDescriptionRes,
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
@@ -587,6 +595,7 @@ object SettingsRegistry {
                 subscreenRoute = Screen.BlurSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("blur", "player", "expand", "open player", "background"),
+                isAvailable = { it.blurPreferences.blurEnabled },
                 getValue = { it.blurPreferences.playerExpansionBlur },
                 onToggle = { viewModel, checked -> viewModel.setPlayerExpansionBlur(checked) }
             ),
@@ -599,6 +608,7 @@ object SettingsRegistry {
                 subscreenRoute = Screen.BlurSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("blur", "navigation", "transition", "back gesture", "screen behind"),
+                isAvailable = { it.blurPreferences.blurEnabled },
                 getValue = { it.blurPreferences.navigationBlur },
                 onToggle = { viewModel, checked -> viewModel.setNavigationBlur(checked) }
             ),
@@ -632,6 +642,7 @@ object SettingsRegistry {
                 subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("blur", "blurred background", "cover art", "album art", "now playing"),
+                isAvailable = { it.blurPreferences.blurEnabled },
                 getValue = { it.blurPreferences.playerCoverBackground },
                 onToggle = { viewModel, checked -> viewModel.setPlayerCoverBackground(checked) }
             ),
@@ -828,7 +839,9 @@ object SettingsRegistry {
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("auto hide", "delay", "timeout", "lyrics", "controls")
+                keywordsStatic = listOf("auto hide", "delay", "timeout", "lyrics", "controls"),
+                isAvailable = { it.immersiveLyricsEnabled },
+                parentId = "appearance_immersive_lyrics"
             ),
             SettingSpec(
                 id = "appearance_default_tab",
@@ -911,7 +924,9 @@ object SettingsRegistry {
                 category = SettingsCategory.PLAYBACK,
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization")
+                keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization"),
+                isAvailable = { it.replayGainEnabled },
+                parentId = "playback_replaygain"
             ),
             SettingSpec(
                 id = "playback_loudness_analysis",
@@ -933,7 +948,9 @@ object SettingsRegistry {
                 category = SettingsCategory.PLAYBACK,
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("loudness scan", "analyze now", "measure loudness", "lufs")
+                keywordsStatic = listOf("loudness scan", "analyze now", "measure loudness", "lufs"),
+                isAvailable = { it.loudnessAnalysisEnabled },
+                parentId = "playback_loudness_analysis"
             ),
             SettingSpec(
                 id = "playback_skip_silence",
@@ -981,6 +998,19 @@ object SettingsRegistry {
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("bluetooth", "autoplay", "auto play", "connect", "car", "headphones", "speaker")
             ),
+            // Shown only while Bluetooth auto play is on.
+            SettingSpec(
+                id = "playback_bluetooth_autoplay_source",
+                itemKey = "item_playback_bluetooth_autoplay_source",
+                titleRes = R.string.setcat_bluetooth_autoplay_source_title,
+                subtitleRes = R.string.setcat_bluetooth_autoplay_source_description,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("bluetooth", "autoplay", "source", "playlist", "last queue", "shuffle all"),
+                isAvailable = { it.bluetoothAutoPlay },
+                parentId = "playback_bluetooth_autoplay"
+            ),
             SettingSpec(
                 id = "playback_qs_tile_source",
                 itemKey = "item_playback_qs_tile_source",
@@ -1023,7 +1053,9 @@ object SettingsRegistry {
                 category = SettingsCategory.PLAYBACK,
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("crossfade", "duration", "seconds", "fade length", "transition time")
+                keywordsStatic = listOf("crossfade", "duration", "seconds", "fade length", "transition time"),
+                isAvailable = { it.isCrossfadeEnabled },
+                parentId = "playback_crossfade"
             ),
             SettingSpec(
                 id = "playback_smart_crossfade",
@@ -1034,6 +1066,8 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("smart", "crossfade", "bpm", "tempo", "beat", "dj", "blend"),
+                isAvailable = { it.isCrossfadeEnabled },
+                parentId = "playback_crossfade",
                 getValue = { it.smartCrossfadeEnabled },
                 onToggle = { viewModel, checked -> viewModel.setSmartCrossfadeEnabled(checked) }
             ),
@@ -1171,6 +1205,7 @@ object SettingsRegistry {
                     "keep playing", "autoplay", "radio", "similar songs", "endless", "continue",
                     "end of queue", "navidrome", "subsonic", "mix",
                 ),
+                isAvailable = { !it.circularQueuePlayback },
                 getValue = { it.keepPlayingSimilarSongs },
                 onToggle = { viewModel, checked -> viewModel.setKeepPlayingSimilarSongs(checked) }
             ),
@@ -1312,6 +1347,177 @@ object SettingsRegistry {
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("experimental", "labs", "tweaks", "beta")
             ),
+            // Rows of the experimental page.
+            SettingSpec(
+                id = "experimental_animated_lyrics",
+                itemKey = "item_experimental_animated_lyrics",
+                titleRes = R.string.presentation_batch_f_exp_animated_lyrics_title,
+                subtitleRes = R.string.presentation_batch_f_exp_animated_lyrics_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("lyrics", "animation", "animated", "spring", "effects", "performance"),
+                getValue = { it.useAnimatedLyrics },
+                onToggle = { viewModel, checked -> viewModel.setUseAnimatedLyrics(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_delay_all",
+                itemKey = "item_experimental_delay_all",
+                titleRes = R.string.presentation_batch_f_exp_delay_everything_title,
+                subtitleRes = R.string.presentation_batch_f_exp_delay_everything_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "delay", "full player", "open player", "stutter", "lag"),
+                getValue = { it.fullPlayerLoadingTweaks.delayAll },
+                onToggle = { viewModel, checked -> viewModel.setDelayAllFullPlayerContent(checked) }
+            ),
+            // The parts can be delayed one by one only while "Delay everything" is off.
+            SettingSpec(
+                id = "experimental_delay_carousel",
+                itemKey = "item_experimental_delay_carousel",
+                titleRes = R.string.presentation_batch_f_exp_album_carousel_title,
+                subtitleRes = R.string.presentation_batch_f_exp_album_carousel_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "delay", "carousel", "album art"),
+                isAvailable = { !it.fullPlayerLoadingTweaks.delayAll },
+                parentId = "experimental_delay_all",
+                getValue = { it.fullPlayerLoadingTweaks.delayAlbumCarousel },
+                onToggle = { viewModel, checked -> viewModel.setDelayAlbumCarousel(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_delay_metadata",
+                itemKey = "item_experimental_delay_metadata",
+                titleRes = R.string.presentation_batch_f_exp_song_metadata_title,
+                subtitleRes = R.string.presentation_batch_f_exp_song_metadata_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "delay", "title", "artist"),
+                isAvailable = { !it.fullPlayerLoadingTweaks.delayAll },
+                parentId = "experimental_delay_all",
+                getValue = { it.fullPlayerLoadingTweaks.delaySongMetadata },
+                onToggle = { viewModel, checked -> viewModel.setDelaySongMetadata(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_delay_progress",
+                itemKey = "item_experimental_delay_progress",
+                titleRes = R.string.presentation_batch_f_exp_progress_bar_title,
+                subtitleRes = R.string.presentation_batch_f_exp_progress_bar_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "delay", "timeline", "seekbar"),
+                isAvailable = { !it.fullPlayerLoadingTweaks.delayAll },
+                parentId = "experimental_delay_all",
+                getValue = { it.fullPlayerLoadingTweaks.delayProgressBar },
+                onToggle = { viewModel, checked -> viewModel.setDelayProgressBar(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_delay_controls",
+                itemKey = "item_experimental_delay_controls",
+                titleRes = R.string.presentation_batch_f_exp_playback_controls_title,
+                subtitleRes = R.string.presentation_batch_f_exp_playback_controls_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "delay", "play button", "controls"),
+                isAvailable = { !it.fullPlayerLoadingTweaks.delayAll },
+                parentId = "experimental_delay_all",
+                getValue = { it.fullPlayerLoadingTweaks.delayControls },
+                onToggle = { viewModel, checked -> viewModel.setDelayControls(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_placeholders",
+                itemKey = "item_experimental_placeholders",
+                titleRes = R.string.presentation_batch_f_exp_use_placeholders_title,
+                subtitleRes = R.string.presentation_batch_f_exp_use_placeholders_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "placeholder", "skeleton", "layout"),
+                getValue = { it.fullPlayerLoadingTweaks.showPlaceholders },
+                onToggle = { viewModel, checked -> viewModel.setFullPlayerPlaceholders(checked) }
+            ),
+            // The choice between thresholds and the end of the drag; the threshold rows need the first.
+            SettingSpec(
+                id = "experimental_trigger_mode",
+                itemKey = "item_experimental_trigger_mode",
+                titleRes = R.string.presentation_batch_f_exp_step3_trigger_header,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("player loading", "trigger mode", "threshold", "drag release", "placeholder"),
+                isAvailable = { it.fullPlayerLoadingTweaks.showPlaceholders },
+                parentId = "experimental_placeholders"
+            ),
+            SettingSpec(
+                id = "experimental_expand_threshold",
+                itemKey = "item_experimental_expand_threshold",
+                titleRes = R.string.presentation_batch_f_exp_expand_threshold_title,
+                subtitleRes = R.string.presentation_batch_f_exp_expand_threshold_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("player loading", "threshold", "expand", "placeholder"),
+                isAvailable = { it.fullPlayerLoadingTweaks.usesThresholds },
+                parentId = "experimental_trigger_mode"
+            ),
+            SettingSpec(
+                id = "experimental_apply_on_close",
+                itemKey = "item_experimental_apply_on_close",
+                titleRes = R.string.presentation_batch_f_exp_apply_on_close_title,
+                subtitleRes = R.string.presentation_batch_f_exp_apply_on_close_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "close", "collapse", "placeholder"),
+                isAvailable = { it.fullPlayerLoadingTweaks.usesThresholds },
+                parentId = "experimental_trigger_mode",
+                getValue = { it.fullPlayerLoadingTweaks.applyPlaceholdersOnClose },
+                onToggle = { viewModel, checked -> viewModel.setFullPlayerPlaceholdersOnClose(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_close_threshold",
+                itemKey = "item_experimental_close_threshold",
+                titleRes = R.string.presentation_batch_f_exp_close_threshold_title,
+                subtitleRes = R.string.presentation_batch_f_exp_close_threshold_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("player loading", "threshold", "close", "collapse", "placeholder"),
+                isAvailable = {
+                    it.fullPlayerLoadingTweaks.usesThresholds && it.fullPlayerLoadingTweaks.applyPlaceholdersOnClose
+                },
+                parentId = "experimental_apply_on_close"
+            ),
+            SettingSpec(
+                id = "experimental_transparent_placeholders",
+                itemKey = "item_experimental_transparent_placeholders",
+                titleRes = R.string.presentation_batch_f_exp_transparent_placeholders_title,
+                subtitleRes = R.string.presentation_batch_f_exp_transparent_placeholders_subtitle,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("player loading", "placeholder", "transparent", "invisible"),
+                isAvailable = { it.fullPlayerLoadingTweaks.showPlaceholders },
+                parentId = "experimental_placeholders",
+                getValue = { it.fullPlayerLoadingTweaks.transparentPlaceholders },
+                onToggle = { viewModel, checked -> viewModel.setTransparentPlaceholders(checked) }
+            ),
+            SettingSpec(
+                id = "experimental_album_art_resolution",
+                itemKey = "item_experimental_album_art_resolution",
+                titleRes = R.string.presentation_batch_f_exp_album_art_resolution,
+                category = SettingsCategory.DEVELOPER,
+                subscreenRoute = Screen.Experimental.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "album art", "artwork", "cover", "resolution", "quality", "image size", "visual quality"
+                )
+            ),
             SettingSpec(
                 id = "developer_daily_mix",
                 itemKey = "item_developer_daily_mix",
@@ -1393,6 +1599,26 @@ object SettingsRegistry {
                 subscreenRoute = Screen.AdvancedAudio.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("parametric", "peq", "filter", "shelf", "preamp")
+            ),
+            SettingSpec(
+                id = "advanced_audio_virtualizer",
+                itemKey = AdvancedAudioSettingKeys.VIRTUALIZER,
+                titleRes = R.string.presentation_batch_d_eq_virtualizer,
+                subtitleRes = R.string.eq_sound_effects,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("virtualizer", "surround", "spatial", "stereo widening", "3d", "effects")
+            ),
+            SettingSpec(
+                id = "advanced_audio_loudness",
+                itemKey = AdvancedAudioSettingKeys.LOUDNESS,
+                titleRes = R.string.presentation_batch_d_eq_loudness,
+                subtitleRes = R.string.eq_sound_effects,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("loudness", "enhancer", "louder", "gain", "boost", "volume", "effects")
             ),
             SettingSpec(
                 id = "advanced_audio_crossfeed",

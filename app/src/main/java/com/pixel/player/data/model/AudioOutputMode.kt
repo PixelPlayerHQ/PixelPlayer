@@ -22,6 +22,14 @@ enum class AudioOutputMode(val storageKey: String) {
     val usesUnmodifiedMedia3AudioSink: Boolean
         get() = this == DIRECT
 
+    /**
+     * Hands 5.1 and 7.1 to Android as they are. The other modes mix them down to stereo, which
+     * crossfeed and the virtualizer need.
+     */
+    val keepsSurround: Boolean
+        get() = this == DIRECT ||
+            (this == BIT_PERFECT_USB && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+
     companion object {
         fun fromStorageKey(
             value: String?,

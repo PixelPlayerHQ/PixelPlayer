@@ -11,6 +11,7 @@
     <string name="presentation_batch_e_clear_queue_dialog_message">Tem certeza de que deseja remover todas as músicas da fila, exceto a atual?</string>
     <string name="presentation_batch_e_next_up">A seguir</string>
     <string name="presentation_batch_e_queue_subtitle_empty">A fila está vazia por enquanto.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Não há mais faixas na fila.</string>
     <string name="presentation_batch_e_queue_source_fallback">Fila</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Alternar aleatório</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Alternar repetição</string>

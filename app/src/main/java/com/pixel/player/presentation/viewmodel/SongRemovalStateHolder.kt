@@ -15,7 +15,6 @@ import kotlinx.coroutines.withContext
 @ViewModelScoped
 class SongRemovalStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
-    private val metadataEditStateHolder: MetadataEditStateHolder,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val libraryStateHolder: LibraryStateHolder
 ) {
@@ -56,13 +55,12 @@ class SongRemovalStateHolder @Inject constructor(
         }
     }
 
-    suspend fun deleteSongFile(song: Song): Boolean {
-        return metadataEditStateHolder.deleteSong(song)
-    }
-
-    suspend fun removeSongFromLibrary(song: Song) {
-        libraryStateHolder.removeSong(song.id)
-        musicRepository.deleteById(song.id.toLong())
-        playlistPreferencesRepository.removeSongFromAllPlaylists(song.id)
+    /** Takes [songs], whose files are gone, out of the library and every playlist. */
+    suspend fun removeSongsFromLibrary(songs: List<Song>) {
+        val songIds = songs.mapTo(HashSet()) { it.id }
+        libraryStateHolder.removeSongs(songIds)
+        // Radio stations and files opened from other apps are not in the library.
+        musicRepository.deleteSongs(songs.mapNotNull { it.id.toLongOrNull() })
+        playlistPreferencesRepository.removeSongsFromAllPlaylists(songIds)
     }
 }

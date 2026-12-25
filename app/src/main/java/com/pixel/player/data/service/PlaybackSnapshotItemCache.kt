@@ -5,21 +5,27 @@ package com.pixel.player.data.service
  * Advancing to another item only changes index/position, so rebuilding every item's metadata on
  * the player looper would add avoidable work to next/previous actions.
  */
-internal class PlaybackSnapshotItemCache<T> {
-    private var cachedItems: List<T>? = null
+internal class PlaybackSnapshotItemCache<T : Any> {
+    private var cached: T? = null
 
-    fun peek(): List<T>? = cachedItems
+    /** Raised by every change of the queue. */
+    var revision = 0
+        private set
 
-    fun put(items: List<T>) {
-        cachedItems = items
+    fun peek(): T? = cached
+
+    /** Keeps [value], built from the queue as it was at [builtRevision], unless it changed since. */
+    fun put(value: T, builtRevision: Int) {
+        if (builtRevision == revision) cached = value
     }
 
-    fun getOrBuild(builder: () -> List<T>): List<T> {
-        cachedItems?.let { return it }
-        return builder().also { cachedItems = it }
+    fun getOrBuild(builder: () -> T): T {
+        cached?.let { return it }
+        return builder().also { cached = it }
     }
 
     fun invalidate() {
-        cachedItems = null
+        cached = null
+        revision++
     }
 }

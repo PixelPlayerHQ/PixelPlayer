@@ -33,6 +33,8 @@ class RadioSecurityTest {
             "http://172.16.5.4/radio",
             "http://192.168.1.1/admin",
             "http://100.64.0.1/cgnat",
+            "http://198.18.0.5/stream",
+            "http://198.19.255.1/stream",
             "http://[fc00::1]/stream",
             "http://[fe80::1]/stream",
             "http://[::ffff:127.0.0.1]/stream",
@@ -80,6 +82,21 @@ class RadioSecurityTest {
             delegate = Dns { listOf(InetAddress.getByName("93.184.216.34")) }
         )
         assertThat(publicDns.lookup("radio.example.com")).hasSize(1)
+    }
+
+    @Test
+    fun `a mixed DNS answer keeps only the addresses a station may use`() {
+        val public = InetAddress.getByName("93.184.216.34")
+        // From the range VPN apps answer every name with.
+        val fakeIp = InetAddress.getByName("198.19.1.2")
+        val local = listOf("fdfe:dcba:9876::5", "192.168.1.1", "127.0.0.1", "169.254.169.254")
+            .map(InetAddress::getByName)
+
+        val mixed = SafeHttpDataSource.PublicOnlyDns(delegate = Dns { local + public + fakeIp })
+        assertThat(mixed.lookup("radio.example.com")).containsExactly(public, fakeIp).inOrder()
+
+        val onlyLocal = SafeHttpDataSource.PublicOnlyDns(delegate = Dns { local })
+        assertThrows(UnknownHostException::class.java) { onlyLocal.lookup("evil.example.com") }
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Analytics
@@ -43,7 +44,7 @@ internal fun LoudnessAnalysisSettingItems(
         leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
         modifier = Modifier.settingHighlight("item_playback_loudness_analysis", highlightKey)
     )
-    if (uiState.loudnessAnalysisEnabled) {
+    AnimatedVisibility(visible = uiState.loudnessAnalysisEnabled) {
         LoudnessScanNowItem(highlightKey)
     }
 }
@@ -53,6 +54,7 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
     val viewModel: LoudnessScanViewModel = hiltViewModel()
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val measuredCount by viewModel.measuredCount.collectAsStateWithLifecycle()
+    val isWaitingForBattery by viewModel.isWaitingForBattery.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val modifier = Modifier.settingHighlight("item_playback_loudness_scan_now", highlightKey)
@@ -66,7 +68,8 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
             trailingIcon = {
                 CircularWavyProgressIndicator(
                     progress = { running.fraction },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
+                    waveSpeed = 0.dp
                 )
             },
             modifier = modifier,
@@ -75,14 +78,22 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
     } else {
         SettingsItem(
             title = stringResource(R.string.engine_loudness_scan_now_title),
-            subtitle = pluralStringResource(R.plurals.engine_loudness_scan_now_subtitle, measuredCount, measuredCount),
+            subtitle = if (isWaitingForBattery) {
+                stringResource(R.string.engine_loudness_scan_waiting_battery)
+            } else {
+                pluralStringResource(R.plurals.engine_loudness_scan_now_subtitle, measuredCount, measuredCount)
+            },
             leadingIcon = { Icon(Icons.Rounded.Analytics, null, tint = MaterialTheme.colorScheme.secondary) },
             modifier = modifier,
             onClick = {
-                viewModel.scanNow()
+                val message = if (viewModel.scanNow()) {
+                    R.string.engine_loudness_scan_started
+                } else {
+                    R.string.engine_loudness_scan_waiting_battery
+                }
                 Toast.makeText(
                     context,
-                    resources.getString(R.string.engine_loudness_scan_started),
+                    resources.getString(message),
                     Toast.LENGTH_SHORT
                 ).show()
             }

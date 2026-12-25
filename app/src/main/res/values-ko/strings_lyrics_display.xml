@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">가사에 파트가 표시되어 있으면(v1:, v2:) 가수마다 다른 쪽에 표시합니다</string>
     <string name="lyrics_background_vocals_title">배경 보컬</string>
     <string name="lyrics_background_vocals_subtitle">배경 보컬을 본 가사 아래에 작은 글씨로 표시합니다</string>
+    <string name="lyrics_cd_open_full_screen">가사를 전체 화면으로 열기</string>
 </resources>

@@ -5,11 +5,12 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.pixel.player.data.model.Artist
+import com.pixel.player.utils.foldText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 
 @Entity(
     tableName = "artists",
-    indices = [Index(value = ["name", "id"], unique = false)]
+    indices = [Index(value = ["name_folded", "id"], unique = false)]
 )
 data class ArtistEntity(
     @PrimaryKey val id: Long,
@@ -17,7 +18,12 @@ data class ArtistEntity(
     @ColumnInfo(name = "track_count") val trackCount: Int,
     @ColumnInfo(name = "image_url") val imageUrl: String? = null,
     @ColumnInfo(name = "custom_image_uri") val customImageUri: String? = null
-)
+) {
+    /** See [SongEntity.titleFolded]. */
+    @ColumnInfo(name = "name_folded")
+    var nameFolded: String? = null
+        get() = field ?: foldText(name)
+}
 
 fun ArtistEntity.toArtist(): Artist {
     return Artist(

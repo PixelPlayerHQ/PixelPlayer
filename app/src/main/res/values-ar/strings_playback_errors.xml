@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">تعذر تشغيل \"%1$s\"، جارٍ التخطي</string>
+    <string name="player_error_stopped">تعذر تشغيل \"%1$s\"</string>
+    <string name="player_server_waiting">تعذر الوصول إلى الخادم. في انتظار الاتصال…</string>
+    <string name="player_server_unreachable">ما زال الوصول إلى الخادم متعذرًا. اضغط على تشغيل للمحاولة مرة أخرى.</string>
+</resources>

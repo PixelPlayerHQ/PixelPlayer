@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">%1$s için daha fazla seçenek</string>
     <string name="navidrome_accounts_rename">Yeniden adlandır</string>
     <string name="navidrome_accounts_remove">Kaldır</string>
-    <string name="navidrome_accounts_off">Kapalı. Yeniden açana kadar şarkıları gizli kalır.</string>
+    <string name="navidrome_accounts_off">Kapalı. Yeniden açana kadar şarkıları ve çalma listeleri gizli kalır.</string>
     <string name="navidrome_accounts_syncing">Senkronize ediliyor…</string>
     <string name="navidrome_accounts_syncing_percent">Senkronize ediliyor… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Henüz senkronize edilmedi</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">Boş bırakırsanız %1$s gösterilir</string>
     <string name="navidrome_accounts_save">Kaydet</string>
     <string name="navidrome_accounts_remove_title">%1$s kaldırılsın mı?</string>
-    <string name="navidrome_accounts_remove_body">Şarkıları, çalma listeleri, beğenileri ve şarkı sözleri uygulamadan kaldırılır. Sunucuda hiçbir şey değişmez ve diğer sunucularınız olduğu gibi kalır.</string>
+    <string name="navidrome_accounts_remove_body">Şarkıları, çalma listeleri, beğenileri ve şarkı sözleri uygulamadan kaldırılır, bu sunucudan indirdiğiniz şarkılar da cihazdan silinir. Sunucuda hiçbir şey değişmez ve diğer sunucularınız olduğu gibi kalır.</string>
+    <string name="navidrome_accounts_playlist_server_off">Bu çalma listesinin sunucusu kapalı olduğundan liste değiştirilemez.</string>
     <string name="navidrome_accounts_source_badge">%2$s üzerinde %1$s</string>
 </resources>

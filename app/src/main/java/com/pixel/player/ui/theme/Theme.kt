@@ -4,32 +4,30 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import android.view.Window
+import android.view.WindowInsetsController
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.core.view.WindowCompat
-import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.data.preferences.ThemePreset
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import androidx.core.graphics.ColorUtils
@@ -43,6 +41,24 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/**
+ * On Android 12 and 12L the system splash sets the bar icons through the platform controller, and
+ * the window ignores the older flags that [WindowCompat] sets there from then on. Call this after
+ * every change of the activity window's bar icons; it passes the latest choice on. Dialogs have
+ * windows of their own and do not need it.
+ */
+internal fun Window.applySystemBarIcons() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || Build.VERSION.SDK_INT > Build.VERSION_CODES.S_V2) return
+    val chosen = WindowCompat.getInsetsController(this, decorView)
+    val statusBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+    val navigationBars = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+    insetsController?.setSystemBarsAppearance(
+        (if (chosen.isAppearanceLightStatusBars) statusBars else 0) or
+            (if (chosen.isAppearanceLightNavigationBars) navigationBars else 0),
+        statusBars or navigationBars
+    )
 }
 
 @Suppress("DEPRECATION")
@@ -81,48 +97,20 @@ fun PixelPlayerStatusBarStyle(
                     isAppearanceLightNavigationBars = useDarkNavigationIcons
                 }
             }
+            window.applySystemBarIcons()
         }
     }
 }
 
-val DarkColorScheme = darkColorScheme(
-    primary = PixelPlayerPurplePrimary,
-    secondary = PixelPlayerPink,
-    tertiary = PixelPlayerOrange,
-    background = PixelPlayerPurpleDark,
-    surface = PixelPlayerSurface,
-    onPrimary = PixelPlayerWhite,
-    onSecondary = PixelPlayerWhite,
-    onTertiary = PixelPlayerWhite,
-    onBackground = PixelPlayerWhite,
-    onSurface = PixelPlayerLightPurple,
-    error = Color(0xFFFF5252),
-    onError = PixelPlayerWhite
-)
-
-val LightColorScheme = lightColorScheme(
-    primary = LightPrimary,
-    onPrimary = PixelPlayerWhite,
-    primaryContainer = LightPrimaryContainer,
-    onPrimaryContainer = LightOnPrimaryContainer,
-    secondary = PixelPlayerPink,
-    onSecondary = PixelPlayerWhite,
-    secondaryContainer = PixelPlayerPink.copy(alpha = 0.15f),
-    onSecondaryContainer = PixelPlayerPink.copy(alpha = 0.85f),
-    tertiary = PixelPlayerOrange,
-    onTertiary = PixelPlayerBlack,
-    background = LightBackground,
-    onBackground = LightOnSurface,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    outline = LightOutline,
-    outlineVariant = LightOutline.copy(alpha = 0.6f),
-    surfaceTint = LightPrimary,
-    error = Color(0xFFD32F2F),
-    onError = PixelPlayerWhite
-)
+/** For a [color] that changes while scrolling: recomposes only when the icons have to change. */
+@Composable
+fun PixelPlayerStatusBarStyle(color: () -> Color) {
+    val currentColor by rememberUpdatedState(color)
+    val isLight by remember {
+        derivedStateOf { ColorUtils.calculateLuminance(currentColor().toArgb()) > 0.55 }
+    }
+    PixelPlayerStatusBarStyle(color = if (isLight) Color.White else Color.Black)
+}
 
 fun isAmoledThemePreset(preset: String): Boolean = preset == ThemePreset.AMOLED
 
@@ -139,6 +127,21 @@ fun ColorScheme.withAmoledSurfaces(): ColorScheme = copy(
     surfaceContainerHighest = Color(0xFF242424),
     surfaceVariant = Color(0xFF242424),
 )
+
+/** Background of a group of song rows. The usual faint one could not be seen on AMOLED black. */
+val ColorScheme.songGroupContainer: Color
+    @Composable get() = if (LocalPixelPlayerAmoledTheme.current) {
+        surfaceContainer
+    } else {
+        surfaceContainerLow.copy(alpha = 0.5f)
+    }
+
+/** The scheme of a screen that brings its own colors, on the black surfaces the AMOLED theme asks for. */
+@Composable
+fun ColorScheme.withPresetSurfaces(): ColorScheme {
+    val isAmoled = LocalPixelPlayerAmoledTheme.current
+    return remember(this, isAmoled) { if (isAmoled) withAmoledSurfaces() else this }
+}
 
 /**
  * AMOLED always uses a dark palette, even when the app is set to light mode. The accents come
@@ -170,7 +173,7 @@ fun PixelPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     colorSchemePairOverride: ColorSchemePair? = null,
     themePreset: String = ThemePreset.DEFAULT,
-    interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
+    useSystemFont: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -198,31 +201,15 @@ fun PixelPlayerTheme(
         navigationColor = finalColorScheme.background
     )
 
-    val systemDensity = LocalDensity.current
-    val scalePercent = interfaceAppearance.scalePercent
-    val interfaceDensity = remember(systemDensity, scalePercent) {
-        if (scalePercent == InterfaceAppearance.DEFAULT_SCALE) {
-            systemDensity
-        } else {
-            object : Density {
-                override val density = systemDensity.density * scalePercent / 100f
-                override val fontScale = systemDensity.fontScale
-                override fun Dp.toSp(): TextUnit = with(systemDensity) { this@toSp.toSp() }
-                override fun TextUnit.toDp(): Dp = with(systemDensity) { this@toDp.toDp() }
-            }
-        }
-    }
-
     CompositionLocalProvider(
-        LocalDensity provides interfaceDensity,
-        LocalUseSystemFont provides interfaceAppearance.useSystemFont,
+        LocalUseSystemFont provides useSystemFont,
         LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled),
         LocalPixelPlayerAmoledTheme provides isAmoled
     ) {
         MaterialTheme(
             colorScheme = finalColorScheme,
             motionScheme = MotionScheme.expressive(),
-            typography = if (interfaceAppearance.useSystemFont) SystemTypography else Typography,
+            typography = if (useSystemFont) SystemTypography else Typography,
             shapes = Shapes,
             content = content
         )

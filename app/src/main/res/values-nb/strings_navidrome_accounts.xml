@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">Flere alternativer for %1$s</string>
     <string name="navidrome_accounts_rename">Gi nytt navn</string>
     <string name="navidrome_accounts_remove">Fjern</string>
-    <string name="navidrome_accounts_off">Av. Sangene fra serveren er skjult til du slår den på igjen.</string>
+    <string name="navidrome_accounts_off">Av. Sangene og spillelistene fra serveren er skjult til du slår den på igjen.</string>
     <string name="navidrome_accounts_syncing">Synkroniserer…</string>
     <string name="navidrome_accounts_syncing_percent">Synkroniserer… %1$d %%</string>
     <string name="navidrome_accounts_never_synced">Ikke synkronisert ennå</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">La stå tomt for å vise %1$s</string>
     <string name="navidrome_accounts_save">Lagre</string>
     <string name="navidrome_accounts_remove_title">Fjerne %1$s?</string>
-    <string name="navidrome_accounts_remove_body">Sangene, spillelistene, de likte sangene og sangtekstene fra serveren forsvinner fra appen. Ingenting endres på serveren, og de andre serverne dine blir som de er.</string>
+    <string name="navidrome_accounts_remove_body">Sangene, spillelistene, de likte sangene og sangtekstene fra serveren forsvinner fra appen, og sangene du har lastet ned fra den, slettes fra enheten. Ingenting endres på serveren, og de andre serverne dine blir som de er.</string>
+    <string name="navidrome_accounts_playlist_server_off">Serveren til denne spillelisten er slått av, så spillelisten kan ikke endres.</string>
     <string name="navidrome_accounts_source_badge">%1$s på %2$s</string>
 </resources>

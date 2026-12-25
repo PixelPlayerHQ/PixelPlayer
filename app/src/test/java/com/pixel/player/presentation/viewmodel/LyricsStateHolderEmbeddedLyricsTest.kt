@@ -6,10 +6,12 @@ import com.pixel.player.R
 import com.pixel.player.data.media.SongMetadataEditor
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsSourcePreference
+import com.pixel.player.data.model.OfflineLyrics
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.repository.NoLyricsFoundException
+import com.pixel.player.utils.EmbeddedLyricsIssueKind
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -28,12 +30,11 @@ class LyricsStateHolderEmbeddedLyricsTest {
         context = mockk(relaxed = true)
     )
 
-    private fun song(lyrics: String) = Song(
+    private val song = Song(
         id = "9",
         title = "Track",
         artist = "Artist",
         album = "Album",
-        // Never exists, so only the lyrics stored from the tag are inspected.
         path = "/nonexistent/music/track.m4a",
         contentUriString = "content://media/external/audio/media/9",
         albumArtUriString = null,
@@ -42,57 +43,49 @@ class LyricsStateHolderEmbeddedLyricsTest {
         bitrate = 256_000,
         sampleRate = 44_100,
         artistId = 1L,
-        albumId = 1L,
-        lyrics = lyrics
+        albumId = 1L
     )
 
     private val message: (Int) -> String = { resId -> "message:$resId" }
 
     @Test
     fun unreadableEmbeddedTag_isReportedAndSkippedInFavourOfTheOnlineSearch() = runTest {
-        val song = song(lyrics = """{"lyrics":{"lines":[{"startTimeMs":"1000","words":"hello"}]}}""")
+        coEvery { musicRepository.findOfflineLyrics(song, any()) } returns
+            OfflineLyrics.Missing(EmbeddedLyricsIssueKind.UNSUPPORTED_FORMAT)
+        coEvery { musicRepository.getLyricsFromRemote(song, null) } returns Result.failure(NoLyricsFoundException())
         coEvery { musicRepository.searchRemoteLyrics(song) } returns Result.failure(NoLyricsFoundException())
         holder.initialize(backgroundScope, NoOpCallback, MutableStateFlow(StablePlayerState()))
 
         holder.messageEvents.test {
-            holder.fetchLyricsForSong(
-                song = song,
-                forcePickResults = true,
-                sourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
-                contextHelper = message
-            )
+            holder.fetchLyricsForSong(song, false, LyricsSourcePreference.EMBEDDED_FIRST, message)
 
             assertThat(awaitItem()).isEqualTo(message(R.string.lyrics_embedded_unreadable_format))
             cancelAndIgnoreRemainingEvents()
         }
         holder.searchUiState.first { it is LyricsSearchUiState.NotFound }
 
-        coVerify(exactly = 1) { musicRepository.searchRemoteLyrics(song) }
-        coVerify(exactly = 0) { musicRepository.updateLyrics(any(), any()) }
+        coVerify(exactly = 1) { musicRepository.getLyricsFromRemote(song, null) }
+        coVerify(exactly = 0) { musicRepository.updateLyrics(any(), any(), any()) }
     }
 
     @Test
-    fun readableEmbeddedTag_isStillUsedWithoutGoingOnline() = runTest {
-        val song = song(lyrics = "  first line\nsecond line  ")
+    fun readableEmbeddedTag_isUsedWithoutGoingOnlineOrBecomingTheUsersChoice() = runTest {
+        val embedded = Lyrics(plain = listOf("first line", "second line"))
+        coEvery { musicRepository.findOfflineLyrics(song, any()) } returns
+            OfflineLyrics.Found(embedded, OfflineLyrics.Origin.EMBEDDED)
         holder.initialize(backgroundScope, NoOpCallback, MutableStateFlow(StablePlayerState()))
 
         holder.messageEvents.test {
-            holder.fetchLyricsForSong(
-                song = song,
-                forcePickResults = true,
-                sourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
-                contextHelper = message
-            )
+            holder.fetchLyricsForSong(song, false, LyricsSourcePreference.EMBEDDED_FIRST, message)
 
             assertThat(awaitItem()).isEqualTo(message(R.string.lyrics_embedded_already_available))
             cancelAndIgnoreRemainingEvents()
         }
 
-        val state = holder.searchUiState.value as LyricsSearchUiState.Success
-        assertThat(state.lyrics.plain).containsExactly("first line", "second line").inOrder()
-        coVerify(exactly = 1) { musicRepository.updateLyrics(9L, "first line\nsecond line") }
+        assertThat(holder.searchUiState.value).isEqualTo(LyricsSearchUiState.Success(embedded))
+        coVerify(exactly = 0) { musicRepository.updateLyrics(any(), any(), any()) }
         coVerify(exactly = 0) { musicRepository.searchRemoteLyrics(any()) }
-        coVerify(exactly = 0) { musicRepository.getLyricsFromRemote(any()) }
+        coVerify(exactly = 0) { musicRepository.getLyricsFromRemote(any(), any()) }
     }
 
     private object NoOpCallback : LyricsLoadCallback {

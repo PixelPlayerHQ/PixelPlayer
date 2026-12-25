@@ -1,14 +1,64 @@
 package com.pixel.player.presentation.components
 
+import com.pixel.player.utils.foldText
+
+/**
+ * What the lines (list items or grid rows) seen so far measured. The visible ones are fed in again on
+ * every scroll frame, in order: [startFrame], [addVisibleLine] for each, [finishFrame].
+ */
 internal class AxisObservationTracker {
     private var trackedTotalItemsCount = -1
     private var trackedSpacingPx = Int.MIN_VALUE
-    private var representativeStridePx = 1f
-    private var representativeItemSizePx = 1f
+
+    /** The usual distance from one line to the next, 1 until a line has been seen. */
+    var representativeStridePx = 1f
+        private set
+
+    /** The usual size of a line, 1 until one has been seen. */
+    var representativeItemSizePx = 1f
+        private set
     private var representativeStrideSampleCount = 0
     private var representativeItemSizeSampleCount = 0
     private val observedStridesPx = mutableMapOf<Int, Float>()
     private val observedItemSizesPx = mutableMapOf<Int, Float>()
+
+    private val frameStridesPx = SampleBuffer()
+    private val frameSizesPx = SampleBuffer()
+    private var previousLine = -1
+    private var previousOffsetPx = 0
+    private var previousSizePx = 0
+
+    fun startFrame(totalItemsCount: Int, spacingPx: Int) {
+        resetIfNeeded(totalItemsCount, spacingPx)
+        frameStridesPx.clear()
+        frameSizesPx.clear()
+        previousLine = -1
+    }
+
+    fun addVisibleLine(index: Int, offsetPx: Int, sizePx: Int) {
+        if (previousLine >= 0 && index == previousLine + 1) {
+            val stridePx = (offsetPx - previousOffsetPx).toFloat()
+            observeStride(previousLine, stridePx)
+            frameStridesPx.add(stridePx)
+        }
+        observeItemSize(index, sizePx.toFloat())
+        frameSizesPx.add(sizePx.toFloat())
+        previousLine = index
+        previousOffsetPx = offsetPx
+        previousSizePx = sizePx
+    }
+
+    fun finishFrame(lineCount: Int) {
+        if (previousLine < 0) return
+        if (previousLine < lineCount - 1) {
+            observeStride(previousLine, (previousSizePx + trackedSpacingPx).toFloat())
+        }
+        val sizePx = frameSizesPx.medianOrNull()
+        observeRepresentativeSample(
+            strideSamplePx = frameStridesPx.medianOrNull() ?: sizePx?.plus(trackedSpacingPx),
+            itemSizeSamplePx = sizePx
+        )
+    }
 
     fun resetIfNeeded(totalItemsCount: Int, spacingPx: Int) {
         if (trackedTotalItemsCount == totalItemsCount && trackedSpacingPx == spacingPx) {
@@ -67,22 +117,6 @@ internal class AxisObservationTracker {
         observedStridesPx[index] = stridePx.coerceAtLeast(1f)
     }
 
-    fun representativeStridePx(fallbackStridePx: Float): Float {
-        return if (representativeStrideSampleCount > 0) {
-            representativeStridePx
-        } else {
-            fallbackStridePx.coerceAtLeast(1f)
-        }
-    }
-
-    fun representativeItemSizePx(fallbackItemSizePx: Float): Float {
-        return if (representativeItemSizeSampleCount > 0) {
-            representativeItemSizePx
-        } else {
-            fallbackItemSizePx.coerceAtLeast(1f)
-        }
-    }
-
     fun distanceBeforeIndex(index: Int, representativeStridePx: Float): Float {
         if (index <= 0) return 0f
 
@@ -134,31 +168,35 @@ internal fun resolveDragScrollTarget(
     return DragScrollTarget((low * perLine).coerceIn(0, lastIndex), offset.toInt())
 }
 
+/**
+ * The section of an A to Z list that [value] is in. Lists are sorted by [foldText], so Ç is in the
+ * section C, and names that start with a digit or a symbol come before A, in the section #.
+ */
 internal fun extractFastScrollGlyph(value: String?): String? {
-    val leadingChar = value
-        .orEmpty()
-        .trim()
-        .firstOrNull { it.isLetterOrDigit() }
-        ?: return null
-
-    return if (leadingChar.isDigit()) {
-        "#"
-    } else {
-        leadingChar.uppercaseChar().toString()
-    }
+    val firstChar = value?.trim()?.firstOrNull() ?: return null
+    val sortedAs = foldText(firstChar.toString()).firstOrNull() ?: return null
+    return if (sortedAs.isLetter()) sortedAs.uppercaseChar().toString() else "#"
 }
 
-internal fun medianOrNull(values: Iterable<Float>): Float? {
-    val sorted = values
-        .filter { it.isFinite() && it > 0f }
-        .sorted()
+/** Positive samples of one scroll frame. The array is kept, so later frames allocate nothing. */
+private class SampleBuffer {
+    private var values = FloatArray(32)
+    private var size = 0
 
-    if (sorted.isEmpty()) return null
+    fun clear() {
+        size = 0
+    }
 
-    val middleIndex = sorted.size / 2
-    return if (sorted.size % 2 == 0) {
-        (sorted[middleIndex - 1] + sorted[middleIndex]) / 2f
-    } else {
-        sorted[middleIndex]
+    fun add(value: Float) {
+        if (value <= 0f) return
+        if (size == values.size) values = values.copyOf(size * 2)
+        values[size++] = value
+    }
+
+    fun medianOrNull(): Float? {
+        if (size == 0) return null
+        values.sort(0, size)
+        val middleIndex = size / 2
+        return if (size % 2 == 0) (values[middleIndex - 1] + values[middleIndex]) / 2f else values[middleIndex]
     }
 }

@@ -8,11 +8,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalContext
-import kotlinx.coroutines.delay
 
+/** One frame for the player itself and one for each of its four sections, which open in turn. */
+private const val PREWARM_FRAMES = 5
+
+/** True for a moment after a first song appears, while a hidden player warms up its classes and resources. */
 @Composable
-internal fun rememberPrewarmFullPlayer(currentSongId: String?): Boolean {
+internal fun rememberPrewarmFullPlayer(hasCurrentSong: Boolean): Boolean {
     val context = LocalContext.current
 
     val isLowRamDevice = remember(context) {
@@ -24,16 +28,12 @@ internal fun rememberPrewarmFullPlayer(currentSongId: String?): Boolean {
 
     if (isLowRamDevice) return false
 
-    LaunchedEffect(currentSongId) {
-        if (currentSongId != null) {
+    LaunchedEffect(hasCurrentSong) {
+        if (hasCurrentSong) {
             prewarmFullPlayer = true
+            repeat(PREWARM_FRAMES) { withFrameNanos { } }
         }
-    }
-    LaunchedEffect(currentSongId, prewarmFullPlayer) {
-        if (prewarmFullPlayer) {
-            delay(32)
-            prewarmFullPlayer = false
-        }
+        prewarmFullPlayer = false
     }
 
     return prewarmFullPlayer

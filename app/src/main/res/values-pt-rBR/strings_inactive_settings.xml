@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">O crossfade está desativado, então as configurações desta página não têm efeito. Esta chave o ativa para toda a reprodução.</string>
+    <string name="transition_crossfade_on_note">Vale para toda a reprodução, não só para esta página.</string>
+    <string name="collage_auto_rotate_note">A alternância automática está ativada, então a tela inicial mostra o próximo estilo a cada visita. O estilo escolhido aqui será usado quando você desativá-la.</string>
+    <string name="keep_playing_circular_queue_note">Não tem efeito enquanto “%1$s” está ativada, porque a fila recomeça do início.</string>
+    <string name="lyrics_option_needs_online">Ative primeiro “%1$s”.</string>
+</resources>

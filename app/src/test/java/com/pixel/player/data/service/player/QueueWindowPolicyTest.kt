@@ -40,6 +40,26 @@ class QueueWindowPolicyTest {
         assertThat(tailStart).isEqualTo(5_000 - max)
     }
 
+    // ── growWindow ───────────────────────────────────────────────────────────────
+
+    @Test
+    fun growWindow_completesTheQueueAroundTheCurrentSongInBoundedSteps() {
+        val queue = songs(1_000)
+        val (start, end) = QueueWindowPolicy.windowBounds(targetIndex = 700, count = queue.size)
+        val player = ScriptedPlayer(queue.subList(start, end), index = 700 - start, playing = false, now = { 0L })
+
+        var windowStart = start
+        while (true) {
+            val sizeBefore = player.items.size
+            windowStart = QueueWindowPolicy.growWindow(player.player, windowStart, queue, maxItems = 150) ?: break
+            assertThat(player.items.size - sizeBefore).isIn(1..150)
+        }
+
+        assertThat(player.ids).isEqualTo(queue.map { it.mediaId })
+        assertThat(player.currentId).isEqualTo("song-700")
+        assertThat(QueueWindowPolicy.spliceFullQueue(player.player, windowStart, queue)).isTrue()
+    }
+
     // ── restorePlan ──────────────────────────────────────────────────────────────
 
     @Test

@@ -3,6 +3,8 @@ package com.pixel.player.data.preferences
 import android.content.Context
 import androidx.annotation.StringRes
 import com.pixel.player.R
+import com.pixel.player.utils.foldedNameOrder
+import java.util.Locale
 
 enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
     SYSTEM("", R.string.setcat_language_system),
@@ -31,7 +33,7 @@ enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
             val otherOptions = entries
                 .filter { it != SYSTEM }
                 .map { it.tag to context.getString(it.labelRes) }
-                .sortedBy { it.second.lowercase() }
+                .sortedWith(compareBy(foldedNameOrder()) { it.second })
 
             val result = LinkedHashMap<String, String>()
             result[systemOption.first] = systemOption.second
@@ -41,9 +43,24 @@ enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
             return result
         }
 
+        /**
+         * The tag of the app language that Android shows for [languageTag], or [SYSTEM]'s if the
+         * app has none. Android can return another form of the tag it was given: "id" for "in",
+         * or one with a region or script.
+         */
         fun normalize(languageTag: String?): String {
-            val normalized = languageTag?.trim() ?: return SYSTEM.tag
-            return entries.find { it.tag.equals(normalized, ignoreCase = true) }?.tag ?: SYSTEM.tag
+            val normalized = languageTag?.trim().orEmpty()
+            if (normalized.isEmpty()) return SYSTEM.tag
+            entries.find { it.tag.equals(normalized, ignoreCase = true) }?.let { return it.tag }
+
+            val locale = Locale.forLanguageTag(normalized)
+            if (locale.usesTraditionalChinese()) return SYSTEM.tag
+            return entries.find { it != SYSTEM && Locale.forLanguageTag(it.tag).language == locale.language }?.tag
+                ?: SYSTEM.tag
         }
+
+        /** The app's Chinese is simplified only, and Android does not mix the two scripts. */
+        private fun Locale.usesTraditionalChinese(): Boolean = language == "zh" &&
+            (script == "Hant" || script.isEmpty() && country in setOf("TW", "HK", "MO"))
     }
 }

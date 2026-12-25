@@ -93,7 +93,6 @@
     <string name="cd_play_playlist">Lire la liste de lecture</string>
     <string name="cd_remove">Retirer</string>
     <string name="cd_reset_defaults">Rétablir les valeurs par défaut</string>
-    <string name="cd_search_history_icon">Historique</string>
     <string name="cd_search_icon">Rechercher</string>
     <string name="cd_shuffle_play">Lecture aléatoire</string>
     <string name="detail_hero_shuffle">Aléatoire</string>
@@ -103,8 +102,6 @@
     <string name="detail_hero_add_to_playlist">Ajouter à la playlist</string>
     <string name="detail_hero_play_next">Lire ensuite</string>
     <string name="detail_hero_add_to_queue">Ajouter à la file d\'attente</string>
-    <string name="detail_hero_album_count_many">%1$d albums</string>
-    <string name="detail_hero_album_count_one">1 album</string>
     <string name="detail_hero_duration_minutes">%1$d min</string>
     <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
     <string name="cd_song_cover">Pochette de la chanson</string>
@@ -127,7 +124,6 @@
     <string name="dash_libraries_all_subtitle">Inclure toutes les bibliothèques proposées par ce serveur</string>
     <string name="dash_libraries_change">Modifier</string>
     <string name="dash_libraries_folder_subtitle">Inclure cette bibliothèque lors de la prochaine synchronisation</string>
-    <string name="dash_libraries_load_failed">Impossible de charger les bibliothèques ; toutes seront synchronisées</string>
     <string name="dash_libraries_more_count">+%1$d de plus</string>
     <string name="dash_libraries_not_music">Ce n\'est pas une bibliothèque musicale</string>
     <string name="dash_libraries_selected_count">%1$d sur %2$d sélectionnées</string>
@@ -138,11 +134,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Appuyez sur synchro pour récupérer vos listes Jellyfin</string>
     <string name="dash_playlists_empty_hint_subsonic">Appuyez sur synchro pour récupérer vos listes</string>
     <string name="dash_playlists_empty_title">Aucune liste de lecture synchronisée</string>
-    <string name="dash_playlists_synced_count">%1$d listes de lecture synchronisées</string>
     <string name="dash_quick_actions">Actions rapides</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Gérer votre connexion au serveur Jellyfin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Gérer Navidrome, Airsonic et d\'autres serveurs compatibles Subsonic.</string>
-    <string name="dash_song_count">%1$d chansons</string>
     <string name="dash_status_fetching_playlists">Récupération des listes de lecture…</string>
     <string name="dash_status_library_sync_complete">Synchronisation de la bibliothèque terminée</string>
     <string name="dash_status_sync_complete">Synchronisation terminée</string>
@@ -180,7 +174,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Aucun résultat pour « %1$s »</string>
     <string name="search_no_results_found">Aucun résultat trouvé.</string>
-    <string name="search_nothing_found">Rien trouvé</string>
     <string name="search_placeholder">Rechercher…</string>
     <string name="search_try_different_or_filters">Essayez un autre terme ou vérifiez vos filtres.</string>
     <string name="search_filter_all">Tout</string>
@@ -226,6 +219,8 @@
     <string name="setup_battery_optimization_description">Certains appareils Android ferment agressivement les applications en arrière-plan. Désactivez l\'optimisation de la batterie pour PixelPlayer afin d\'éviter les interruptions de lecture inattendues.</string>
     <string name="setup_disable_battery_optimization">Désactiver l\'optimisation</string>
     <string name="setup_permission_granted">Autorisation accordée</string>
+    <string name="setup_open_settings">Ouvrir les paramètres</string>
+    <string name="setup_permission_blocked_description">Android n\'affichera plus cette demande. Vous pouvez accorder l\'autorisation dans les paramètres de l\'application.</string>
     <string name="setup_permission_media_title">Autorisation média</string>
     <string name="setup_permission_notifications_description">Activez les notifications pour contrôler votre musique depuis l\'écran de verrouillage et le volet de notification.</string>
     <string name="setup_permission_notifications_title">Notifications</string>
@@ -252,11 +247,11 @@
     <string name="tab_songs">CHANSONS</string>
     <string name="toast_added_to_queue">Ajouté à la file d\'attente</string>
     <string name="toast_crash_log_copied">Journal d\'erreur copié dans le presse-papiers</string>
-    <string name="toast_grant_all_permissions">Veuillez accorder toutes les autorisations requises.</string>
     <string name="toast_grant_permission_first">Veuillez d\'abord accorder l\'autorisation requise.</string>
     <string name="toast_grant_storage_first">Accordez d\'abord les autorisations de stockage</string>
     <string name="toast_playing_next">Passera ensuite</string>
     <string name="toast_playlist_created">Playlist créée avec succès</string>
+    <string name="playlist_create_failed">Impossible de créer la playlist. Réessayez.</string>
     <string name="unknown_version">Version inconnue</string>
     <string name="word_delimiter_add_title">Ajouter un nouveau délimiteur de mot</string>
     <string name="word_delimiter_empty">Aucun délimiteur de mot configuré</string>

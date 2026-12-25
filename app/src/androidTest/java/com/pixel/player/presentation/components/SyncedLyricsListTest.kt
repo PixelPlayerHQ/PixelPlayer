@@ -9,7 +9,13 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -88,6 +94,42 @@ class SyncedLyricsListTest {
     }
 
     @Test
+    fun theListStaysWhereTheUserScrolledItUntilTheHoldEnds() {
+        val lines = List(60) { index -> timedLine(startMs = index * 1_000, gapMs = 1_000) }
+        setLyrics(lines.toImmutableList())
+        play(untilMs = 5_500)
+
+        composeRule.onNodeWithTag(LIST_TAG).performTouchInput { swipeUp(durationMillis = 200) }
+        // The hold counts from the end of the fling.
+        play(untilMs = 7_500)
+        val scrolledTo = listState.firstVisibleItemIndex
+        assertWithMessage("first line after the swipe").that(scrolledTo).isGreaterThan(7)
+
+        play(untilMs = 7_500 + USER_SCROLL_HOLD_MS / 2)
+        assertWithMessage("first line during the hold").that(listState.firstVisibleItemIndex).isEqualTo(scrolledTo)
+
+        play(untilMs = 7_500 + USER_SCROLL_HOLD_MS + 900)
+        val sungLine = (playbackMs / 1_000).toInt()
+        assertWithMessage("distance of the sung line from its resting place")
+            .that(abs(distanceFromAnchor(sungLine)))
+            .isAtMost(ARRIVAL_TOLERANCE_PX)
+    }
+
+    @Test
+    fun arabicWordsRunFromRightToLeftInALeftToRightInterface() {
+        val words = listOf("مرحبا", "يا", "صديقي").mapIndexed { index, word ->
+            SyncedWord(time = index * 500, word = word)
+        }
+        setLyrics(listOf(SyncedLine(time = 0, line = words.joinToString(" ") { it.word }, words = words)).toImmutableList())
+
+        val lefts = words.map { word ->
+            composeRule.onNodeWithText(word.word, useUnmergedTree = true).getBoundsInRoot().left.value
+        }
+
+        assertWithMessage("left edges of the words in reading order").that(lefts).isInStrictOrder(Comparator.reverseOrder<Float>())
+    }
+
+    @Test
     fun aLineWithoutWordTimingsStartsOnTimeBetweenReports() {
         val reported = mutableLongStateOf(900L)
         lateinit var shown: State<Long>
@@ -140,11 +182,10 @@ class SyncedLyricsListTest {
                     accentColor = Color.White,
                     textStyle = TextStyle(fontSize = 24.sp, lineHeight = 30.sp),
                     onLineClick = {},
-                    highlightZoneFraction = 0.08f,
                     highlightOffsetDp = HIGHLIGHT_OFFSET,
                     autoscrollAnimationSpec = tween(350),
                     useAnimatedLyrics = true,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().testTag(LIST_TAG),
                     contentPadding = PaddingValues(top = 130.dp, bottom = 100.dp)
                 )
             }
@@ -184,5 +225,6 @@ class SyncedLyricsListTest {
         const val FRAME_MS = 16L
         const val REPORT_MS = 250L
         const val ARRIVAL_TOLERANCE_PX = 12f
+        const val LIST_TAG = "lyrics"
     }
 }

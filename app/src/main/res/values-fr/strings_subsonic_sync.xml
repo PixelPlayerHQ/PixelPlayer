@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Playlist Navidrome / Subsonic</string>
     <string name="subsonic_playlist_create_subtitle">Enregistrée sur votre serveur, elle apparaît aussi dans vos autres applications.</string>
     <string name="subsonic_playlist_read_only">Cette playlist du serveur est en lecture seule et ne peut pas être modifiée ici.</string>
+    <string name="server_playlist_kept_locally">Impossible de créer « %1$s » sur le serveur. Elle reste uniquement sur cet appareil.</string>
     <string name="subsonic_playlist_delete_confirm_body">« %1$s » sera aussi supprimée de votre serveur Navidrome / Subsonic.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="one">%d chanson n\'est pas sur votre serveur et n\'a donc pas été ajoutée.</item>

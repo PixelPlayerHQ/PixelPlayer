@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Hiển thị mỗi ca sĩ ở một phía riêng khi lời bài hát có đánh dấu giọng (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Hát bè</string>
     <string name="lyrics_background_vocals_subtitle">Hiển thị phần hát bè với cỡ chữ nhỏ hơn bên dưới dòng chính</string>
+    <string name="lyrics_cd_open_full_screen">Mở lời bài hát toàn màn hình</string>
 </resources>

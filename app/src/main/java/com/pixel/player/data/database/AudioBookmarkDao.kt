@@ -18,6 +18,13 @@ interface AudioBookmarkDao {
     @Query("SELECT * FROM audio_bookmarks ORDER BY created_time DESC")
     suspend fun getAllBookmarksOnce(): List<AudioBookmarkEntity>
 
+    /** Songs with bookmarks that are out of the library while their file still exists. */
+    @Query("""
+        SELECT DISTINCT song_id FROM audio_bookmarks
+        WHERE song_id IN (SELECT CAST(song_id AS TEXT) FROM removed_songs WHERE deleted_at IS NULL)
+    """)
+    suspend fun getHiddenSongIds(): List<String>
+
     @Query("DELETE FROM audio_bookmarks")
     suspend fun deleteAll()
 

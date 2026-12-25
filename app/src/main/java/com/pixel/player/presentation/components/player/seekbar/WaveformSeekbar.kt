@@ -28,7 +28,7 @@ import com.pixel.player.data.waveform.Waveform
 import com.pixel.player.data.waveform.WaveformAccumulator
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 
-private val WaveformContainerHeight = 32.dp
+internal val WaveformContainerHeight = 32.dp
 private val WaveformBarWidth = 3.dp
 private val WaveformBarGap = 2.dp
 private val PlayheadWidth = 2.dp
@@ -60,6 +60,7 @@ internal fun WaveformSeekbar(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
     onValueCommit: (Float) -> Unit,
+    onValueCancel: () -> Unit,
     activeTrackColor: Color,
     inactiveTrackColor: Color,
     thumbColor: Color,
@@ -69,6 +70,11 @@ internal fun WaveformSeekbar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
+    // Read only while drawing, so new colors leave the bar geometry in the draw cache alone.
+    val latestActiveTrackColor by rememberUpdatedState(activeTrackColor)
+    val latestInactiveTrackColor by rememberUpdatedState(inactiveTrackColor)
+    val latestThumbColor by rememberUpdatedState(thumbColor)
+
     val density = LocalDensity.current
     val edgePaddingPx = with(density) { trackEdgePadding.coerceAtLeast(0.dp).toPx() }
     val barWidthPx = with(density) { WaveformBarWidth.toPx() }
@@ -111,8 +117,10 @@ internal fun WaveformSeekbar(
                 enabled = enabled,
                 edgePaddingPx = edgePaddingPx,
                 semanticsLabel = semanticsLabel,
+                focusColor = thumbColor,
                 onValueChange = onValueChange,
                 onValueCommit = onValueCommit,
+                onValueCancel = onValueCancel,
                 onInteractionChange = { isInteracting = it }
             )
             .drawWithCache {
@@ -150,14 +158,14 @@ internal fun WaveformSeekbar(
                         lastGrowth = growth
                     }
                     val playedX = trackStart + trackWidth * normalizedSeekValue(value())
-                    drawPath(bars, inactiveTrackColor)
+                    drawPath(bars, latestInactiveTrackColor)
                     if (playedX > trackStart) {
-                        clipRect(right = playedX) { drawPath(bars, activeTrackColor) }
+                        clipRect(right = playedX) { drawPath(bars, latestActiveTrackColor) }
                     }
                     val alpha = playheadAlpha.value
                     if (alpha > 0f) {
                         drawRoundRect(
-                            color = thumbColor,
+                            color = latestThumbColor,
                             alpha = alpha,
                             topLeft = Offset(playedX - playheadWidthPx / 2f, 0f),
                             size = Size(playheadWidthPx, size.height),

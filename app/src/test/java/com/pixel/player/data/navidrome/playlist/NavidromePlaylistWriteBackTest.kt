@@ -5,6 +5,7 @@ import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.NavidromeDao
 import com.pixel.player.data.database.NavidromePlaylistEntity
 import com.pixel.player.data.database.SongEntity
+import com.pixel.player.data.database.toEntity
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.navidrome.NavidromeAccountKey
 import com.pixel.player.data.navidrome.NavidromeAccounts
@@ -21,6 +22,7 @@ import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.param
 import com.pixel.player.data.network.navidrome.paramValues
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.preferences.editPlaylistsIn
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -30,12 +32,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.jupiter.api.Test
+import java.util.concurrent.ConcurrentHashMap
 
 class NavidromePlaylistWriteBackTest {
 
@@ -83,13 +87,21 @@ class NavidromePlaylistWriteBackTest {
 
     /** App playlists by id, standing in for the playlist store. */
     private val appPlaylists = linkedMapOf<String, Playlist>()
+    private val movedIds = mutableMapOf<String, String>()
     private val playlistPreferences: PlaylistPreferencesRepository = mockk {
         coEvery { getPlaylistsOnce() } answers { appPlaylists.values.toList() }
-        coEvery { updatePlaylist(any()) } answers { firstArg<Playlist>().let { appPlaylists[it.id] = it } }
+        coEvery { getPlaylistsOnce(any()) } answers { firstArg<List<String>>().mapNotNull(appPlaylists::get) }
+        coEvery { getPlaylistRowsOnce() } answers { appPlaylists.values.map { it.toEntity() } }
+        editPlaylistsIn(appPlaylists)
         coEvery { deletePlaylist(any()) } answers { appPlaylists.remove(firstArg<String>()) }
-        coEvery { replacePlaylistSongs(any(), any()) } answers {
-            val id = firstArg<String>()
-            appPlaylists[id]?.let { appPlaylists[id] = it.copy(songIds = secondArg()) } != null
+        coEvery { currentPlaylistId(any()) } answers { movedIds[firstArg<String>()] ?: firstArg() }
+        coEvery { rekeyPlaylist(any(), any(), any()) } answers {
+            val moved = appPlaylists.remove(firstArg<String>())
+            if (moved != null) {
+                appPlaylists[secondArg()] = moved.copy(id = secondArg(), source = thirdArg())
+                movedIds[firstArg()] = secondArg()
+            }
+            moved != null
         }
     }
 
@@ -134,6 +146,7 @@ class NavidromePlaylistWriteBackTest {
     @Test
     fun `adding songs sends updatePlaylist with songIdToAdd`() = runTest {
         serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a"))
         server.on("updatePlaylist", ok())
 
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + listOf("navidrome_b", "navidrome_c")) }
@@ -154,6 +167,7 @@ class NavidromePlaylistWriteBackTest {
             every { contentUriString } returns "navidrome://song%3Aone"
         }
         coEvery { musicDao.getSongsByIdsListSimple(listOf(-9_000_000_000_042L)) } returns listOf(librarySong)
+        server.on("getPlaylist", playlistReply())
         server.on("updatePlaylist", ok())
 
         val notOnServer = edit("navidrome_playlist:p1") { it.copy(songIds = listOf("-9000000000042", "17")) }
@@ -177,6 +191,19 @@ class NavidromePlaylistWriteBackTest {
         val request = server.requestsTo("updatePlaylist").single()
         assertThat(request.paramValues("songIndexToRemove")).containsExactly("1", "3").inOrder()
         assertThat(request.paramValues("songIdToAdd")).isEmpty()
+    }
+
+    @Test
+    fun `removing one copy of a repeated song leaves the others on the server`() = runTest {
+        serverPlaylist("p1", "navidrome_a", "navidrome_b", "navidrome_a", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a", "x", "b", "a", "a"))
+        server.on("updatePlaylist", ok())
+
+        edit("navidrome_playlist:p1") { it.copy(songIds = listOf("navidrome_a", "navidrome_b", "navidrome_a")) }
+        writeBack.flush(ACCOUNT)
+
+        assertThat(server.requestsTo("updatePlaylist").single().paramValues("songIndexToRemove")).hasSize(1)
+        assertThat(server.requestsTo("createPlaylist")).isEmpty()
     }
 
     @Test
@@ -215,7 +242,7 @@ class NavidromePlaylistWriteBackTest {
     fun `deleting sends deletePlaylist and keeps the playlist out of the next sync until sent`() = runTest {
         server.on("deletePlaylist", http(503), ok())
 
-        assertThat(writeBack.enqueueDelete(ACCOUNT, "p1")).isTrue()
+        assertThat(writeBack.enqueueDeletes(ACCOUNT, listOf("p1"))).containsExactly("p1")
         assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.RETRY)
         assertThat(writeBack.pendingDeletes(ACCOUNT)).containsExactly("p1")
 
@@ -232,6 +259,7 @@ class NavidromePlaylistWriteBackTest {
             id = pendingId, name = "Road trip", songIds = listOf("navidrome_a", "navidrome_b"),
             coverColorArgb = 7, source = "NAVIDROME"
         )
+        server.on("getPlaylists", playlistsReply())
         server.on("createPlaylist", ok {
             put("playlist", JSONObject().put("id", "new-1").put("name", "Road trip").put("owner", "alice"))
         })
@@ -252,6 +280,7 @@ class NavidromePlaylistWriteBackTest {
     @Test
     fun `offline failures stay queued in order and are sent on the next flush`() = runTest {
         serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a"))
         server.on("updatePlaylist", http(503), ok())
 
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
@@ -273,18 +302,22 @@ class NavidromePlaylistWriteBackTest {
     @Test
     fun `a refused change is dropped and the playlist reloaded from the server`() = runTest {
         serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a"))
         server.on("updatePlaylist", failed(50, "Not owner"))
 
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
 
         assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
         assertThat(store.ops.values.flatten()).isEmpty()
+        // Should this reload fail too, the next sync must not take the playlist for unchanged.
+        verify { repository.markPlaylistOutdated("p1") }
         coVerify { repository.syncPlaylistSongs("p1") }
     }
 
     @Test
     fun `an edit is sent right away and a failure schedules a retry`() = runTest {
         serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a"))
         server.on("updatePlaylist", http(503))
         val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val sending = newWriteBack(appScope)
@@ -319,13 +352,14 @@ class NavidromePlaylistWriteBackTest {
             .containsExactly("navidrome_playlist:smart", "navidrome_playlist:bobs")
 
         edit("navidrome_playlist:bobs") { it.copy(songIds = it.songIds + "navidrome_b") }
-        assertThat(writeBack.enqueueDelete(ACCOUNT, "smart")).isFalse()
-        assertThat(writeBack.deletePlaylist("navidrome_playlist:bobs")).isFalse()
+        assertThat(writeBack.enqueueDeletes(ACCOUNT, listOf("smart"))).isEmpty()
+        assertThat(writeBack.deletePlaylists(listOf("navidrome_playlist:bobs")))
+            .containsExactly("navidrome_playlist:bobs")
 
         assertThat(store.ops.values.flatten()).isEmpty()
         writeBack.flush(ACCOUNT)
         assertThat(server.requests).isEmpty()
-        coVerify(exactly = 0) { repository.deletePlaylist(any()) }
+        coVerify(exactly = 0) { repository.deletePlaylists(any()) }
     }
 
     @Test
@@ -352,6 +386,7 @@ class NavidromePlaylistWriteBackTest {
             every { contentUriString } returns "navidrome://$ACCOUNT/song-1"
         }
         coEvery { musicDao.getSongsByIdsListSimple(any()) } returns listOf(theirs, ours)
+        otherServer.on("getPlaylist", playlistReply())
         otherServer.on("updatePlaylist", ok())
 
         val notOnServer = edit(appId) { it.copy(songIds = listOf("-42", "-43")) }
@@ -367,6 +402,7 @@ class NavidromePlaylistWriteBackTest {
     @Test
     fun `flush without playlist reload skips syncPlaylistSongs to avoid syncMutex re-entry`() = runTest {
         serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a"))
         server.on("updatePlaylist", ok())
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
 
@@ -380,6 +416,7 @@ class NavidromePlaylistWriteBackTest {
     fun `account-scoped direct song ids match only their own non-legacy server`() = runTest {
         val appId = "navidrome_playlist:$OTHER_ACCOUNT:p9"
         appPlaylists[appId] = Playlist(id = appId, name = "Theirs", songIds = emptyList(), source = "NAVIDROME")
+        otherServer.on("getPlaylist", playlistReply())
         otherServer.on("updatePlaylist", ok())
 
         val notOnServer = edit(appId) {
@@ -391,8 +428,123 @@ class NavidromePlaylistWriteBackTest {
         assertThat(otherServer.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("song-9")
     }
 
+    @Test
+    fun `songs whose lost answer left them on the server are not added again`() = runTest {
+        serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a", "b"))
+        server.on("updatePlaylist", ok())
+
+        edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + listOf("navidrome_b", "navidrome_c")) }
+        writeBack.flush(ACCOUNT)
+
+        assertThat(server.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("c")
+    }
+
+    private suspend fun pendingPlaylist(vararg appSongIds: String): String {
+        val pendingId = writeBack.newPendingPlaylistId(ACCOUNT)
+        appPlaylists[pendingId] =
+            Playlist(id = pendingId, name = "Road trip", songIds = appSongIds.toList(), source = "NAVIDROME")
+        writeBack.enqueueCreate(pendingId)
+        return pendingId
+    }
+
+    private fun roadTrip(id: String) = JSONObject().put("id", id).put("name", "Road trip").put("owner", "alice")
+
+    private fun playlistsReply(vararg ids: String) =
+        ok { put("playlists", JSONObject().put("playlist", JSONArray(ids.map(::roadTrip)))) }
+
+    @Test
+    fun `a creation whose answer was lost takes over the playlist it left instead of a second one`() = runTest {
+        // "old" was made on another device, with the same name and songs, and isn't known here yet.
+        server.on("createPlaylist", http(503))
+        server.on("getPlaylists", playlistsReply("old"), playlistsReply("old", "new-1"))
+        server.on("getPlaylist", playlistReply("a"))
+        server.on("updatePlaylist", ok())
+        val pendingId = pendingPlaylist("navidrome_a")
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.RETRY)
+
+        // Edited here before the next attempt.
+        edit(pendingId) { it.copy(songIds = it.songIds + "navidrome_b") }
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+
+        assertThat(server.requestsTo("createPlaylist")).hasSize(1)
+        assertThat(appPlaylists.keys).containsExactly("navidrome_playlist:new-1")
+        assertThat(appPlaylists.getValue("navidrome_playlist:new-1").songIds)
+            .containsExactly("navidrome_a", "navidrome_b").inOrder()
+        val added = server.requestsTo("updatePlaylist").single()
+        assertThat(added.param("playlistId")).isEqualTo("new-1")
+        assertThat(added.paramValues("songIdToAdd")).containsExactly("b")
+    }
+
+    @Test
+    fun `a creation that never reached the server doesn't take over someone else's playlist`() = runTest {
+        server.on("getPlaylists", playlistsReply("old"))
+        server.on("getPlaylist", playlistReply())
+        server.on("createPlaylist", http(503), ok { put("playlist", roadTrip("new-1")) })
+        pendingPlaylist()
+
+        writeBack.flush(ACCOUNT)
+        writeBack.flush(ACCOUNT)
+
+        assertThat(server.requestsTo("createPlaylist")).hasSize(2)
+        assertThat(appPlaylists.keys).containsExactly("navidrome_playlist:new-1")
+    }
+
+    @Test
+    fun `an answer read before an edit was sent doesn't overwrite it`() = runTest {
+        serverPlaylist("p1", "navidrome_a")
+        server.on("getPlaylist", playlistReply("a"))
+        server.on("updatePlaylist", ok())
+        val revision = writeBack.editRevision(ACCOUNT, "p1")
+
+        edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
+        writeBack.flush(ACCOUNT)
+        assertThat(writeBack.hasPendingChanges(ACCOUNT, "p1")).isFalse()
+
+        assertThat(writeBack.saveFromServer(ACCOUNT, "p1", revision) { error("Must not run") }).isFalse()
+        val current = writeBack.editRevision(ACCOUNT, "p1")
+        assertThat(writeBack.saveFromServer(ACCOUNT, "p1", current) { }).isTrue()
+    }
+
+    @Test
+    fun `an edit and a deletion under the pending id reach the playlist created meanwhile`() = runTest {
+        server.on("getPlaylists", playlistsReply())
+        server.on("createPlaylist", ok { put("playlist", roadTrip("new-1")) })
+        server.on("getPlaylist", playlistReply("a"))
+        server.on("updatePlaylist", ok())
+        val pendingId = pendingPlaylist("navidrome_a")
+        writeBack.flush(ACCOUNT)
+
+        // The open screen still knows the playlist by its old id.
+        writeBack.trackEdits(listOf(pendingId)) {
+            val id = playlistPreferences.currentPlaylistId(pendingId)
+            appPlaylists[id] = appPlaylists.getValue(id).copy(songIds = listOf("navidrome_a", "navidrome_b"))
+        }
+        writeBack.flush(ACCOUNT)
+        assertThat(server.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("b")
+
+        assertThat(writeBack.deletePlaylists(listOf(pendingId))).isEmpty()
+        coVerify { repository.deletePlaylists(listOf("new-1")) }
+    }
+
+    @Test
+    fun `a refused creation leaves a local playlist and says so`() = runTest {
+        server.on("getPlaylists", playlistsReply())
+        server.on("createPlaylist", failed(50, "Not allowed to create playlists"))
+        pendingPlaylist("navidrome_a")
+
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+
+        val kept = appPlaylists.values.single()
+        assertThat(writeBack.isServerPlaylist(kept.id)).isFalse()
+        assertThat(kept.source).isEqualTo("LOCAL")
+        assertThat(kept.songIds).containsExactly("navidrome_a")
+        assertThat(store.ops.values.flatten()).isEmpty()
+        assertThat(writeBack.playlistsKeptLocally.first()).isEqualTo("Road trip")
+    }
+
     private class InMemoryStore : NavidromePlaylistWriteBackStore {
-        val ops = mutableMapOf<String, List<NavidromePlaylistOp>>()
+        val ops = ConcurrentHashMap<String, List<NavidromePlaylistOp>>()
         private val readOnly = mutableMapOf<String, Set<String>>()
 
         override fun ops(account: String) = ops[account].orEmpty()

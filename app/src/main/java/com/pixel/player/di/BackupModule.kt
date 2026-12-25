@@ -31,8 +31,10 @@ object BackupModule {
     @Singleton
     @BackupGson
     fun provideBackupGson(): Gson {
+        // Compact and without HTML escaping, which would turn every "<" of a synced lyric into six
+        // characters: large sections have a size limit.
         return GsonBuilder()
-            .setPrettyPrinting()
+            .disableHtmlEscaping()
             .serializeNulls()
             .create()
     }

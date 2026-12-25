@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import android.graphics.Matrix
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,10 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.RoundedPolygon
 import androidx.graphics.shapes.toPath
+import androidx.graphics.shapes.transformed
 import com.pixel.player.data.worker.SyncProgress
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /** Shapes a setup step's backdrop settles on: a large one top-end, a smaller one bottom-start. */
 private class SetupHeroShapes(val primary: RoundedPolygon, val secondary: RoundedPolygon)
@@ -69,35 +73,50 @@ internal fun setupPetalStage(progress: SyncProgress): Int = when {
 }
 
 /**
- * One shape that morphs from wherever it is to each new target. Only [progress] changes while
- * a morph runs, and it is read in the draw phase, so a morph costs a redraw per frame and a
- * settled shape costs nothing.
+ * One shape that morphs from wherever it is to each new target, turning by [turn] degrees on the
+ * way. Only the animated values change while a morph runs, and they are read in the draw phase, so
+ * a morph costs a redraw per frame and a settled shape costs nothing.
+ *
+ * The turn adds up over the steps, so the angle never has to jump back; each target is turned the
+ * other way first and still comes to rest upright.
  */
 @Stable
-private class HeroMorph(initial: RoundedPolygon) {
+private class HeroMorph(initial: RoundedPolygon, private val turn: Float) {
+    private var target = initial
     private var from = initial
     private var to = initial
+    private var restAngle = 0f
     var morph by mutableStateOf(Morph(initial, initial))
         private set
-    /** Starts at 0 so the first shape grows in too. */
     val progress = Animatable(0f)
+    /** Both start away from their resting value, so the first shape grows and turns into place. */
+    val angle = Animatable(-turn)
+    val scale = Animatable(0.86f)
 
-    suspend fun morphTo(target: RoundedPolygon, spec: AnimationSpec<Float>) {
-        if (target !== to) {
+    suspend fun morphTo(shape: RoundedPolygon, spec: AnimationSpec<Float>) = coroutineScope {
+        if (shape !== target) {
+            target = shape
+            restAngle += turn
             // Interrupted half way: carry on from whichever end it is closer to.
             from = if (progress.value < 0.5f) from else to
-            to = target
-            morph = Morph(from, target)
+            to = shape.rotated(-restAngle)
+            morph = Morph(from, to)
             progress.snapTo(0f)
         }
+        launch { angle.animateTo(restAngle, spec) }
+        launch { scale.animateTo(1f, spec) }
         progress.animateTo(1f, spec)
     }
 }
 
+/** MaterialShapes are normalised to the unit square, so they turn around (0.5, 0.5). */
+private fun RoundedPolygon.rotated(degrees: Float): RoundedPolygon =
+    transformed(Matrix().apply { setRotate(degrees, 0.5f, 0.5f) })
+
 /**
  * Backdrop for the first-run setup (after Flow's onboarding hero): every step has its own
- * MaterialShapes pair that morphs from the previous step's, growing from 86% and unwinding
- * 45° on the way. Petal changes on the library step use the quicker spec.
+ * MaterialShapes pair that morphs from the previous step's, turning 45° on the way. The first
+ * pair also grows in from 86%. Petal changes on the library step use the quicker spec.
  */
 @Composable
 internal fun SetupHeroBackdrop(
@@ -106,8 +125,8 @@ internal fun SetupHeroBackdrop(
     modifier: Modifier = Modifier,
 ) {
     val shapes = setupHeroShapes(page, petalStage)
-    val primary = remember { HeroMorph(shapes.primary) }
-    val secondary = remember { HeroMorph(shapes.secondary) }
+    val primary = remember { HeroMorph(shapes.primary, turn = 45f) }
+    val secondary = remember { HeroMorph(shapes.secondary, turn = -45f) }
     val slowSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
     val fastSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     // Petal changes keep the page; only those take the quick spec.
@@ -136,8 +155,8 @@ internal fun SetupHeroBackdrop(
             // Low enough to clear the page content's own backgrounds; the bottom bar covers the rest.
             val smallCenter = Offset(0f, size.height * 0.86f)
             onDrawBehind {
-                drawHeroShape(primary, androidPath, path, bigCenter, big, spin = -45f, primaryColor)
-                drawHeroShape(secondary, androidPath, path, smallCenter, small, spin = 45f, secondaryColor)
+                drawHeroShape(primary, androidPath, path, bigCenter, big, primaryColor)
+                drawHeroShape(secondary, androidPath, path, smallCenter, small, secondaryColor)
             }
         }
     )
@@ -149,18 +168,15 @@ private fun DrawScope.drawHeroShape(
     path: Path,
     center: Offset,
     diameter: Float,
-    spin: Float,
     color: Color,
 ) {
-    val p = hero.progress.value
     androidPath.rewind()
-    hero.morph.toPath(p.coerceIn(0f, 1f), androidPath)
-    val side = diameter * (0.86f + 0.14f * p)
+    hero.morph.toPath(hero.progress.value.coerceIn(0f, 1f), androidPath)
+    val side = diameter * hero.scale.value
     withTransform({
         translate(center.x, center.y)
-        rotate(spin * (1f - p), pivot = Offset.Zero)
+        rotate(hero.angle.value, pivot = Offset.Zero)
         scale(side, side, pivot = Offset.Zero)
-        // MaterialShapes are normalised to the unit square around (0.5, 0.5).
         translate(-0.5f, -0.5f)
     }) {
         drawPath(path, color)

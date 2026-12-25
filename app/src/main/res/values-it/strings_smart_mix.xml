@@ -33,6 +33,7 @@
     <string name="mix_saved">Salvata come %1$s</string>
     <string name="mix_save_failed">Impossibile salvare questa playlist. L\'anteprima è ancora qui; prova a salvare di nuovo.</string>
     <string name="mix_no_matches">Nessun brano corrispondente trovato. Modifica la richiesta o imposta l\'energia su Auto.</string>
+    <string name="mix_no_matches_auto_energy">Nessun brano corrispondente trovato. Prova con un altro artista, genere o mood.</string>
     <string name="mix_daily_updated">Daily Mix aggiornato</string>
     <string name="mix_undo">Annulla</string>
     <plurals name="mix_matching_songs">

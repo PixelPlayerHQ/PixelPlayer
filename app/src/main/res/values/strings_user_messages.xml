@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">The backup file is damaged.</string>
     <string name="backup_error_too_old">This backup is from a version that is no longer supported.</string>
     <string name="backup_error_write">The backup file couldn\'t be saved. Check the free space and try again.</string>
+    <string name="backup_error_section_too_large">This section is too large for a backup. Leave it out and try again.</string>
+    <string name="backup_error_access_lost">PixelPlayer can\'t read this file any more. Choose it again from your files.</string>
+    <string name="backup_warning_section_too_large">This section is too large to restore, so it is left out.</string>
     <string name="backup_warning_extension">The file name doesn\'t end in .pxpl, so this may not be a backup.</string>
     <string name="backup_warning_unknown_files">The backup contains files PixelPlayer doesn\'t know. They are ignored.</string>
     <string name="backup_warning_newer_version">This backup is from a newer version. Some data may not be restored.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Enter a valid server URL.</string>
     <string name="server_url_error_credentials">The server URL must not contain a user name or password.</string>
     <string name="server_url_error_https_required">Use https:// for servers outside your local network.</string>
-    <string name="jellyfin_sync_all_running">Syncing all playlists and songs…</string>
-    <string name="jellyfin_sync_playlists_running">Syncing playlists…</string>
     <string name="jellyfin_sync_songs_running">Syncing songs…</string>
     <string name="jellyfin_sync_all_done">Synced. Playlists: %1$d, songs: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synced. Playlists: %1$d, songs: %2$d, failed playlists: %3$d</string>

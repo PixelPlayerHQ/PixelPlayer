@@ -1,11 +1,5 @@
 package com.pixel.player.presentation.radio
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -47,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -61,6 +56,8 @@ import coil.request.ImageRequest
 import com.pixel.player.R
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.RadioStationMedia
+import com.pixel.player.presentation.utils.rememberLoopingPhase
+import com.pixel.player.presentation.utils.thereAndBack
 import com.pixel.player.utils.AudioMetaUtils
 import java.util.Locale
 
@@ -234,6 +231,8 @@ fun RadioStationTile(
         Text(
             text = station.name,
             style = MaterialTheme.typography.labelLarge,
+            // The row is as tall as its tallest visible tile, so all tiles have the same height.
+            minLines = 2,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
@@ -266,14 +265,8 @@ fun RadioLiveChip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val dotModifier = if (isPulsing) {
-                val transition = rememberInfiniteTransition(label = "radioLivePulse")
-                val pulseState = transition.animateFloat(
-                    initialValue = 1f,
-                    targetValue = 0.35f,
-                    animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
-                    label = "radioLivePulseAlpha",
-                )
-                Modifier.graphicsLayer { alpha = pulseState.value }
+                val pulse = rememberLoopingPhase(running = true, periodMillis = 1_800)
+                Modifier.graphicsLayer { alpha = 1f - 0.65f * thereAndBack(pulse.floatValue) }
             } else {
                 Modifier
             }
@@ -359,14 +352,18 @@ fun RadioLiveProgressSection(
 }
 
 /** Country, first genres and stream format of a station, for list rows. */
-fun radioStationSubtitle(station: RadioStation): String {
-    val format = listOfNotNull(
-        station.codec,
-        station.bitrateKbps.takeIf { it > 0 }?.let { "$it kbps" },
-    ).joinToString(" ")
-    return listOf(RadioStationMedia.describe(station), format)
-        .filter { it.isNotEmpty() && it != station.name }
-        .joinToString(" · ")
+@Composable
+internal fun radioStationSubtitle(station: RadioStation): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(station, locale) {
+        val format = listOfNotNull(
+            station.codec,
+            station.bitrateKbps.takeIf { it > 0 }?.let { "$it kbps" },
+        ).joinToString(" ")
+        listOf(RadioStationMedia.describe(station, locale), format)
+            .filter { it.isNotEmpty() && it != station.name }
+            .joinToString(" · ")
+    }
 }
 
 private fun streamFormatLabel(mimeType: String?, bitrate: Int?): String? {

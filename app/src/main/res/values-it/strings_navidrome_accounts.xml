@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">Altre opzioni per %1$s</string>
     <string name="navidrome_accounts_rename">Rinomina</string>
     <string name="navidrome_accounts_remove">Rimuovi</string>
-    <string name="navidrome_accounts_off">Spento. I suoi brani restano nascosti finché non lo riaccendi.</string>
+    <string name="navidrome_accounts_off">Spento. I suoi brani e le sue playlist restano nascosti finché non lo riaccendi.</string>
     <string name="navidrome_accounts_syncing">Sincronizzazione…</string>
     <string name="navidrome_accounts_syncing_percent">Sincronizzazione… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Non ancora sincronizzato</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">Lascia vuoto per mostrare %1$s</string>
     <string name="navidrome_accounts_save">Salva</string>
     <string name="navidrome_accounts_remove_title">Rimuovere %1$s?</string>
-    <string name="navidrome_accounts_remove_body">I suoi brani, playlist, preferiti e testi vengono rimossi dall\'app. Nulla cambia sul server e gli altri tuoi server restano invariati.</string>
+    <string name="navidrome_accounts_remove_body">I suoi brani, playlist, preferiti e testi vengono rimossi dall\'app e i brani che hai scaricato da questo server vengono eliminati dal dispositivo. Nulla cambia sul server e gli altri tuoi server restano invariati.</string>
+    <string name="navidrome_accounts_playlist_server_off">Il server di questa playlist è spento, quindi la playlist non può essere modificata.</string>
     <string name="navidrome_accounts_source_badge">%1$s su %2$s</string>
 </resources>

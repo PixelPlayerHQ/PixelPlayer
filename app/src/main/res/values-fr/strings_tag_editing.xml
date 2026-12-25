@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Modifier %d chanson</item>
+        <item quantity="many">Modifier %d chansons</item>
+        <item quantity="other">Modifier %d chansons</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Cela remplacera la pochette de %d chanson sélectionnée.</item>
+        <item quantity="many">Cela remplacera les pochettes des %d chansons sélectionnées.</item>
+        <item quantity="other">Cela remplacera les pochettes des %d chansons sélectionnées.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d chanson mise à jour</item>
+        <item quantity="many">%d chansons mises à jour</item>
+        <item quantity="other">%d chansons mises à jour</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Mise à jour de la chanson %1$d sur %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Modification des tags</string>
+    <string name="bulk_tag_edit_already_running">Des chansons sont encore en cours de mise à jour. Réessayez une fois que c\'est terminé.</string>
+    <string name="tag_error_too_long">%1$s : saisissez au maximum %2$d caractères</string>
+    <string name="tag_error_gain">%1$s : saisissez un nombre en dB, par exemple -6.50</string>
+    <string name="tag_error_no_title">Saisissez un titre</string>
+    <string name="tag_error_field_count">Vous pouvez modifier au maximum %1$d champs personnalisés à la fois</string>
+    <string name="tag_error_field_reserved">%1$s ne peut pas être un champ personnalisé. Utilisez le champ prévu dans ce formulaire.</string>
+    <string name="tag_error_field_twice">Le champ %1$s est présent deux fois</string>
+    <string name="tag_error_field_no_value">Saisissez une valeur pour %1$s</string>
+    <string name="tag_error_field_no_name">Saisissez un nom pour chaque champ personnalisé</string>
+    <string name="tag_error_field_name_characters">Les noms de champ ne peuvent contenir que A–Z, 0–9, des espaces, des points, des tirets et des tirets bas</string>
+    <string name="no_app_to_pick_files">Aucune application de cet appareil ne peut ouvrir le sélecteur de fichiers</string>
+</resources>

@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -38,9 +38,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.Sort
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Shuffle
@@ -70,20 +70,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.MusicFolder
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.presentation.components.horizontalEdgeFades
 import com.pixel.player.ui.theme.RoundedSans
 import java.io.File
 import androidx.compose.ui.res.stringResource
@@ -106,7 +105,6 @@ private data class LibraryToolbarContent(
     val folderRootPath: String,
     val folderRootLabel: String,
     val currentStorageFilter: StorageFilter,
-    val iconRotation: Float,
     val showFolderPlayAllButton: Boolean
 ) {
     val mode: LibraryToolbarMode
@@ -120,7 +118,7 @@ private data class LibraryToolbarContent(
 @Composable
 fun LibraryActionRow(
     onMainActionClick: () -> Unit,
-    iconRotation: Float,
+    iconRotation: () -> Float,
     onSortClick: () -> Unit,
     onLocateClick: () -> Unit = {},
     showSortButton: Boolean,
@@ -134,6 +132,7 @@ fun LibraryActionRow(
     folderRootLabel: String,
     onFolderClick: (String) -> Unit,
     onNavigateBack: () -> Unit,
+    onFolderRootClick: () -> Unit = {},
     isShuffleEnabled: Boolean = false,
     showStorageFilterButton: Boolean = false,
     currentStorageFilter: StorageFilter = StorageFilter.ALL,
@@ -154,12 +153,11 @@ fun LibraryActionRow(
             folderRootPath = folderRootPath,
             folderRootLabel = folderRootLabel,
             currentStorageFilter = currentStorageFilter,
-            iconRotation = iconRotation,
             showFolderPlayAllButton = showFolderPlayAllButton
         ),
         contentKey = { it.mode },
         contentAlignment = Alignment.CenterStart,
-        modifier = modifier.fillMaxWidth().height(48.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         transitionSpec = {
             val direction = if (targetState.mode == LibraryToolbarMode.BREADCRUMBS) 1 else -1
             ((slideInVertically(tween(240, easing = FastOutSlowInEasing)) { direction * it / 2 } +
@@ -171,10 +169,12 @@ fun LibraryActionRow(
     ) { content ->
         LibraryActionRowContent(
             content = content,
+            iconRotation = iconRotation,
             onMainActionClick = onMainActionClick,
             onSortClick = onSortClick,
             onLocateClick = onLocateClick,
             onFolderClick = onFolderClick,
+            onFolderRootClick = onFolderRootClick,
             onNavigateBack = onNavigateBack,
             onStorageFilterClick = onStorageFilterClick,
             onFolderPlayAllClick = onFolderPlayAllClick
@@ -186,10 +186,12 @@ fun LibraryActionRow(
 @Composable
 private fun LibraryActionRowContent(
     content: LibraryToolbarContent,
+    iconRotation: () -> Float,
     onMainActionClick: () -> Unit,
     onSortClick: () -> Unit,
     onLocateClick: () -> Unit,
     onFolderClick: (String) -> Unit,
+    onFolderRootClick: () -> Unit,
     onNavigateBack: () -> Unit,
     onStorageFilterClick: () -> Unit,
     onFolderPlayAllClick: () -> Unit
@@ -199,14 +201,12 @@ private fun LibraryActionRowContent(
     val showLocateButton = content.showLocateButton
     val showStorageFilterButton = content.showStorageFilterButton
     val currentStorageFilter = content.currentStorageFilter
-    val iconRotation = content.iconRotation
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .padding(start = 4.dp),
-        horizontalArrangement = Arrangement.Absolute.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
@@ -218,42 +218,25 @@ private fun LibraryActionRowContent(
                             rootPath = content.folderRootPath,
                             rootLabel = content.folderRootLabel,
                             onFolderClick = onFolderClick,
+                            onRootClick = onFolderRootClick,
                             onNavigateBack = onNavigateBack
                         )
                     }
                     if (content.showFolderPlayAllButton) {
                         Spacer(modifier = Modifier.width(8.dp))
-                        FilledTonalButton(
+                        // Without a label, which in some languages is wider than the path beside it.
+                        FilledTonalIconButton(
                             onClick = onFolderPlayAllClick,
-                            shape = RoundedCornerShape(26.dp),
-                            colors = ButtonDefaults.buttonColors(
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                             ),
-                            elevation = ButtonDefaults.buttonElevation(
-                                defaultElevation = 4.dp,
-                                pressedElevation = 6.dp
-                            ),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                            modifier = Modifier.height(genHeight)
+                            modifier = Modifier.size(genHeight)
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.rounded_play_arrow_24),
-                                    contentDescription = stringResource(R.string.cd_play_all),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = stringResource(R.string.action_play_all),
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 1,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_play_arrow_24),
+                                contentDescription = stringResource(R.string.cd_play_all)
+                            )
                         }
                     }
                 }
@@ -270,8 +253,8 @@ private fun LibraryActionRowContent(
                             contentColor = buttonContentColor
                         ),
                         elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp, pressedElevation = 6.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-                        modifier = Modifier.height(genHeight)
+                        contentPadding = PaddingValues(horizontal = 16.dp),
+                        modifier = Modifier.heightIn(min = genHeight)
                     ) {
                         val icon = if (isPlaylistTab) Icons.AutoMirrored.Rounded.PlaylistAdd else Icons.Rounded.Shuffle
                         val text = if (isPlaylistTab) {
@@ -294,11 +277,12 @@ private fun LibraryActionRowContent(
                                 contentDescription = contentDesc,
                                 modifier = Modifier
                                     .size(20.dp)
-                                    .graphicsLayer { rotationZ = iconRotation }
+                                    .graphicsLayer { rotationZ = iconRotation() }
                             )
                             Text(
                                 modifier = Modifier.animateContentSize(),
                                 text = text,
+                                maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Medium
@@ -336,13 +320,15 @@ private fun LibraryActionRowContent(
                 targetValue = if (showStorageFilterButton) 4.dp else 0.dp,
                 label = "GapFilter"
             )
+            // The buttons sit at the end of the row and come in from there.
+            val endSide = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedVisibility(
                     visible = showLocateButton,
-                    enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
+                    enter = slideInHorizontally(initialOffsetX = { endSide * it / 2 }) + fadeIn(),
+                    exit = slideOutHorizontally(targetOffsetX = { endSide * it / 2 }) + fadeOut()
                 ) {
                     FilledTonalIconButton(
                         onClick = onLocateClick,
@@ -365,8 +351,8 @@ private fun LibraryActionRowContent(
 
                 AnimatedVisibility(
                     visible = showStorageFilterButton,
-                    enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
+                    enter = slideInHorizontally(initialOffsetX = { endSide * it / 2 }) + fadeIn(),
+                    exit = slideOutHorizontally(targetOffsetX = { endSide * it / 2 }) + fadeOut()
                 ) {
                      val finalIcon = when(currentStorageFilter) {
                          StorageFilter.ALL -> Icons.Rounded.Dataset
@@ -493,6 +479,7 @@ fun Breadcrumbs(
     rootPath: String,
     rootLabel: String,
     onFolderClick: (String) -> Unit,
+    onRootClick: () -> Unit,
     onNavigateBack: () -> Unit
 ) {
     val rowState = rememberLazyListState()
@@ -552,32 +539,7 @@ fun Breadcrumbs(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .weight(1f)
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-
-                    val gradientWidth = 24.dp.toPx()
-
-                    if (showStartFade) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, Color.Black),
-                                endX = gradientWidth
-                            ),
-                            blendMode = BlendMode.DstIn
-                        )
-                    }
-
-                    if (showEndFade) {
-                        drawRect(
-                            brush = Brush.horizontalGradient(
-                                colors = listOf(Color.Black, Color.Transparent),
-                                startX = this.size.width - gradientWidth
-                            ),
-                            blendMode = BlendMode.DstIn
-                        )
-                    }
-                }
+                .horizontalEdgeFades(24.dp, fadeStart = { showStartFade }, fadeEnd = { showEndFade })
         ) {
             item { Spacer(modifier = Modifier.width(12.dp)) }
 
@@ -592,12 +554,12 @@ fun Breadcrumbs(
                     color = if (isLast) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .clickable(enabled = !isLast) { onFolderClick(path) }
+                        .clickable(enabled = !isLast) { if (index == 0) onRootClick() else onFolderClick(path) }
                         .padding(horizontal = 8.dp, vertical = 4.dp)
                 )
                 if (!isLast) {
                     Icon(
-                        imageVector = Icons.Rounded.ChevronRight,
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(20.dp)

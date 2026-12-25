@@ -47,8 +47,9 @@
     <string name="metadata_error_invalid_input">Dữ liệu nhập không hợp lệ.</string>
     <string name="metadata_error_unsupported_format">Định dạng tệp này không hỗ trợ chỉnh sửa.</string>
     <string name="metadata_error_write_failed">Không thể ghi siêu dữ liệu vào tệp. Tệp có thể bị hỏng.</string>
-    <string name="metadata_error_timeout">Thao tác mất quá nhiều thời gian và đã bị hủy.</string>
-    <string name="metadata_error_file_corrupted">Tệp có vẻ bị hỏng hoặc có định dạng không được hỗ trợ.</string>
+    <string name="metadata_error_no_space">Không đủ dung lượng trống để chỉnh sửa bài hát này. Hãy giải phóng bộ nhớ rồi thử lại.</string>
+    <string name="metadata_error_out_of_memory">Không đủ RAM để chỉnh sửa bài hát này. Hãy đóng các ứng dụng khác rồi thử lại.</string>
+    <string name="metadata_error_library_outdated">Thông tin về bài hát này trong thư viện đã cũ và đang được làm mới. Hãy thử lại sau khi quét xong.</string>
     <string name="metadata_error_io">Đã xảy ra lỗi khi truy cập tệp. Vui lòng thử lại.</string>
     <string name="metadata_error_unknown">Đã xảy ra lỗi không xác định khi chỉnh sửa siêu dữ liệu.</string>
     <string name="metadata_error_unsupported_source">Nguồn của bài hát này không hỗ trợ chỉnh sửa siêu dữ liệu.</string>

@@ -32,7 +32,12 @@ internal class SheetModalOverlayController(
     var selectedSongForInfo: Song? by mutableStateOf(null)
         private set
 
-    fun updateSelectedSongForInfo(song: Song?) {
+    /** Which copy of [selectedSongForInfo] was chosen: its position in the whole queue. */
+    var selectedSongQueueIndex: Int? = null
+        private set
+
+    fun updateSelectedSongForInfo(song: Song?, queueIndex: Int? = null) {
+        selectedSongQueueIndex = queueIndex
         selectedSongForInfo = song
     }
 
@@ -43,7 +48,7 @@ internal class SheetModalOverlayController(
     fun launchSaveQueueOverlay(
         songs: List<Song>,
         defaultName: String,
-        onConfirm: (String, Set<String>) -> Unit
+        onConfirm: (name: String, songIds: List<String>) -> Unit
     ) {
         if (pendingSaveQueueOverlay != null) return
         scope.launch {

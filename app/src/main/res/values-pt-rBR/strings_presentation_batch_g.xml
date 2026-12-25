@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Tempo de audição</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Tempo total de audição no período selecionado.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Número de reproduções</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quantas sessões você concluiu por segmento.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quantas reproduções começaram em cada segmento.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Sessão média</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Duração média da audição em cada segmento.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -31,6 +31,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Linha do tempo de audição</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Ainda não há dados de audição</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Pressione reproduzir para começar a montar sua linha do tempo de audição</string>
+    <string name="stats_empty_range_title">Nada foi reproduzido neste período</string>
+    <string name="stats_empty_range_subtitle">Escolha outro período para ver o que você ouviu antes.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Ritmo diário</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Ritmo semanal</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Ritmo mensal</string>
@@ -98,15 +100,15 @@
     <string name="device_capabilities_metric_local_music">Músicas locais</string>
     <string name="device_capabilities_storage_title">Armazenamento de música local</string>
     <string name="device_capabilities_storage_music_size">Tamanho das músicas</string>
-    <string name="device_capabilities_storage_music_count">%1$d músicas locais</string>
+    <string name="device_capabilities_storage_music_count">Músicas locais: %1$d</string>
     <string name="device_capabilities_storage_available">Disponível</string>
     <string name="device_capabilities_storage_total">%1$s no total</string>
     <string name="device_capabilities_storage_music_footprint">Espaço ocupado</string>
     <string name="device_capabilities_storage_device_used">Usado no dispositivo</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d músicas na nuvem</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d arquivos ilegíveis</string>
+    <string name="device_capabilities_storage_cloud_count">Músicas na nuvem: %1$d</string>
+    <string name="device_capabilities_storage_unavailable_count">Arquivos ilegíveis: %1$d</string>
     <string name="device_capabilities_playback_path_title">Caminho de reprodução</string>
     <string name="device_capabilities_buffer_frames">%1$d quadros por buffer</string>
     <string name="device_capabilities_hifi_pcm_float">PCM float Hi-Fi</string>
@@ -119,8 +121,8 @@
     <string name="device_capabilities_outputs_empty">Nenhuma rota de saída foi informada pelo Android.</string>
     <string name="device_capabilities_renderers_count">%1$s renderizadores</string>
     <string name="device_capabilities_formats_title">Compatibilidade de formatos</string>
-    <string name="device_capabilities_formats_supported_count">%1$d faixas compatíveis</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d formato desconhecido</string>
+    <string name="device_capabilities_formats_supported_count">Faixas compatíveis: %1$d</string>
+    <string name="device_capabilities_formats_unknown_count">Formato desconhecido: %1$d</string>
     <string name="device_capabilities_format_unsupported">Nenhum decodificador informado</string>
     <string name="device_capabilities_format_hardware">Decodificador de hardware</string>
     <string name="device_capabilities_format_software">Decodificador de software</string>
@@ -129,11 +131,11 @@
     <string name="device_capabilities_findings_title">Resultados de compatibilidade</string>
     <string name="device_capabilities_finding_clear_title">Nenhuma incompatibilidade relevante</string>
     <string name="device_capabilities_finding_clear_body">Suas faixas indexadas correspondem aos decodificadores informados pelo Android neste dispositivo.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d faixas podem não ser decodificadas nativamente</string>
+    <string name="device_capabilities_finding_unsupported_title">Faixas que talvez não toquem: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formatos para revisar: %1$s.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d faixas locais podem ser reamostradas</string>
+    <string name="device_capabilities_finding_resample_title">Faixas locais que podem ser reamostradas: %1$d</string>
     <string name="device_capabilities_finding_resample_body">A biblioteca chega a %1$d Hz, acima da taxa de amostragem atual da saída.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d faixas têm metadados desconhecidos</string>
+    <string name="device_capabilities_finding_unknown_title">Faixas com metadados desconhecidos: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">Uma nova verificação completa da biblioteca pode preencher dados ausentes de MIME, taxa de bits e taxa de amostragem.</string>
     <string name="device_capabilities_more_count">+%1$d mais</string>
     <string name="device_capabilities_output_builtin">Saída integrada</string>
@@ -168,8 +170,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Agrupar por artista do álbum</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Agrupa a aba Artistas e os álbuns por artista do álbum, para que artistas convidados e de coletâneas não sobrecarreguem a lista</string>
     <string name="presentation_batch_g_artist_info_title">Sobre a separação de vários artistas</string>
-    <string name="presentation_batch_g_artist_info_body">O PixelPlayer separa as tags de artista usando delimitadores de caractere (;, ,, &amp;) e delimitadores de palavra (feat., ft., vs., x). Os delimitadores de palavra não diferenciam maiúsculas de minúsculas. \"Extrair artistas do título\" detecta padrões como (feat. Artista) nos títulos das músicas. A barra invertida (\\) pode ser usada para escapar de delimitadores de caractere.</string>
-    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_info_body">O PixelPlayer separa as tags de artista usando delimitadores de caractere (;, ,, &amp;) e delimitadores de palavra (feat., ft., vs., x). Os delimitadores de palavra não diferenciam maiúsculas de minúsculas.\n\n\"Extrair artistas do título\" detecta padrões como (feat. Artista) nos títulos das músicas.\n\nA barra invertida (\\) pode ser usada para escapar de delimitadores de caractere.</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Exemplos</string>
     <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
@@ -179,8 +181,8 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escapado)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (escapado)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Nova verificação necessária</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">As configurações de artistas mudaram. Verifique sua biblioteca novamente para aplicar.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Verificando…</string>
@@ -228,7 +230,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">Mais opções para %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Capa do álbum de %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Reproduzindo</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_overview_title">Estatísticas de audição</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Total de reproduções</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Média por dia</string>
@@ -360,7 +361,6 @@
     <string name="presentation_batch_g_backup_transfer_progress">Transferência em andamento…</string>
     <string name="presentation_batch_g_backup_cd_select_all">Selecionar tudo</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Limpar seleção</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d entradas · Substituirá os dados atuais</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">Stream na nuvem</string>
     <string name="presentation_batch_g_player_cd_collapse">Recolher reprodutor</string>
     <string name="presentation_batch_g_player_cd_queue">Fila</string>
@@ -500,4 +500,5 @@
         <item>Eventos de backup, restauração e configuração não podem mais ser perdidos durante a rotação da tela.</item>
         <item>Limpeza geral: código morto removido, APIs obsoletas migradas e dependências atualizadas.</item>
     </string-array>
+    <string name="device_capabilities_format_built_in">Decodificador integrado ao app</string>
 </resources>

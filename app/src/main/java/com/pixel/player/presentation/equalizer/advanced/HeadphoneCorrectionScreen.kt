@@ -4,13 +4,13 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -62,6 +62,7 @@ import com.pixel.player.data.equalizer.HeadphoneCorrection
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.ui.theme.RoundedSans
@@ -91,12 +92,13 @@ fun HeadphoneCorrectionScreen(
         title = stringResource(R.string.headphone_correction_title),
         onBackClick = onBack,
         lazyListState = lazyListState,
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = topBarHeight + 8.dp,
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(SegmentedRowGap),
@@ -180,7 +182,11 @@ private fun ActiveProfileCard(
                 Icon(
                     Icons.Rounded.Headphones,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (correction.isActive) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                     modifier = Modifier.size(28.dp),
                 )
                 Spacer(Modifier.width(16.dp))
@@ -204,7 +210,11 @@ private fun ActiveProfileCard(
                             stringResource(R.string.headphone_correction_pick_hint)
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (correction.isActive) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                 }
             }

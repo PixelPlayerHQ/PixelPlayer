@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">مشغل متكيف</string>
+    <string name="widget_bar_label">شريط المشغل</string>
+    <string name="widget_control_label">عناصر تحكم المشغل</string>
+    <string name="widget_grid_label">مشغل مربع</string>
     <string name="widget_lyrics_label">الكلمات</string>
     <string name="widget_lyrics_desc">سطر الكلمات الحالي والتالي، مع زر التشغيل/الإيقاف المؤقت</string>
     <string name="widget_lyrics_idle">شغّل أغنية لتظهر كلماتها هنا</string>

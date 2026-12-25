@@ -100,7 +100,7 @@ class MusicServiceTemporaryForegroundSourceTest {
         val source = sourceFile("data/service/MusicService.kt").readText()
         val helperBody = kotlinFunction(source, "private fun isServiceAlreadyForeground(): Boolean")
 
-        assertThat(helperBody).contains("isPlaybackOngoing()")
+        assertThat(helperBody).contains("isInForeground()")
         assertThat(helperBody).contains("hasForegroundPlaybackIntent()")
     }
 
@@ -110,7 +110,7 @@ class MusicServiceTemporaryForegroundSourceTest {
         val widgetActionBody = kotlinFunction(source, "private fun launchWidgetPlaybackAction(")
 
         assertThat(widgetActionBody).contains("playbackRestoreJob?.join()")
-        assertThat(widgetActionBody).contains("restorePlaybackQueueSnapshotIfNeeded()")
+        assertThat(widgetActionBody).contains("restorePlaybackQueueSnapshotIfNeeded(")
         assertThat(widgetActionBody).contains("playAutoPlaySource(AutoPlaySource.ShuffleAll)")
     }
 

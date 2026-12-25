@@ -31,7 +31,7 @@
     <string name="presentation_batch_b_new_genre">Yeni Tür</string>
     <string name="presentation_batch_b_new_name">Yeni ad</string>
     <string name="presentation_batch_b_play_it">Oynat</string>
-    <string name="presentation_batch_b_play_latest">En sonuncuyu oynat</string>
+    <string name="presentation_batch_b_play_latest">Sonuncuyu oynat</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">Başlamak için \'Şarkı Ekle\' seçeneğine dokunun.</string>
     <string name="presentation_batch_b_playlist_empty_folder_body">Bu klasör şarkı içermiyor.</string>
     <string name="presentation_batch_b_playlist_empty_smart_body">Bu akıllı kurala uyan şarkı henüz yok.</string>

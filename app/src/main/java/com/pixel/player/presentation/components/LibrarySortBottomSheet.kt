@@ -63,7 +63,7 @@ import com.pixel.player.data.model.SortDirection
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.pixel.player.ui.theme.appCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -103,6 +103,7 @@ fun LibrarySortBottomSheet(
     extraContent: (@Composable () -> Unit)? = null
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     val unselectedColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
@@ -169,14 +170,14 @@ fun LibrarySortBottomSheet(
                     LibrarySheetSortSection(
                         options = secondaryOptions,
                         selectedOption = secondarySelectedOption,
-                        onOptionSelected = onSecondaryOptionSelected,
+                        onOptionSelected = { sheetCloser.close { onSecondaryOptionSelected(it) } },
                         onDirectionToggle = onSecondaryDirectionToggle
                     )
                 } else {
                     LibrarySheetSortSection(
                         options = options,
                         selectedOption = selectedOption,
-                        onOptionSelected = onOptionSelected,
+                        onOptionSelected = { sheetCloser.close { onOptionSelected(it) } },
                         onDirectionToggle = onDirectionToggle
                     )
                 }
@@ -502,16 +503,7 @@ internal fun LibrarySheetToggleCard(
             .fillMaxWidth()
             .padding(horizontal = 0.dp)
             .clip(
-                AbsoluteSmoothCornerShape(
-                    cornerRadiusBL = boxCornerRadius,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = boxCornerRadius,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTL = boxCornerRadius,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBR = boxCornerRadius,
-                    smoothnessAsPercentTR = 60
-                )
+                appCornerShape(boxCornerRadius)
             )
             .background(color = boxBackgroundColor)
             .clickable(onClick = { onCheckedChange(!checked) })

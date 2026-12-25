@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">Oynatıcıyı açarken uygulama içeriğine aşamalı bulanıklık uygular.</string>
     <string name="blur_settings_navigation_title">Gezinme Bulanıklığı</string>
     <string name="blur_settings_navigation_subtitle">Gezinirken ve geri hareketleri sırasında arka planı bulanıklaştırır. Kapalıyken düz koyu bir katman ekranları birbirinden ayırır.</string>
-    <string name="blur_settings_unsupported">Bulanıklık efektleri Android 12 veya üstünü gerektirir. Bu cihazda bu ayarların etkisi yoktur.</string>
+    <string name="blur_settings_unsupported">Oynatıcı açılırken ve ekranlar arasında görülen bulanıklık Android 12 veya üstünü gerektirir. Bu cihazda anahtar yalnızca oynatıcının arkasındaki bulanık kapağı etkiler.</string>
     <string name="navbar_style_settings_styles_section">Stiller</string>
     <string name="navbar_style_settings_options_section">Seçenekler</string>
     <string name="navbar_style_settings_default_description">Sistem gezinme çubuğunun üzerinde duran, yuvarlatılmış köşeli yüzer bir çubuk</string>
     <string name="navbar_style_settings_full_width_description">Ekranın altına yapışık, kenardan kenara uzanan bir çubuk</string>
     <string name="navbar_style_settings_corner_subtitle">Kusursuz bir görünüm için gezinme çubuğunun köşelerini cihazınızın fiziksel köşeleriyle eşleştirin.</string>
-    <string name="navbar_style_settings_note">Önizleme, çubuğun gerçek boyutunda ve sizin renklerinizle çizilir. Seçili göstergenin görünmesi için sekmelerine dokunun ve gördüğünüzü korumak için Uygula\'ya basın.</string>
+    <string name="navbar_style_settings_note">Önizleme, çubuğun gerçek boyutunda ve sizin renklerinizle çizilir. Seçili göstergenin görünmesi için sekmelerine dokunun ve gördüğünüzü korumak için Uygula\'ya basın. Tablet gibi geniş pencerelerde çubuğun yerini yan ray alır; stil ve kompakt mod orada etkili olmaz.</string>
     <string name="navbar_style_settings_apply">Uygula</string>
     <string name="navbar_style_settings_applied">Uygulandı</string>
+    <string name="setcat_theme_preset_desc_app_colors">Varsayılan, uygulamanın kendi renklerini kullanır. AMOLED gerçek siyah yüzeyler kullanır ve her zaman koyu kalır.</string>
+    <string name="setcat_player_theme_app_colors">Uygulama renkleri</string>
 </resources>

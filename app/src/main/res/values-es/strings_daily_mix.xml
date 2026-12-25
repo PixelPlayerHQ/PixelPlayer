@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Tu mix diario está vacío</string>
+    <string name="daily_mix_empty_body">Ahora mismo no hay canciones en tu biblioteca que puedan formar parte de él. Añade música o vuelve a incluir las canciones y los álbumes que excluiste del mix y, después, regenéralo.</string>
+    <string name="why_this_song_failed">No se pudieron cargar los motivos.</string>
+</resources>

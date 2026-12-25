@@ -2,15 +2,14 @@ package com.pixel.player.presentation.components.scoped
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -40,26 +39,26 @@ private const val MINI_PLAYER_SKIP_DISTANCE_DP = 56f
 private const val MINI_PLAYER_SKIP_MAX_DISTANCE_DP = 120f
 private const val MINI_PLAYER_FLING_MIN_DISTANCE_DP = 24f
 private const val MINI_PLAYER_FLING_VELOCITY_DP_PER_SECOND = 900f
-private const val MINI_PLAYER_DISMISS_SCREEN_FRACTION = 0.4f
+internal const val MINI_PLAYER_DISMISS_CARD_FRACTION = 0.4f
 
 /**
  * Classifies a completed mini-player gesture without depending on pointer input state.
  *
  * Previous/next use physical directions on purpose: right is previous and left is next in
  * both LTR and RTL, matching transport gestures in other music players. A deliberate drag
- * past 40% of the screen keeps the existing queue-dismiss interaction.
+ * past 40% of the card keeps the existing queue-dismiss interaction.
  */
 internal fun resolveMiniPlayerGestureOutcome(
     displacementX: Float,
     velocityX: Float,
-    screenWidthPx: Float,
+    cardWidthPx: Float,
     density: Float,
     layoutDirection: LayoutDirection
 ): MiniPlayerGestureOutcome {
     val absoluteDistance = abs(displacementX)
     if (
-        screenWidthPx > 0f &&
-        absoluteDistance > screenWidthPx * MINI_PLAYER_DISMISS_SCREEN_FRACTION
+        cardWidthPx > 0f &&
+        absoluteDistance > cardWidthPx * MINI_PLAYER_DISMISS_CARD_FRACTION
     ) {
         return if (displacementX < 0f) {
             MiniPlayerGestureOutcome.DismissLeft
@@ -68,17 +67,15 @@ internal fun resolveMiniPlayerGestureOutcome(
         }
     }
 
+    // A slow drag that stops between the skip and dismiss distances means neither. A fling is a
+    // skip however far it went, as long as it still moves the way the card was swiped.
     val safeDensity = density.coerceAtLeast(0.1f)
-    if (absoluteDistance > MINI_PLAYER_SKIP_MAX_DISTANCE_DP * safeDensity) {
-        return MiniPlayerGestureOutcome.None
-    }
-    val crossedDistanceThreshold = absoluteDistance >= MINI_PLAYER_SKIP_DISTANCE_DP * safeDensity
-    val crossedFlingThreshold =
-        absoluteDistance >= MINI_PLAYER_FLING_MIN_DISTANCE_DP * safeDensity &&
-            abs(velocityX) >= MINI_PLAYER_FLING_VELOCITY_DP_PER_SECOND * safeDensity
-    if (!crossedDistanceThreshold && !crossedFlingThreshold) {
-        return MiniPlayerGestureOutcome.None
-    }
+    val isSlowSkip = absoluteDistance >= MINI_PLAYER_SKIP_DISTANCE_DP * safeDensity &&
+        absoluteDistance <= MINI_PLAYER_SKIP_MAX_DISTANCE_DP * safeDensity
+    val isFlung = absoluteDistance >= MINI_PLAYER_FLING_MIN_DISTANCE_DP * safeDensity &&
+        abs(velocityX) >= MINI_PLAYER_FLING_VELOCITY_DP_PER_SECOND * safeDensity &&
+        velocityX.sign == displacementX.sign
+    if (!isSlowSkip && !isFlung) return MiniPlayerGestureOutcome.None
 
     // Intentionally enumerate both directions so RTL behavior is explicit and testable.
     return when (layoutDirection) {
@@ -100,6 +97,7 @@ internal class MiniPlayerDismissGestureHandler(
     private val hapticFeedback: HapticFeedback,
     private val offsetAnimatable: Animatable<Float, AnimationVector1D>,
     private val screenWidthPx: Float,
+    private val cardWidthPxProvider: () -> Float,
     private val layoutDirection: LayoutDirection,
     private val onDismissPlaylistAndShowUndo: () -> Unit,
     private val onDismissStarted: () -> Unit = {},
@@ -111,7 +109,11 @@ internal class MiniPlayerDismissGestureHandler(
     private var offsetJob: Job? = null
     private var hasPerformedGestureHaptic = false
 
+    /** A committed dismiss owns the card until the queue is gone; drags in that window do nothing. */
+    private var dismissInFlight = false
+
     fun onDragStart() {
+        if (dismissInFlight) return
         dragPhase = MiniDismissDragPhase.TENSION
         accumulatedDragX = 0f
         hasPerformedGestureHaptic = false
@@ -122,6 +124,7 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onHorizontalDrag(dragAmount: Float) {
+        if (dragPhase == MiniDismissDragPhase.IDLE) return
         accumulatedDragX += dragAmount
 
         when (dragPhase) {
@@ -174,11 +177,12 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onDragEnd(velocityX: Float) {
+        if (dragPhase == MiniDismissDragPhase.IDLE) return
         val completedDragX = accumulatedDragX
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = completedDragX,
             velocityX = velocityX,
-            screenWidthPx = screenWidthPx,
+            cardWidthPx = cardWidthPxProvider(),
             density = density.density,
             layoutDirection = layoutDirection
         )
@@ -190,21 +194,23 @@ internal class MiniPlayerDismissGestureHandler(
             MiniPlayerGestureOutcome.DismissLeft,
             MiniPlayerGestureOutcome.DismissRight -> {
                 performGestureHapticOnce()
+                dismissInFlight = true
                 onDismissStarted()
-                val targetDismissOffset = when (outcome) {
-                    MiniPlayerGestureOutcome.DismissLeft -> -screenWidthPx
-                    else -> screenWidthPx
-                }
+                val isLeft = outcome == MiniPlayerGestureOutcome.DismissLeft
+                val targetDismissOffset = if (isLeft) -screenWidthPx else screenWidthPx
+                val exitVelocity = if (isLeft) velocityX.coerceAtMost(0f) else velocityX.coerceAtLeast(0f)
                 offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    offsetAnimatable.animateTo(
-                        targetValue = targetDismissOffset,
-                        animationSpec = tween(
-                            durationMillis = 200,
-                            easing = FastOutSlowInEasing
+                    try {
+                        offsetAnimatable.animateTo(
+                            targetValue = targetDismissOffset,
+                            animationSpec = SwipeExitSpec,
+                            initialVelocity = exitVelocity
                         )
-                    )
-                    onDismissPlaylistAndShowUndo()
-                    offsetAnimatable.snapTo(0f)
+                        onDismissPlaylistAndShowUndo()
+                        offsetAnimatable.snapTo(0f)
+                    } finally {
+                        dismissInFlight = false
+                    }
                 }
             }
 
@@ -225,6 +231,7 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onDragCancel() {
+        if (dragPhase == MiniDismissDragPhase.IDLE) return
         dragPhase = MiniDismissDragPhase.IDLE
         accumulatedDragX = 0f
         offsetJob?.cancel()
@@ -257,12 +264,14 @@ internal fun rememberMiniPlayerDismissGestureHandler(
     hapticFeedback: HapticFeedback,
     offsetAnimatable: Animatable<Float, AnimationVector1D>,
     screenWidthPx: Float,
+    cardWidthPxProvider: () -> Float,
     onDismissPlaylistAndShowUndo: () -> Unit,
     onDismissStarted: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ): MiniPlayerDismissGestureHandler {
     val layoutDirection = LocalLayoutDirection.current
+    val cardWidthPxProviderState = rememberUpdatedState(cardWidthPxProvider)
     val onDismissPlaylistAndShowUndoState = rememberUpdatedState(onDismissPlaylistAndShowUndo)
     val onDismissStartedState = rememberUpdatedState(onDismissStarted)
     val onPreviousState = rememberUpdatedState(onPrevious)
@@ -274,6 +283,7 @@ internal fun rememberMiniPlayerDismissGestureHandler(
             hapticFeedback = hapticFeedback,
             offsetAnimatable = offsetAnimatable,
             screenWidthPx = screenWidthPx,
+            cardWidthPxProvider = { cardWidthPxProviderState.value() },
             layoutDirection = layoutDirection,
             onDismissPlaylistAndShowUndo = { onDismissPlaylistAndShowUndoState.value() },
             onDismissStarted = { onDismissStartedState.value() },
@@ -314,13 +324,17 @@ internal fun Modifier.miniPlayerHorizontalGesture(
             )
         } else {
             val velocityTracker = VelocityTracker()
+            var dragged = 0f
             detectHorizontalDragGestures(
                 onDragStart = {
                     velocityTracker.resetTracking()
+                    dragged = 0f
                     dismissHandler.onDragStart()
                 },
                 onHorizontalDrag = { change, dragAmount ->
-                    velocityTracker.addPosition(change.uptimeMillis, change.position)
+                    dragged += dragAmount
+                    // The card moves along, so change.position lags behind the finger.
+                    velocityTracker.addPosition(change.uptimeMillis, Offset(dragged, 0f))
                     change.consume()
                     dismissHandler.onHorizontalDrag(dragAmount)
                 },

@@ -4,12 +4,20 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.MotionDurationScale
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 private const val NanosPerMilli = 1_000_000f
 
@@ -22,6 +30,9 @@ private const val TickIntervalNanos = 1_000_000_000L / 60
  * vsync at 144 Hz comes early.
  */
 private const val TickToleranceNanos = 2_000_000L
+
+/** Frames further apart than this mean that nothing was drawn in between, so nothing moved either. */
+private const val MaxStepNanos = 100_000_000L
 
 /**
  * Picks the vsyncs on which decorative animations move: every one at 60 Hz, every second one at
@@ -77,45 +88,90 @@ internal suspend fun runOnDecorativeFrames(onTick: (frameNanos: Long) -> Boolean
  * [runOnDecorativeFrames] for motion without an end: calls [onAdvance] with the time since the
  * previous decorative frame, until it returns false. The first frame only starts the count, so
  * stopping and starting again never makes the motion jump.
+ *
+ * The time follows the system's animator duration scale like Compose's own animations do. While
+ * animations are switched off this waits without waking up.
  */
 internal suspend fun advanceOnDecorativeFrames(onAdvance: (elapsedNanos: Long) -> Boolean) {
-    var previousNanos = -1L
-    val onVsync: (Long) -> Boolean = { frameNanos ->
-        if (decorativePacer.isTick(frameNanos)) {
-            val sinceNanos = previousNanos
-            previousNanos = frameNanos
-            sinceNanos < 0L || onAdvance(frameNanos - sinceNanos)
-        } else {
-            true
+    val motionScale = currentCoroutineContext()[MotionDurationScale]
+    val durationScale = { motionScale?.scaleFactor ?: 1f }
+    var isRunning = true
+    while (isRunning) {
+        var previousNanos = -1L
+        val onVsync: (Long) -> Boolean = { frameNanos ->
+            val scale = durationScale()
+            if (scale > 0f && decorativePacer.isTick(frameNanos)) {
+                val sinceNanos = previousNanos
+                previousNanos = frameNanos
+                if (sinceNanos >= 0L) {
+                    val stepNanos = (frameNanos - sinceNanos).coerceAtMost(MaxStepNanos)
+                    isRunning = onAdvance((stepNanos / scale).toLong())
+                }
+            }
+            isRunning && scale > 0f
         }
+        while (withInfiniteAnimationFrameNanos(onVsync)) Unit
+        if (isRunning) snapshotFlow(durationScale).first { it > 0f }
     }
-    while (withInfiniteAnimationFrameNanos(onVsync)) Unit
 }
 
 /**
- * Runs from 0 to 1 every [periodMillis] and wraps, on decorative frames. While not [running] it
- * holds its value, and continues from there afterwards. Read it while drawing.
- *
- * Follows the system's animator duration scale like Compose's own animations do.
+ * For motion that is needed to read something rather than to decorate it: it keeps its pace
+ * whatever the system's animator duration scale, and also runs while animations are switched off.
+ */
+internal object UnscaledMotion : MotionDurationScale {
+    override val scaleFactor: Float get() = 1f
+}
+
+/** Has only the decorative ones among the frames of [vsyncs]. */
+internal class DecorativeFrameClock(private val vsyncs: MonotonicFrameClock) : MonotonicFrameClock {
+    override suspend fun <R> withFrameNanos(onFrame: (frameTimeNanos: Long) -> R): R {
+        var hasRun = false
+        var result: R? = null
+        while (!hasRun) {
+            vsyncs.withFrameNanos { frameNanos ->
+                if (decorativePacer.isTick(frameNanos)) {
+                    hasRun = true
+                    result = onFrame(frameNanos)
+                }
+            }
+        }
+        @Suppress("UNCHECKED_CAST")
+        return result as R
+    }
+}
+
+/** Runs Compose's own animations, such as springs that follow each other without end, on decorative frames. */
+internal suspend fun <T> withDecorativeFrames(block: suspend CoroutineScope.() -> T): T {
+    val vsyncs = checkNotNull(currentCoroutineContext()[MonotonicFrameClock]) { "Not in a composition" }
+    return withContext(DecorativeFrameClock(vsyncs), block)
+}
+
+/**
+ * Whether the expanded player, or the launch splash, hides this part of the screen. The screens
+ * below it stay composed, so their decorative motion has to stop by itself. Only provided to them,
+ * not to the player.
+ */
+internal val LocalCoveredByPlayer = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
+
+/**
+ * Runs from 0 to 1 every [periodMillis] and wraps, on decorative frames. While not [running], or
+ * [covered by the player][LocalCoveredByPlayer], it holds its value, and continues from there
+ * afterwards. Read it while drawing. See [thereAndBack] for motion that returns the way it came.
  */
 @Composable
 internal fun rememberLoopingPhase(running: Boolean, periodMillis: Int): FloatState {
     val phase = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(running, periodMillis) {
-        if (!running) return@LaunchedEffect
-        val durationScale = { coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f }
-        while (true) {
-            advanceOnDecorativeFrames { elapsedNanos ->
-                val scale = durationScale()
-                if (scale > 0f) {
-                    val step = elapsedNanos / (periodMillis * NanosPerMilli * scale)
-                    phase.floatValue = (phase.floatValue + step) % 1f
-                }
-                scale > 0f
-            }
-            // Animations are switched off: hold still without waking up until they are back on.
-            snapshotFlow(durationScale).first { it > 0f }
+    val isMoving = running && !LocalCoveredByPlayer.current.value
+    LaunchedEffect(isMoving, periodMillis) {
+        if (!isMoving) return@LaunchedEffect
+        advanceOnDecorativeFrames { elapsedNanos ->
+            phase.floatValue = (phase.floatValue + elapsedNanos / (periodMillis * NanosPerMilli)) % 1f
+            true
         }
     }
     return phase
 }
+
+/** From 0 to 1 and back to 0 over one looping [phase], so that nothing jumps where it wraps. */
+internal fun thereAndBack(phase: Float): Float = 1f - abs(2f * phase - 1f)

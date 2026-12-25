@@ -43,7 +43,6 @@
     <string name="player_buttons_hide_action">Sposta nel menu ⋯</string>
     <string name="player_buttons_reset_dialog_title">Reimposta pulsanti</string>
     <string name="player_buttons_reset_dialog_body">Tornare ai pulsanti e all\'ordine predefiniti?</string>
-    <string name="player_buttons_saving">Salvataggio pulsanti…</string>
     <string name="setting_mini_player_progress_title">Avanzamento mini lettore</string>
     <string name="setting_mini_player_progress_desc">Come il mini lettore mostra quanto è avanzato il brano.</string>
     <string name="setting_mini_player_progress_ring">Anello</string>

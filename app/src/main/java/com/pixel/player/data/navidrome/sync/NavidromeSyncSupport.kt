@@ -1,6 +1,10 @@
 package com.pixel.player.data.navidrome.sync
 
 import com.pixel.player.BuildConfig
+import com.pixel.player.data.database.NavidromeDao
+import com.pixel.player.data.database.NavidromeSongEntity
+import com.pixel.player.data.database.toEntity
+import com.pixel.player.data.navidrome.model.NavidromeSong
 import com.pixel.player.data.network.navidrome.HttpStatusException
 import java.io.IOException
 
@@ -17,6 +21,25 @@ internal fun isTransientNavidromeSyncError(error: Throwable): Boolean = when (er
     is IOException -> true
     else -> false
 }
+
+/**
+ * [songs] as cache rows of [playlistId]. A song whose added time the server doesn't report keeps
+ * the time it was first cached, instead of becoming the newest one again on every sync.
+ */
+internal suspend fun NavidromeDao.cacheRows(
+    accountId: String,
+    playlistId: String,
+    songs: List<NavidromeSong>,
+    nowMs: Long = System.currentTimeMillis()
+): List<NavidromeSongEntity> {
+    val cachedDates = songs.filter { it.created <= 0L }.map { it.id }.distinct().chunked(ID_BATCH_SIZE)
+        .flatMap { getCachedDatesAdded(accountId, it) }
+        .associate { it.navidromeId to it.dateAdded }
+    return songs.map { it.toEntity(accountId, playlistId, cachedDates[it.id] ?: nowMs) }
+}
+
+/** Ids per `IN (…)`, below SQLite's limit of 999 bound values. */
+internal const val ID_BATCH_SIZE = 900
 
 /** A new build may map cached songs into the unified library differently, so it rebuilds once. */
 private val APP_BUILD = "${BuildConfig.VERSION_CODE}-${BuildConfig.VERSION_NAME}"

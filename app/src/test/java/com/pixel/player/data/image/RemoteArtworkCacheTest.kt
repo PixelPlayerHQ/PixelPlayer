@@ -201,6 +201,8 @@ class RemoteArtworkCacheTest {
             .isEqualTo(File(cacheDir, "navidrome_cover_al-1_500.jpg"))
         assertThat(RemoteArtworkCache.cacheFileFor(cacheDir, "jellyfin_cover://item-2?size=300"))
             .isEqualTo(File(cacheDir, "jellyfin_cover_item-2_300.jpg"))
+        assertThat(RemoteArtworkCache.cacheFileFor(cacheDir, "jellyfin_cover://item-2?size=512"))
+            .isEqualTo(File(cacheDir, "jellyfin_cover_item-2_800.jpg"))
     }
 
     @Test

@@ -7,8 +7,18 @@ import com.google.gson.annotations.SerializedName
  */
 data class DeezerSearchResponse(
     @SerializedName("data") val data: List<DeezerArtist> = emptyList(),
-    @SerializedName("total") val total: Int = 0
+    @SerializedName("total") val total: Int = 0,
+    @SerializedName("error") val error: DeezerError? = null
 )
+
+/** Deezer reports errors in the body of a successful response. */
+data class DeezerError(
+    @SerializedName("code") val code: Int = 0
+) {
+    /** Too many requests in a short time, or a busy service. */
+    val isTemporary: Boolean
+        get() = code == 4 || code == 700
+}
 
 /**
  * Artist data from Deezer API.

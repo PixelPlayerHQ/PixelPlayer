@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.compose.runtime.Immutable
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchHistoryItem
 import com.pixel.player.data.model.SearchResultItem
@@ -17,6 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -24,6 +27,17 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.FlowPreview
+
+/**
+ * What a search found. The [query] and [filter] it ran with tell an empty result apart from one
+ * that is still on its way.
+ */
+@Immutable
+data class SearchResults(
+    val query: String = "",
+    val filter: SearchFilterType = SearchFilterType.ALL,
+    val items: ImmutableList<SearchResultItem> = persistentListOf()
+)
 
 /**
  * Manages search state and operations.
@@ -40,6 +54,8 @@ class SearchStateHolder @Inject constructor(
 ) {
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
+        /** How long a search goes on after the screen is gone, so a rotation doesn't repeat it. */
+        const val UNWATCHED_STOP_DELAY_MS = 5_000L
     }
 
     private data class SearchRequest(
@@ -51,7 +67,8 @@ class SearchStateHolder @Inject constructor(
         val immediate: Boolean = false,
     )
 
-    private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
+    private val _searchResults = MutableStateFlow(SearchResults())
+    /** Follows the library while it is collected. Back after a while, the search runs again. */
     val searchResults = _searchResults.asStateFlow()
 
     private val _selectedSearchFilter = MutableStateFlow(SearchFilterType.ALL)
@@ -86,49 +103,37 @@ class SearchStateHolder @Inject constructor(
     private fun observeSearchRequests() {
         searchJob?.cancel()
         searchJob = scope?.launch {
-            searchRequests
-                .debounce { request -> if (request.immediate) 0L else SEARCH_DEBOUNCE_MS }
-                .collectLatest { request ->
-                    val normalizedQuery = request.query
+            _searchResults.subscriptionCount
+                .map { it > 0 }
+                .debounce { isWatched -> if (isWatched) 0L else UNWATCHED_STOP_DELAY_MS }
+                .distinctUntilChanged()
+                .collectLatest { isWatched -> if (isWatched) runSearches() }
+        }
+    }
 
-                    if (normalizedQuery.isBlank()) {
-                        if (_searchResults.value.isNotEmpty()) {
-                            _searchResults.value = persistentListOf()
-                        }
-                        return@collectLatest
-                    }
+    @OptIn(FlowPreview::class)
+    private suspend fun runSearches() {
+        searchRequests
+            .debounce { request -> if (request.immediate) 0L else SEARCH_DEBOUNCE_MS }
+            .collectLatest { request ->
+                if (request.query.isBlank()) return@collectLatest
 
-                    try {
-                        musicRepository.searchAll(normalizedQuery, request.filter).collect { resultsList ->
-                            val sortedResults = resultsList.sortedWith(
-                                compareBy { result ->
-                                    when (result) {
-                                        is SearchResultItem.SongItem -> 0
-                                        is SearchResultItem.AlbumItem -> 1
-                                        is SearchResultItem.ArtistItem -> 2
-                                        is SearchResultItem.PlaylistItem -> 3
-                                    }
-                                }
-                            )
-
-                            if (request.requestId != latestSearchRequestId.get()) {
-                                return@collect
-                            }
-
-                            val immutableResults = sortedResults.toImmutableList()
-                            if (_searchResults.value != immutableResults) {
-                                _searchResults.value = immutableResults
-                            }
-                        }
-                    } catch (_: CancellationException) {
-                    } catch (e: Exception) {
+                try {
+                    musicRepository.searchAll(request.query, request.filter).collect { items ->
                         if (request.requestId == latestSearchRequestId.get()) {
-                            Timber.e(e, "Error performing search for query: $normalizedQuery")
-                            _searchResults.value = persistentListOf()
+                            _searchResults.value =
+                                SearchResults(request.query, request.filter, items.toImmutableList())
                         }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (request.requestId == latestSearchRequestId.get()) {
+                        Timber.e(e, "Error performing search for query: ${request.query}")
+                        _searchResults.value = SearchResults(request.query, request.filter)
                     }
                 }
-        }
+            }
     }
 
     /**
@@ -139,8 +144,10 @@ class SearchStateHolder @Inject constructor(
     fun updateSearchFilter(filterType: SearchFilterType) {
         val previousFilter = _selectedSearchFilter.value
         if (previousFilter == filterType) return
+        // Lyrics take a while to go through, and until then the songs found by name would pass for
+        // the result.
         if (filterType == SearchFilterType.LYRICS || previousFilter == SearchFilterType.LYRICS) {
-            _searchResults.value = persistentListOf()
+            _searchResults.value = SearchResults()
         }
         _selectedSearchFilter.value = filterType
 
@@ -185,11 +192,7 @@ class SearchStateHolder @Inject constructor(
     private fun requestSearch(normalizedQuery: String, immediate: Boolean) {
         val requestId = latestSearchRequestId.incrementAndGet()
 
-        if (normalizedQuery.isBlank()) {
-            if (_searchResults.value.isNotEmpty()) {
-                _searchResults.value = persistentListOf()
-            }
-        }
+        if (normalizedQuery.isBlank()) _searchResults.value = SearchResults()
 
         // The request carries its filter, so a request replayed for another PlayerViewModel
         // searches with the filter it was made for.

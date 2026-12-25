@@ -13,13 +13,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -48,7 +51,7 @@ class SearchStateHolderTest {
     @Test
     fun `changing the filter shows that filter's results without waiting for the typing debounce`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository).apply { initialize(owner) }
+        val holder = watchedHolder(owner)
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS)
@@ -58,7 +61,7 @@ class SearchStateHolderTest {
         runCurrent()
 
         assertEquals(SearchFilterType.ARTISTS, holder.selectedSearchFilter.value)
-        assertEquals(nightArtists, holder.searchResults.value)
+        assertEquals(nightArtists, holder.searchResults.value.items)
         verify(exactly = 1) { musicRepository.searchAll("night", SearchFilterType.ARTISTS) }
         owner.cancel()
     }
@@ -68,7 +71,7 @@ class SearchStateHolderTest {
         val allMatches = MutableStateFlow<List<SearchResultItem>>(nightSongs + nightAlbums)
         every { musicRepository.searchAll("night", SearchFilterType.ALL) } returns allMatches
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository).apply { initialize(owner) }
+        val holder = watchedHolder(owner)
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS)
@@ -81,14 +84,14 @@ class SearchStateHolderTest {
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
 
-        assertEquals(nightSongs, holder.searchResults.value)
+        assertEquals(nightSongs, holder.searchResults.value.items)
         owner.cancel()
     }
 
     @Test
     fun `a filter change while the query is still debouncing searches that query with the new filter`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository).apply { initialize(owner) }
+        val holder = watchedHolder(owner)
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(100L)
@@ -97,7 +100,7 @@ class SearchStateHolderTest {
         holder.updateSearchFilter(SearchFilterType.ALBUMS)
         runCurrent()
 
-        assertEquals(nightAlbums, holder.searchResults.value)
+        assertEquals(nightAlbums, holder.searchResults.value.items)
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
         verify(exactly = 1) { musicRepository.searchAll("night", SearchFilterType.ALBUMS) }
@@ -108,7 +111,7 @@ class SearchStateHolderTest {
     @Test
     fun `selecting the filter that is already selected does not search again`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository).apply { initialize(owner) }
+        val holder = watchedHolder(owner)
         runCurrent()
         holder.performSearch("night")
         advanceTimeBy(SEARCH_SETTLE_MS)
@@ -125,7 +128,7 @@ class SearchStateHolderTest {
     @Test
     fun `changing the filter before typing a query does not search`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository).apply { initialize(owner) }
+        val holder = watchedHolder(owner)
         runCurrent()
 
         holder.updateSearchFilter(SearchFilterType.ALBUMS)
@@ -133,14 +136,14 @@ class SearchStateHolderTest {
         runCurrent()
 
         verify(exactly = 0) { musicRepository.searchAll(any(), any()) }
-        assertTrue(holder.searchResults.value.isEmpty())
+        assertTrue(holder.searchResults.value.items.isEmpty())
         owner.cancel()
     }
 
     @Test
     fun `a query typed after picking a filter searches with that filter`() = runTest {
         val owner = ownerScope()
-        val holder = SearchStateHolder(musicRepository).apply { initialize(owner) }
+        val holder = watchedHolder(owner)
         runCurrent()
 
         holder.updateSearchFilter(SearchFilterType.ALBUMS)
@@ -148,14 +151,14 @@ class SearchStateHolderTest {
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
 
-        assertEquals(nightAlbums, holder.searchResults.value)
+        assertEquals(nightAlbums, holder.searchResults.value.items)
         verify(exactly = 0) { musicRepository.searchAll(any(), SearchFilterType.ALL) }
         owner.cancel()
     }
 
     @Test
     fun `the search resumed for the surviving owner keeps its filter`() = runTest {
-        val holder = SearchStateHolder(musicRepository)
+        val holder = SearchStateHolder(musicRepository).also { watch(it) }
         val mainActivityOwner = ownerScope()
         val externalPlayerOwner = ownerScope()
         holder.initialize(mainActivityOwner)
@@ -172,11 +175,46 @@ class SearchStateHolderTest {
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
 
-        assertEquals(nightArtists, holder.searchResults.value)
+        assertEquals(nightArtists, holder.searchResults.value.items)
         // Once for the first owner, once replayed for the surviving one.
         verify(exactly = 2) { musicRepository.searchAll("night", SearchFilterType.ARTISTS) }
         mainActivityOwner.cancel()
     }
+
+    @Test
+    fun `an empty result names the search it belongs to, and only once that search is done`() = runTest {
+        val lyricMatches = MutableSharedFlow<List<SearchResultItem>>()
+        every { musicRepository.searchAll("nothing", any()) } returns flowOf(emptyList())
+        every { musicRepository.searchAll("nothing", SearchFilterType.LYRICS) } returns lyricMatches
+        val owner = ownerScope()
+        val holder = watchedHolder(owner)
+        runCurrent()
+
+        holder.performSearch("nothing")
+        advanceTimeBy(100L)
+        runCurrent()
+        assertEquals(SearchResults(), holder.searchResults.value)
+
+        advanceTimeBy(SEARCH_SETTLE_MS)
+        runCurrent()
+        assertEquals(SearchResults("nothing", SearchFilterType.ALL), holder.searchResults.value)
+
+        holder.updateSearchFilter(SearchFilterType.LYRICS)
+        runCurrent()
+        assertNotEquals("nothing", holder.searchResults.value.query)
+
+        lyricMatches.emit(emptyList())
+        runCurrent()
+        assertEquals(SearchResults("nothing", SearchFilterType.LYRICS), holder.searchResults.value)
+        owner.cancel()
+    }
+
+    /** Collects the results as the search screen does. */
+    private fun TestScope.watch(holder: SearchStateHolder): Job =
+        backgroundScope.launch { holder.searchResults.collect {} }
+
+    private fun TestScope.watchedHolder(owner: CoroutineScope): SearchStateHolder =
+        SearchStateHolder(musicRepository).apply { initialize(owner) }.also { watch(it) }
 
     // Separate Job so each owner has its own identity, while still running on the test
     // dispatcher that runCurrent and advanceTimeBy drive.

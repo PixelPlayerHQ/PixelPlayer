@@ -12,6 +12,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.database.OfflineTrackDao
+import com.pixel.player.data.database.OfflineTrackEntity
+import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -29,7 +32,7 @@ import java.util.UUID
 @RunWith(AndroidJUnit4::class)
 class CloudDownloadExportRecoveryTest {
     @Test
-    fun resumeReusesTheAttemptDocumentAndSkipsACompletedCopy() = runBlocking {
+    fun exportOverwritesItsOwnUnfinishedCopyAndSkipsAFinishedOne() = runBlocking {
         val appContext = ApplicationProvider.getApplicationContext<Context>()
         val scratch = File(appContext.cacheDir, "export-test-${UUID.randomUUID()}")
         assertThat(scratch.mkdir()).isTrue()
@@ -42,29 +45,41 @@ class CloudDownloadExportRecoveryTest {
             }
             val folder = Uri.parse("content://fixture.documents/tree/root")
             val document = DocumentsContract.buildDocumentUriUsingTree(folder, "exported-track")
-            val children = DocumentsContract.buildChildDocumentsUriUsingTree(folder, "root")
             val store = PreferenceDataStoreFactory.create(scope = CoroutineScope(Dispatchers.IO + dataStoreJob)) {
                 File(scratch, "export.preferences_pb")
             }
             store.edit { it[stringPreferencesKey("cloud_download_export_tree_uri")] = folder.toString() }
-            val exports = CloudDownloadExports(context, store, mockk())
-            val attempt = UUID.randomUUID().toString()
-            val name = exportFileName("Track", attempt, "mp3", idLength = attempt.length)
+            val dao = mockk<OfflineTrackDao>(relaxed = true) {
+                coEvery { getByDownloadId("download") } returns OfflineTrackEntity(
+                    downloadId = "download",
+                    attemptId = "attempt",
+                    songId = "1",
+                    sourceUri = "navidrome://track",
+                    provider = "navidrome",
+                    title = "Track",
+                    artist = "Artist",
+                    mimeType = "audio/mpeg",
+                    localPath = file.absolutePath,
+                    state = OfflineDownloadStatus.COMPLETE.storageValue,
+                    createdAt = 0L,
+                    updatedAt = 0L,
+                    exportUri = document.toString()
+                )
+            }
+            val exports = CloudDownloadExports(context, store, mockk(), dao)
             val output = ByteArrayOutputStream()
             var size = 5L
-            every { resolver.query(eq(children), any(), null, null, null) } answers {
+            every { resolver.query(eq(document), any(), null, null, null) } answers {
                 MatrixCursor(secondArg<Array<String>>()).apply {
-                    addRow(arrayOf<Any>("exported-track", name, size, "audio/mpeg"))
+                    addRow(arrayOf<Any>("Artist - Track.mp3", size))
                 }
             }
             every { resolver.openOutputStream(document, "wt") } returns output
 
-            assertThat(exports.exportDownloadedTrack(file, "Track", attempt, true))
-                .isEqualTo(CloudExportResult.EXPORTED)
+            assertThat(exports.export("download")).isEqualTo(CloudExportResult.EXPORTED)
             assertThat(output.toByteArray()).isEqualTo(file.readBytes())
             size = file.length()
-            assertThat(exports.exportDownloadedTrack(file, "Track", attempt, true))
-                .isEqualTo(CloudExportResult.EXPORTED)
+            assertThat(exports.export("download")).isEqualTo(CloudExportResult.EXPORTED)
             verify(exactly = 1) { resolver.openOutputStream(document, "wt") }
         } finally {
             dataStoreJob.cancelAndJoin()

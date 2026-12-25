@@ -19,7 +19,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Doba poslechu</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Celková doba poslechu ve vybraném období.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Počet přehrání</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet dokončených poslechů v jednotlivých úsecích.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet přehrání zahájených v jednotlivých úsecích.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Průměrná délka poslechu</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Průměrná délka poslechu v jednotlivých úsecích.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -31,6 +31,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Časová osa poslechu</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Zatím nejsou údaje o poslechu</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Začněte přehrávat hudbu a vytvoří se vaše časová osa poslechu</string>
+    <string name="stats_empty_range_title">V tomto období jste nic nepřehráli</string>
+    <string name="stats_empty_range_subtitle">Vyberte jiné období a podívejte se na svůj dřívější poslech.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Denní rytmus</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Týdenní rytmus</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Měsíční rytmus</string>
@@ -115,16 +117,16 @@
     <string name="device_capabilities_renderers_count">Přehrávací moduly: %1$s</string>
     <string name="device_capabilities_formats_title">Kompatibilita formátů</string>
     <string name="device_capabilities_formats_supported_count">Podporovaných skladeb: %1$d</string>
-    <string name="device_capabilities_formats_unknown_count">Neznámých formátů: %1$d</string>
+    <string name="device_capabilities_formats_unknown_count">Neznámý formát: %1$d</string>
     <string name="device_capabilities_format_unsupported">Nenahlášen žádný dekodér</string>
     <string name="device_capabilities_format_hardware">Hardwarový dekodér</string>
     <string name="device_capabilities_format_software">Softwarový dekodér</string>
-    <string name="device_capabilities_format_offload">Hardwarové zpracování</string>
+    <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_library_count">V knihovně: %1$d</string>
     <string name="device_capabilities_findings_title">Výsledky kontroly kompatibility</string>
     <string name="device_capabilities_finding_clear_title">Žádné závažné problémy s kompatibilitou</string>
     <string name="device_capabilities_finding_clear_body">Skladbám v knihovně odpovídají dekodéry, které Android hlásí na tomto zařízení.</string>
-    <string name="device_capabilities_finding_unsupported_title">Možné potíže s nativním dekódováním: %1$d</string>
+    <string name="device_capabilities_finding_unsupported_title">Skladby, které se nemusí přehrát: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formáty ke kontrole: %1$s.</string>
     <string name="device_capabilities_finding_resample_title">Možné převzorkování místních skladeb: %1$d</string>
     <string name="device_capabilities_finding_resample_body">Knihovna obsahuje skladby až se vzorkovací frekvencí %1$d Hz, což překračuje aktuální vzorkovací frekvenci výstupu.</string>
@@ -163,12 +165,12 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Seskupit podle interpreta alba</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Karta Interpreti i alba se seskupí podle interpreta alba, takže se v seznamu nebudou míchat hosté ani interpreti z kompilací</string>
     <string name="presentation_batch_g_artist_info_title">Jak funguje rozpoznávání více interpretů</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozděluje metadata interpretů pomocí znakových oddělovačů (;, ,, &amp;) a slovních oddělovačů (feat., ft., vs., x). U slovních oddělovačů nezáleží na velikosti písmen. Volba „Získat interprety z názvu skladby“ rozpozná v názvu vzory jako (feat. Interpret). Zpětné lomítko (\\) zajistí, že se následující znak nebude brát jako oddělovač.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozděluje metadata interpretů pomocí znakových oddělovačů (;, ,, &amp;) a slovních oddělovačů (feat., ft., vs., x). U slovních oddělovačů nezáleží na velikosti písmen.\n\nVolba „Získat interprety z názvu skladby“ rozpozná v názvu vzory jako (feat. Interpret).\n\nZpětné lomítko (\\) zajistí, že se následující znak nebude brát jako oddělovač.</string>
     <string name="presentation_batch_g_artist_examples_title">Příklady</string>
     <string name="presentation_batch_g_artist_ex_1_in">„Interpret1; Interpret2“</string>
     <string name="presentation_batch_g_artist_ex_1_out">Interpret1, Interpret2</string>
     <string name="presentation_batch_g_artist_ex_4_in">„Skladba (ft. B)“ od A</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (oddělovač ignorován)</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (oddělovač ignorován)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Je nutné znovu prohledat knihovnu</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Nastavení interpretů se změnilo. Změny se projeví po novém prohledání knihovny.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Prohledávání…</string>
@@ -214,7 +216,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">Další možnosti pro %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Obal alba: %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Přehrává se</string>
-    <string name="presentation_batch_g_sync_percent">%1$d %%</string>
     <string name="presentation_batch_g_stats_overview_title">Statistiky poslechu</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Celkový počet přehrání</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Průměr za den</string>
@@ -346,7 +347,6 @@
     <string name="presentation_batch_g_backup_transfer_progress">Probíhá přenos…</string>
     <string name="presentation_batch_g_backup_cd_select_all">Vybrat vše</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Zrušit výběr</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">Položek: %1$d · nahradí aktuální data</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">Stream z cloudu</string>
     <string name="presentation_batch_g_player_cd_collapse">Sbalit přehrávač</string>
     <string name="presentation_batch_g_player_cd_queue">Fronta</string>
@@ -364,14 +364,15 @@
     <string name="presentation_batch_g_device_key_model">Model</string>
     <string name="presentation_batch_g_device_key_hardware">Hardware</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
     <string name="presentation_batch_g_artist_ex_3_in">\"Marshmello x Bastille\"</string>
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
     <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
     <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
     <string name="presentation_batch_g_genre_sort_album">Album</string>
+    <string name="device_capabilities_format_built_in">Dekodér vestavěný v aplikaci</string>
 </resources>

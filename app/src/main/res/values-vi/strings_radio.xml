@@ -26,6 +26,7 @@
     <string name="radio_retry">Thử lại</string>
     <string name="radio_choose_country">Chọn quốc gia</string>
     <string name="radio_search_countries">Tìm kiếm quốc gia</string>
+    <string name="radio_no_country_results">Không có quốc gia nào khớp với tìm kiếm.</string>
     <plurals name="radio_station_count">
         <item quantity="other">%1$d đài</item>
     </plurals>

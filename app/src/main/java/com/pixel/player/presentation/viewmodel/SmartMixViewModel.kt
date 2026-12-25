@@ -29,7 +29,7 @@ class SmartMixViewModel @Inject constructor(
     fun clearError() = holder.clearError()
     fun generate(prompt: String, maxSongs: Int) = holder.generate(prompt, maxSongs)
     fun saveMixPreview(name: String) = holder.saveMixPreview(name)
-    fun takeMixPreviewForPlayback(): MixPreview? = holder.takeMixPreviewForPlayback()
+    fun mixPreviewForPlayback(): MixPreview? = holder.mixPreviewForPlayback()
     fun applyMixPreviewForToday() = holder.applyMixPreviewForToday()
     fun undoDailyMixUpdate(undoId: Long) = holder.undoDailyMixUpdate(undoId)
     fun clearDailyMixUndo(undoId: Long) = holder.clearDailyMixUndo(undoId)

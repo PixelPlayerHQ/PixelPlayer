@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import androidx.glance.state.GlanceStateDefinition
 import java.io.InputStream
@@ -25,16 +26,17 @@ object PlayerInfoStateDefinition : GlanceStateDefinition<PlayerInfo> {
 
     private val Context.playerInfoDataStore: DataStore<PlayerInfo> by dataStore(
         fileName = DATASTORE_FILE_NAME,
+        corruptionHandler = ReplaceFileCorruptionHandler { PlayerInfo() },
         serializer = PlayerInfoJsonSerializer(json)
     )
 
-    override suspend fun getDataStore(context: Context, fileKey: String): DataStore<PlayerInfo> {
-        return context.playerInfoDataStore
-    }
+    override suspend fun getDataStore(context: Context, fileKey: String): DataStore<PlayerInfo> = of(context)
 
-    override fun getLocation(context: Context, fileKey: String): File {
-        return File(context.filesDir, "datastore/$DATASTORE_FILE_NAME")
-    }
+    fun of(context: Context): DataStore<PlayerInfo> = context.playerInfoDataStore
+
+    /** Glance deletes this file with the widget. The state is every widget's, so it is never the real one. */
+    override fun getLocation(context: Context, fileKey: String): File =
+        File(context.filesDir, "datastore/$DATASTORE_FILE_NAME-$fileKey")
 }
 
 class PlayerInfoJsonSerializer(private val json: Json) : Serializer<PlayerInfo> {

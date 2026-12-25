@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="other">已创建“%1$s”，包含 %3$d 首歌曲中的 %2$d 首。其余歌曲在你的曲库中未找到。</item>
+    </plurals>
+    <string name="m3u_import_none_found">此文件中的歌曲都不在你的曲库中</string>
+    <string name="m3u_export_done">已导出“%1$s”</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="other">已导出“%1$s”，包含 %3$d 首歌曲中的 %2$d 首。其余歌曲不在你的曲库中。</item>
+    </plurals>
+    <string name="m3u_export_failed">无法导出“%1$s”</string>
+    <plurals name="import_list_truncated">
+        <item quantity="other">列表过长，仅读取了前 %1$d 首歌曲。</item>
+    </plurals>
+    <string name="import_list_discard_title">放弃你的修改？</string>
+    <string name="import_list_discard_body">你检查或更改过的匹配结果将会丢失。</string>
+    <string name="import_list_discard_confirm">放弃</string>
+    <string name="m3u_conflicts_title">解决冲突</string>
+    <string name="m3u_conflicts_subtitle">部分歌单与其文件不一致。请选择要保留的内容。</string>
+    <string name="m3u_conflict_both_changed">应用和文件中都有更改</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="other">此歌单中有 %1$d 首歌曲不在你的曲库中</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">如果这些歌曲位于未连接的存储卡或服务器上，请先连接，然后重新同步。</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="other">文件中有 %1$d 首歌曲在你的曲库中未找到</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">文件已不在文件夹中</string>
+    <string name="m3u_conflict_playlist_deleted">你已删除此歌单，但其文件可能包含更新的更改</string>
+    <string name="m3u_conflict_duplicate_files">文件夹中有多个文件对应此歌单。请删除不需要的文件。</string>
+    <string name="m3u_conflict_id_in_use">该文件属于不参与同步的歌单，例如服务器歌单或智能歌单。请将文件移出此文件夹。</string>
+    <string name="m3u_conflict_unreadable_file">文件为空或无法读取。请替换或删除该文件。</string>
+    <string name="m3u_choice_write">保留应用中的版本</string>
+    <string name="m3u_choice_write_body">用应用中的歌单重新写入文件。</string>
+    <string name="m3u_choice_write_without">写入文件时略去这些歌曲</string>
+    <string name="m3u_choice_write_without_body">写入文件时略去缺少的歌曲。它们会保留在歌单中，重新出现在曲库后会回到文件中。</string>
+    <string name="m3u_choice_read">保留文件中的版本</string>
+    <string name="m3u_choice_read_body">应用中的歌单将改用文件中的歌曲。</string>
+    <string name="m3u_choice_read_matched_body">应用中的歌单将改用文件中存在于你曲库的歌曲。更改歌单后，其他歌曲也会从文件中移除。</string>
+    <string name="m3u_choice_remove_songs">从歌单中移除</string>
+    <string name="m3u_choice_remove_songs_body">它们会同时从歌单和文件中消失。</string>
+    <string name="m3u_choice_delete_playlist">删除歌单</string>
+    <string name="m3u_choice_delete_playlist_body">应用中的歌单也会被删除。此操作无法撤消。</string>
+    <string name="m3u_choice_remove_file">移除文件</string>
+    <string name="m3u_choice_remove_file_body">文件会改用 .bak 扩展名，不再被视为歌单。</string>
+</resources>

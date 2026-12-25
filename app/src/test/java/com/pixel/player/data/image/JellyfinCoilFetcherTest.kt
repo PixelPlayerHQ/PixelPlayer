@@ -10,7 +10,11 @@ import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -35,6 +39,7 @@ class JellyfinCoilFetcherTest {
         }
         every { getAuthorizationHeader() } returns "MediaBrowser Token=\"token\""
         coEvery { getAlbumCoverItemId(any()) } returns null
+        coEvery { getAlbumItemId(any()) } returns "album-1"
     }
 
     /** A client for a server that can't be reached, like a LAN server with the VPN off. */
@@ -47,9 +52,26 @@ class JellyfinCoilFetcherTest {
         .build()
 
     @BeforeEach
-    fun resetReachability() {
-        JellyfinCoilFetcher.resetServerReachability()
+    fun resetServerState() {
+        RemoteArtworkCache.resetServerReachability()
+        RemoteArtworkCache.clearCache(cacheDir)
     }
+
+    /** A server with images for [items] only; [requested] collects the items asked for. */
+    private fun serverWithImagesOf(vararg items: String, requested: MutableList<String>, missingCode: Int = 404) =
+        OkHttpClient.Builder()
+            .addInterceptor { chain ->
+                val item = chain.request().url.pathSegments[1]
+                synchronized(requested) { requested += item }
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(if (item in items) 200 else missingCode)
+                    .message("")
+                    .body(png.toResponseBody("image/png".toMediaType()))
+                    .build()
+            }
+            .build()
 
     private fun coverUri(itemId: String) = mockk<Uri>(relaxed = true) {
         every { host } returns itemId
@@ -145,5 +167,33 @@ class JellyfinCoilFetcherTest {
         val songCover = File(cacheDir, RemoteArtworkCache.cacheFileName("jellyfin_cover", "item-1", 500))
         assertThat((result as SourceResult).cachedPath()).isEqualTo(songCover.absolutePath)
         assertThat(songCover.readBytes()).isEqualTo(png)
+    }
+
+    @Test
+    fun `a song without an image shows and caches the image of its album`() = runTest {
+        val requested = mutableListOf<String>()
+        val client = serverWithImagesOf("album-1", requested = requested)
+
+        val first = JellyfinCoilFetcher(coverUri, repository, client, cacheDir).fetch()
+        val second = JellyfinCoilFetcher(coverUri("item-2"), repository, client, cacheDir).fetch()
+
+        // Other apps read the file named after the song.
+        assertThat((first as SourceResult).cachedPath()).endsWith("jellyfin_cover_item-1_500.jpg")
+        assertThat((second as SourceResult).cachedPath()).endsWith("jellyfin_cover_item-2_500.jpg")
+        assertThat(File(cacheDir, "jellyfin_cover_item-1_500.jpg").readBytes()).isEqualTo(png)
+        // The album's image is downloaded once for all of its songs.
+        assertThat(requested).containsExactly("item-1", "album-1", "item-2").inOrder()
+    }
+
+    @Test
+    fun `a server error is not taken for a missing image`() = runTest {
+        val requested = mutableListOf<String>()
+        val client = serverWithImagesOf("album-1", requested = requested, missingCode = 503)
+
+        repeat(2) {
+            assertThat(JellyfinCoilFetcher(coverUri, repository, client, cacheDir).fetch()).isNull()
+        }
+
+        assertThat(requested).containsExactly("item-1", "item-1")
     }
 }

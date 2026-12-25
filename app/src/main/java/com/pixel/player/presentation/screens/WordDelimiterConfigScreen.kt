@@ -9,17 +9,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -31,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.RestartAlt
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledIconButton
@@ -51,23 +47,23 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.viewmodel.ArtistSettingsViewModel
 import androidx.compose.ui.text.style.TextOverflow
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.miniPlayerClearance
+import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.navigation.rememberBackAction
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -81,35 +77,45 @@ fun WordDelimiterConfigScreen(
 
     var newDelimiter by remember { mutableStateOf("") }
 
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
     var showResetDialog by remember { mutableStateOf(false) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .nestedScroll(nestedScrollConnection)
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.word_delimiters_screen_title),
+        onBackClick = rememberBackAction(navController),
+        lazyListState = lazyListState,
+        modifier = Modifier.background(MaterialTheme.colorScheme.surface),
+        actions = {
+            Box(
+                modifier = Modifier
+                    .height(48.dp)
+                    .padding(end = 16.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                FilledIconButton(
+                    onClick = { showResetDialog = true },
+                    colors = IconButtonDefaults.filledIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    ),
+                    modifier = Modifier
+                        .width(52.dp)
+                        .height(36.dp),
+                    shape = CircleShape
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.RestartAlt,
+                        contentDescription = stringResource(R.string.cd_reset_defaults),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        }
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = currentTopBarHeightDp + 8.dp, start = 16.dp, end = 16.dp, bottom = 100.dp),
+            modifier = Modifier.fillMaxSize().imePadding(),
+            contentPadding = screenContentPadding(topBar = topBar, top = 8.dp, start = 16.dp, end = 16.dp, bottom = miniPlayerClearance()),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
@@ -295,41 +301,8 @@ fun WordDelimiterConfigScreen(
             }
         }
 
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.word_delimiters_screen_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = { navController.popBackStack() },
-            actions = {
-                Box(
-                    modifier = Modifier
-                        .height(48.dp)
-                        .padding(end = 16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    FilledIconButton(
-                        onClick = { showResetDialog = true },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        ),
-                        modifier = Modifier
-                            .width(52.dp)
-                            .height(36.dp),
-                        shape = CircleShape
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = stringResource(R.string.cd_reset_defaults),
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        )
-
         if (showResetDialog) {
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = { showResetDialog = false },
                 title = {
                     Text(

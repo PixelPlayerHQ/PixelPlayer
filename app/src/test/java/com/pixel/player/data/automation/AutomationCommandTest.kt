@@ -44,7 +44,15 @@ class AutomationCommandTest {
     @Test
     fun `unknown actions and wrong extra types are ignored`() {
         assertThat(parse("com.pixel.player.automation.DELETE_LIBRARY")).isNull()
-        assertThat(parse(AutomationCommand.ACTION_PLAY_ARTIST, "artist" to 42)).isNull()
+        assertThat(parse(AutomationCommand.ACTION_PLAY_ARTIST, "artist" to listOf("Queen"))).isNull()
+    }
+
+    @Test
+    fun `names that an automation app sent as a number or flag are accepted`() {
+        assertThat(parse(AutomationCommand.ACTION_PLAY_ALBUM, "album" to 1989))
+            .isEqualTo(AutomationCommand.PlayAlbum("1989", artist = null, shuffle = false))
+        assertThat(parse(AutomationCommand.ACTION_PLAY_ARTIST, "artist" to true))
+            .isEqualTo(AutomationCommand.PlayArtist("true", shuffle = false))
     }
 
     @Test

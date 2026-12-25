@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.pixel.player.data.backup.model.BackupHistoryEntry
+import com.pixel.player.data.preferences.orThrow
 import com.pixel.player.di.BackupGson
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -42,14 +43,15 @@ class BackupHistoryRepository @Inject constructor(
         }
         .distinctUntilChanged()
 
-    suspend fun addEntry(entry: BackupHistoryEntry) {
-        dataStore.edit { preferences ->
-            val current = readHistory(preferences)
-            val updated = current.filter { it.uri != entry.uri }.toMutableList()
-            updated.add(0, entry)
-            val trimmed = updated.take(MAX_HISTORY_ENTRIES)
-            preferences[BACKUP_HISTORY_KEY] = gson.toJson(trimmed)
+    /** Puts [entry] first, and returns the entries that no longer fit. */
+    suspend fun addEntry(entry: BackupHistoryEntry): List<BackupHistoryEntry> {
+        var dropped = emptyList<BackupHistoryEntry>()
+        dataStore.orThrow.edit { preferences ->
+            val updated = listOf(entry) + readHistory(preferences).filter { it.uri != entry.uri }
+            preferences[BACKUP_HISTORY_KEY] = gson.toJson(updated.take(MAX_HISTORY_ENTRIES))
+            dropped = updated.drop(MAX_HISTORY_ENTRIES)
         }
+        return dropped
     }
 
     suspend fun removeEntry(uri: String) {

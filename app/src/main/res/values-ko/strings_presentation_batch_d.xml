@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">총 %1$d초 겹침</string>
     <string name="presentation_batch_d_transition_duration_title">전환 지속 시간</string>
     <string name="presentation_batch_d_transition_fade_in">페이드 인</string>
+    <string name="transition_curve_linear">선형</string>
+    <string name="transition_curve_exponential">지수</string>
+    <string name="transition_curve_logarithmic">로그</string>
+    <string name="transition_curve_s">S자 곡선</string>
     <string name="presentation_batch_d_transition_fade_out">페이드 아웃</string>
     <string name="presentation_batch_d_transition_intro_global">이 구성은 별도로 설정하지 않는 한 모든 재생 소스에 적용됩니다.</string>
     <string name="presentation_batch_d_transition_intro_playlist">이 플레이리스트의 기본 동작을 구성합니다.</string>

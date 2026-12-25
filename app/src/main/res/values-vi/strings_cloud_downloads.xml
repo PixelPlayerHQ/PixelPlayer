@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Không đủ dung lượng trống</string>
+    <string name="cloud_downloads_waiting_for_space">Hãy giải phóng dung lượng để các bản tải xuống đang chờ tiếp tục.</string>
+    <string name="cloud_download_error_connection">Mất kết nối với máy chủ</string>
+    <string name="cloud_download_error_access_denied">Máy chủ từ chối truy cập. Hãy kiểm tra tài khoản của bạn.</string>
+    <string name="cloud_download_error_not_found">Máy chủ không còn bài hát này</string>
+    <string name="cloud_download_error_server">Máy chủ báo lỗi</string>
+    <string name="cloud_download_error_not_audio">Máy chủ không gửi tệp âm thanh</string>
+    <string name="cloud_download_error_too_large">Tệp quá lớn để tải xuống</string>
+    <string name="cloud_download_error_account">Tài khoản của bài hát này chưa được kết nối</string>
+    <string name="cloud_download_error_interrupted">Quá trình tải xuống bị gián đoạn quá nhiều lần. Hãy giữ ứng dụng mở và thử lại.</string>
+    <string name="cloud_download_already_queued">Những bài hát này đã tải xuống hoặc đang chờ tải.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="other">%1$d bản tải xuống thất bại</item>
+    </plurals>
+</resources>

@@ -23,7 +23,7 @@ class AlbumArtCacheManagerTest {
 
         val sorted = AlbumArtCacheManager.snapshotFilesForCleanup(
             artFiles = listOf(newest, middle, oldest),
-            cleanupPercentage = 1.0
+            bytesToFree = Long.MAX_VALUE
         )
 
         assertThat(sorted.map(File::getAbsolutePath)).containsExactly(
@@ -46,7 +46,7 @@ class AlbumArtCacheManagerTest {
 
         val sorted = AlbumArtCacheManager.snapshotFilesForCleanup(
             artFiles = listOf(zFile, aFile),
-            cleanupPercentage = 1.0
+            bytesToFree = Long.MAX_VALUE
         )
 
         assertThat(sorted.map(File::getAbsolutePath)).containsExactly(

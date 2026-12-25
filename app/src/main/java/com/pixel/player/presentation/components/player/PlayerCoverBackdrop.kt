@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +25,7 @@ import androidx.core.graphics.drawable.toBitmap
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.pixel.player.presentation.components.rememberArtworkModelWithCacheVersion
 import com.pixel.player.utils.LocalArtworkUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,18 +56,43 @@ private const val HUE_RELIABLE_LUMINANCE = 0.03
 /**
  * The cover at [artworkUri] as a blurred backdrop for a player whose text is made for
  * [containerColor], or null without a cover. It is blurred once, small and off the main thread,
- * and then only stretched, so showing it costs no blur pass per frame.
+ * and then only stretched, so showing it costs no blur pass per frame. A new color, which often
+ * comes a moment after the cover it was taken from, only moves its tones again.
  */
 @Composable
 internal fun rememberPlayerCoverBackdrop(artworkUri: String?, containerColor: Color): ImageBitmap? {
     val context = LocalContext.current
     val containerArgb = containerColor.toArgb()
+    val coverModel = rememberArtworkModelWithCacheVersion(artworkUri?.takeIf { it.isNotBlank() }) as String?
     var backdrop by remember { mutableStateOf<ImageBitmap?>(null) }
-    // The previous cover stays until the next one is ready.
-    LaunchedEffect(context, artworkUri, containerArgb) {
-        backdrop = if (artworkUri.isNullOrBlank()) null else loadBackdrop(context, artworkUri, containerArgb)
+    var cover by remember { mutableStateOf<BlurredCover?>(null) }
+    LaunchedEffect(context, coverModel) {
+        cover = coverModel?.let { BlurredCover(it, loadBlurredCover(context, it)) }
+    }
+    LaunchedEffect(cover, coverModel, containerArgb) {
+        // The previous backdrop stays, in its own color, until the next cover is ready.
+        if (cover?.model != coverModel) return@LaunchedEffect
+        backdrop = cover?.pixels?.let { pixels ->
+            withContext(Dispatchers.Default) {
+                createBitmap(BACKDROP_SIZE_PX, BACKDROP_SIZE_PX).apply {
+                    setPixels(toned(pixels, containerArgb), 0, BACKDROP_SIZE_PX, 0, 0, BACKDROP_SIZE_PX, BACKDROP_SIZE_PX)
+                }.asImageBitmap()
+            }
+        }
     }
     return backdrop
+}
+
+/** The blurred pixels of the cover [model]; null when it could not be loaded. */
+private class BlurredCover(val model: String, val pixels: IntArray?)
+
+/** The luminance of the darkest and the lightest place a backdrop for [containerColor] can have. */
+internal fun backdropLuminanceRange(containerColor: Color): ClosedFloatingPointRange<Float> {
+    val tone = toneOf(containerColor.luminance().toDouble())
+    val towardText = towardText(tone)
+    val ends = listOf(tone + MAX_SHIFT_TO_TEXT * towardText, tone - MAX_SHIFT_TO_TOOLBAR * towardText)
+        .map { luminanceOf(it.coerceIn(0.0, 100.0)).toFloat() }
+    return ends.min()..ends.max()
 }
 
 @Composable
@@ -87,7 +114,7 @@ internal fun PlayerCoverBackdrop(backdrop: ImageBitmap?, modifier: Modifier = Mo
     }
 }
 
-private suspend fun loadBackdrop(context: Context, uri: String, containerArgb: Int): ImageBitmap? {
+private suspend fun loadBlurredCover(context: Context, uri: String): IntArray? {
     val request = ImageRequest.Builder(context)
         .data(uri)
         .size(BACKDROP_SIZE_PX)
@@ -100,32 +127,34 @@ private suspend fun loadBackdrop(context: Context, uri: String, containerArgb: I
         val cover = drawable.toBitmap(size, size, Bitmap.Config.ARGB_8888)
         val pixels = IntArray(size * size)
         cover.getPixels(pixels, 0, size, 0, 0, size, size)
-        blurAndTone(pixels, size, containerArgb)
-        createBitmap(size, size).apply { setPixels(pixels, 0, size, 0, 0, size, size) }.asImageBitmap()
+        blur(pixels, size)
+        pixels
     }
 }
 
-/**
- * Blurs the square image in [pixels] in place and moves its tones next to [containerArgb]'s.
- * Text made for the container stays readable on it, whatever the cover looks like.
- */
-internal fun blurAndTone(pixels: IntArray, size: Int, containerArgb: Int) {
+/** Blurs the square image in [pixels] in place. */
+internal fun blur(pixels: IntArray, size: Int) {
     val scratch = IntArray(pixels.size)
     repeat(BLUR_PASSES) {
         boxBlurTransposed(pixels, scratch, size)
         boxBlurTransposed(scratch, pixels, size)
     }
+}
 
+/**
+ * The image in [pixels] with its tones moved next to [containerArgb]'s. Text made for the
+ * container stays readable on it, whatever the cover looks like.
+ */
+internal fun toned(pixels: IntArray, containerArgb: Int): IntArray {
     val containerR = LINEAR[containerArgb shr 16 and 0xFF]
     val containerG = LINEAR[containerArgb shr 8 and 0xFF]
     val containerB = LINEAR[containerArgb and 0xFF]
     val containerLuminance = luminance(containerR, containerG, containerB)
     val containerTone = toneOf(containerLuminance)
-    // Both themes put the text on the far side of the middle tone: light on dark, dark on light.
-    val towardText = if (containerTone < 50) 1.0 else -1.0
+    val towardText = towardText(containerTone)
     val averageTone = pixels.sumOf { toneOf(luminance(it)) } / pixels.size
 
-    for (i in pixels.indices) {
+    return IntArray(pixels.size) { i ->
         val argb = pixels[i]
         val r = LINEAR[argb shr 16 and 0xFF]
         val g = LINEAR[argb shr 8 and 0xFF]
@@ -151,12 +180,15 @@ internal fun blurAndTone(pixels: IntArray, size: Int, containerArgb: Int) {
         var boost = 1 + (COLOR_BOOST - 1) * trust
         if (peak * boost > 1 - target) boost = (1 - target) / peak
         if (low * boost > target) boost = target / low
-        pixels[i] = (0xFF shl 24) or
+        (0xFF shl 24) or
             (encode(target + (outR - target) * boost) shl 16) or
             (encode(target + (outG - target) * boost) shl 8) or
             encode(target + (outB - target) * boost)
     }
 }
+
+/** Both themes put the text on the far side of the middle tone: light on dark, dark on light. */
+private fun towardText(containerTone: Double): Double = if (containerTone < 50) 1.0 else -1.0
 
 /** One horizontal box blur of [source] with clamped edges, written to [target] transposed. */
 private fun boxBlurTransposed(source: IntArray, target: IntArray, size: Int) {

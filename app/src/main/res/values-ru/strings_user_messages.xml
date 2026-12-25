@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Файл резервной копии повреждён.</string>
     <string name="backup_error_too_old">Эта копия создана версией, которая больше не поддерживается.</string>
     <string name="backup_error_write">Не удалось сохранить резервную копию. Проверьте свободное место и повторите попытку.</string>
+    <string name="backup_error_section_too_large">Этот раздел слишком большой для резервной копии. Исключите его и повторите попытку.</string>
+    <string name="backup_error_access_lost">PixelPlayer больше не может прочитать этот файл. Выберите его снова среди своих файлов.</string>
+    <string name="backup_warning_section_too_large">Этот раздел слишком большой для восстановления, поэтому он пропущен.</string>
     <string name="backup_warning_extension">Имя файла не заканчивается на .pxpl, возможно, это не резервная копия.</string>
     <string name="backup_warning_unknown_files">В копии есть файлы, неизвестные PixelPlayer. Они пропускаются.</string>
     <string name="backup_warning_newer_version">Эта копия создана более новой версией. Некоторые данные могут не восстановиться.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Введите правильный URL сервера.</string>
     <string name="server_url_error_credentials">URL сервера не должен содержать имя пользователя или пароль.</string>
     <string name="server_url_error_https_required">Используйте https:// для серверов вне вашей локальной сети.</string>
-    <string name="jellyfin_sync_all_running">Синхронизация всех плейлистов и треков…</string>
-    <string name="jellyfin_sync_playlists_running">Синхронизация плейлистов…</string>
     <string name="jellyfin_sync_songs_running">Синхронизация треков…</string>
     <string name="jellyfin_sync_all_done">Синхронизировано. Плейлисты: %1$d, треки: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Синхронизировано. Плейлисты: %1$d, треки: %2$d, плейлисты с ошибкой: %3$d</string>

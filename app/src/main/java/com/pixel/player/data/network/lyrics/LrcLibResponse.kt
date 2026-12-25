@@ -16,11 +16,20 @@ data class LrcLibResponse(
     @SerializedName("syncedLyrics") val syncedLyrics: String?,
     @SerializedName("lyricsfile") val lyricsfile: String? = null,
 ) {
+    // Gson creates the object without running initializers, so this cannot be a lazy delegate.
+    @Transient
+    private var convertedLyricsfile: String? = null
+
+    /** [lyricsfile] as enhanced LRC, empty when it has no timed lines: untimed records have one too. */
+    private val timedLyricsfile: String
+        get() = convertedLyricsfile
+            ?: LyricsfileParser.toEnhancedLrc(lyricsfile).orEmpty().also { convertedLyricsfile = it }
+
     val hasSyncedContent: Boolean
-        get() = !lyricsfile.isNullOrBlank() || !syncedLyrics.isNullOrBlank()
+        get() = !syncedLyrics.isNullOrBlank() || timedLyricsfile.isNotEmpty()
 
     internal fun preferredLyricsContent(): String? =
-        LyricsfileParser.toEnhancedLrc(lyricsfile)
+        timedLyricsfile.takeIf { it.isNotEmpty() }
             ?: syncedLyrics?.takeIf { it.isNotBlank() }
             ?: plainLyrics?.takeIf { it.isNotBlank() }
 }

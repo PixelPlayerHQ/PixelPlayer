@@ -260,6 +260,7 @@
     <string name="backup_password_confirm_hint">Xác nhận mật khẩu</string>
     <string name="backup_password_mismatch">Mật khẩu không khớp</string>
     <string name="backup_password_too_short">Mật khẩu phải có ít nhất 4 ký tự</string>
+    <string name="backup_password_lost">Ứng dụng đã khởi động lại trong khi bạn chọn tệp. Hãy nhập lại mật khẩu để lưu bản sao lưu được mã hóa.</string>
     <string name="backup_encrypted_prompt_title">Bản sao lưu đã được mã hóa</string>
     <string name="backup_encrypted_prompt_body">Vui lòng nhập mật khẩu để mở khóa và khôi phục bản sao lưu này.</string>
     <string name="backup_wrong_password">Mật khẩu không đúng. Vui lòng thử lại.</string>
@@ -268,8 +269,8 @@
     <string name="dialog_palette_regenerate_failed">Không thể tạo lại bảng màu cho %1$s</string>
     <string name="dialog_regenerating_palettes_title">Đang tạo lại bảng màu…</string>
     <string name="dialog_regenerate_palettes_title">Tạo lại tất cả bảng màu ảnh bìa album?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Đang xây dựng lại các biến thể bảng màu đã lưu vào bộ nhớ đệm cho %1$d ảnh bìa album duy nhất. Quá trình này có thể mất một lúc với thư viện lớn.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Thao tác này sẽ xóa dữ liệu chủ đề đã lưu trong bộ nhớ đệm và tạo lại tất cả kiểu bảng màu cho %1$d ảnh bìa album duy nhất.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Đang xây dựng lại bảng màu đã lưu vào bộ nhớ đệm cho %1$d ảnh bìa album. Quá trình này có thể mất một lúc với thư viện lớn.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Thao tác này sẽ xóa dữ liệu chủ đề đã lưu trong bộ nhớ đệm và tạo lại bảng màu cho %1$d ảnh bìa album.</string>
     <string name="dialog_palette_progress_format">%1$d trên %2$d ảnh</string>
     <string name="working_ellipsis">Đang xử lý…</string>
     <string name="dialog_regenerate">Tạo lại</string>
@@ -292,7 +293,7 @@
     <string name="setcat_regenerate_daily_mix_action">Tạo lại Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Tính lại thống kê</string>
     <string name="setcat_force_palette_empty">Không tìm thấy bài hát nào có ảnh bìa album.</string>
-    <string name="setcat_force_palette_subtitle">Tạo lại tất cả biến thể bảng màu đã lưu cho từng ảnh bìa album hoặc chọn một ảnh để làm mới.</string>
+    <string name="setcat_force_palette_subtitle">Tạo lại bảng màu đã lưu cho từng ảnh bìa album hoặc chọn một ảnh để làm mới.</string>
     <string name="setcat_regenerate_all">Tạo lại tất cả</string>
     <string name="setcat_regenerating">Đang tạo lại…</string>
     <string name="setcat_choose_song">Chọn bài hát</string>
@@ -304,9 +305,9 @@
     <string name="import_backup_hint">Chọn tệp sao lưu .pxpl để kiểm tra. Bạn sẽ chọn các mục cần khôi phục trong bước tiếp theo.</string>
     <string name="import_recent_backups">Bản sao lưu gần đây</string>
     <string name="import_no_recent_title">Không có bản sao lưu gần đây</string>
-    <string name="import_no_recent_subtitle">Các bản sao lưu đã nhập trước đây sẽ hiển thị tại đây.</string>
+    <string name="import_no_recent_subtitle">Các bản sao lưu bạn lưu hoặc khôi phục sẽ hiển thị tại đây.</string>
     <string name="palette_force_regenerate_title">Tạo lại bảng màu ảnh bìa</string>
-    <string name="palette_force_regenerate_subtitle">Chọn một bài hát để xóa dữ liệu chủ đề đã lưu và tạo lại tất cả kiểu bảng màu từ ảnh bìa album.</string>
+    <string name="palette_force_regenerate_subtitle">Chọn một bài hát để xóa dữ liệu chủ đề đã lưu và tạo lại bảng màu từ ảnh bìa album.</string>
     <string name="search_songs_by_title_artist_album">Tìm theo tiêu đề, nghệ sĩ hoặc album</string>
     <string name="palette_regenerating_progress">Đang tạo lại bảng màu…</string>
     <string name="search_no_songs_match">Không có bài hát nào khớp với tìm kiếm</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Kích thước giao diện</string>
     <string name="setcat_interface_scale_subtitle">Thay đổi kích thước giao diện ứng dụng mà không cần chỉnh cài đặt hiển thị của Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Dữ liệu có dung lượng %1$dMB nên bước kiểm tra xem trước đã bị bỏ qua để tránh hết bộ nhớ.</string>
     <string name="backup_warning_legacy_schema">Đây là bản sao lưu kiểu cũ (v%1$d). Một số mô-đun mới có thể không khả dụng.</string>
 </resources>

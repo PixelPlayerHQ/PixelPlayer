@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Il tuo Daily Mix è vuoto</string>
+    <string name="daily_mix_empty_body">Al momento nessun brano della tua libreria può farne parte. Aggiungi musica o includi di nuovo i brani e gli album esclusi dal mix, poi rigeneralo.</string>
+    <string name="why_this_song_failed">Impossibile caricare i motivi.</string>
+</resources>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,11 +54,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.equalizer.EqualizerDsp
 import com.pixel.player.data.equalizer.EqualizerPreset
+import com.pixel.player.presentation.components.DeletePresetDialog
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.RenamePresetDialog
 import com.pixel.player.presentation.components.SavePresetDialog
 import com.pixel.player.presentation.components.label
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SliderSettingsItem
@@ -86,10 +89,15 @@ fun EqualizerScreen(
     var openSheet by rememberSaveable { mutableStateOf<OpenSheet?>(null) }
     var isNaming by rememberSaveable { mutableStateOf(false) }
     var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var deletingId by rememberSaveable { mutableStateOf<String?>(null) }
 
     LifecycleResumeEffect(viewModel) {
         viewModel.beginEditing()
-        onPauseOrDispose { viewModel.endEditing() }
+        onPauseOrDispose {
+            // Only this screen shows that the original plays, so it must not outlast it.
+            viewModel.setComparing(false)
+            viewModel.endEditing()
+        }
     }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -111,6 +119,7 @@ fun EqualizerScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 scrollBehavior = scrollBehavior,
+                contentPadding = LocalScreenSideMargins.current + TopAppBarDefaults.ContentPadding,
             )
         },
         contentWindowInsets = WindowInsets(0),
@@ -120,6 +129,7 @@ fun EqualizerScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(LocalScreenSideMargins.current)
                 .padding(
                     top = 8.dp,
                     bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
@@ -164,9 +174,10 @@ fun EqualizerScreen(
         OpenSheet.PRESETS -> PresetsSheet(
             state = state,
             onSelect = viewModel::selectPreset,
-            onPinnedChange = viewModel::setPinnedPresets,
+            onPinnedOrderChange = viewModel::setPinnedPresets,
+            onPinnedChange = viewModel::setPresetPinned,
             onRename = { renamingId = it.name },
-            onDelete = { viewModel.deletePreset(it.name) },
+            onDelete = { deletingId = it.name },
             onDismiss = { openSheet = null },
         )
         OpenSheet.BANDS -> BandListSheet(
@@ -193,6 +204,13 @@ fun EqualizerScreen(
             onRename = { viewModel.renamePreset(preset.name, it) },
         )
     }
+    deletingId?.let { id -> state.savedPresets.find { it.name == id } }?.let { preset ->
+        DeletePresetDialog(
+            name = preset.displayName,
+            onDismiss = { deletingId = null },
+            onDelete = { viewModel.deletePreset(preset.name) },
+        )
+    }
 }
 
 @Composable
@@ -206,22 +224,25 @@ private fun PresetChips(
     val fromPlaylist = state.isPlaylistPresetPlaying
     val showsCustom = state.hasCustomCurve || state.isCustomActive
     val listState = rememberLazyListState()
-    LaunchedEffect(state.activePresetId, fromPlaylist, showsCustom, playlistPreset != null) {
-        val leading = if (playlistPreset != null) 1 else 0
-        val index = when {
-            fromPlaylist -> 0
-            state.isCustomActive -> leading
-            else -> state.chipPresets.indexOfFirst { it.name == state.activePresetId }
-                .takeIf { it >= 0 }
-                ?.let { it + leading + if (showsCustom) 1 else 0 }
-        } ?: return@LaunchedEffect
+    val leading = if (playlistPreset != null) 1 else 0
+    val selectedIndex = when {
+        fromPlaylist -> 0
+        state.isCustomActive -> leading
+        else -> state.chipPresets.indexOfFirst { it.name == state.activePresetId }
+            .takeIf { it >= 0 }
+            ?.let { it + leading + if (showsCustom) 1 else 0 }
+    }
+    // The index too: the active preset's chip can appear, or move, after the preset was picked.
+    LaunchedEffect(state.activePresetId, fromPlaylist, selectedIndex) {
+        if (selectedIndex == null) return@LaunchedEffect
         withFrameNanos {} // Chips that were just added are laid out by then.
         // Only when it is cut off, so tapping a visible chip does not move the row.
         val layout = listState.layoutInfo
         val isVisible = layout.visibleItemsInfo.any {
-            it.index == index && it.offset >= 0 && it.offset + it.size <= layout.viewportEndOffset - layout.afterContentPadding
+            it.index == selectedIndex && it.offset >= 0 &&
+                it.offset + it.size <= layout.viewportEndOffset - layout.afterContentPadding
         }
-        if (!isVisible) listState.animateScrollToItem(index)
+        if (!isVisible) listState.animateScrollToItem(selectedIndex)
     }
     LazyRow(
         state = listState,

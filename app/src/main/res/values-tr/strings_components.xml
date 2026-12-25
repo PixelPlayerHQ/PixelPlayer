@@ -111,15 +111,12 @@
     <string name="no_internet_dialog_title">İnternet bağlantısı yok</string>
     <string name="offline_screen_message">Bu içeriğe erişmek için lütfen internet bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="offline_screen_title">Çevrimdışısınız</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">Çalma listesi oluşturuldu ve şarkılar eklendi</string>
     <string name="playlist_dismissed_message">Çalma listesi kapatıldı</string>
     <string name="playlist_picker_add_songs_title">%1$d şarkıyı şuraya ekle…</string>
     <string name="playlist_picker_select_playlists">Çalma listelerini seç</string>
     <string name="playlist_saved_toast">Kaydedildi</string>
     <string name="playlist_songs_added_toast">Şarkılar çalma listelerine eklendi</string>
-    <string name="reorder_tabs_reordering">Sekmeler yeniden sıralanıyor…</string>
     <string name="reorder_tabs_reset_dialog_body">Sekme sırası varsayılana sıfırlansın mı?</string>
     <string name="reorder_tabs_reset_dialog_title">Sırayı sıfırla</string>
     <string name="reorder_tabs_sheet_title">Kitaplık sekmelerini yeniden sırala</string>
@@ -166,8 +163,8 @@
     <string name="widget_album_art_placeholder">Albüm kapağı yer tutucusu</string>
     <string name="widget_preview_artist">Sanatçı</string>
     <string name="widget_preview_song_title">Şarkı adı</string>
-    <string name="widget_tap_to_open">Açmak için dokun</string>
-    <string name="widget_tap_to_play">Oynatmak için dokun</string>
+    <string name="widget_tap_to_open">Açmak için dokunun</string>
+    <string name="widget_tap_to_play">Oynatmak için dokunun</string>
     <string name="widget_wavy_progress_bar_desc">İlerleme çubuğu, yüzde %1$d</string>
     <string name="song_info_tone_picker_body">PixelPlayer\'ın bu sesi nereye yükleyeceğini seçin.</string>
     <string name="song_info_ringtone_permission_prompt">Sistem ayarlarını değiştirme iznini etkinleştirin, ardından işlemi otomatik olarak tamamlamak için PixelPlayer\'e dönün.</string>

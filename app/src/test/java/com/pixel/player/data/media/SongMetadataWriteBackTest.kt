@@ -77,7 +77,7 @@ class SongMetadataWriteBackTest {
         }
 
         assertEquals(WRITE_BACK_ATTEMPTS, opens)
-        val pending = checkNotNull(assertInstanceOf(WriteBackResult.FailedAfterTruncate::class.java, result).pending)
+        val pending = assertInstanceOf(WriteBackResult.FailedAfterTruncate::class.java, result).pending
         assertEquals(listOf(pending), store.entries())
         assertEquals(target, pending.target)
         assertArrayEquals(editedBytes, pending.copy.readBytes())
@@ -150,7 +150,7 @@ class SongMetadataWriteBackTest {
             ByteArrayOutputStream()
         }
 
-        assertEquals(WriteBackResult.NotStarted, result)
+        assertEquals(WriteBackResult.NoSpace, result)
         assertFalse(opened)
         assertTrue(source.exists())
         assertFalse(recoveryDir.exists())
@@ -184,21 +184,6 @@ class SongMetadataWriteBackTest {
     }
 
     @Test
-    fun `without a song target a failure after truncation stages nothing`() {
-        val result = writeBackEditedCopy(
-            source = source,
-            target = null,
-            store = store,
-            originalLength = editedBytes.size.toLong(),
-            availableBytes = null
-        ) { FailingOutputStream(failAfterBytes = 0) }
-
-        assertEquals(WriteBackResult.FailedAfterTruncate(pending = null), result)
-        assertTrue(source.exists())
-        assertFalse(recoveryDir.exists())
-    }
-
-    @Test
     fun `resuming writes the edited copy into a song cut off partway and drops the copy`() {
         val pending = pendingAfterSongCutOffAt(bytes = 100_000)
 
@@ -215,6 +200,28 @@ class SongMetadataWriteBackTest {
 
         assertEquals(ResumeOutcome.RESTORED, resume(pending))
         assertArrayEquals(editedBytes, song.readBytes())
+    }
+
+    @Test
+    fun `resuming restores a song whose end a power loss left as zeros`() {
+        val pending = pendingAfterSongCutOffAt(bytes = 100_000)
+        listOf(editedBytes.size, 150_000, 100_001).forEach { length ->
+            val staged = if (pending.copy.exists()) pending else stagePending()
+            song.writeBytes(editedBytes.copyOf(100_000).copyOf(length))
+
+            assertEquals(ResumeOutcome.RESTORED, resume(staged))
+            assertArrayEquals(editedBytes, song.readBytes())
+        }
+    }
+
+    @Test
+    fun `resuming leaves a song alone that holds other audio behind zeros`() {
+        val pending = pendingAfterSongCutOffAt(bytes = 100_000)
+        val other = editedBytes.copyOf(100_000).copyOf(editedBytes.size).also { it[it.lastIndex] = 1 }
+        song.writeBytes(other)
+
+        assertEquals(ResumeOutcome.SUPERSEDED, resume(pending))
+        assertArrayEquals(other, song.readBytes())
     }
 
     @Test
@@ -687,7 +694,7 @@ class SongMetadataWriteBackTest {
             assertTrue(store.entries().isEmpty())
             return stagePending()
         }
-        return checkNotNull(assertInstanceOf(WriteBackResult.FailedAfterTruncate::class.java, result).pending)
+        return assertInstanceOf(WriteBackResult.FailedAfterTruncate::class.java, result).pending
     }
 
     /** Truncates [song] and accepts [acceptBytes] bytes into it, then fails like a full volume. */

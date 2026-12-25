@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Mostra ogni cantante sul proprio lato quando il testo indica le voci (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Cori</string>
     <string name="lyrics_background_vocals_subtitle">Mostra i cori in un testo più piccolo sotto la riga principale</string>
+    <string name="lyrics_cd_open_full_screen">Apri il testo a schermo intero</string>
 </resources>

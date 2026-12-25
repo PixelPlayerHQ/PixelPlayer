@@ -76,6 +76,10 @@
     <string name="presentation_batch_d_transition_curves_subtitle">Tinh chỉnh độ dốc tăng/giảm âm thanh</string>
     <string name="presentation_batch_d_transition_fade_out">Âm lượng giảm dần (Fade Out)</string>
     <string name="presentation_batch_d_transition_fade_in">Âm lượng tăng dần (Fade In)</string>
+    <string name="transition_curve_linear">Tuyến tính</string>
+    <string name="transition_curve_exponential">Hàm mũ</string>
+    <string name="transition_curve_logarithmic">Logarit</string>
+    <string name="transition_curve_s">Đường cong chữ S</string>
 
     <string name="presentation_batch_d_cd_play_title">Phát %1$s</string>
     <string name="presentation_batch_d_cd_collapse_title">Thu gọn %1$s</string>

@@ -32,7 +32,7 @@ internal fun albumFastScrollLabel(album: Album?, sortOption: SortOption): String
         SortOption.AlbumTitleZA -> extractFastScrollGlyph(album?.title)
 
         SortOption.AlbumArtist,
-        SortOption.AlbumArtistDesc -> extractFastScrollGlyph(album?.artist)
+        SortOption.AlbumArtistDesc -> extractFastScrollGlyph(album?.let { it.albumArtist ?: it.artist })
 
         else -> null
     }

@@ -15,11 +15,13 @@ import androidx.annotation.OptIn
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.decoder.ffmpeg.FfmpegLibrary
 import com.pixel.player.data.database.DeviceCapabilitySongRow
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SourceType
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.pixel.player.data.diagnostics.DebugPerformanceReportCollector
+import com.pixel.player.data.model.AudioOutputMode
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.player.ActiveDecoderInfo
 import com.pixel.player.data.service.player.AudioDecoderPolicy
@@ -73,11 +75,20 @@ data class AudioCapabilities(
     val supportedCodecs: List<CodecInfo>
 )
 
+/** What decodes a format on this device. */
+enum class FormatDecoder {
+    Hardware,
+    Software,
+
+    /** The FFmpeg decoder that comes with the app. */
+    BuiltIn,
+    None
+}
+
 data class FormatSupportInfo(
     val label: String,
     val mimeType: String,
-    val isDecoderAvailable: Boolean,
-    val isHardwareAccelerated: Boolean,
+    val decoder: FormatDecoder,
     val isOffloadSupported: Boolean,
     val librarySongCount: Int
 )
@@ -234,8 +245,9 @@ class DeviceCapabilitiesViewModel @Inject constructor(
                 val audioCaps = getAudioCapabilities()
                 val libraryRows = musicDao.getDeviceCapabilitySongRows()
                 val storage = getLocalMusicStorageSummary(libraryRows)
-                val playback = getPlaybackCompatibilitySummary(libraryRows, audioCaps)
-                val formatSupport = getFormatSupport(libraryRows, audioCaps)
+                val builtInTypes = getBuiltInDecoderTypes(libraryRows)
+                val playback = getPlaybackCompatibilitySummary(libraryRows, audioCaps, builtInTypes)
+                val formatSupport = getFormatSupport(libraryRows, audioCaps, builtInTypes)
                 val memorySummary = getMemorySummary()
                 val decoderInfo = engine.activeDecoderInfo.value
 
@@ -363,11 +375,20 @@ class DeviceCapabilitiesViewModel @Inject constructor(
         )
     }
 
+    /** The candidate and library formats that FFmpeg decodes. Loads its native library. */
+    @OptIn(UnstableApi::class)
+    private fun getBuiltInDecoderTypes(rows: List<DeviceCapabilitySongRow>): Set<String> {
+        val types = audioFormatCandidates().mapTo(HashSet()) { it.mimeType }
+        rows.mapNotNullTo(types) { it.codecMimeType() }
+        return types.filterTo(HashSet()) { FfmpegLibrary.supportsFormat(it) }
+    }
+
     private fun getPlaybackCompatibilitySummary(
         rows: List<DeviceCapabilitySongRow>,
-        audioCapabilities: AudioCapabilities
+        audioCapabilities: AudioCapabilities,
+        builtInTypes: Set<String>
     ): PlaybackCompatibilitySummary {
-        val supportedTypes = audioCapabilities.supportedCodecs.flatMap { it.supportedTypes }.toSet()
+        val supportedTypes = audioCapabilities.supportedCodecs.flatMapTo(HashSet(builtInTypes)) { it.supportedTypes }
         val localRows = rows.filter { it.sourceType == SourceType.LOCAL }
         var supportedCount = 0
         var unsupportedCount = 0
@@ -407,7 +428,8 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
     private fun getFormatSupport(
         rows: List<DeviceCapabilitySongRow>,
-        audioCapabilities: AudioCapabilities
+        audioCapabilities: AudioCapabilities,
+        builtInTypes: Set<String>
     ): List<FormatSupportInfo> {
         val supportedTypes = audioCapabilities.supportedCodecs.flatMap { it.supportedTypes }.toSet()
         val hardwareTypes = audioCapabilities.supportedCodecs
@@ -431,8 +453,7 @@ class DeviceCapabilitiesViewModel @Inject constructor(
             FormatSupportInfo(
                 label = candidate.label,
                 mimeType = candidate.mimeType,
-                isDecoderAvailable = acceptedMimes.any { isMimeTypeSupported(it, supportedTypes) },
-                isHardwareAccelerated = acceptedMimes.any { isMimeTypeSupported(it, hardwareTypes) },
+                decoder = formatDecoder(candidate.mimeType, supportedTypes, hardwareTypes, builtInTypes),
                 isOffloadSupported = candidate.label in offloadFormats,
                 librarySongCount = libraryMimes.sumOf { libraryCountsByMime[it] ?: 0 }
             )
@@ -643,6 +664,25 @@ private fun compatibleMimeTypes(mimeType: String): Set<String> {
         "audio/qcelp" -> setOf("audio/qcelp", "audio/x-qcelp")
         "audio/x-ima-adpcm" -> setOf("audio/x-ima-adpcm", "audio/ima-adpcm", "audio/raw")
         else -> setOf(normalized)
+    }
+}
+
+/** @param builtInTypes formats the app's FFmpeg decoder supports; the other sets are the platform's. */
+internal fun formatDecoder(
+    mimeType: String,
+    platformTypes: Set<String>,
+    hardwareTypes: Set<String>,
+    builtInTypes: Set<String>
+): FormatDecoder {
+    val isBuiltIn = isMimeTypeSupported(mimeType, builtInTypes)
+    return when {
+        // ALAC never goes to the platform decoder.
+        isBuiltIn && AudioDecoderPolicy.shouldUseExtensionRenderer(mimeType, AudioOutputMode.SYSTEM_DEFAULT) ->
+            FormatDecoder.BuiltIn
+        isMimeTypeSupported(mimeType, hardwareTypes) -> FormatDecoder.Hardware
+        isMimeTypeSupported(mimeType, platformTypes) -> FormatDecoder.Software
+        isBuiltIn -> FormatDecoder.BuiltIn
+        else -> FormatDecoder.None
     }
 }
 

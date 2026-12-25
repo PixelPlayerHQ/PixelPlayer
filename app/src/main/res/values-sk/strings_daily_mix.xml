@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Váš denný mix je prázdny</string>
+    <string name="daily_mix_empty_body">V knižnici teraz nie je žiadna skladba, ktorá by doň mohla patriť. Pridajte hudbu alebo znova zahrňte skladby a albumy vylúčené z mixu a potom mix vytvorte znova.</string>
+    <string name="why_this_song_failed">Dôvody sa nepodarilo načítať.</string>
+</resources>

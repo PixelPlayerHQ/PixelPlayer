@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Если у исполнителя несколько альбомов, сначала показываются только их заголовки. Нажмите на альбом, чтобы увидеть треки.</string>
     <string name="artist_page_collapse_all_albums">Свернуть все</string>
     <string name="artist_page_expand_all_albums">Развернуть все</string>
+    <string name="artist_page_photo_too_large">Это фото слишком большое. Выберите поменьше.</string>
+    <string name="artist_page_photo_unreadable">Не удалось использовать это фото. Выберите другое.</string>
 </resources>

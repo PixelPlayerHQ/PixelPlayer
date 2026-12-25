@@ -10,7 +10,7 @@
     <string name="backup_encrypted_prompt_title">Зашифрованная резервная копия</string>
     <string name="backup_entries_will_replace">Записей: %1$d · Текущие данные будут заменены</string>
     <string name="backup_exporting">Экспорт</string>
-    <string name="backup_history_modules_line">%1$d модулей · v%2$s · схема v%3$d</string>
+    <string name="backup_history_modules_line">Модулей: %1$d · v%2$s · схема v%3$d</string>
     <string name="backup_how_body">Выберите разделы, экспортируйте файл .pxpl и при необходимости импортируйте его позже. При восстановлении будут заменены только выбранные разделы.</string>
     <string name="backup_how_title">Как работает резервное копирование</string>
     <string name="backup_importing">Импорт</string>
@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Пароль резервной копии</string>
     <string name="backup_password_mismatch">Пароли не совпадают.</string>
     <string name="backup_password_too_short">Используйте не менее 4 символов.</string>
+    <string name="backup_password_lost">Приложение перезапустилось, пока вы выбирали файл. Введите пароль ещё раз, чтобы сохранить зашифрованную копию.</string>
     <string name="backup_sections_selected_format">Выбрано разделов: %1$d из %2$d</string>
     <string name="backup_step_format">Шаг %1$d из %2$d</string>
     <string name="backup_summary_all">Выбраны все разделы.</string>
@@ -42,8 +43,8 @@
     <string name="dialog_regenerate">Пересоздать</string>
     <string name="dialog_regenerate_daily_mix_body">Текущий микс будет удалён, а новый создан на основе последних привычек прослушивания.</string>
     <string name="dialog_regenerate_daily_mix_title">Пересоздать Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Сохранённые данные тем будут очищены, а все стили палитр пересозданы для %1$d уникальных обложек альбомов.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Пересоздание сохранённых вариантов палитр для %1$d уникальных обложек альбомов. На больших медиатеках это может занять некоторое время.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Сохранённые данные тем будут очищены, а палитры обложек пересозданы (всего: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Пересоздание сохранённых палитр обложек (всего: %1$d). На больших медиатеках это может занять некоторое время.</string>
     <string name="dialog_regenerate_palettes_title">Пересоздать все палитры альбомов?</string>
     <string name="dialog_regenerate_stats_body">Кэш статистики будет очищен, а данные пересчитаны на основе истории в базе данных.</string>
     <string name="dialog_regenerate_stats_title">Пересоздать статистику?</string>
@@ -53,14 +54,14 @@
     <string name="import_backup_toolbar_title">Импорт резервной копии</string>
     <string name="import_browse_file">Выбрать файл</string>
     <string name="import_inspecting">Проверка…</string>
-    <string name="import_no_recent_subtitle">Здесь будут отображаться ранее импортированные резервные копии.</string>
+    <string name="import_no_recent_subtitle">Здесь появляются резервные копии, которые вы сохраняете или восстанавливаете.</string>
     <string name="import_no_recent_title">Нет недавних резервных копий</string>
     <string name="import_recent_backups">Недавние резервные копии</string>
     <string name="label_disabled">Отключено</string>
     <string name="label_enabled">Включено</string>
     <string name="label_off">Выкл.</string>
     <string name="label_on">Вкл.</string>
-    <string name="palette_force_regenerate_subtitle">Выберите трек, чтобы очистить сохранённые данные темы и заново создать все стили палитры из обложки альбома.</string>
+    <string name="palette_force_regenerate_subtitle">Выберите трек, чтобы очистить сохранённые данные темы и заново создать палитру из обложки альбома.</string>
     <string name="palette_force_regenerate_title">Обновить палитру альбома</string>
     <string name="palette_regenerating_progress">Пересоздание палитры…</string>
     <string name="rebuild">Пересоздать</string>
@@ -133,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Немедленно создаёт новый плейлист Daily Mix.</string>
     <string name="setcat_force_daily_mix_title">Принудительно пересоздать Daily Mix</string>
     <string name="setcat_force_palette_empty">Не найдено треков с обложками альбомов.</string>
-    <string name="setcat_force_palette_subtitle">Пересоздать все сохранённые варианты палитр для обложек альбомов или выбрать одну для обновления.</string>
+    <string name="setcat_force_palette_subtitle">Пересоздать сохранённые палитры всех обложек альбомов или выбрать одну для обновления.</string>
     <string name="setcat_force_palette_title">Принудительно пересоздать палитры альбомов</string>
     <string name="setcat_force_stats_subtitle">Очищает кэш и пересчитывает статистику воспроизведения.</string>
     <string name="setcat_force_stats_title">Принудительно пересоздать статистику</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Размер интерфейса</string>
     <string name="setcat_interface_scale_subtitle">Масштабировать интерфейс приложения без изменения настроек экрана Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Размер данных — %1$d МБ, поэтому проверка предпросмотра пропущена, чтобы избежать нехватки памяти.</string>
     <string name="backup_warning_legacy_schema">Это резервная копия старого формата (v%1$d). Некоторые новые модули могут быть недоступны.</string>
 </resources>

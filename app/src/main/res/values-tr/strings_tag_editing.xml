@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">%d şarkıyı düzenle</item>
+        <item quantity="other">%d şarkıyı düzenle</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Seçilen şarkının kapağı değiştirilir.</item>
+        <item quantity="other">Seçilen %d şarkının tümünün kapağı değiştirilir.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d şarkı güncellendi</item>
+        <item quantity="other">%d şarkı güncellendi</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">%2$d şarkıdan %1$d. güncelleniyor</string>
+    <string name="bulk_tag_edit_notification_channel">Etiket düzenleme</string>
+    <string name="bulk_tag_edit_already_running">Şarkılar hâlâ güncelleniyor. Bitince yeniden deneyin.</string>
+    <string name="tag_error_too_long">%1$s: en fazla %2$d karakter girin</string>
+    <string name="tag_error_gain">%1$s: dB cinsinden bir sayı girin, örneğin -6.50</string>
+    <string name="tag_error_no_title">Bir başlık girin</string>
+    <string name="tag_error_field_count">Tek seferde en fazla %1$d özel alan değiştirilebilir</string>
+    <string name="tag_error_field_reserved">%1$s özel alan olamaz. Bu formdaki kendi alanını kullanın.</string>
+    <string name="tag_error_field_twice">%1$s alanı iki kez girilmiş</string>
+    <string name="tag_error_field_no_value">%1$s için bir değer girin</string>
+    <string name="tag_error_field_no_name">Her özel alan için bir ad girin</string>
+    <string name="tag_error_field_name_characters">Alan adlarında yalnızca A–Z, 0–9, boşluk, nokta, tire ve alt çizgi kullanılabilir</string>
+    <string name="no_app_to_pick_files">Bu cihazda dosya seçiciyi açabilecek bir uygulama yok</string>
+</resources>

@@ -47,8 +47,9 @@
     <string name="metadata_error_invalid_input">输入的内容无效。</string>
     <string name="metadata_error_unsupported_format">不支持编辑此文件格式。</string>
     <string name="metadata_error_write_failed">无法将元数据写入文件，文件可能已损坏。</string>
-    <string name="metadata_error_timeout">操作耗时过长，已取消。</string>
-    <string name="metadata_error_file_corrupted">文件可能已损坏或格式不受支持。</string>
+    <string name="metadata_error_no_space">可用空间不足，无法编辑这首歌曲。请清理存储空间后重试。</string>
+    <string name="metadata_error_out_of_memory">内存不足，无法编辑这首歌曲。请关闭其他应用后重试。</string>
+    <string name="metadata_error_library_outdated">音乐库中这首歌曲的信息已过期，正在刷新。请在扫描完成后重试。</string>
     <string name="metadata_error_io">访问文件时出错，请重试。</string>
     <string name="metadata_error_unknown">编辑元数据时发生未知错误。</string>
     <string name="metadata_error_unsupported_source">此歌曲来源不支持编辑元数据。</string>

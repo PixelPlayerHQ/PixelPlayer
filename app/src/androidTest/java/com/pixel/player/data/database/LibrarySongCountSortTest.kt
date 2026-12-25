@@ -55,10 +55,10 @@ class LibrarySongCountSortTest {
     }
 
     private suspend fun albums(sortOrder: String) =
-        dao.getAlbumsPage(emptyList(), false, 0, sortOrder, 1, 10, 0).map { it.id to it.songCount }
+        dao.getAlbumsPage(0, sortOrder, 1, 10, 0).map { it.id to it.songCount }
 
     private suspend fun artists(sortOrder: String) =
-        dao.getArtistsPage(emptyList(), false, 0, sortOrder, 10, 0).map { it.id to it.trackCount }
+        dao.getArtistsPage(0, sortOrder, 10, 0).map { it.id to it.trackCount }
 
     private fun song(id: Long, albumId: Long) = SongEntity(
         id = id, title = "Song $id", artistName = "Artist $albumId", artistId = albumId,

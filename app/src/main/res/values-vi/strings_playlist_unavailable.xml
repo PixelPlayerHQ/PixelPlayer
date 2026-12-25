@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="other">%d bài hát không khả dụng</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Đã bị xóa, hoặc nằm trên thẻ nhớ hay máy chủ chưa kết nối.</string>
+    <string name="playlist_unavailable_remove_title">Xóa các bài hát không khả dụng?</string>
+    <string name="playlist_unavailable_remove_body">Chúng chỉ bị xóa khỏi danh sách phát này. Bài hát trên thẻ nhớ hoặc máy chủ chưa kết nối sẽ không tự quay lại.</string>
+</resources>

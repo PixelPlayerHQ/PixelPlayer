@@ -3,6 +3,7 @@ package com.pixel.player.presentation.screens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,14 +17,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.pixel.player.R
 import com.pixel.player.data.model.Album
+import com.pixel.player.data.model.PlaylistPreview
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchResultItem
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.viewmodel.PlaybackHighlightState
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
+import com.pixel.player.presentation.viewmodel.SearchResults
 import com.pixel.player.presentation.viewmodel.StablePlayerState
 import io.mockk.every
 import io.mockk.mockk
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Rule
@@ -51,20 +54,15 @@ class SearchResultsListScrollTest {
         every { hasCurrentSongState } returns MutableStateFlow(false)
     }
 
-    private val songItems: List<SearchResultItem> = (1..SONG_COUNT).map { index ->
-        SearchResultItem.SongItem(
-            Song.emptySong().copy(id = "song-$index", title = songTitle(index), artist = ARTIST)
-        )
-    }
+    private val songItems: List<SearchResultItem> = (1..SONG_COUNT).map(::songItem)
     private val albumItems: List<SearchResultItem> = (1..ALBUM_COUNT).map(::albumItem)
 
     /** The All filter: a long Songs section with the Albums section below it. */
-    private val allResults: ImmutableList<SearchResultItem> = (songItems + albumItems).toImmutableList()
+    private val allResults = resultsOf(SearchFilterType.ALL, songItems + albumItems)
 
     /** The Albums filter: the same albums with nothing above them. */
-    private val albumResults: ImmutableList<SearchResultItem> = albumItems.toImmutableList()
+    private val albumResults = resultsOf(SearchFilterType.ALBUMS, albumItems)
 
-    private var filter by mutableStateOf(SearchFilterType.ALL)
     private var results by mutableStateOf(allResults)
     private var showResults by mutableStateOf(true)
 
@@ -80,11 +78,10 @@ class SearchResultsListScrollTest {
                         SearchResultsList(
                             results = results,
                             searchQuery = QUERY,
-                            selectedFilter = filter,
                             playerViewModel = playerViewModel,
                             onItemSelected = {},
-                            currentPlayingSongId = null,
-                            isPlaying = false,
+                            playbackHighlightState = remember { mutableStateOf(PlaybackHighlightState()) },
+                            playlistPreviewOf = { PlaylistPreview(songCount = 0, coverSongIds = emptyList()) },
                             onSongMoreOptionsClick = {},
                             navController = navController
                         )
@@ -109,23 +106,15 @@ class SearchResultsListScrollTest {
         composeRule.onNodeWithText(songsHeader).assertIsNotDisplayed()
     }
 
-    /**
-     * Picks the [newFilter] chip the way the screen sees it: the selected filter changes first,
-     * and the query re-run with it delivers [newResults] afterwards.
-     */
-    private fun selectFilter(newFilter: SearchFilterType, newResults: ImmutableList<SearchResultItem>) {
-        composeRule.runOnIdle { filter = newFilter }
-        composeRule.runOnIdle { results = newResults }
-    }
+    private fun show(newResults: SearchResults) = composeRule.runOnIdle { results = newResults }
 
     @Test
     fun switchingFromAlbumsBackToAllOpensAtTheSongsHeader() {
-        filter = SearchFilterType.ALBUMS
         results = albumResults
         setResultsList()
         composeRule.onNodeWithText(albumsHeader).assertIsDisplayed()
 
-        selectFilter(SearchFilterType.ALL, allResults)
+        show(allResults)
 
         composeRule.onNodeWithText(songsHeader).assertIsDisplayed()
         composeRule.onNodeWithText(songTitle(1)).assertIsDisplayed()
@@ -137,7 +126,7 @@ class SearchResultsListScrollTest {
         setResultsList()
         scrollToAlbum(5)
 
-        selectFilter(SearchFilterType.ALBUMS, albumResults)
+        show(albumResults)
 
         composeRule.onNodeWithText(albumsHeader).assertIsDisplayed()
         composeRule.onNodeWithText(albumTitle(1)).assertIsDisplayed()
@@ -146,15 +135,39 @@ class SearchResultsListScrollTest {
     @Test
     fun switchingFiltersWithTheSameSectionsOpensAtTheTop() {
         // A query that only matches song titles returns just the Songs section under Songs and All.
-        filter = SearchFilterType.SONGS
-        results = songItems.toImmutableList()
+        results = resultsOf(SearchFilterType.SONGS, songItems)
         setResultsList()
         scrollToSong(SONG_COUNT / 2)
 
-        selectFilter(SearchFilterType.ALL, songItems.toImmutableList())
+        show(resultsOf(SearchFilterType.ALL, songItems))
 
         composeRule.onNodeWithText(songsHeader).assertIsDisplayed()
         composeRule.onNodeWithText(songTitle(1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun anotherQueryOpensAtItsBestMatch() {
+        setResultsList()
+        scrollToSong(SONG_COUNT / 2)
+
+        show(allResults.copy(query = "$QUERY 1"))
+
+        composeRule.onNodeWithText(songTitle(1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun aCutSongListSaysHowManyAreListed() {
+        val limit = SearchFilterType.ALL.songLimit
+        val notice = context.getString(R.string.search_songs_limited, limit)
+        results = resultsOf(SearchFilterType.ALL, (1 until limit).map(::songItem))
+        setResultsList()
+        composeRule.onNode(hasScrollToKeyAction()).performScrollToKey("song_song-${limit - 1}")
+        composeRule.onNodeWithText(notice).assertDoesNotExist()
+
+        show(resultsOf(SearchFilterType.ALL, (1..limit).map(::songItem)))
+
+        composeRule.onNode(hasScrollToKeyAction()).performScrollToKey("songs_limited")
+        composeRule.onNodeWithText(notice).assertIsDisplayed()
     }
 
     @Test
@@ -162,9 +175,7 @@ class SearchResultsListScrollTest {
         setResultsList()
         scrollToAlbum(5)
 
-        composeRule.runOnIdle {
-            results = (songItems + albumItems + albumItem(ALBUM_COUNT + 1)).toImmutableList()
-        }
+        show(resultsOf(SearchFilterType.ALL, songItems + albumItems + albumItem(ALBUM_COUNT + 1)))
 
         composeRule.onNodeWithText(albumTitle(5)).assertIsDisplayed()
         composeRule.onNodeWithText(songsHeader).assertIsNotDisplayed()
@@ -183,6 +194,13 @@ class SearchResultsListScrollTest {
         composeRule.onNodeWithText(albumTitle(5)).assertIsDisplayed()
         composeRule.onNodeWithText(songsHeader).assertIsNotDisplayed()
     }
+
+    private fun resultsOf(filter: SearchFilterType, items: List<SearchResultItem>) =
+        SearchResults(QUERY, filter, items.toImmutableList())
+
+    private fun songItem(index: Int): SearchResultItem = SearchResultItem.SongItem(
+        Song.emptySong().copy(id = "song-$index", title = songTitle(index), artist = ARTIST)
+    )
 
     private fun albumItem(index: Int): SearchResultItem = SearchResultItem.AlbumItem(
         Album.empty().copy(

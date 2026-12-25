@@ -1,12 +1,10 @@
 package com.pixel.player.presentation.viewmodel
 
-import android.net.Uri
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.pixel.player.data.preferences.AlbumArtColorAccuracy
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
-import com.pixel.player.data.preferences.ThemePreference
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.LocalArtworkUri
@@ -90,16 +88,13 @@ class ThemeStateHolderArtworkTest {
         val holder = holder()
         holder.initialize(backgroundScope)
         val localUri = LocalArtworkUri.buildSongUri(1L)
-        val uri = mockk<Uri>()
-        every { uri.toString() } returns localUri
-        holder.extractAndGenerateColorScheme(uri, localUri)
+        holder.showColorsOf(localUri)
         runCurrent()
         assertEquals(oldScheme, holder.currentAlbumArtColorSchemePair.value)
 
         artworkVersion.value = 1L
         holder.currentAlbumArtColorSchemePair.first { it == newScheme }
 
-        assertEquals(localUri, holder.currentAlbumArtUri.value)
         coVerify(exactly = 2) { processor.getOrGenerateColorScheme(localUri, any(), any(), any()) }
     }
 
@@ -107,11 +102,9 @@ class ThemeStateHolderArtworkTest {
     fun `cancelled palette generation propagates cancellation`() = runTest {
         val holder = holder()
         val localUri = LocalArtworkUri.buildSongUri(1L)
-        val uri = mockk<Uri>()
-        every { uri.toString() } returns localUri
         coEvery { processor.getOrGenerateColorScheme(any(), any(), any(), any()) } throws CancellationException()
 
-        val failure = runCatching { holder.extractAndGenerateColorScheme(uri, localUri) }.exceptionOrNull()
+        val failure = runCatching { holder.showColorsOf(localUri) }.exceptionOrNull()
 
         assertTrue(failure is CancellationException)
     }
@@ -166,8 +159,6 @@ class ThemeStateHolderArtworkTest {
 
     private fun holder(): ThemeStateHolder {
         val preferences = mockk<ThemePreferencesRepository> {
-            every { playerThemePreferenceFlow } returns flowOf(ThemePreference.ALBUM_ART)
-            every { globalNowPlayingThemeEnabledFlow } returns flowOf(false)
             every { albumArtPaletteStyleFlow } returns flowOf(AlbumArtPaletteStyle.default)
             every { albumArtColorAccuracyFlow } returns flowOf(AlbumArtColorAccuracy.DEFAULT)
         }

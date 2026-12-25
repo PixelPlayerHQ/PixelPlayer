@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.pixel.player.data.update.AppUpdateManager
 import com.pixel.player.data.update.UpdateChannel
 import com.pixel.player.data.update.UpdateStatus
+import com.pixel.player.data.update.isPastCheckResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,8 +45,9 @@ class UpdatesViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initialState)
 
     init {
-        // Opening the screen is the user asking for an answer; don't make them tap again.
-        if (updateManager.status.value == UpdateStatus.Idle) updateManager.checkNow()
+        // Opening the screen is the user asking for an answer; don't make them tap again or read
+        // an old one.
+        if (updateManager.status.value.isPastCheckResult) updateManager.checkNow()
     }
 
     fun checkNow() = updateManager.checkNow()

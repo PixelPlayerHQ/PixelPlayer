@@ -49,10 +49,13 @@ class KeepPlayingEngine @Inject constructor(
     private val dailyMixManager: DailyMixManager,
     private val mixPreferences: MixPreferences,
 ) {
+    /** A library song the server offered; see [SubsonicRadioPick.isSimilar]. */
+    private class ServerPick(val song: Song, val isSimilar: Boolean)
 
     /**
      * Up to [count] songs to play after [tailIds] (the end of the queue, its last song last),
-     * none of them in [excludedIds], each with why it was picked.
+     * none of them in [excludedIds] or another copy of a recording there, each with why it was
+     * picked.
      */
     suspend fun continuationFor(
         tailIds: List<String>,
@@ -76,14 +79,15 @@ class KeepPlayingEngine @Inject constructor(
         } else {
             HashSet(excludedIds).apply { for (song in library) if (mixExclusions.excludes(song)) add(song.id) }
         }
-        val result = AppendableSongs(count, blockedIds)
+        val result = AppendableSongs(count, blockedIds, playedSongs = library.filter { it.id in excludedIds })
         val seedIds = tailIds.filter { it in tailById }
 
-        val server = if (source == KeepPlayingSource.NAVIDROME) {
+        val serverPicks = if (source == KeepPlayingSource.NAVIDROME) {
             fromSubsonic(anchor, library, result, recentlyPlayed, count)
         } else {
             emptyList()
         }
+        val server = serverPicks.map { it.song }
         result.offer(server.filter { it.id !in recentlyPlayed })
         if (!result.isFull) {
             result.offer(similarFromLibrary(library, seedIds, source, result, engagements) { it !in recentlyPlayed })
@@ -92,11 +96,12 @@ class KeepPlayingEngine @Inject constructor(
         if (!result.isFull) {
             result.offer(similarFromLibrary(library, seedIds, source, result, engagements) { it in recentlyPlayed })
         }
-        val serverIds = server.mapTo(HashSet()) { it.id }
+        val serverSimilarIds = HashSet<String>()
+        for (pick in serverPicks) if (pick.isSimilar) serverSimilarIds += pick.song.id
         val seeds = seedIds.mapNotNull(tailById::get)
         result.toList().map { song ->
             val plays = engagements[song.id]?.playCount ?: 0
-            val reasons = if (song.id in serverIds) {
+            val reasons = if (song.id in serverSimilarIds) {
                 MixReasons.forServerPick(song, anchor, plays)
             } else {
                 MixReasons.forContinuation(song, seeds, plays)
@@ -112,7 +117,7 @@ class KeepPlayingEngine @Inject constructor(
         result: AppendableSongs,
         recentlyPlayed: Set<String>,
         count: Int,
-    ): List<Song> {
+    ): List<ServerPick> {
         val anchorRef = NavidromeSongUri.parse(anchor.contentUriString) ?: return emptyList()
         val navidromeId = anchorRef.songId
         // The server of the anchor's account suggests songs; only that account's songs can match.
@@ -132,13 +137,13 @@ class KeepPlayingEngine @Inject constructor(
             genre = (entity?.genre ?: anchor.genre)
                 ?.takeIf { it.isNotBlank() && it !in GenreParser.SOURCE_PLACEHOLDERS },
         )
-        val songs = subsonicRadioSource.similarTo(
+        val picks = subsonicRadioSource.similarTo(
             api = repository.api,
             seed = seed,
-            accept = { song: NavidromeSong -> byNavidromeId[song.id]?.let { result.accepts(it.id) } == true },
-            isEnough = { songs -> songs.count { byNavidromeId[it.id]?.id !in recentlyPlayed } >= count },
+            accept = { song: NavidromeSong -> byNavidromeId[song.id]?.let(result::accepts) == true },
+            isEnough = { soFar -> soFar.count { byNavidromeId[it.song.id]?.id !in recentlyPlayed } >= count },
         )
-        return songs.mapNotNull { byNavidromeId[it.id] }
+        return picks.mapNotNull { pick -> byNavidromeId[pick.song.id]?.let { ServerPick(it, pick.isSimilar) } }
     }
 
     private suspend fun similarFromLibrary(
@@ -153,7 +158,7 @@ class KeepPlayingEngine @Inject constructor(
         seedIds = seedIds,
         engagements = engagements,
         count = result.missing,
-    ) { song -> KeepPlayingSource.of(song) == source && result.accepts(song.id) && idFilter(song.id) }
+    ) { song -> KeepPlayingSource.of(song) == source && idFilter(song.id) && result.accepts(song) }
 
     private suspend fun currentStorageFilter(): StorageFilter =
         if (userPreferencesRepository.hideLocalMediaFlow.first()) {

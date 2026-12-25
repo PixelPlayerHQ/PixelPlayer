@@ -20,7 +20,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Kitaplık güncel</string>
     <string name="library_m3e_scan_library">Kitaplığı tara</string>
-    <string name="library_m3e_search_empty_title">Eşleşen bir şey yok</string>
     <string name="library_m3e_queue_empty_title">Kuyruk boş</string>
     <string name="library_m3e_queue_empty_body">Bir şarkı, albüm veya çalma listesi oynatın; burada görünür.</string>
     <string name="library_m3e_now_playing">Şimdi oynatılıyor</string>

@@ -47,8 +47,9 @@
     <string name="metadata_error_invalid_input">Input tidak valid.</string>
     <string name="metadata_error_unsupported_format">Format file ini tidak mendukung pengeditan.</string>
     <string name="metadata_error_write_failed">Gagal menulis metadata ke file. File mungkin rusak.</string>
-    <string name="metadata_error_timeout">Operasi memakan waktu terlalu lama dan dibatalkan.</string>
-    <string name="metadata_error_file_corrupted">File tampaknya rusak atau formatnya tidak didukung.</string>
+    <string name="metadata_error_no_space">Ruang kosong tidak cukup untuk mengedit lagu ini. Kosongkan sebagian penyimpanan, lalu coba lagi.</string>
+    <string name="metadata_error_out_of_memory">Memori tidak cukup untuk mengedit lagu ini. Tutup aplikasi lain, lalu coba lagi.</string>
+    <string name="metadata_error_library_outdated">Data lagu ini di pustaka sudah usang dan sedang diperbarui. Coba lagi setelah pemindaian selesai.</string>
     <string name="metadata_error_io">Terjadi kesalahan saat mengakses file. Silakan coba lagi.</string>
     <string name="metadata_error_unknown">Terjadi kesalahan tidak dikenal saat mengedit metadata.</string>
     <string name="metadata_error_unsupported_source">Sumber lagu ini tidak mendukung pengeditan metadata.</string>

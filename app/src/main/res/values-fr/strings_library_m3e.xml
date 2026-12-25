@@ -21,7 +21,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Bibliothèque à jour</string>
     <string name="library_m3e_scan_library">Analyser la bibliothèque</string>
-    <string name="library_m3e_search_empty_title">Aucun résultat</string>
     <string name="library_m3e_queue_empty_title">La file d\'attente est vide</string>
     <string name="library_m3e_queue_empty_body">Lisez un titre, un album ou une playlist et il apparaîtra ici.</string>
     <string name="library_m3e_now_playing">Lecture en cours</string>

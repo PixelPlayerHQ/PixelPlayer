@@ -1,227 +1,173 @@
 package com.pixel.player.data.backup.module
 
 import android.content.Context
-import android.util.Base64
 import com.google.gson.Gson
+import com.google.gson.JsonElement
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.google.gson.reflect.TypeToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SmartPlaylistRule
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.fromPlaylistSource
-import com.pixel.player.data.model.isSmartPlaylistSource
+import com.pixel.player.data.model.isAppPlaylistSource
 import com.pixel.player.data.backup.model.BackupSection
-import com.pixel.player.data.database.MusicDao
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.PreferenceBackupEntry
 import com.pixel.player.data.preferences.UserPreferencesRepository
-import com.pixel.player.data.worker.SyncManager
-import com.pixel.player.di.AppScope
 import com.pixel.player.di.BackupGson
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 import timber.log.Timber
 import java.io.File
-import java.io.FileOutputStream
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
+import java.io.Reader
+import java.io.Writer
+import java.util.Base64
+import java.util.concurrent.TimeUnit
+import java.util.zip.CRC32
 import javax.inject.Inject
-import javax.inject.Provider
 import javax.inject.Singleton
 
 /**
- * Playlists and their ordering preferences.
+ * The playlists made in the app, with their covers, and the playlist ordering preferences. The
+ * copies of server playlists come from their server: they are neither backed up nor touched by a
+ * restore.
  *
- * Song ids are matched against the current library on restore (see [BackupSongResolver]). A
- * restore made before the library scan has indexed the songs can't match them yet, so the songs
- * left unmatched are kept in [PENDING_RESTORE_FILE_NAME] and added to the restored playlists as
- * later library syncs find them, until every song the backup has metadata for resolves. Songs
- * it has none for aren't waited on (see [resolvableSongIds]).
+ * Song ids are matched against the current library on restore (see [BackupSongResolver]). Server
+ * songs are kept by id whether or not their account is signed in here yet. Local songs that match
+ * nothing yet, because the restore was made before the library scan has indexed them, are kept in
+ * the [PendingRestoreStore] and added to the restored playlists as later library syncs find them.
  */
 @Singleton
 class PlaylistsModuleHandler @Inject constructor(
     @ApplicationContext private val context: Context,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val musicDao: MusicDao,
     private val songResolver: BackupSongResolver,
-    @BackupGson private val gson: Gson,
-    private val syncManagerProvider: Provider<SyncManager>,
-    @AppScope private val appScope: CoroutineScope
+    private val pendingStore: PendingRestoreStore,
+    @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
-
-    private val pendingRestoreMutex = Mutex()
-    private val pendingRestoreFile: File
-        get() = File(context.filesDir, PENDING_RESTORE_FILE_NAME)
-
-    init {
-        appScope.launch { retryPendingWhenIdle() }
-    }
 
     override val section = BackupSection.PLAYLISTS
 
-    override suspend fun export(): String = withContext(Dispatchers.IO) {
-        val allPlaylists = playlistPreferencesRepository.getPlaylistsOnce()
-
-        val playlists = allPlaylists.filter { isBackedUpPlaylistSource(it.source) }
-
-        val cloudSongIds = buildCloudSongIdSet()
-
-        val filteredPlaylists = playlists.map { playlist ->
-            playlist.copy(songIds = playlist.songIds.filter { id -> id !in cloudSongIds })
-        }
-        val songMetadata = songResolver.metadataFor(filteredPlaylists.flatMap { it.songIds })
-
-        val coverImages = mutableMapOf<String, String>()
-        filteredPlaylists.forEach { playlist ->
-            val uri = playlist.coverImageUri ?: return@forEach
-            readFileAsBase64(uri)?.let { coverImages[playlist.id] = it }
-        }
-
-        val payload = PlaylistsBackupPayload(
-            playlists = filteredPlaylists,
-            playlistSongOrderModes = playlistPreferencesRepository.playlistSongOrderModesFlow.first(),
-            playlistsSortOption = playlistPreferencesRepository.playlistsSortOptionFlow.first(),
-            songMetadata = songMetadata.ifEmpty { null },
-            coverImages = coverImages.ifEmpty { null }
+    override suspend fun export(out: Writer) = withContext(Dispatchers.IO) {
+        val playlists = playlistPreferencesRepository.getPlaylistsOnce().filter { isAppPlaylistSource(it.source) }
+        write(
+            out,
+            playlists,
+            songMetadata = songResolver.metadataFor(playlists.flatMap { it.songIds }),
+            covers = playlists.mapNotNull { playlist ->
+                val cover = File(playlist.coverImageUri ?: return@mapNotNull null)
+                if (cover.length() > 0L) playlist.id to cover else null
+            }
         )
-        gson.toJson(payload)
     }
 
-    override suspend fun countEntries(): Int = withContext(Dispatchers.IO) {
-        val playlists = playlistPreferencesRepository.getPlaylistsOnce()
-            .count { isBackedUpPlaylistSource(it.source) }
-        val orderModes = playlistPreferencesRepository.playlistSongOrderModesFlow.first()
-        val sortOption = playlistPreferencesRepository.playlistsSortOptionFlow.first()
-        playlists + orderModes.size + if (sortOption.isNotBlank()) 1 else 0
+    override suspend fun snapshot(out: Writer) = withContext(Dispatchers.IO) {
+        write(out, playlistPreferencesRepository.getPlaylistsOnce(), songMetadata = emptyMap(), covers = emptyList())
     }
 
-    override suspend fun snapshot(): String = withContext(Dispatchers.IO) {
-        val payload = PlaylistsBackupPayload(
-            playlists = playlistPreferencesRepository.getPlaylistsOnce(),
-            playlistSongOrderModes = playlistPreferencesRepository.playlistSongOrderModesFlow.first(),
-            playlistsSortOption = playlistPreferencesRepository.playlistsSortOptionFlow.first()
-        )
-        gson.toJson(payload)
-    }
-
-    override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
-        val element = JsonParser.parseString(payload)
-        if (element.isJsonArray) {
-            restoreLegacyPreferenceEntries(payload)
-            return@withContext
+    private suspend fun write(
+        out: Writer,
+        playlists: List<Playlist>,
+        songMetadata: Map<String, BackupSongMetadata>,
+        covers: List<Pair<String, File>>
+    ) {
+        val json = gson.newJsonWriter(out)
+        json.beginObject()
+        json.name(PLAYLISTS)
+        gson.toJson(playlists, PLAYLISTS_TYPE, json)
+        json.name(ORDER_MODES)
+        gson.toJson(playlistPreferencesRepository.playlistSongOrderModesFlow.first(), ORDER_MODES_TYPE, json)
+        json.name(SORT_OPTION).value(playlistPreferencesRepository.playlistsSortOptionFlow.first())
+        if (songMetadata.isNotEmpty()) {
+            json.name(SONG_METADATA)
+            gson.toJson(songMetadata, SONG_METADATA_TYPE, json)
         }
+        if (covers.isNotEmpty()) {
+            json.name(COVER_IMAGES).beginObject()
+            covers.forEach { (playlistId, file) ->
+                json.name(playlistId).value(Base64.getEncoder().encodeToString(file.readBytes()))
+            }
+            json.endObject()
+        }
+        json.endObject()
+        json.flush()
+    }
 
-        val parsed = runCatching {
-            gson.fromJson(payload, PlaylistsBackupPayload::class.java)
-        }.getOrElse { e ->
-            throw IllegalStateException("Playlists payload could not be parsed: ${e.message}", e)
-        } ?: throw IllegalStateException("Playlists payload could not be parsed: empty JSON document")
-
-        val backupPlaylists = parsed.playlists.orEmpty()
-        val songMetadata = parsed.songMetadata
-        val coverImages = parsed.coverImages
-
-        // Held from the library snapshot through the playlist write, so a retry after a sync that
-        // finishes meanwhile runs either before this restore or after its playlists are saved.
-        // In between, it would act on the old playlists and drop the new pending restore.
-        pendingRestoreMutex.withLock {
-            val resolution = if (songMetadata != null && songMetadata.isNotEmpty()) {
-                resolvePlaylists(backupPlaylists, songMetadata)
+    override suspend fun restore(payload: Reader, songMetadata: Map<String, BackupSongMetadata>) =
+        withContext(Dispatchers.IO) {
+            val json = JsonReader(payload)
+            val backup = if (json.peek() == JsonToken.BEGIN_ARRAY) {
+                readLegacyPreferences(json)
             } else {
-                PlaylistsResolution(backupPlaylists, resolvedSongIds = emptyMap())
+                deleteUnusedCovers()
+                readPayload(json, saveCover = ::saveCover)
             }
-            val pending = songMetadata?.let {
-                pendingRestoreOf(backupPlaylists, it, resolution.unresolvedSongIds)
-            }
-            // An earlier restore's pending file left in place would fill these playlists in
-            // from the other backup.
-            if (!writePendingRestore(pending)) writePendingRestore(null)
+            val songs = backup.songMetadata ?: songMetadata
+            val matcher = songResolver.matcher(songs)
 
-            val finalPlaylists = if (coverImages != null && coverImages.isNotEmpty()) {
-                restoreCoverImages(resolution.playlists, coverImages)
-            } else {
-                resolution.playlists
-            }
-
-            playlistPreferencesRepository.replaceAllPlaylists(finalPlaylists)
-        }
-        playlistPreferencesRepository.setPlaylistSongOrderModes(parsed.playlistSongOrderModes.orEmpty())
-        playlistPreferencesRepository.setPlaylistsSortOption(
-            parsed.playlistsSortOption ?: SortOption.PlaylistNameAZ.storageKey
-        )
-        userPreferencesRepository.clearLegacyUserPlaylists()
-    }
-
-    override suspend fun rollback(snapshot: String) = restore(snapshot)
-
-    /**
-     * Retries the pending restore on every distinct idle sync state: the first one at startup,
-     * and each one a sync leaves behind. A running -> idle edge isn't required, because a short
-     * sync can finish before its running state is ever observed.
-     *
-     * A retry that fails keeps the pending file for the next idle state, which counts songs the
-     * failed one already added as the backup's copies instead of adding them again. Its
-     * exception isn't let out: that would end this collector, and crash the app, since
-     * [appScope] has no exception handler.
-     */
-    private suspend fun retryPendingWhenIdle() {
-        syncManagerProvider.get().syncProgress
-            .distinctUntilChanged()
-            .filter { !it.isRunning }
-            .collect {
-                try {
-                    resolvePendingPlaylists()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    Timber.tag(TAG).e(e, "Pending playlist restore failed; retrying after the next sync")
-                }
-            }
-    }
-
-    /**
-     * Saves [pending] for [resolvePendingPlaylists], or drops the pending restore when it's null.
-     * Callers hold [pendingRestoreMutex].
-     *
-     * The file is written beside the pending one and then moved over it, so a process killed or
-     * a disk filling up midway leaves the earlier pending restore whole instead of cut off.
-     *
-     * @return false when [pending] couldn't be saved; the earlier pending restore, if any, is
-     * left as it was.
-     */
-    private fun writePendingRestore(pending: PendingPlaylistRestore?): Boolean {
-        val pendingFile = pendingRestoreFile
-        if (pending == null) {
-            if (pendingFile.exists()) pendingFile.delete()
-            return true
-        }
-        val tempFile = File(context.filesDir, "$PENDING_RESTORE_FILE_NAME.tmp")
-        return try {
-            FileOutputStream(tempFile).use { out ->
-                out.write(gson.toJson(pending).toByteArray())
-                out.fd.sync()
-            }
-            Files.move(
-                tempFile.toPath(), pendingFile.toPath(),
-                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING
+            val pending = pendingRestoreOf(
+                backup.playlists,
+                songs,
+                unresolvedSongIds = backup.playlists.flatMapTo(LinkedHashSet()) { it.songIds }
+                    .filter { matcher.match(it) == null },
+                matcher
             )
-            Timber.tag(TAG).i("Saved pending playlist restore for songs not in the library yet")
-            true
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to save pending playlist restore file")
-            tempFile.delete()
-            false
+            if (pending == null) {
+                pendingStore.clear(section)
+            } else {
+                pendingStore.replace(section) { out -> writePending(pending, out) }
+            }
+
+            // Unmatched songs are left out rather than kept under their backup ids, which may name
+            // other songs here.
+            replaceAppPlaylists(
+                backup.playlists.map { playlist ->
+                    playlist.copy(
+                        songIds = playlist.songIds.mapNotNull(matcher::match),
+                        coverImageUri = backup.coverPaths[playlist.id] ?: playlist.coverImageUri
+                    )
+                },
+                backup.orderModes
+            )
+            playlistPreferencesRepository.setPlaylistsSortOption(
+                backup.sortOption ?: SortOption.PlaylistNameAZ.storageKey
+            )
+            userPreferencesRepository.clearLegacyUserPlaylists()
         }
+
+    /** Server playlists stay, and so does the song order set for them. */
+    private suspend fun replaceAppPlaylists(playlists: List<Playlist>, orderModes: Map<String, String>) {
+        val serverPlaylistIds = playlistPreferencesRepository.getPlaylistsOnce()
+            .filterNot { isAppPlaylistSource(it.source) }
+            .mapTo(HashSet()) { it.id }
+        playlistPreferencesRepository.replaceAppPlaylists(playlists)
+        val currentModes = playlistPreferencesRepository.playlistSongOrderModesFlow.first()
+        playlistPreferencesRepository.setPlaylistSongOrderModes(
+            orderModes.filterKeys { it !in serverPlaylistIds } + currentModes.filterKeys { it in serverPlaylistIds }
+        )
+    }
+
+    override suspend fun rollback(snapshot: Reader) = withContext(Dispatchers.IO) {
+        val saved = readPayload(JsonReader(snapshot), saveCover = { _, _ -> null })
+        playlistPreferencesRepository.replaceAllPlaylists(saved.playlists)
+        playlistPreferencesRepository.setPlaylistSongOrderModes(saved.orderModes)
+        playlistPreferencesRepository.setPlaylistsSortOption(
+            saved.sortOption ?: SortOption.PlaylistNameAZ.storageKey
+        )
+    }
+
+    private fun writePending(pending: PendingPlaylistRestore, out: Writer): Boolean {
+        gson.toJson(pending, out)
+        return true
     }
 
     /**
@@ -231,106 +177,81 @@ class PlaylistsModuleHandler @Inject constructor(
     private fun pendingRestoreOf(
         playlists: List<Playlist>,
         songMetadata: Map<String, BackupSongMetadata>,
-        unresolvedSongIds: Set<String>
+        unresolvedSongIds: Collection<String>,
+        matcher: BackupSongResolver.Matcher
     ): PendingPlaylistRestore? {
-        val resolvable = resolvableSongIds(unresolvedSongIds, songMetadata)
+        val resolvable = unresolvedSongIds.filterTo(LinkedHashSet(), matcher::canMatchLater)
         val waiting = playlists.filter { playlist -> playlist.songIds.any { it in resolvable } }
         if (waiting.isEmpty()) return null
         val waitingSongIds = waiting.flatMapTo(HashSet()) { it.songIds }
         return PendingPlaylistRestore(
             playlists = waiting,
-            songMetadata = songMetadata.filterKeys { it in waitingSongIds },
+            songMetadata = songMetadata,
             unresolvedSongIds = resolvable.filter { it in waitingSongIds }
         )
     }
 
     /**
-     * The [songIds] that [songMetadata] describes, in order. The backup only has metadata for
-     * songs that were in its library, so the others can only ever match a library song by id,
-     * with nothing to check it against. On the device the backup came from, that can be the
-     * right song, such as one on an SD card that was out when the backup was made, which keeps
-     * its id when the card is scanned again. On any other device it's whatever song is given
-     * that id, and new songs keep taking ids for as long as the restore would wait. The two
-     * can't be told apart, so these songs aren't waited on: a restore keeps one only when the
-     * library already has its id, and loses the SD card's songs when made before they're
-     * scanned. A playlist entry for a song deleted before the backup then doesn't keep the
-     * pending restore around forever either.
+     * Matches the waiting songs against the library again and adds the ones it has gained to their
+     * restored playlists. Songs already in a playlist are left alone, so songs the user removed,
+     * moved or added since the restore stay that way. The waiting songs are dropped once every one
+     * that can resolve has, or the playlists missing them are gone.
      */
-    private fun resolvableSongIds(
-        songIds: Collection<String>,
-        songMetadata: Map<String, BackupSongMetadata>
-    ): Set<String> = songIds.filterTo(LinkedHashSet()) { it in songMetadata }
-
-    /**
-     * Re-matches the pending restore's unresolved songs against the library and adds the ones it
-     * has gained to their restored playlists. Songs already in a playlist are left alone, so
-     * songs the user removed, moved or added since the restore stay that way. The pending file
-     * is dropped once every song that can resolve has, or the playlists missing songs are gone.
-     */
-    private suspend fun resolvePendingPlaylists() = pendingRestoreMutex.withLock {
-        val pendingFile = pendingRestoreFile
-        if (!pendingFile.exists()) return@withLock
-
-        val json = try {
-            pendingFile.readText()
-        } catch (e: Exception) {
-            Timber.tag(TAG).e(e, "Failed to read pending playlist restore file")
-            return@withLock
+    override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
+        val pending = waiting.read { reader ->
+            try {
+                gson.fromJson(reader, PendingPlaylistRestore::class.java)
+            } catch (e: JsonParseException) {
+                Timber.tag(TAG).w(e, "Dropping an unreadable pending playlist restore")
+                null
+            }
         }
-        // A file this can't parse is dropped, and so is one from before unresolvedSongIds was
-        // recorded, which holds the whole backup payload instead: it doesn't say which songs its
-        // restore left out, so filling them in could bring back songs the user removed since.
-        val pending = runCatching { gson.fromJson(json, PendingPlaylistRestore::class.java) }.getOrNull()
-        val songMetadata = pending?.songMetadata.orEmpty()
-        val unresolvedSongIds = resolvableSongIds(pending?.unresolvedSongIds.orEmpty(), songMetadata)
+        val unresolvedSongIds = pending?.unresolvedSongIds.orEmpty()
         if (pending == null || unresolvedSongIds.isEmpty()) {
-            pendingFile.delete()
-            Timber.tag(TAG).i("Pending playlist restore: dropped, nothing it can still fill in")
-            return@withLock
+            waiting.clear()
+            return@withContext
         }
 
         val backupPlaylists = pending.playlists.orEmpty()
-        val resolution = resolvePlaylists(backupPlaylists, songMetadata)
-        val newlyResolved = unresolvedSongIds.filterTo(HashSet()) { resolution.resolvedSongIds[it] != null }
+        val songMetadata = pending.songMetadata.orEmpty()
+        val matcher = songResolver.matcher(songMetadata)
+        val resolvedSongIds = backupPlaylists.flatMapTo(HashSet()) { it.songIds }.associateWith(matcher::match)
+        val newlyResolved = unresolvedSongIds.filterTo(HashSet()) { resolvedSongIds[it] != null }
 
         val currentById = playlistPreferencesRepository.getPlaylistsOnce().associateBy { it.id }
         // Playlists deleted since the restore are left out, and so are smart playlists with a
         // rule, which rebuild their songs from it.
-        val waiting = backupPlaylists.filter { backup ->
+        val waitingPlaylists = backupPlaylists.filter { backup ->
             val current = currentById[backup.id]
             current != null && SmartPlaylistRule.fromPlaylistSource(current.source) == null
         }
         var grownCount = 0
         if (newlyResolved.isNotEmpty()) {
-            waiting.forEach { backup ->
-                val current = currentById.getValue(backup.id)
-                val songIds = insertNewlyResolvedSongs(
-                    current.songIds, backup.songIds, newlyResolved, resolution.resolvedSongIds
-                )
-                // Only this playlist's songs are written: its name, cover and lastModified, and
-                // the other playlists, keep any edit made since they were read.
-                if (songIds != current.songIds &&
-                    playlistPreferencesRepository.replacePlaylistSongs(current.id, songIds)
-                ) {
-                    grownCount++
+            waitingPlaylists.forEach { backup ->
+                val edit = playlistPreferencesRepository.editPlaylist(backup.id, keepDate = true) { stored ->
+                    stored.copy(
+                        songIds = insertNewlyResolvedSongs(
+                            stored.songIds, backup.songIds, newlyResolved, resolvedSongIds
+                        )
+                    )
                 }
+                if (edit != null && edit.after.songIds != edit.before.songIds) grownCount++
             }
         }
 
-        val stillPending = pendingRestoreOf(waiting, songMetadata, unresolvedSongIds - newlyResolved)
+        val stillPending = pendingRestoreOf(waitingPlaylists, songMetadata, unresolvedSongIds - newlyResolved, matcher)
         if (grownCount > 0) {
             Timber.tag(TAG).i(
                 "Pending playlist restore: $grownCount playlists grew, " +
                     "${stillPending?.unresolvedSongIds.orEmpty().size} songs still unresolved"
             )
         }
-        if (stillPending == null) {
-            pendingFile.delete()
-            Timber.tag(TAG).i("Pending playlist restore: nothing left to fill in")
-        } else if (stillPending != pending) {
-            // When this fails, the next retry reads the earlier file again, and counts the songs
-            // this one added as the backup's copies instead of adding them twice.
-            writePendingRestore(stillPending)
+        // When this fails, the next retry reads the earlier file again, and counts the songs this
+        // one added as the backup's copies instead of adding them twice.
+        when (stillPending) {
+            pending -> Unit
+            null -> waiting.clear()
+            else -> waiting.update { out -> writePending(stillPending, out) }
         }
     }
 
@@ -393,158 +314,129 @@ class PlaylistsModuleHandler @Inject constructor(
         return lastIndex
     }
 
-    private fun readFileAsBase64(path: String): String? {
-        return try {
-            val file = File(path)
-            if (!file.exists() || file.length() == 0L) return null
-            val bytes = file.readBytes()
-            Base64.encodeToString(bytes, Base64.NO_WRAP)
-        } catch (e: Exception) {
-            Timber.tag(TAG).w(e, "Failed to read cover image: $path")
+    /** The path of the saved cover, or null when [base64] isn't an image that can be saved. */
+    private fun saveCover(playlistId: String, base64: String): String? = try {
+        val bytes = Base64.getDecoder().decode(base64)
+        // Named after its content: a cover the playlist has now stays whole for a rollback.
+        val checksum = CRC32().apply { update(bytes) }.value.toString(16)
+        val file = File(context.filesDir, "$COVER_FILE_PREFIX${playlistId}_$checksum.jpg")
+        file.writeBytes(bytes)
+        file.absolutePath
+    } catch (e: Exception) {
+        Timber.tag(TAG).w(e, "Failed to restore cover image for playlist $playlistId")
+        null
+    }
+
+    /** Covers of playlists an earlier restore replaced. A new one may not be in its playlist yet. */
+    private suspend fun deleteUnusedCovers() {
+        val used = playlistPreferencesRepository.getPlaylistsOnce()
+            .mapNotNullTo(HashSet()) { playlist -> playlist.coverImageUri?.substringAfterLast('/') }
+        val newestUnused = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1)
+        context.filesDir.listFiles().orEmpty()
+            .filter { it.name.startsWith(COVER_FILE_PREFIX) && it.name !in used && it.lastModified() < newestUnused }
+            .forEach { it.delete() }
+    }
+
+    private fun readPayload(
+        json: JsonReader,
+        saveCover: (playlistId: String, base64: String) -> String?
+    ): PlaylistsPayload {
+        var playlists = emptyList<Playlist>()
+        var orderModes = emptyMap<String, String>()
+        var sortOption: String? = null
+        var songMetadata: Map<String, BackupSongMetadata>? = null
+        val coverPaths = HashMap<String, String>()
+
+        json.beginObject()
+        while (json.hasNext()) {
+            val name = json.nextName()
+            if (json.peek() == JsonToken.NULL) {
+                json.nextNull()
+                continue
+            }
+            when (name) {
+                PLAYLISTS -> playlists = decodePlaylists(JsonParser.parseReader(json))
+                ORDER_MODES -> orderModes = gson.fromJson(json, ORDER_MODES_TYPE)
+                SORT_OPTION -> sortOption = json.nextString()
+                SONG_METADATA -> songMetadata = gson.fromJson(json, SONG_METADATA_TYPE)
+                COVER_IMAGES -> {
+                    json.beginObject()
+                    while (json.hasNext()) {
+                        val playlistId = json.nextName()
+                        saveCover(playlistId, json.nextString())?.let { coverPaths[playlistId] = it }
+                    }
+                    json.endObject()
+                }
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return PlaylistsPayload(playlists, orderModes, sortOption, songMetadata, coverPaths)
+    }
+
+    /** Playlists as v1 and v2 backups have them: the preferences they were once stored in. */
+    private fun readLegacyPreferences(json: JsonReader): PlaylistsPayload {
+        val type = TypeToken.getParameterized(List::class.java, PreferenceBackupEntry::class.java).type
+        val values = gson.fromJson<List<PreferenceBackupEntry>>(json, type).associate { it.key to it.stringValue }
+        return PlaylistsPayload(
+            playlists = values[LEGACY_USER_PLAYLISTS_KEY]?.let { decodePlaylists(JsonParser.parseString(it)) }.orEmpty(),
+            orderModes = values[LEGACY_PLAYLIST_ORDER_MODES_KEY]
+                ?.let { gson.fromJson<Map<String, String>>(it, ORDER_MODES_TYPE) }
+                .orEmpty(),
+            sortOption = values[LEGACY_PLAYLIST_SORT_OPTION_KEY],
+            songMetadata = null,
+            coverPaths = emptyMap()
+        )
+    }
+
+    /** Gson would leave fields that an older backup lacks null instead of giving them their default. */
+    private fun decodePlaylists(playlists: JsonElement): List<Playlist> = playlists.asJsonArray.mapNotNull { playlist ->
+        try {
+            PLAYLIST_JSON.decodeFromString<Playlist>(playlist.toString())
+        } catch (e: SerializationException) {
+            Timber.tag(TAG).w(e, "Skipping an invalid playlist in the backup")
             null
         }
     }
 
-    private fun restoreCoverImages(
-        playlists: List<Playlist>,
-        coverImages: Map<String, String>
-    ): List<Playlist> {
-        return playlists.map { playlist ->
-            val base64 = coverImages[playlist.id] ?: return@map playlist
-            try {
-                val bytes = Base64.decode(base64, Base64.NO_WRAP)
-                val fileName = "playlist_cover_${playlist.id}.jpg"
-                val file = File(context.filesDir, fileName)
-                file.writeBytes(bytes)
-                playlist.copy(coverImageUri = file.absolutePath)
-            } catch (e: Exception) {
-                Timber.tag(TAG).w(e, "Failed to restore cover image for playlist ${playlist.id}")
-                playlist.copy(coverImageUri = null)
-            }
-        }
-    }
-
-    /**
-     * Resolves backup song IDs to current device song IDs (see [BackupSongResolver]). Songs
-     * without a confident match are left out of the playlist, since keeping their backup ids
-     * would risk false matches; [resolvePendingPlaylists] retries them after the next sync.
-     */
-    private suspend fun resolvePlaylists(
-        playlists: List<Playlist>,
-        songMetadata: Map<String, BackupSongMetadata>
-    ): PlaylistsResolution {
-        val library = songResolver.library()
-
-        val resolutionCache = mutableMapOf<String, String?>()
-        var totalSongs = 0
-        var resolvedCount = 0
-        var unresolvedCount = 0
-
-        playlists.forEach { playlist ->
-            playlist.songIds.forEach { songId ->
-                if (songId !in resolutionCache) {
-                    totalSongs++
-                    val resolved = library.resolve(songId, songMetadata[songId])
-                    resolutionCache[songId] = resolved
-                    if (resolved != null) resolvedCount++ else unresolvedCount++
-                }
-            }
-        }
-
-        if (unresolvedCount > 0) {
-            Timber.tag(TAG).w("Playlist restore: $resolvedCount/$totalSongs songs resolved, $unresolvedCount unresolved")
-        }
-
-        val resolvedPlaylists = playlists.map { playlist ->
-            playlist.copy(songIds = playlist.songIds.mapNotNull { songId -> resolutionCache[songId] })
-        }
-        return PlaylistsResolution(resolvedPlaylists, resolutionCache)
-    }
-
-    private data class PlaylistsResolution(
+    private class PlaylistsPayload(
         val playlists: List<Playlist>,
-        /** This library's id for each backup song id, or null when no song matches it yet. */
-        val resolvedSongIds: Map<String, String?>
-    ) {
-        val unresolvedSongIds: Set<String>
-            get() = resolvedSongIds.filterValues { it == null }.keys
-    }
-
-    private suspend fun buildCloudSongIdSet(): Set<String> {
-        val cloudIds = mutableSetOf<String>()
-        musicDao.getAllNavidromeSongIds().mapTo(cloudIds) { it.toString() }
-        musicDao.getAllJellyfinSongIds().mapTo(cloudIds) { it.toString() }
-        return cloudIds
-    }
-
-    private suspend fun restoreLegacyPreferenceEntries(payload: String) {
-        val type = TypeToken.getParameterized(List::class.java, PreferenceBackupEntry::class.java).type
-        val entries: List<PreferenceBackupEntry> = gson.fromJson(payload, type)
-
-        val playlists = entries.firstOrNull { it.key == LEGACY_USER_PLAYLISTS_KEY }
-            ?.stringValue
-            ?.let { raw ->
-                runCatching {
-                    val playlistType = TypeToken.getParameterized(List::class.java, Playlist::class.java).type
-                    gson.fromJson<List<Playlist>>(raw, playlistType)
-                }.getOrDefault(emptyList())
-            }
-            .orEmpty()
-
-        val playlistSongOrderModes = entries.firstOrNull { it.key == LEGACY_PLAYLIST_ORDER_MODES_KEY }
-            ?.stringValue
-            ?.let { raw ->
-                runCatching {
-                    val mapType = TypeToken.getParameterized(
-                        Map::class.java,
-                        String::class.java,
-                        String::class.java
-                    ).type
-                    gson.fromJson<Map<String, String>>(raw, mapType)
-                }.getOrDefault(emptyMap())
-            }
-            .orEmpty()
-
-        val playlistsSortOption = entries.firstOrNull { it.key == LEGACY_PLAYLIST_SORT_OPTION_KEY }
-            ?.stringValue
-            ?: SortOption.PlaylistNameAZ.storageKey
-
-        pendingRestoreMutex.withLock {
-            // These playlists replace the ones an earlier restore was still filling in.
-            writePendingRestore(null)
-            playlistPreferencesRepository.replaceAllPlaylists(playlists)
-        }
-        playlistPreferencesRepository.setPlaylistSongOrderModes(playlistSongOrderModes)
-        playlistPreferencesRepository.setPlaylistsSortOption(playlistsSortOption)
-        userPreferencesRepository.clearLegacyUserPlaylists()
-    }
-
-    private data class PlaylistsBackupPayload(
-        val playlists: List<Playlist>? = null,
-        val playlistSongOrderModes: Map<String, String>? = null,
-        val playlistsSortOption: String? = null,
-        /** Song metadata for cross-device matching. Key = songId from backup. Null in legacy/snapshot payloads. */
-        val songMetadata: Map<String, BackupSongMetadata>? = null,
-        /** Base64-encoded cover images. Key = playlist ID. Null if no custom covers. */
-        val coverImages: Map<String, String>? = null
+        val orderModes: Map<String, String>,
+        val sortOption: String?,
+        /** Metadata for matching songs across devices, by backup song id. Null in older backups. */
+        val songMetadata: Map<String, BackupSongMetadata>?,
+        /** Where the backup's cover images were saved, by playlist id. */
+        val coverPaths: Map<String, String>
     )
 
-    /** The part of a restore kept in [PENDING_RESTORE_FILE_NAME] until its songs resolve. */
+    /** The part of a restore kept in the [PendingRestoreStore] until its songs resolve. */
     private data class PendingPlaylistRestore(
         /** The backed-up playlists still missing songs, with their backup song ids. */
         val playlists: List<Playlist>? = null,
         val songMetadata: Map<String, BackupSongMetadata>? = null,
-        /** Backup song ids [songMetadata] describes that no library song has matched yet. */
+        /** Backup song ids that no library song has matched yet, but one still can. */
         val unresolvedSongIds: List<String>? = null
     )
 
     companion object {
         private const val TAG = "PlaylistsModuleHandler"
-        private const val PENDING_RESTORE_FILE_NAME = "pending_playlists_restore.json"
+        private const val COVER_FILE_PREFIX = "playlist_cover_"
 
-        /** Playlist sources that are backed up. Cloud-sourced playlists are excluded. */
-        private fun isBackedUpPlaylistSource(source: String): Boolean =
-            source == "LOCAL" || isSmartPlaylistSource(source)
+        private const val PLAYLISTS = "playlists"
+        private const val ORDER_MODES = "playlistSongOrderModes"
+        private const val SORT_OPTION = "playlistsSortOption"
+        private const val SONG_METADATA = "songMetadata"
+        private const val COVER_IMAGES = "coverImages"
+
+        private val PLAYLIST_JSON = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
+        private val PLAYLISTS_TYPE = TypeToken.getParameterized(List::class.java, Playlist::class.java).type
+        private val ORDER_MODES_TYPE =
+            TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type
+        private val SONG_METADATA_TYPE =
+            TypeToken.getParameterized(Map::class.java, String::class.java, BackupSongMetadata::class.java).type
 
         const val LEGACY_USER_PLAYLISTS_KEY = "user_playlists_json_v1"
         const val LEGACY_PLAYLIST_ORDER_MODES_KEY = "playlist_song_order_modes"

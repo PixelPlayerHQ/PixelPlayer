@@ -1,11 +1,12 @@
 package com.pixel.player.presentation.components.player.seekbar
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
@@ -26,6 +27,7 @@ fun PlayerSeekbar(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
     onValueCommit: (Float) -> Unit,
+    onValueCancel: () -> Unit,
     activeTrackColor: Color,
     inactiveTrackColor: Color,
     thumbColor: Color,
@@ -34,16 +36,15 @@ fun PlayerSeekbar(
     trackEdgePadding: Dp,
     semanticsLabel: String?,
     modifier: Modifier = Modifier,
-    interactionSource: MutableInteractionSource? = null,
     viewModel: SeekbarStyleViewModel = hiltViewModel()
 ) {
     val style by viewModel.seekbarStyle.collectAsStateWithLifecycle()
-    val wavy: @Composable () -> Unit = {
+    val wavy: @Composable (Modifier) -> Unit = { wavyModifier ->
         WavySliderExpressive(
             value = value,
             onValueChange = onValueChange,
             onValueCommit = onValueCommit,
-            interactionSource = interactionSource,
+            onValueCancel = onValueCancel,
             activeTrackColor = activeTrackColor,
             inactiveTrackColor = inactiveTrackColor,
             thumbColor = thumbColor,
@@ -51,17 +52,18 @@ fun PlayerSeekbar(
             isVisible = isVisible,
             trackEdgePadding = trackEdgePadding,
             semanticsLabel = semanticsLabel,
-            modifier = modifier
+            modifier = wavyModifier
         )
     }
     when (style) {
         // The preference is read once per process; hold the wavy bar's height until it is known.
         null -> Spacer(modifier.fillMaxWidth().height(PendingStyleHeight))
-        SeekbarStyle.WAVY -> wavy()
+        SeekbarStyle.WAVY -> wavy(modifier)
         SeekbarStyle.FLAT -> FlatSeekbar(
             value = value,
             onValueChange = onValueChange,
             onValueCommit = onValueCommit,
+            onValueCancel = onValueCancel,
             activeTrackColor = activeTrackColor,
             inactiveTrackColor = inactiveTrackColor,
             isVisible = isVisible,
@@ -72,12 +74,19 @@ fun PlayerSeekbar(
         SeekbarStyle.WAVEFORM -> {
             val waveformState by viewModel.waveform.collectAsStateWithLifecycle()
             when (val state = waveformState) {
-                WaveformState.Unavailable -> wavy()
+                // As tall as the waveform, so the times below stay put from song to song.
+                WaveformState.Unavailable -> Box(
+                    modifier = modifier.fillMaxWidth().height(WaveformContainerHeight),
+                    contentAlignment = Alignment.Center
+                ) {
+                    wavy(Modifier)
+                }
                 WaveformState.Loading, is WaveformState.Ready -> WaveformSeekbar(
                     waveform = (state as? WaveformState.Ready)?.waveform,
                     value = value,
                     onValueChange = onValueChange,
                     onValueCommit = onValueCommit,
+                    onValueCancel = onValueCancel,
                     activeTrackColor = activeTrackColor,
                     inactiveTrackColor = inactiveTrackColor,
                     thumbColor = thumbColor,

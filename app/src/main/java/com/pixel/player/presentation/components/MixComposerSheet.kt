@@ -21,6 +21,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.*
@@ -79,6 +81,8 @@ import com.pixel.player.data.playlist.nlp.SmartMixRequest
 import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
 import com.pixel.player.presentation.viewmodel.MixPreview
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 import kotlin.math.roundToInt
 
 private enum class MixComposerPage { Request, Refine, Preview }
@@ -125,9 +129,13 @@ fun MixComposerSheet(
     var selectedCount by rememberSaveable(isDailyMix) { mutableStateOf<Int?>(null) }
     var selectedEnergy by rememberSaveable(isDailyMix) { mutableStateOf<Int?>(null) }
     var refining by rememberSaveable(isDailyMix) { mutableStateOf(false) }
-    var playlistName by rememberSaveable { mutableStateOf("") }
     var lastPreview by remember { mutableStateOf<MixPreview?>(null) }
     SideEffect { preview?.let { lastPreview = it } }
+    // The outgoing page keeps its content while it transforms away.
+    val shownPreview = preview ?: lastPreview
+    var playlistName by rememberSaveable(shownPreview?.requestId) {
+        mutableStateOf(shownPreview?.suggestedName.orEmpty())
+    }
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val haptics = rememberMixHaptics()
@@ -138,7 +146,8 @@ fun MixComposerSheet(
     val requestLabel = stringResource(R.string.mix_request_label)
     val actionLabel = stringResource(R.string.mix_preview_action)
     val thinkingLabel = stringResource(R.string.mix_thinking)
-    val keyboardVisible = WindowInsets.ime.getBottom(density) > 0
+    val ime = WindowInsets.ime
+    val keyboardVisible by remember(ime, density) { derivedStateOf { ime.getBottom(density) > 0 } }
     val fieldColors = TextFieldDefaults.colors(
         focusedContainerColor = colors.surfaceContainerHighest,
         unfocusedContainerColor = palette.panel,
@@ -147,13 +156,13 @@ fun MixComposerSheet(
         unfocusedIndicatorColor = Color.Transparent,
         disabledIndicatorColor = Color.Transparent,
     )
-    val maxHeight = LocalConfiguration.current.screenHeightDp.dp * .94f
+    val maxHeight = LocalWindowInfo.current.containerDpSize.height * .94f
     val page = when { preview != null -> MixComposerPage.Preview; refining -> MixComposerPage.Refine; else -> MixComposerPage.Request }
     val composerTitle = stringResource(if (isDailyMix) R.string.mix_tune_today else R.string.mix_title)
     val requestScroll = rememberScrollState()
     val refineScroll = rememberScrollState()
     val stage = remember { NeuralMixStage() }
-    val stageVisibility by animateFloatAsState(if (keyboardVisible) 0f else 1f, motion.defaultEffectsSpec(), label = "mix_stage")
+    val stageVisibility = animateFloatAsState(if (keyboardVisible) 0f else 1f, motion.defaultEffectsSpec(), label = "mix_stage")
 
     // Full-screen expansion: from Send until Edit. The standard slow spatial spring keeps the
     // container from overshooting the screen edges; the expressive scheme stays on its controls.
@@ -187,9 +196,15 @@ fun MixComposerSheet(
     val sendPressed by sendInteraction.collectIsPressedAsState()
     // Expressive shape morph: the connected action becomes a full pill while pressed or thinking.
     val sendRound = sendPressed || isGenerating
-    val sendInner by animateDpAsState(if (sendRound) PromptActionWidth / 2 else 8.dp, motion.fastSpatialSpec(), label = "mix_send_inner")
-    val sendOuter by animateDpAsState(if (sendRound) PromptActionWidth / 2 else 26.dp, motion.fastSpatialSpec(), label = "mix_send_outer")
-    LaunchedEffect(preview?.requestId) { preview?.let { playlistName = it.suggestedName } }
+    val sendInner = animateDpAsState(if (sendRound) PromptActionWidth / 2 else 8.dp, motion.fastSpatialSpec(), label = "mix_send_inner")
+    val sendOuter = animateDpAsState(if (sendRound) PromptActionWidth / 2 else 26.dp, motion.fastSpatialSpec(), label = "mix_send_outer")
+    val sendShape = remember(sendInner, sendOuter) {
+        DeferredShape {
+            val inner = sendInner.value.coerceAtLeast(0.dp)
+            val outer = sendOuter.value.coerceAtLeast(0.dp)
+            RoundedCornerShape(topStart = inner, bottomStart = inner, topEnd = outer, bottomEnd = outer)
+        }
+    }
     val generate = {
         if (request.isNotBlank() && !isGenerating && !isSaving) {
             haptics.perform(MixHapticLevel.Strong)
@@ -198,6 +213,8 @@ fun MixComposerSheet(
             onGenerate(SmartMixRequest.prompt(request.trim(), selectedEnergy, selectedCount), selectedCount ?: 25)
         }
     }
+    // The card still takes taps while it slides out, but a mix is played or applied only once.
+    var mixUsed by remember { mutableStateOf(false) }
     val editRequest = { haptics.perform(MixHapticLevel.Light); keyboard?.hide(); focus.clearFocus(); onEditRequest() }
 
     BottomFloatingCard(
@@ -223,7 +240,7 @@ fun MixComposerSheet(
             NeuralMixAtmosphere(Modifier.matchParentSize(), strength = .75f)
             // The request page reserves a 128 dp stage, but its lights paint across the card.
             if (currentPage == MixComposerPage.Request) {
-                NeuralMixThinking(stage, Modifier.matchParentSize(), active = isGenerating, visibility = { stageVisibility })
+                NeuralMixThinking(stage, Modifier.matchParentSize(), active = isGenerating, visibility = { stageVisibility.value })
             }
             Column(Modifier.fillMaxWidth().then(if (expandedLayout) Modifier else Modifier.heightIn(max = maxHeight)),
                 verticalArrangement = remember(currentPage) {
@@ -310,8 +327,7 @@ fun MixComposerSheet(
                                             progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
                                         }
                                     },
-                                    shape = RoundedCornerShape(topStart = sendInner.coerceAtLeast(0.dp), bottomStart = sendInner.coerceAtLeast(0.dp),
-                                        topEnd = sendOuter.coerceAtLeast(0.dp), bottomEnd = sendOuter.coerceAtLeast(0.dp)),
+                                    shape = sendShape,
                                     contentPadding = PaddingValues(0.dp)) {
                                     AnimatedContent(isGenerating, transitionSpec = {
                                         (fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.6f)) togetherWith
@@ -368,25 +384,30 @@ fun MixComposerSheet(
                         }
                     }
                     MixComposerPage.Preview -> {
-                        // Keep the outgoing page's content alive while it transforms away.
-                        val preview = preview ?: lastPreview
-                        if (preview != null) {
+                        if (shownPreview != null) {
                             // The list runs to the screen's bottom edge; the floating toolbar and the
                             // navigation bar sit over its tail, which content padding scrolls clear of.
                             Box(Modifier.weight(1f, fill = expandedLayout).fillMaxWidth()) {
-                                MixPreviewList(preview, isDailyMix, isSaving, error, playlistName, fieldColors,
+                                MixPreviewList(shownPreview, isDailyMix, isSaving, error, playlistName, fieldColors,
                                     onNameChange = { playlistName = it; onClearError() },
                                     onNameDone = { keyboard?.hide(); focus.clearFocus() },
                                     bottomPadding = PreviewFabSize + navBottomDp + 32.dp,
                                     modifier = Modifier.fillMaxSize())
                                 MixPreviewActionBar(
                                     isDailyMix = isDailyMix,
-                                    saved = preview.savedName != null,
+                                    saved = shownPreview.savedName != null,
                                     saving = isSaving,
-                                    saveEnabled = !isSaving && preview.savedName == null && playlistName.isNotBlank(),
+                                    saveEnabled = !isSaving && shownPreview.savedName == null && playlistName.isNotBlank(),
                                     onEdit = editRequest,
                                     onSave = { haptics.perform(MixHapticLevel.Strong); keyboard?.hide(); focus.clearFocus(); onSave(playlistName) },
-                                    onPrimary = { haptics.perform(MixHapticLevel.Strong); if (isDailyMix) onUseForToday() else onPlay() },
+                                    onPrimary = {
+                                        if (!mixUsed) {
+                                            mixUsed = true
+                                            haptics.perform(MixHapticLevel.Strong)
+                                            if (isDailyMix) onUseForToday() else onPlay()
+                                            close()
+                                        }
+                                    },
                                     modifier = Modifier.align(Alignment.BottomCenter)
                                         .padding(start = 16.dp, end = 16.dp, bottom = navBottomDp + 12.dp),
                                 )
@@ -475,12 +496,12 @@ private fun MixRefineRow(selectedCount: Int?, selectedEnergy: Int?, enabled: Boo
             Text(stringResource(R.string.mix_refine), style = MaterialTheme.typography.titleSmall,
                 fontFamily = RoundedSans, fontWeight = FontWeight.Medium, color = colors.onSurface,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 RefineValue(Icons.Rounded.FormatListNumbered, length)
                 RefineValue(Icons.Rounded.Bolt, energy)
             }
         }
-        Icon(Icons.Rounded.ChevronRight, null, Modifier.padding(end = 8.dp).size(22.dp), tint = colors.onSurface)
+        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.padding(end = 8.dp).size(22.dp), tint = colors.onSurface)
     }
 }
 
@@ -546,8 +567,8 @@ private fun MixPreviewList(
                 OptimizedAlbumArt(song.albumArtUriString, song.title,
                     modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)), targetSize = coil.size.Size(156, 156))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(song.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(song.displayArtist, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(titleLabel(song.title), style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(artistLabel(song.displayArtist), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
                 if (preview.reasons.containsKey(song.id)) {
                     IconButton(onClick = { explainedSong = song }) {
@@ -578,8 +599,8 @@ private fun MixPreviewActionBar(
     val fabInteraction = remember { MutableInteractionSource() }
     val fabPressed by fabInteraction.collectIsPressedAsState()
     // Medium FAB corners (20 dp) round into a circle on press, on the expressive fast spatial spring.
-    val fabCorner by animateDpAsState(if (fabPressed) PreviewFabSize / 2 else 20.dp, motion.fastSpatialSpec(), label = "mix_fab_shape")
-    val fabShape = RoundedCornerShape(fabCorner.coerceAtLeast(0.dp))
+    val fabCorner = animateDpAsState(if (fabPressed) PreviewFabSize / 2 else 20.dp, motion.fastSpatialSpec(), label = "mix_fab_shape")
+    val fabShape = remember(fabCorner) { DeferredShape { RoundedCornerShape(fabCorner.value.coerceAtLeast(0.dp)) } }
     val primaryLabel = stringResource(if (isDailyMix) R.string.mix_use_today else R.string.mix_play)
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
@@ -740,8 +761,8 @@ private fun MixError(message: String) {
 }
 
 /**
- * Largest size (between [min] and [max]) at which [text] fits [area], like SongInfoBottomSheet's
- * AutoSizingTextToFill, but resolved synchronously for an editable field. Steps are eased.
+ * Largest size (between [min] and [max]) at which [text] fits [area]. It is found while composing,
+ * so an editable field never shows a size that does not fit. Steps are eased.
  */
 @Composable
 private fun rememberFittedFontSize(text: String, style: TextStyle, area: IntSize, max: TextUnit, min: TextUnit): TextUnit {

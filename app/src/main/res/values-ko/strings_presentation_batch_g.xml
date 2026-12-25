@@ -13,7 +13,7 @@
     <string name="device_capabilities_finding_unknown_body">라이브러리 전체 재스캔을 통해 누락된 MIME, 비트레이트 및 샘플 레이트 데이터를 채울 수 있습니다.</string>
     <string name="device_capabilities_finding_unknown_title">%1$d개의 트랙에 알 수 없는 메타데이터가 있음</string>
     <string name="device_capabilities_finding_unsupported_body">검토할 포맷: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d개의 트랙이 네이티브로 디코딩되지 않을 수 있음</string>
+    <string name="device_capabilities_finding_unsupported_title">재생되지 않을 수 있는 트랙: %1$d개</string>
     <string name="device_capabilities_findings_title">호환성 조사 결과</string>
     <string name="device_capabilities_format_hardware">하드웨어 디코더</string>
     <string name="device_capabilities_format_library_count">라이브러리에 %1$d개</string>
@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"A가 부른 Song (ft. B)\"</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (이스케이프됨)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (이스케이프됨)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">예시</string>
     <string name="presentation_batch_g_artist_extract_from_title">제목에서 아티스트 추출</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">곡 제목에서 feat., ft., with 등을 감지</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">생성일</string>
     <string name="presentation_batch_g_backup_details">백업 상세 정보</string>
     <string name="presentation_batch_g_backup_device">기기</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d개 항목 · 현재 데이터를 대체합니다</string>
     <string name="presentation_batch_g_backup_modules_selected">%2$d개 중 %1$d개 모듈 선택됨</string>
     <string name="presentation_batch_g_backup_restore_modules">모듈 복구</string>
     <string name="presentation_batch_g_backup_restore_selected">선택 항목 복구</string>
@@ -299,6 +298,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">집중도 데이터 없음</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">음악을 재생하여 감상 타임라인을 만들어 보세요</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">감상 데이터 없음</string>
+    <string name="stats_empty_range_title">이 기간에 재생한 곡이 없습니다</string>
+    <string name="stats_empty_range_subtitle">다른 기간을 선택하면 이전 감상 기록을 볼 수 있습니다.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">좋아하는 곡을 감상하면 여기에 강조되어 표시됩니다.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">인기 트랙 없음</string>
     <string name="presentation_batch_g_stats_grouped_4h">4시간 단위로 그룹화됨</string>
@@ -346,7 +347,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">감상 시간</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">선택한 범위 내의 총 감상 시간입니다.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">재생 횟수</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">기간별로 완료한 세션 수입니다.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">기간별로 시작된 재생 횟수입니다.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">연도별 막대로 전체 기록을 요약합니다.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">일일 리듬을 보여주기 위해 4시간 단위로 나눕니다.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">주별 막대로 해당 달의 추세를 보여줍니다.</string>
@@ -357,16 +358,11 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">감상 시간이 상위 트랙들에 어떻게 분포되어 있는지 보여줍니다.</string>
     <string name="presentation_batch_g_streaming_subtitle">클라우드 계정에서 음악 스트리밍</string>
     <string name="presentation_batch_g_streaming_title">클라우드 스트리밍</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">디버그</string>
     <string name="presentation_batch_g_topbar_build_stable">정식</string>
     <string name="presentation_batch_g_topbar_cd_changelog">변경 로그</string>
     <string name="presentation_batch_g_yes">예</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer는 문자 구분 기호(;, ,, &amp;)와 단어 구분 기호(feat., ft., vs., x)를 사용하여 아티스트 태그를 분리합니다. 단어 구분 기호는 대소문자를 구분하지 않고 일치시킵니다.
-
-"제목에서 아티스트 추출"은 곡 제목에서 (feat. Artist)와 같은 패턴을 감지합니다.
-
-백슬래시(\)를 사용하면 문자 구분 기호를 이스케이프할 수 있습니다.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer는 문자 구분 기호(;, ,, &amp;)와 단어 구분 기호(feat., ft., vs., x)를 사용하여 아티스트 태그를 분리합니다. 단어 구분 기호는 대소문자를 구분하지 않고 일치시킵니다.\n\n\"제목에서 아티스트 추출\"은 곡 제목에서 (feat. Artist)와 같은 패턴을 감지합니다.\n\n백슬래시(\\)를 사용하면 문자 구분 기호를 이스케이프할 수 있습니다.</string>
     <string name="presentation_batch_g_selection_n_songs">곡 선택됨</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">PixelPlayer %1$s에 오신 것을 환영합니다</string>
     <string name="presentation_batch_g_beta_sheet_before_2">최신 PixelPlayer 버전으로 업데이트한 후 문제가 계속 발생하는지 확인하세요.</string>
@@ -500,4 +496,5 @@
         <item>대청소: 사용하지 않는 코드를 제거하고, 지원 중단된 API를 마이그레이션하고, 의존성을 업데이트했습니다.</item>
     </string-array>
     <string name="selection_select_between">선택한 트랙 사이의 모든 항목 선택</string>
+    <string name="device_capabilities_format_built_in">앱 내장 소프트웨어 디코더</string>
 </resources>

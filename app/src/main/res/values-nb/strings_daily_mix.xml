@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">Daily Mix er tom</string>
+    <string name="daily_mix_empty_body">Akkurat nå finnes det ingen sanger i biblioteket som kan være med. Legg til musikk, eller ta med igjen sanger og album du har utelatt fra miksen, og regenerer den.</string>
+    <string name="why_this_song_failed">Kunne ikke laste inn grunnene.</string>
+</resources>

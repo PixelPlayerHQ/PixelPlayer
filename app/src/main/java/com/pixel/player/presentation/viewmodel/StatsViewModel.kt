@@ -1,5 +1,7 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.annotation.VisibleForTesting
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixel.player.data.model.Song
@@ -7,31 +9,46 @@ import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.stats.PlaybackStatsRepository
 import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
+import com.pixel.player.data.stats.PlayedSongsCache
 import com.pixel.player.data.stats.StatsTimeRange
 import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.presentation.stats.resolveStatsArtistImages
+import com.pixel.player.utils.CurrentDay
 import com.pixel.player.utils.GenreParser
+import com.pixel.player.utils.currentDayFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Clock
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
-import timber.log.Timber
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.FlowCollector
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
+import kotlinx.coroutines.flow.withIndex
+import kotlinx.coroutines.withContext
+import timber.log.Timber
 
+/**
+ * Listening summaries for the Stats screen ([uiState]) and the Home card ([homeOverviewState]).
+ * Each is only computed while collected, so Home and Stats do not pay for each other, and nothing
+ * is computed for plays recorded in the background.
+ */
+@OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel
 class StatsViewModel @Inject constructor(
+    savedStateHandle: SavedStateHandle,
     private val playbackStatsRepository: PlaybackStatsRepository,
+    private val playedSongsCache: PlayedSongsCache,
     private val musicRepository: MusicRepository,
     private val artistImageRepository: ArtistImageRepository,
     private val dispatchers: DispatcherProvider
@@ -39,193 +56,133 @@ class StatsViewModel @Inject constructor(
 
     data class StatsUiState(
         val selectedRange: StatsTimeRange = StatsTimeRange.WEEK,
+        /** No summary of [selectedRange] is there yet. */
         val isLoading: Boolean = true,
+        /** [summary] is being replaced by a newer one of the same range. */
         val isRefreshing: Boolean = false,
+        /** Still covers the previously selected range (see its own `range`) while [isLoading]. */
         val summary: PlaybackStatsSummary? = null,
+        /** Whether anything was ever played, in [selectedRange] or outside it. */
+        val hasListeningHistory: Boolean = false,
         val availableRanges: ImmutableList<StatsTimeRange> = StatsTimeRange.entries.toImmutableList()
     )
 
-    private val _uiState = MutableStateFlow(StatsUiState())
-    val uiState: StateFlow<StatsUiState> = _uiState.asStateFlow()
+    /** What a summary is made from, besides its range; the same inputs give the same summary. */
+    private data class SummaryInputs(val historyVersion: Long, val libraryVersion: Int, val today: CurrentDay)
 
-    private val _weeklyOverview = MutableStateFlow<PlaybackStatsSummary?>(null)
-    val weeklyOverview: StateFlow<PlaybackStatsSummary?> = _weeklyOverview.asStateFlow()
+    private class LoadedSummary(
+        val inputs: SummaryInputs,
+        val summary: PlaybackStatsSummary,
+        val hasListeningHistory: Boolean
+    )
 
-    private val _homeOverviewState =
-        MutableStateFlow<HomeStatsOverviewState>(HomeStatsOverviewState.Loading)
-    val homeOverviewState: StateFlow<HomeStatsOverviewState> = _homeOverviewState.asStateFlow()
+    private class LoadedHomeOverview(val inputs: SummaryInputs, val state: HomeStatsOverviewState)
 
-    /** Only the latest home refresh may publish, so an older result never overwrites a newer one. */
-    private var homeOverviewJob: Job? = null
+    /** Source of "today"; null follows the system clock and zone. Replaced in tests before collecting. */
+    @VisibleForTesting
+    internal var clock: Clock? = null
 
-    /** The library songs [loadSongs] read for [songIds], the history's played songs at the time. */
-    private class PlayedSongs(val songIds: Set<String>, val songs: List<Song>)
+    private val inputs: Flow<SummaryInputs> = combine(
+        playbackStatsRepository.refreshFlow,
+        // A library sync changes songs many times in a row; one reload once it settles is enough.
+        musicRepository.libraryVersion
+            .withIndex()
+            .debounce { (index, _) -> if (index == 0) 0L else LIBRARY_SETTLE_MS }
+            .map { it.value },
+        currentDayFlow { clock ?: Clock.systemDefaultZone() },
+        ::SummaryInputs
+    )
 
-    @Volatile
-    private var cachedSongs: PlayedSongs? = null
+    private val selectedRange = MutableStateFlow(
+        savedStateHandle.get<String>(RANGE_ARG)
+            ?.let { name -> StatsTimeRange.entries.find { it.name == name } }
+            ?: StatsTimeRange.WEEK
+    )
 
-    // init starts two refreshes at once; without the lock both would read the same songs.
-    private val loadSongsMutex = Mutex()
+    /** Only touched on the main thread, by [loadStats] and [loadHomeOverview]. */
+    private var loadedSummary: LoadedSummary? = null
+    private var loadedHomeOverview: LoadedHomeOverview? = null
 
-    init {
-        observeStatsRefreshFlow()
-        loadInitialWeekAndHomeOverview()
-    }
+    val uiState: StateFlow<StatsUiState> = combine(selectedRange, inputs, ::Pair)
+        .transformLatest<_, StatsUiState> { (range, inputs) -> loadStats(range, inputs) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            StatsUiState(selectedRange = selectedRange.value)
+        )
 
-    /**
-     * Loads the initial WEEK summary once and reuses it for [_uiState], [_weeklyOverview], and
-     * [_homeOverviewState] (falling back to broader ranges only if WEEK has no plays), avoiding
-     * duplicate history parsing and summary aggregation during cold start.
-     */
-    private fun loadInitialWeekAndHomeOverview() {
-        homeOverviewJob?.cancel()
-        homeOverviewJob = viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, isRefreshing = false, selectedRange = StatsTimeRange.WEEK) }
-            val result = runCatching {
+    val homeOverviewState: StateFlow<HomeStatsOverviewState> = inputs
+        .transformLatest<_, HomeStatsOverviewState> { inputs -> loadHomeOverview(inputs) }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            HomeStatsOverviewState.Loading
+        )
+
+    private suspend fun FlowCollector<StatsUiState>.loadStats(range: StatsTimeRange, inputs: SummaryInputs) {
+        val previous = loadedSummary?.takeIf { it.summary.range == range }
+        if (previous?.inputs != inputs) {
+            emit(statsState(range, isBusy = true))
+            loadedSummary = try {
                 withContext(dispatchers.io) {
-                    val songs = loadSongs()
-                    val weekSummary = playbackStatsRepository.loadSummary(StatsTimeRange.WEEK, songs)
-                    val homeSummary = if (weekSummary.hasListeningActivity()) {
-                        weekSummary
-                    } else {
-                        firstSummaryWithActivity(HomeOverviewRanges.drop(1)) { range ->
-                            playbackStatsRepository.loadSummary(range, songs)
-                        }
-                    }
-                    weekSummary to homeSummary
-                }
-            }
-            result.onSuccess { (weekSummary, homeSummary) ->
-                _weeklyOverview.value = weekSummary
-                _uiState.update { current ->
-                    current.copy(
-                        isLoading = false,
-                        isRefreshing = false,
-                        summary = weekSummary,
-                        selectedRange = StatsTimeRange.WEEK
+                    val summary = playbackStatsRepository.loadSummary(
+                        range = range,
+                        songsOf = playedSongsCache::songs,
+                        zoneId = inputs.today.zone
                     )
+                    val hasListeningHistory = summary.hasListeningActivity() ||
+                        playbackStatsRepository.loadPlayedSongIds().isNotEmpty()
+                    if (!hasListeningHistory) playedSongsCache.clear()
+                    LoadedSummary(inputs, summary, hasListeningHistory)
                 }
-                _homeOverviewState.value = homeSummary
-                    ?.let { HomeStatsOverviewState.Ready(it) }
-                    ?: HomeStatsOverviewState.Empty
-            }.onFailure { throwable ->
-                if (throwable is CancellationException) throw throwable
-                Timber.e(throwable, "Failed to load initial stats overview")
-                _uiState.update { current ->
-                    current.copy(isLoading = false, isRefreshing = false, summary = null)
-                }
-                if (_homeOverviewState.value !is HomeStatsOverviewState.Ready) {
-                    _homeOverviewState.value = HomeStatsOverviewState.Empty
-                }
+            } catch (cancellation: CancellationException) {
+                // A newer range or newer data replaced this load; that one publishes instead.
+                throw cancellation
+            } catch (throwable: Exception) {
+                Timber.e(throwable, "Failed to load stats for range %s", range)
+                previous
             }
         }
+        emit(statsState(range, isBusy = false))
     }
 
-    fun onRangeSelected(range: StatsTimeRange) {
-        if (range == _uiState.value.selectedRange && !_uiState.value.isLoading) {
-            return
-        }
-        refreshRange(
-            range = range,
-            showLoading = true,
-            updateWeeklyOverview = range == StatsTimeRange.WEEK
+    private fun statsState(range: StatsTimeRange, isBusy: Boolean): StatsUiState {
+        val isRangeLoaded = loadedSummary?.summary?.range == range
+        return StatsUiState(
+            selectedRange = range,
+            isLoading = isBusy && !isRangeLoaded,
+            isRefreshing = isBusy && isRangeLoaded,
+            summary = loadedSummary?.summary,
+            hasListeningHistory = loadedSummary?.hasListeningHistory == true
         )
     }
 
-    fun refreshWeeklyOverview() {
-        viewModelScope.launch {
-            runCatching {
-                withContext(dispatchers.io) {
-                    val songs = loadSongs()
-                    playbackStatsRepository.loadSummary(StatsTimeRange.WEEK, songs)
-                }
-            }.onSuccess { summary ->
-                _weeklyOverview.value = summary
-            }.onFailure { throwable ->
-                Timber.e(throwable, "Failed to load weekly stats overview")
-                _weeklyOverview.value = null
-            }
+    private suspend fun FlowCollector<HomeStatsOverviewState>.loadHomeOverview(inputs: SummaryInputs) {
+        loadedHomeOverview?.takeIf { it.inputs == inputs }?.let { loaded ->
+            emit(loaded.state)
+            return
         }
+        val summary = try {
+            withContext(dispatchers.io) {
+                firstSummaryWithActivity(HomeOverviewRanges) { range ->
+                    playbackStatsRepository.loadSummary(range, playedSongsCache::songs, zoneId = inputs.today.zone)
+                }.also { if (it == null) playedSongsCache.clear() }
+            }
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Exception) {
+            Timber.e(throwable, "Failed to load home stats overview")
+            // Keep showing the last good summary rather than flashing the empty state.
+            if (homeOverviewState.value !is HomeStatsOverviewState.Ready) emit(HomeStatsOverviewState.Empty)
+            return
+        }
+        val state = if (summary == null) HomeStatsOverviewState.Empty else HomeStatsOverviewState.Ready(summary)
+        loadedHomeOverview = LoadedHomeOverview(inputs, state)
+        emit(state)
     }
 
-    fun refreshHomeOverview() {
-        homeOverviewJob?.cancel()
-        homeOverviewJob = viewModelScope.launch {
-            val summary = try {
-                withContext(dispatchers.io) {
-                    val songs = loadSongs()
-                    firstSummaryWithActivity(HomeOverviewRanges) { range ->
-                        playbackStatsRepository.loadSummary(range, songs)
-                    }
-                }
-            } catch (cancellation: CancellationException) {
-                // A newer refresh replaced this one; it publishes the result instead.
-                throw cancellation
-            } catch (throwable: Exception) {
-                Timber.e(throwable, "Failed to load home stats overview")
-                // Keep showing the last good summary rather than flashing the empty state.
-                if (_homeOverviewState.value !is HomeStatsOverviewState.Ready) {
-                    _homeOverviewState.value = HomeStatsOverviewState.Empty
-                }
-                return@launch
-            }
-            _homeOverviewState.value = summary
-                ?.let { HomeStatsOverviewState.Ready(it) }
-                ?: HomeStatsOverviewState.Empty
-        }
-    }
-
-    private fun refreshRange(
-        range: StatsTimeRange,
-        showLoading: Boolean = true,
-        updateWeeklyOverview: Boolean = false
-    ) {
-        viewModelScope.launch {
-            if (showLoading) {
-                _uiState.update { it.copy(isLoading = true, isRefreshing = false, selectedRange = range) }
-            } else {
-                _uiState.update { it.copy(isRefreshing = true, selectedRange = range) }
-            }
-            val summary = runCatching {
-                withContext(dispatchers.io) {
-                    val songs = loadSongs()
-                    playbackStatsRepository.loadSummary(range, songs)
-                }
-            }
-            summary.getOrNull()?.let { loaded ->
-                if (updateWeeklyOverview) {
-                    _weeklyOverview.value = loaded
-                }
-            }
-            _uiState.update { current ->
-                current.copy(
-                    isLoading = false,
-                    isRefreshing = false,
-                    summary = summary.getOrNull(),
-                    selectedRange = range
-                )
-            }
-            summary.exceptionOrNull()?.let { Timber.e(it, "Failed to load stats for range %s", range) }
-        }
-    }
-
-    private fun observeStatsRefreshFlow() {
-        viewModelScope.launch {
-            playbackStatsRepository.refreshFlow
-                .drop(1)
-                .collectLatest {
-                    val selectedRange = _uiState.value.selectedRange
-                    refreshRange(
-                        range = selectedRange,
-                        showLoading = false,
-                        updateWeeklyOverview = selectedRange == StatsTimeRange.WEEK
-                    )
-                    if (selectedRange != StatsTimeRange.WEEK) {
-                        refreshWeeklyOverview()
-                    }
-                    refreshHomeOverview()
-                }
-        }
+    fun onRangeSelected(range: StatsTimeRange) {
+        selectedRange.value = range
     }
 
     fun requestStatsRefresh() {
@@ -233,28 +190,8 @@ class StatsViewModel @Inject constructor(
     }
 
     fun forceRegenerateStats() {
-        cachedSongs = null
+        playedSongsCache.clear()
         playbackStatsRepository.requestRefresh()
-    }
-
-    /**
-     * The library songs that have recorded plays. Summaries only ever look up played songs, and
-     * reading the whole library instead kept a second copy of it for as long as Home lived.
-     * Read again once the history gains a song, and while some played ids did not resolve: a
-     * read during a library sync (or before the first one) would otherwise pin those plays in the
-     * Unknown buckets until the next new song is played.
-     */
-    private suspend fun loadSongs(): List<Song> = loadSongsMutex.withLock {
-        val playedSongIds = playbackStatsRepository.loadPlayedSongIds()
-        if (playedSongIds.isEmpty()) return@withLock emptyList()
-        cachedSongs?.let { cached ->
-            if (cached.songIds == playedSongIds && cached.songs.size == playedSongIds.size) {
-                return@withLock cached.songs
-            }
-        }
-        val songs = musicRepository.getSongsByIdsOnce(playedSongIds)
-        cachedSongs = PlayedSongs(playedSongIds, songs)
-        songs
     }
 
     /** Library songs for [songIds], in the given order; ids no longer in the library are dropped. */
@@ -270,7 +207,7 @@ class StatsViewModel @Inject constructor(
      */
     suspend fun resolveArtistId(name: String): Long? = withContext(dispatchers.io) {
         musicRepository.getArtistIdByName(name)
-            ?: loadSongs().firstOrNull { it.displayArtist == name || it.artist == name }?.artistId
+            ?: playedSongsCache.allSongs().firstOrNull { it.displayArtist == name || it.artist == name }?.artistId
     }
 
     /**
@@ -283,24 +220,19 @@ class StatsViewModel @Inject constructor(
             resolveStatsArtistImages(names, musicRepository, artistImageRepository)
         }
 
-    /**
-     * Stats group albums by title, which is ambiguous across artists. Prefer an album that owns
-     * one of [preferredSongIds] (the tracks actually played in range) before a played namesake.
-     */
-    suspend fun resolveAlbumId(name: String, preferredSongIds: Collection<String>): Long? =
-        withContext(dispatchers.io) {
-            val preferred = preferredSongIds.toSet()
-            val candidates = loadSongs().filter { it.album == name }
-            (candidates.firstOrNull { it.id in preferred } ?: candidates.firstOrNull())?.albumId
-        }
-
     /** False for the synthetic "unknown" bucket stats create for songs without a genre tag. */
     suspend fun isLibraryGenre(name: String): Boolean = withContext(dispatchers.io) {
-        loadSongs().any { GenreParser.matches(it.genre, name) }
+        playedSongsCache.allSongs().any { GenreParser.matches(it.genre, name) }
     }
 
-    private companion object {
-        val HomeOverviewRanges = listOf(
+    companion object {
+        /** Optional navigation argument: the [StatsTimeRange.name] to open on instead of the week. */
+        const val RANGE_ARG = "range"
+
+        private const val STOP_TIMEOUT_MS = 5_000L
+        private const val LIBRARY_SETTLE_MS = 1_000L
+
+        private val HomeOverviewRanges = listOf(
             StatsTimeRange.WEEK,
             StatsTimeRange.MONTH,
             StatsTimeRange.YEAR,

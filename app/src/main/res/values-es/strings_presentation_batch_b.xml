@@ -31,7 +31,7 @@
     <string name="presentation_batch_b_new_genre">Nuevo género</string>
     <string name="presentation_batch_b_new_name">Nombre nuevo</string>
     <string name="presentation_batch_b_play_it">Reproducir</string>
-    <string name="presentation_batch_b_play_latest">Reproducir lo último</string>
+    <string name="presentation_batch_b_play_latest">Oír lo último</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">Toca en \'Añadir canciones\' para comenzar.</string>
     <string name="presentation_batch_b_playlist_empty_folder_body">Esta carpeta no contiene canciones.</string>
     <string name="presentation_batch_b_playlist_empty_smart_body">Todavía no hay canciones que coincidan con esta regla inteligente.</string>

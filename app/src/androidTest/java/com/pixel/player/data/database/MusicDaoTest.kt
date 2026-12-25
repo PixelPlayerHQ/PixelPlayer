@@ -5,6 +5,7 @@ import androidx.paging.PagingSource
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchResultItem
 import com.pixel.player.data.preferences.UserPreferencesRepository
@@ -82,6 +83,43 @@ class MusicDaoTest {
             trackNumber = trackNumber,
             discNumber = discNumber
         )
+    }
+
+    @Test
+    fun aMusicBrainzMatchFillsTheNamesMediaStoreCallsUnknown() = runBlocking {
+        insertSongsWithParents(
+            listOf(
+                createSongEntity(1L, "Numb", "<unknown>", "<unknown>", "/music/a.mp3"),
+                createSongEntity(2L, "Numb", "My name", "My album", "/music/b.mp3", artistId = 102L, albumId = 202L)
+            )
+        )
+
+        val linkinPark = ArtistRef(ArtistIds.forName("Linkin Park"), "Linkin Park", isPrimary = true)
+        for (id in 1L..2L) {
+            musicDao.applyMusicBrainzMatchAndArtistLinks(
+                id, "Numb", "Linkin Park", listOf(linkinPark), "Meteora", 2003, "recording", null, null
+            )
+        }
+
+        val untagged = requireNotNull(musicDao.getSongByIdOnce(1L))
+        val tagged = requireNotNull(musicDao.getSongByIdOnce(2L))
+        assertEquals("Linkin Park" to "Meteora", untagged.artistName to untagged.albumName)
+        assertEquals("My name" to "My album", tagged.artistName to tagged.albumName)
+        // Lists, the player and the artist page read the links, not the name.
+        assertEquals(linkinPark.id, untagged.artistId)
+        assertEquals("Linkin Park", untagged.toSong().displayArtist)
+        assertEquals(listOf(linkinPark.id), musicDao.getCrossRefsForSong(1L).map { it.artistId })
+        assertEquals(102L, tagged.artistId)
+        assertEquals(listOf("Linkin Park", "My name"), musicDao.getAllArtistsListRaw().map { it.name }.sorted())
+    }
+
+    @Test
+    fun aMusicBrainzMatchWithoutAReleaseKeepsTheAlbum() = runBlocking {
+        insertSongsWithParents(listOf(createSongEntity(1L, "Numb", "Linkin Park", "Unknown Album", "/music/a.mp3")))
+
+        musicDao.applyMusicBrainzMatch(1L, "Numb", "Linkin Park", "", 0, "recording", null, null)
+
+        assertEquals("Unknown Album", requireNotNull(musicDao.getSongByIdOnce(1L)).albumName)
     }
 
     private suspend fun insertSongsWithParents(songs: List<SongEntity>) {
@@ -183,7 +221,7 @@ class MusicDaoTest {
         )
         insertSongsWithParents(songList)
 
-        val retrievedSongs = musicDao.getSongs(emptyList(), false).first()
+        val retrievedSongs = musicDao.getSongs().first()
         assertEquals(2, retrievedSongs.size)
         assertEquals("Song A", retrievedSongs[0].title)
         assertEquals("Song B", retrievedSongs[1].title)
@@ -203,7 +241,7 @@ class MusicDaoTest {
         )
         musicDao.insertMusicData(songs, albums, artists)
         
-        val retrievedAlbums = musicDao.getAlbums(emptyList(), false, 0, 1).first()
+        val retrievedAlbums = musicDao.getAlbumsPage(0, "album_title_az", minTracks = 1, limit = 100, offset = 0)
         
         assertEquals(1, retrievedAlbums.size)
         assertEquals("Album X", retrievedAlbums[0].title)
@@ -223,7 +261,7 @@ class MusicDaoTest {
         )
         musicDao.insertMusicData(songs, albums, artists)
 
-        val retrievedArtists = musicDao.getArtists(emptyList(), false).first()
+        val retrievedArtists = musicDao.getArtists().first()
         assertEquals(1, retrievedArtists.size)
         assertEquals("Artist 1", retrievedArtists[0].name)
     }
@@ -262,57 +300,7 @@ class MusicDaoTest {
     }
 
     @Test
-    @Throws(Exception::class)
-    fun searchSongs_returnsMatchingSongs() = runTest {
-        val songs = listOf(
-            createSongEntity(1L, "Cool Song", "Artist A", "Album X", "/p1/s1.mp3"),
-            createSongEntity(
-                2L,
-                "Another Song",
-                "Artist B",
-                "Album Y",
-                "/p2/s2.mp3",
-                genre = "Rock",
-                artistId = 102L,
-                albumId = 202L
-            ),
-            createSongEntity(
-                3L,
-                "Coolest Song Ever",
-                "Artist C",
-                "Album Z",
-                "/p3/s3.mp3",
-                artistId = 103L,
-                albumId = 203L
-            )
-        )
-        insertSongsWithParents(songs)
-
-        val results = musicDao.searchSongs("Cool", emptyList(), false).first()
-        assertEquals(2, results.size)
-        val titles = results.map { it.title }.sorted()
-        assertEquals(listOf("Cool Song", "Coolest Song Ever"), titles)
-    }
-
-    @Test
-    fun searchSongsLimited_matchesPrimaryAndLinkedArtistNames() = runTest {
-        val primarySong = createSongEntity(1L, "Dawn", "Aurora Fields", "Album", "/p1/one.mp3")
-        val featuredSong = createSongEntity(
-            2L, "Dusk", "Different Artist", "Another Album", "/p2/two.mp3",
-            artistId = 102L, albumId = 202L
-        )
-        insertSongsWithParents(listOf(primarySong, featuredSong))
-        val guestArtist = createArtistEntity(103L, "t+pazolite")
-        musicDao.insertArtists(listOf(guestArtist))
-        musicDao.insertSongArtistCrossRefs(listOf(SongArtistCrossRef(featuredSong.id, guestArtist.id)))
-
-        assertEquals(listOf(1L), musicDao.searchSongsLimited("Aurora Fields", emptyList(), false, 10).first().map { it.id })
-        assertEquals(listOf(2L), musicDao.searchSongsLimited("t+pazolite", emptyList(), false, 10).first().map { it.id })
-        assertEquals(emptyList<Long>(), musicDao.searchSongsLimited("t+pazolite", listOf("/p1"), true, 10).first().map { it.id })
-    }
-
-    @Test
-    fun lyricSearchBatch_usesSavedLyricsBeforeEmbeddedAndRespectsDirectoryFilter() = runTest {
+    fun lyricSearchBatch_usesSavedLyricsBeforeEmbeddedAndSkipsExcludedFolders() = runTest {
         val songs = listOf(
             createSongEntity(1L, "One", "Artist", "Album", "/p1/one.mp3").copy(lyrics = "Embedded override"),
             createSongEntity(2L, "Two", "Artist", "Album", "/p1/two.mp3").copy(lyrics = "Embedded only"),
@@ -322,8 +310,9 @@ class MusicDaoTest {
         insertSongsWithParents(songs)
         db.lyricsDao().insert(LyricsEntity(songId = 1L, content = "Saved override"))
 
-        val first = musicDao.getSongLyricSearchBatch(Long.MIN_VALUE, listOf("/p1"), true, 1)
-        val next = musicDao.getSongLyricSearchBatch(first.single().id, listOf("/p1"), true, 10)
+        db.localSongDao().setExcludedFolders(setOf("/p2"))
+        val first = musicDao.getSongLyricSearchBatch(Long.MIN_VALUE, 1)
+        val next = musicDao.getSongLyricSearchBatch(first.single().id, 10)
 
         assertEquals(listOf(SongLyricSearchRow(1L, "Saved override")), first)
         assertEquals(listOf(SongLyricSearchRow(2L, "Embedded only")), next)
@@ -385,15 +374,15 @@ class MusicDaoTest {
         ).forEach { (sortOrder, expectedIds) ->
             assertEquals(
                 expectedIds,
-                musicDao.getSongIdsSorted(emptyList(), false, sortOrder, 0)
+                musicDao.getSongIdsSorted(sortOrder, 0)
             )
             assertEquals(
                 expectedIds,
-                musicDao.getSongsPage(emptyList(), false, sortOrder, 0, 100, 0).map(SongEntity::id)
+                musicDao.getSongsPage(sortOrder, 0, 100, 0).map(SongEntity::id)
             )
             assertEquals(
                 expectedIds,
-                musicDao.getSongsPaginated(emptyList(), false, sortOrder, 0).loadIds()
+                musicDao.getSongsPaginated(sortOrder, 0).loadIds()
             )
         }
     }
@@ -409,14 +398,14 @@ class MusicDaoTest {
             )
         )
         val primary = "song_artist"
-        assertEquals(listOf(3L, 2L, 1L, 4L), musicDao.getSongIdsSorted(emptyList(), false, primary, 0))
+        assertEquals(listOf(3L, 2L, 1L, 4L), musicDao.getSongIdsSorted(primary, 0))
         listOf(
             "song_album" to listOf(1L, 2L, 3L, 4L),
             "song_album_desc" to listOf(3L, 1L, 2L, 4L)
         ).forEach { (secondary, expected) ->
-            assertEquals(expected, musicDao.getSongIdsSorted(emptyList(), false, primary, 0, secondary))
-            assertEquals(expected, musicDao.getSongsPaginated(emptyList(), false, primary, 0, secondary).loadIds())
-            assertEquals(expected, musicDao.getSongsPage(emptyList(), false, primary, 0, 100, 0, secondary).map(SongEntity::id))
+            assertEquals(expected, musicDao.getSongIdsSorted(primary, 0, secondary))
+            assertEquals(expected, musicDao.getSongsPaginated(primary, 0, secondary).loadIds())
+            assertEquals(expected, musicDao.getSongsPage(primary, 0, 100, 0, secondary).map(SongEntity::id))
         }
     }
 
@@ -433,16 +422,16 @@ class MusicDaoTest {
         insertSongsWithParents(songs)
         musicDao.insertSongArtistCrossRefs(songs.map { SongArtistCrossRef(songId = it.id, artistId = it.artistId, isPrimary = true) })
 
-        val allowed = listOf("/allowed")
+        db.localSongDao().setExcludedFolders(setOf("/hidden"))
         val sort = "artist_name_az"
-        val trackArtists = musicDao.getArtistsPaginated(allowed, true, 0, sort, minTracks = 2).loadArtists()
+        val trackArtists = musicDao.getArtistsPaginated(0, sort, minTracks = 2).loadArtists()
         assertEquals(listOf(101L to 2), trackArtists.map { it.id to it.trackCount })
-        assertEquals(trackArtists, musicDao.getArtistsPage(allowed, true, 0, sort, 100, 0, minTracks = 2))
-        assertEquals(listOf(101L, 102L), musicDao.getArtistsPaginated(allowed, true, 0, sort).loadArtists().map(ArtistEntity::id))
+        assertEquals(trackArtists, musicDao.getArtistsPage(0, sort, 100, 0, minTracks = 2))
+        assertEquals(listOf(101L, 102L), musicDao.getArtistsPaginated(0, sort).loadArtists().map(ArtistEntity::id))
 
-        val albumArtists = musicDao.getArtistsPaginatedByAlbumArtist(allowed, true, 0, sort, minTracks = 3).loadArtists()
+        val albumArtists = musicDao.getArtistsPaginatedByAlbumArtist(0, sort, minTracks = 3).loadArtists()
         assertEquals(listOf(101L to 3), albumArtists.map { it.id to it.trackCount })
-        assertEquals(albumArtists, musicDao.getArtistsPageByAlbumArtist(allowed, true, 0, sort, 100, 0, minTracks = 3))
+        assertEquals(albumArtists, musicDao.getArtistsPageByAlbumArtist(0, sort, 100, 0, minTracks = 3))
     }
 
     @Test
@@ -493,17 +482,15 @@ class MusicDaoTest {
     }
 
     @Test
-    fun homeMixPreviewSongs_ordersByDateAddedWithMisscaledValuesScaledBack() = runTest {
+    fun homeMixPreviewSongs_ordersByDateAddedNotByLaterEdits() = runTest {
         val songs = listOf(
             // Added in 2023, tags edited much later: an edit must not make it "recently added".
             createSongEntity(1, "Edited", "Artist", "Album", "/music/1.mp3")
                 .copy(dateAdded = 1_700_000_000_000L, mediaStoreDateModified = 1_900_000_000L),
-            // MediaStore DATE_ADDED written in milliseconds (2020), stored times 1000.
-            createSongEntity(2, "Millis", "Artist", "Album", "/music/2.mp3")
-                .copy(dateAdded = 1_600_000_000_000_000L),
-            // MediaStore DATE_ADDED written in microseconds (2022), stored times 1000.
-            createSongEntity(3, "Micros", "Artist", "Album", "/music/3.mp3")
-                .copy(dateAdded = 1_650_000_000_000_000_000L),
+            createSongEntity(2, "Oldest", "Artist", "Album", "/music/2.mp3")
+                .copy(dateAdded = 1_600_000_000_000L),
+            createSongEntity(3, "Older", "Artist", "Album", "/music/3.mp3")
+                .copy(dateAdded = 1_650_000_000_000L),
             createSongEntity(4, "Newest", "Artist", "Album", "/music/4.mp3")
                 .copy(dateAdded = 1_750_000_000_000L)
         )
@@ -511,10 +498,41 @@ class MusicDaoTest {
 
         assertEquals(
             listOf(4L, 1L, 3L, 2L),
-            musicDao.getHomeMixPreviewSongs(limit = 10, allowedParentDirs = emptyList(), applyDirectoryFilter = false)
+            musicDao.getHomeMixPreviewSongs(limit = 10)
                 .first()
                 .map(SongEntity::id)
         )
+    }
+
+    @Test
+    fun albumArtist_isTheOneTheAlbumNames() = runTest {
+        musicDao.insertMusicData(
+            songs = listOf(
+                createSongEntity(1, "One", "Singer", "Hits", "/music/1.mp3")
+                    .copy(albumArtist = "Various Artists", albumArtistId = 103),
+                createSongEntity(2, "Two", "Guest", "Hits", "/music/2.mp3", artistId = 102)
+                    .copy(albumArtist = "Various Artists", albumArtistId = 103),
+                createSongEntity(3, "Untagged", "Singer", "Hits", "/music/3.mp3").copy(albumArtistId = 101),
+                createSongEntity(4, "Four", "Guest", "Mixtape", "/music/4.mp3", artistId = 102, albumId = 202)
+                    .copy(albumArtistId = 102),
+                createSongEntity(5, "Five", "Singer", "Solo", "/music/5.mp3", albumId = 203).copy(albumArtistId = 101)
+            ),
+            albums = listOf(
+                createAlbumEntity(201, "Hits").copy(albumArtist = "Various Artists"),
+                // A compilation without album artist tags, whose display artist is no library artist.
+                createAlbumEntity(202, "Mixtape", artistId = 0, artistName = "Various Artists"),
+                createAlbumEntity(203, "Solo", artistName = "Singer")
+            ),
+            artists = listOf(
+                createArtistEntity(101, "Singer"),
+                createArtistEntity(102, "Guest"),
+                createArtistEntity(103, "Various Artists")
+            )
+        )
+
+        assertEquals("Various Artists", musicDao.getAlbumArtist(201).first()?.name)
+        assertEquals(null, musicDao.getAlbumArtist(202).first())
+        assertEquals("Singer", musicDao.getAlbumArtist(203).first()?.name)
     }
 
     private suspend fun PagingSource<Int, ArtistEntity>.loadArtists(): List<ArtistEntity> {
@@ -537,15 +555,15 @@ class MusicDaoTest {
         ).forEach { (sortOrder, expectedIds) ->
             assertEquals(
                 expectedIds,
-                musicDao.getFavoriteSongIdsSorted(emptyList(), false, sortOrder, 0)
+                musicDao.getFavoriteSongIdsSorted(sortOrder, 0)
             )
             assertEquals(
                 expectedIds,
-                musicDao.getFavoriteSongsPage(emptyList(), false, sortOrder, 0, 100, 0).map(SongEntity::id)
+                musicDao.getFavoriteSongsPage(sortOrder, 0, 100, 0).map(SongEntity::id)
             )
             assertEquals(
                 expectedIds,
-                musicDao.getFavoriteSongsPaginated(emptyList(), false, sortOrder, 0).loadIds()
+                musicDao.getFavoriteSongsPaginated(sortOrder, 0).loadIds()
             )
         }
     }
@@ -578,11 +596,11 @@ class MusicDaoTest {
             }
         )
 
-        val popIds = musicDao.getSongsWithGenreLike(GenreParser.likePattern("Pop"), emptyList(), false)
+        val popIds = musicDao.getSongsWithGenreLike(GenreParser.likePattern("Pop"))
             .first()
             .filter { song -> GenreParser.matches(song.genre, "Pop") }
             .map(SongEntity::id)
-        val unknownIds = musicDao.getUnknownGenreSongCandidates(GenreParser.noGenreCharacters, emptyList(), false)
+        val unknownIds = musicDao.getUnknownGenreSongCandidates(GenreParser.noGenreCharacters)
             .first()
             .filter { song -> GenreParser.split(song.genre).isEmpty() }
             .map(SongEntity::id)
@@ -608,7 +626,7 @@ class MusicDaoTest {
         )
 
         suspend fun songIdsInGenre(genre: String): List<Long> =
-            musicDao.getSongsWithGenreLike(GenreParser.likePattern(genre), emptyList(), false)
+            musicDao.getSongsWithGenreLike(GenreParser.likePattern(genre))
                 .first()
                 .filter { song -> GenreParser.matches(song.genre, genre) }
                 .map(SongEntity::id)
@@ -619,5 +637,78 @@ class MusicDaoTest {
         assertEquals(listOf(3L), songIdsInGenre("Electro"))
         assertEquals(listOf(4L, 5L), songIdsInGenre("K-Pop"))
         assertEquals(listOf(4L, 5L), songIdsInGenre(kelvinKPop))
+    }
+
+    @Test
+    fun insertSongs_keepsTheMusicBrainzMatchMadeAfterTheSyncReadTheServerSong() = runTest {
+        val fromServer = createSongEntity(-1L, "Song", "Artist", "Album", "/1.mp3")
+            .copy(sourceType = SourceType.NAVIDROME, year = 0)
+        insertSongsWithParents(listOf(fromServer.copy(year = 1999, mbRecordingId = "new", mbReleaseId = "release")))
+
+        musicDao.insertSongs(listOf(fromServer.copy(title = "New title")))
+
+        val stored = musicDao.getSongsByIdsForSync(listOf(-1L)).single()
+        assertEquals("New title", stored.title)
+        assertEquals(listOf("new", "release", 1999), listOf(stored.mbRecordingId, stored.mbReleaseId, stored.year))
+    }
+
+    @Test
+    fun tagEdit_storesOnlyTheGivenFieldsAndMarksOnlyChangedNames() = runTest {
+        insertSongsWithParents(
+            listOf(
+                createSongEntity(1L, "Song", "Artist", "Album", "/music/1.mp3", genre = "Pop", trackNumber = 3, discNumber = 2)
+                    .copy(albumArtist = "Album artist", albumUserEdited = true)
+            )
+        )
+
+        suspend fun edit(title: String? = null, albumArtist: String? = null, genre: String? = null, trackNumber: Int? = null, discNumber: Int? = null) =
+            musicDao.updateSongMetadataAndArtistLinks(1L, title, null, null, null, albumArtist, genre, trackNumber, discNumber)
+
+        edit(genre = "Rock")
+        val genreOnly = checkNotNull(musicDao.getSongByIdOnce(1L))
+        assertEquals("Rock", genreOnly.genre)
+        assertEquals(listOf("Song", "Artist", "Album", "Album artist"), genreOnly.run { listOf(title, artistName, albumName, albumArtist) })
+        assertEquals(3 to 2, genreOnly.trackNumber to genreOnly.discNumber)
+        assertEquals(
+            listOf(false, false, true, true),
+            genreOnly.run { listOf(titleUserEdited, artistUserEdited, albumUserEdited, genreUserEdited) }
+        )
+
+        edit(title = "Song", albumArtist = "", trackNumber = 0, discNumber = 0)
+        val cleared = checkNotNull(musicDao.getSongByIdOnce(1L))
+        assertEquals(false, cleared.titleUserEdited)
+        assertEquals(null, cleared.albumArtist)
+        assertEquals(0 to null, cleared.trackNumber to cleared.discNumber)
+
+        // The title column ignores letter case when it compares; an edit of the case still counts.
+        edit(title = "SONG")
+        assertEquals(true, checkNotNull(musicDao.getSongByIdOnce(1L)).titleUserEdited)
+    }
+
+    @Test
+    fun tagEdit_linksTheNewArtistsAndCountsTheOldOnesAgain() = runTest {
+        fun artist(name: String) = ArtistEntity(id = ArtistIds.forName(name), name = name, trackCount = 0)
+        val songs = listOf(1L, 2L).map { id ->
+            createSongEntity(id, "Song $id", "Old", "Album", "/music/$id.mp3", artistId = ArtistIds.forName("Old"))
+        }
+        musicDao.insertArtists(listOf(artist("Old"), artist("Guest")))
+        musicDao.insertAlbums(listOf(createAlbumEntity(201L, "Album", artistId = ArtistIds.forName("Old"))))
+        musicDao.insertSongs(songs)
+        musicDao.insertSongArtistCrossRefs(
+            songs.map { SongArtistCrossRef(it.id, it.artistId, isPrimary = true) } +
+                SongArtistCrossRef(1L, ArtistIds.forName("Guest"), isPrimary = false)
+        )
+        musicDao.refreshArtistTrackCounts()
+
+        val refs = listOf("New", "Old").mapIndexed { index, name -> ArtistRef(ArtistIds.forName(name), name, isPrimary = index == 0) }
+        musicDao.updateSongMetadataAndArtistLinks(1L, null, "New; Old", refs, null, null, null, null, null)
+
+        val counts = musicDao.getAllArtistsListRaw().associate { it.name to it.trackCount }
+        assertEquals(mapOf("Old" to 2, "New" to 1), counts)
+        assertEquals(ArtistIds.forName("New"), checkNotNull(musicDao.getSongByIdOnce(1L)).artistId)
+
+        // Without a new artist the links stay as they are.
+        musicDao.updateSongMetadataAndArtistLinks(1L, "Title", null, null, null, null, null, null, null)
+        assertEquals(2, musicDao.getCrossRefsForSong(1L).size)
     }
 }

@@ -101,15 +101,12 @@
     <string name="no_internet_dialog_title">인터넷 연결 없음</string>
     <string name="offline_screen_message">이 콘텐츠를 이용하려면 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
     <string name="offline_screen_title">오프라인 상태입니다</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">플레이리스트가 생성되고 곡이 추가되었습니다</string>
     <string name="playlist_dismissed_message">플레이리스트 닫힘</string>
     <string name="playlist_picker_add_songs_title">플레이리스트에 %1$d곡 추가…</string>
     <string name="playlist_picker_select_playlists">플레이리스트 선택</string>
     <string name="playlist_saved_toast">저장됨</string>
     <string name="playlist_songs_added_toast">플레이리스트에 곡이 추가되었습니다</string>
-    <string name="reorder_tabs_reordering">탭 순서 변경 중…</string>
     <string name="reorder_tabs_reset_dialog_body">탭 순서를 기본값으로 재설정하시겠습니까?</string>
     <string name="reorder_tabs_reset_dialog_title">순서 초기화</string>
     <string name="reorder_tabs_sheet_title">라이브러리 탭 순서 변경</string>

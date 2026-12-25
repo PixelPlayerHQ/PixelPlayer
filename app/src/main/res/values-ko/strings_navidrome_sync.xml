@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">앨범 읽는 중: %2$d개 중 %1$d개</string>
     <string name="navidrome_sync_playlists_progress_format">플레이리스트 업데이트 중: %2$d개 중 %1$d개</string>
     <string name="navidrome_sync_notification_channel">Navidrome / Subsonic 동기화</string>
-    <string name="navidrome_sync_notification_title">Navidrome / Subsonic 라이브러리 동기화 중</string>
+    <string name="navidrome_sync_notification_title">%1$s 동기화 중</string>
     <string name="navidrome_sync_error_empty_library">서버가 노래를 반환하지 않아 라이브러리를 그대로 유지했습니다.</string>
     <string name="navidrome_sync_error_playlists_unreadable">서버의 플레이리스트를 읽을 수 없습니다.</string>
     <string name="navidrome_sync_error_network">서버에 연결할 수 없습니다. PixelPlayer가 다시 시도합니다.</string>
+    <string name="navidrome_playlist_sync_error_network">서버에 연결할 수 없습니다.</string>
+    <string name="navidrome_playlist_sync_waiting">연결을 기다리는 중…</string>
+    <string name="navidrome_libraries_load_failed">라이브러리를 불러오지 못했습니다. 탭하여 다시 시도하세요.</string>
     <string name="navidrome_sync_error_server_format">서버가 오류로 응답했습니다(HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">서버가 동기화를 거부했습니다: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

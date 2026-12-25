@@ -12,6 +12,9 @@ import androidx.media3.extractor.metadata.id3.TextInformationFrame
 /** What a live stream says it is playing right now. */
 data class RadioTrack(val title: String, val artist: String?)
 
+/** What stream metadata says about the playing song: the [track], or null for a song without a title. */
+data class RadioAnnouncement(val track: RadioTrack?)
+
 /**
  * Live "now playing" for radio stations: reads ICY `StreamTitle` (Shoutcast/Icecast) and ID3
  * title/artist frames (HLS) and turns them into the title and artist the player, the
@@ -47,21 +50,31 @@ object RadioNowPlaying {
         return RadioTrack(title = text, artist = null)
     }
 
-    /** The track announced in [metadata], or null when it carries no title. */
-    fun trackFrom(metadata: Metadata, stationName: String?): RadioTrack? {
+    /**
+     * What [metadata] announces, or null when it says nothing about the song. HLS streams put ID3
+     * tags with only a timestamp at every segment, and the announced song plays on through those.
+     */
+    fun announcementFrom(metadata: Metadata, stationName: String?): RadioAnnouncement? {
         var id3Title: String? = null
         var id3Artist: String? = null
         for (index in 0 until metadata.length()) {
             when (val entry = metadata.get(index)) {
-                is IcyInfo -> if (entry.title != null) return parseStreamTitle(entry.title, stationName)
+                is IcyInfo -> if (entry.title != null) {
+                    return RadioAnnouncement(parseStreamTitle(entry.title, stationName))
+                }
                 is TextInformationFrame -> when (entry.id) {
-                    "TIT2" -> id3Title = entry.values.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+                    "TIT2" -> id3Title = entry.values.firstOrNull()?.trim().orEmpty()
                     "TPE1" -> id3Artist = entry.values.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }
                 }
             }
         }
         val title = id3Title ?: return null
-        return if (id3Artist == null) parseStreamTitle(title, stationName) else RadioTrack(title, id3Artist)
+        val track = if (id3Artist == null || title.isEmpty()) {
+            parseStreamTitle(title, stationName)
+        } else {
+            RadioTrack(title, id3Artist)
+        }
+        return RadioAnnouncement(track)
     }
 
     /**

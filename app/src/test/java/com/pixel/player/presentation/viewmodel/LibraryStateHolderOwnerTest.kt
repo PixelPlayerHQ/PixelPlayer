@@ -1,7 +1,7 @@
 package com.pixel.player.presentation.viewmodel
 
+import com.pixel.player.data.model.MusicFolder
 import com.pixel.player.data.model.SortOption
-import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
@@ -77,47 +77,45 @@ class LibraryStateHolderOwnerTest {
     }
 
     @Test
-    fun `library collectors started by the clearing owner move to the surviving owner`() = runTest {
-        val audioFiles = MutableStateFlow(emptyList<Song>())
-        every { musicRepository.getAudioFiles() } returns audioFiles
+    fun `a folder collector started by the clearing owner moves to the surviving owner`() = runTest {
+        val folders = MutableStateFlow(emptyList<MusicFolder>())
+        every { musicRepository.getMusicFolders(any()) } returns folders
         val holder = holder()
         val mainActivityOwner = ownerScope()
         val externalPlayerOwner = ownerScope()
         holder.initialize(mainActivityOwner)
         holder.initialize(externalPlayerOwner)
         // Started while ExternalPlayerActivity's view model is current, so in its scope.
-        holder.startObservingLibraryData()
+        holder.startObservingFolders()
         advanceUntilIdle()
 
         clear(holder, externalPlayerOwner)
-        audioFiles.value = listOf(song("added-later"))
+        folders.value = listOf(MusicFolder(path = "/music/added-later", name = "added-later"))
 
-        // The collector maps songs on Dispatchers.Default, so wait for the result instead of
-        // only draining the test dispatcher.
-        val songs = holder.allSongs.first { it.isNotEmpty() }
-        assertEquals(listOf("added-later"), songs.map { it.id })
+        // The collector sorts on Dispatchers.Default, so wait for the result instead of only
+        // draining the test dispatcher.
+        assertEquals(listOf("added-later"), holder.musicFolders.first { it.isNotEmpty() }.map { it.name })
         mainActivityOwner.cancel()
     }
 
     @Test
-    fun `library collectors started by a stale owner move to the current owner`() = runTest {
-        val audioFiles = MutableStateFlow(emptyList<Song>())
-        every { musicRepository.getAudioFiles() } returns audioFiles
+    fun `a folder collector started by a stale owner moves to the current owner`() = runTest {
+        val folders = MutableStateFlow(emptyList<MusicFolder>())
+        every { musicRepository.getMusicFolders(any()) } returns folders
         val holder = holder()
         val mainActivityOwner = ownerScope()
         val externalPlayerOwner = ownerScope()
         holder.initialize(mainActivityOwner)
-        holder.startObservingLibraryData()
+        holder.startObservingFolders()
         holder.initialize(externalPlayerOwner)
         advanceUntilIdle()
 
         clear(holder, mainActivityOwner)
-        audioFiles.value = listOf(song("added-later"))
+        folders.value = listOf(MusicFolder(path = "/music/added-later", name = "added-later"))
 
-        // The collector maps songs on Dispatchers.Default, so wait for the result instead of
-        // only draining the test dispatcher.
-        val songs = holder.allSongs.first { it.isNotEmpty() }
-        assertEquals(listOf("added-later"), songs.map { it.id })
+        // The collector sorts on Dispatchers.Default, so wait for the result instead of only
+        // draining the test dispatcher.
+        assertEquals(listOf("added-later"), holder.musicFolders.first { it.isNotEmpty() }.map { it.name })
         externalPlayerOwner.cancel()
     }
 
@@ -141,23 +139,8 @@ class LibraryStateHolderOwnerTest {
             every { likedSongsSortOptionFlow } returns flowOf(SortOption.LikedSongDateLiked.storageKey)
             every { genresSortOptionFlow } returns flowOf(SortOption.GenreNameAZ.storageKey)
             every { lastStorageFilterFlow } returns flowOf(StorageFilter.ALL)
+            every { hideLocalMediaFlow } returns flowOf(false)
         }
         return LibraryStateHolder(musicRepository, preferences)
     }
-
-    private fun song(id: String) = Song(
-        id = id,
-        title = id,
-        artist = "Artist",
-        artistId = 1L,
-        album = "Album",
-        albumId = 1L,
-        path = "/music/$id.mp3",
-        contentUriString = "content://media/external/audio/media/$id",
-        albumArtUriString = null,
-        duration = 180_000L,
-        mimeType = "audio/mpeg",
-        bitrate = 320_000,
-        sampleRate = 44_100
-    )
 }

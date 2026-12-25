@@ -63,10 +63,12 @@ object CrashHandler : Thread.UncaughtExceptionHandler {
     override fun uncaughtException(thread: Thread, throwable: Throwable) {
         try {
             saveCrashLog(throwable)
-        } catch (e: Exception) {
+        } catch (_: Throwable) {
+            // Saving can fail with an Error too, e.g. when the crash itself is an OutOfMemoryError.
+        } finally {
+            // Ends the process; without it the app would stay on screen, frozen.
+            defaultHandler?.uncaughtException(thread, throwable)
         }
-
-        defaultHandler?.uncaughtException(thread, throwable)
     }
 
     private fun saveCrashLog(throwable: Throwable) {

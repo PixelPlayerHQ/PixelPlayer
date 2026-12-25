@@ -7,4 +7,7 @@
     <!-- Button above the album list of an artist's page -->
     <string name="artist_page_collapse_all_albums">Collapse all</string>
     <string name="artist_page_expand_all_albums">Expand all</string>
+    <!-- Toasts after choosing a picture for an artist -->
+    <string name="artist_page_photo_too_large">This photo is too large. Choose a smaller one.</string>
+    <string name="artist_page_photo_unreadable">Couldn\'t use this photo. Choose another one.</string>
 </resources>

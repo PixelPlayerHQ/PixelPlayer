@@ -57,7 +57,7 @@ internal class SleepTimerNotifier(
                 if (duration == dismissedTimer) return@collectLatest
                 dismissedTimer = null
                 // The chronometer counts by itself; only the progress bar needs a refresh.
-                while (true) {
+                while (duration != dismissedTimer) {
                     post(duration)
                     if (duration.isPaused) break
                     val remaining = duration.remainingMillis(System.currentTimeMillis())
@@ -79,9 +79,7 @@ internal class SleepTimerNotifier(
         cancel()
     }
 
-    private fun cancel() {
-        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
-    }
+    private fun cancel() = removeNotification(context)
 
     @SuppressLint("MissingPermission") // Checked in canPost.
     private fun post(timer: Timer.Duration) {
@@ -203,12 +201,15 @@ internal class SleepTimerNotifier(
             manager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
-    private companion object {
-        const val TAG = "SleepTimerNotifier"
-        const val CHANNEL_ID = "sleep_timer"
-        const val NOTIFICATION_ID = 0x5170
-        const val PROGRESS_REFRESH_MS = 30_000L
-        const val OPEN_PLAYER_ACTION = "com.pixel.player.action.OPEN_PLAYER"
-        const val EXTRA_SHOW_PLAYER = "ACTION_SHOW_PLAYER"
+    companion object {
+        private const val TAG = "SleepTimerNotifier"
+        private const val CHANNEL_ID = "sleep_timer"
+        private const val NOTIFICATION_ID = 0x5170
+        private const val PROGRESS_REFRESH_MS = 30_000L
+        private const val OPEN_PLAYER_ACTION = "com.pixel.player.action.OPEN_PLAYER"
+        private const val EXTRA_SHOW_PLAYER = "ACTION_SHOW_PLAYER"
+
+        /** Also for one that a killed process left behind, with no timer to it any more. */
+        fun removeNotification(context: Context) = NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 }

@@ -55,7 +55,11 @@ abstract class SnapperLayoutInfo {
         maximumFlingDistance: Float,
     ): Int
 
+    /** How far the item has to scroll to its place; only an estimate while it is not visible. */
     abstract fun distanceToIndexSnap(index: Int): Int
+
+    /** [distanceToIndexSnap] of a visible item, or null when it would be an estimate. */
+    abstract fun measuredDistanceToIndexSnap(index: Int): Int?
 
     abstract fun canScrollTowardsStart(): Boolean
     abstract fun canScrollTowardsEnd(): Boolean
@@ -92,11 +96,11 @@ class LazyListSnapperLayoutInfo internal constructor(
             .asSequence()
             .map(::LazyListSnapperLayoutItemInfo)
 
+    override fun measuredDistanceToIndexSnap(index: Int): Int? =
+        visibleItems.firstOrNull { it.index == index }?.let { it.offset - snapOffsetForItem(this, it) }
+
     override fun distanceToIndexSnap(index: Int): Int {
-        val visible = visibleItems.firstOrNull { it.index == index }
-        if (visible != null) {
-            return visible.offset - snapOffsetForItem(this, visible)
-        }
+        measuredDistanceToIndexSnap(index)?.let { return it }
         val current = currentItem ?: return 0
         return ((index - current.index) * estimateDistancePerItem()).roundToInt() +
             current.offset -

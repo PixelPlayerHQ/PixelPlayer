@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">Добавить выбранные треки</string>
     <string name="cd_create_new_playlist">Создать новый плейлист</string>
     <string name="cd_locate_current_song">Найти текущий трек</string>
-    <string name="cd_no_songs_in_library">Треки не найдены</string>
     <string name="cd_sort_options">Параметры сортировки</string>
     <string name="lib_empty_albums_all_subtitle">Альбомы появятся здесь после группировки треков в библиотеке.</string>
     <string name="lib_empty_albums_all_title">Нет доступных альбомов</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">Ошибка загрузки альбомов</string>
     <string name="library_error_loading_artists">Ошибка загрузки исполнителей</string>
     <string name="library_error_loading_songs">Ошибка загрузки треков</string>
-    <string name="library_no_songs_in_library_message">В вашей библиотеке не найдено треков.</string>
-    <string name="library_no_songs_rescan_hint">Попробуйте повторно просканировать библиотеку в настройках, если музыка есть на устройстве.</string>
     <string name="library_retry">Повторить</string>
     <string name="library_storage_filter_all_songs">Все треки</string>
     <string name="library_storage_filter_offline">Локальные</string>

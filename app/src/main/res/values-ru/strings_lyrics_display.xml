@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Размещать исполнителей по разные стороны, если в тексте отмечены голоса (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Бэк-вокал</string>
     <string name="lyrics_background_vocals_subtitle">Показывать бэк-вокал мелким шрифтом под основной строкой</string>
+    <string name="lyrics_cd_open_full_screen">Открыть текст песни на весь экран</string>
 </resources>

@@ -2,6 +2,7 @@ package com.pixel.player.presentation.components.subcomps
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
@@ -32,6 +33,7 @@ class PlayerSeekBarTest {
 
     private var position by mutableLongStateOf(0L)
     private var duration by mutableLongStateOf(0L)
+    private var songId by mutableStateOf("a")
 
     @Test
     fun followsPlaybackWhenDurationArrivesAfterFirstComposition() {
@@ -54,6 +56,7 @@ class PlayerSeekBarTest {
         assertProgress(0.5f)
 
         composeRule.runOnUiThread {
+            songId = "b"
             position = 0L
             duration = 400_000L
         }
@@ -85,8 +88,8 @@ class PlayerSeekBarTest {
         composeRule.setContent {
             PlayerSeekBar(
                 backgroundColor = Color.Black,
-                onBackgroundColor = Color.White,
                 primaryColor = Color.White,
+                songId = songId,
                 currentPositionProvider = { position },
                 totalDuration = duration,
                 onSeek = { position = it },

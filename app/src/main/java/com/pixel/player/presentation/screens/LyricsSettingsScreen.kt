@@ -6,9 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -16,9 +14,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -33,14 +31,12 @@ import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Slider
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -51,8 +47,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -66,21 +60,24 @@ import com.pixel.player.R
 import com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
 import com.pixel.player.data.model.LyricsSourcePreference
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
+import com.pixel.player.data.preferences.MAX_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.MAX_LYRICS_FONT_SIZE_SP
+import com.pixel.player.data.preferences.MIN_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.MIN_LYRICS_FONT_SIZE_SP
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
+import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.components.WAITING_LYRIC_ALPHA
 import com.pixel.player.presentation.components.withLyricsFontSize
-import com.pixel.player.presentation.settings.search.LocalSettingsHighlightTarget
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
-import kotlinx.coroutines.delay
-
-private const val MIN_LYRICS_BLUR_STRENGTH = 0.1f
-private const val MAX_LYRICS_BLUR_STRENGTH = 2f
+import com.pixel.player.presentation.navigation.rememberBackAction
+import kotlin.math.roundToInt
 
 @Composable
 fun LyricsSettingsScreen(
@@ -97,44 +94,28 @@ fun LyricsSettingsScreen(
     }
     var showClearLyricsDialog by remember { mutableStateOf(false) }
 
-    val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    // The rows live in separate lazy items, so bring the target's item into composition
-    // first; the row then scrolls itself clear of the bars. Skipped once the highlight was
-    // consumed, so returning here or rotating does not scroll again.
-    val highlightPending = LocalSettingsHighlightTarget.current != null
-    LaunchedEffect(highlightKey) {
-        if (highlightPending && !highlightKey.isNullOrBlank()) {
-            delay(200)
-            val targetIndex = when (highlightKey) {
-                "item_lyrics_source_priority",
-                "item_lyrics_embedded_fallback",
-                "item_lyrics_reset_imported" -> 2
-                else -> 1
-            }
-            lazyListState.animateScrollToItem(targetIndex)
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        when (key) {
+            "item_lyrics_source_priority",
+            "item_lyrics_embedded_fallback",
+            "item_lyrics_reset_imported" -> 2
+            else -> 1
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.setcat_lyrics_title),
+        onBackClick = rememberBackAction(navController),
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = currentTopBarHeight + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight +
@@ -245,7 +226,7 @@ fun LyricsSettingsScreen(
                             icon = Icons.Outlined.LinearScale,
                             value = blurStrengthDraft,
                             valueRange = MIN_LYRICS_BLUR_STRENGTH..MAX_LYRICS_BLUR_STRENGTH,
-                            steps = 18,
+                            steps = ((MAX_LYRICS_BLUR_STRENGTH - MIN_LYRICS_BLUR_STRENGTH) * 10).roundToInt() - 1,
                             onValueChange = { blurStrengthDraft = it },
                             onValueChangeFinished = {
                                 settingsViewModel.setAnimatedLyricsBlurStrength(blurStrengthDraft)
@@ -260,6 +241,21 @@ fun LyricsSettingsScreen(
                     title = stringResource(R.string.setcat_lyrics_management),
                     addBottomSpace = false
                 ) {
+                    val onlineLyricsTitle = stringResource(R.string.setcat_external_lyrics_title)
+                    val needsOnlineLyrics = stringResource(R.string.lyrics_option_needs_online, onlineLyricsTitle)
+                    SwitchSettingItem(
+                        title = onlineLyricsTitle,
+                        subtitle = stringResource(R.string.setcat_external_lyrics_subtitle),
+                        checked = uiState.externalLyricsEnabled,
+                        onCheckedChange = settingsViewModel::setExternalLyricsEnabled,
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.rounded_lyrics_24),
+                                null,
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+                    )
                     ThemeSelectorItem(
                         label = stringResource(R.string.setcat_lyrics_source_priority_label),
                         description = stringResource(R.string.setcat_lyrics_source_priority_desc),
@@ -268,6 +264,16 @@ fun LyricsSettingsScreen(
                             LyricsSourcePreference.API_FIRST.name to stringResource(R.string.setcat_lyrics_online_first),
                             LyricsSourcePreference.LOCAL_FIRST.name to stringResource(R.string.setcat_lyrics_local_first)
                         ),
+                        optionDescriptions = if (uiState.externalLyricsEnabled) {
+                            emptyMap()
+                        } else {
+                            mapOf(LyricsSourcePreference.API_FIRST.name to needsOnlineLyrics)
+                        },
+                        disabledOptionKeys = if (uiState.externalLyricsEnabled) {
+                            emptySet()
+                        } else {
+                            setOf(LyricsSourcePreference.API_FIRST.name)
+                        },
                         selectedKey = uiState.lyricsSourcePreference.name,
                         onSelectionChanged = { key ->
                             settingsViewModel.setLyricsSourcePreference(LyricsSourcePreference.fromName(key))
@@ -292,6 +298,16 @@ fun LyricsSettingsScreen(
                             EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED.name to
                                 stringResource(R.string.settings_lyrics_embedded_fallback_keep)
                         ),
+                        optionDescriptions = if (uiState.externalLyricsEnabled) {
+                            emptyMap()
+                        } else {
+                            mapOf(EmbeddedLyricsFallbackPolicy.GO_ONLINE.name to needsOnlineLyrics)
+                        },
+                        disabledOptionKeys = if (uiState.externalLyricsEnabled) {
+                            emptySet()
+                        } else {
+                            setOf(EmbeddedLyricsFallbackPolicy.GO_ONLINE.name)
+                        },
                         selectedKey = embeddedLyricsFallbackPolicy.name,
                         onSelectionChanged = { key ->
                             settingsViewModel.setEmbeddedLyricsFallbackPolicy(EmbeddedLyricsFallbackPolicy.fromName(key))
@@ -317,17 +333,10 @@ fun LyricsSettingsScreen(
                 }
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.setcat_lyrics_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeight,
-            onBackClick = { navController.popBackStack() }
-        )
     }
 
     if (showClearLyricsDialog) {
-        AlertDialog(
+        AppAlertDialog(
             icon = { Icon(Icons.Outlined.Warning, null) },
             title = { Text(stringResource(R.string.dialog_reset_lyrics_title)) },
             text = { Text(stringResource(R.string.dialog_cannot_undo)) },
@@ -425,7 +434,7 @@ private fun LyricsSettingsPreview(fontSizeSp: Float) {
                 fontWeight = FontWeight.Normal,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                textColor = onSurface.copy(alpha = 0.45f)
+                textColor = onSurface.copy(alpha = WAITING_LYRIC_ALPHA)
             )
             LyricsPreviewLine(
                 label = stringResource(R.string.settings_lyrics_preview_focused_label),
@@ -528,7 +537,7 @@ private fun LyricsSliderItem(
                         Surface(
                             color = MaterialTheme.colorScheme.secondaryContainer,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.height(24.dp)
+                            modifier = Modifier.heightIn(min = 24.dp)
                         ) {
                             Text(
                                 text = valueText,
@@ -553,7 +562,9 @@ private fun LyricsSliderItem(
                     valueRange = valueRange
                 ),
                 onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,)
+                onValueChangeFinished = onValueChangeFinished,
+                modifier = Modifier.sliderSemantics(title, valueText)
+            )
         }
     }
 }

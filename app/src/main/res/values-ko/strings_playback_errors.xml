@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">‘%1$s’을(를) 재생할 수 없어 건너뜁니다</string>
+    <string name="player_error_stopped">‘%1$s’을(를) 재생할 수 없습니다</string>
+    <string name="player_server_waiting">서버에 연결할 수 없습니다. 연결을 기다리는 중…</string>
+    <string name="player_server_unreachable">여전히 서버에 연결할 수 없습니다. 재생을 눌러 다시 시도하세요.</string>
+</resources>

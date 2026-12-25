@@ -1,5 +1,8 @@
 package com.pixel.player.presentation.navidrome.auth
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
@@ -14,6 +17,7 @@ import com.pixel.player.data.navidrome.model.NavidromeCredentials
 import com.pixel.player.data.navidrome.model.NavidromeMusicFolder
 import com.pixel.player.data.navidrome.authMethodAfterProbe
 import com.pixel.player.data.network.navidrome.ServerCapabilities
+import com.pixel.player.data.stream.LocalNetworkAccess
 import com.pixel.player.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -30,6 +34,9 @@ import javax.inject.Inject
 sealed interface NavidromeLoginState {
     data object Idle : NavidromeLoginState
     data object Loading : NavidromeLoginState
+
+    /** The server is on the local network, which needs a permission first. */
+    data object NeedsLocalNetwork : NavidromeLoginState
 
     /**
      * Authenticated, but the server exposes more than one music folder —
@@ -55,8 +62,8 @@ sealed interface NavidromeServerProbeState {
 }
 
 /**
- * Server detection and sign-in method for the form being filled in. Field text stays in the
- * screen; one form adds one account, so an account list can reuse it unchanged.
+ * Server detection and sign-in method for the form being filled in. The address and user name stay
+ * in the screen; one form adds one account, so an account list can reuse it unchanged.
  */
 data class NavidromeLoginFormState(
     val probe: NavidromeServerProbeState = NavidromeServerProbeState.Idle,
@@ -70,8 +77,12 @@ data class NavidromeLoginFormState(
 @HiltViewModel
 class NavidromeLoginViewModel @Inject constructor(
     private val accounts: NavidromeAccounts,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    private val localNetworkAccess: LocalNetworkAccess
 ) : ViewModel() {
+
+    /** The typed password or API key. Kept here and not in saved state, which reaches the disk. */
+    var secret by mutableStateOf("")
 
     private val _state = MutableStateFlow<NavidromeLoginState>(NavidromeLoginState.Idle)
     val state: StateFlow<NavidromeLoginState> = _state.asStateFlow()
@@ -84,11 +95,12 @@ class NavidromeLoginViewModel @Inject constructor(
     private var authMethodChosenByUser = false
 
     /**
-     * Detects the server behind [serverUrl] after typing pauses. Skipped while [canProbe] is
-     * false (local server without the local-network permission yet); sign-in still works then.
+     * Detects the server behind [serverUrl] after typing pauses. Skipped for a local server until
+     * the local-network permission is granted, which signing in asks for.
      */
-    fun onServerUrlChanged(serverUrl: String, canProbe: Boolean) {
+    fun onServerUrlChanged(serverUrl: String) {
         val credentials = NavidromeCredentials(serverUrl, "", "")
+        val canProbe = !credentials.requiresLocalNetworkAccess || !localNetworkAccess.isMissing
         val normalizedUrl = credentials.normalizedServerUrl
         val probe = _form.value.probe
         val alreadyKnown = probe is NavidromeServerProbeState.Probing || probe is NavidromeServerProbeState.Detected
@@ -148,6 +160,11 @@ class NavidromeLoginViewModel @Inject constructor(
             }
         )
         if (!request.isComplete) return
+        val credentials = NavidromeCredentials(serverUrl, "", "")
+        if (credentials.requiresLocalNetworkAccess && localNetworkAccess.isMissing) {
+            _state.value = NavidromeLoginState.NeedsLocalNetwork
+            return
+        }
 
         viewModelScope.launch {
             _state.value = NavidromeLoginState.Loading
@@ -156,7 +173,13 @@ class NavidromeLoginViewModel @Inject constructor(
 
             _state.value = result.fold(
                 onSuccess = { account -> stateAfterLogin(account) },
-                onFailure = { NavidromeLoginState.Error(NavidromeLoginError.from(it)) }
+                onFailure = { error ->
+                    if (localNetworkAccess.explains(error, credentials.normalizedServerUrl)) {
+                        NavidromeLoginState.NeedsLocalNetwork
+                    } else {
+                        NavidromeLoginState.Error(NavidromeLoginError.from(error))
+                    }
+                }
             )
         }
     }
@@ -167,6 +190,7 @@ class NavidromeLoginViewModel @Inject constructor(
      * immediately with everything included.
      */
     private suspend fun stateAfterLogin(account: NavidromeAccountSummary): NavidromeLoginState {
+        accountAwaitingSync = account.id
         val musicFolders = accounts.get(account.id)?.getMusicFolders()?.getOrNull().orEmpty()
 
         return if (musicFolders.size > 1) {
@@ -179,7 +203,7 @@ class NavidromeLoginViewModel @Inject constructor(
 
     fun confirmLibrarySelection(folderIds: Set<String>) {
         val current = _state.value as? NavidromeLoginState.SelectLibraries ?: return
-        accounts.get(current.account.id)?.setSelectedMusicFolderIds(folderIds)
+        accounts.get(current.account.id)?.setSelectedMusicFolderIds(folderIds, current.musicFolders)
         enqueueInitialSync(current.account.id)
         _state.value = NavidromeLoginState.Success(current.account)
     }
@@ -191,7 +215,16 @@ class NavidromeLoginViewModel @Inject constructor(
         _state.value = NavidromeLoginState.Success(current.account)
     }
 
+    /** The saved account whose first sync still waits for its folder list or the user's choice. */
+    private var accountAwaitingSync: String? = null
+
+    /** Closing the screen meanwhile keeps the default, like dismissing the picker. */
+    override fun onCleared() {
+        accountAwaitingSync?.let(::enqueueInitialSync)
+    }
+
     private fun enqueueInitialSync(accountId: String) {
+        accountAwaitingSync = null
         workManager.enqueueUniqueWork(
             NavidromeSyncWorker.allSyncWorkName(accountId),
             ExistingWorkPolicy.REPLACE,

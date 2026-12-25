@@ -24,6 +24,16 @@ data class Playlist(
     val source: String = "LOCAL"
 )
 
+/**
+ * What the card of a playlist shows.
+ *
+ * @property songCount The songs of the playlist the library has. The others stay stored, as a
+ *   memory card or server may only be away.
+ * @property coverSongIds The first of them, whose covers make up the playlist's.
+ */
+@Immutable
+data class PlaylistPreview(val songCount: Int, val coverSongIds: List<String>)
+
 enum class PlaylistShapeType {
     Circle,
     SmoothRect,

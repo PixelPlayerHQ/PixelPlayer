@@ -5,11 +5,16 @@ import android.os.SystemClock
 import com.pixel.player.data.navidrome.model.NavidromeAuthMethod
 import com.pixel.player.data.navidrome.playback.NavidromeStreamProfileSelector
 import com.pixel.player.data.navidrome.playback.NavidromeTranscodeProfile
+import com.pixel.player.data.navidrome.playback.OggCursor
+import com.pixel.player.data.navidrome.playback.StreamBitRate
+import com.pixel.player.data.navidrome.playback.TranscodeRestart
 import com.pixel.player.data.navidrome.playback.TranscodedStreamMode
 import com.pixel.player.data.navidrome.playback.decideTranscodedStreamMode
 import com.pixel.player.data.network.navidrome.OpenSubsonicExtension
 import com.pixel.player.data.stream.CloudStreamProxy
 import com.pixel.player.data.stream.CloudStreamSecurity
+import com.pixel.player.data.stream.StreamLength
+import io.ktor.http.ContentType
 import kotlinx.coroutines.CancellationException
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -33,10 +38,10 @@ data class NavidromeStreamKey(val accountId: String, val songId: String)
  * The profile is chosen when the player opens a track from its start and stays pinned while the
  * track is being read, so a network change applies from the next track on.
  *
- * Transcoded streams have no byte ranges on the server. When the server lists `transcodeOffset`,
- * the proxy serves them as a seekable file anyway: the length is fixed from the duration and
- * bitrate, and a request for byte N restarts the transcode at the matching time with
- * `timeOffset` (see [TranscodedStreamMode]). Otherwise ranges are forwarded as before.
+ * Transcoded streams have no byte ranges on the server. The proxy serves them as a seekable file
+ * anyway: the length is fixed from the duration and bitrate, and a request for byte N restarts the
+ * transcode at the matching time when the server lists `transcodeOffset`, or drops everything
+ * before that byte when it doesn't (see [TranscodedStreamMode]).
  */
 @Singleton
 class NavidromeStreamProxy @Inject constructor(
@@ -76,16 +81,24 @@ class NavidromeStreamProxy @Inject constructor(
             activeStreams > 0 || nowRealtimeMs - lastClosedRealtimeMs < PIN_GRACE_MS
     }
 
+    /** An Ogg stream of [session] that was given up where [cursor] stands. */
+    private class GivenUpStream(val session: StreamSession, val cursor: OggCursor)
+
+    /** At most one per session and two in all, since each holds megabytes. Guarded by itself. */
+    private val givenUpStreams = ArrayDeque<GivenUpStream>()
+
     private class NavidromeStreamPlan(
         url: String,
         rangeHeader: String?,
-        unsatisfiableLength: Long? = null,
         val session: StreamSession,
+        /** The first byte the player asked for, -1 for a range counted from the end. */
         val start: Long,
         val endInclusive: Long?,
-        /** Set when [url] restarts the transcode at this many seconds. */
-        val offsetSeconds: Int?
-    ) : StreamPlan(url, rangeHeader, unsatisfiableLength)
+        /** Set when [url] restarts the transcode in the middle of the song. */
+        val restart: TranscodeRestart?,
+        /** Follows an Ogg stream from the player's request on, through all its continuations. */
+        val cursor: OggCursor
+    ) : StreamPlan.Upstream(url, rangeHeader)
 
     private data class StreamUrlKey(
         val song: NavidromeStreamKey,
@@ -109,7 +122,7 @@ class NavidromeStreamProxy @Inject constructor(
     override fun formatIdForUrl(id: NavidromeStreamKey): String =
         "${id.accountId}$KEY_SEPARATOR${NavidromeSongUri.encodeId(id.songId)}"
 
-    override suspend fun resolveStreamUrl(id: NavidromeStreamKey): String? {
+    private suspend fun resolveStreamUrl(id: NavidromeStreamKey): String? {
         val repository = repositoryFor(id) ?: return null
         return streamUrl(id, profileSelector.streamProfile(repository.api))
     }
@@ -133,78 +146,132 @@ class NavidromeStreamProxy @Inject constructor(
     ): StreamPlan? {
         val start = range.startInclusive ?: if (range.isSuffixRange) -1L else 0L
         val session = sessionFor(id, freshOpen = start == 0L)
-        val plan = buildPlan(id, range, start, session)
+        val mode = session.mode
+        if (mode is TranscodedStreamMode.Seekable && start >= 0) {
+            if (start >= mode.totalLength) return StreamPlan.PastEnd(mode.totalLength)
+            val endPage = mode.endPageFor(start)
+            val length = endPage?.let { mode.answer(start, range.endInclusive, restart = null) }
+            if (endPage != null && length != null) return StreamPlan.Local(ContentType.Audio.OGG, endPage, length)
+        }
+        val plan = planResumption(id, session, start, range.endInclusive)
+            ?: planTranscode(id, session, start, range.endInclusive, OggCursor())
+            ?: planForwarding(id, session, start, range)
         if (plan != null) synchronized(session) { session.activeStreams++ }
         return plan
     }
 
-    private suspend fun buildPlan(
+    /** Goes on with an Ogg stream of [session] that was given up at or after byte [start]; null when there is none. */
+    private suspend fun planResumption(
         id: NavidromeStreamKey,
-        range: CloudStreamSecurity.RangeHeaderValidation,
+        session: StreamSession,
         start: Long,
-        session: StreamSession
+        endInclusive: Long?
+    ): StreamPlan? {
+        val mode = session.mode as? TranscodedStreamMode.Seekable ?: return null
+        val cursor = synchronized(givenUpStreams) {
+            givenUpStreams.find { it.session === session && it.cursor.holds(start) }?.cursor?.copy()
+        } ?: return null
+        val source = planTranscode(id, session, cursor.position, endInclusive, cursor)
+        if (source == null || start == cursor.position) return source
+        val length = mode.answer(start, endInclusive, restart = null, cursor = cursor) ?: return null
+        return StreamPlan.Resumed(source, ContentType.Audio.OGG, cursor.bytesFrom(start), length)
+    }
+
+    /** The request for bytes [start]..[endInclusive] of a [TranscodedStreamMode.Seekable] stream, null for any other. */
+    private suspend fun planTranscode(
+        id: NavidromeStreamKey,
+        session: StreamSession,
+        start: Long,
+        endInclusive: Long?,
+        cursor: OggCursor
     ): NavidromeStreamPlan? {
-        val mode = session.mode
-        if (mode is TranscodedStreamMode.Seekable && start >= 0) {
-            if (start >= mode.totalLength) {
-                return NavidromeStreamPlan(
-                    url = streamUrl(id, session.profile)?.takeIf { it.isNotBlank() } ?: return null,
-                    rangeHeader = null,
-                    unsatisfiableLength = mode.totalLength,
-                    session = session,
-                    start = start,
-                    endInclusive = range.endInclusive,
-                    offsetSeconds = null
-                )
-            }
-            val offsetSeconds = mode.offsetSecondsFor(start).takeIf { it > 0 }
-            val url = if (offsetSeconds == null) {
-                streamUrl(id, session.profile)
-            } else {
-                repositoryFor(id)?.getStreamUrl(id.songId, session.profile.streamParams(timeOffsetSeconds = offsetSeconds))
-            }?.takeIf { it.isNotBlank() } ?: return null
-            return NavidromeStreamPlan(url, null, null, session, start, range.endInclusive, offsetSeconds)
-        }
-        if (mode == null && !session.profile.isOriginal && session.offsetSupported && session.songDurationMs == null) {
+        val mode = session.mode as? TranscodedStreamMode.Seekable ?: return null
+        if (start < 0) return null
+        val restart = mode.restartFor(start, cursor)
+        val url = if (restart == null) {
+            streamUrl(id, session.profile)
+        } else {
+            repositoryFor(id)?.getStreamUrl(id.songId, session.profile.streamParams(restart.offsetSeconds))
+        }?.takeIf { it.isNotBlank() } ?: return null
+        return NavidromeStreamPlan(url, rangeHeader = null, session, start, endInclusive, restart, cursor)
+    }
+
+    private suspend fun planForwarding(
+        id: NavidromeStreamKey,
+        session: StreamSession,
+        start: Long,
+        range: CloudStreamSecurity.RangeHeaderValidation
+    ): NavidromeStreamPlan? {
+        if (session.mode == null && !session.profile.isOriginal && session.songDurationMs == null) {
             session.songDurationMs = runCatching { repositoryFor(id)?.cachedSong(id.songId)?.duration }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull()
         }
         val url = streamUrl(id, session.profile)?.takeIf { it.isNotBlank() } ?: return null
-        return NavidromeStreamPlan(url, range.normalizedHeader, null, session, start, range.endInclusive, null)
+        return NavidromeStreamPlan(url, range.normalizedHeader, session, start, range.endInclusive, restart = null, OggCursor())
     }
 
-    override fun shapeResponse(id: NavidromeStreamKey, plan: StreamPlan, upstream: Response): StreamShape? {
-        val navidromePlan = plan as? NavidromeStreamPlan ?: return null
-        val session = navidromePlan.session
-        val mode = session.mode ?: decideTranscodedStreamMode(
-            profile = session.profile,
-            offsetSupported = session.offsetSupported,
-            upstreamStatus = upstream.code,
-            acceptRanges = upstream.header("Accept-Ranges"),
-            contentType = upstream.header("Content-Type"),
-            contentLength = upstream.header("Content-Length")?.toLongOrNull(),
-            contentDurationSeconds = upstream.header("X-Content-Duration")?.toDoubleOrNull(),
-            songDurationMs = session.songDurationMs
-        ).also { session.mode = it }
-        if (mode !is TranscodedStreamMode.Seekable || navidromePlan.start < 0) return null
-        return mode.shape(
-            start = navidromePlan.start,
-            endInclusive = navidromePlan.endInclusive,
-            offsetSeconds = navidromePlan.offsetSeconds
-        )?.let { shape ->
-            StreamShape(
-                partial = shape.partial,
-                contentLength = shape.contentLength,
-                contentRange = shape.contentRange,
-                skipBytes = shape.skipBytes,
-                transform = shape.transform
-            )
+    override suspend fun planContinuation(
+        id: NavidromeStreamKey,
+        plan: StreamPlan.Upstream,
+        start: Long,
+        endInclusive: Long
+    ): StreamPlan.Upstream? {
+        val navidromePlan = plan as NavidromeStreamPlan
+        return planTranscode(id, navidromePlan.session, start, endInclusive, navidromePlan.cursor)
+    }
+
+    override fun onGivenUp(plan: StreamPlan.Upstream, position: Long) {
+        val navidromePlan = plan as NavidromeStreamPlan
+        // Only an Ogg stream moves its cursor; the others can be picked up at any byte.
+        if (navidromePlan.cursor.position != position) return
+        synchronized(givenUpStreams) {
+            givenUpStreams.removeAll { it.session === navidromePlan.session }
+            if (givenUpStreams.size == MAX_GIVEN_UP_STREAMS) givenUpStreams.removeFirst()
+            givenUpStreams.addLast(GivenUpStream(navidromePlan.session, navidromePlan.cursor))
         }
     }
 
-    override fun onStreamFinished(id: NavidromeStreamKey, plan: StreamPlan) {
-        val session = (plan as? NavidromeStreamPlan)?.session ?: return
+    override fun onStopped() = forgetGivenUpStreams()
+
+    private fun forgetGivenUpStreams() = synchronized(givenUpStreams) { givenUpStreams.clear() }
+
+    override fun lengthOf(id: NavidromeStreamKey, plan: StreamPlan.Upstream, upstream: Response): StreamLength {
+        val navidromePlan = plan as NavidromeStreamPlan
+        val session = navidromePlan.session
+        val mode = session.mode ?: decideTranscodedStreamMode(
+            profile = session.profile,
+            canRestart = session.offsetSupported,
+            upstreamStatus = upstream.code,
+            acceptRanges = upstream.header("Accept-Ranges"),
+            contentType = upstream.header("Content-Type"),
+            contentDurationSeconds = upstream.header("X-Content-Duration")?.toDoubleOrNull(),
+            songDurationMs = session.songDurationMs,
+            measureBitRate = { container -> StreamBitRate.measure(container, upstream.body.source().peek()) }
+        ).also { session.mode = it }
+        return when (mode) {
+            TranscodedStreamMode.PassThrough -> StreamLength.of(upstream)
+            TranscodedStreamMode.Unsized -> StreamLength.Unknown
+            is TranscodedStreamMode.Seekable -> if (navidromePlan.start < 0) {
+                StreamLength.Unknown
+            } else {
+                mode.answer(
+                    start = navidromePlan.start,
+                    endInclusive = navidromePlan.endInclusive,
+                    restart = navidromePlan.restart,
+                    cursor = navidromePlan.cursor
+                ) ?: StreamLength.Unknown
+            }
+        }
+    }
+
+    override fun onStreamFinished(id: NavidromeStreamKey, plan: StreamPlan.Upstream) {
+        val navidromePlan = plan as NavidromeStreamPlan
+        val session = navidromePlan.session
+        synchronized(givenUpStreams) {
+            // The player got past it.
+            givenUpStreams.removeAll { it.session === session && it.cursor.position < navidromePlan.cursor.position }
+        }
         synchronized(session) {
             session.activeStreams = (session.activeStreams - 1).coerceAtLeast(0)
             session.lastClosedRealtimeMs = SystemClock.elapsedRealtime()
@@ -263,6 +330,7 @@ class NavidromeStreamProxy @Inject constructor(
     fun invalidateAccount(accountId: String) {
         removeCachedUrls { key -> key is StreamUrlKey && key.song.accountId == accountId }
         sessions.keys.removeIf { it.accountId == accountId }
+        forgetGivenUpStreams()
     }
 
     /**
@@ -285,5 +353,6 @@ class NavidromeStreamProxy @Inject constructor(
         /** A track reopened within this time of its last read is the same playback (a seek). */
         const val PIN_GRACE_MS = 5_000L
         const val MAX_SESSIONS = 32
+        const val MAX_GIVEN_UP_STREAMS = 2
     }
 }

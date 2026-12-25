@@ -12,8 +12,14 @@ enum class MoodKind {
     FAVORITES,
     /** Reward never-played songs. */
     DISCOVERY,
-    /** Reward the most recently added songs. */
+    /** Order songs by when they were added, newest first. */
     RECENT,
+    /** Only played songs, most played first. */
+    MOST_PLAYED,
+    /** Only played songs, last played first. */
+    RECENTLY_PLAYED,
+    /** Only songs that were never played. */
+    UNPLAYED,
 }
 
 /**
@@ -22,13 +28,12 @@ enum class MoodKind {
  *
  * Because [NlpText.normalize] folds diacritics and [NlpText.stem] collapses common EN/ES
  * inflections, the raw lists below only need **unaccented, singular base forms** — the
- * derived [triggerStems] handle the rest. This is what lets hand-maintained
+ * derived stems handle the rest. This is what lets hand-maintained
  * "melancólico / melancolico / melancólica / …" duplication collapse to a single entry.
  *
- * Matching is two-pronged:
- *  - single-word [synonyms] are stemmed and compared against stemmed query tokens ([triggerStems]);
- *  - multi-word [phrases] are normalized and substring-matched against the normalized query,
- *    so "lift weights", "feel good" or "most played" survive tokenization.
+ * Single-word [synonyms] and multi-word [phrases] are both matched word by word on stems, a
+ * phrase before the words in it, so "lift weights", "feel good" and "never played" are read
+ * whole. Other languages add their words in [RequestVocabulary.moods].
  */
 enum class MoodProfile(
     val kind: MoodKind,
@@ -50,7 +55,7 @@ enum class MoodProfile(
     /**
      * Target acoustic vibe (0..1 each) this mood aims for, when a song has a measured
      * [SongVibe] (audio-derived features supplied by the caller). Null for behavioral
-     * profiles (FAVORITES/DISCOVERY/RECENT), which don't have a sonic signature to match.
+     * profiles (favorites, play counts, dates), which don't have a sonic signature to match.
      * When set, these *replace* the coarse [LocalMetadataHeuristics.genreEnergy] conflict
      * check for any song that has real vibe data — see [PlaylistIntentEngine.vibeAffinity].
      */
@@ -160,7 +165,7 @@ enum class MoodProfile(
             "gustar",
         ),
         phrases = setOf(
-            "most played", "most listened", "mas escuchada", "me gusta", "my favorites",
+            "i like", "i love", "i liked", "i loved", "me gusta", "me gustan", "my favorites",
             "los mejores", "the best",
         ),
         bonus = 35.0,
@@ -168,14 +173,11 @@ enum class MoodProfile(
     DISCOVERY(
         kind = MoodKind.DISCOVERY,
         synonyms = setOf(
-            "discover", "descubrir", "new", "nuevo", "fresh", "unplayed", "recommendation",
+            "discover", "descubrir", "new", "nuevo", "fresh", "recommendation",
             "recomendacion", "random", "aleatorio", "desconocido", "surprise", "sorpresa",
             "explore", "explorar",
         ),
-        phrases = setOf(
-            "never heard", "new to me", "something new", "algo nuevo", "no escuchada",
-            "surprise me",
-        ),
+        phrases = setOf("new to me", "something new", "algo nuevo", "surprise me"),
         bonus = 35.0,
     ),
     RECENT(
@@ -189,67 +191,62 @@ enum class MoodProfile(
             "last added", "newly added",
         ),
         bonus = 35.0,
+    ),
+    MOST_PLAYED(
+        kind = MoodKind.MOST_PLAYED,
+        synonyms = emptySet(),
+        phrases = setOf(
+            "most played", "most listened", "most heard", "played most", "played the most",
+            "mas escuchada", "mas reproducida", "mas sonada", "mas tocada",
+        ),
+    ),
+    RECENTLY_PLAYED(
+        kind = MoodKind.RECENTLY_PLAYED,
+        synonyms = emptySet(),
+        phrases = setOf(
+            "recently played", "most recently played", "played recently", "last played", "just played",
+            "recently heard", "recently listened", "escuchada recientemente", "escuchada hace poco",
+            "reproducida recientemente", "ultima escuchada",
+        ),
+    ),
+    UNPLAYED(
+        kind = MoodKind.UNPLAYED,
+        synonyms = setOf("unplayed"),
+        phrases = setOf(
+            "never played", "never heard", "never listened", "not played", "not heard",
+            "haven't played", "haven't heard", "havent played", "havent heard",
+            "no escuchada", "no reproducida", "nunca escuchada", "nunca reproducida",
+            "no he escuchado", "nunca he escuchado", "sin escuchar", "sin reproducir",
+        ),
     );
-
-    /** Single-word triggers, normalized + stemmed once, for O(1) lookup against query tokens. */
-    val triggerStems: Set<String> = synonyms.mapTo(HashSet(synonyms.size)) {
-        NlpText.stem(NlpText.normalize(it))
-    }
-
-    /** Multi-word triggers, normalized once, for substring matching against the normalized query. */
-    val normalizedPhrases: Set<String> = phrases.mapTo(HashSet(phrases.size)) {
-        NlpText.normalize(it)
-    }
 
     /** Genre families, normalized once, for the genre containment check in the scorer. */
     val normalizedGenreFamilies: Set<String> = genreFamilies.mapTo(HashSet(genreFamilies.size)) {
         NlpText.normalize(it)
     }
 
-    /** Phrases with spaces removed, so compound spellings ("chillout" vs "chill out") match. */
-    val fusedPhrases: Set<String> = normalizedPhrases.mapTo(HashSet(normalizedPhrases.size)) {
-        it.replace(" ", "")
-    }
-
-    /** True if either a query token stem or the raw normalized query triggers this profile. */
-    fun matches(queryTokenStems: Set<String>, normalizedQuery: String): Boolean =
-        matchStrength(queryTokenStems, normalizedQuery) > 0.0
-
     /**
-     * How strongly the query triggered this profile, in `[0, 1]`: 0 means no cue matched at
-     * all. A multi-word phrase hit ("lift weights") is unambiguous and alone saturates to 1.0;
-     * single-word synonym hits are weaker signals and accumulate at 0.5 each toward the same
-     * cap, so e.g. two loosely-related words ("energetic" + "fast") read as confidently as one
-     * clear phrase. Used to weight and cap this profile's contribution in the scorer instead of
-     * always granting its full [bonus], so a query naming several moods can't triple-count.
+     * True if [normalizedGenre] belongs to this profile's genre family: "metalcore" is metal. The
+     * reverse says nothing: calm "post-rock" does not make rock calm.
      */
-    fun matchStrength(queryTokenStems: Set<String>, normalizedQuery: String): Double {
-        var strength = 0.0
-
-        val singleWordHits = triggerStems.count { it in queryTokenStems }
-        strength += singleWordHits * SINGLE_WORD_STRENGTH
-
-        val fusedQuery = normalizedQuery.replace(" ", "")
-        val phraseHit = normalizedPhrases.any { normalizedQuery.contains(it) } ||
-            fusedPhrases.any { fusedQuery.contains(it) }
-        if (phraseHit) strength += PHRASE_STRENGTH
-
-        return strength.coerceIn(0.0, 1.0)
-    }
-
-    /** True if [normalizedGenre] belongs to this profile's genre family (bidirectional containment). */
-    fun matchesGenre(normalizedGenre: String): Boolean {
-        if (normalizedGenre.isEmpty()) return false
-        return normalizedGenreFamilies.any { family ->
-            normalizedGenre.contains(family) || family.contains(normalizedGenre)
-        }
-    }
+    fun matchesGenre(normalizedGenre: String): Boolean = normalizedGenreFamilies.any { it in normalizedGenre }
 
     companion object {
-        /** Strength contributed by each single-word synonym hit toward [matchStrength]'s cap. */
-        private const val SINGLE_WORD_STRENGTH = 0.5
+        /** Every profile's [synonyms] and [phrases], as stems. */
+        internal val triggers: PhraseTable<MoodProfile> by lazy {
+            PhraseTable(
+                entries.flatMap { mood ->
+                    (mood.synonyms + mood.phrases).map { trigger ->
+                        NlpText.words(NlpText.normalize(trigger)).map(NlpText::stem) to mood
+                    }
+                }
+            )
+        }
 
-        /** Strength contributed by a multi-word phrase hit toward [matchStrength]'s cap. */
-        private const val PHRASE_STRENGTH = 1.0
+        /** The moods named by the words of a normalized [text]. */
+        internal fun namedIn(text: String): Set<MoodProfile> {
+            val stems = NlpText.words(text).map(NlpText::stem)
+            return stems.indices.flatMapTo(HashSet()) { triggers.longestAt(stems, it)?.values.orEmpty() }
+        }
     }
 }

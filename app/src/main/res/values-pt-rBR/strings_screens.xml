@@ -72,7 +72,7 @@
     <string name="setup_external_lyrics_description">Pesquisar no lrclib.net quando letras locais ou incorporadas estiverem ausentes.</string>
     <string name="setup_external_artist_images_title">Imagens de artistas do Deezer</string>
     <string name="setup_external_artist_images_description">Buscar no Deezer fotos de artistas que estiverem faltando e armazená-las em cache localmente.</string>
-    <string name="setup_external_services_footer">Você pode alterar isso depois em Configurações &gt; Gerenciamento de música &gt; Serviços online opcionais.</string>
+    <string name="setup_external_services_footer">Você pode alterar isso depois em Configurações &gt; Gerenciamento de músicas &gt; Serviços online opcionais.</string>
     <string name="setup_library_layout_title">Layout da biblioteca</string>
     <string name="setup_library_layout_subtitle">Escolha como você prefere navegar pela biblioteca.</string>
     <string name="setup_compact_mode">Modo compacto</string>
@@ -100,7 +100,6 @@
     <string name="restore_selected">Restaurar selecionadas</string>
     <string name="customize_corner_radius">Personalizar raio dos cantos</string>
     <string name="toast_grant_permission_first">Conceda a permissão necessária primeiro.</string>
-    <string name="toast_grant_all_permissions">Conceda todas as permissões necessárias.</string>
     <string name="toast_grant_storage_first">Conceda as permissões de armazenamento primeiro</string>
     <string name="cd_expand_menu">Expandir menu</string>
     <string name="cd_next_step">Próximo</string>
@@ -115,6 +114,8 @@
     <string name="setup_permission_media_title">Permissão de mídia</string>
     <string name="setup_permission_media_description">O PixelPlayer precisa de acesso aos seus arquivos de áudio para montar sua biblioteca de músicas.</string>
     <string name="setup_permission_granted">Permissão concedida</string>
+    <string name="setup_open_settings">Abrir configurações</string>
+    <string name="setup_permission_blocked_description">O Android não mostrará esta solicitação novamente. Você pode conceder a permissão nas configurações do app.</string>
     <string name="setup_grant_media_permission">Conceder permissão de mídia</string>
     <string name="setup_permission_notifications_title">Notificações</string>
     <string name="setup_permission_notifications_description">Ative as notificações para controlar sua música na tela de bloqueio e no painel de notificações.</string>
@@ -161,8 +162,6 @@
     <string name="detail_hero_add_to_playlist">Adicionar à playlist</string>
     <string name="detail_hero_play_next">Reproduzir a seguir</string>
     <string name="detail_hero_add_to_queue">Adicionar à fila</string>
-    <string name="detail_hero_album_count_many">%1$d álbuns</string>
-    <string name="detail_hero_album_count_one">1 álbum</string>
     <string name="detail_hero_duration_minutes">%1$d min</string>
     <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
     <string name="mashup_cd_play_pause">Reproduzir/Pausar</string>
@@ -183,10 +182,8 @@
     <string name="cd_clear_search_query">Limpar pesquisa</string>
     <string name="recent_searches">Pesquisas recentes</string>
     <string name="clear_all">Limpar tudo</string>
-    <string name="cd_search_history_icon">Histórico</string>
     <string name="cd_delete_search_history_item">Excluir item do histórico de pesquisas</string>
     <string name="search_no_results_for_query">Nenhum resultado para \"%1$s\"</string>
-    <string name="search_nothing_found">Nada encontrado</string>
     <string name="search_try_different_or_filters">Tente outro termo de pesquisa ou confira seus filtros.</string>
     <string name="search_filter_all">Tudo</string>
     <string name="search_no_results_found">Nenhum resultado encontrado.</string>
@@ -237,7 +234,6 @@
     <string name="cd_contributor_avatar">Avatar de %1$s</string>
     <string name="cd_contributor_icon">Ícone de %1$s</string>
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
-    <string name="dash_playlists_synced_count">%1$d playlists sincronizadas</string>
     <string name="dash_title_playlists">Playlists</string>
     <string name="dash_library_playlist_title">Biblioteca</string>
     <string name="dash_action_sync">Sincronizar</string>
@@ -252,7 +248,6 @@
     <string name="dash_libraries_selected_count">%1$d de %2$d selecionadas</string>
     <string name="dash_libraries_more_count">+%1$d mais</string>
     <string name="dash_libraries_change">Alterar</string>
-    <string name="dash_libraries_load_failed">Não foi possível carregar as bibliotecas; a sincronização usa todas</string>
     <string name="dash_libraries_sheet_subtitle">Escolha quais bibliotecas do servidor são incluídas ao sincronizar a biblioteca principal.</string>
     <string name="dash_libraries_all_subtitle">Incluir todas as bibliotecas disponibilizadas por este servidor</string>
     <string name="dash_libraries_folder_subtitle">Incluir esta biblioteca na próxima sincronização da biblioteca</string>
@@ -266,10 +261,10 @@
     <string name="dash_status_updating_local">Atualizando biblioteca local…</string>
     <string name="dash_status_sync_complete">Sincronização concluída</string>
     <string name="dash_status_library_sync_complete">Sincronização da biblioteca concluída</string>
-    <string name="dash_song_count">%1$d músicas</string>
     <string name="cd_sync">Sincronizar</string>
     <string name="cd_logout">Sair da conta</string>
     <string name="toast_playlist_created">Playlist criada com sucesso</string>
+    <string name="playlist_create_failed">Não foi possível criar a playlist. Tente novamente.</string>
     <string name="toast_added_to_queue">Adicionada à fila</string>
     <string name="toast_playing_next">Tocará a seguir</string>
     <string name="error_share_song_format">Não foi possível compartilhar a música: %1$s</string>

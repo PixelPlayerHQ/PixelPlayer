@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">Další možnosti pro %1$s</string>
     <string name="navidrome_accounts_rename">Přejmenovat</string>
     <string name="navidrome_accounts_remove">Odebrat</string>
-    <string name="navidrome_accounts_off">Vypnuto. Jeho skladby jsou skryté, dokud ho znovu nezapnete.</string>
+    <string name="navidrome_accounts_off">Vypnuto. Jeho skladby a playlisty jsou skryté, dokud ho znovu nezapnete.</string>
     <string name="navidrome_accounts_syncing">Synchronizace…</string>
     <string name="navidrome_accounts_syncing_percent">Synchronizace… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Zatím nesynchronizováno</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">Ponechte prázdné, chcete-li zobrazit %1$s</string>
     <string name="navidrome_accounts_save">Uložit</string>
     <string name="navidrome_accounts_remove_title">Odebrat %1$s?</string>
-    <string name="navidrome_accounts_remove_body">Z aplikace zmizí jeho skladby, playlisty, oblíbené položky a texty skladeb. Na serveru se nic nezmění a vaše ostatní servery zůstanou beze změny.</string>
+    <string name="navidrome_accounts_remove_body">Z aplikace zmizí jeho skladby, playlisty, oblíbené položky a texty skladeb a skladby, které jste z něj stáhli, se z tohoto zařízení smažou. Na serveru se nic nezmění a vaše ostatní servery zůstanou beze změny.</string>
+    <string name="navidrome_accounts_playlist_server_off">Server tohoto playlistu je vypnutý, takže playlist nelze měnit.</string>
     <string name="navidrome_accounts_source_badge">%1$s na %2$s</string>
 </resources>

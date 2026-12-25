@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">File cadangan rusak.</string>
     <string name="backup_error_too_old">Cadangan ini berasal dari versi yang tidak lagi didukung.</string>
     <string name="backup_error_write">File cadangan tidak dapat disimpan. Periksa ruang kosong lalu coba lagi.</string>
+    <string name="backup_error_section_too_large">Bagian ini terlalu besar untuk dicadangkan. Hapus dari pilihan, lalu coba lagi.</string>
+    <string name="backup_error_access_lost">PixelPlayer tidak bisa lagi membaca file ini. Pilih lagi dari file Anda.</string>
+    <string name="backup_warning_section_too_large">Bagian ini terlalu besar untuk dipulihkan, jadi dilewati.</string>
     <string name="backup_warning_extension">Nama file tidak diakhiri .pxpl, jadi mungkin ini bukan cadangan.</string>
     <string name="backup_warning_unknown_files">Cadangan berisi file yang tidak dikenal PixelPlayer. File tersebut diabaikan.</string>
     <string name="backup_warning_newer_version">Cadangan ini berasal dari versi yang lebih baru. Beberapa data mungkin tidak dipulihkan.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Masukkan URL server yang valid.</string>
     <string name="server_url_error_credentials">URL server tidak boleh berisi nama pengguna atau sandi.</string>
     <string name="server_url_error_https_required">Gunakan https:// untuk server di luar jaringan lokal Anda.</string>
-    <string name="jellyfin_sync_all_running">Menyinkronkan semua playlist dan lagu…</string>
-    <string name="jellyfin_sync_playlists_running">Menyinkronkan playlist…</string>
     <string name="jellyfin_sync_songs_running">Menyinkronkan lagu…</string>
     <string name="jellyfin_sync_all_done">Tersinkron. Playlist: %1$d, lagu: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Tersinkron. Playlist: %1$d, lagu: %2$d, playlist gagal: %3$d</string>

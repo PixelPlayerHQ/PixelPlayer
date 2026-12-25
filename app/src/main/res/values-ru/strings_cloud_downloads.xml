@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Недостаточно свободного места</string>
+    <string name="cloud_downloads_waiting_for_space">Освободите место, и ожидающие загрузки продолжатся.</string>
+    <string name="cloud_download_error_connection">Соединение с сервером прервано</string>
+    <string name="cloud_download_error_access_denied">Сервер отказал в доступе. Проверьте свой аккаунт.</string>
+    <string name="cloud_download_error_not_found">На сервере больше нет этого трека</string>
+    <string name="cloud_download_error_server">Сервер сообщил об ошибке</string>
+    <string name="cloud_download_error_not_audio">Сервер отправил не аудиофайл</string>
+    <string name="cloud_download_error_too_large">Файл слишком большой для скачивания</string>
+    <string name="cloud_download_error_account">Аккаунт этого трека не подключён</string>
+    <string name="cloud_download_error_interrupted">Загрузка прерывалась слишком часто. Не закрывайте приложение и повторите попытку.</string>
+    <string name="cloud_download_already_queued">Эти треки уже скачаны или стоят в очереди.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">Не удалось скачать %1$d трек</item>
+        <item quantity="few">Не удалось скачать %1$d трека</item>
+        <item quantity="many">Не удалось скачать %1$d треков</item>
+        <item quantity="other">Не удалось скачать %1$d трека</item>
+    </plurals>
+</resources>

@@ -3,15 +3,15 @@ package com.pixel.player.presentation.components.scoped
 import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Density
 import androidx.core.view.HapticFeedbackConstantsCompat
 import com.pixel.player.presentation.utils.AppHapticsConfig
@@ -36,7 +36,8 @@ private enum class QueueDismissDragPhase { IDLE, TENSION, SNAPPING, FREE_DRAG }
  * 4. On release, if the accumulated drag exceeds 40% of the item width the item is dismissed;
  *    otherwise it bounces back.
  *
- * Only end-to-start (negative / left) swipes are honoured.
+ * Only end-to-start swipes are honoured. Drags and offsets are negative towards the start edge, so in
+ * right-to-left layouts the caller flips their sign.
  */
 internal class QueueItemDismissGestureHandler(
     private val scope: CoroutineScope,
@@ -50,6 +51,10 @@ internal class QueueItemDismissGestureHandler(
     private fun currentItemWidthPx(): Float = itemWidthPxProvider().coerceAtLeast(1f)
     private var dragPhase: QueueDismissDragPhase = QueueDismissDragPhase.IDLE
     private var accumulatedDragX: Float = 0f
+    private val velocityTracker = VelocityTracker()
+
+    /** Travel of the finger. Unlike [accumulatedDragX] it also counts the way past the start. */
+    private var fingerX: Float = 0f
 
     /** Whether the drag has crossed into the commit zone (past dismiss threshold). */
     var isInDismissZone: Boolean by mutableStateOf(false)
@@ -63,12 +68,17 @@ internal class QueueItemDismissGestureHandler(
         if (isDismissing) return
         dragPhase = QueueDismissDragPhase.TENSION
         accumulatedDragX = 0f
+        fingerX = 0f
+        velocityTracker.resetTracking()
         isInDismissZone = false
         scope.launch { offsetAnimatable.stop() }
     }
 
-    fun onHorizontalDrag(dragAmount: Float) {
+    fun onHorizontalDrag(uptimeMillis: Long, dragAmount: Float) {
         if (isDismissing) return
+        // The row moves with the finger, so the pointer's position on it says little about speed.
+        fingerX += dragAmount
+        velocityTracker.addPosition(uptimeMillis, Offset(fingerX, 0f))
         accumulatedDragX += dragAmount
         if (accumulatedDragX > 0f) {
             accumulatedDragX = 0f
@@ -149,13 +159,12 @@ internal class QueueItemDismissGestureHandler(
                 appHapticsConfig,
                 HapticFeedbackConstantsCompat.GESTURE_END
             )
+            val velocityX = velocityTracker.calculateVelocity().x
             scope.launch {
                 offsetAnimatable.animateTo(
                     targetValue = -itemWidthPx,
-                    animationSpec = tween(
-                        durationMillis = 180,
-                        easing = FastOutSlowInEasing
-                    )
+                    animationSpec = SwipeExitSpec,
+                    initialVelocity = velocityX.coerceAtMost(0f)
                 )
                 onDismiss()
                 // Give the VM time to remove the item. If it is removed this coroutine is

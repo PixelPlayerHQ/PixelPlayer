@@ -3,16 +3,20 @@ package com.pixel.player.data.media
 import android.content.Context
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.system.Os
+import android.system.OsConstants
 import androidx.annotation.VisibleForTesting
 import com.kyant.taglib.TagLib
 import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.utils.EmbeddedLyricsInspector
 import com.pixel.player.utils.GenreParser
+import com.pixel.player.utils.repairUtf8Mojibake
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.flac.FlacTag
 import org.jaudiotagger.tag.id3.AbstractID3v2Tag
 import org.jaudiotagger.tag.mp4.Mp4Tag
+import org.jaudiotagger.tag.reference.PictureTypes
 import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
 import org.jaudiotagger.tag.wav.WavTag
 import timber.log.Timber
@@ -87,10 +91,19 @@ data class AudioMetadataArtwork(
     val mimeType: String?
 )
 
+/**
+ * A duplicate for TagLib to take over, which closes it. Duplicates share their position in the
+ * file, and TagLib reads a WAV or AIFF file from there on, so after another TagLib call it would
+ * find no tags in it, or write them to the wrong place.
+ */
+internal fun ParcelFileDescriptor.duplicateAtStart(): Int {
+    Os.lseek(fileDescriptor, 0, OsConstants.SEEK_SET)
+    return dup().detachFd()
+}
+
 object AudioMetadataReader {
 
     private const val TAG = "AudioMetadataReader"
-    private val DB_SUFFIX_REGEX = Regex("(?i)db")
 
     /**
      * Per-file diagnostic logging (TagLib property maps, parsed fields, fallback hits) runs on
@@ -113,23 +126,6 @@ object AudioMetadataReader {
         }
     }
 
-    fun read(context: Context, uri: Uri): AudioMetadata? {
-        val tempFile = createTempAudioFileFromUri(context, uri) ?: run {
-            Timber.tag(TAG).w("Unable to create temp file for uri: $uri")
-            return null
-        }
-
-        return try {
-            read(tempFile)
-        } finally {
-            try {
-                tempFile.delete()
-            } catch (e: Exception) {
-                Timber.tag(TAG).w(e, "Failed to delete temp file")
-            }
-        }
-    }
-
     fun read(
         file: File,
         readArtwork: Boolean = true,
@@ -140,7 +136,7 @@ object AudioMetadataReader {
         return try {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
                 val audioProperties = if (readAudioProperties) {
-                    TagLib.getAudioProperties(fd.dup().detachFd())
+                    TagLib.getAudioProperties(fd.duplicateAtStart())
                 } else {
                     null
                 }
@@ -148,7 +144,7 @@ object AudioMetadataReader {
                 val bitrate = audioProperties?.bitrate?.takeIf { it > 0 }?.let { it * 1000 }
                 val sampleRate = audioProperties?.sampleRate?.takeIf { it > 0 }
 
-                val metadata = TagLib.getMetadata(fd.dup().detachFd(), readPictures = false)
+                val metadata = TagLib.getMetadata(fd.duplicateAtStart(), readPictures = false)
                 val propertyMap = metadata?.propertyMap ?: emptyMap()
 
                 if (VERBOSE_LOGGING) {
@@ -177,14 +173,8 @@ object AudioMetadataReader {
                 val discNumber = discString?.substringBefore('/')?.toIntOrNull()
                 val year = propertyMap["DATE"]?.firstOrNull()?.takeIf { it.isNotBlank() }?.take(4)?.toIntOrNull()
                     ?: propertyMap["YEAR"]?.firstOrNull()?.takeIf { it.isNotBlank() }?.toIntOrNull()
-                val replayGainTrackGainDb = extractReplayGainDb(
-                    propertyMap = propertyMap,
-                    keys = listOf("REPLAYGAIN_TRACK_GAIN", "REPLAYGAIN_TRACK_GAIN_DB", "R128_TRACK_GAIN")
-                )
-                val replayGainAlbumGainDb = extractReplayGainDb(
-                    propertyMap = propertyMap,
-                    keys = listOf("REPLAYGAIN_ALBUM_GAIN", "REPLAYGAIN_ALBUM_GAIN_DB", "R128_ALBUM_GAIN")
-                )
+                val replayGainTrackGainDb = ReplayGainTags.gainDb(propertyMap, ReplayGainTags.TRACK)
+                val replayGainAlbumGainDb = ReplayGainTags.gainDb(propertyMap, ReplayGainTags.ALBUM)
                 // TagLib maps ID3 UFID/TXXX, MP4 freeform atoms and Vorbis comments to these keys.
                 val mbRecordingId = firstMusicBrainzId(propertyMap["MUSICBRAINZ_TRACKID"]?.asIterable())
                 val mbReleaseId = firstMusicBrainzId(propertyMap["MUSICBRAINZ_ALBUMID"]?.asIterable())
@@ -207,23 +197,18 @@ object AudioMetadataReader {
                     Timber.tag(TAG).d("TagLib result for ${file.name}: title=$title, artist=$artist, album=$album, genre=$genre")
                 }
 
-                val artwork = if (readArtwork) {
-                    val pictures = TagLib.getPictures(fd.detachFd())
-                    pictures.firstOrNull()?.let { picture ->
-                        picture.data.takeIf { it.isNotEmpty() && isValidImageData(it) }?.let { data ->
-                            AudioMetadataArtwork(
-                                bytes = data,
-                                mimeType = picture.mimeType.takeIf { it.isNotBlank() } ?: guessImageMimeType(data)
-                            )
-                        }
-                    }
-                } else {
-                    null
+                // Tag libraries load every picture of a file, so they only look for a cover where
+                // FrontCoverReader cannot.
+                val needsLibraryForArtwork = readArtwork && !FrontCoverReader.supports(file)
+                val artwork = when {
+                    needsLibraryForArtwork -> readFrontCover(fd)
+                    readArtwork -> readFrontCover(file)
+                    else -> null
                 }
 
                 // Custom metadata always goes through JAudioTagger, but only a TagLib gap counts as
                 // a fallback in the performance report.
-                val tagLibIncomplete = title == null || artist == null || (readArtwork && artwork == null)
+                val tagLibIncomplete = title == null || artist == null || (needsLibraryForArtwork && artwork == null)
                 val fallback = if (tagLibIncomplete || readCustomMetadata) {
                     if (tagLibIncomplete) {
                         if (VERBOSE_LOGGING) {
@@ -233,21 +218,22 @@ object AudioMetadataReader {
                     }
                     readWithJAudioTagger(
                         file,
-                        readArtwork = readArtwork,
+                        readArtwork = needsLibraryForArtwork,
                         readCustomMetadata = readCustomMetadata
                     )
                 } else null
 
                 val resolvedArtists = artists.ifEmpty { fallback?.artists.orEmpty() }
+                    .mapNotNull(::repaired)
 
                 AudioMetadata(
-                    title = title ?: fallback?.title,
+                    title = repaired(title ?: fallback?.title),
                     artist = resolvedArtists.firstOrNull() ?: artist ?: fallback?.artist,
                     artists = resolvedArtists,
-                    albumArtist = albumArtist ?: fallback?.albumArtist,
-                    album = album ?: fallback?.album,
-                    genre = genre ?: fallback?.genre,
-                    composer = composer ?: fallback?.composer,
+                    albumArtist = repaired(albumArtist ?: fallback?.albumArtist),
+                    album = repaired(album ?: fallback?.album),
+                    genre = repaired(genre ?: fallback?.genre),
+                    composer = repaired(composer ?: fallback?.composer),
                     lyrics = lyrics ?: fallback?.lyrics,
                     durationMs = durationMs ?: fallback?.durationMs,
                     trackNumber = trackNumber ?: fallback?.trackNumber,
@@ -274,6 +260,23 @@ object AudioMetadataReader {
                 (System.nanoTime() - startNanos) / 1_000_000
             )
         }
+    }
+
+    /** Old MP3 tags often hold UTF-8 text marked as Latin-1; MediaStore's text gets the same repair. */
+    private fun repaired(text: String?): String? = text?.let { repairUtf8Mojibake(it) ?: it }
+
+    /**
+     * The front cover embedded in [file], or its first picture when none is marked as the front
+     * cover. Null when there is no picture, and for formats that don't tell pictures apart.
+     */
+    fun readFrontCover(file: File): AudioMetadataArtwork? = usableArtwork(FrontCoverReader.read(file))
+
+    private fun readFrontCover(fd: ParcelFileDescriptor): AudioMetadataArtwork? =
+        usableArtwork(TagLib.getFrontCover(fd.duplicateAtStart())?.let { AudioMetadataArtwork(it.data, it.mimeType) })
+
+    private fun usableArtwork(artwork: AudioMetadataArtwork?): AudioMetadataArtwork? {
+        val data = artwork?.bytes?.takeIf { it.isNotEmpty() && isValidImageData(it) } ?: return null
+        return AudioMetadataArtwork(data, artwork.mimeType?.takeIf { it.isNotBlank() } ?: guessImageMimeType(data))
     }
 
     /**
@@ -334,35 +337,32 @@ object AudioMetadataReader {
                         "header=${header?.format}, sampleRate=${header?.sampleRateAsNumber}")
             }
 
-            val title = tag?.getFirst(FieldKey.TITLE)?.takeIf { it.isNotBlank() }
+            // Throws for a field the format has no place for, such as the disc number in a WAV's INFO list.
+            fun first(key: FieldKey): String? =
+                runCatching { tag?.getFirst(key) }.getOrNull()?.takeIf { it.isNotBlank() }
+
+            val title = first(FieldKey.TITLE)
             val artists = normalizeArtistMetadataValues(
                 runCatching { tag?.getAll(FieldKey.ARTIST) }.getOrNull(),
-                listOfNotNull(
-                    runCatching { tag?.getFirst(FieldKey.ARTIST) }
-                        .getOrNull()
-                        ?.takeIf { it.isNotBlank() }
-                )
+                listOfNotNull(first(FieldKey.ARTIST))
             )
             val artist = artists.firstOrNull()
-            val albumArtist = tag?.getFirst(FieldKey.ALBUM_ARTIST)?.takeIf { it.isNotBlank() }
-            val album = tag?.getFirst(FieldKey.ALBUM)?.takeIf { it.isNotBlank() }
+            val albumArtist = first(FieldKey.ALBUM_ARTIST)
+            val album = first(FieldKey.ALBUM)
             val genreValues = runCatching { tag?.getAll(FieldKey.GENRE) }.getOrNull().orEmpty()
             // getFirst resolves ID3v1 numeric genres such as "(17)", so it reads a single value.
             val genre = if (genreValues.size > 1) {
                 GenreParser.joinValues(genreValues)
             } else {
-                tag?.getFirst(FieldKey.GENRE)?.takeIf { it.isNotBlank() }
+                first(FieldKey.GENRE)
             }
-            val composer = tag?.getFirst(FieldKey.COMPOSER)?.takeIf { it.isNotBlank() }
+            val composer = first(FieldKey.COMPOSER)
             val lyrics = runCatching { tag?.getAll(FieldKey.LYRICS) }.getOrNull()
                 ?.takeIf { it.isNotEmpty() }
                 ?.let { EmbeddedLyricsInspector.pickRawField(mapOf("LYRICS" to it.toTypedArray())) }
-            val trackNumber = tag?.getFirst(FieldKey.TRACK)?.takeIf { it.isNotBlank() }
-                ?.substringBefore('/')?.toIntOrNull()
-            val discNumber = tag?.getFirst(FieldKey.DISC_NO)?.takeIf { it.isNotBlank() }
-                ?.substringBefore('/')?.toIntOrNull()
-            val year = tag?.getFirst(FieldKey.YEAR)?.takeIf { it.isNotBlank() }
-                ?.take(4)?.toIntOrNull()
+            val trackNumber = first(FieldKey.TRACK)?.substringBefore('/')?.toIntOrNull()
+            val discNumber = first(FieldKey.DISC_NO)?.substringBefore('/')?.toIntOrNull()
+            val year = first(FieldKey.YEAR)?.take(4)?.toIntOrNull()
             val rating = if (readCustomMetadata) {
                 val actualTagFamily = when (tag) {
                     is AbstractID3v2Tag, is WavTag -> MetadataTagFamily.ID3
@@ -370,10 +370,7 @@ object AudioMetadataReader {
                     is Mp4Tag -> MetadataTagFamily.MP4
                     else -> metadataTagFamily(file.extension)
                 }
-                runCatching { tag?.getFirst(FieldKey.RATING) }
-                    .getOrNull()
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { decodeRatingFromTag(it, actualTagFamily) }
+                first(FieldKey.RATING)?.let { decodeRatingFromTag(it, actualTagFamily) }
             } else {
                 null
             }
@@ -385,7 +382,8 @@ object AudioMetadataReader {
             val sampleRate = header?.sampleRateAsNumber?.takeIf { it > 0 }
 
             val artwork = if (readArtwork) {
-                tag?.firstArtwork?.let { art ->
+                val frontCover = tag?.artworkList?.firstOrNull { it.pictureType == PictureTypes.DEFAULT_ID }
+                (frontCover ?: tag?.firstArtwork)?.let { art ->
                     art.binaryData?.takeIf { it.isNotEmpty() && isValidImageData(it) }?.let { data ->
                         AudioMetadataArtwork(
                             bytes = data,
@@ -427,29 +425,5 @@ object AudioMetadataReader {
             Timber.tag(TAG).e(e, "JAudioTagger fallback FAILED for: ${file.name}")
             null
         }
-    }
-
-    private fun extractReplayGainDb(
-        propertyMap: Map<String, Array<String>>,
-        keys: List<String>
-    ): Float? {
-        for (key in keys) {
-            val rawValue = propertyMap[key]?.firstOrNull() ?: continue
-            val parsedValue = parseReplayGainDb(rawValue)
-            if (parsedValue != null) {
-                return parsedValue
-            }
-        }
-        return null
-    }
-
-    private fun parseReplayGainDb(rawValue: String?): Float? {
-        val cleanedValue = rawValue
-            ?.trim()
-            ?.replace(',', '.')
-            ?.replace(DB_SUFFIX_REGEX, "")
-            ?.trim()
-            ?: return null
-        return cleanedValue.toFloatOrNull()
     }
 }

@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Genres</string>
     <string name="lib_empty_genres_title">Keine Genres gefunden</string>
     <string name="lib_empty_genres_subtitle">Genres aus den Tags deiner Songs werden hier angezeigt.</string>
+    <string name="genre_page_empty_title">Keine Songs in diesem Genre</string>
+    <string name="genre_page_empty_subtitle">Songs mit diesem Genre in den Tags werden hier angezeigt.</string>
+    <string name="genre_page_load_failed">Dieses Genre konnte nicht geladen werden</string>
 </resources>

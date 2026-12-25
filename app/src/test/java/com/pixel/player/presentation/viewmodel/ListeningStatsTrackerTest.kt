@@ -8,6 +8,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.stats.PlaybackStatsRepository
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -15,6 +16,14 @@ import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -136,6 +145,40 @@ class ListeningStatsTrackerTest {
         verify(exactly = 0) { scrobbleManager.onPlayingNow(station.id) }
         verify(exactly = 0) { scrobbleManager.onSessionFinalized(station.id, any(), any(), any()) }
         assertThat(tracker.playbackHistory.value.map { it.songId }).containsExactly(song.id)
+    }
+
+    @Test
+    fun `a restored history replaces the shown one but keeps a play that is still being stored`() = runBlocking {
+        val gone = PlaybackStatsRepository.PlaybackHistoryEntry("gone", 1L)
+        val restored = PlaybackStatsRepository.PlaybackHistoryEntry("restored", 2L)
+        val historyReplaced = MutableSharedFlow<Unit>()
+        every { playbackStatsRepository.historyReplaced } returns historyReplaced
+        coEvery { playbackStatsRepository.loadPlaybackHistory(any()) } returnsMany
+            listOf(listOf(gone), listOf(restored))
+        coEvery { playbackStatsRepository.recordPlayback(any(), any(), any()) } coAnswers { awaitCancellation() }
+        every { SystemClock.elapsedRealtime() } returnsMany listOf(0L, 60_000L)
+        val scope = CoroutineScope(Job())
+        val tracker = ListeningStatsTracker(
+            dailyMixManager = dailyMixManager,
+            playbackStatsRepository = playbackStatsRepository,
+            scrobbleManager = scrobbleManager
+        )
+        withTimeout(5_000) {
+            tracker.initialize(scope)
+            val firstLoad = tracker.historyLoads.first { it > 0 }
+            assertThat(tracker.playbackHistory.value).containsExactly(gone)
+
+            val song = song(songId = "song-1")
+            tracker.onSongChanged(song = song, positionMs = 0L, durationMs = song.duration, isPlaying = true)
+            tracker.finalizeCurrentSession()
+            assertThat(tracker.historyLoads.value).isEqualTo(firstLoad)
+            historyReplaced.subscriptionCount.first { it > 0 }
+            historyReplaced.emit(Unit)
+
+            tracker.historyLoads.first { it > firstLoad }
+            assertThat(tracker.playbackHistory.value.map { it.songId }).containsExactly("song-1", "restored").inOrder()
+        }
+        scope.cancel()
     }
 
     private fun song(songId: String, durationMs: Long = 5 * 60 * 1000L): Song = Song(

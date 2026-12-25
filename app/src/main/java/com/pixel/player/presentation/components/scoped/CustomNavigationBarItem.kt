@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -98,7 +98,8 @@ fun RowScope.CustomNavigationBarItem(
         modifier = modifier
             .weight(1f)
             .fillMaxHeight()
-            .clickable(
+            .selectable(
+                selected = selected,
                 onClick = onClick,
                 enabled = enabled,
                 role = Role.Tab,
@@ -172,7 +173,7 @@ fun RowScope.CustomNavigationBarItem(
         ) {
             Spacer(modifier = Modifier.height(4.dp))
             Box(
-                modifier = Modifier.padding(top = 4.dp)
+                modifier = Modifier.padding(start = 2.dp, top = 4.dp, end = 2.dp)
             ) {
                 ProvideTextStyle(
                     value = MaterialTheme.typography.labelMedium.copy(

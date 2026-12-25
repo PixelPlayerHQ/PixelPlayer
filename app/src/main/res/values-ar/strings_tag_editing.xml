@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="zero">لا توجد أغانٍ للتعديل (%d)</item>
+        <item quantity="one">تعديل أغنية واحدة (%d)</item>
+        <item quantity="two">تعديل أغنيتين (%d)</item>
+        <item quantity="few">تعديل %d أغانٍ</item>
+        <item quantity="many">تعديل %d أغنية</item>
+        <item quantity="other">تعديل %d أغنية</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="zero">لن يتغير أي غلاف.</item>
+        <item quantity="one">سيؤدي هذا إلى استبدال غلاف الأغنية المحددة.</item>
+        <item quantity="two">سيؤدي هذا إلى استبدال غلافي الأغنيتين المحددتين.</item>
+        <item quantity="few">سيؤدي هذا إلى استبدال أغلفة %d أغانٍ محددة.</item>
+        <item quantity="many">سيؤدي هذا إلى استبدال أغلفة %d أغنية محددة.</item>
+        <item quantity="other">سيؤدي هذا إلى استبدال أغلفة %d أغنية محددة.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="zero">لم يتم تحديث أي أغنية</item>
+        <item quantity="one">تم تحديث أغنية واحدة</item>
+        <item quantity="two">تم تحديث أغنيتين</item>
+        <item quantity="few">تم تحديث %d أغانٍ</item>
+        <item quantity="many">تم تحديث %d أغنية</item>
+        <item quantity="other">تم تحديث %d أغنية</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">جارٍ تحديث الأغنية %1$d من %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">تعديل الوسوم</string>
+    <string name="bulk_tag_edit_already_running">لا يزال تحديث الأغاني جاريًا. حاول مرة أخرى بعد انتهائه.</string>
+    <string name="tag_error_too_long">%1$s: أدخل %2$d حرفًا كحد أقصى</string>
+    <string name="tag_error_gain">%1$s: أدخل رقمًا بوحدة dB، مثل ‎-6.50</string>
+    <string name="tag_error_no_title">أدخل عنوانًا</string>
+    <string name="tag_error_field_count">يمكن تغيير %1$d من الحقول المخصصة كحد أقصى في كل مرة</string>
+    <string name="tag_error_field_reserved">لا يمكن أن يكون %1$s حقلًا مخصصًا. استخدم الحقل المخصص له في هذا النموذج.</string>
+    <string name="tag_error_field_twice">الحقل %1$s موجود مرتين</string>
+    <string name="tag_error_field_no_value">أدخل قيمة للحقل %1$s</string>
+    <string name="tag_error_field_no_name">أدخل اسمًا لكل حقل مخصص</string>
+    <string name="tag_error_field_name_characters">لا يمكن أن تحتوي أسماء الحقول إلا على A–Z و0–9 والمسافات والنقاط والشرطات والشرطات السفلية</string>
+    <string name="no_app_to_pick_files">لا يوجد تطبيق على هذا الجهاز يمكنه فتح أداة اختيار الملفات</string>
+</resources>

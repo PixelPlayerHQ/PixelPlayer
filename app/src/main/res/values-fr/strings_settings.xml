@@ -8,9 +8,9 @@
     <string name="backup_encrypt_title">Chiffrer la sauvegarde</string>
     <string name="backup_encrypted_prompt_body">Cette sauvegarde est protégée par un mot de passe. Saisissez-le pour continuer.</string>
     <string name="backup_encrypted_prompt_title">Sauvegarde chiffrée</string>
-    <string name="backup_entries_will_replace">%1$d entrées · Remplaceront les données actuelles</string>
+    <string name="backup_entries_will_replace">Entrées : %1$d · Les données actuelles seront remplacées</string>
     <string name="backup_exporting">Exportation</string>
-    <string name="backup_history_modules_line">%1$d modules · v%2$s · schéma v%3$d</string>
+    <string name="backup_history_modules_line">Modules : %1$d · v%2$s · schéma v%3$d</string>
     <string name="backup_how_body">Choisissez les sections, exportez un fichier .pxpl et importez-le plus tard. La restauration remplace uniquement les sections que vous sélectionnez.</string>
     <string name="backup_how_title">Comment fonctionne la sauvegarde</string>
     <string name="backup_importing">Importation</string>
@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Mot de passe de la sauvegarde</string>
     <string name="backup_password_mismatch">Les mots de passe ne correspondent pas.</string>
     <string name="backup_password_too_short">Utilisez au moins 4 caractères.</string>
+    <string name="backup_password_lost">L\'application a redémarré pendant que vous choisissiez un fichier. Saisissez à nouveau le mot de passe pour enregistrer la sauvegarde chiffrée.</string>
     <string name="backup_sections_selected_format">%1$d sur %2$d sections sélectionnées</string>
     <string name="backup_step_format">Étape %1$d sur %2$d</string>
     <string name="backup_summary_all">Toutes les sections sélectionnées.</string>
@@ -42,8 +43,8 @@
     <string name="dialog_regenerate">Régénérer</string>
     <string name="dialog_regenerate_daily_mix_body">Cela supprimera le mix actuel et en générera un nouveau basé sur vos habitudes d\'écoute récentes.</string>
     <string name="dialog_regenerate_daily_mix_title">Régénérer le Daily Mix ?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Cela effacera les données de thème en cache et reconstruira tous les styles de palettes pour %1$d pochettes d\'albums uniques.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Reconstruction des variantes de palettes pour %1$d pochettes d\'albums uniques. Cela peut prendre un certain temps sur les grandes bibliothèques.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Cela effacera les données de thème en cache et reconstruira les palettes de pochettes (total : %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Reconstruction des palettes de pochettes en cache (total : %1$d). Cela peut prendre un certain temps sur les grandes bibliothèques.</string>
     <string name="dialog_regenerate_palettes_title">Régénérer toutes les palettes d\'albums ?</string>
     <string name="dialog_regenerate_stats_body">Cela effacera le cache des statistiques et forcera un recalcul à partir de l\'historique de la base de données.</string>
     <string name="dialog_regenerate_stats_title">Régénérer les statistiques ?</string>
@@ -53,14 +54,14 @@
     <string name="import_backup_toolbar_title">Importer une sauvegarde</string>
     <string name="import_browse_file">Parcourir les fichiers</string>
     <string name="import_inspecting">Inspection…</string>
-    <string name="import_no_recent_subtitle">Les sauvegardes importées précédemment apparaîtront ici.</string>
+    <string name="import_no_recent_subtitle">Les sauvegardes que vous enregistrez ou restaurez apparaissent ici.</string>
     <string name="import_no_recent_title">Aucune sauvegarde récente</string>
     <string name="import_recent_backups">Sauvegardes récentes</string>
     <string name="label_disabled">Désactivé</string>
     <string name="label_enabled">Activé</string>
     <string name="label_off">Désactivé</string>
     <string name="label_on">Activé</string>
-    <string name="palette_force_regenerate_subtitle">Sélectionnez une chanson pour effacer les données de thème en cache et régénérer tous les styles de palette à partir de la pochette.</string>
+    <string name="palette_force_regenerate_subtitle">Sélectionnez une chanson pour effacer les données de thème en cache et régénérer la palette à partir de la pochette.</string>
     <string name="palette_force_regenerate_title">Forcer la régénération de la palette d\'album</string>
     <string name="palette_regenerating_progress">Régénération de la palette…</string>
     <string name="rebuild">Reconstruire</string>
@@ -133,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Recrée immédiatement la liste de lecture Daily Mix.</string>
     <string name="setcat_force_daily_mix_title">Forcer la régénération du Daily Mix</string>
     <string name="setcat_force_palette_empty">Aucune chanson avec pochette n\'a été trouvée.</string>
-    <string name="setcat_force_palette_subtitle">Reconstruire toutes les variantes de palettes pour chaque pochette, ou en choisir une seule à actualiser.</string>
+    <string name="setcat_force_palette_subtitle">Reconstruire la palette de chaque pochette, ou en choisir une seule à actualiser.</string>
     <string name="setcat_force_palette_title">Régénérer les palettes d\'albums</string>
     <string name="setcat_force_stats_subtitle">Efface le cache et recalcule les statistiques de lecture.</string>
     <string name="setcat_force_stats_title">Forcer la régénération des stats</string>
@@ -281,8 +282,8 @@
     <string name="toast_full_rescan_started">Analyse complète démarrée…</string>
     <string name="toast_library_sync_finished">Synchronisation de la bibliothèque terminée</string>
     <string name="toast_rebuilding_database">Reconstruction de la base de données…</string>
-    <string name="toast_regenerated_palettes_all">%1$d palettes de pochettes régénérées</string>
-    <string name="toast_regenerated_palettes_partial">%1$d sur %2$d palettes de pochettes régénérées</string>
+    <string name="toast_regenerated_palettes_all">Palettes de pochettes régénérées : %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Palettes de pochettes régénérées : %1$d sur %2$d</string>
     <string name="toast_stats_regeneration_started">Régénération des statistiques démarrée</string>
     <string name="working_ellipsis">Travail en cours…</string>
     <string name="setcat_about_pixelplayer_title">À propos de PixelPlayer</string>
@@ -344,7 +345,7 @@
     <string name="setcat_m3u_sync_selected_folder">dossier sélectionné</string>
     <string name="setcat_m3u_sync_now_title">Synchroniser les playlists maintenant</string>
     <string name="setcat_m3u_sync_now_subtitle">Importez et exportez les modifications sans écraser les conflits</string>
-    <string name="setcat_m3u_sync_result">%1$d modifié(s) · %2$d conflit(s) · %3$d entrée(s) non résolue(s)</string>
+    <string name="setcat_m3u_sync_result">Modifications : %1$d · Conflits : %2$d · Entrées non résolues : %3$d</string>
     <string name="setcat_global_now_playing_theme_title">Utiliser les couleurs du morceau en cours dans toute l\'application</string>
     <string name="setcat_global_now_playing_theme_subtitle">Colore toute l\'application d\'après la pochette du morceau en cours. Les modes clair et sombre sont toujours respectés.</string>
     <string name="setcat_keep_screen_awake_title">Garder l\'écran allumé pendant la lecture</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Taille de l\'interface</string>
     <string name="setcat_interface_scale_subtitle">Redimensionner l\'interface de l\'application sans modifier les paramètres d\'affichage d\'Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">La charge utile fait %1$d Mo, la validation de l\'aperçu a donc été ignorée pour éviter de manquer de mémoire.</string>
     <string name="backup_warning_legacy_schema">Il s\'agit d\'une ancienne sauvegarde (v%1$d). Certains nouveaux modules peuvent ne pas être disponibles.</string>
 </resources>

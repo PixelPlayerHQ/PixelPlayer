@@ -3,7 +3,7 @@ package com.pixel.player.presentation.components.collage
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.runtime.Immutable
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.AbsoluteRoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
@@ -11,7 +11,6 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -28,11 +27,7 @@ import androidx.graphics.shapes.toPath
  * stretched over its slot's box.
  */
 @Immutable
-internal class CollageMask(polygon: RoundedPolygon, private val spins: Boolean) {
-    private val base: Path = polygon.toPath().asComposePath()
-
-    private val centerX = polygon.centerX
-    private val centerY = polygon.centerY
+internal class CollageMask(private val polygon: RoundedPolygon, private val spins: Boolean) {
     private val reach: Float
     private val left: Float
     private val top: Float
@@ -50,99 +45,59 @@ internal class CollageMask(polygon: RoundedPolygon, private val spins: Boolean) 
     }
 
     /** The mask's outline inside a [size] box, turned [angleDegrees] about its centre. */
-    fun path(size: Size, angleDegrees: Float = 0f): Path =
-        writePath(Path(), Matrix(), size, angleDegrees)
-
-    /** Writes the transformed outline into [outPath] using [matrix], avoiding per-frame allocations. */
-    fun writePath(outPath: Path, matrix: Matrix, size: Size, angleDegrees: Float = 0f): Path {
-        matrix.reset()
+    fun path(size: Size, angleDegrees: Float = 0f): Path {
+        val matrix = Matrix()
         if (spins) {
             val scale = minOf(size.width, size.height) / (2f * reach)
             matrix.translate(size.width / 2f, size.height / 2f)
             if (angleDegrees != 0f) matrix.rotateZ(angleDegrees)
             matrix.scale(scale, scale)
-            matrix.translate(-centerX, -centerY)
+            matrix.translate(-polygon.centerX, -polygon.centerY)
         } else {
             matrix.scale(size.width / boundsWidth, size.height / boundsHeight)
             matrix.translate(-left, -top)
         }
-        outPath.rewind()
-        outPath.addPath(base)
-        outPath.transform(matrix)
-        return outPath
+        return polygon.toPath().asComposePath().apply { transform(matrix) }
     }
 
-    /** A [Shape] for [angleDegrees]; pass per-slot [scratchPath] and [scratchMatrix] in hot draw loops. */
-    fun shapeAt(
-        angleDegrees: Float = 0f,
-        scratchPath: Path? = null,
-        scratchMatrix: Matrix? = null,
-    ): Shape = MaskShape(this, angleDegrees, scratchPath, scratchMatrix)
-}
-
-private class MaskShape(
-    private val mask: CollageMask,
-    private val angle: Float,
-    private val scratchPath: Path?,
-    private val scratchMatrix: Matrix?,
-) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = if (scratchPath != null && scratchMatrix != null) {
-            mask.writePath(scratchPath, scratchMatrix, size, angle)
+    /** Adds the outline of [path] to [ring], not turned. */
+    fun addTo(ring: OutlineRing, size: Size) {
+        if (spins) {
+            val scale = minOf(size.width, size.height) / (2f * reach)
+            val x = size.width / 2f - polygon.centerX * scale
+            val y = size.height / 2f - polygon.centerY * scale
+            polygon.cubics.forEach { ring.addCurve(it, scale, scale, x, y) }
         } else {
-            mask.path(size, angle)
+            val scaleX = size.width / boundsWidth
+            val scaleY = size.height / boundsHeight
+            polygon.cubics.forEach { ring.addCurve(it, scaleX, scaleY, -left * scaleX, -top * scaleY) }
         }
-        return Outline.Generic(path)
     }
+
+    /** A [Shape] for [angleDegrees]. */
+    fun shapeAt(angleDegrees: Float = 0f): Shape = PathShape { size -> path(size, angleDegrees) }
 }
 
-/** A morph between two shapes, stretched over a slot's box; [progress] 0 is the first shape, 1 the second. */
+/** A morph between two shapes, stretched over a slot's box; progress 0 is the first shape, 1 the second. */
 @Immutable
 internal class MorphMask(from: RoundedPolygon, to: RoundedPolygon) {
     private val morph = Morph(from.normalized(), to.normalized())
 
-    fun path(size: Size, progress: Float): Path =
-        writePath(Path(), android.graphics.Matrix(), size, progress)
-
-    /**
-     * Writes the morphed outline directly into [outPath]'s backing [android.graphics.Path] using
-     * a reusable [androidMatrix], eliminating per-frame wrapper allocations and SkPath copies.
-     */
-    fun writePath(
-        outPath: Path,
-        androidMatrix: android.graphics.Matrix,
-        size: Size,
-        progress: Float,
-    ): Path {
-        val nativePath = outPath.asAndroidPath()
-        nativePath.rewind()
-        morph.toPath(progress.coerceIn(0f, 1f), nativePath)
-        androidMatrix.setScale(size.width, size.height)
-        nativePath.transform(androidMatrix)
-        return outPath
+    /** Adds the outline at [progress] to [ring], for a box of [size]. */
+    fun addTo(ring: OutlineRing, size: Size, progress: Float) {
+        morph.forEachCubic(progress.coerceIn(0f, 1f)) { ring.addCurve(it, size.width, size.height, 0f, 0f) }
     }
 
-    fun shapeAt(
-        progress: Float,
-        scratchPath: Path? = null,
-        scratchAndroidMatrix: android.graphics.Matrix? = null,
-    ): Shape = MorphMaskShape(this, progress, scratchPath, scratchAndroidMatrix)
+    fun shapeAt(progress: Float): Shape = PathShape { size ->
+        val path = morph.toPath(progress.coerceIn(0f, 1f))
+        path.transform(android.graphics.Matrix().apply { setScale(size.width, size.height) })
+        path.asComposePath()
+    }
 }
 
-private class MorphMaskShape(
-    private val mask: MorphMask,
-    private val progress: Float,
-    private val scratchPath: Path?,
-    private val scratchAndroidMatrix: android.graphics.Matrix?,
-) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = if (scratchPath != null && scratchAndroidMatrix != null) {
-            mask.writePath(scratchPath, scratchAndroidMatrix, size, progress)
-        } else {
-            mask.path(size, progress)
-        }
-        return Outline.Generic(path)
-    }
+private class PathShape(private val path: (Size) -> Path) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Generic(path(size))
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -161,11 +116,11 @@ internal object CollageShapes {
     /** The resting shape of [id] as a clip. */
     fun fixedShape(id: CollageShapeId): Shape = fixedShapes.getOrPut(id) {
         val corners = id.corners ?: return@getOrPut mask(id).shapeAt(0f)
-        RoundedCornerShape(
-            topStartPercent = corners[0],
-            topEndPercent = corners[1],
-            bottomEndPercent = corners[2],
-            bottomStartPercent = corners[3],
+        AbsoluteRoundedCornerShape(
+            topLeftPercent = corners[0],
+            topRightPercent = corners[1],
+            bottomRightPercent = corners[2],
+            bottomLeftPercent = corners[3],
         )
     }
 

@@ -32,22 +32,35 @@ object QueueUtils {
             if (seen.add(id)) result.add(id)
         }
         if (seen.add(currentSongId)) result.add(currentSongId)
-        if (result.size <= limit) return result
+        return sampleInOrder(result, limit, result.indexOf(currentSongId), random)
+    }
 
-        val currentIndex = result.indexOf(currentSongId)
-        val kept = BooleanArray(result.size)
-        kept[currentIndex] = true
-        val others = IntArray(result.size - 1)
+    /**
+     * Up to [limit] of [items], picked at random and left in their order. The one at [keptIndex],
+     * when given, is always among them.
+     */
+    fun <T> sampleInOrder(
+        items: List<T>,
+        limit: Int,
+        keptIndex: Int = -1,
+        random: Random = Random.Default
+    ): List<T> {
+        if (items.size <= limit) return items
+        val hasKept = keptIndex in items.indices
+        val kept = BooleanArray(items.size)
+        if (hasKept) kept[keptIndex] = true
+        val others = IntArray(if (hasKept) items.size - 1 else items.size)
         var cursor = 0
-        for (index in result.indices) if (index != currentIndex) others[cursor++] = index
-        for (picked in 0 until (limit - 1).coerceAtLeast(0)) {
+        for (index in items.indices) if (!kept[index]) others[cursor++] = index
+        // A partial Fisher-Yates picks the rest uniformly.
+        for (picked in 0 until (if (hasKept) limit - 1 else limit)) {
             val swap = picked + random.nextInt(others.size - picked)
             val chosen = others[swap]
             others[swap] = others[picked]
             others[picked] = chosen
             kept[chosen] = true
         }
-        return result.filterIndexed { index, _ -> kept[index] }
+        return items.filterIndexed { index, _ -> kept[index] }
     }
 
     /**
@@ -68,23 +81,7 @@ object QueueUtils {
             if (seen.add(song.id)) result.add(if (song.id == currentSong.id) currentSong else song)
         }
         if (seen.add(currentSong.id)) result.add(currentSong)
-        if (result.size <= limit) return result
-
-        val currentIndex = result.indexOfFirst { it.id == currentSong.id }
-        val kept = BooleanArray(result.size)
-        kept[currentIndex] = true
-        val others = IntArray(result.size - 1)
-        var cursor = 0
-        for (index in result.indices) if (index != currentIndex) others[cursor++] = index
-        // A partial Fisher-Yates picks limit - 1 of the others uniformly.
-        for (picked in 0 until (limit - 1).coerceAtLeast(0)) {
-            val swap = picked + random.nextInt(others.size - picked)
-            val chosen = others[swap]
-            others[swap] = others[picked]
-            others[picked] = chosen
-            kept[chosen] = true
-        }
-        return result.filterIndexed { index, _ -> kept[index] }
+        return sampleInOrder(result, limit, result.indexOfFirst { it.id == currentSong.id }, random)
     }
 
     fun <T> fisherYatesCopy(source: List<T>, random: Random = Random.Default): List<T> {
@@ -204,18 +201,20 @@ object QueueUtils {
         startAtZero: Boolean = false,
         random: Random = Random.Default,
         rules: ShuffleRules = ShuffleRules.NONE
-    ): List<Song> {
-        if (currentQueue.size <= 1) return currentQueue.toList()
-        if (rules.isActive) {
-            return RuleBasedShuffle.anchoredSongs(currentQueue, anchorIndex, startAtZero, rules, random)
-        }
+    ): List<Song> = anchoredShuffleOrder(currentQueue, anchorIndex, startAtZero, random, rules).map(currentQueue::get)
 
-        val order = if (startAtZero) {
-             generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, random)
-        } else {
-             generateShuffleOrderSuspending(currentQueue.size, anchorIndex, random)
-        }
-        return List(order.size) { idx -> currentQueue[order[idx]] }
+    /** The order of [buildAnchoredShuffleQueueSuspending] as indices of [currentQueue]. */
+    suspend fun anchoredShuffleOrder(
+        currentQueue: List<Song>,
+        anchorIndex: Int,
+        startAtZero: Boolean = false,
+        random: Random = Random.Default,
+        rules: ShuffleRules = ShuffleRules.NONE
+    ): List<Int> = when {
+        currentQueue.size <= 1 -> currentQueue.indices.toList()
+        rules.isActive -> RuleBasedShuffle.anchoredOrder(currentQueue, anchorIndex, startAtZero, rules, random)
+        startAtZero -> generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, random).asList()
+        else -> generateShuffleOrderSuspending(currentQueue.size, anchorIndex, random).asList()
     }
 
     private suspend fun generateShuffleOrderStartAtZero(

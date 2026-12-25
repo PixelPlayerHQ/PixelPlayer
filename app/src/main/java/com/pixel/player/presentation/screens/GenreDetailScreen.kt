@@ -3,6 +3,10 @@ package com.pixel.player.presentation.screens
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
+import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.utils.rememberAcrossRecreation
+import java.util.concurrent.atomic.AtomicBoolean
+import androidx.activity.compose.LocalActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 import androidx.compose.animation.*
@@ -21,19 +25,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -47,7 +53,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.zIndex
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
@@ -57,31 +62,44 @@ import coil.request.ImageRequest
 import com.pixel.player.R
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Song
-import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
-import com.pixel.player.presentation.components.AutoScrollingTextOnDemand
+import com.pixel.player.presentation.components.albumTitleMarquee
+import com.pixel.player.presentation.components.CloudDownloadToasts
 import com.pixel.player.presentation.components.CollectionShuffleButton
 import com.pixel.player.presentation.components.HeroPlayState
 import com.pixel.player.presentation.components.expressive.CollectionPlaySplitButton
+import com.pixel.player.presentation.components.expressive.ExpressiveEmptyState
 import com.pixel.player.presentation.components.expressive.LocateCurrentSongButton
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
 import com.pixel.player.presentation.components.expressive.rememberCollectionRadioStarter
 import com.pixel.player.presentation.components.EditMultipleSongsSheet
 import com.pixel.player.presentation.components.ExpressiveBackButton
+import com.pixel.player.presentation.components.CollapsibleTopBarState
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.ExpressiveTopBarContent
+import com.pixel.player.presentation.components.collapsibleTopBarHeight
+import com.pixel.player.presentation.components.detailScrollbarInset
+import com.pixel.player.presentation.components.listOffsetPx
+import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.ScrollsListBehind
+import com.pixel.player.presentation.components.solidAlpha
 import com.pixel.player.presentation.components.ExpressiveScrollBar
 import com.pixel.player.presentation.components.GenreSortBottomSheet
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.MultiSelectionBottomSheet
 import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
+import com.pixel.player.presentation.components.ReportPageColor
 import com.pixel.player.presentation.components.SmartImageCompactListTargetSize
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.SongInfoBottomSheet
 import com.pixel.player.presentation.components.extractFastScrollGlyph
 import com.pixel.player.presentation.components.subcomps.EnhancedSongListItem
 import com.pixel.player.presentation.components.subcomps.SelectionActionRow
-import com.pixel.player.presentation.components.subcomps.SelectionCountPill
 import com.pixel.player.presentation.screens.QuickFillDialog
+import com.pixel.player.data.media.SongTagChanges
 import com.pixel.player.presentation.selection.dragToSelect
 import com.pixel.player.presentation.selection.rememberDragToSelectState
 import com.pixel.player.presentation.viewmodel.CloudDownloadsViewModel
@@ -96,15 +114,18 @@ import com.pixel.player.presentation.viewmodel.StablePlayerState
 import com.pixel.player.presentation.viewmodel.UNKNOWN_GENRE_ID
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.LocalShowScrollbar
+import com.pixel.player.ui.theme.songGroupContainer
+import com.pixel.player.ui.theme.withPresetSurfaces
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.GenreParser
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.formatDuration
 import com.pixel.player.utils.formatSongCount
+import com.pixel.player.utils.genreLabel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.toImmutableList
 
@@ -114,7 +135,6 @@ import kotlinx.collections.immutable.toImmutableList
 fun GenreDetailScreen(
     navController: NavHostController,
     genreId: String,
-    decodedGenreId: String = java.net.URLDecoder.decode(genreId, "UTF-8"),
     playerViewModel: PlayerViewModel,
     viewModel: GenreDetailViewModel = hiltViewModel(),
     playlistViewModel: com.pixel.player.presentation.viewmodel.PlaylistViewModel = hiltViewModel(),
@@ -126,9 +146,8 @@ fun GenreDetailScreen(
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    val libraryGenres by playerViewModel.genres.collectAsStateWithLifecycle()
+    CloudDownloadToasts(cloudDownloadsViewModel)
 
-    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
 
     // Song selection is shared with Library and Search through the player view model.
@@ -137,14 +156,19 @@ fun GenreDetailScreen(
     val isSelectionMode by multiSelectionState.isSelectionMode.collectAsStateWithLifecycle()
     val selectedSongIds by multiSelectionState.selectedSongIds.collectAsStateWithLifecycle()
     var showMultiSelectionSheet by remember { mutableStateOf(false) }
-    var showBatchEditSheet by remember { mutableStateOf(false) }
+    var showBatchEditSheet by rememberAcrossRecreation("bulk_edit_open") { mutableStateOf(false) }
 
     // Start and leave with an empty selection: the holder is shared, so a selection made here
     // must not show up in Search or Library, nor one made there show up here. Leaving through the
-    // top-bar back button pops the screen without going through the back handler below.
+    // top-bar back button pops the screen without going through the back handler below. A
+    // recreated activity is neither, and keeps the selection.
+    val activity = LocalActivity.current
+    val hasStarted = rememberAcrossRecreation("selection_started") { AtomicBoolean() }
     DisposableEffect(multiSelectionState) {
-        multiSelectionState.clearSelection()
-        onDispose { multiSelectionState.clearSelection() }
+        if (!hasStarted.getAndSet(true)) multiSelectionState.clearSelection()
+        onDispose {
+            if (activity?.isChangingConfigurations != true) multiSelectionState.clearSelection()
+        }
     }
 
     // Back clears the selection before leaving the genre; an expanded player sheet collapses first.
@@ -182,7 +206,8 @@ fun GenreDetailScreen(
     // Height of the floating selection actions, measured from the bottom of the screen.
     var selectionActionsOverlayHeight by remember { mutableStateOf(0.dp) }
 
-    var isTransitionFinished by remember { mutableStateOf(false) }
+    // Saved, because a scroll position is restored on the full list only.
+    var isTransitionFinished by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         kotlinx.coroutines.delay(300)
         isTransitionFinished = true
@@ -191,92 +216,34 @@ fun GenreDetailScreen(
     val density = LocalDensity.current
     val darkMode = LocalPixelPlayerDarkTheme.current
 
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val minTopBarHeight = 58.dp + statusBarHeight
-    val maxTopBarHeight = 200.dp
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    // The status-bar inset can change without recreating the activity (rotation, window
-    // resize; MainActivity handles orientation|screenSize itself). Clamp the bar's height
-    // into the new range so the collapsed bar never sits under the status bar.
-    LaunchedEffect(minTopBarHeightPx, maxTopBarHeightPx) {
-        val clamped = topBarHeight.value.coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-        if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
-    }
-    val collapseFraction by remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        derivedStateOf {
-            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
-        }
-    }
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = 200.dp,
+        opensWhenPulled = true
+    )
     val isScrollbarEnabled = LocalShowScrollbar.current
-    val showScrollBar by remember(isScrollbarEnabled) {
+    val showScrollBar by remember(isScrollbarEnabled, topBarState) {
         derivedStateOf {
-            isScrollbarEnabled &&
-            collapseFraction > 0.95f &&
+            isScrollbarEnabled && topBarState.collapseFraction > 0.95f &&
                 (lazyListState.canScrollForward || lazyListState.canScrollBackward)
-        }
-    }
-
-    val nestedScrollConnection = remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeight.value
-                val newHeight = (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(newHeight) }
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-
-            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                val currentHeight = topBarHeight.value
-                if (currentHeight > minTopBarHeightPx && currentHeight < maxTopBarHeightPx) {
-                    val targetHeight = if (available.y > 500f) {
-                        maxTopBarHeightPx
-                    } else if (available.y < -500f) {
-                        minTopBarHeightPx
-                    } else {
-                        if (currentHeight > (minTopBarHeightPx + maxTopBarHeightPx) / 2) maxTopBarHeightPx else minTopBarHeightPx
-                    }
-                    
-                    coroutineScope.launch {
-                        topBarHeight.animateTo(
-                            targetValue = targetHeight,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow) 
-                        )
-                    }
-                }
-                return super.onPostFling(consumed, available)
-            }
         }
     }
 
     val defaultContainer = MaterialTheme.colorScheme.surfaceVariant
     val defaultOnContainer = MaterialTheme.colorScheme.onSurfaceVariant
     val themeGenre = uiState.genre
-    val themeColor = remember(themeGenre, decodedGenreId, darkMode, defaultContainer, defaultOnContainer) {
+    val themeColor = remember(themeGenre, genreId, darkMode, defaultContainer, defaultOnContainer) {
         if (themeGenre != null) {
             com.pixel.player.ui.theme.GenreThemeUtils.getGenreThemeColor(
                 genre = themeGenre,
                 isDark = darkMode,
-                fallbackGenreId = decodedGenreId
+                fallbackGenreId = genreId
             )
         } else {
             com.pixel.player.ui.theme.GenreThemeColor(
@@ -289,17 +256,17 @@ fun GenreDetailScreen(
     val startColor = themeColor.container
     val contentColor = themeColor.onContainer
     
-    val initialDisplayName = remember(decodedGenreId) {
+    val initialDisplayName = remember(genreId) {
         // Song info passes the song's whole genre value; the view model opens its first genre, or
         // the Unknown bucket for a placeholder such as "<unknown>".
-        (GenreParser.split(decodedGenreId).firstOrNull() ?: UNKNOWN_GENRE_ID)
+        (GenreParser.split(genreId).firstOrNull() ?: UNKNOWN_GENRE_ID)
             .replace("_", " ")
             .split(" ")
             .joinToString(" ") { word ->
                 word.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
             }
     }
-    val genreDisplayName = themeGenre?.name ?: uiState.genre?.name ?: initialDisplayName
+    val genreDisplayName = genreLabel(themeGenre?.name ?: uiState.genre?.name ?: initialDisplayName)
     val genreShuffleLabel = stringResource(R.string.presentation_batch_b_genre_shuffle_label, genreDisplayName)
     val genreFastScrollLabelProvider = remember(uiState.flattenedItems, uiState.sortOption) {
         { index: Int ->
@@ -320,10 +287,11 @@ fun GenreDetailScreen(
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     var playlistSheetSongs by remember { mutableStateOf<ImmutableList<Song>>(persistentListOf()) }
     val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
-    var showQuickFillDialog by remember { mutableStateOf(false) }
+    // Quick Fill closes once access to the files is given, maybe in a recreated activity by then.
+    var showQuickFillDialog by rememberAcrossRecreation("quick_fill_open") { mutableStateOf(false) }
 
-    val isUnknownGenre = remember(decodedGenreId) {
-        GenreParser.split(decodedGenreId).isEmpty()
+    val isUnknownGenre = remember(genreId) {
+        GenreParser.split(genreId).isEmpty()
     }
     
     val customGenres by playerViewModel.customGenres.collectAsStateWithLifecycle()
@@ -331,27 +299,29 @@ fun GenreDetailScreen(
     val genrePaletteStyle by playerViewModel.albumArtPaletteStyle.collectAsStateWithLifecycle(
         initialValue = AlbumArtPaletteStyle.default
     )
-    val fabBottomPadding by animateDpAsState(
-        targetValue = if (isMiniPlayerVisible) MiniPlayerHeight + systemNavBarInset + 16.dp else systemNavBarInset + 16.dp,
-        label = "fabPadding"
-    )
+    val miniPlayerClearance = if (isMiniPlayerVisible) MiniPlayerHeight else 0.dp
+    val fabBottomPadding = systemNavBarInset + 16.dp
+    // Only the floating buttons move with the mini player; the end of the list just makes room.
+    val listBottomPadding = fabBottomPadding + miniPlayerClearance
+    val fabLift = animateDpAsState(targetValue = miniPlayerClearance, label = "fabLift")
 
     val baseColorScheme = MaterialTheme.colorScheme
 
-    val genreColorScheme = remember(themeGenre, decodedGenreId, darkMode, genrePaletteStyle) {
+    val genreColorScheme = remember(themeGenre, genreId, darkMode, genrePaletteStyle) {
         com.pixel.player.ui.theme.GenreThemeUtils.getGenreDetailColorScheme(
             genre = themeGenre,
-            fallbackGenreId = decodedGenreId,
+            fallbackGenreId = genreId,
             isDark = darkMode,
             paletteStyle = genrePaletteStyle
         )
-    }
+    }.withPresetSurfaces()
 
     MaterialTheme(colorScheme = genreColorScheme) {
+        ReportPageColor(MaterialTheme.colorScheme.background)
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .nestedScroll(nestedScrollConnection)
+                .nestedScroll(topBarState.nestedScrollConnection)
                 .background(MaterialTheme.colorScheme.background)
         ) {
             val displayItems = if (isTransitionFinished || uiState.flattenedItems.size < 20) {
@@ -373,7 +343,7 @@ fun GenreDetailScreen(
                     val playingSongId = highlight.currentSongId
                     when {
                         playingSongId == null || playingSongId !in genreSongIds -> HeroPlayState.Idle
-                        highlight.isPlaying -> HeroPlayState.Playing
+                        highlight.showPauseButton -> HeroPlayState.Playing
                         else -> HeroPlayState.Paused
                     }
                 }
@@ -392,18 +362,15 @@ fun GenreDetailScreen(
 
             LazyColumn(
                 state = lazyListState,
-                contentPadding = PaddingValues(
+                contentPadding = LocalScreenSideMargins.current + PaddingValues(
                     top = minTopBarHeight + 8.dp,
                     start = 8.dp,
-                    end = if (showScrollBar) 24.dp else 8.dp,
-                    bottom = fabBottomPadding + 148.dp
+                    end = 8.dp + detailScrollbarInset,
+                    bottom = listBottomPadding + 148.dp
                 ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .offset {
-                        val extraHeight = (topBarHeight.value - minTopBarHeightPx).roundToInt()
-                        IntOffset(0, extraHeight)
-                    }
+                    .offset { IntOffset(0, topBarState.listOffsetPx(overlapPx = 0f)) }
                     .dragToSelect(
                         state = dragSelectState,
                         listState = lazyListState,
@@ -413,14 +380,20 @@ fun GenreDetailScreen(
                         onSelectionChange = onSongDragSelectionChange,
                         // The collapsed top bar always covers this much of the list's top.
                         topInset = minTopBarHeight,
-                        bottomInset = when {
-                            isSelectionMode -> selectionActionsOverlayHeight
-                            isMiniPlayerVisible -> systemNavBarInset + MiniPlayerHeight
-                            else -> systemNavBarInset
+                        bottomInset = {
+                            when {
+                                isSelectionMode -> selectionActionsOverlayHeight
+                                isMiniPlayerVisible -> systemNavBarInset + MiniPlayerHeight
+                                else -> systemNavBarInset
+                            }
                         }
                     )
             ) {
-                item(key = "genre_play_actions", contentType = "genre_play_actions") {
+                if (genreSongs.isEmpty() && !uiState.isLoadingSongs) {
+                    item(key = "genre_no_songs", contentType = "genre_no_songs") {
+                        GenreWithoutSongs(loadFailed = uiState.loadFailed, onRetry = viewModel::retry)
+                    }
+                } else item(key = "genre_play_actions", contentType = "genre_play_actions") {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -436,7 +409,7 @@ fun GenreDetailScreen(
                                         songsToPlay = genreSongs,
                                         queueName = genreShuffleLabel,
                                         startAtZero = true,
-                                        source = PlaybackQueueSource.Genre(decodedGenreId)
+                                        source = PlaybackQueueSource.Genre(genreId)
                                     )
                                 }
                             },
@@ -456,7 +429,8 @@ fun GenreDetailScreen(
                                             first,
                                             genreSongs,
                                             genreDisplayName,
-                                            source = PlaybackQueueSource.Genre(decodedGenreId)
+                                            source = PlaybackQueueSource.Genre(genreId),
+                                            startUnshuffled = true
                                         )
                                     }
                                 }
@@ -474,19 +448,24 @@ fun GenreDetailScreen(
                 ) { item ->
                     when (item) {
                         is GenreDetailListItem.ArtistHeader -> {
-                            GenreArtistHeader(item.artistName, item.artistImageUrl)
+                            GenreArtistHeader(
+                                artistName = item.artistName,
+                                artistImageUrl = item.artistIds.firstNotNullOfOrNull(uiState.artistImages::get)
+                            )
                         }
                         is GenreDetailListItem.AlbumHeader -> {
                             GenreAlbumHeader(
                                 album = item.album,
                                 useArtistStyle = item.useArtistStyle,
-                                onSongClick = { song ->
-                                    playerViewModel.onSongListTap(
-                                        song,
-                                        uiState.sortedSongs,
-                                        genreDisplayName,
-                                        source = PlaybackQueueSource.Genre(decodedGenreId)
-                                    )
+                                onPlayAlbum = {
+                                    item.album.songs.firstOrNull()?.let { firstSong ->
+                                        playerViewModel.showAndPlaySong(
+                                            firstSong,
+                                            item.album.songs,
+                                            item.album.name,
+                                            source = PlaybackQueueSource.Album(item.album.id)
+                                        )
+                                    }
                                 }
                             )
                         }
@@ -499,7 +478,7 @@ fun GenreDetailScreen(
                                         song,
                                         uiState.sortedSongs,
                                         genreDisplayName,
-                                        source = PlaybackQueueSource.Genre(decodedGenreId)
+                                        source = PlaybackQueueSource.Genre(genreId)
                                     )
                                 },
                                 onMoreOptionsClick = { song -> showSongOptionsSheet = song },
@@ -519,7 +498,7 @@ fun GenreDetailScreen(
                                     .fillMaxWidth()
                                     .height(item.heightDp.dp)
                                     .run {
-                                        if (item.useSurfaceBackground) background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
+                                        if (item.useSurfaceBackground) background(MaterialTheme.colorScheme.songGroupContainer)
                                         else this
                                     }
                             )
@@ -528,7 +507,7 @@ fun GenreDetailScreen(
                              Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f))
+                                    .background(MaterialTheme.colorScheme.songGroupContainer)
                                     .padding(horizontal = 16.dp, vertical = 8.dp)
                             ) {
                                 HorizontalDivider(modifier = Modifier.alpha(0.3f))
@@ -545,30 +524,20 @@ fun GenreDetailScreen(
                         .align(Alignment.CenterEnd)
                         .padding(
                             top = minTopBarHeight + 12.dp,
-                            bottom = fabBottomPadding + 112.dp
+                            bottom = listBottomPadding + 112.dp
                         ),
                     dragLabelProvider = genreFastScrollLabelProvider
                 )
             }
 
-            GenreCollapsibleTopBarHost(
+            GenreCollapsibleTopBar(
                 title = genreDisplayName,
-                topBarHeight = topBarHeight,
-                minTopBarHeightPx = minTopBarHeightPx,
-                maxTopBarHeightPx = maxTopBarHeightPx,
-                onBackPressed = { navController.popBackStack() },
+                state = topBarState,
+                onBackPressed = rememberBackAction(navController),
                 startColor = startColor,
                 contentColor = contentColor,
                 containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 collapsedContentColor = MaterialTheme.colorScheme.onSurface
-            )
-
-            SelectionCountPill(
-                selectedCount = selectedSongs.size,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .zIndex(6f)
-                    .padding(top = minTopBarHeight + 24.dp)
             )
 
             if (isSelectionMode) {
@@ -584,7 +553,8 @@ fun GenreDetailScreen(
                         .onSizeChanged { size ->
                             selectionActionsOverlayHeight = with(density) { size.height.toDp() }
                         }
-                        .padding(start = 16.dp, end = 16.dp, bottom = fabBottomPadding + 16.dp)
+                        .padding(LocalScreenSideMargins.current)
+                        .padding(start = 16.dp, end = 16.dp, bottom = listBottomPadding + 16.dp)
                         .zIndex(10f)
                 ) {
                     SelectionActionRow(
@@ -602,6 +572,7 @@ fun GenreDetailScreen(
                 Box(
                      modifier = Modifier
                         .align(Alignment.BottomEnd)
+                        .offset { IntOffset(0, -fabLift.value.roundToPx()) }
                         .padding(bottom = fabBottomPadding + 26.dp, end = 16.dp)
                         .zIndex(10f)
                 ) {
@@ -609,7 +580,7 @@ fun GenreDetailScreen(
                         onClick = { showSortSheet = true },
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                        shape = AbsoluteSmoothCornerShape(24.dp, 60)
+                        shape = appCornerShape(24.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.MoreVert,
@@ -638,37 +609,35 @@ fun GenreDetailScreen(
                 enabled = !isSelectionMode,
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
+                    .offset { IntOffset(0, -fabLift.value.roundToPx()) }
                     // Stacked over the options FAB, centred on it.
                     .padding(bottom = fabBottomPadding + 26.dp + 80.dp + 12.dp, end = 36.dp)
                     .zIndex(10f)
             )
 
             if (showSortSheet) {
+                val appStorage = LocalContext.current.dataDir
+                val canQuickFill = remember(uiState.songs, isUnknownGenre) {
+                    isUnknownGenre && uiState.songs.any { SongAction.EDIT_TAGS in it.actionsIn(appStorage) }
+                }
                 GenreSortBottomSheet(
                     onDismiss = { showSortSheet = false },
                     currentSort = uiState.sortOption,
-                    onSortSelected = {
-                        viewModel.updateSortOption(it)
-                        showSortSheet = false
-                    },
+                    onSortSelected = viewModel::updateSortOption,
                     onShuffle = {
                         if (uiState.sortedSongs.isNotEmpty()) {
                             playerViewModel.playSongsShuffled(
                                 songsToPlay = uiState.sortedSongs,
                                 queueName = genreShuffleLabel,
                                 startAtZero = true,
-                                source = PlaybackQueueSource.Genre(decodedGenreId)
+                                source = PlaybackQueueSource.Genre(genreId)
                             )
-                            showSortSheet = false
                         }
                     },
-                    headerContent = if (isUnknownGenre) {
-                        {
+                    headerContent = if (canQuickFill) {
+                        { sheetCloser ->
                             Button(
-                                onClick = {
-                                    showSortSheet = false
-                                    showQuickFillDialog = true
-                                },
+                                onClick = { sheetCloser.close { showQuickFillDialog = true } },
                                 modifier = Modifier.fillMaxWidth().height(56.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -697,8 +666,9 @@ fun GenreDetailScreen(
                     customGenreIcons = customGenreIcons,
                     onDismiss = { showQuickFillDialog = false },
                     onApply = { songs, genre ->
-                        playerViewModel.batchEditGenre(songs, genre)
-                        showQuickFillDialog = false
+                        playerViewModel.saveBatchMetadata(songs, SongTagChanges(genre = genre)) {
+                            showQuickFillDialog = false
+                        }
                     },
                     onAddCustomGenre = { genre, iconRes ->
                         playerViewModel.addCustomGenre(genre, iconRes)
@@ -706,7 +676,12 @@ fun GenreDetailScreen(
                 )
             }
         
-            showSongOptionsSheet?.let { song ->
+            showSongOptionsSheet?.let { listSong ->
+                // Selecting the song loads the whole library row, lyrics included, and follows the
+                // edits made from this sheet.
+                LaunchedEffect(listSong.id) { playerViewModel.selectSongForInfo(listSong) }
+                val selectedSong by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
+                val song = selectedSong?.takeIf { it.id == listSong.id } ?: listSong
                 val isFavorite = favoriteSongIds.contains(song.id)
 
                 MaterialTheme(
@@ -726,7 +701,7 @@ fun GenreDetailScreen(
                                 song,
                                 uiState.sortedSongs,
                                 genreDisplayName,
-                                source = PlaybackQueueSource.Genre(decodedGenreId)
+                                source = PlaybackQueueSource.Genre(genreId)
                             )
                             showSongOptionsSheet = null
                         },
@@ -769,29 +744,14 @@ fun GenreDetailScreen(
                         onNavigateToGenre = {
                             song.genre?.let {
                                 navController.navigateSafelyReplacing(
-                                    route = com.pixel.player.presentation.navigation.Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")),
+                                    route = com.pixel.player.presentation.navigation.Screen.GenreDetail.createRoute(it),
                                     patternToPop = com.pixel.player.presentation.navigation.Screen.GenreDetail.route
                                 )
                             }
                             showSongOptionsSheet = null
                         },
-                        onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
-                            playerViewModel.editSongMetadata(
-                                song,
-                                newTitle,
-                                newArtist,
-                                newAlbum,
-                                newAlbumArtist,
-                                newComposer,
-                                newGenre,
-                                newLyrics,
-                                newTrackNumber,
-                                newDiscNumber,
-                                replayGainTrackGainDb,
-                                replayGainAlbumGainDb,
-                                coverArtUpdate,
-                                customMetadataChanges
-                            )
+                        onEditSong = { changes ->
+                            playerViewModel.editSongMetadata(song, changes)
                         },
                         removeFromListTrigger = {}
                     )
@@ -848,24 +808,11 @@ fun GenreDetailScreen(
                         showMultiSelectionSheet = false
                     },
                     onDownloadAll = {
-                        val cloudSongCount = CloudOfflineRepository.downloadCandidates(selectedSongs).size
                         cloudDownloadsViewModel.downloadSelected(selectedSongs)
                         multiSelectionState.clearSelection()
-                        playerViewModel.sendToast(
-                            context.resources.getQuantityString(
-                                R.plurals.cloud_download_selected_started,
-                                cloudSongCount,
-                                cloudSongCount
-                            )
-                        )
                         showMultiSelectionSheet = false
                     },
-                    onDeleteAll = { deleteActivity, onComplete ->
-                        playerViewModel.deleteSelectedFromDevice(deleteActivity, selectedSongs) {
-                            showMultiSelectionSheet = false
-                            onComplete(true)
-                        }
-                    },
+                    onDeleteAll = { playerViewModel.deleteSelectedFromDevice(it, selectedSongs) },
                     onBatchEdit = {
                         showMultiSelectionSheet = false
                         showBatchEditSheet = true
@@ -873,34 +820,45 @@ fun GenreDetailScreen(
                 )
             }
 
-            if (showBatchEditSheet && selectedSongs.isNotEmpty()) {
-                EditMultipleSongsSheet(
-                    visible = showBatchEditSheet,
-                    songs = selectedSongs,
-                    onDismiss = { showBatchEditSheet = false },
-                    onSave = { songs, title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate ->
-                        playerViewModel.saveBatchMetadata(
-                            songs = songs,
-                            title = title,
-                            artist = artist,
-                            album = album,
-                            albumArtist = albumArtist,
-                            composer = composer,
-                            genre = genre,
-                            lyrics = lyrics,
-                            trackNumber = trackNumber,
-                            discNumber = discNumber,
-                            replayGainTrackGainDb = replayGainTrackGainDb,
-                            replayGainAlbumGainDb = replayGainAlbumGainDb,
-                            coverArtUpdate = coverArtUpdate
-                        )
-                    }
-                )
-            }
+            EditMultipleSongsSheet(
+                visible = showBatchEditSheet && selectedSongs.isNotEmpty(),
+                songs = selectedSongs,
+                onDismiss = { showBatchEditSheet = false },
+                onSave = { songs, changes ->
+                    playerViewModel.saveBatchMetadata(songs, changes)
+                }
+            )
 
             if (uiState.isLoadingSongs) {
                 ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
             }
+        }
+    }
+}
+
+@Composable
+private fun GenreWithoutSongs(loadFailed: Boolean, onRetry: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        if (loadFailed) {
+            ExpressiveEmptyState(
+                icon = painterResource(R.drawable.rounded_category_24),
+                title = stringResource(R.string.genre_page_load_failed),
+                actionLabel = stringResource(R.string.library_retry),
+                onAction = onRetry,
+                scrollable = false
+            )
+        } else {
+            ExpressiveEmptyState(
+                icon = painterResource(R.drawable.rounded_category_24),
+                title = stringResource(R.string.genre_page_empty_title),
+                body = stringResource(R.string.genre_page_empty_subtitle),
+                scrollable = false
+            )
         }
     }
 }
@@ -954,89 +912,64 @@ private fun GenreDetailListItem.fastScrollLabel(sortOption: SortOption): String?
     }
 
 @Composable
-fun GenreCollapsibleTopBar(
+private fun GenreCollapsibleTopBar(
     title: String,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    state: CollapsibleTopBarState,
     onBackPressed: () -> Unit,
     startColor: Color,
     containerColor: Color,
     contentColor: Color,
     collapsedContentColor: Color
 ) {
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    val animatedContentColor = androidx.compose.ui.graphics.lerp(
-        start = contentColor,
-        stop = collapsedContentColor,
-        fraction = solidAlpha
-    )
-
-    val gradientAlpha = 0.8f * (1f - solidAlpha)
-    
-    val verticalGradient = remember(startColor, gradientAlpha) {
-        Brush.verticalGradient(
-            colors = listOf(
-                startColor.copy(alpha = gradientAlpha),
-                startColor.copy(alpha = 0f)
-            )
-        )
+    val expandedGradient = remember(startColor) {
+        Brush.verticalGradient(listOf(startColor.copy(alpha = 0.8f), startColor.copy(alpha = 0f)))
     }
+    val currentContentColor = ColorProducer { lerp(contentColor, collapsedContentColor, state.solidAlpha) }
 
     Box(
         modifier = Modifier
-            .fillMaxWidth()
-            .height(headerHeight)
             .zIndex(5f)
+            .fillMaxWidth()
+            .drawBehind {
+                drawRect(containerColor, alpha = state.solidAlpha)
+                drawRect(expandedGradient, alpha = 1f - state.solidAlpha)
+            }
     ) {
+        ScrollsListBehind(state.lazyListState)
         Box(
             modifier = Modifier
+                .collapsibleTopBarHeight(state)
                 .fillMaxSize()
-                .background(containerColor.copy(alpha = solidAlpha)) 
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(verticalGradient)
-        )
-
-        Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+                .padding(LocalScreenSideMargins.current)
+                .statusBarsPadding()
+        ) {
             ExpressiveBackButton(
                 onClick = onBackPressed,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 12.dp, top = 4.dp)
-                    .zIndex(10f),
-                containerColor = animatedContentColor.copy(alpha = 0.1f),
-                contentColor = animatedContentColor
+                    .zIndex(10f)
+                    // Both of the button's colors are this one, which changes while the bar collapses.
+                    .graphicsLayer { colorFilter = ColorFilter.tint(currentContentColor()) },
+                containerColor = contentColor.copy(alpha = 0.1f),
+                contentColor = contentColor
             )
 
             ExpressiveTopBarContent(
                 title = title,
-                collapseFraction = collapseFraction,
-                modifier = Modifier.fillMaxSize(),
-                collapsedTitleStartPadding = 68.dp,
-                expandedTitleStartPadding = 20.dp,
-                maxLines = 1,
-                contentColor = animatedContentColor
+                state = state,
+                titleColor = currentContentColor
             )
         }
     }
 }
-
 
 @Composable
 fun GenreArtistHeader(
     artistName: String,
     artistImageUrl: String?
 ) {
-    val headerShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 24.dp, smoothnessAsPercentTR = 60,
-            cornerRadiusTL = 24.dp, smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0,
-            cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0
-        )
-    }
+    val headerShape = appCornerShape(topStart = 24.dp, topEnd = 24.dp)
 
     val context = LocalContext.current
     val avatarSizePx = with(LocalDensity.current) { 48.dp.roundToPx().coerceAtLeast(1) }
@@ -1051,7 +984,7 @@ fun GenreArtistHeader(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f),
+        color = MaterialTheme.colorScheme.songGroupContainer,
         shape = headerShape,
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -1091,7 +1024,7 @@ fun GenreArtistHeader(
 
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = artistName,
+                    text = artistLabel(artistName),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
@@ -1107,21 +1040,10 @@ fun GenreArtistHeader(
 fun GenreAlbumHeader(
     album: AlbumData,
     useArtistStyle: Boolean,
-    onSongClick: (Song) -> Unit
+    onPlayAlbum: () -> Unit
 ) {
-    val containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f)
-    val shape = remember(useArtistStyle) {
-        if (useArtistStyle) {
-            RectangleShape
-        } else {
-             AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 24.dp, smoothnessAsPercentTR = 60,
-                cornerRadiusTL = 24.dp, smoothnessAsPercentTL = 60,
-                cornerRadiusBR = 0.dp, smoothnessAsPercentBR = 0,
-                cornerRadiusBL = 0.dp, smoothnessAsPercentBL = 0
-            )
-        }
-    }
+    val containerColor = MaterialTheme.colorScheme.songGroupContainer
+    val shape = if (useArtistStyle) RectangleShape else appCornerShape(topStart = 24.dp, topEnd = 24.dp)
     
     Box(
          modifier = Modifier
@@ -1145,33 +1067,26 @@ fun GenreAlbumHeader(
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
-                val shouldScroll = album.name.length > 20
-                if (shouldScroll) {
-                    AutoScrollingTextOnDemand(
-                        text = album.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        gradientEdgeColor = MaterialTheme.colorScheme.surface,
-                        expansionFractionProvider = { 1f },
-                    )
-                } else {
-                    Text(
-                        text = album.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
                 Text(
-                    text = formatSongCount(album.songs.size),
+                    text = albumLabel(album.name),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.albumTitleMarquee(album.name),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.SemiBold
+                )
+                val songCount = formatSongCount(album.songs.size)
+                Text(
+                    // Under an artist's own header the name would only repeat it.
+                    text = if (useArtistStyle || album.artist.isBlank()) songCount else "$songCount · ${artistLabel(album.artist)}",
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(
-                onClick = {
-                    if(album.songs.isNotEmpty()) onSongClick(album.songs.first())
-                },
+                onClick = onPlayAlbum,
                 colors = IconButtonDefaults.iconButtonColors(
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                     containerColor = MaterialTheme.colorScheme.primary
@@ -1181,37 +1096,6 @@ fun GenreAlbumHeader(
             }
         }
     }
-}
-
-@Composable
-private fun GenreCollapsibleTopBarHost(
-    title: String,
-    topBarHeight: Animatable<Float, AnimationVector1D>,
-    minTopBarHeightPx: Float,
-    maxTopBarHeightPx: Float,
-    onBackPressed: () -> Unit,
-    startColor: Color,
-    contentColor: Color,
-    containerColor: Color,
-    collapsedContentColor: Color
-) {
-    val density = LocalDensity.current
-    val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
-    val collapseFraction = remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        derivedStateOf {
-            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
-        }
-    }.value
-    GenreCollapsibleTopBar(
-        title = title,
-        collapseFraction = collapseFraction,
-        headerHeight = currentTopBarHeightDp,
-        onBackPressed = onBackPressed,
-        startColor = startColor,
-        contentColor = contentColor,
-        containerColor = containerColor,
-        collapsedContentColor = collapsedContentColor
-    )
 }
 
 @Composable
@@ -1241,23 +1125,16 @@ fun GenreSongItemWrapper(
         }
     }
     
-    val containerShape = remember(isLastInAlbum, isLastAlbumInSection) {
-        if (isLastInAlbum && isLastAlbumInSection) {
-            AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 0.dp, smoothnessAsPercentTR = 0,
-                cornerRadiusTL = 0.dp, smoothnessAsPercentTL = 0,
-                cornerRadiusBR = 24.dp, smoothnessAsPercentBR = 60,
-                cornerRadiusBL = 24.dp, smoothnessAsPercentBL = 60
-            ) 
-        } else {
-           RectangleShape
-        }
+    val containerShape = if (isLastInAlbum && isLastAlbumInSection) {
+        appCornerShape(bottomEnd = 24.dp, bottomStart = 24.dp)
+    } else {
+        RectangleShape
     }
    
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.5f), containerShape)
+            .background(MaterialTheme.colorScheme.songGroupContainer, containerShape)
             .padding(horizontal = 8.dp) 
             .padding(bottom = if (isLastInAlbum && !isLastAlbumInSection && useArtistStyle) 8.dp else 0.dp)
     ) {

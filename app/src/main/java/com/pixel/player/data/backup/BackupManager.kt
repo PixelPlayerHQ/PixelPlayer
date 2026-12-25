@@ -1,15 +1,17 @@
 package com.pixel.player.data.backup
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
-import android.os.Build
+import android.provider.DocumentsContract
+import androidx.documentfile.provider.DocumentFile
 import com.pixel.player.R
-import com.pixel.player.data.backup.format.BackupCrypto
+import com.pixel.player.data.backup.format.BackupArchiver
 import com.pixel.player.data.backup.format.BackupEncryptedException
-import com.pixel.player.data.backup.format.BackupFormatDetector
 import com.pixel.player.data.backup.format.BackupReader
-import com.pixel.player.data.backup.format.BackupWrongPassphraseException
 import com.pixel.player.data.backup.format.BackupWriter
+import com.pixel.player.data.backup.format.BackupWrongPassphraseException
+import com.pixel.player.data.backup.format.UnpackedBackup
 import com.pixel.player.data.backup.history.BackupHistoryRepository
 import com.pixel.player.data.backup.model.BackupHistoryEntry
 import com.pixel.player.data.backup.model.BackupManifest
@@ -17,59 +19,68 @@ import com.pixel.player.data.backup.model.BackupOperationType
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupTransferProgressUpdate
 import com.pixel.player.data.backup.model.BackupValidationResult
-import com.pixel.player.data.backup.model.DeviceInfo
 import com.pixel.player.data.backup.model.RestoreIssue
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
-import com.pixel.player.data.backup.model.ValidationError
+import com.pixel.player.data.backup.model.toException
 import com.pixel.player.data.backup.model.userText
-import com.pixel.player.data.backup.module.BackupModuleHandler
 import com.pixel.player.data.backup.restore.RestoreExecutor
 import com.pixel.player.data.backup.restore.RestorePlanner
+import com.pixel.player.data.backup.restore.TransferredLibrary
 import com.pixel.player.data.backup.restore.toRestoreIssues
-import com.pixel.player.data.backup.validation.BackupFileValidator
 import com.pixel.player.data.backup.validation.ValidationPipeline
 import com.pixel.player.utils.UserText
 import com.pixel.player.utils.UserTextException
 import com.pixel.player.utils.userText
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.EOFException
 import java.io.File
 import java.io.IOException
-import java.io.InputStream
-import java.io.OutputStream
-import javax.crypto.AEADBadTagException
+import java.util.zip.ZipException
 import javax.inject.Inject
 import javax.inject.Singleton
-import kotlinx.coroutines.CancellationException
 
 @Singleton
 class BackupManager @Inject constructor(
     @ApplicationContext private val context: Context,
+    private val archiver: BackupArchiver,
     private val backupWriter: BackupWriter,
     private val backupReader: BackupReader,
     private val restorePlanner: RestorePlanner,
     private val restoreExecutor: RestoreExecutor,
     private val validationPipeline: ValidationPipeline,
     private val backupHistoryRepository: BackupHistoryRepository,
-    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
+    private val transferredLibrary: TransferredLibrary
 ) {
+    /** One backup operation at a time: they share the directories below, and restores the app data. */
+    private val mutex = Mutex()
+
     /**
-     * Decrypted copies of encrypted backups, keyed by the original URI string.
-     * Populated by [inspectBackup]; consumed and cleaned up by [restore] or
-     * [discardDecryptedBackup]. App-private cache only.
+     * The backup last opened by [inspectBackup], by its URI string. It is kept unpacked (and
+     * decrypted) in the app's private cache until [restore] used it or [discardInspectedBackup].
      */
-    private val decryptedBackups = mutableMapOf<String, File>()
+    private var inspected: Pair<String, UnpackedBackup>? = null
 
-    private val decryptedDir: File
-        get() = File(context.cacheDir, "backup_dec").apply { mkdirs() }
+    private val unpackDirectory: File
+        get() = File(context.cacheDir, "backup_restore")
+
+    private val exportDirectory: File
+        get() = File(context.cacheDir, "backup_export")
 
     /**
-     * Exports selected modules to a .pxpl file at the given URI. With a
-     * [passphrase], the archive body is AES-256-GCM encrypted (see BackupCrypto).
+     * Exports the selected sections to a .pxpl file at [uri], encrypted when there is a
+     * [passphrase] (see BackupCrypto).
+     *
+     * The archive is built in the cache and checked the way a restore checks it before anything is
+     * written to [uri], so a backup that couldn't be restored fails here and leaves a file that is
+     * already there alone.
      */
     suspend fun export(
         uri: Uri,
@@ -77,179 +88,193 @@ class BackupManager @Inject constructor(
         passphrase: String? = null,
         onProgress: (BackupTransferProgressUpdate) -> Unit
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        runCatching {
-            val selectedSections = sections.toList()
-            val totalSteps = selectedSections.size + 3
-            var step = 0
-
-            reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                userText(R.string.backup_progress_preparing_backup), userText(R.string.backup_progress_collecting_all))
-
-            val modulePayloads = mutableMapOf<String, String>()
-            selectedSections.forEach { section ->
+        mutex.withLock {
+            val isNewFile = isEmptyDocument(uri)
+            runCatching {
+                val totalSteps = sections.size + 3
+                var step = 0
                 reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                    userText(R.string.backup_progress_collecting, userText(section.labelRes)),
-                    userText(section.descriptionRes), section)
-                val handler = handlers[section]
-                    ?: throw IllegalStateException("No handler for module ${section.key}")
-                modulePayloads[section.key] = handler.export()
+                    userText(R.string.backup_progress_preparing_backup), userText(R.string.backup_progress_collecting_all))
+
+                exportDirectory.deleteRecursively()
+                if (!exportDirectory.mkdirs()) throw IOException("Could not create $exportDirectory")
+                val archive = File(exportDirectory, "backup.pxpl")
+                val manifest = archiver.pack(archive, sections, scratch = File(exportDirectory, "check")) { section ->
+                    reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
+                        userText(R.string.backup_progress_collecting, userText(section.labelRes)),
+                        userText(section.descriptionRes), section)
+                }
+
+                reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
+                    userText(R.string.backup_progress_writing), userText(R.string.backup_progress_wait))
+                backupWriter.save(archive, uri, passphrase)
+                rememberBackup(uri, manifest)
+
+                reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
+                    userText(R.string.backup_progress_export_done), userText(R.string.data_exported_successfully))
+            }.also { result ->
+                exportDirectory.deleteRecursively()
+                if (result.isFailure && isNewFile) deleteDocument(uri)
+            }.explainFailure { error ->
+                if (error is OutOfMemoryError) R.string.backup_error_too_large else R.string.backup_error_write
             }
-
-            val packageInfo = try {
-                context.packageManager.getPackageInfo(context.packageName, 0)
-            } catch (_: Exception) { null }
-
-            val manifest = BackupManifest(
-                schemaVersion = BackupManifest.CURRENT_SCHEMA_VERSION,
-                appVersion = packageInfo?.versionName ?: "unknown",
-                appVersionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    packageInfo?.longVersionCode?.toInt() ?: 0
-                } else {
-                    @Suppress("DEPRECATION")
-                    packageInfo?.versionCode ?: 0
-                },
-                createdAt = System.currentTimeMillis(),
-                deviceInfo = DeviceInfo(
-                    manufacturer = Build.MANUFACTURER,
-                    model = Build.MODEL,
-                    androidVersion = Build.VERSION.SDK_INT
-                )
-            )
-
-            reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                userText(R.string.backup_progress_writing), userText(R.string.backup_progress_wait))
-
-            backupWriter.write(uri, manifest, modulePayloads, passphrase = passphrase).getOrThrow()
-
-            reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                userText(R.string.backup_progress_export_done), userText(R.string.data_exported_successfully))
-        }.explainFailure { R.string.backup_error_write }
+        }
     }
 
-    /** True when the file at [uri] is an encrypted .pxpl archive. */
-    suspend fun isBackupEncrypted(uri: Uri): Boolean =
-        backupReader.detectFormat(uri).getOrNull() == BackupFormatDetector.Format.PXPL_V4_ENCRYPTED
+    /** Deletes the file at [uri] when nothing was ever written to it, after a cancelled export. */
+    suspend fun discardExportFile(uri: Uri) = withContext(Dispatchers.IO) {
+        if (isEmptyDocument(uri)) deleteDocument(uri)
+    }
 
-    /**
-     * Inspects a backup file and returns a RestorePlan (without actually restoring).
-     *
-     * Encrypted backups need a [passphrase]; without one this fails with
-     * [BackupEncryptedException], and with a wrong one with
-     * [BackupWrongPassphraseException]. The decrypted copy is kept in app
-     * cache so the follow-up [restore] can run without re-entering the
-     * passphrase; call [discardDecryptedBackup] if the user cancels instead.
-     */
-    suspend fun inspectBackup(uri: Uri, passphrase: String? = null): Result<RestorePlan> = withContext(Dispatchers.IO) {
-        runCatching {
-            val originalUri = uri
-            @Suppress("NAME_SHADOWING")
-            val uri = resolveReadableUri(uri, passphrase)
-            val fileValidation = validationPipeline.validateFile(uri)
-            val warnings = mutableListOf<RestoreIssue>()
-            if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
-                throw fileValidation.fatalErrors.first().toException()
-            }
-            if (fileValidation is BackupValidationResult.Invalid) {
-                warnings.addAll(fileValidation.warnings.map { RestoreIssue(it.userText()) })
-            }
+    /** Whether [uri] is known to hold nothing. The size a provider reports can be 0 for "unknown". */
+    private fun isEmptyDocument(uri: Uri): Boolean = try {
+        context.contentResolver.openInputStream(uri)?.use { it.read() == -1 } ?: false
+    } catch (e: Exception) {
+        false
+    }
 
-            val plan = restorePlanner.buildRestorePlan(uri).getOrThrow()
-
-            val manifestValidation = validationPipeline.validateManifest(plan.manifest)
-            warnings.addAll(plan.warnings)
-            if (manifestValidation is BackupValidationResult.Invalid) {
-                if (manifestValidation.fatalErrors.isNotEmpty()) {
-                    throw manifestValidation.fatalErrors.first().toException()
-                }
-                warnings.addAll(manifestValidation.warnings.map { RestoreIssue(it.userText()) })
-            }
-
-            plan.availableModules.toList().sortedBy { it.key }.forEach { section ->
-                val moduleInfo = plan.manifest.modules[section.key]
-                if (moduleInfo != null && moduleInfo.sizeBytes > BackupReader.MAX_MODULE_PAYLOAD_BYTES) {
-                    warnings.add(
-                        RestoreIssue(
-                            message = userText(
-                                R.string.backup_warning_payload_too_large,
-                                moduleInfo.sizeBytes / (1024 * 1024)
-                            ),
-                            section = section
-                        )
-                    )
-                    return@forEach
-                }
-
-                val payload = backupReader.readModulePayload(uri, section.key).getOrThrow()
-
-                val moduleValidation = validationPipeline.validateModulePayload(
-                    section = section,
-                    payload = payload,
-                    manifest = plan.manifest
-                )
-                if (moduleValidation is BackupValidationResult.Invalid) {
-                    if (moduleValidation.fatalErrors.isNotEmpty()) {
-                        throw moduleValidation.fatalErrors.first().toException(section)
-                    }
-                    warnings.addAll(moduleValidation.warnings.toRestoreIssues(section))
-                }
-            }
-
-            // Report the user's original URI, not the decrypted temp copy.
-            plan.copy(backupUri = originalUri.toString(), warnings = warnings.distinct())
-        }.explainFailure { error ->
-            if (error is IOException) R.string.backup_error_unreadable else R.string.backup_error_damaged
+    private fun deleteDocument(uri: Uri) {
+        try {
+            DocumentsContract.deleteDocument(context.contentResolver, uri)
+        } catch (e: Exception) {
+            Timber.d(e, "Provider couldn't delete the unused backup file")
         }
     }
 
     /**
-     * Executes a restore according to the given plan. For encrypted backups
-     * the decrypted copy produced by [inspectBackup] is used and cleaned up
-     * afterwards regardless of outcome.
+     * Opens a backup file and returns a RestorePlan, without restoring anything.
+     *
+     * Encrypted backups need a [passphrase]; without one this fails with
+     * [BackupEncryptedException], and with a wrong one with [BackupWrongPassphraseException].
+     * The unpacked copy is kept so that [restore] needs neither the passphrase nor the file
+     * again; call [discardInspectedBackup] if the user cancels instead.
      */
+    suspend fun inspectBackup(uri: Uri, passphrase: String? = null): Result<RestorePlan> = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            dropInspected()
+            runCatching {
+                val warnings = requireValid(validationPipeline.validateFile(uri)).toMutableList()
+                val backup = backupReader.unpack(uri, passphrase, unpackDirectory)
+                warnings += backup.warnings.map { RestoreIssue(it.userText()) }
+
+                val plan = restorePlanner.buildRestorePlan(backup, uri.toString())
+                warnings += plan.warnings
+                warnings += requireValid(validationPipeline.validateManifest(plan.manifest))
+
+                plan.availableModules.sortedBy { it.key }.forEach { section ->
+                    warnings += requireValid(
+                        validationPipeline.validateModulePayload(section, backup.payload(section.key), plan.manifest),
+                        section
+                    )
+                    plan.manifest.waitingModules(section).keys.forEach { key ->
+                        requireValid(
+                            validationPipeline.validateWaiting(key, backup.payload(key), plan.manifest),
+                            section
+                        )
+                    }
+                }
+                if (BackupManifest.SONG_METADATA_KEY in plan.manifest.modules) {
+                    requireValid(
+                        validationPipeline.validateSongMetadata(
+                            backup.payload(BackupManifest.SONG_METADATA_KEY), plan.manifest
+                        )
+                    )
+                }
+
+                inspected = plan.backupUri to backup
+                plan.copy(warnings = warnings.distinct())
+            }.onFailure {
+                dropInspected()
+            }.explainFailure(::openFailureText)
+        }
+    }
+
+    /** The warnings in [result]; throws its first fatal error. */
+    private fun requireValid(result: BackupValidationResult, section: BackupSection? = null): List<RestoreIssue> {
+        if (result !is BackupValidationResult.Invalid) return emptyList()
+        result.fatalErrors.firstOrNull()?.let { throw it.toException(section) }
+        return if (section == null) {
+            result.warnings.map { RestoreIssue(it.userText()) }
+        } else {
+            result.warnings.toRestoreIssues(section)
+        }
+    }
+
+    /** Restores the selected sections of [plan], which [inspectBackup] returned. */
     suspend fun restore(
-        uri: Uri,
         plan: RestorePlan,
         onProgress: (BackupTransferProgressUpdate) -> Unit
     ): RestoreResult = withContext(Dispatchers.IO) {
-        val readableUri = try {
-            resolveReadableUri(uri, passphrase = null)
-        } catch (e: BackupEncryptedException) {
-            return@withContext RestoreResult.TotalFailure(
-                userText(R.string.restore_error_password_needed)
-            )
-        }
-
-        val fileValidation = validationPipeline.validateFile(readableUri)
-        if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
-            discardDecryptedBackup(uri)
-            return@withContext RestoreResult.TotalFailure(fileValidation.fatalErrors.first().userText())
-        }
-
-        val result = try {
-            restoreExecutor.execute(readableUri, plan, onProgress)
-        } finally {
-            discardDecryptedBackup(uri)
-        }
-
-        if (result is RestoreResult.Success) {
+        mutex.withLock {
+            // It would otherwise replace what is restored here.
+            transferredLibrary.takeOver()
             try {
-                val docFile = androidx.documentfile.provider.DocumentFile.fromSingleUri(context, uri)
-                backupHistoryRepository.addEntry(
-                    BackupHistoryEntry(
-                        uri = uri.toString(),
-                        displayName = docFile?.name ?: "backup.pxpl",
-                        createdAt = plan.manifest.createdAt,
-                        schemaVersion = plan.manifest.schemaVersion,
-                        modules = plan.manifest.modules.keys,
-                        sizeBytes = docFile?.length() ?: 0,
-                        appVersion = plan.manifest.appVersion
-                    )
-                )
-            } catch (_: Exception) {
+                // The system may have cleared the cache while the plan was on screen.
+                val backup = inspected
+                    ?.takeIf { (uri, backup) -> uri == plan.backupUri && backup.directory.exists() }
+                    ?.second
+                    ?: backupReader.unpack(Uri.parse(plan.backupUri), passphrase = null, unpackDirectory)
+                val result = restoreExecutor.execute(backup, plan, onProgress)
+                when (result) {
+                    is RestoreResult.Success -> {
+                        transferredLibrary.keepRestored(plan.selectedModules)
+                        rememberBackup(Uri.parse(plan.backupUri), plan.manifest)
+                    }
+                    is RestoreResult.PartialFailure -> transferredLibrary.keepRestored(result.succeeded)
+                    is RestoreResult.TotalFailure -> Unit
+                }
+                result
+            } catch (e: BackupEncryptedException) {
+                RestoreResult.TotalFailure(userText(R.string.restore_error_password_needed))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Backup could not be opened for restoring")
+                RestoreResult.TotalFailure(e.userText(fallback = openFailureText(e)))
+            } finally {
+                dropInspected()
             }
         }
+    }
 
-        result
+    /**
+     * Adds a backup to the recent ones and keeps read access to its file, which the picker
+     * otherwise grants only until the app is closed.
+     */
+    private suspend fun rememberBackup(uri: Uri, manifest: BackupManifest) {
+        try {
+            context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (e: SecurityException) {
+            Timber.d(e, "Provider grants no lasting access to the backup")
+        }
+        try {
+            val document = DocumentFile.fromSingleUri(context, uri)
+            backupHistoryRepository.addEntry(
+                BackupHistoryEntry(
+                    uri = uri.toString(),
+                    displayName = document?.name ?: "backup.pxpl",
+                    createdAt = manifest.createdAt,
+                    schemaVersion = manifest.schemaVersion,
+                    modules = manifest.modules.keys.filterTo(LinkedHashSet()) { BackupSection.fromKey(it) != null },
+                    sizeBytes = document?.length() ?: 0,
+                    appVersion = manifest.appVersion
+                )
+            ).forEach { releaseReadAccess(it.uri) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Could not add the backup to the recent ones")
+        }
+    }
+
+    private fun releaseReadAccess(uri: String) {
+        try {
+            context.contentResolver.releasePersistableUriPermission(
+                Uri.parse(uri), Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        } catch (e: SecurityException) {
+            Timber.d(e, "No lasting access to release")
+        }
     }
 
     fun getBackupHistory(): Flow<List<BackupHistoryEntry>> {
@@ -258,107 +283,41 @@ class BackupManager @Inject constructor(
 
     suspend fun removeBackupHistoryEntry(uri: String) {
         backupHistoryRepository.removeEntry(uri)
+        releaseReadAccess(uri)
     }
 
     /**
-     * Drops (and deletes) the cached decrypted copy for [uri], e.g. when the
-     * user dismisses the restore plan of an encrypted backup.
+     * Deletes the unpacked copy of the backup at [uri], when the user closes its restore plan. An
+     * operation that is running cleans up by itself.
      */
-    fun discardDecryptedBackup(uri: Uri) {
-        val temp = synchronized(decryptedBackups) { decryptedBackups.remove(uri.toString()) }
-        temp?.let { runCatching { it.delete() } }
-    }
-
-    /**
-     * Returns a URI the read pipeline can parse directly: the input itself for
-     * plain archives, or a decrypted temp copy for encrypted ones. The full
-     * ciphertext is copied (and thus GCM-authenticated) before anything parses
-     * it, so a wrong passphrase always fails here and never mid-restore.
-     */
-    private suspend fun resolveReadableUri(uri: Uri, passphrase: String?): Uri {
-        if (!isBackupEncrypted(uri)) return uri
-
-        val key = uri.toString()
-        synchronized(decryptedBackups) { decryptedBackups[key] }
-            ?.takeIf { it.exists() }
-            ?.let { return Uri.fromFile(it) }
-        if (passphrase == null) throw BackupEncryptedException()
-
-        val temp = File(decryptedDir, "decrypted_${System.currentTimeMillis()}.pxpl")
+    fun discardInspectedBackup(uri: Uri) {
+        if (!mutex.tryLock()) return
         try {
-            context.contentResolver.openInputStream(uri)?.use { raw ->
-                skipFully(raw, BackupFormatDetector.PXPL_MAGIC_SIZE)
-                BackupCrypto.decryptingStream(raw, passphrase).use { decrypted ->
-                    temp.outputStream().buffered().use { out ->
-                        out.write(BackupFormatDetector.PXPL_MAGIC)
-                        copyLimited(decrypted, out, BackupFileValidator.MAX_BACKUP_SIZE_BYTES)
-                    }
-                }
-            } ?: throw UserTextException(userText(R.string.backup_error_unreadable), "Unable to open backup file")
-        } catch (e: Exception) {
-            runCatching { temp.delete() }
-            if (e is AEADBadTagException || (e is IOException && e.cause is AEADBadTagException)) {
-                throw BackupWrongPassphraseException()
-            }
-            throw e
+            if (inspected?.first == uri.toString()) dropInspected()
+        } finally {
+            mutex.unlock()
         }
-
-        synchronized(decryptedBackups) {
-            // Keep at most one decrypted backup around at a time.
-            decryptedBackups.values.forEach { stale -> runCatching { stale.delete() } }
-            decryptedBackups.clear()
-            decryptedBackups[key] = temp
-        }
-        return Uri.fromFile(temp)
     }
 
-    private fun ValidationError.toException(section: BackupSection? = null): UserTextException {
-        val text = userText()
-        return UserTextException(
-            text = if (section == null) text else userText(R.string.backup_section_problem, userText(section.labelRes), text),
-            detail = "$code: $message"
-        )
+    private fun dropInspected() {
+        inspected = null
+        unpackDirectory.deleteRecursively()
+    }
+
+    private fun openFailureText(error: Throwable): Int = when {
+        error is OutOfMemoryError -> R.string.backup_error_too_large
+        error is IOException && error !is ZipException && error !is EOFException -> R.string.backup_error_unreadable
+        else -> R.string.backup_error_damaged
     }
 
     /** Failures without a text of their own get the one [fallback] picks; the original is logged and kept as cause. */
     private inline fun <T> Result<T>.explainFailure(fallback: (Throwable) -> Int): Result<T> {
         val error = exceptionOrNull() ?: return this
+        if (error is CancellationException) throw error
         if (error is BackupEncryptedException || error is BackupWrongPassphraseException) return this
         Timber.w(error, "Backup operation failed")
-        if (error is UserTextException || error is CancellationException) return this
+        if (error is UserTextException) return this
         return Result.failure(UserTextException(userText(fallback(error)), error.message, error))
-    }
-
-    private fun copyLimited(input: InputStream, output: OutputStream, maxBytes: Long) {
-        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-        var total = 0L
-        while (true) {
-            val read = input.read(buffer)
-            if (read == -1) break
-            total += read
-            if (total > maxBytes) {
-                throw UserTextException(
-                    userText(R.string.backup_error_too_large),
-                    "Decrypted backup exceeds the ${maxBytes / (1024 * 1024)}MB safety limit."
-                )
-            }
-            output.write(buffer, 0, read)
-        }
-    }
-
-    private fun skipFully(input: InputStream, byteCount: Int) {
-        var remaining = byteCount
-        while (remaining > 0) {
-            val skipped = input.skip(remaining.toLong())
-            if (skipped > 0) {
-                remaining -= skipped.toInt()
-                continue
-            }
-            if (input.read() == -1) {
-                throw IllegalArgumentException("Backup file is truncated.")
-            }
-            remaining--
-        }
     }
 
     private fun reportProgress(

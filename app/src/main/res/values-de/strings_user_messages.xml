@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Die Backup-Datei ist beschädigt.</string>
     <string name="backup_error_too_old">Dieses Backup stammt aus einer Version, die nicht mehr unterstützt wird.</string>
     <string name="backup_error_write">Die Backup-Datei konnte nicht gespeichert werden. Prüfe den freien Speicher und versuche es erneut.</string>
+    <string name="backup_error_section_too_large">Dieser Bereich ist zu groß für ein Backup. Lass ihn weg und versuche es noch einmal.</string>
+    <string name="backup_error_access_lost">PixelPlayer kann diese Datei nicht mehr lesen. Wähle sie noch einmal aus deinen Dateien aus.</string>
+    <string name="backup_warning_section_too_large">Dieser Bereich ist zu groß zum Wiederherstellen und wird deshalb ausgelassen.</string>
     <string name="backup_warning_extension">Der Dateiname endet nicht auf .pxpl. Vielleicht ist das kein Backup.</string>
     <string name="backup_warning_unknown_files">Das Backup enthält Dateien, die PixelPlayer nicht kennt. Sie werden ignoriert.</string>
     <string name="backup_warning_newer_version">Dieses Backup stammt aus einer neueren Version. Manche Daten werden eventuell nicht wiederhergestellt.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Gib eine gültige Server-URL ein.</string>
     <string name="server_url_error_credentials">Die Server-URL darf keinen Benutzernamen und kein Passwort enthalten.</string>
     <string name="server_url_error_https_required">Verwende https:// für Server außerhalb deines lokalen Netzwerks.</string>
-    <string name="jellyfin_sync_all_running">Alle Playlists und Songs werden synchronisiert…</string>
-    <string name="jellyfin_sync_playlists_running">Playlists werden synchronisiert…</string>
     <string name="jellyfin_sync_songs_running">Songs werden synchronisiert…</string>
     <string name="jellyfin_sync_all_done">Synchronisiert. Playlists: %1$d, Songs: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synchronisiert. Playlists: %1$d, Songs: %2$d, fehlgeschlagene Playlists: %3$d</string>

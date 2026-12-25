@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">Wendet beim Öffnen des Players eine progressive Unschärfe auf den App-Inhalt an.</string>
     <string name="blur_settings_navigation_title">Unschärfe bei der Navigation</string>
     <string name="blur_settings_navigation_subtitle">Macht den Bildschirm dahinter beim Navigieren und bei Zurück-Gesten unscharf. Ist die Option aus, trennt eine einfache dunkle Ebene die Bildschirme.</string>
-    <string name="blur_settings_unsupported">Unschärfe-Effekte erfordern Android 12 oder neuer. Auf diesem Gerät haben diese Einstellungen keine Wirkung.</string>
+    <string name="blur_settings_unsupported">Die Unschärfe beim Öffnen des Players und zwischen Bildschirmen erfordert Android 12 oder neuer. Auf diesem Gerät wirkt der Schalter nur auf das unscharfe Cover hinter dem Player.</string>
     <string name="navbar_style_settings_styles_section">Stile</string>
     <string name="navbar_style_settings_options_section">Optionen</string>
     <string name="navbar_style_settings_default_description">Eine schwebende Leiste mit abgerundeten Ecken oberhalb der Systemnavigation</string>
     <string name="navbar_style_settings_full_width_description">Eine randlose Leiste am unteren Bildschirmrand</string>
     <string name="navbar_style_settings_corner_subtitle">Passe die Ecken der Navigationsleiste an die physischen Ecken deines Geräts an – für ein nahtloses Erscheinungsbild.</string>
-    <string name="navbar_style_settings_note">Die Vorschau wird in der tatsächlichen Größe der Leiste und in deinen Farben angezeigt. Tippe auf die Tabs, um den Auswahlindikator zu sehen, und übernimm mit „Anwenden“, was du siehst.</string>
+    <string name="navbar_style_settings_note">Die Vorschau wird in der tatsächlichen Größe der Leiste und in deinen Farben angezeigt. Tippe auf die Tabs, um den Auswahlindikator zu sehen, und übernimm mit „Anwenden“, was du siehst. In breiten Fenstern, etwa auf einem Tablet, steht statt der Leiste eine Navigationsleiste an der Seite. Stil und Kompaktmodus wirken sich dort nicht aus.</string>
     <string name="navbar_style_settings_apply">Anwenden</string>
     <string name="navbar_style_settings_applied">Angewendet</string>
+    <string name="setcat_theme_preset_desc_app_colors">Standard nutzt die Farben der App. AMOLED nutzt echtes Schwarz und bleibt immer dunkel.</string>
+    <string name="setcat_player_theme_app_colors">App-Farben</string>
 </resources>

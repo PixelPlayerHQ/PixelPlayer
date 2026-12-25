@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Jellyfin 동기화</string>
+    <string name="jellyfin_sync_notification_title">Jellyfin 라이브러리 동기화 중</string>
+    <string name="jellyfin_sync_waiting">온라인 상태가 되면 동기화가 시작됩니다.</string>
+    <string name="jellyfin_sync_library_failed">플레이리스트는 동기화했지만 라이브러리를 업데이트하지 못했습니다. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">곡은 동기화했지만 플레이리스트를 업데이트하지 못했습니다. %1$s</string>
+    <string name="jellyfin_session_expired_body">Jellyfin 로그인이 만료되어 곡을 재생하거나 동기화할 수 없습니다. 계속하려면 다시 로그인하세요. 좋아요, 가사, 아직 보내지 않은 플레이리스트 변경 사항은 그대로 유지됩니다.</string>
+    <string name="jellyfin_sign_in_again">다시 로그인</string>
+    <string name="jellyfin_sign_in_again_info">좋아요, 가사, 아직 보내지 않은 플레이리스트 변경 사항을 유지하려면 %1$s 계정으로 로그인하세요. 다른 계정으로 로그인하면 이 계정이 교체되고, 다운로드한 Jellyfin 곡과 함께 모두 삭제됩니다.</string>
+    <string name="jellyfin_libraries_load_failed">라이브러리를 불러오지 못했습니다. 탭하여 다시 시도하세요.</string>
+    <string name="jellyfin_disconnect_title">Jellyfin 연결을 해제할까요?</string>
+    <string name="jellyfin_disconnect_body">이 서버의 곡, 플레이리스트, 좋아요 및 가사가 앱에서 제거되고, 이 서버에서 다운로드한 곡은 기기에서 삭제됩니다. 아직 서버에 전달되지 않은 플레이리스트 변경 사항은 사라집니다. 서버에는 아무런 변경이 없습니다.</string>
+    <string name="accounts_navidrome_disconnect_title">Navidrome / Subsonic 연결을 해제할까요?</string>
+    <string name="accounts_navidrome_disconnect_body">추가한 모든 서버가 제거됩니다. 해당 서버의 곡, 플레이리스트, 좋아요 및 가사가 앱에서 제거되고, 다운로드한 곡은 기기에서 삭제됩니다. 아직 서버에 전달되지 않은 플레이리스트 변경 사항은 사라집니다. 서버에는 아무런 변경이 없습니다.</string>
+</resources>

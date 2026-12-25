@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.Lyrics
-import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.sanitizeLyricLineText
 
 /** Most lines one lyrics card holds; more stops reading as a quote. */
@@ -72,7 +71,7 @@ internal fun Lyrics.shareLineText(index: Int, synced: Boolean): String? {
     val raw = if (synced) {
         synced(index)
     } else {
-        // Plain lines carry their translation or romanization after a line break.
+        // Plain lines carry their translation after a line break.
         plain?.getOrNull(index)?.substringBefore('\n')
     }
     return raw?.let(::sanitizeLyricLineText)?.let(ShareCardText::normalize)?.takeIf { it.isNotEmpty() }
@@ -94,8 +93,6 @@ class LyricsShareSelectionState internal constructor() {
         private set
     var selected by mutableStateOf<Set<Int>>(emptySet())
         private set
-    internal var editorContent by mutableStateOf<ShareCardContent?>(null)
-        private set
 
     /** Enters selection mode, optionally with [initialIndex] (the line being sung) picked. */
     fun start(initialIndex: Int? = null) {
@@ -113,15 +110,11 @@ class LyricsShareSelectionState internal constructor() {
             if (result is LyricLineToggle.Updated) selected = result.selection
         }
 
-    /** Opens the editor for the selected lines, in lyric order. */
-    fun openEditor(song: Song, lyrics: Lyrics, synced: Boolean) {
+    /** The card for the selected lines, in lyric order; null when none of them has text. */
+    fun cardContent(subject: ShareCardSubject, lyrics: Lyrics, synced: Boolean): ShareCardContent? {
         val lines = ShareCardText.cardLines(selected.sorted().mapNotNull { lyrics.shareLineText(it, synced) })
-        if (lines.isEmpty()) return
-        editorContent = ShareCardContent.Lyrics(song.toShareCardSubject(), lines)
-    }
-
-    internal fun closeEditor() {
-        editorContent = null
+        if (lines.isEmpty()) return null
+        return ShareCardContent.Lyrics(subject, lines)
     }
 }
 
@@ -158,11 +151,12 @@ private val LyricsShareHighlightShape = RoundedCornerShape(20.dp)
 
 /**
  * Bottom bar while lines are being picked: leave selection, the running count, and Share. Also
- * hosts the editor and makes Back leave selection before it leaves the lyrics.
+ * makes Back leave selection before it leaves the lyrics, unless the card editor is open on top.
  */
 @Composable
 fun LyricsShareSelectionBar(
     state: LyricsShareSelectionState,
+    isEditorOpen: Boolean,
     onShare: () -> Unit,
     containerColor: Color,
     contentColor: Color,
@@ -172,7 +166,7 @@ fun LyricsShareSelectionBar(
 ) {
     val context = LocalContext.current
     val emptyHint = stringResource(R.string.lyrics_share_selection_empty)
-    BackHandler(enabled = state.isActive && state.editorContent == null) { state.exit() }
+    BackHandler(enabled = state.isActive && !isEditorOpen) { state.exit() }
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         HorizontalFloatingToolbar(
             expanded = true,
@@ -213,8 +207,5 @@ fun LyricsShareSelectionBar(
                 modifier = Modifier.padding(end = 16.dp),
             )
         }
-    }
-    state.editorContent?.let { content ->
-        ShareCardEditorDialog(content = content, onDismiss = state::closeEditor)
     }
 }

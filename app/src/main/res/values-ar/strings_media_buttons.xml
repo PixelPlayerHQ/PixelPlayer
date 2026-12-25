@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">تفعيل التشغيل العشوائي</string>
+    <string name="media_button_shuffle_off">إيقاف التشغيل العشوائي</string>
+    <string name="media_button_repeat_off">التكرار: متوقف</string>
+    <string name="media_button_repeat_all">التكرار: قائمة الانتظار</string>
+    <string name="media_button_repeat_one">التكرار: هذه الأغنية</string>
+</resources>

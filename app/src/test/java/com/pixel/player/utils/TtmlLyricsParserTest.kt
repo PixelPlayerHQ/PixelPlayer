@@ -193,7 +193,7 @@ class TtmlLyricsParserTest {
         val savedForms = listOf(
             LyricsUtils.toEnhancedLrc(synced),
             LyricsUtils.toEnhancedLrc(synced, includeWordTimings = false),
-            LyricsUtils.toLrcString(lyrics)
+            LyricsUtils.toLrcString(lyrics, LyricsFileFormat.LINE_SYNCED)
         )
         assertEquals(synced, LyricsUtils.parseLyrics(savedForms.first()).synced)
         savedForms.forEach { saved ->
@@ -202,6 +202,30 @@ class TtmlLyricsParserTest {
             assertEquals(synced.map { it.translation }, readBack.map { it.translation }, saved)
             assertEquals(synced.map { it.background?.text }, readBack.map { it.background?.text }, saved)
         }
+    }
+
+    @Test
+    fun lineBreakBetweenTimedWords_keepsTheWordsAfterIt() {
+        val lyrics = LyricsUtils.parseLyrics(
+            ttml(
+                body = """<p begin="6.000"><span begin="6.000" end="7.000">Hello</span><br/><span begin="7.000" end="8.000">World</span></p>"""
+            )
+        )
+
+        val line = requireNotNull(lyrics.synced).single()
+        assertEquals("Hello World", line.line)
+        assertEquals(listOf("Hello" to 6_000, "World" to 7_000), line.words!!.map { it.word to it.time })
+        assertEquals(listOf(true, true), line.words!!.map { it.startsNewWord })
+        assertEquals(listOf("Hello World"), lyrics.plain)
+    }
+
+    @Test
+    fun lineBreakInAParagraphWithoutWordTimes_staysALineBreak() {
+        val line = requireNotNull(
+            LyricsUtils.parseLyrics(ttml(body = """<p begin="6.000">Hello<br/>World</p>""")).synced
+        ).single()
+
+        assertEquals("Hello\nWorld", line.line)
     }
 
     @Test

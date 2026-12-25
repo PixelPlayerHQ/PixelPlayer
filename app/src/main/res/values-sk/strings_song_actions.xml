@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Zdieľať stanicu</string>
+    <string name="song_share_needs_download">Skladbu najprv stiahnite, potom ju môžete zdieľať.</string>
+    <string name="song_cancel_download">Zrušiť sťahovanie</string>
+    <string name="song_remove_from_queue">Odstrániť z frontu</string>
+    <string name="song_like_needs_library">Medzi obľúbené možno pridať iba skladby z knižnice.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d skladba sa vynechá. Upravovať možno iba skladby uložené v tomto zariadení.</item>
+        <item quantity="few">%d skladby sa vynechajú. Upravovať možno iba skladby uložené v tomto zariadení.</item>
+        <item quantity="many">%d skladby sa vynechá. Upravovať možno iba skladby uložené v tomto zariadení.</item>
+        <item quantity="other">%d skladieb sa vynechá. Upravovať možno iba skladby uložené v tomto zariadení.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">%d skladbu sa nepodarilo pridať. Skladby zo servera treba najprv stiahnuť.</item>
+        <item quantity="few">%d skladby sa nepodarilo pridať. Skladby zo servera treba najprv stiahnuť.</item>
+        <item quantity="many">%d skladby sa nepodarilo pridať. Skladby zo servera treba najprv stiahnuť.</item>
+        <item quantity="other">%d skladieb sa nepodarilo pridať. Skladby zo servera treba najprv stiahnuť.</item>
+    </plurals>
+</resources>

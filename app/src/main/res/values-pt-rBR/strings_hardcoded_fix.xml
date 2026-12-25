@@ -49,8 +49,9 @@
     <string name="metadata_error_invalid_input">Os dados inseridos são inválidos.</string>
     <string name="metadata_error_unsupported_format">Este formato de arquivo não permite edição.</string>
     <string name="metadata_error_write_failed">Falha ao gravar os metadados no arquivo. Ele pode estar corrompido.</string>
-    <string name="metadata_error_timeout">A operação demorou demais e foi cancelada.</string>
-    <string name="metadata_error_file_corrupted">O arquivo parece estar corrompido ou em um formato não compatível.</string>
+    <string name="metadata_error_no_space">Não há espaço suficiente para editar esta música. Libere armazenamento e tente novamente.</string>
+    <string name="metadata_error_out_of_memory">Não há memória suficiente para editar esta música. Feche outros apps e tente novamente.</string>
+    <string name="metadata_error_library_outdated">A biblioteca está desatualizada para esta música e está sendo atualizada. Tente novamente quando a verificação terminar.</string>
     <string name="metadata_error_io">Ocorreu um erro ao acessar o arquivo. Tente novamente.</string>
     <string name="metadata_error_unknown">Ocorreu um erro desconhecido ao editar os metadados.</string>
     <string name="metadata_error_unsupported_source">A fonte desta música não permite editar metadados.</string>

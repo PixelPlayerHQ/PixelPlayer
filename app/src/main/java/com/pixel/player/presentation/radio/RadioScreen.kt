@@ -39,6 +39,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -58,10 +60,11 @@ import com.pixel.player.data.radio.RadioGenres
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.radio.RadioTag
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
-import java.util.Locale
+import com.pixel.player.presentation.navigation.rememberBackAction
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -126,19 +129,32 @@ fun RadioScreen(
         )
     }
 
+    val locale = LocalConfiguration.current.locales[0]
     val lazyListState = rememberLazyListState()
+    // A genre tapped in a station's sheet: its section is near the top, above most of the stations.
+    var tagToReveal by remember { mutableStateOf<String?>(null) }
+    val tagSectionIndex = tagSectionIndex(favorites, recents, tags)
+    LaunchedEffect(tagToReveal, selectedTag, query) {
+        if (tagToReveal != null && tagToReveal == selectedTag && query.isBlank()) {
+            try {
+                lazyListState.animateScrollToItem(tagSectionIndex)
+            } finally {
+                tagToReveal = null
+            }
+        }
+    }
     val bottomPadding = MiniPlayerHeight +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
 
     CollapsibleTopBarScreen(
         title = stringResource(R.string.radio_title),
-        onBackClick = { navController.popBackStack() },
+        onBackClick = rememberBackAction(navController),
         lazyListState = lazyListState,
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = topBarHeight + 8.dp, bottom = bottomPadding),
+            contentPadding = screenContentPadding(topBar = topBar, top = 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "subtitle", contentType = "subtitle") {
@@ -146,11 +162,17 @@ fun RadioScreen(
                     text = stringResource(R.string.radio_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 28.dp),
+                    modifier = Modifier
+                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                        .padding(horizontal = 28.dp),
                 )
             }
             item(key = "search", contentType = "search") {
-                RadioSearchField(query = query, onQueryChange = viewModel::onQueryChange)
+                RadioSearchField(
+                    query = query,
+                    onQueryChange = viewModel::onQueryChange,
+                    modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                )
             }
 
             if (query.isNotBlank()) {
@@ -172,32 +194,34 @@ fun RadioScreen(
                         onRetry = viewModel::retry,
                     )
                 }
-                stationListSection(
-                    key = "country",
-                    title = {
-                        Text(stringResource(R.string.radio_section_country, countryDisplayName(countryCode)))
-                    },
-                    headerAction = {
-                        AssistChip(
-                            onClick = { showCountryPicker = true },
-                            label = { Text(countryCode) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.Public,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(AssistChipDefaults.IconSize),
-                                )
-                            },
-                        )
-                    },
-                    load = countryStations,
-                    expanded = "country" in expandedSections,
-                    onToggleExpanded = toggleSection,
-                    currentStationUuid = currentStationUuid,
-                    favoriteIds = favoriteIds,
-                    actions = actions,
-                    onRetry = viewModel::retry,
-                )
+                countryCode?.let { code ->
+                    stationListSection(
+                        key = "country",
+                        title = {
+                            Text(stringResource(R.string.radio_section_country, countryDisplayName(code, locale)))
+                        },
+                        headerAction = {
+                            AssistChip(
+                                onClick = { showCountryPicker = true },
+                                label = { Text(code) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Rounded.Public,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(AssistChipDefaults.IconSize),
+                                    )
+                                },
+                            )
+                        },
+                        load = countryStations,
+                        expanded = "country" in expandedSections,
+                        onToggleExpanded = toggleSection,
+                        currentStationUuid = currentStationUuid,
+                        favoriteIds = favoriteIds,
+                        actions = actions,
+                        onRetry = viewModel::retry,
+                    )
+                }
                 stationListSection(
                     key = "trending",
                     title = { Text(stringResource(R.string.radio_section_trending)) },
@@ -227,7 +251,9 @@ fun RadioScreen(
                     text = stringResource(R.string.radio_attribution),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    modifier = Modifier
+                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
                 )
             }
         }
@@ -237,15 +263,12 @@ fun RadioScreen(
         RadioStationSheet(
             station = station,
             isFavorite = station.uuid in favoriteIds,
-            onPlay = {
-                actions.play(it)
-                detailStation = null
-            },
+            onPlay = actions.play,
             onToggleFavorite = actions.toggleFavorite,
             onTagClick = { tag ->
-                detailStation = null
                 viewModel.onQueryChange("")
                 if (tag != selectedTag) viewModel.selectTag(tag)
+                tagToReveal = tag
             },
             onDismiss = { detailStation = null },
         )
@@ -257,17 +280,14 @@ fun RadioScreen(
             countries = countries,
             selectedCode = countryCode,
             onLoad = viewModel::loadCountries,
-            onSelect = { country ->
-                viewModel.selectCountry(country.code)
-                showCountryPicker = false
-            },
+            onSelect = { country -> viewModel.selectCountry(country.code) },
             onDismiss = { showCountryPicker = false },
         )
     }
 }
 
 @Composable
-private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     TextField(
         value = query,
         onValueChange = onQueryChange,
@@ -290,7 +310,7 @@ private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit) {
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     )
@@ -318,9 +338,9 @@ private fun SectionHeader(
 }
 
 @Composable
-private fun SectionMessage(text: String, onRetry: (() -> Unit)? = null) {
+private fun SectionMessage(text: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.Start,
@@ -334,9 +354,9 @@ private fun SectionMessage(text: String, onRetry: (() -> Unit)? = null) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SectionLoading() {
+private fun SectionLoading(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center,
@@ -354,10 +374,14 @@ private fun LazyListScope.stationTilesSection(
 ) {
     if (stations.isEmpty()) return
     item(key = "$key:header", contentType = "header") {
-        SectionHeader(title = { Text(stringResource(titleRes)) })
+        SectionHeader(
+            title = { Text(stringResource(titleRes)) },
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+        )
     }
     item(key = "$key:row", contentType = "tiles") {
         LazyRow(
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -381,10 +405,14 @@ private fun LazyListScope.tagSection(
     val ready = tags as? RadioLoad.Ready ?: return
     if (ready.value.isEmpty()) return
     item(key = "tags:header", contentType = "header") {
-        SectionHeader(title = { Text(stringResource(R.string.radio_section_genres)) })
+        SectionHeader(
+            title = { Text(stringResource(R.string.radio_section_genres)) },
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+        )
     }
     item(key = "tags:row", contentType = "chips") {
         LazyRow(
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -412,18 +440,31 @@ private fun LazyListScope.stationListSection(
     headerAction: (@Composable () -> Unit)? = null,
 ) {
     item(key = "$key:header", contentType = "header") {
-        SectionHeader(title = title, action = headerAction)
+        SectionHeader(
+            title = title,
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+            action = headerAction,
+        )
     }
     when (load) {
         RadioLoad.Idle -> Unit
-        RadioLoad.Loading -> item(key = "$key:loading", contentType = "loading") { SectionLoading() }
+        RadioLoad.Loading -> item(key = "$key:loading", contentType = "loading") {
+            SectionLoading(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+        }
         RadioLoad.Failed -> item(key = "$key:error", contentType = "message") {
-            SectionMessage(stringResource(R.string.radio_error_loading), onRetry)
+            SectionMessage(
+                stringResource(R.string.radio_error_loading),
+                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                onRetry,
+            )
         }
         is RadioLoad.Ready -> {
             if (load.value.isEmpty()) {
                 item(key = "$key:empty", contentType = "message") {
-                    SectionMessage(stringResource(R.string.radio_no_stations))
+                    SectionMessage(
+                        stringResource(R.string.radio_no_stations),
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                    )
                 }
                 return
             }
@@ -446,7 +487,9 @@ private fun LazyListScope.stationListSection(
                     TextButton(
                         onClick = { onToggleExpanded(key) },
                         shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                            .padding(horizontal = 16.dp),
                     ) {
                         Text(stringResource(if (expanded) R.string.radio_show_less else R.string.radio_show_more))
                     }
@@ -465,16 +508,28 @@ private fun LazyListScope.searchSection(
 ) {
     when (results) {
         RadioLoad.Idle -> item(key = "search:hint", contentType = "message") {
-            SectionMessage(stringResource(R.string.radio_search_min_length))
+            SectionMessage(
+                stringResource(R.string.radio_search_min_length),
+                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+            )
         }
-        RadioLoad.Loading -> item(key = "search:loading", contentType = "loading") { SectionLoading() }
+        RadioLoad.Loading -> item(key = "search:loading", contentType = "loading") {
+            SectionLoading(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+        }
         RadioLoad.Failed -> item(key = "search:error", contentType = "message") {
-            SectionMessage(stringResource(R.string.radio_error_loading), onRetry)
+            SectionMessage(
+                stringResource(R.string.radio_error_loading),
+                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                onRetry,
+            )
         }
         is RadioLoad.Ready -> {
             if (results.value.isEmpty()) {
                 item(key = "search:empty", contentType = "message") {
-                    SectionMessage(stringResource(R.string.radio_no_results))
+                    SectionMessage(
+                        stringResource(R.string.radio_no_results),
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                    )
                 }
             } else {
                 items(results.value, key = { "search:${it.uuid}" }, contentType = { "station" }) { station ->
@@ -485,7 +540,9 @@ private fun LazyListScope.searchSection(
                         onPlay = actions.play,
                         onShowDetails = actions.showDetails,
                         onToggleFavorite = actions.toggleFavorite,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null),
                     )
                 }
             }
@@ -493,11 +550,18 @@ private fun LazyListScope.searchSection(
     }
 }
 
-private fun countryDisplayName(code: String): String =
-    runCatching { Locale.Builder().setRegion(code).build().displayCountry }
-        .getOrNull()
-        ?.takeIf { it.isNotBlank() }
-        ?: code
+/**
+ * Position of the selected genre's section in the list: after the subtitle, the search field and
+ * the sections above it that have something to show, each a header and a row.
+ */
+private fun tagSectionIndex(
+    favorites: List<RadioStation>,
+    recents: List<RadioStation>,
+    tags: RadioLoad<ImmutableList<RadioTag>>,
+): Int {
+    val hasGenres = tags is RadioLoad.Ready && tags.value.isNotEmpty()
+    return 2 + 2 * listOf(favorites.isNotEmpty(), recents.isNotEmpty(), hasGenres).count { it }
+}
 
 private const val COLLAPSED_SECTION_SIZE = 8
 

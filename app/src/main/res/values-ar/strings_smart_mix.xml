@@ -33,6 +33,7 @@
     <string name="mix_saved">تم الحفظ باسم %1$s</string>
     <string name="mix_save_failed">تعذر حفظ قائمة التشغيل هذه. لا تزال المعاينة موجودة؛ حاول الحفظ مرة أخرى.</string>
     <string name="mix_no_matches">لم يتم العثور على أغانٍ مطابقة. عدّل طلبك أو اضبط الطاقة على تلقائي.</string>
+    <string name="mix_no_matches_auto_energy">لم يتم العثور على أغانٍ مطابقة. جرّب فناناً أو نوعاً أو حالة مزاجية أخرى.</string>
     <string name="mix_daily_updated">تم تحديث المزيج اليومي</string>
     <string name="mix_undo">تراجع</string>
     <plurals name="mix_matching_songs">

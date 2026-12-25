@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material3.Icon
@@ -128,6 +128,12 @@ fun SettingsSearchResultsContent(
                         val accentColor = colorScheme.settingsAccentColor(spec.category.iconTone)
                         val total = items.size
                         val shape = settingsGroupItemShape(index, total)
+                        val openSetting: () -> Unit = {
+                            onResultClick()
+                            navController.navigateSafely(
+                                SettingsRegistry.shownSetting(spec, uiState).createNavigationRoute()
+                            )
+                        }
 
                         when (spec.type) {
                             SettingType.SWITCH -> {
@@ -137,13 +143,11 @@ fun SettingsSearchResultsContent(
                                     subtitle = resultItem.matchedSubtitle,
                                     accentColor = accentColor,
                                     checked = isChecked,
+                                    enabled = spec.isAvailable(uiState),
                                     onToggle = { checked ->
                                         spec.onToggle?.invoke(settingsViewModel, checked)
                                     },
-                                    onCardClick = {
-                                        onResultClick()
-                                        navController.navigateSafely(spec.createNavigationRoute())
-                                    },
+                                    onCardClick = openSetting,
                                     shape = shape
                                 )
                             }
@@ -152,10 +156,7 @@ fun SettingsSearchResultsContent(
                                     title = resultItem.matchedTitle,
                                     subtitle = resultItem.matchedSubtitle,
                                     accentColor = accentColor,
-                                    onClick = {
-                                        onResultClick()
-                                        navController.navigateSafely(spec.createNavigationRoute())
-                                    },
+                                    onClick = openSetting,
                                     shape = shape
                                 )
                             }
@@ -191,6 +192,7 @@ fun SearchResultSwitchItem(
     subtitle: String?,
     accentColor: Color,
     checked: Boolean,
+    enabled: Boolean,
     onToggle: (Boolean) -> Unit,
     onCardClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape
@@ -236,6 +238,7 @@ fun SearchResultSwitchItem(
             Switch(
                 checked = checked,
                 onCheckedChange = onToggle,
+                enabled = enabled,
                 thumbContent = {
                     AnimatedContent(
                         targetState = checked,
@@ -309,7 +312,7 @@ fun SearchResultNavigableItem(
             }
 
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)

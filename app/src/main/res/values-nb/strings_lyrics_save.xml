@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Ord for ord (utvidet LRC)</string>
+    <string name="save_word_synced_lyrics_note">Noen andre spillere viser ordtidene som tekst.</string>
+    <string name="save_lyrics_replace_title">Erstatte sangtekstfilen?</string>
+    <string name="save_lyrics_replace_message">«%1$s» ligger allerede ved siden av sangen. Når du lagrer, erstattes alt innholdet.</string>
+    <string name="save_lyrics_replace_confirm">Erstatt</string>
+</resources>

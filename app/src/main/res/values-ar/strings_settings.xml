@@ -18,6 +18,7 @@
     <string name="backup_password_hint">كلمة مرور النسخة الاحتياطية</string>
     <string name="backup_password_mismatch">كلمتا المرور غير متطابقتين.</string>
     <string name="backup_password_too_short">استخدم 4 أحرف على الأقل.</string>
+    <string name="backup_password_lost">أُعيد تشغيل التطبيق أثناء اختيارك الملف. أدخل كلمة المرور مرة أخرى لحفظ النسخة الاحتياطية المشفرة.</string>
     <string name="backup_sections_selected_format">تم تحديد %1$d من أصل %2$d أقسام</string>
     <string name="backup_step_format">الخطوة %1$d من أصل %2$d</string>
     <string name="backup_summary_all">تم اختيار جميع الأقسام.</string>
@@ -42,8 +43,8 @@
     <string name="dialog_regenerate">إعادة التوليد</string>
     <string name="dialog_regenerate_daily_mix_body">سيؤدي هذا إلى تجاهل المزيج الحالي وإنشاء مزيج جديد بناءً على عادات الاستماع الأخيرة.</string>
     <string name="dialog_regenerate_daily_mix_title">إعادة توليد المزيج اليومي؟</string>
-    <string name="dialog_regenerate_palettes_confirm_body">سيؤدي هذا إلى مسح بيانات السمات المخزنة مؤقتاً وإعادة بناء جميع أنماط لوحات الألوان لـ %1$d من أغلفة الألبومات الفريدة.</string>
-    <string name="dialog_regenerate_palettes_progress_body">إعادة بناء متغيرات الألوان المخزنة مؤقتاً لـ %1$d من أغلفة الألبومات الفريدة. قد يستغرق هذا الإجراء بعض الوقت في المكتبات الكبيرة.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">سيؤدي هذا إلى مسح بيانات السمات المخزنة مؤقتاً وإعادة بناء لوحات ألوان الأغلفة (العدد: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">إعادة بناء لوحات ألوان الأغلفة المخزنة مؤقتاً (العدد: %1$d). قد يستغرق هذا بعض الوقت في المكتبات الكبيرة.</string>
     <string name="dialog_regenerate_palettes_title">إعادة توليد جميع لوحات ألوان الألبومات؟</string>
     <string name="dialog_regenerate_stats_body">سيؤدي هذا إلى مسح ذاكرة التخزين المؤقت للإحصاءات وفرض إعادة الحساب من سجل قاعدة البيانات.</string>
     <string name="dialog_regenerate_stats_title">إعادة توليد الإحصائيات؟</string>
@@ -53,14 +54,14 @@
     <string name="import_backup_toolbar_title">استيراد نسخة احتياطية</string>
     <string name="import_browse_file">تصفح لاختيار الملف</string>
     <string name="import_inspecting">جاري الفحص…</string>
-    <string name="import_no_recent_subtitle">النسخ الاحتياطية التي تم استيرادها سابقاً ستظهر هنا.</string>
+    <string name="import_no_recent_subtitle">النسخ الاحتياطية التي تحفظها أو تستعيدها تظهر هنا.</string>
     <string name="import_no_recent_title">لا توجد نسخ احتياطية حديثة</string>
     <string name="import_recent_backups">النسخ الاحتياطية الأخيرة</string>
     <string name="label_disabled">مُعطل</string>
     <string name="label_enabled">مُمكّن</string>
     <string name="label_off">معطل</string>
     <string name="label_on">مفعل</string>
-    <string name="palette_force_regenerate_subtitle">اختر أغنية لمسح بيانات السمات المخزنة مؤقتاً وإعادة توليد جميع أنماط لوحات الألوان من غلاف الألبوم.</string>
+    <string name="palette_force_regenerate_subtitle">اختر أغنية لمسح بيانات السمات المخزنة مؤقتاً وإعادة توليد لوحة الألوان من غلاف الألبوم.</string>
     <string name="palette_force_regenerate_title">فرض إعادة توليد لوحة ألوان الألبوم</string>
     <string name="palette_regenerating_progress">جاري إعادة توليد لوحة الألوان…</string>
     <string name="rebuild">إعادة البناء</string>
@@ -133,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">إعادة إنشاء قائمة تشغيل المزيج اليومي فوراً.</string>
     <string name="setcat_force_daily_mix_title">فرض إعادة توليد المزيج اليومي</string>
     <string name="setcat_force_palette_empty">لم يتم العثور على أي أغانٍ تحتوي على غلاف ألبوم.</string>
-    <string name="setcat_force_palette_subtitle">إعادة بناء جميع متغيرات لوحة الألوان المخزنة مؤقتاً لكل غلاف ألبوم، أو اختر غلافاً واحداً لتحديثه.</string>
+    <string name="setcat_force_palette_subtitle">إعادة بناء لوحة الألوان المخزنة مؤقتاً لكل غلاف ألبوم، أو اختر غلافاً واحداً لتحديثه.</string>
     <string name="setcat_force_palette_title">فرض إعادة توليد لوحة ألوان الألبوم</string>
     <string name="setcat_force_stats_subtitle">مسح ذاكرة التخزين المؤقت وإعادة حساب إحصاءات التشغيل بالكامل.</string>
     <string name="setcat_force_stats_title">فرض إعادة توليد الإحصائيات</string>
@@ -281,8 +282,8 @@
     <string name="toast_full_rescan_started">بدأ الفحص الكامل من جديد…</string>
     <string name="toast_library_sync_finished">انتهت مزامنة المكتبة</string>
     <string name="toast_rebuilding_database">جاري إعادة بناء قاعدة البيانات…</string>
-    <string name="toast_regenerated_palettes_all">تم إعادة توليد %1$d من لوحات ألوان الألبومات</string>
-    <string name="toast_regenerated_palettes_partial">تم إعادة توليد %1$d من أصل %2$d من لوحات ألوان الألبومات</string>
+    <string name="toast_regenerated_palettes_all">لوحات ألوان الألبومات المُعاد توليدها: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">لوحات ألوان الألبومات المُعاد توليدها: %1$d من %2$d</string>
     <string name="toast_stats_regeneration_started">بدأت عملية إعادة توليد الإحصائيات</string>
     <string name="working_ellipsis">جاري العمل…</string>
     <string name="setcat_about_pixelplayer_title">حول PixelPlayer</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">حجم الواجهة</string>
     <string name="setcat_interface_scale_subtitle">غيّر حجم واجهة التطبيق دون تغيير إعدادات العرض في Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">حجم البيانات %1$dMB، لذلك تم تخطي التحقق من المعاينة لتجنب نفاد الذاكرة.</string>
     <string name="backup_warning_legacy_schema">هذه نسخة احتياطية قديمة (v%1$d). قد لا تتوفر بعض الوحدات الجديدة.</string>
 </resources>

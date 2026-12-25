@@ -3,6 +3,7 @@ package com.pixel.player.data.service
 import android.os.SystemClock
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.service.SleepTimerSession.CountedPlay
 import com.pixel.player.data.service.SleepTimerSession.Event
 import com.pixel.player.data.service.SleepTimerSession.Timer
@@ -16,9 +17,9 @@ import timber.log.Timber
 /**
  * Enforces the sleep timers inside MusicService:
  *
- * - Duration: a wall-clock countdown on the service scope, with the CPU kept awake through
- *   audio offload, plus an [SleepTimerAlarmScheduler] alarm as a backstop. An inexact alarm
- *   may fire well after the requested time, so the alarm alone is not enough.
+ * - Duration: a wall-clock countdown on the service scope, for which the engine keeps the CPU
+ *   awake while music plays, plus an [SleepTimerAlarmScheduler] alarm as a backstop. An inexact
+ *   alarm may fire well after the requested time, so the alarm alone is not enough.
  * - End of track: a [DualPlayerEngine.SleepTimerHold] that turns crossfade off and pauses the
  *   master when the current item ends, whatever the queue, repeat or shuffle mode.
  * - Counted play: repeat-one with crossfade off (each loop is then a REPEAT transition we can
@@ -38,6 +39,8 @@ internal class SleepTimerController(
     private val sessionPlayer: () -> Player,
     /** Remembers a newly chosen duration so the Quick Settings tile can start it again. */
     private val onDurationChosen: (minutes: Int) -> Unit,
+    /** Keeps a timer that has to wait for the music, also when the service ends before that. */
+    private val onTimerRequested: (SleepTimerRequest) -> Unit,
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
@@ -70,6 +73,18 @@ internal class SleepTimerController(
         val durationMs = clampedMinutes * 60_000L
         runCountdown(totalMillis = durationMs, remainingMillis = durationMs)
         Timber.tag(TAG).d("Duration sleep timer set for %d minutes", clampedMinutes)
+    }
+
+    /**
+     * For timers set from outside the app. While nothing plays the service can end at any time and
+     * take a countdown with it, so the timer is then left as a [SleepTimerRequest].
+     */
+    fun startTimerWithMusic(minutes: Int) {
+        if (SleepTimerRequest.isNeeded(sessionPlayer().hasForegroundPlaybackIntent(), session.timer.value)) {
+            onTimerRequested(SleepTimerRequest.of(minutes, wallClock()))
+        } else {
+            setDurationTimer(minutes)
+        }
     }
 
     /** Freezes a running countdown; playback is not touched. */
@@ -112,7 +127,7 @@ internal class SleepTimerController(
     /** Runs a sleep-timer command from the notification, the Quick Settings tile or the UI. */
     fun handleCommand(command: String, minutes: Int) {
         when (command) {
-            SleepTimerCommands.ACTION_START -> setDurationTimer(minutes)
+            SleepTimerCommands.ACTION_START -> startTimerWithMusic(minutes)
             SleepTimerCommands.ACTION_PAUSE -> pauseDurationTimer()
             SleepTimerCommands.ACTION_RESUME -> resumeDurationTimer()
             SleepTimerCommands.ACTION_EXTEND -> extendDurationTimer(minutes)
@@ -153,8 +168,10 @@ internal class SleepTimerController(
         val timer = session.timer.value as? Timer.Duration ?: return
         if (timer.isPaused) return
         Timber.tag(TAG).d("Duration sleep timer expired. Pausing playback.")
-        cancelTimer()
+        // Before the timer goes: the engine keeps the CPU awake for it, and then until the pause
+        // has faded out.
         sessionPlayer().pause()
+        cancelTimer()
         session.emit(Event.DurationExpired)
     }
 
@@ -172,6 +189,8 @@ internal class SleepTimerController(
             Timber.tag(TAG).d("End-of-track timer ignored: no active song")
             return
         }
+        // A live stream never ends.
+        if (RadioStationMedia.isStation(songId)) return
         cancelTimer()
         // Both pause at the end of the current item; the end-of-track timer wins.
         stopCountedPlay(restoreRepeatMode = true)
@@ -192,9 +211,14 @@ internal class SleepTimerController(
     // Counted play
     // ------------------------
 
+    /** The repeat mode the user chose, also while counted play repeats the song instead. */
+    val userRepeatMode: Int
+        get() = repeatModeBeforeCountedPlay ?: sessionPlayer().repeatMode
+
     fun startCountedPlay(count: Int) {
         val player = sessionPlayer()
         val songId = player.currentMediaItem?.mediaId ?: return
+        if (RadioStationMedia.isStation(songId)) return
         stopCountedPlay(restoreRepeatMode = true)
         if (session.timer.value is Timer.EndOfTrack) cancelTimer()
 
@@ -266,7 +290,9 @@ internal class SleepTimerController(
     }
 
     fun onPlaybackEnded() {
-        // The end of the queue pauses playback anyway.
+        // The pause at the end of the last song is reported next. Ending the timer before it would
+        // lift the hold that tells the engine to stay paused; onPausedAtEndOfItem ends it.
+        if (!sessionPlayer().playWhenReady) return
         (session.timer.value as? Timer.EndOfTrack)?.let { finishEndOfTrack(it) }
     }
 

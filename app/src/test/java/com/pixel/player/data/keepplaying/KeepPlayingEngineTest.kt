@@ -66,7 +66,8 @@ class KeepPlayingEngineTest {
         }
         val accept = slot<(NavidromeSong) -> Boolean>()
         coEvery { subsonic.similarTo(any(), any(), capture(accept), any(), any()) } answers {
-            serverIds.map { NavidromeSong.empty().copy(id = it) }.filter { accept.captured(it) }
+            serverIds.map { SubsonicRadioPick(NavidromeSong.empty().copy(id = it), isSimilar = true) }
+                .filter { accept.captured(it.song) }
         }
         val eligible = slot<(Song) -> Boolean>()
         val count = slot<Int>()
@@ -90,6 +91,17 @@ class KeepPlayingEngineTest {
 
         assertThat(result.map { it.song.id }).containsExactly("l1", "l2").inOrder()
         coVerify { nlp.similarSongs(library, match { "seed" in it }, any(), any(), any()) }
+    }
+
+    @Test
+    fun `the server's copies of queued songs are skipped`() = runTest {
+        fun Song.track(title: String) = copy(title = title, artist = "Queen", duration = 200_000L)
+        val library = listOf(cloud("seed").track("Innuendo"), cloud("deluxe").track("Innuendo"), cloud("b").track("Breakthru"))
+        serverIds = listOf("deluxe", "b")
+
+        val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 5)
+
+        assertThat(result.map { it.song.id }).containsExactly("nd-b")
     }
 
     @Test

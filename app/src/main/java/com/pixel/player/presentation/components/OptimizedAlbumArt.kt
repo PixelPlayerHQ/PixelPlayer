@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,9 +27,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.annotation.ExperimentalCoilApi
-import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.compose.rememberAsyncImagePainter
+import coil.decode.DataSource
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -36,7 +37,9 @@ import coil.size.Dimension
 import coil.size.Size
 import com.pixel.player.R
 import com.pixel.player.utils.LocalArtworkUri
+import kotlinx.coroutines.delay
 
+private const val CoverFadeMillis = 350
 internal const val MaxSafeAlbumArtDimensionPx = 2048
 internal val SafeOriginalAlbumArtSize = Size(MaxSafeAlbumArtDimensionPx, MaxSafeAlbumArtDimensionPx)
 
@@ -46,8 +49,7 @@ fun OptimizedAlbumArt(
     uri: Any?,
     title: String,
     modifier: Modifier = Modifier,
-    targetSize: Size = SafeOriginalAlbumArtSize,
-    placeholderModel: Any? = null
+    targetSize: Size = SafeOriginalAlbumArtSize
 ) {
     val artworkModel = rememberArtworkModelWithCacheVersion(uri)
     val context = LocalContext.current
@@ -98,8 +100,7 @@ fun OptimizedAlbumArt(
             }.build()
             else -> ImageRequest.Builder(context)
                 .data(artworkModel)
-                .crossfade(350)
-                .error(R.drawable.ic_music_placeholder)
+                .crossfade(CoverFadeMillis)
                 .size(requestTargetSize)
                 .memoryCachePolicy(CachePolicy.ENABLED)
                 .diskCachePolicy(if (isStableLocalArtwork) CachePolicy.DISABLED else CachePolicy.ENABLED)
@@ -114,35 +115,37 @@ fun OptimizedAlbumArt(
                 .build()
         }
     }
-    var lastSuccessPainter by remember(requestModel.data) { mutableStateOf<Painter?>(null) }
     val painter = rememberAsyncImagePainter(
         model = requestModel,
-        contentScale = ContentScale.Crop,
-        onSuccess = { state ->
-            lastSuccessPainter = state.painter
-        }
+        placeholder = null,
+        contentScale = ContentScale.Crop
     )
-    val state = painter.state
+    // For a moment after the cover changes the painter still reports the previous one.
+    val loaded = (painter.state as? AsyncImagePainter.State.Success)
+        ?.takeIf { it.result.request.data == requestModel.data }
+    // The cover that is fully visible. Coil fades a new one in from transparent, so this one or
+    // the placeholder stays beneath it until the fade is over.
+    var shownCover by remember(requestModel.data) { mutableStateOf<Painter?>(null) }
+    val isFadingIn = loaded != null && loaded.painter != shownCover &&
+        loaded.result.dataSource != DataSource.MEMORY_CACHE
+    LaunchedEffect(requestModel.data, loaded?.painter) {
+        if (loaded == null) return@LaunchedEffect
+        if (isFadingIn) delay(CoverFadeMillis.toLong())
+        shownCover = loaded.painter
+    }
     val description = stringResource(R.string.cd_album_art_of, title)
 
     // Avoid SubcomposeAsyncImage (SubcomposeLayout overhead on every carousel swipe) by layering
     // the fallback directly in a standard Box while keeping the AsyncImagePainter mounted.
     Box(modifier = modifier) {
-        if (state !is AsyncImagePainter.State.Success) {
-            val cachedPainter = lastSuccessPainter
-            if (cachedPainter != null) {
+        if (loaded == null || isFadingIn) {
+            val previousCover = shownCover
+            if (previousCover != null) {
                 Image(
-                    painter = cachedPainter,
-                    contentDescription = description,
+                    painter = previousCover,
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
-                )
-            } else if (placeholderModel != null && state is AsyncImagePainter.State.Loading) {
-                AsyncImage(
-                    model = placeholderModel,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
                 )
             } else {
                 PlaceholderContent(title = title)

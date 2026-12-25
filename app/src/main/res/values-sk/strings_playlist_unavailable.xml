@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="one">%d skladba nie je dostupná</item>
+        <item quantity="few">%d skladby nie sú dostupné</item>
+        <item quantity="many">%d skladby nie je dostupných</item>
+        <item quantity="other">%d skladieb nie je dostupných</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Odstránené, alebo na pamäťovej karte či serveri, ktoré nie sú pripojené.</string>
+    <string name="playlist_unavailable_remove_title">Odstrániť nedostupné skladby?</string>
+    <string name="playlist_unavailable_remove_body">Odstránia sa len z tohto playlistu. Skladby z nepripojenej pamäťovej karty alebo servera sa doň samy nevrátia.</string>
+</resources>

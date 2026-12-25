@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">No hay suficiente espacio libre</string>
+    <string name="cloud_downloads_waiting_for_space">Libera espacio y las descargas en espera continuarán.</string>
+    <string name="cloud_download_error_connection">Se perdió la conexión con el servidor</string>
+    <string name="cloud_download_error_access_denied">El servidor denegó el acceso. Revisa tu cuenta.</string>
+    <string name="cloud_download_error_not_found">El servidor ya no tiene esta pista</string>
+    <string name="cloud_download_error_server">El servidor informó de un error</string>
+    <string name="cloud_download_error_not_audio">El servidor no envió un archivo de audio</string>
+    <string name="cloud_download_error_too_large">El archivo es demasiado grande para descargarlo</string>
+    <string name="cloud_download_error_account">La cuenta de esta pista no está conectada</string>
+    <string name="cloud_download_error_interrupted">La descarga se interrumpió demasiadas veces. Mantén la app abierta e inténtalo de nuevo.</string>
+    <string name="cloud_download_already_queued">Estas pistas ya están descargadas o en cola.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">Falló %1$d descarga</item>
+        <item quantity="many">Fallaron %1$d descargas</item>
+        <item quantity="other">Fallaron %1$d descargas</item>
+    </plurals>
+</resources>

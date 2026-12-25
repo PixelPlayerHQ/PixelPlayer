@@ -5,7 +5,6 @@
     <string name="song_info_label_path">Cesta</string>
     <string name="song_info_open_source">Otevřít zdroj</string>
     <string name="song_info_open_source_failed">Tento odkaz se nepodařilo otevřít v žádné aplikaci</string>
-    <string name="cd_playlist_artwork">Obal playlistu</string>
     <string name="home_your_mix_subtitle">Dnešní mix pro vás</string>
     <string name="home_your_mix_queue_name">Váš mix</string>
     <string name="queue_name_liked_songs">Oblíbené skladby</string>

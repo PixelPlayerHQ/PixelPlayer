@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.viewmodel
 
 import com.pixel.player.data.model.Song
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -119,6 +120,28 @@ class MultiSelectionStateHolderTest {
         holder.applyDragSelection(select = listOf(selected), deselect = listOf(song("not selected")))
 
         assertSame(before, holder.selectedSongs.value)
+    }
+
+    @Test
+    fun `selecting a loaded library keeps the order and every song's number`() = runTest {
+        val holder = MultiSelectionStateHolder()
+        holder.toggleSelection(song("2"))
+
+        holder.selectAllLoaded(listOf(song("1"), song("2"), song("3"), song("1")))
+
+        assertEquals(listOf("2", "1", "3"), holder.selectedSongs.value.map { it.id })
+        assertEquals(listOf(2, 1, 3, null), listOf("1", "2", "3", "4").map(holder::getSelectionIndex))
+    }
+
+    @Test
+    fun `songs that finish loading after the selection was cleared are not selected`() = runTest {
+        val holder = MultiSelectionStateHolder()
+        holder.toggleSelection(song("1"))
+        holder.clearSelection()
+
+        holder.selectAllLoaded(listOf(song("1"), song("2")))
+
+        assertFalse(holder.isSelectionMode.value)
     }
 
     private fun song(id: String) = Song.emptySong().copy(id = id, title = "Song $id")

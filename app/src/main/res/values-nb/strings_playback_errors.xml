@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Kunne ikke spille «%1$s», hopper over</string>
+    <string name="player_error_stopped">Kunne ikke spille «%1$s»</string>
+    <string name="player_server_waiting">Kan ikke nå serveren. Venter på tilkobling…</string>
+    <string name="player_server_unreachable">Får fortsatt ikke kontakt med serveren. Trykk på spill av for å prøve igjen.</string>
+</resources>

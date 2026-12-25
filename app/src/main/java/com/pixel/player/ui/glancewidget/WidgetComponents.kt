@@ -2,16 +2,20 @@ package com.pixel.player.ui.glancewidget
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
+import android.os.Build
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.glance.ColorFilter
-import androidx.glance.LocalContext
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
 import androidx.glance.Image
 import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.Action
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.clickable
@@ -21,118 +25,101 @@ import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.ContentScale
-import androidx.glance.layout.fillMaxSize
+import androidx.glance.layout.Row
+import androidx.glance.layout.RowScope
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.unit.ColorProvider
 import com.pixel.player.R
-import timber.log.Timber
+import com.pixel.player.data.model.PlayerInfo
+import com.pixel.player.utils.AppLocaleManager
+
+/** The current song's cover, for [AlbumArtImage]. */
+@Composable
+internal fun rememberCover(playerInfo: PlayerInfo): WidgetCover? =
+    remember(playerInfo.albumArt) { playerInfo.albumArt?.let(WidgetCover::of) }
 
 @Composable
-fun AlbumArtImage(
+internal fun AlbumArtImage(
+    cover: WidgetCover?,
+    shape: WidgetCoverShape,
     modifier: GlanceModifier = GlanceModifier,
-    bitmapData: ByteArray?,
-    albumArtUri: String? = null,
-    size: Dp,
-    context: Context,
-    cornerRadius: Dp
 ) {
-    val imageProvider = bitmapData?.let { data ->
-        val cacheKey = AlbumArtBitmapCache.getKey(data)
-        var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
-
-        if (bitmap == null) {
-            try {
-                val options = BitmapFactory.Options().apply {
-                    inJustDecodeBounds = true
-                }
-                BitmapFactory.decodeByteArray(data, 0, data.size, options)
-
-                var inSampleSize = 1
-                val targetSizePx = (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
-
-                if (options.outHeight > targetSizePx || options.outWidth > targetSizePx) {
-                    val halfHeight = options.outHeight / 2
-                    val halfWidth = options.outWidth / 2
-                    while (halfHeight / inSampleSize >= targetSizePx &&
-                        halfWidth / inSampleSize >= targetSizePx
-                    ) {
-                        inSampleSize *= 2
-                    }
-                }
-
-                options.inSampleSize = inSampleSize
-                options.inJustDecodeBounds = false
-                bitmap = BitmapFactory.decodeByteArray(data, 0, data.size, options)
-
-                bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
-            } catch (e: Exception) {
-                Timber.tag("WidgetImage").e(e, "Error decoding bitmap")
-                bitmap = null
-            }
-        }
-        bitmap?.let { ImageProvider(it) }
-    } ?: albumArtUri?.let { rawUri ->
-        val cacheKey = "uri:$rawUri"
-        var bitmap = AlbumArtBitmapCache.getBitmap(cacheKey)
-        if (bitmap == null) {
-            bitmap = decodeAlbumArtFromUri(
-                context = context,
-                rawUri = rawUri,
-                requestedSize = size
-            )
-            bitmap?.let { AlbumArtBitmapCache.putBitmap(cacheKey, it) }
-        }
-        bitmap?.let { ImageProvider(it) }
-    }
-
-    val cdAlbumArt = context.getString(R.string.widget_album_art)
-    val cdPlaceholder = context.getString(R.string.widget_album_art_placeholder)
-    Box(
-        modifier = modifier
-    ) {
-        if (imageProvider != null) {
+    val context = LocalContext.current
+    val bitmap = cover?.let { rememberCoverBitmap(context, it, shape) }
+    val sizedModifier = modifier.size(shape.width, shape.height)
+    if (bitmap != null) {
+        Image(
+            provider = ImageProvider(bitmap),
+            contentDescription = context.getString(R.string.widget_album_art),
+            modifier = sizedModifier.cornerRadius(shape.cornerRadius),
+            contentScale = ContentScale.Crop
+        )
+    } else {
+        Box(
+            modifier = sizedModifier.roundedBackground(GlanceTheme.colors.surfaceVariant, shape.cornerRadius),
+            contentAlignment = Alignment.Center
+        ) {
             Image(
-                provider = imageProvider,
-                contentDescription = cdAlbumArt,
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .cornerRadius(cornerRadius),
-                contentScale = ContentScale.Crop
+                provider = ImageProvider(R.drawable.ic_music_placeholder),
+                contentDescription = context.getString(R.string.widget_album_art_placeholder),
+                modifier = GlanceModifier.size(min(shape.width, shape.height) * 0.6f),
+                contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant)
             )
-        } else {
-            Box(
-                modifier = GlanceModifier
-                    .fillMaxSize()
-                    .cornerRadius(cornerRadius)
-                    .background(GlanceTheme.colors.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    provider = ImageProvider(R.drawable.ic_music_placeholder),
-                    contentDescription = cdPlaceholder,
-                    modifier = GlanceModifier.size(size * 0.6f),
-                    contentScale = ContentScale.Fit,
-                    colorFilter = ColorFilter.tint(GlanceTheme.colors.onSurfaceVariant)
-                )
-            }
         }
     }
 }
 
-private fun decodeAlbumArtFromUri(
-    context: Context,
-    rawUri: String,
-    requestedSize: Dp,
-): Bitmap? {
-    val targetPx = (requestedSize.value * context.resources.displayMetrics.density)
-        .toInt()
-        .coerceAtLeast(64)
-    return decodeWidgetAlbumArtBitmap(
-        context = context,
-        rawUri = rawUri,
-        targetWidthPx = targetPx,
-        targetHeightPx = targetPx,
-    )
+/**
+ * The covers of an update are normally loaded before the widgets are drawn. After a restart of the
+ * process, in a new size or when loading takes long, they come in here.
+ */
+@Composable
+private fun rememberCoverBitmap(context: Context, cover: WidgetCover, shape: WidgetCoverShape): Bitmap? {
+    val request = widgetCoverRequest(cover, shape, context.resources.displayMetrics.density)
+    // Kept while the same cover loads in another size, but never for another song.
+    val bitmap = remember(cover.id) { mutableStateOf(WidgetCovers.cached(request)) }
+    LaunchedEffect(request.key) {
+        WidgetCovers.load(context, request)?.let { bitmap.value = it }
+    }
+    return bitmap.value
+}
+
+/** Android 11 ignores [cornerRadius]; a tinted shape takes its place there. */
+internal fun GlanceModifier.roundedBackground(color: ColorProvider, radius: Dp): GlanceModifier =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        background(color).cornerRadius(radius)
+    } else {
+        background(ImageProvider(shapeWithRadius(radius)), colorFilter = ColorFilter.tint(color))
+    }
+
+private fun shapeWithRadius(radius: Dp): Int = when {
+    radius < 13.dp -> R.drawable.widget_shape_10
+    radius < 20.dp -> R.drawable.widget_shape_16
+    radius in 26.dp..29.dp -> R.drawable.widget_shape_28
+    else -> R.drawable.widget_shape_pill
+}
+
+/**
+ * Lays [items] out from left to right in every language, like the playback buttons in the app. The
+ * launcher mirrors rows when the device language, not the app's, runs from right to left.
+ */
+@Composable
+internal fun LeftToRightRow(
+    modifier: GlanceModifier,
+    gap: Dp,
+    items: List<@Composable RowScope.() -> Unit>,
+) {
+    val context = LocalContext.current
+    val isMirrored = remember { AppLocaleManager.isDeviceRightToLeft(context) }
+    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        (if (isMirrored) items.asReversed() else items).forEachIndexed { index, item ->
+            if (index > 0) Spacer(GlanceModifier.width(gap))
+            item()
+        }
+    }
 }
 
 @Composable
@@ -148,8 +135,7 @@ fun WidgetIconButton(
 ) {
     Box(
         modifier = modifier
-            .background(backgroundColor)
-            .cornerRadius(cornerRadius)
+            .roundedBackground(backgroundColor, cornerRadius)
             .clickable(action),
         contentAlignment = Alignment.Center
     ) {
@@ -162,6 +148,10 @@ fun WidgetIconButton(
     }
 }
 
+/** The tap on a button that sends one of [PlayerActions] to the player. */
+internal fun playerAction(action: String): Action =
+    actionRunCallback<PlayerControlActionCallback>(actionParametersOf(PlayerActions.key to action))
+
 @Composable
 fun PreviousButton(
     modifier: GlanceModifier,
@@ -171,10 +161,9 @@ fun PreviousButton(
     iconSize: Dp = 20.dp
 ) {
     val context = LocalContext.current
-    val params = actionParametersOf(PlayerActions.key to PlayerActions.PREVIOUS)
     WidgetIconButton(
         modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
+        action = playerAction(PlayerActions.PREVIOUS),
         backgroundColor = backgroundColor,
         iconColor = iconColor,
         imageProvider = ImageProvider(R.drawable.rounded_skip_previous_filled_24),
@@ -193,10 +182,9 @@ fun NextButton(
     iconSize: Dp = 20.dp
 ) {
     val context = LocalContext.current
-    val params = actionParametersOf(PlayerActions.key to PlayerActions.NEXT)
     WidgetIconButton(
         modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
+        action = playerAction(PlayerActions.NEXT),
         backgroundColor = backgroundColor,
         iconColor = iconColor,
         imageProvider = ImageProvider(R.drawable.rounded_skip_next_filled_24),
@@ -216,10 +204,9 @@ fun PlayPauseButton(
     iconSize: Dp = 22.dp
 ) {
     val context = LocalContext.current
-    val params = actionParametersOf(PlayerActions.key to PlayerActions.PLAY_PAUSE)
     WidgetIconButton(
         modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
+        action = playerAction(PlayerActions.PLAY_PAUSE),
         backgroundColor = backgroundColor,
         iconColor = iconColor,
         imageProvider = ImageProvider(
@@ -242,10 +229,9 @@ fun ShuffleButton(
     cornerRadius: Dp
 ) {
     val context = LocalContext.current
-    val params = actionParametersOf(PlayerActions.key to PlayerActions.SHUFFLE)
     WidgetIconButton(
         modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
+        action = playerAction(PlayerActions.SHUFFLE),
         backgroundColor = backgroundColor,
         iconColor = iconColor,
         imageProvider = ImageProvider(R.drawable.rounded_shuffle_24),
@@ -263,10 +249,9 @@ fun RepeatButton(
     cornerRadius: Dp
 ) {
     val context = LocalContext.current
-    val params = actionParametersOf(PlayerActions.key to PlayerActions.REPEAT)
     WidgetIconButton(
         modifier = modifier,
-        action = actionRunCallback<PlayerControlActionCallback>(params),
+        action = playerAction(PlayerActions.REPEAT),
         backgroundColor = backgroundColor,
         iconColor = iconColor,
         imageProvider = ImageProvider(iconRes),

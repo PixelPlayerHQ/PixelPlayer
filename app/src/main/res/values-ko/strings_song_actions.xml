@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">방송국 공유</string>
+    <string name="song_share_needs_download">이 곡을 먼저 다운로드해야 공유할 수 있습니다.</string>
+    <string name="song_cancel_download">다운로드 취소</string>
+    <string name="song_remove_from_queue">대기열에서 제거</string>
+    <string name="song_like_needs_library">라이브러리에 있는 곡만 좋아요를 표시할 수 있습니다.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="other">%d곡은 제외됩니다. 이 기기에 저장된 곡만 편집할 수 있습니다.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="other">%d곡을 추가하지 못했습니다. 서버의 곡은 먼저 다운로드해야 합니다.</item>
+    </plurals>
+</resources>

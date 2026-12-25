@@ -16,9 +16,11 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -109,17 +111,23 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
         boundAccountId.value = accountId
     }
 
+    /** Counts what each option changes. Until that works, it is tried again as the account's sync gets on. */
     fun loadPreview() {
         val repository = target.value ?: return
         previewJob?.cancel()
         _preview.value = FavoriteLinkPreviewUi.Loading
         previewJob = viewModelScope.launch {
-            _preview.value = repository.previewFavoriteLink().fold(
-                onSuccess = { preview ->
-                    preview?.let(FavoriteLinkPreviewUi::Ready) ?: FavoriteLinkPreviewUi.LibraryPending
-                },
-                onFailure = { FavoriteLinkPreviewUi.Failed }
-            )
+            repository.observeFavoriteLinkPreview()
+                .map { result ->
+                    result.fold(
+                        onSuccess = { preview ->
+                            preview?.let(FavoriteLinkPreviewUi::Ready) ?: FavoriteLinkPreviewUi.LibraryPending
+                        },
+                        onFailure = { FavoriteLinkPreviewUi.Failed }
+                    )
+                }
+                .onEach { _preview.value = it }
+                .firstOrNull { it is FavoriteLinkPreviewUi.Ready }
         }
     }
 

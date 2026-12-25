@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">No se pudo reproducir «%1$s»; se omite</string>
+    <string name="player_error_stopped">No se pudo reproducir «%1$s»</string>
+    <string name="player_server_waiting">No se puede acceder al servidor. Esperando la conexión…</string>
+    <string name="player_server_unreachable">Sigue sin haber acceso al servidor. Pulsa reproducir para volver a intentarlo.</string>
+</resources>

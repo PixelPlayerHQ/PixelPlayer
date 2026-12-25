@@ -15,7 +15,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
@@ -77,7 +79,11 @@ fun CloudLibraryPickerSheet(
     }
     var selectedIds by remember(items) { mutableStateOf(selectableIds) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    // Confirming ends the state the sheet is shown for; [onDismiss] would sync everything instead.
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss = {})
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -85,63 +91,69 @@ fun CloudLibraryPickerSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
         ) {
-            SheetTitle(
-                text = stringResource(R.string.auth_select_libraries_title),
-                contentPadding = PaddingValues(bottom = 4.dp)
-            )
-            Text(
-                text = stringResource(R.string.auth_select_libraries_subtitle),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Box(modifier = Modifier.clip(RoundedCornerShape(SegmentedGroupCorner))) {
-                CloudLibrarySelectorChoice(
-                    icon = Icons.Rounded.SelectAll,
-                    title = stringResource(R.string.dash_libraries_all),
-                    subtitle = stringResource(R.string.dash_libraries_all_subtitle),
-                    checked = selectedIds.size == selectableIds.size,
-                    enabled = true,
-                    onClick = { selectedIds = selectableIds }
+            Column(
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                SheetTitle(
+                    text = stringResource(R.string.auth_select_libraries_title),
+                    contentPadding = PaddingValues(bottom = 4.dp)
                 )
-            }
+                Text(
+                    text = stringResource(R.string.auth_select_libraries_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(16.dp))
 
-            Spacer(modifier = Modifier.height(12.dp))
+                Box(modifier = Modifier.clip(RoundedCornerShape(SegmentedGroupCorner))) {
+                    CloudLibrarySelectorChoice(
+                        icon = Icons.Rounded.SelectAll,
+                        title = stringResource(R.string.dash_libraries_all),
+                        subtitle = stringResource(R.string.dash_libraries_all_subtitle),
+                        checked = selectedIds.size == selectableIds.size,
+                        enabled = true,
+                        onClick = { selectedIds = selectableIds }
+                    )
+                }
 
-            Column(modifier = Modifier.clip(RoundedCornerShape(SegmentedGroupCorner))) {
-                items.forEach { item ->
-                    if (item.selectable) {
-                        CloudLibrarySelectorChoice(
-                            icon = Icons.Rounded.LibraryMusic,
-                            title = item.name,
-                            subtitle = stringResource(R.string.dash_libraries_folder_subtitle),
-                            checked = item.id in selectedIds,
-                            enabled = true,
-                            onClick = {
-                                selectedIds = if (item.id in selectedIds) {
-                                    selectedIds - item.id
-                                } else {
-                                    selectedIds + item.id
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Column(modifier = Modifier.clip(RoundedCornerShape(SegmentedGroupCorner))) {
+                    items.forEach { item ->
+                        if (item.selectable) {
+                            CloudLibrarySelectorChoice(
+                                icon = Icons.Rounded.LibraryMusic,
+                                title = item.name,
+                                subtitle = stringResource(R.string.dash_libraries_folder_subtitle),
+                                checked = item.id in selectedIds,
+                                enabled = true,
+                                onClick = {
+                                    selectedIds = if (item.id in selectedIds) {
+                                        selectedIds - item.id
+                                    } else {
+                                        selectedIds + item.id
+                                    }
                                 }
-                            }
-                        )
-                    } else {
-                        CloudLibrarySelectorChoice(
-                            icon = Icons.Rounded.Folder,
-                            title = item.name,
-                            subtitle = stringResource(R.string.dash_libraries_not_music),
-                            checked = false,
-                            enabled = false,
-                            onClick = {}
-                        )
+                            )
+                        } else {
+                            CloudLibrarySelectorChoice(
+                                icon = Icons.Rounded.Folder,
+                                title = item.name,
+                                subtitle = stringResource(R.string.dash_libraries_not_music),
+                                checked = false,
+                                enabled = false,
+                                onClick = {}
+                            )
+                        }
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = { onConfirm(selectedIds) },
+                onClick = { sheetCloser.close { onConfirm(selectedIds) } },
                 shapes = ButtonDefaults.shapes(),
                 enabled = selectedIds.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()

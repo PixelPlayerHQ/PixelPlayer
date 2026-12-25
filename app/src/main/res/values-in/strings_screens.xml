@@ -90,7 +90,6 @@
     <string name="cd_play_playlist">Putar playlist</string>
     <string name="cd_remove">Hapus</string>
     <string name="cd_reset_defaults">Reset ke default</string>
-    <string name="cd_search_history_icon">Riwayat</string>
     <string name="cd_search_icon">Cari</string>
     <string name="cd_shuffle_play">Putar Acak</string>
     <string name="detail_hero_shuffle">Acak</string>
@@ -100,8 +99,6 @@
     <string name="detail_hero_add_to_playlist">Tambah ke playlist</string>
     <string name="detail_hero_play_next">Putar berikutnya</string>
     <string name="detail_hero_add_to_queue">Tambah ke antrean</string>
-    <string name="detail_hero_album_count_many">%1$d Album</string>
-    <string name="detail_hero_album_count_one">1 Album</string>
     <string name="detail_hero_duration_minutes">%1$d menit</string>
     <string name="detail_hero_duration_hours">%1$d j %2$d mnt</string>
     <string name="cd_song_cover">Sampul lagu</string>
@@ -124,7 +121,6 @@
     <string name="dash_libraries_all_subtitle">Sertakan setiap pustaka yang tersedia di server ini</string>
     <string name="dash_libraries_change">Ubah</string>
     <string name="dash_libraries_folder_subtitle">Sertakan pustaka ini pada sinkronisasi pustaka berikutnya</string>
-    <string name="dash_libraries_load_failed">Tidak dapat memuat pustaka; sinkronisasi memakai semuanya</string>
     <string name="dash_libraries_more_count">+%1$d lagi</string>
     <string name="dash_libraries_not_music">Bukan pustaka musik</string>
     <string name="dash_libraries_selected_count">%1$d dari %2$d terpilih</string>
@@ -135,11 +131,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Ketuk sinkronisasi untuk mengambil playlist Jellyfin Anda</string>
     <string name="dash_playlists_empty_hint_subsonic">Ketuk sinkronisasi untuk mengambil playlist Anda</string>
     <string name="dash_playlists_empty_title">Belum ada playlist yang disinkronkan</string>
-    <string name="dash_playlists_synced_count">%1$d playlist disinkronkan</string>
     <string name="dash_quick_actions">Tindakan cepat</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Kelola koneksi server Jellyfin Anda.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Kelola Navidrome, Airsonic, dan server lain yang kompatibel dengan Subsonic.</string>
-    <string name="dash_song_count">%1$d lagu</string>
     <string name="dash_status_fetching_playlists">Mengambil playlist...</string>
     <string name="dash_status_library_sync_complete">Sinkronisasi pustaka selesai</string>
     <string name="dash_status_sync_complete">Sinkronisasi selesai</string>
@@ -177,7 +171,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Tidak ada hasil untuk \"%1$s\"</string>
     <string name="search_no_results_found">Tidak ditemukan hasil.</string>
-    <string name="search_nothing_found">Tidak ditemukan apa pun</string>
     <string name="search_placeholder">Cari…</string>
     <string name="search_try_different_or_filters">Coba istilah pencarian yang berbeda atau periksa filter Anda.</string>
     <string name="search_filter_all">Semua</string>
@@ -217,12 +210,14 @@
     <string name="setup_nav_floating_pill_description">Pil melayang dengan sudut membulat</string>
     <string name="setup_nav_full_width_description">Bilah lebar penuh standar</string>
     <string name="setup_navbar_default_style">Gaya Default</string>
-    <string name="setup_navbar_footer">Anda dapat mengubah ini nanti di Pengaturan &gt; Tampilan &gt; Gaya Navbar.</string>
+    <string name="setup_navbar_footer">Anda dapat mengubah ini nanti di Pengaturan &gt; Tampilan &gt; Gaya NavBar.</string>
     <string name="setup_permission_alarms_title">Alarm &amp; Pengingat</string>
     <string name="setup_battery_optimization_title">Optimalisasi Baterai</string>
     <string name="setup_battery_optimization_description">Beberapa perangkat Android secara agresif mematikan aplikasi latar belakang. Nonaktifkan optimalisasi baterai untuk PixelPlayer untuk mencegah gangguan pemutaran yang tidak terduga.</string>
     <string name="setup_disable_battery_optimization">Nonaktifkan Optimalisasi</string>
     <string name="setup_permission_granted">Izin Diberikan</string>
+    <string name="setup_open_settings">Buka setelan</string>
+    <string name="setup_permission_blocked_description">Android tidak akan menampilkan permintaan ini lagi. Anda dapat mengizinkannya di setelan aplikasi.</string>
     <string name="setup_permission_media_title">Izin Media</string>
     <string name="setup_permission_notifications_description">Aktifkan notifikasi untuk mengontrol musik Anda dari layar kunci dan panel notifikasi.</string>
     <string name="setup_permission_notifications_title">Notifikasi</string>
@@ -249,11 +244,11 @@
     <string name="tab_songs">LAGU</string>
     <string name="toast_added_to_queue">Ditambahkan ke antrean</string>
     <string name="toast_crash_log_copied">Log crash disalin ke papan klip</string>
-    <string name="toast_grant_all_permissions">Mohon berikan semua izin yang diperlukan.</string>
     <string name="toast_grant_permission_first">Mohon berikan izin yang diperlukan terlebih dahulu.</string>
     <string name="toast_grant_storage_first">Berikan izin penyimpanan terlebih dahulu</string>
     <string name="toast_playing_next">Diputar berikutnya</string>
     <string name="toast_playlist_created">Playlist berhasil dibuat</string>
+    <string name="playlist_create_failed">Tidak dapat membuat playlist. Coba lagi.</string>
     <string name="unknown_version">Versi tidak dikenal</string>
     <string name="word_delimiter_add_title">Tambah Pemisah Kata Baru</string>
     <string name="word_delimiter_empty">Tidak ada pemisah kata yang dikonfigurasi</string>

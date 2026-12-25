@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds sovrapposizione totale</string>
     <string name="presentation_batch_d_transition_duration_title">Durata transizione</string>
     <string name="presentation_batch_d_transition_fade_in">Dissolvenza in entrata</string>
+    <string name="transition_curve_linear">Lineare</string>
+    <string name="transition_curve_exponential">Esponenziale</string>
+    <string name="transition_curve_logarithmic">Logaritmica</string>
+    <string name="transition_curve_s">Curva a S</string>
     <string name="presentation_batch_d_transition_fade_out">Dissolvenza in uscita</string>
     <string name="presentation_batch_d_transition_intro_global">Questa configurazione si applica a tutte le sorgenti di riproduzione a meno che non venga sovrascritta.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Configura il comportamento predefinito per questa playlist specifica.</string>

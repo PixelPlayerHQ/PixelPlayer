@@ -32,8 +32,8 @@ object FileDeletionUtils {
     /**
      * Android 11+ (API 30+) deletion using MediaStore.
      * Without MANAGE_EXTERNAL_STORAGE, direct deletion of files not owned by the app
-     * will throw SecurityException. The caller should use [getDeleteRequestIntentSender]
-     * to get user confirmation first, or catch the exception and request permission.
+     * will throw SecurityException. Those are deleted through
+     * [MediaStorePermissionHelper.createDeleteRequestIntentSender].
      */
     @RequiresApi(Build.VERSION_CODES.R)
     private suspend fun deleteFileAndroid11Plus(context: Context, filePath: String): Boolean {
@@ -54,21 +54,6 @@ object FileDeletionUtils {
             } catch (e: Exception) {
                 false
             }
-        }
-    }
-
-    /**
-     * Creates an IntentSender for Android 11+ that shows a system dialog asking
-     * the user to confirm deletion of the file. Returns null if the file is not
-     * found in MediaStore or on older Android versions.
-     */
-    @RequiresApi(Build.VERSION_CODES.R)
-    fun getDeleteRequestIntentSender(context: Context, filePath: String): android.content.IntentSender? {
-        val uri = MediaStorePermissionHelper.getMediaStoreUri(context, filePath) ?: return null
-        return try {
-            MediaStorePermissionHelper.createDeleteRequestIntentSender(context, listOf(uri))
-        } catch (_: Throwable) {
-            null
         }
     }
 

@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Zoznam skladieb Navidrome / Subsonic</string>
     <string name="subsonic_playlist_create_subtitle">Uloží sa na váš server, takže sa objaví aj v ostatných aplikáciách.</string>
     <string name="subsonic_playlist_read_only">Tento zoznam skladieb zo servera je iba na čítanie, preto sa tu nedá upraviť.</string>
+    <string name="server_playlist_kept_locally">Zoznam „%1$s“ sa na serveri nepodarilo vytvoriť, zostane preto iba v tomto zariadení.</string>
     <string name="subsonic_playlist_delete_confirm_body">„%1$s“ sa tiež odstráni z vášho servera Navidrome / Subsonic.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="one">%d skladba nie je na vašom serveri, preto nebola pridaná.</item>

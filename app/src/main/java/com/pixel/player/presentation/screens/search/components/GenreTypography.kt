@@ -1,5 +1,9 @@
 package com.pixel.player.presentation.screens.search.components
 
+import android.util.LruCache
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -8,12 +12,13 @@ import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.LineBreak
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.pixel.player.R
+import com.pixel.player.presentation.components.WholeWordAutoSize
 import java.text.BreakIterator
-import kotlin.math.absoluteValue
-import kotlin.math.roundToInt
 
 object GenreTypography {
 
@@ -25,15 +30,18 @@ object GenreTypography {
         val text: String,
         val style: TextStyle,
         val maxLines: Int,
-        val autoSize: GenreTitleAutoSize
+        val autoSize: WholeWordAutoSize
     )
 
-    @OptIn(ExperimentalTextApi::class)
     fun getGenreStyle(genreId: String, genreName: String): TextStyle {
-        val normalizedName = normalize(genreName)
-        val profile = GenreTitleProfile.from(normalizedName)
-        val hash = genreId.hashCode().toLong().absoluteValue
-        return buildStyleCandidates(hash = hash, profile = profile, isGridView = true).first()
+        val profile = GenreTitleProfile.from(normalize(genreName))
+        return buildStyle(
+            id = genreId,
+            profile = profile,
+            isGridView = true,
+            // A title of its own line keeps a wide font, also when the name is long.
+            face = if (profile.isDense) TitleFace.MEDIUM else TitleFace.WIDE
+        )
     }
 
     /**
@@ -42,7 +50,7 @@ object GenreTypography {
      * An earlier card path tried several variable-font styles and every word break through
      * TextMeasurer during composition, loading a typeface per style; a handful of visible cards
      * was enough to block a low-end device's first Search frame. This picks one style from the
-     * name's shape instead, and [GenreTitleAutoSize] fits it to the tile in the layout phase by
+     * name's shape instead, and [WholeWordAutoSize] fits it to the tile in the layout phase by
      * changing only the font size: grid tiles may wrap onto a second line between words, list
      * rows keep one line, and a name that still does not fit at the smallest size ellipsizes.
      */
@@ -53,15 +61,16 @@ object GenreTypography {
     ): TitlePresentation {
         val normalizedName = normalize(genreName)
         val profile = GenreTitleProfile.from(normalizedName)
-        val hash = genreId.hashCode().toLong().absoluteValue
-        val styles = buildStyleCandidates(hash = hash, profile = profile, isGridView = isGridView)
-        val style = styles[
-            when {
-                profile.isVeryDense -> styles.lastIndex
-                profile.isDense -> 1.coerceAtMost(styles.lastIndex)
-                else -> 0
+        val style = buildStyle(
+            id = genreId,
+            profile = profile,
+            isGridView = isGridView,
+            face = when {
+                profile.isVeryDense -> TitleFace.NARROW
+                profile.isDense -> TitleFace.MEDIUM
+                else -> TitleFace.WIDE
             }
-        ]
+        )
         val maxFontSizeSp = style.fontSize.value
         // A name with nowhere to break gets one line: past the smallest size, the line breaker
         // would split it inside the word, and one line ellipsizes instead.
@@ -74,7 +83,7 @@ object GenreTypography {
             text = normalizedName,
             style = style.scalingWithFontSize(),
             maxLines = maxLines,
-            autoSize = GenreTitleAutoSize(
+            autoSize = WholeWordAutoSize(
                 maxFontSizeSp = maxFontSizeSp,
                 minFontSizeSp = (maxFontSizeSp * MIN_TITLE_SCALE)
                     .coerceAtLeast(MIN_TITLE_FONT_SIZE_SP)
@@ -110,15 +119,10 @@ object GenreTypography {
     private const val SINGLE_TITLE_LINE = 1
     private const val TITLE_LINE_HEIGHT_EM = 0.92f
     private const val SINGLE_LINE_MIN_TITLE_SCALE = 0.8f
-    private const val MIN_TITLE_SCALE = 0.6f
-    private const val MIN_TITLE_FONT_SIZE_SP = 14f
+    private const val MIN_TITLE_SCALE = 0.35f
+    private const val MIN_TITLE_FONT_SIZE_SP = 10f
 
-    @OptIn(ExperimentalTextApi::class)
-    private fun buildStyleCandidates(
-        hash: Long,
-        profile: GenreTitleProfile,
-        isGridView: Boolean
-    ): List<TextStyle> {
+    private fun buildStyle(id: String, profile: GenreTitleProfile, isGridView: Boolean, face: TitleFace): TextStyle {
         val baseFontSize = when {
             isGridView && profile.isVeryDense -> 24f
             isGridView && profile.isDense -> 26f
@@ -128,119 +132,62 @@ object GenreTypography {
             profile.isDense -> 27f
             else -> 30f
         }
+        val fontSize = baseFontSize + when {
+            face == TitleFace.NARROW -> -4f
+            face == TitleFace.MEDIUM -> 0f
+            profile.isCompact -> 1.5f
+            else -> 0.5f
+        }
+        val font = face.fonts[Math.floorMod(id.hashCode(), face.fonts.size)]
+        return TextStyle(
+            fontFamily = font.family,
+            fontWeight = FontWeight(font.weight),
+            fontSize = fontSize.sp,
+            lineHeight = (fontSize * TITLE_LINE_HEIGHT_EM).sp,
+            letterSpacing = when (face) {
+                TitleFace.WIDE -> (-0.7).sp
+                TitleFace.MEDIUM -> (-0.45).sp
+                TitleFace.NARROW -> (-0.18).sp
+            }
+        )
+    }
 
-        val expressiveWidth = when {
-            profile.isCompact -> 146f
-            profile.isDense -> 126f
-            else -> 136f
-        } + axisJitter(hash, divisor = 5L, span = 32f)
-
-        val balancedWidth = when {
-            profile.isVeryDense -> 104f
-            profile.isDense -> 114f
-            else -> 124f
-        } + axisJitter(hash, divisor = 7L, span = 24f)
-
-        val compactWidth = when {
-            profile.longestWord >= 14 -> 84f
-            profile.isVeryDense -> 90f
-            else -> 98f
-        } + axisJitter(hash, divisor = 11L, span = 18f)
-
-        val heavyWeight = 650 + axisJitter(hash, divisor = 13L, span = 180f).roundToInt()
-        val mediumWeight = 610 + axisJitter(hash, divisor = 17L, span = 150f).roundToInt()
-        val compactWeight = 580 + axisJitter(hash, divisor = 19L, span = 120f).roundToInt()
-
-        val slantExpressive = slantVariant(hash, divisor = 23L, options = floatArrayOf(0f, -4f, -8f, -12f))
-        val slantBalanced = slantVariant(hash, divisor = 29L, options = floatArrayOf(0f, -3f, -6f, -9f))
-        val slantCompact = slantVariant(hash, divisor = 31L, options = floatArrayOf(0f, -2f, -4f, -6f))
-
-        val rondExpressive = 58f + axisJitter(hash, divisor = 37L, span = 72f)
-        val rondBalanced = 44f + axisJitter(hash, divisor = 41L, span = 54f)
-        val rondCompact = 36f + axisJitter(hash, divisor = 43L, span = 44f)
-
-        val gradeExpressive = axisJitter(hash, divisor = 47L, span = 120f).roundToInt()
-        val gradeBalanced = axisJitter(hash, divisor = 53L, span = 90f).roundToInt()
-        val gradeCompact = axisJitter(hash, divisor = 59L, span = 70f).roundToInt()
-
-        val xtraBase = 510f + axisJitter(hash, divisor = 61L, span = 42f)
-        val yopqBase = 88f + axisJitter(hash, divisor = 67L, span = 22f)
-        val ytlcBase = 500f + axisJitter(hash, divisor = 71L, span = 34f)
-
-        return listOf(
-            expressiveStyle(
-                fontSize = baseFontSize + if (profile.isCompact) 1.5f else 0.5f,
-                weight = heavyWeight.coerceIn(560, 820),
-                width = expressiveWidth.coerceIn(102f, 166f),
-                slant = slantExpressive,
-                grade = gradeExpressive.coerceIn(-60, 120),
-                rond = rondExpressive.coerceIn(18f, 120f),
-                xtra = (xtraBase + 10f).coerceIn(490f, 560f),
-                yopq = (yopqBase + 4f).coerceIn(76f, 110f),
-                ytlc = (ytlcBase + 8f).coerceIn(474f, 528f)
-            ),
-            expressiveStyle(
-                fontSize = baseFontSize,
-                weight = mediumWeight.coerceIn(540, 780),
-                width = (balancedWidth + 10f).coerceIn(96f, 152f),
-                slant = slantExpressive,
-                grade = (gradeExpressive / 2).coerceIn(-50, 100),
-                rond = (rondExpressive + 12f).coerceIn(24f, 126f),
-                xtra = (xtraBase + 4f).coerceIn(490f, 560f),
-                yopq = (yopqBase + 2f).coerceIn(76f, 110f),
-                ytlc = ytlcBase.coerceIn(474f, 528f)
-            ),
-            expressiveStyle(
-                fontSize = baseFontSize - 0.5f,
-                weight = heavyWeight.coerceIn(560, 820),
-                width = balancedWidth.coerceIn(92f, 144f),
-                slant = slantBalanced,
-                grade = gradeBalanced.coerceIn(-50, 90),
-                rond = rondBalanced.coerceIn(18f, 108f),
-                xtra = xtraBase.coerceIn(490f, 560f),
-                yopq = yopqBase.coerceIn(76f, 110f),
-                ytlc = ytlcBase.coerceIn(474f, 528f)
-            ),
-            expressiveStyle(
-                fontSize = baseFontSize - 1.5f,
-                weight = mediumWeight.coerceIn(540, 780),
-                width = (balancedWidth - 10f).coerceIn(88f, 136f),
-                slant = slantBalanced,
-                grade = (gradeBalanced / 2).coerceIn(-40, 80),
-                rond = (rondBalanced + 10f).coerceIn(24f, 112f),
-                xtra = (xtraBase - 4f).coerceIn(490f, 560f),
-                yopq = yopqBase.coerceIn(76f, 110f),
-                ytlc = (ytlcBase - 4f).coerceIn(474f, 528f)
-            ),
-            expressiveStyle(
-                fontSize = baseFontSize - 2.5f,
-                weight = compactWeight.coerceIn(520, 740),
-                width = compactWidth.coerceIn(78f, 120f),
-                slant = slantCompact,
-                grade = gradeCompact.coerceIn(-35, 65),
-                rond = rondCompact.coerceIn(18f, 96f),
-                xtra = (xtraBase - 8f).coerceIn(490f, 560f),
-                yopq = (yopqBase - 4f).coerceIn(76f, 110f),
-                ytlc = (ytlcBase - 8f).coerceIn(474f, 528f)
-            ),
-            expressiveStyle(
-                fontSize = baseFontSize - 4f,
-                weight = (compactWeight - 30).coerceIn(500, 700),
-                width = (compactWidth - 12f).coerceIn(72f, 108f),
-                slant = slantCompact,
-                grade = (gradeCompact / 2).coerceIn(-30, 50),
-                rond = (rondCompact + 8f).coerceIn(24f, 102f),
-                xtra = (xtraBase - 12f).coerceIn(490f, 560f),
-                yopq = (yopqBase - 6f).coerceIn(76f, 110f),
-                ytlc = (ytlcBase - 10f).coerceIn(474f, 528f)
+    /**
+     * The fonts of the titles, by how much room the name needs. Android builds a typeface for every
+     * combination of axes while the first text with it is measured, and Compose keeps only 16, so
+     * all titles share these twelve.
+     */
+    private enum class TitleFace(val fonts: List<TitleFont>) {
+        WIDE(
+            listOf(
+                TitleFont(weight = 730, width = 148f, slant = 0f, grade = 40, rond = 40f, xtra = 534f, yopq = 100f, ytlc = 516f),
+                TitleFont(weight = 640, width = 136f, slant = -4f, grade = 0, rond = 90f, xtra = 520f, yopq = 92f, ytlc = 500f),
+                TitleFont(weight = 690, width = 142f, slant = -8f, grade = -40, rond = 62f, xtra = 508f, yopq = 84f, ytlc = 522f),
+                TitleFont(weight = 590, width = 130f, slant = -12f, grade = 55, rond = 24f, xtra = 528f, yopq = 96f, ytlc = 494f)
+            )
+        ),
+        MEDIUM(
+            listOf(
+                TitleFont(weight = 680, width = 130f, slant = 0f, grade = 20, rond = 50f, xtra = 528f, yopq = 98f, ytlc = 508f),
+                TitleFont(weight = 620, width = 122f, slant = -4f, grade = 0, rond = 100f, xtra = 514f, yopq = 90f, ytlc = 494f),
+                TitleFont(weight = 650, width = 126f, slant = -8f, grade = -20, rond = 74f, xtra = 504f, yopq = 82f, ytlc = 514f),
+                TitleFont(weight = 570, width = 116f, slant = -12f, grade = 28, rond = 38f, xtra = 522f, yopq = 94f, ytlc = 488f)
+            )
+        ),
+        NARROW(
+            listOf(
+                TitleFont(weight = 600, width = 84f, slant = 0f, grade = 12, rond = 34f, xtra = 508f, yopq = 88f, ytlc = 498f),
+                TitleFont(weight = 540, width = 76f, slant = -2f, grade = 0, rond = 64f, xtra = 498f, yopq = 82f, ytlc = 484f),
+                TitleFont(weight = 570, width = 80f, slant = -4f, grade = -14, rond = 46f, xtra = 490f, yopq = 78f, ytlc = 504f),
+                TitleFont(weight = 510, width = 74f, slant = -6f, grade = 16, rond = 26f, xtra = 502f, yopq = 86f, ytlc = 478f)
             )
         )
     }
 
+    /** One set of `gflex_variable` axes. */
     @OptIn(ExperimentalTextApi::class)
-    private fun expressiveStyle(
-        fontSize: Float,
-        weight: Int,
+    private class TitleFont(
+        val weight: Int,
         width: Float,
         slant: Float,
         grade: Int,
@@ -248,42 +195,22 @@ object GenreTypography {
         xtra: Float,
         yopq: Float,
         ytlc: Float
-    ): TextStyle {
-        return TextStyle(
-            fontFamily = FontFamily(
-                Font(
-                    resId = R.font.gflex_variable,
-                    variationSettings = FontVariation.Settings(
-                        FontVariation.weight(weight),
-                        FontVariation.width(width),
-                        FontVariation.slant(slant),
-                        FontVariation.grade(grade),
-                        FontVariation.Setting("ROND", rond),
-                        FontVariation.Setting("XTRA", xtra),
-                        FontVariation.Setting("YOPQ", yopq),
-                        FontVariation.Setting("YTLC", ytlc)
-                    )
+    ) {
+        val family = FontFamily(
+            Font(
+                resId = R.font.gflex_variable,
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(weight),
+                    FontVariation.width(width),
+                    FontVariation.slant(slant),
+                    FontVariation.grade(grade),
+                    FontVariation.Setting("ROND", rond),
+                    FontVariation.Setting("XTRA", xtra),
+                    FontVariation.Setting("YOPQ", yopq),
+                    FontVariation.Setting("YTLC", ytlc)
                 )
-            ),
-            fontWeight = FontWeight(weight),
-            fontSize = fontSize.sp,
-            lineHeight = (fontSize * 0.92f).sp,
-            letterSpacing = when {
-                width >= 136f -> (-0.7).sp
-                width >= 118f -> (-0.45).sp
-                else -> (-0.18).sp
-            }
+            )
         )
-    }
-
-    private fun slantVariant(hash: Long, divisor: Long, options: FloatArray): Float {
-        val index = ((hash / divisor) % options.size).toInt()
-        return options[index]
-    }
-
-    private fun axisJitter(hash: Long, divisor: Long, span: Float): Float {
-        val normalized = ((hash / divisor) % 1000).toFloat() / 999f
-        return (normalized - 0.5f) * span
     }
 
     private data class GenreTitleProfile(
@@ -305,5 +232,41 @@ object GenreTypography {
                 )
             }
         }
+    }
+}
+
+/**
+ * [autoSize] that remembers the size it found for a title in [style], also after the title left the
+ * screen: finding it lays the title out several times.
+ */
+internal data class RememberedTitleSize(
+    private val autoSize: WholeWordAutoSize,
+    private val style: TextStyle,
+    private val maxLines: Int
+) : TextAutoSize {
+
+    override fun TextAutoSizeLayoutScope.getFontSize(constraints: Constraints, text: AnnotatedString): TextUnit {
+        val title = MeasuredTitle(this@RememberedTitleSize, text.text, constraints, density, fontScale)
+        foundSizes.get(title)?.let { size ->
+            // Compose draws this scope's last layout if its font size matches, even if it was made
+            // for another width.
+            performLayout(constraints, text, size)
+            return size
+        }
+        val scope = this
+        return with(autoSize) { scope.getFontSize(constraints, text) }.also { foundSizes.put(title, it) }
+    }
+
+    /** Everything that decides whether a title fits at a size. */
+    private data class MeasuredTitle(
+        val title: RememberedTitleSize,
+        val text: String,
+        val constraints: Constraints,
+        val density: Float,
+        val fontScale: Float
+    )
+
+    private companion object {
+        val foundSizes = LruCache<MeasuredTitle, TextUnit>(256)
     }
 }

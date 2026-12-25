@@ -20,19 +20,27 @@ import com.pixel.player.R
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.toArtist
 import com.pixel.player.data.media.AudioMetadataReader
+import com.pixel.player.data.media.ShareableSong
+import com.pixel.player.data.media.SongSharer
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.musicbrainz.MusicBrainzMatch
 import com.pixel.player.data.musicbrainz.MusicBrainzRepository
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.offline.OfflineDownload
 import com.pixel.player.data.preferences.MixPreferences
+import com.pixel.player.data.radio.RadioLibraryStore
+import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.utils.AudioMeta
 import com.pixel.player.utils.AudioMetaUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -47,6 +55,7 @@ import kotlin.coroutines.resume
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import timber.log.Timber
 
 @HiltViewModel
 class SongInfoBottomSheetViewModel @Inject constructor(
@@ -56,6 +65,8 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val mixPreferences: MixPreferences,
     @ApplicationContext private val appContext: Context,
     private val navidromeAccounts: dagger.Lazy<NavidromeAccounts>,
+    private val radioLibraryStore: RadioLibraryStore,
+    private val songSharer: SongSharer,
 ) : ViewModel() {
 
     data class SongLocationInfo(
@@ -88,12 +99,21 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val _resolvedArtists = MutableStateFlow<ImmutableList<Artist>>(persistentListOf())
     private val _offlineDownload = MutableStateFlow<OfflineDownload?>(null)
     private val _musicBrainzState = MutableStateFlow<MusicBrainzUiState>(MusicBrainzUiState.Idle)
+    private val _isFavoriteStation = MutableStateFlow(false)
     private var offlineObservationJob: Job? = null
+    private var favoriteStationJob: Job? = null
+    private var musicBrainzJob: Job? = null
+    private var artistsJob: Job? = null
+    private var audioMetaJob: Job? = null
+    private var audioMetaSongId: String? = null
     val resolvedArtists: StateFlow<ImmutableList<Artist>> = _resolvedArtists.asStateFlow()
 
     val audioMeta: StateFlow<AudioMeta?> = _audioMeta.asStateFlow()
     val offlineDownload: StateFlow<OfflineDownload?> = _offlineDownload.asStateFlow()
     val musicBrainzState: StateFlow<MusicBrainzUiState> = _musicBrainzState.asStateFlow()
+
+    /** Whether the bound song is a radio station the user marked as a favorite. */
+    val isFavoriteStation: StateFlow<Boolean> = _isFavoriteStation.asStateFlow()
     val excludedSongIds: StateFlow<Set<String>> = mixPreferences.excludedSongIdsFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
@@ -106,12 +126,46 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     fun bindSong(song: Song) {
         offlineObservationJob?.cancel()
         _offlineDownload.value = null
-        _musicBrainzState.value = MusicBrainzUiState.Idle
+        dismissMusicBrainz()
+        favoriteStationJob?.cancel()
+        _isFavoriteStation.value = false
+        RadioStationMedia.stationUuid(song.id)?.let { uuid ->
+            favoriteStationJob = viewModelScope.launch {
+                radioLibraryStore.favorites.collect { stations ->
+                    _isFavoriteStation.value = stations.any { it.uuid == uuid }
+                }
+            }
+        }
         if (!CloudOfflineRepository.isCloudSong(song)) return
         offlineObservationJob = viewModelScope.launch {
             cloudOfflineRepository.observe(song).collect { download ->
                 _offlineDownload.value = download
             }
+        }
+    }
+
+    /** Adds the station [song] plays to the favorite stations, or removes it from them. */
+    fun toggleFavoriteStation(song: Song) {
+        val uuid = RadioStationMedia.stationUuid(song.id) ?: return
+        viewModelScope.launch {
+            radioLibraryStore.toggleFavorite(
+                radioLibraryStore.knownStations()[uuid] ?: RadioStationMedia.toStation(uuid, song)
+            )
+        }
+    }
+
+    /** Finds out what other apps can be given of [song] and hands it to [onReady]. */
+    fun prepareShare(song: Song, onReady: (ShareableSong) -> Unit) {
+        viewModelScope.launch {
+            val shareable = try {
+                songSharer.shareable(song)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not prepare a song for sharing")
+                ShareableSong.Missing
+            }
+            onReady(shareable)
         }
     }
 
@@ -132,60 +186,61 @@ class SongInfoBottomSheetViewModel @Inject constructor(
 
     fun searchMusicBrainz(song: Song) {
         if (_musicBrainzState.value is MusicBrainzUiState.Loading) return
-        viewModelScope.launch {
-            _musicBrainzState.value = MusicBrainzUiState.Loading
-            _musicBrainzState.value = runCatching { musicBrainzRepository.search(song) }
-                .fold(
-                    onSuccess = { MusicBrainzUiState.Results(it) },
-                    onFailure = {
-                        MusicBrainzUiState.Error(
-                            it.localizedMessage
-                                ?: appContext.getString(R.string.musicbrainz_search_failed_fallback)
-                        )
-                    }
-                )
+        runMusicBrainz(R.string.musicbrainz_search_failed_fallback) {
+            MusicBrainzUiState.Results(musicBrainzRepository.search(song))
         }
     }
 
     fun applyMusicBrainzMatch(song: Song, match: MusicBrainzMatch) {
-        viewModelScope.launch {
-            _musicBrainzState.value = MusicBrainzUiState.Loading
-            _musicBrainzState.value = runCatching {
-                musicBrainzRepository.apply(song, match)
-            }.fold(
-                onSuccess = { MusicBrainzUiState.Applied },
-                onFailure = {
-                    MusicBrainzUiState.Error(
-                        it.localizedMessage
-                            ?: appContext.getString(R.string.musicbrainz_save_failed_fallback)
-                    )
-                }
-            )
+        runMusicBrainz(R.string.musicbrainz_save_failed_fallback) {
+            musicBrainzRepository.apply(song, match)
+            MusicBrainzUiState.Applied
         }
     }
 
+    private fun runMusicBrainz(@StringRes failureMessage: Int, request: suspend () -> MusicBrainzUiState) {
+        musicBrainzJob?.cancel()
+        _musicBrainzState.value = MusicBrainzUiState.Loading
+        musicBrainzJob = viewModelScope.launch {
+            _musicBrainzState.value = try {
+                request()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "MusicBrainz request failed")
+                MusicBrainzUiState.Error(
+                    appContext.getString(if (e is IOException) R.string.lyrics_network_error else failureMessage)
+                )
+            }
+        }
+    }
+
+    /** Closes the MusicBrainz dialogs and ends a search that is still running. */
     fun dismissMusicBrainz() {
+        musicBrainzJob?.cancel()
         _musicBrainzState.value = MusicBrainzUiState.Idle
     }
 
     fun loadArtistsForSong(song: Song) {
+        artistsJob?.cancel()
         val refs = song.artists
         if (refs.isEmpty() || refs.size < 2) {
             _resolvedArtists.value = persistentListOf()
             return
         }
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val ids = refs.map { it.id }.filter { it > 0L }.distinct()
-            val entitiesById = if (ids.isNotEmpty()) {
-                musicDao.getArtistsByIds(ids).associateBy { it.id }
-            } else {
-                emptyMap()
+        artistsJob = viewModelScope.launch {
+            _resolvedArtists.value = withContext(Dispatchers.IO) {
+                val ids = refs.map { it.id }.filter { it > 0L }.distinct()
+                val entitiesById = if (ids.isNotEmpty()) {
+                    musicDao.getArtistsByIds(ids).associateBy { it.id }
+                } else {
+                    emptyMap()
+                }
+                refs.map { ref ->
+                    entitiesById[ref.id]?.toArtist()
+                        ?: Artist(id = ref.id, name = ref.name, songCount = 0)
+                }.toImmutableList()
             }
-            val resolved = refs.map { ref ->
-                entitiesById[ref.id]?.toArtist()
-                    ?: Artist(id = ref.id, name = ref.name, songCount = 0)
-            }
-            _resolvedArtists.value = resolved.toImmutableList()
         }
     }
 
@@ -204,15 +259,24 @@ class SongInfoBottomSheetViewModel @Inject constructor(
         }
     }
 
-    fun loadAudioMeta(song: Song) {
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-            val meta = AudioMetaUtils.getAudioMetadata(
-                musicDao = musicDao,
-                id = song.id.toLongOrNull() ?: -1L,
-                filePath = song.path,
-                deepScan = false
-            )
-            _audioMeta.value = meta
+    /** [offlineFilePath] is the finished download of a server song, whose own path names a file on the server. */
+    fun loadAudioMeta(song: Song, offlineFilePath: String?) {
+        audioMetaJob?.cancel()
+        if (audioMetaSongId != song.id) {
+            audioMetaSongId = song.id
+            _audioMeta.value = null
+        }
+        // Assigned on the main thread, where a cancelled load never gets to: only the latest song's
+        // values are shown.
+        audioMetaJob = viewModelScope.launch {
+            _audioMeta.value = withContext(Dispatchers.IO) {
+                AudioMetaUtils.getAudioMetadata(
+                    musicDao = musicDao,
+                    id = song.id.toLongOrNull() ?: -1L,
+                    filePath = offlineFilePath ?: song.path,
+                    deepScan = false
+                )
+            }
         }
     }
 
@@ -252,17 +316,10 @@ class SongInfoBottomSheetViewModel @Inject constructor(
         }
     }
 
-    fun isSongEditable(song: Song): Boolean {
-        if (getCloudProviderLabel(song.contentUriString) != null) return false
-
-        if (song.path.isNotBlank()) {
-            val file = File(song.path)
-            return file.exists() && file.isFile
-        }
-
-        val uri = song.contentUriString
-        return uri.startsWith("content://") || uri.startsWith("file://")
-    }
+    /** Whether the tag editor can write to [song]. Looks for its file, so not for the main thread. */
+    fun isSongEditable(song: Song): Boolean =
+        SongAction.EDIT_TAGS in song.actionsIn(appContext.dataDir) &&
+            (song.path.isBlank() || File(song.path).isFile)
 
     /** "<account> on <server>" for a Navidrome / Subsonic song, so songs of several servers can be told apart. */
     private fun navidromeSourceLabel(contentUriString: String): String? {

@@ -1,19 +1,37 @@
 package com.pixel.player.data.preferences
 
 import com.pixel.player.data.database.LocalPlaylistDao
+import com.pixel.player.data.database.PlaylistChange
+import com.pixel.player.data.database.PlaylistEdit
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.database.TransitionDao
 import com.pixel.player.data.model.Playlist
+import com.pixel.player.data.model.PlaylistPreview
+import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.database.toEntity
 import com.pixel.player.data.database.toPlaylist
 import com.pixel.player.data.model.isSmartPlaylist
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.playlist.mergeVisiblePlaylistOrder
+import com.pixel.player.di.AppScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -23,21 +41,69 @@ class PlaylistPreferencesRepository @Inject constructor(
     private val localPlaylistDao: LocalPlaylistDao,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val transitionDao: TransitionDao,
-    private val equalizerPreferencesRepository: EqualizerPreferencesRepository
+    private val equalizerPreferencesRepository: EqualizerPreferencesRepository,
+    private val m3uSyncPreferences: M3uSyncPreferences,
+    @AppScope appScope: CoroutineScope
 ) {
     private val migrationMutex = Mutex()
     @Volatile
     private var migrationChecked = false
 
+    private val _rekeyedPlaylistIds = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** Old id to new id of every playlist [rekeyPlaylist] moved since the app started. */
+    val rekeyedPlaylistIds: StateFlow<Map<String, String>> = _rekeyedPlaylistIds.asStateFlow()
+
+    /**
+     * Every playlist with its songs, for lists that show them all. Its collectors share one read of
+     * the tables. A write can take a moment to show up here: read once with [getPlaylistsOnce].
+     */
     val userPlaylistsFlow: Flow<List<Playlist>> = localPlaylistDao.observePlaylistsWithSongs()
         .onStart { ensureMigratedIfNeeded() }
+        .map { rows -> rows.map { it.toPlaylist() } }
+        .flowOn(Dispatchers.Default)
+        .shareIn(
+            scope = appScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0),
+            replay = 1
+        )
+
+    /** Every playlist without its songs. */
+    val playlistRowsFlow: Flow<List<PlaylistEntity>> = localPlaylistDao.observePlaylistRows()
+        .onStart { ensureMigratedIfNeeded() }
+
+    /** The name of [playlistId], also after [rekeyPlaylist] moved it; null while there is none. */
+    fun observePlaylistName(playlistId: String): Flow<String?> = playlistRowsFlow
         .map { rows ->
-            rows.map { row ->
-                row.playlist.toPlaylist(
-                    songIds = row.songs.sortedBy { it.sortOrder }.map { it.songId }
-                )
+            val row = rows.firstOrNull { it.id == playlistId }
+                ?: currentPlaylistId(playlistId).let { currentId -> rows.firstOrNull { it.id == currentId } }
+            row?.name
+        }
+        .distinctUntilChanged()
+
+    /** What the card of each playlist shows, by playlist id: only the songs the library has right now. */
+    val playlistPreviewsFlow: Flow<Map<String, PlaylistPreview>> = localPlaylistDao.observePlaylistPreviews()
+        .onStart { ensureMigratedIfNeeded() }
+        .map { rows ->
+            rows.associate { row ->
+                row.playlistId to PlaylistPreview(row.songCount, row.coverSongIds?.split(',').orEmpty())
             }
         }
+        // Every write to the songs table reads them again, mostly without a difference.
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
+        .shareIn(
+            scope = appScope,
+            started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000, replayExpirationMillis = 0),
+            replay = 1
+        )
+
+    /** The playlist [playlistId], or null while there is none. */
+    fun observePlaylist(playlistId: String): Flow<Playlist?> = localPlaylistDao.observePlaylistWithSongs(playlistId)
+        .onStart { ensureMigratedIfNeeded() }
+        .map { it?.toPlaylist() }
+        .distinctUntilChanged()
+        .flowOn(Dispatchers.Default)
 
     val playlistSongOrderModesFlow: Flow<Map<String, String>> =
         userPreferencesRepository.playlistSongOrderModesFlow
@@ -64,7 +130,7 @@ class PlaylistPreferencesRepository @Inject constructor(
         val newPlaylist = Playlist(
             id = customId ?: UUID.randomUUID().toString(),
             name = name,
-            songIds = songIds,
+            songIds = songIds.filter { SongSource.canBeStoredInPlaylist(it) },
             createdAt = now,
             lastModified = now,
             isQueueGenerated = isQueueGenerated,
@@ -78,121 +144,142 @@ class PlaylistPreferencesRepository @Inject constructor(
             coverShapeDetail4 = coverShapeDetail4,
             source = source,
         )
-        localPlaylistDao.upsertPlaylist(newPlaylist.toEntity())
-        localPlaylistDao.replacePlaylistSongs(newPlaylist.id, newPlaylist.songIds)
+        localPlaylistDao.insertPlaylist(newPlaylist.toEntity(), newPlaylist.songIds)
+        if (customId != null) m3uSyncPreferences.unmarkPlaylistsDeleted(setOf(customId))
         return newPlaylist
     }
 
     suspend fun deletePlaylist(playlistId: String) {
         ensureMigratedIfNeeded()
+        m3uSyncPreferences.markPlaylistDeleted(playlistId)
+        val coverImageUri = localPlaylistDao.getPlaylistById(playlistId)?.coverImageUri
         localPlaylistDao.deletePlaylistWithSongs(playlistId)
         transitionDao.deleteRulesForPlaylist(playlistId)
         clearPlaylistSongOrderMode(playlistId)
+        userPreferencesRepository.forgetMovedPlaylist(playlistId)
         equalizerPreferencesRepository.setPlaylistEqPreset(playlistId, null)
+        coverImageUri?.let { deleteUnusedCover(it) }
     }
 
-    private suspend fun getPlaylistWithSongsOnce(playlistId: String): Playlist? {
-        val row = localPlaylistDao.getPlaylistWithSongsById(playlistId)
-            ?: return null
-        return row.playlist.toPlaylist(
-            songIds = row.songs.sortedBy { it.sortOrder }.map { it.songId }
-        )
-    }
-
-    suspend fun renamePlaylist(playlistId: String, newName: String) {
-        ensureMigratedIfNeeded()
-        val existing = getPlaylistWithSongsOnce(playlistId) ?: return
-        val updated = existing.copy(
-            name = newName,
-            lastModified = System.currentTimeMillis()
-        )
-        localPlaylistDao.upsertPlaylist(updated.toEntity())
-    }
-
-    suspend fun updatePlaylist(playlist: Playlist) {
-        ensureMigratedIfNeeded()
-        val previousIds = localPlaylistDao.observePlaylistSongs(playlist.id).first()
-            .mapTo(HashSet()) { it.songId }
-        val updated = playlist.copy(lastModified = System.currentTimeMillis())
-        localPlaylistDao.upsertPlaylist(updated.toEntity())
-        localPlaylistDao.replacePlaylistSongs(updated.id, updated.songIds)
-        // Rules only go away once no copy of the track is left in the playlist.
-        (previousIds - updated.songIds.toHashSet()).forEach { removedId ->
-            transitionDao.deleteRulesForTrack(updated.id, removedId)
-        }
+    /** Only covers the app saved itself; any other image isn't its to delete. */
+    private suspend fun deleteUnusedCover(path: String) {
+        val file = File(path)
+        if (!file.name.startsWith("playlist_cover_") || localPlaylistDao.isCoverUsed(path)) return
+        withContext(Dispatchers.IO) { file.delete() }
     }
 
     /**
-     * Saves [songIds] as the songs of [playlistId] and leaves the playlist itself alone: unlike
-     * [updatePlaylist], its name, cover and lastModified stay as they are, so a background
-     * write neither reorders date-sorted playlists nor undoes an edit made meanwhile. Meant for
-     * adding songs: the transition rules of tracks it drops aren't deleted.
+     * Moves playlist [oldId] to [newId] and [source] with everything stored about it: songs,
+     * transition rules, song order and equalizer preset. [currentPlaylistId] leads from the old id
+     * to the new one from then on, also after a restart.
      *
-     * @return false when the playlist no longer exists, in which case nothing is written.
+     * The playlist itself moves last: a move cut short is still to be made and can just be repeated.
+     *
+     * @return false when there is no playlist [oldId] (any more).
      */
-    suspend fun replacePlaylistSongs(playlistId: String, songIds: List<String>): Boolean {
+    suspend fun rekeyPlaylist(oldId: String, newId: String, source: String): Boolean {
         ensureMigratedIfNeeded()
-        return localPlaylistDao.replaceSongsOfExistingPlaylist(playlistId, songIds)
+        if (localPlaylistDao.getPlaylistById(oldId) == null) return false
+        userPreferencesRepository.rekeyPlaylist(oldId, newId)
+        equalizerPreferencesRepository.rekeyPlaylistEqPreset(oldId, newId)
+        if (!localPlaylistDao.rekeyPlaylist(oldId, newId, source)) return false
+        _rekeyedPlaylistIds.update { it + (oldId to newId) }
+        return true
     }
 
-    suspend fun addSongsToPlaylist(playlistId: String, songIdsToAdd: List<String>) {
-        ensureMigratedIfNeeded()
-        val existing = getPlaylistWithSongsOnce(playlistId) ?: return
-        if (existing.isSmartPlaylist) return
-        val merged = (existing.songIds + songIdsToAdd).distinct()
-        updatePlaylist(existing.copy(songIds = merged))
+    /**
+     * The id [playlistId] has now, for whatever got or stored its id before [rekeyPlaylist]: screens
+     * the system restores, saved queues and jobs.
+     */
+    suspend fun currentPlaylistId(playlistId: String): String {
+        val movedTo = userPreferencesRepository.movedPlaylistIdsFlow.first()[playlistId] ?: return playlistId
+        // Not moved yet, or stored under its old id once more.
+        return if (localPlaylistDao.getPlaylistById(playlistId) != null) playlistId else movedTo
     }
 
-    suspend fun addOrRemoveSongFromPlaylists(songId: String, playlistIds: List<String>): MutableList<String> {
-        ensureMigratedIfNeeded()
-        val targetIds = playlistIds.toHashSet()
-        val currentPlaylists = userPlaylistsFlow.first()
-        val removedPlaylistIds = mutableListOf<String>()
+    /** [currentPlaylistId], again whenever a playlist moves. */
+    fun observeCurrentPlaylistId(playlistId: String): Flow<String> =
+        rekeyedPlaylistIds.map { currentPlaylistId(playlistId) }.distinctUntilChanged()
 
-        currentPlaylists.forEach { playlist ->
-            if (playlist.isSmartPlaylist) return@forEach
-            val shouldContain = playlist.id in targetIds
-            val hasSong = songId in playlist.songIds
-            when {
-                shouldContain && !hasSong -> {
-                    updatePlaylist(playlist.copy(songIds = (playlist.songIds + songId).distinct()))
-                }
-                !shouldContain && hasSong -> {
-                    updatePlaylist(playlist.copy(songIds = playlist.songIds.filterNot { it == songId }))
-                    removedPlaylistIds.add(playlist.id)
-                }
+    /** The playlist [playlistId] as stored, or null when there is none. */
+    suspend fun getPlaylistOnce(playlistId: String): Playlist? {
+        ensureMigratedIfNeeded()
+        return localPlaylistDao.getPlaylistWithSongsById(currentPlaylistId(playlistId))?.toPlaylist()
+    }
+
+    /**
+     * The only way to change a stored playlist: saves [change] applied to [playlistId] as it is
+     * stored at that moment. Never pass on a playlist read earlier, which would undo what was
+     * changed since.
+     *
+     * @param keepDate Leaves `lastModified` as it is, for writes the user didn't ask for: they
+     *   must not move the playlist in lists sorted by date.
+     * @return the playlist before and after, or null when there is none or [change] left it alone.
+     */
+    suspend fun editPlaylist(playlistId: String, keepDate: Boolean = false, change: PlaylistChange): PlaylistEdit? {
+        ensureMigratedIfNeeded()
+        val edit = localPlaylistDao.editPlaylist(currentPlaylistId(playlistId)) { stored ->
+            val changed = change.applyTo(stored)
+            if (changed == null || changed == stored || keepDate) changed
+            else changed.copy(lastModified = System.currentTimeMillis())
+        } ?: return null
+        val (before, after) = edit
+        if (after.songIds != before.songIds) {
+            // Rules only go away once no copy of the track is left in the playlist.
+            (before.songIds.toHashSet() - after.songIds.toHashSet()).forEach { removedId ->
+                transitionDao.deleteRulesForTrack(after.id, removedId)
             }
         }
-        return removedPlaylistIds
+        return edit
     }
 
-    suspend fun removeSongFromPlaylist(playlistId: String, songIdToRemove: String) {
-        ensureMigratedIfNeeded()
-        val existing = getPlaylistWithSongsOnce(playlistId) ?: return
-        if (existing.isSmartPlaylist) return
-        updatePlaylist(existing.copy(songIds = existing.songIds.filterNot { it == songIdToRemove }))
-    }
+    /** [editPlaylist] for the songs of a playlist the user fills: a smart one makes its own. */
+    private suspend fun editSongs(playlistId: String, change: (List<String>) -> List<String>): PlaylistEdit? =
+        editPlaylist(playlistId) { stored ->
+            if (stored.isSmartPlaylist) null else stored.copy(songIds = change(stored.songIds))
+        }
+
+    suspend fun renamePlaylist(playlistId: String, newName: String): PlaylistEdit? =
+        editPlaylist(playlistId) { it.copy(name = newName) }
 
     /**
-     * Saves a new order for the songs the playlist currently shows. Songs that are missing
-     * from [newSongOrderIds] because they are unavailable right now keep their positions.
-     *
-     * @return the full saved order, or null when the playlist can't be reordered or
-     * [newSongOrderIds] doesn't match the playlist's stored songs.
+     * Takes every copy of [removed] out of [playlistId] and adds the ones of [added] it doesn't have
+     * yet at its end, in their order.
      */
-    suspend fun reorderSongsInPlaylist(playlistId: String, newSongOrderIds: List<String>): List<String>? {
-        ensureMigratedIfNeeded()
-        val existing = getPlaylistWithSongsOnce(playlistId) ?: return null
-        if (existing.isSmartPlaylist) return null
-        val merged = mergeVisiblePlaylistOrder(existing.songIds, newSongOrderIds) ?: return null
-        if (merged != existing.songIds) {
-            updatePlaylist(existing.copy(songIds = merged))
+    suspend fun updateSongsInPlaylist(playlistId: String, added: List<String>, removed: Set<String>): PlaylistEdit? =
+        editSongs(playlistId) { stored ->
+            val kept = stored.filterNot { it in removed }
+            val present = kept.toHashSet()
+            kept + added.filter { SongSource.canBeStoredInPlaylist(it) && present.add(it) }
         }
-        return merged
-    }
+
+    suspend fun addSongsToPlaylist(playlistId: String, songIdsToAdd: List<String>): PlaylistEdit? =
+        updateSongsInPlaylist(playlistId, added = songIdsToAdd, removed = emptySet())
+
+    /**
+     * Takes [songId] out of [playlistId]: only its [copy]-th copy, counted from 0, or all of them
+     * when null. With fewer copies left than that by now, the last one goes.
+     */
+    suspend fun removeSongFromPlaylist(playlistId: String, songId: String, copy: Int? = null): PlaylistEdit? =
+        editSongs(playlistId) { stored ->
+            if (copy == null) {
+                stored.filterNot { it == songId }
+            } else {
+                val copies = stored.indices.filter { stored[it] == songId }
+                val removed = copies.getOrNull(copy) ?: copies.lastOrNull()
+                stored.filterIndexed { index, _ -> index != removed }
+            }
+        }
+
+    /**
+     * Puts the songs of [playlistId] in the order of [shownSongIds], the songs a screen shows.
+     * See [mergeVisiblePlaylistOrder] for songs only one of the two has.
+     */
+    suspend fun reorderSongsInPlaylist(playlistId: String, shownSongIds: List<String>): PlaylistEdit? =
+        editSongs(playlistId) { stored -> mergeVisiblePlaylistOrder(stored, shownSongIds) }
 
     suspend fun setPlaylistSongOrderMode(playlistId: String, modeValue: String) =
-        userPreferencesRepository.setPlaylistSongOrderMode(playlistId, modeValue)
+        userPreferencesRepository.setPlaylistSongOrderMode(currentPlaylistId(playlistId), modeValue)
 
     suspend fun clearPlaylistSongOrderMode(playlistId: String) =
         userPreferencesRepository.clearPlaylistSongOrderMode(playlistId)
@@ -208,7 +295,27 @@ class PlaylistPreferencesRepository @Inject constructor(
 
     suspend fun getPlaylistsOnce(): List<Playlist> {
         ensureMigratedIfNeeded()
-        return userPlaylistsFlow.first()
+        return withContext(Dispatchers.Default) { localPlaylistDao.getPlaylistsWithSongs().map { it.toPlaylist() } }
+    }
+
+    suspend fun getPlaylistsOnce(playlistIds: List<String>): List<Playlist> {
+        ensureMigratedIfNeeded()
+        // Chunked under SQLite's 999 bound-variable limit.
+        return playlistIds.chunked(900).flatMap { chunk ->
+            localPlaylistDao.getPlaylistsWithSongsByIds(chunk).map { it.toPlaylist() }
+        }
+    }
+
+    /** Every playlist without its songs, which is all that names, ids and sources need. */
+    suspend fun getPlaylistRowsOnce(): List<PlaylistEntity> = playlistRowsFlow.first()
+
+    /** Replaces the playlists made in the app with [playlists]; copies of server playlists stay. */
+    suspend fun replaceAppPlaylists(playlists: List<Playlist>) {
+        ensureMigratedIfNeeded()
+        localPlaylistDao.replaceAppPlaylists(
+            playlists.map { playlist -> playlist.toEntity() to playlist.songIds }
+        )
+        m3uSyncPreferences.unmarkPlaylistsDeleted(playlists.mapTo(HashSet()) { it.id })
     }
 
     suspend fun replaceAllPlaylists(playlists: List<Playlist>) {
@@ -216,20 +323,15 @@ class PlaylistPreferencesRepository @Inject constructor(
         localPlaylistDao.replaceAllPlaylistsTransactional(
             playlists.map { playlist -> playlist.toEntity() to playlist.songIds }
         )
+        m3uSyncPreferences.unmarkPlaylistsDeleted(playlists.mapTo(HashSet()) { it.id })
         userPreferencesRepository.clearLegacyUserPlaylists()
     }
 
-    suspend fun removeSongFromAllPlaylists(songId: String) {
+    /** Takes [songIds] out of every playlist, with one write for each playlist that has any. */
+    suspend fun removeSongsFromAllPlaylists(songIds: Set<String>) {
         ensureMigratedIfNeeded()
-        val playlists = userPlaylistsFlow.first()
-        playlists.forEach { playlist ->
-            if (songId in playlist.songIds) {
-                updatePlaylist(
-                    playlist.copy(
-                        songIds = playlist.songIds.filterNot { it == songId }
-                    )
-                )
-            }
+        songIds.flatMapTo(LinkedHashSet()) { localPlaylistDao.getIdsOfPlaylistsWithSong(it) }.forEach { playlistId ->
+            editPlaylist(playlistId) { stored -> stored.copy(songIds = stored.songIds.filterNot { it in songIds }) }
         }
     }
 
@@ -246,8 +348,7 @@ class PlaylistPreferencesRepository @Inject constructor(
             if (roomCount == 0) {
                 val legacy = userPreferencesRepository.getLegacyUserPlaylistsOnce()
                 legacy.forEach { playlist ->
-                    localPlaylistDao.upsertPlaylist(playlist.toEntity())
-                    localPlaylistDao.replacePlaylistSongs(playlist.id, playlist.songIds)
+                    localPlaylistDao.insertPlaylist(playlist.toEntity(), playlist.songIds)
                 }
                 if (legacy.isNotEmpty()) {
                     userPreferencesRepository.clearLegacyUserPlaylists()

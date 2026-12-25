@@ -83,4 +83,27 @@ class PlaybackSpeedScopeTest {
         assertThat(cleared).isNull()
         assertThat(scope.onSpeedChanged("song-a", 1.25f)).isFalse()
     }
+
+    @Test
+    fun `the service moving on to another song keeps the saved speed`() {
+        val scope = PlaybackSpeedScope()
+        scope.setCurrentSongOnlyEnabled(enabled = true, currentSongId = "song-a", currentSpeed = 0.75f)
+
+        // The service drops its override before this side learns that song-b plays.
+        scope.syncFromService(serviceSongId = null, serviceSpeed = null, currentSongId = "song-a")
+        assertThat(scope.onCurrentSongChanged("song-b")).isNull()
+
+        assertThat(scope.onCurrentSongChanged("song-a")).isEqualTo(0.75f)
+    }
+
+    @Test
+    fun `a speed turned off elsewhere is not sent again when the song comes back`() {
+        val scope = PlaybackSpeedScope()
+        scope.syncFromService(serviceSongId = "song-a", serviceSpeed = 0.75f, currentSongId = "song-a")
+
+        scope.syncFromService(serviceSongId = "song-a", serviceSpeed = null, currentSongId = "song-a")
+        scope.onCurrentSongChanged("song-b")
+
+        assertThat(scope.onCurrentSongChanged("song-a")).isNull()
+    }
 }

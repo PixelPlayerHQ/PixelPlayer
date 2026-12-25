@@ -28,24 +28,29 @@ data class ConceptWeights(
  * here allocates per-query beyond the lookup itself.
  *
  * Keyed by **stem**, through the same [NlpText.normalize] + [NlpText.stem] pipeline as the
- * query and the library, so it composes with every existing match path. [EMPTY] is a working
- * table that knows nothing, which is what every caller gets if the asset is missing or
- * unparseable — the engine degrades to its hand-written behavior rather than failing.
+ * query and the library, so it composes with every existing match path. A row marked `=` is
+ * keyed by the whole word instead, for words whose stem is another word: "playa" is not "play".
+ * [EMPTY] is a working table that knows nothing, which is what every caller gets if the asset is
+ * missing or unparseable — the engine degrades to its hand-written behavior rather than failing.
  */
-class ConceptTable private constructor(private val byStem: Map<String, ConceptWeights>) {
+class ConceptTable private constructor(
+    private val byStem: Map<String, ConceptWeights>,
+    private val byWord: Map<String, ConceptWeights>,
+) {
 
-    val size: Int get() = byStem.size
+    val size: Int get() = byStem.size + byWord.size
 
-    /** Weights for an already-normalized, already-stemmed token, or null when unknown. */
-    fun lookup(stem: String): ConceptWeights? = byStem[stem]
+    /** Weights for an already-normalized word, or null when unknown. */
+    fun lookup(word: String): ConceptWeights? = byWord[word] ?: byStem[NlpText.stem(word)]
 
     /** Convenience for callers holding a raw word (tests, tooling); prefer [lookup] on the hot path. */
-    fun lookupWord(word: String): ConceptWeights? = lookup(NlpText.stem(NlpText.normalize(word)))
+    fun lookupWord(word: String): ConceptWeights? = lookup(NlpText.normalize(word))
 
     companion object {
         /** A table that knows nothing. Every lookup misses, so the engine keeps today's behavior. */
-        val EMPTY = ConceptTable(emptyMap())
+        val EMPTY = ConceptTable(emptyMap(), emptyMap())
 
+        private const val WHOLE_WORD_MARK = "="
         private const val FIELD_SEPARATOR = '|'
         private const val ENTRY_SEPARATOR = ','
         private const val WEIGHT_SEPARATOR = ':'
@@ -64,6 +69,7 @@ class ConceptTable private constructor(private val byStem: Map<String, ConceptWe
          * heavy|GUITAR:95|WORKOUT:60
          * dreamy|CHILL_AMBIENT:70,GUITAR:25|CHILL:80
          * bailable||HAPPY:85
+         * =playa||CHILL:75
          * ```
          *
          * Unparseable lines and unrecognized family/mood names are **skipped, not fatal**: the
@@ -72,22 +78,26 @@ class ConceptTable private constructor(private val byStem: Map<String, ConceptWe
          * the stronger weight, so the result does not depend on line order.
          */
         fun parse(lines: Sequence<String>): ConceptTable {
-            val merged = HashMap<String, ConceptWeights>()
+            val byStem = HashMap<String, ConceptWeights>()
+            val byWord = HashMap<String, ConceptWeights>()
             for (raw in lines) {
                 val line = raw.substringBefore('#').trim()
                 if (line.isEmpty()) continue
                 val fields = line.split(FIELD_SEPARATOR)
                 if (fields.size < 3) continue
 
-                val stem = NlpText.stem(NlpText.normalize(fields[0].trim()))
-                if (stem.isEmpty()) continue
+                val word = NlpText.normalize(fields[0].trim().removePrefix(WHOLE_WORD_MARK))
+                if (word.isEmpty()) continue
+                val isWholeWord = fields[0].trim().startsWith(WHOLE_WORD_MARK)
+                val merged = if (isWholeWord) byWord else byStem
+                val key = if (isWholeWord) word else NlpText.stem(word)
 
                 val families = parseWeights(fields[1], FAMILIES_BY_NAME)
                 val moods = parseWeights(fields[2], MOODS_BY_NAME)
                 if (families.isEmpty() && moods.isEmpty()) continue
 
-                val existing = merged[stem]
-                merged[stem] = if (existing == null) {
+                val existing = merged[key]
+                merged[key] = if (existing == null) {
                     ConceptWeights(families, moods)
                 } else {
                     ConceptWeights(
@@ -96,7 +106,7 @@ class ConceptTable private constructor(private val byStem: Map<String, ConceptWe
                     )
                 }
             }
-            return if (merged.isEmpty()) EMPTY else ConceptTable(merged)
+            return if (byStem.isEmpty() && byWord.isEmpty()) EMPTY else ConceptTable(byStem, byWord)
         }
 
         private fun <K> parseWeights(field: String, byName: Map<String, K>): Map<K, Double> {

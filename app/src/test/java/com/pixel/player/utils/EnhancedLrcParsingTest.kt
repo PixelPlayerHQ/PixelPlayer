@@ -187,7 +187,7 @@ class EnhancedLrcParsingTest {
     private fun readBackFromEverySavePath(lines: List<SyncedLine>): Map<String, List<SyncedLine>> = mapOf(
         "enhanced LRC" to parseSynced(LyricsUtils.toEnhancedLrc(lines)),
         "untimed LRC" to parseSynced(LyricsUtils.toEnhancedLrc(lines, includeWordTimings = false)),
-        "Save as .lrc" to parseSynced(LyricsUtils.toLrcString(Lyrics(synced = lines)))
+        "Save as .lrc" to parseSynced(LyricsUtils.toLrcString(Lyrics(synced = lines), LyricsFileFormat.LINE_SYNCED))
     )
 
     @Test

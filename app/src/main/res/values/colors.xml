@@ -5,4 +5,7 @@
 
     <color name="pixel_play_purple_dark">#19191B</color>
     <color name="light_background">#EDEDED</color>
+
+    <!-- Background of the Compose palette on devices without dynamic color (LightColorScheme and DarkColorScheme). -->
+    <color name="static_background">#FFFDF8FF</color>
 </resources>

@@ -81,6 +81,18 @@ class SyncWorkerRequestTest {
     }
 
     @Test
+    fun `scans the user waits for also run when storage is low`() {
+        listOf(
+            SyncWorker.fullSyncWork(),
+            SyncWorker.rebuildDatabaseWork(),
+            SyncWorker.incrementalSyncWork()
+        ).forEach { request ->
+            assertFalse(request.workSpec.constraints.requiresStorageNotLow())
+        }
+        assertTrue(SyncWorker.periodicMaintenanceWork().workSpec.constraints.requiresStorageNotLow())
+    }
+
+    @Test
     fun `full sync and rebuild requests run maintenance`() {
         val fullRequest = SyncWorker.fullSyncWork()
         val rebuildRequest = SyncWorker.rebuildDatabaseWork()
@@ -99,7 +111,6 @@ class SyncWorkerRequestTest {
             requestedForceMetadata = false,
             requestedRunMaintenance = true,
             rescanRequired = false,
-            directoryRulesChanged = false,
             isFreshInstall = false
         )
 
@@ -116,7 +127,6 @@ class SyncWorkerRequestTest {
             requestedForceMetadata = false,
             requestedRunMaintenance = false,
             rescanRequired = false,
-            directoryRulesChanged = false,
             isFreshInstall = false,
             albumGroupingChanged = true
         )
@@ -128,13 +138,12 @@ class SyncWorkerRequestTest {
     }
 
     @Test
-    fun `artist settings force deep metadata rescan while directory settings stay shallow`() {
+    fun `artist settings force deep metadata rescan`() {
         val artistPlan = buildSyncExecutionPlan(
             requestedMode = SyncMode.INCREMENTAL,
             requestedForceMetadata = false,
             requestedRunMaintenance = false,
             rescanRequired = true,
-            directoryRulesChanged = false,
             isFreshInstall = false
         )
 
@@ -142,19 +151,6 @@ class SyncWorkerRequestTest {
         assertTrue(artistPlan.forceProcessAll)
         assertTrue(artistPlan.forceMetadata)
         assertFalse(artistPlan.runMaintenance)
-
-        val directoryPlan = buildSyncExecutionPlan(
-            requestedMode = SyncMode.INCREMENTAL,
-            requestedForceMetadata = false,
-            requestedRunMaintenance = false,
-            rescanRequired = false,
-            directoryRulesChanged = true,
-            isFreshInstall = false
-        )
-
-        assertEquals(LocalScanMode.LOCAL_RESCAN, directoryPlan.localScanMode)
-        assertTrue(directoryPlan.forceProcessAll)
-        assertFalse(directoryPlan.forceMetadata)
     }
 
     @Test
@@ -164,7 +160,6 @@ class SyncWorkerRequestTest {
             requestedForceMetadata = false,
             requestedRunMaintenance = false,
             rescanRequired = false,
-            directoryRulesChanged = false,
             isFreshInstall = false,
             embeddedTagScanRequired = true
         )
@@ -182,7 +177,6 @@ class SyncWorkerRequestTest {
             requestedForceMetadata = false,
             requestedRunMaintenance = true,
             rescanRequired = false,
-            directoryRulesChanged = false,
             isFreshInstall = false
         )
 
@@ -231,7 +225,7 @@ class SyncWorkerRequestTest {
             incrementalFetchTimestampSeconds(lastSyncMs),
             localFetchTimestampSeconds(
                 plan = incrementalPlan(),
-                hasUnindexedSongs = false,
+                hasNewOrMovedFiles = false,
                 metadataCharsetRepairPending = false,
                 lastSyncTimestampMs = lastSyncMs
             )
@@ -246,7 +240,7 @@ class SyncWorkerRequestTest {
             0L,
             localFetchTimestampSeconds(
                 plan = plan,
-                hasUnindexedSongs = false,
+                hasNewOrMovedFiles = false,
                 metadataCharsetRepairPending = true,
                 lastSyncTimestampMs = TimeUnit.SECONDS.toMillis(120)
             )
@@ -265,7 +259,7 @@ class SyncWorkerRequestTest {
             0L,
             localFetchTimestampSeconds(
                 plan = incrementalPlan(),
-                hasUnindexedSongs = true,
+                hasNewOrMovedFiles = true,
                 metadataCharsetRepairPending = false,
                 lastSyncTimestampMs = lastSyncMs
             )
@@ -273,20 +267,19 @@ class SyncWorkerRequestTest {
         assertEquals(
             0L,
             localFetchTimestampSeconds(
-                plan = incrementalPlan(directoryRulesChanged = true),
-                hasUnindexedSongs = false,
+                plan = incrementalPlan().copy(forceProcessAll = true),
+                hasNewOrMovedFiles = false,
                 metadataCharsetRepairPending = false,
                 lastSyncTimestampMs = lastSyncMs
             )
         )
     }
 
-    private fun incrementalPlan(directoryRulesChanged: Boolean = false) = buildSyncExecutionPlan(
+    private fun incrementalPlan() = buildSyncExecutionPlan(
         requestedMode = SyncMode.INCREMENTAL,
         requestedForceMetadata = false,
         requestedRunMaintenance = false,
         rescanRequired = false,
-        directoryRulesChanged = directoryRulesChanged,
         isFreshInstall = false
     )
 }

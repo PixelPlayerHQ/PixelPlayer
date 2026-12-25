@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">켜짐: %1$s</string>
     <string name="eq_sound_effects">음향 효과</string>
     <string name="eq_presets_built_in">기본 제공</string>
+    <string name="eq_preset_delete_title">\'%1$s\' 프리셋을 삭제할까요?</string>
+    <string name="eq_preset_delete_body">이퀄라이저 화면과 이 프리셋을 사용하는 모든 플레이리스트에서도 사라집니다. 이 작업은 되돌릴 수 없습니다.</string>
 </resources>

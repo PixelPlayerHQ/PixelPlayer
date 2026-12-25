@@ -2,15 +2,21 @@ package com.pixel.player.data.musicbrainz
 
 import android.os.SystemClock
 import com.pixel.player.BuildConfig
+import com.pixel.player.utils.splitUntaggedTitle
 import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -23,6 +29,7 @@ data class MusicBrainzMatch(
     val album: String,
     val year: Int,
     val durationMs: Long?,
+    /** How well the match fits, from 0 to 100. */
     val score: Int,
     val disambiguation: String?
 )
@@ -48,9 +55,10 @@ class MusicBrainzApiService @Inject constructor(
     private val requestMutex = Mutex()
     private var lastRequestStartedAt = 0L
 
+    /** Null [artist] or [album]: the song has no such tag. */
     suspend fun searchRecording(
         title: String,
-        artist: String,
+        artist: String?,
         album: String?,
         durationMs: Long?
     ): List<MusicBrainzMatch> = requestMutex.withLock {
@@ -60,42 +68,78 @@ class MusicBrainzApiService @Inject constructor(
         }
         lastRequestStartedAt = SystemClock.elapsedRealtime()
 
-        val query = buildRecordingQuery(title, artist, album)
+        val untagged = if (artist == null) splitUntaggedTitle(title) else null
+        val query = buildRecordingQuery(title, artist, album, durationMs)
+        // Many artists record a song of the same name, and all of them score alike.
+        val candidates = if (artist == null && untagged == null) MAX_CANDIDATES_BY_TITLE else MAX_CANDIDATES
         val url = API_ROOT.toHttpUrl().newBuilder()
             .addPathSegment("recording")
             .addQueryParameter("query", query)
             .addQueryParameter("fmt", "json")
-            .addQueryParameter("limit", MAX_RESULTS.toString())
+            .addQueryParameter("limit", candidates.toString())
             .build()
-        val request = Request.Builder().url(url).get().build()
 
-        client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw IOException("MusicBrainz returned HTTP ${response.code}")
-            }
-            parseSearchResponse(
-                json = JSONObject(response.body.string()),
-                expectedTitle = title,
-                expectedArtist = artist,
-                expectedAlbum = album,
-                expectedDurationMs = durationMs
+        parseSearchResponse(
+            json = JSONObject(fetch(Request.Builder().url(url).get().build())),
+            expectedTitle = untagged?.second ?: title,
+            expectedArtist = artist ?: untagged?.first,
+            expectedAlbum = album,
+            expectedDurationMs = durationMs
+        ).take(MAX_RESULTS)
+    }
+
+    private suspend fun fetch(request: Request): String = suspendCancellableCoroutine { continuation ->
+        val call = client.newCall(request)
+        continuation.invokeOnCancellation { call.cancel() }
+        call.enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = continuation.resumeWithException(e)
+
+            override fun onResponse(call: Call, response: Response) = continuation.resumeWith(
+                runCatching {
+                    response.use {
+                        check(it.isSuccessful) { "MusicBrainz returned HTTP ${it.code}" }
+                        it.body.string()
+                    }
+                }
             )
-        }
+        })
     }
 
     companion object {
         private const val API_ROOT = "https://musicbrainz.org/ws/2/"
         private const val MAX_RESULTS = 8
+        private const val MAX_CANDIDATES = 25
+        private const val MAX_CANDIDATES_BY_TITLE = 100
         private const val MIN_REQUEST_INTERVAL_MS = 1_100L
+        private const val UNTAGGED_DURATION_TOLERANCE_MS = 10_000L
 
-        internal fun buildRecordingQuery(title: String, artist: String, album: String?): String {
-            val terms = mutableListOf(
-                "recording:\"${escapeLucene(title)}\"",
-                "artist:\"${escapeLucene(artist)}\""
-            )
-            album?.takeIf { it.isNotBlank() && !it.equals("Unknown Album", ignoreCase = true) }
-                ?.let { terms += "release:\"${escapeLucene(it)}\"" }
-            return terms.joinToString(" AND ")
+        internal fun buildRecordingQuery(
+            title: String,
+            artist: String?,
+            album: String?,
+            durationMs: Long?
+        ): String {
+            fun field(name: String, value: String) = "$name:\"${escapeLucene(value)}\""
+
+            if (artist != null) {
+                // The album only ranks: a file without an album tag has its folder's name here.
+                return listOfNotNull(
+                    "+${field("recording", title)}",
+                    "+${field("artist", artist)}",
+                    album?.let { field("release", it) }
+                ).joinToString(" ")
+            }
+
+            val readings = mutableListOf(field("recording", title))
+            splitUntaggedTitle(title)?.let { (first, second) ->
+                readings += "(+${field("recording", second)} +${field("artist", first)})"
+                readings += "(+${field("recording", first)} +${field("artist", second)})"
+            }
+            val length = durationMs?.let {
+                val from = (it - UNTAGGED_DURATION_TOLERANCE_MS).coerceAtLeast(0L)
+                " +dur:[$from TO ${it + UNTAGGED_DURATION_TOLERANCE_MS}]"
+            }.orEmpty()
+            return "+(${readings.joinToString(" ")})$length"
         }
 
         private fun escapeLucene(value: String): String = buildString(value.length) {
@@ -112,7 +156,7 @@ class MusicBrainzApiService @Inject constructor(
         internal fun parseSearchResponse(
             json: JSONObject,
             expectedTitle: String,
-            expectedArtist: String,
+            expectedArtist: String?,
             expectedAlbum: String?,
             expectedDurationMs: Long?
         ): List<MusicBrainzMatch> {
@@ -127,7 +171,8 @@ class MusicBrainzApiService @Inject constructor(
                 val artist = artistCreditName(credits).ifBlank { "Unknown Artist" }
                 val firstArtist = credits?.optJSONObject(0)?.optJSONObject("artist")
                 val artistId = firstArtist?.optString("id")?.takeIf { it.isNotBlank() }
-                val release = chooseRelease(recording.optJSONArray("releases"), expectedAlbum)
+                val releases = recording.optJSONArray("releases")
+                val release = chooseRelease(releases, expectedAlbum)
                 val releaseId = release?.optString("id")?.takeIf { it.isNotBlank() }
                 val album = release?.optString("title")?.takeIf { it.isNotBlank() }
                     ?: expectedAlbum.orEmpty()
@@ -136,7 +181,7 @@ class MusicBrainzApiService @Inject constructor(
                 val year = date.take(4).toIntOrNull() ?: 0
                 val duration = recording.optLong("length", -1L).takeIf { it >= 0L }
                 val baseScore = recording.optInt("score", 0)
-                val adjustedScore = adjustedScore(
+                val fit = fit(
                     baseScore = baseScore,
                     resultTitle = title,
                     resultArtist = artist,
@@ -145,7 +190,8 @@ class MusicBrainzApiService @Inject constructor(
                     expectedTitle = expectedTitle,
                     expectedArtist = expectedArtist,
                     expectedAlbum = expectedAlbum,
-                    expectedDurationMs = expectedDurationMs
+                    expectedDurationMs = expectedDurationMs,
+                    releaseCount = releases?.length() ?: 0
                 )
                 MusicBrainzMatch(
                     recordingId = recordingId,
@@ -156,11 +202,15 @@ class MusicBrainzApiService @Inject constructor(
                     album = album,
                     year = year,
                     durationMs = duration,
-                    score = adjustedScore,
+                    score = fit.score,
                     disambiguation = recording.optString("disambiguation")
                         .takeIf { it.isNotBlank() }
-                )
-            }.sortedByDescending { it.score }
+                ) to fit
+            }.sortedWith(
+                compareByDescending<Pair<MusicBrainzMatch, Fit>> { it.second.score }
+                    .thenByDescending { it.second.uncapped }
+                    .thenByDescending { it.second.releaseCount }
+            ).map { it.first }
         }
 
         private fun artistCreditName(credits: JSONArray?): String {
@@ -190,31 +240,44 @@ class MusicBrainzApiService @Inject constructor(
             }
         }
 
-        private fun adjustedScore(
+        /**
+         * [uncapped] tells apart the matches that all reach the highest [score], and [releaseCount]
+         * the well-known recording from its covers.
+         */
+        private class Fit(val score: Int, val uncapped: Int, val releaseCount: Int)
+
+        private fun fit(
             baseScore: Int,
             resultTitle: String,
             resultArtist: String,
             resultAlbum: String,
             resultDurationMs: Long?,
             expectedTitle: String,
-            expectedArtist: String,
+            expectedArtist: String?,
             expectedAlbum: String?,
-            expectedDurationMs: Long?
-        ): Int {
-            var score = baseScore
-            if (normalize(resultTitle) == normalize(expectedTitle)) score += 8
-            if (normalize(resultArtist) == normalize(expectedArtist)) score += 8
-            if (!expectedAlbum.isNullOrBlank() && normalize(resultAlbum) == normalize(expectedAlbum)) score += 6
+            expectedDurationMs: Long?,
+            releaseCount: Int
+        ): Fit {
+            var points = baseScore
+            if (normalize(resultTitle) == normalize(expectedTitle)) points += 8
+            if (expectedArtist != null && normalize(resultArtist) == normalize(expectedArtist)) points += 8
+            if (!expectedAlbum.isNullOrBlank() && normalize(resultAlbum) == normalize(expectedAlbum)) points += 6
+            var penalty = 0
             if (resultDurationMs != null && expectedDurationMs != null) {
                 val delta = kotlin.math.abs(resultDurationMs - expectedDurationMs)
-                score += when {
-                    delta <= 2_000L -> 8
-                    delta <= 5_000L -> 4
-                    delta >= 30_000L -> -12
-                    else -> 0
+                when {
+                    delta <= 2_000L -> points += 8
+                    delta <= 5_000L -> points += 4
+                    delta >= 30_000L -> penalty = 12
                 }
             }
-            return score.coerceIn(0, 100)
+            // The penalty comes off the capped score, or a live version minutes longer would
+            // still show as a perfect match.
+            return Fit(
+                score = (points.coerceAtMost(100) - penalty).coerceAtLeast(0),
+                uncapped = points - penalty,
+                releaseCount = releaseCount
+            )
         }
 
         private fun normalize(value: String): String =

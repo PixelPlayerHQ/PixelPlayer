@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,32 +50,38 @@ import android.graphics.ImageDecoder
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pixel.player.R
 import java.net.URLEncoder
 import timber.log.Timber
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.utils.openLink
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.AlbumArtUtils
+import com.pixel.player.utils.StaleCacheFiles
 import com.pixel.player.utils.deleteDocumentQuietly
+import com.pixel.player.utils.openReplacingOutputStream
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Shuffle
@@ -88,41 +95,23 @@ import androidx.media3.common.Player
 import com.pixel.player.data.media.AudioMetadataArtwork
 import com.pixel.player.data.media.AudioMetadataReader
 import com.pixel.player.data.media.CoverArtUpdate
-import com.pixel.player.data.media.CustomMetadataChanges
 import com.pixel.player.data.media.CustomMetadataField
+import com.pixel.player.data.media.InvalidTagsException
 import com.pixel.player.data.media.MetadataCleanupSuggestion
+import com.pixel.player.data.media.SongTagChanges
+import com.pixel.player.data.media.SongTagForm
 import com.pixel.player.data.media.buildCustomMetadataChanges
-import java.io.ByteArrayOutputStream
 import java.io.File
-import java.util.Locale
 import java.util.UUID
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-
-private fun formatReplayGainForInput(gainDb: Float?): String {
-    return gainDb?.let { String.format(Locale.US, "%.2f", it) }.orEmpty()
-}
 
 @Composable
 fun EditSongSheet(
     visible: Boolean,
     song: Song,
     onDismiss: () -> Unit,
-    onSave: (
-        title: String,
-        artist: String,
-        album: String,
-        albumArtist: String,
-        composer: String,
-        genre: String,
-        lyrics: String,
-        trackNumber: Int,
-        discNumber: Int?,
-        replayGainTrackGainDb: String,
-        replayGainAlbumGainDb: String,
-        coverArtUpdate: CoverArtUpdate?,
-        customMetadataChanges: CustomMetadataChanges
-    ) -> Unit,
+    onSave: (SongTagChanges) -> Unit,
     // Prefills the cleaned-up title, artist and album; the user reviews them and saves.
     suggestion: MetadataCleanupSuggestion? = null,
 ) {
@@ -147,9 +136,9 @@ fun EditSongSheet(
                         false
                     } else {
                         val wrote = runCatching {
-                            context.contentResolver.openOutputStream(uri)?.use { output ->
+                            context.contentResolver.openReplacingOutputStream(uri).use { output ->
                                 staged.inputStream().use { input -> input.copyTo(output) }
-                            } ?: error("No output stream for $uri")
+                            }
                         }.onFailure { Timber.w(it, "Cover art export failed") }.isSuccess
                         if (!wrote) deleteDocumentQuietly(context, uri)
                         wrote
@@ -174,7 +163,7 @@ fun EditSongSheet(
         exportScope.launch {
             val staged = withContext(Dispatchers.IO) {
                 runCatching {
-                    File(context.cacheDir, "$PENDING_COVER_EXPORT_PREFIX${UUID.randomUUID()}")
+                    File(context.cacheDir, "${StaleCacheFiles.PENDING_COVER_EXPORT_PREFIX}${UUID.randomUUID()}")
                         .apply { writeBytes(artwork.bytes) }
                 }.onFailure { Timber.w(it, "Could not stage cover art for export") }.getOrNull()
             }
@@ -202,7 +191,7 @@ fun EditSongSheet(
     MetadataEditorDialog(visible, onDismiss) {
         EditSongContent(
             song = song,
-            suggestion = suggestion,
+            draft = rememberSongEditDraft(song, suggestion),
             onDismiss = onDismiss,
             onSave = onSave,
             onExportCoverArt = ::startCoverExport
@@ -210,8 +199,14 @@ fun EditSongSheet(
     }
 }
 
-private const val PENDING_COVER_EXPORT_PREFIX = "pending-cover-export-"
+/** The title of the tag editors, on the one line a top bar has room for. */
+internal val EditorTitleAutoSize =
+    TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = 36.sp, stepSize = 1.sp)
+
 private val INVALID_FILE_NAME_CHARS = Regex("[\\\\/:*?\"<>|]")
+
+/** Where the card with the custom fields is in the editor's list, after the cover and the title. */
+private const val CUSTOM_METADATA_ITEM_INDEX = 2
 
 private data class ImageDocumentRequest(val fileName: String, val mimeType: String)
 
@@ -230,45 +225,23 @@ private class CreateImageDocument : ActivityResultContract<ImageDocumentRequest,
 @Composable
 private fun EditSongContent(
     song: Song,
-    suggestion: MetadataCleanupSuggestion?,
+    draft: SongEditDraft,
     onDismiss: () -> Unit,
-    onSave: (
-        title: String,
-        artist: String,
-        album: String,
-        albumArtist: String,
-        composer: String,
-        genre: String,
-        lyrics: String,
-        trackNumber: Int,
-        discNumber: Int?,
-        replayGainTrackGainDb: String,
-        replayGainAlbumGainDb: String,
-        coverArtUpdate: CoverArtUpdate?,
-        customMetadataChanges: CustomMetadataChanges
-    ) -> Unit,
+    onSave: (SongTagChanges) -> Unit,
     onExportCoverArt: (AudioMetadataArtwork, String) -> Unit,
 ) {
-    var title by remember { mutableStateOf(suggestion?.title ?: song.title) }
-    var artist by remember { mutableStateOf(suggestion?.artist ?: song.displayArtist) }
-    var album by remember { mutableStateOf(suggestion?.album ?: song.album) }
-    var albumArtist by remember { mutableStateOf(song.albumArtist ?: "") }
-    var composer by remember { mutableStateOf("") }
-    var genre by remember { mutableStateOf(song.genre ?: "") }
-    var lyrics by remember { mutableStateOf(song.lyrics ?: "") }
-    var trackNumber by remember { mutableStateOf(song.trackNumber.toString()) }
-    var discNumber by remember { mutableStateOf(song.discNumber?.toString() ?: "") }
-    var replayGainTrackGainDb by remember { mutableStateOf("") }
-    var replayGainAlbumGainDb by remember { mutableStateOf("") }
-    var metadataWasRead by remember { mutableStateOf(false) }
-    var originalRating by remember { mutableStateOf<Int?>(null) }
-    var rating by remember { mutableStateOf<Int?>(null) }
-    var originalCustomFields by remember { mutableStateOf<List<CustomMetadataField>>(emptyList()) }
-    var customFields by remember { mutableStateOf<List<CustomMetadataField>>(emptyList()) }
-    var customMetadataError by remember { mutableStateOf<String?>(null) }
-    var coverArtPreview by remember { mutableStateOf<ImageBitmap?>(null) }
-    var editedCoverArt by remember { mutableStateOf<CoverArtUpdate?>(null) }
-    var isCoverArtDeleted by remember { mutableStateOf(false) }
+    var original by draft::original
+    var form by draft::form
+    var isReadingTags by draft::isReadingTags
+    var metadataWasRead by draft::metadataWasRead
+    var originalRating by draft::originalRating
+    var rating by draft::rating
+    var originalCustomFields by draft::originalCustomFields
+    var customFields by draft::customFields
+    var customMetadataError by remember(draft) { mutableStateOf<String?>(null) }
+    var coverArtPreview by draft::coverArtPreview
+    var editedCoverArt by draft::editedCoverArt
+    var isCoverArtDeleted by draft::isCoverArtDeleted
     var showCoverArtCropper by remember { mutableStateOf(false) }
     var pendingCoverArtUri by remember { mutableStateOf<Uri?>(null) }
 
@@ -285,7 +258,7 @@ private fun EditSongContent(
                 Toast.makeText(context, R.string.edit_song_no_cover_art_to_export, Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            val baseName = listOf(album, title)
+            val baseName = listOf(form.album, form.title)
                 .map { it.trim() }
                 .filter { it.isNotEmpty() }
                 .joinToString(" - ")
@@ -294,69 +267,47 @@ private fun EditSongContent(
             onExportCoverArt(artwork, baseName)
         }
     }
-    val pickCoverArtLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+    val pickCoverArtLauncher = rememberPickerLauncher(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             pendingCoverArtUri = uri
             showCoverArtCropper = true
         }
     }
 
-    LaunchedEffect(song, suggestion) {
-        title = suggestion?.title ?: song.title
-        artist = suggestion?.artist ?: song.displayArtist
-        album = suggestion?.album ?: song.album
-        albumArtist = song.albumArtist ?: ""
-        composer = ""
-        genre = song.genre ?: ""
-        lyrics = song.lyrics ?: ""
-        trackNumber = song.trackNumber.toString()
-        discNumber = song.discNumber?.toString() ?: ""
-        replayGainTrackGainDb = ""
-        replayGainAlbumGainDb = ""
-        metadataWasRead = false
-        originalRating = null
-        rating = null
-        originalCustomFields = emptyList()
-        customFields = emptyList()
-        customMetadataError = null
-        coverArtPreview = null
-        editedCoverArt = null
-        isCoverArtDeleted = false
+    // Not keyed on the whole song: its lyrics or modification date can change while the user types.
+    LaunchedEffect(draft) {
+        if (!isReadingTags) return@LaunchedEffect
 
-        if (song.path.isNotBlank()) {
-            val embeddedMetadata = withContext(Dispatchers.IO) {
-                try {
-                    val file = java.io.File(song.path)
-                    if (file.exists()) {
-                        AudioMetadataReader.read(
-                            file,
-                            readArtwork = false,
-                            readCustomMetadata = true
-                        )
-                    } else {
-                        null
-                    }
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to read embedded metadata for EditSongSheet")
-                    null
+        val fileTags = if (song.path.isBlank()) {
+            null
+        } else {
+            withContext(Dispatchers.IO) {
+                File(song.path).takeIf { it.exists() }?.let { file ->
+                    AudioMetadataReader.read(file, readArtwork = false, readCustomMetadata = true)
                 }
             }
-
-            if (lyrics.isBlank()) {
-                embeddedMetadata?.lyrics?.takeIf { it.isNotBlank() }?.let { embeddedLyrics ->
-                    lyrics = embeddedLyrics
-                }
-            }
-
-            embeddedMetadata?.composer?.takeIf { it.isNotBlank() }?.let { composer = it }
-            replayGainTrackGainDb = formatReplayGainForInput(embeddedMetadata?.replayGainTrackGainDb)
-            replayGainAlbumGainDb = formatReplayGainForInput(embeddedMetadata?.replayGainAlbumGainDb)
-            metadataWasRead = embeddedMetadata != null
-            originalRating = embeddedMetadata?.rating
-            rating = embeddedMetadata?.rating
-            originalCustomFields = embeddedMetadata?.customFields.orEmpty()
-            customFields = embeddedMetadata?.customFields.orEmpty()
         }
+        if (fileTags != null) {
+            val fromFile = SongTagForm.of(song, fileTags)
+            form = form.rebased(original, fromFile)
+            original = fromFile
+            metadataWasRead = true
+            if (rating == null) rating = fileTags.rating
+            originalRating = fileTags.rating
+            customFields = fileTags.customFields + customFields
+            originalCustomFields = fileTags.customFields
+        }
+        // Without the file's tags, saving would not know which fields the user changed.
+        isReadingTags = false
+    }
+
+    // Lyrics that a search finds after the editor opened go into a field the user has not touched.
+    LaunchedEffect(song.lyrics, isReadingTags) {
+        val lyrics = song.lyrics
+        if (isReadingTags || lyrics.isNullOrBlank() || lyrics == original.lyrics) return@LaunchedEffect
+        val withLyrics = original.copy(lyrics = lyrics)
+        form = form.rebased(original, withLyrics)
+        original = withLyrics
     }
 
     if (showCoverArtCropper && pendingCoverArtUri != null) {
@@ -385,23 +336,16 @@ private fun EditSongContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    val textFieldShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 10.dp,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusTR = 10.dp,
-        smoothnessAsPercentBR = 60,
-        cornerRadiusBL = 10.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusBR = 10.dp,
-        smoothnessAsPercentTR = 60
-    )
+    val textFieldShape = appCornerShape(10.dp)
 
+    val listState = rememberLazyListState()
+    val scrollScope = rememberCoroutineScope()
     val scrollBehavior = FloatingToolbarDefaults.exitAlwaysScrollBehavior(
         exitDirection = FloatingToolbarExitDirection.Bottom
     )
 
     if (showInfoDialog) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { showInfoDialog = false },
             icon = { Icon(Icons.Rounded.Info, contentDescription = stringResource(R.string.cd_info_icon)) },
             title = { Text(stringResource(R.string.edit_song_info_dialog_title)) },
@@ -422,7 +366,10 @@ private fun EditSongContent(
                         modifier = Modifier.padding(start = 10.dp),
                         text = stringResource(R.string.edit_song_toolbar_title),
                         fontFamily = RoundedSans,
-                        style = MaterialTheme.typography.displaySmall
+                        style = MaterialTheme.typography.displaySmall,
+                        autoSize = EditorTitleAutoSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 },
                 actions = {
@@ -448,6 +395,7 @@ private fun EditSongContent(
                 )
         ) {
             LazyColumn(
+                state = listState,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
@@ -494,10 +442,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = title,
+                        value = form.title,
                         shape = textFieldShape,
                         colors = textFieldColors,
-                        onValueChange = { title = it },
+                        onValueChange = { form = form.copy(title = it) },
                         placeholder = { Text(stringResource(R.string.song_field_title)) },
                         leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = stringResource(R.string.cd_song_title_icon)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -526,6 +474,14 @@ private fun EditSongContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        // At the top of the card, which Save scrolls to when a field is not valid.
+                        customMetadataError?.let { error ->
+                            Text(
+                                text = error,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
 
                         Text(
                             text = stringResource(R.string.edit_song_rating),
@@ -641,13 +597,6 @@ private fun EditSongContent(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        customMetadataError?.let { error ->
-                            Text(
-                                text = error,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
                     }
                 }
             }
@@ -661,10 +610,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = artist,
+                        value = form.artist,
                         colors = textFieldColors,
                         shape = textFieldShape,
-                        onValueChange = { artist = it },
+                        onValueChange = { form = form.copy(artist = it) },
                         placeholder = { Text(stringResource(R.string.song_field_artist)) },
                         leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.primary, contentDescription = stringResource(R.string.song_field_artist)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -682,10 +631,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = album,
+                        value = form.album,
                         colors = textFieldColors,
                         shape = textFieldShape,
-                        onValueChange = { album = it },
+                        onValueChange = { form = form.copy(album = it) },
                         placeholder = { Text(stringResource(R.string.song_field_album)) },
                         leadingIcon = { Icon(Icons.Rounded.Album, tint = MaterialTheme.colorScheme.tertiary, contentDescription = stringResource(R.string.song_field_album)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -703,10 +652,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = albumArtist,
+                        value = form.albumArtist,
                         colors = textFieldColors,
                         shape = textFieldShape,
-                        onValueChange = { albumArtist = it },
+                        onValueChange = { form = form.copy(albumArtist = it) },
                         placeholder = { Text(stringResource(R.string.song_field_album_artist)) },
                         leadingIcon = { Icon(Icons.Rounded.Person, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.song_field_album_artist)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -724,10 +673,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = genre,
+                        value = form.genre,
                         colors = textFieldColors,
                         shape = textFieldShape,
-                        onValueChange = { genre = it },
+                        onValueChange = { form = form.copy(genre = it) },
                         placeholder = { Text(stringResource(R.string.song_field_genre)) },
                         leadingIcon = { Icon(Icons.Rounded.Category, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.song_field_genre)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -745,10 +694,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = composer,
+                        value = form.composer,
                         colors = textFieldColors,
                         shape = textFieldShape,
-                        onValueChange = { composer = it },
+                        onValueChange = { form = form.copy(composer = it) },
                         placeholder = { Text(stringResource(R.string.song_field_composer)) },
                         leadingIcon = { Icon(Icons.Rounded.MusicNote, tint = MaterialTheme.colorScheme.tertiary, contentDescription = stringResource(R.string.song_field_composer)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -766,10 +715,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = trackNumber,
+                        value = form.trackNumber,
                         shape = textFieldShape,
                         colors = textFieldColors,
-                        onValueChange = { trackNumber = it },
+                        onValueChange = { form = form.copy(trackNumber = it) },
                         placeholder = { Text(stringResource(R.string.song_field_track_number)) },
                         leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.cd_track_number_icon)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -788,10 +737,10 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = discNumber,
+                        value = form.discNumber,
                         shape = textFieldShape,
                         colors = textFieldColors,
-                        onValueChange = { discNumber = it },
+                        onValueChange = { form = form.copy(discNumber = it) },
                         placeholder = { Text(stringResource(R.string.song_field_disc_number)) },
                         leadingIcon = { Icon(Icons.Rounded.FormatListNumbered, tint = MaterialTheme.colorScheme.secondary, contentDescription = stringResource(R.string.cd_disc_number_icon)) },
                         modifier = Modifier.fillMaxWidth(),
@@ -810,11 +759,11 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = replayGainTrackGainDb,
+                        value = form.replayGainTrackGainDb,
                         shape = textFieldShape,
                         colors = textFieldColors,
-                        onValueChange = { replayGainTrackGainDb = it },
-                        placeholder = { Text(stringResource(R.string.placeholder_replaygain_track_example)) },
+                        onValueChange = { form = form.copy(replayGainTrackGainDb = it) },
+                        placeholder = { Text(stringResource(R.string.song_field_replaygain_track_db)) },
                         leadingIcon = {
                             Icon(
                                 Icons.Rounded.RepeatOne,
@@ -823,8 +772,8 @@ private fun EditSongContent(
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        // Number keyboards of some vendors have no minus key.
+                        singleLine = true
                     )
                 }
             }
@@ -838,11 +787,11 @@ private fun EditSongContent(
                         style = MaterialTheme.typography.labelLarge
                     )
                     OutlinedTextField(
-                        value = replayGainAlbumGainDb,
+                        value = form.replayGainAlbumGainDb,
                         shape = textFieldShape,
                         colors = textFieldColors,
-                        onValueChange = { replayGainAlbumGainDb = it },
-                        placeholder = { Text(stringResource(R.string.placeholder_replaygain_album_example)) },
+                        onValueChange = { form = form.copy(replayGainAlbumGainDb = it) },
+                        placeholder = { Text(stringResource(R.string.song_field_replaygain_album_db)) },
                         leadingIcon = {
                             Icon(
                                 Icons.Rounded.Repeat,
@@ -851,8 +800,7 @@ private fun EditSongContent(
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+                        singleLine = true
                     )
                 }
             }
@@ -870,10 +818,10 @@ private fun EditSongContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedTextField(
-                            value = lyrics,
+                            value = form.lyrics,
                             colors = textFieldColors,
                             shape = textFieldShape,
-                            onValueChange = { lyrics = it },
+                            onValueChange = { form = form.copy(lyrics = it) },
                             placeholder = { Text(stringResource(R.string.lyrics)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Rounded.Notes, tint = MaterialTheme.colorScheme.primary, contentDescription = stringResource(R.string.lyrics)) },
                             modifier = Modifier
@@ -883,11 +831,9 @@ private fun EditSongContent(
                         Spacer(modifier = Modifier.width(8.dp))
                         FilledTonalIconButton(
                             onClick = {
-                                val encodedTitle = URLEncoder.encode(title, "UTF-8")
-                                val encodedArtist = URLEncoder.encode(artist, "UTF-8")
-                                val url = "https://lrclib.net/search/$encodedTitle%20$encodedArtist"
-                                val intent = Intent(Intent.ACTION_VIEW).setData(Uri.parse(url))
-                                context.startActivity(intent)
+                                val encodedTitle = URLEncoder.encode(form.title, "UTF-8")
+                                val encodedArtist = URLEncoder.encode(form.artist, "UTF-8")
+                                context.openLink("https://lrclib.net/search/$encodedTitle%20$encodedArtist")
                             },
                         ) {
                             Icon(
@@ -926,8 +872,6 @@ private fun EditSongContent(
                     )
                     Button(
                         onClick = {
-                            val resolvedTrackNumber = trackNumber.toIntOrNull() ?: song.trackNumber
-                            val resolvedDiscNumber = discNumber.toIntOrNull()
                             buildCustomMetadataChanges(
                                 metadataWasRead = metadataWasRead,
                                 originalRating = originalRating,
@@ -937,25 +881,18 @@ private fun EditSongContent(
                             ).onSuccess { customMetadataChanges ->
                                 customMetadataError = null
                                 onSave(
-                                    title.trim(),
-                                    artist.trim(),
-                                    album.trim(),
-                                    albumArtist.trim(),
-                                    composer.trim(),
-                                    genre.trim(),
-                                    lyrics,
-                                    resolvedTrackNumber,
-                                    resolvedDiscNumber,
-                                    replayGainTrackGainDb.trim(),
-                                    replayGainAlbumGainDb.trim(),
-                                    editedCoverArt,
-                                    customMetadataChanges
+                                    form.changesFrom(original)
+                                        .copy(coverArt = editedCoverArt, customMetadata = customMetadataChanges)
                                 )
                             }.onFailure { error ->
-                                customMetadataError = error.message
+                                val message = (error as? InvalidTagsException)?.text(context)
                                     ?: context.getString(R.string.edit_song_custom_metadata_invalid)
+                                customMetadataError = message
+                                Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                                scrollScope.launch { listState.animateScrollToItem(CUSTOM_METADATA_ITEM_INDEX) }
                             }
                         },
+                        enabled = !isReadingTags,
                         modifier = Modifier.height(48.dp)
                     ) {
                         Text(stringResource(R.string.action_save))
@@ -980,16 +917,7 @@ private fun CoverArtEditorCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 12.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusTR = 12.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 12.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 12.dp,
-            smoothnessAsPercentTR = 60,
-        ),
+        shape = appCornerShape(12.dp),
         tonalElevation = 6.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
@@ -1141,7 +1069,6 @@ fun CoverArtCropperDialog(
 ) {
     val context = LocalContext.current
     val dialogScope = rememberCoroutineScope()
-    val captureGraphicsLayer = rememberGraphicsLayer()
     var loadedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -1179,6 +1106,7 @@ fun CoverArtCropperDialog(
     }
 
     val gridColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)
+    val cropBackground = MaterialTheme.colorScheme.surface
 
     BasicAlertDialog(
         onDismissRequest = {
@@ -1190,27 +1118,21 @@ fun CoverArtCropperDialog(
             tonalElevation = 6.dp,
             color = MaterialTheme.colorScheme.surfaceContainerHigh
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 420.dp)
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp)
-            ) {
+            val title = @Composable {
                 Text(
                     text = stringResource(R.string.edit_song_crop_dialog_title),
                     style = MaterialTheme.typography.headlineSmall,
                     textAlign = TextAlign.Center
                 )
-
-                BoxWithConstraints(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
-                ) {
-                    val cropSide = minOf(maxWidth, 320.dp)
+            }
+            val cropArea = @Composable { modifier: Modifier ->
+                BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
+                    val cropSide = minOf(maxWidth, maxHeight, 320.dp)
                     val density = LocalDensity.current
-                    val cropSidePx = remember(cropSide) { with(density) { cropSide.toPx() } }
+                    // The frame is as large as what is left inside of its padding.
+                    val cropSidePx = remember(cropSide, density) {
+                        with(density) { (cropSide - CropFramePadding * 2).toPx() }
+                    }
 
                     LaunchedEffect(cropSidePx) {
                         containerSize = cropSidePx
@@ -1222,7 +1144,7 @@ fun CoverArtCropperDialog(
                             .align(Alignment.Center)
                             .clip(RoundedCornerShape(32.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .padding(12.dp)
+                            .padding(CropFramePadding)
                     ) {
                         Box(
                             modifier = Modifier
@@ -1257,15 +1179,10 @@ fun CoverArtCropperDialog(
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clip(RoundedCornerShape(28.dp))
-                                            .background(MaterialTheme.colorScheme.surface)
+                                            .background(cropBackground)
                                             .clipToBounds()
-                                            .drawWithContent {
-                                                captureGraphicsLayer.record {
-                                                    this@drawWithContent.drawContent()
-                                                }
-                                                drawLayer(captureGraphicsLayer)
-                                            }
-                                            .transformable(transformableState)
+                                            .transformable(transformableState),
+                                        contentAlignment = Alignment.Center
                                     ) {
                                         Image(
                                             bitmap = bitmap,
@@ -1305,7 +1222,8 @@ fun CoverArtCropperDialog(
                         }
                     }
                 }
-
+            }
+            val hintAndActions = @Composable {
                 Text(
                     text = stringResource(R.string.edit_song_crop_dialog_hint),
                     style = MaterialTheme.typography.bodySmall,
@@ -1313,7 +1231,7 @@ fun CoverArtCropperDialog(
                     textAlign = TextAlign.Center
                 )
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)
                 ) {
@@ -1328,24 +1246,25 @@ fun CoverArtCropperDialog(
                     Button(
                         enabled = canConfirm && !isSaving,
                         onClick = {
-                            if (!canConfirm) return@Button
+                            val source = loadedBitmap ?: return@Button
+                            val square = visibleSquare(source.width, source.height, containerSize, scale, offset)
                             dialogScope.launch {
                                 isSaving = true
-                                val captured = captureGraphicsLayer.toImageBitmap()
-                                val bytes = withContext(Dispatchers.IO) {
-                                    imageBitmapToJpeg(captured)
-                                }
-                                if (bytes != null) {
-                                    onConfirm(
+                                val result = withContext(Dispatchers.Default) {
+                                    runCatching {
+                                        val cover = cropToSquare(source.asAndroidBitmap(), square, cropBackground.toArgb())
                                         CoverArtCropResult(
-                                            preview = captured,
-                                            update = CoverArtUpdate(bytes, COVER_ART_MIME_TYPE)
+                                            preview = cover.asImageBitmap(),
+                                            update = CoverArtUpdate(cover.toJpeg(), COVER_ART_MIME_TYPE)
                                         )
-                                    )
-                                } else {
-                                    Timber.w("Failed to convert captured cover art to JPEG")
+                                    }.onFailure { Timber.e(it, "Could not crop the cover") }.getOrNull()
                                 }
                                 isSaving = false
+                                if (result != null) {
+                                    onConfirm(result)
+                                } else {
+                                    loadError = context.getString(R.string.edit_song_unable_to_load_image)
+                                }
                             }
                         }
                     ) {
@@ -1359,11 +1278,50 @@ fun CoverArtCropperDialog(
                     }
                 }
             }
+
+            // In a short window, such as a phone in landscape, the frame would take the buttons' place.
+            if (LocalConfiguration.current.screenHeightDp < 480) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    cropArea(Modifier.weight(1f))
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState()),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        title()
+                        hintAndActions()
+                    }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 420.dp)
+                        .padding(horizontal = 24.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(18.dp)
+                ) {
+                    title()
+                    cropArea(
+                        Modifier
+                            .weight(1f, fill = false)
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp)
+                    )
+                    hintAndActions()
+                }
+            }
         }
     }
 }
 
 private const val COVER_ART_MIME_TYPE = "image/jpeg"
+private val CropFramePadding = 12.dp
 
 private fun clampOffset(
     offset: Offset,
@@ -1389,19 +1347,6 @@ private fun clampOffset(
     )
 }
 
-private fun imageBitmapToJpeg(imageBitmap: ImageBitmap): ByteArray? {
-    return try {
-        val bitmap = imageBitmap.asAndroidBitmap()
-        ByteArrayOutputStream().use { outputStream ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, 95, outputStream)
-            outputStream.toByteArray()
-        }
-    } catch (error: Exception) {
-        Timber.e(error, "Unable to compress image bitmap to JPEG")
-        null
-    }
-}
-
 private fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? {
     return try {
         val source = ImageDecoder.createSource(context.contentResolver, uri)
@@ -1417,7 +1362,8 @@ private fun decodeBitmapFromUri(context: Context, uri: Uri): Bitmap? {
                     (height / scale).roundToInt()
                 )
             }
-            decoder.isMutableRequired = false
+            // The crop is drawn on a software canvas, which takes no hardware bitmaps.
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
         }
     } catch (error: Exception) {
         Timber.e(error, "Failed to decode bitmap from $uri")

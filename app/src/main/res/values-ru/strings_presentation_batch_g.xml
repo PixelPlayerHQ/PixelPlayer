@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">Треки в вашей медиатеке соответствуют декодерам, доступным на этом устройстве Android.</string>
     <string name="device_capabilities_finding_clear_title">Серьёзных проблем совместимости не обнаружено</string>
     <string name="device_capabilities_finding_resample_body">В медиатеке есть треки с частотой до %1$d Гц, что выше текущей частоты вывода.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d локальных треков могут подвергаться ресемплингу</string>
+    <string name="device_capabilities_finding_resample_title">Локальные треки, которые могут передискретизироваться: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">Полное повторное сканирование медиатеки может заполнить отсутствующие данные MIME-типа, битрейта и частоты дискретизации.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d треков имеют неизвестные метаданные</string>
+    <string name="device_capabilities_finding_unknown_title">Треки с неизвестными метаданными: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Форматы для проверки: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d треков могут не декодироваться штатно</string>
+    <string name="device_capabilities_finding_unsupported_title">Треки, которые могут не воспроизводиться: %1$d</string>
     <string name="device_capabilities_findings_title">Результаты проверки совместимости</string>
     <string name="device_capabilities_format_hardware">Аппаратный декодер</string>
     <string name="device_capabilities_format_library_count">%1$d в медиатеке</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Программный декодер</string>
     <string name="device_capabilities_format_unsupported">Декодер не найден</string>
-    <string name="device_capabilities_formats_supported_count">%1$d поддерживаемых треков</string>
+    <string name="device_capabilities_formats_supported_count">Поддерживаемых треков: %1$d</string>
     <string name="device_capabilities_formats_title">Совместимость форматов</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d неизвестных форматов</string>
+    <string name="device_capabilities_formats_unknown_count">Неизвестный формат: %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">32-битный тракт вывода с плавающей точкой</string>
     <string name="device_capabilities_memory_available_of">доступно из %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">Отчёт о производительности</string>
     <string name="device_capabilities_review_title">Требуется проверка воспроизведения</string>
     <string name="device_capabilities_storage_available">Доступно</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d облачных треков</string>
+    <string name="device_capabilities_storage_cloud_count">Облачных треков: %1$d</string>
     <string name="device_capabilities_storage_device_used">Использовано на устройстве</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d локальных треков</string>
+    <string name="device_capabilities_storage_music_count">Локальных треков: %1$d</string>
     <string name="device_capabilities_storage_music_footprint">Занято музыкой</string>
     <string name="device_capabilities_storage_music_size">Размер музыки</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Локальное хранилище музыки</string>
     <string name="device_capabilities_storage_total">Всего %1$s</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d файлов недоступно для чтения</string>
+    <string name="device_capabilities_storage_unavailable_count">Нечитаемых файлов: %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">Лимит: %1$d альбомов за одно выделение.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Очередь + воспроизведение сохраняют порядок вашего выбора.</string>
@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">"Song (ft. B)" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">"AC\\DC"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (экранировано)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (экранировано)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Примеры</string>
     <string name="presentation_batch_g_artist_extract_from_title">Извлекать исполнителей из названия</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Определять feat., ft., with в названиях песен</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Создано</string>
     <string name="presentation_batch_g_backup_details">Сведения о резервной копии</string>
     <string name="presentation_batch_g_backup_device">Устройство</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d записей · Текущие данные будут заменены</string>
     <string name="presentation_batch_g_backup_modules_selected">Выбрано модулей: %1$d из %2$d</string>
     <string name="presentation_batch_g_backup_restore_modules">Восстановить модули</string>
     <string name="presentation_batch_g_backup_restore_selected">Восстановить выбранное</string>
@@ -300,6 +299,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Пока нет данных о концентрации</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Нажмите «Воспроизвести», чтобы начать формировать историю прослушивания</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Пока нет данных о прослушивании</string>
+    <string name="stats_empty_range_title">За этот период ничего не прослушано</string>
+    <string name="stats_empty_range_subtitle">Выберите другой период, чтобы увидеть более ранние прослушивания.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Слушайте любимые треки, чтобы они появились здесь.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Нет популярных треков</string>
     <string name="presentation_batch_g_stats_grouped_4h">Сгруппировано по 4-часовым интервалам</string>
@@ -353,7 +354,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Время прослушивания</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Общее время прослушивания за выбранный период.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Количество воспроизведений</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Сколько сессий прослушивания было завершено за каждый период.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Сколько воспроизведений начато в каждом периоде.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Годовые столбцы суммируют всю историю прослушивания.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Разделено на 4-часовые интервалы, чтобы показать ваш ежедневный ритм.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Еженедельные столбцы показывают тенденции месяца.</string>
@@ -364,16 +365,11 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Как распределяется время прослушивания между вашими самыми популярными треками.</string>
     <string name="presentation_batch_g_streaming_subtitle">Слушайте музыку из своих облачных аккаунтов</string>
     <string name="presentation_batch_g_streaming_title">Облачный стриминг</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Отладочная</string>
     <string name="presentation_batch_g_topbar_build_stable">Стабильная</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Список изменений</string>
     <string name="presentation_batch_g_yes">Да</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer разделяет теги исполнителей по символам-разделителям (;, ,, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.
-
-«Извлекать исполнителей из названия» находит шаблоны вида (feat. Artist) в названиях треков.
-
-Обратную косую черту (\) можно использовать для экранирования символов-разделителей.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer разделяет теги исполнителей по символам-разделителям (;, ,, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.\n\n«Извлекать исполнителей из названия» находит шаблоны вида (feat. Artist) в названиях треков.\n\nОбратную косую черту (\\) можно использовать для экранирования символов-разделителей.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Добро пожаловать в PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Обновитесь до последней версии PixelPlayer и убедитесь, что проблема сохраняется.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Версия PixelPlayer:</string>
@@ -506,4 +502,5 @@
         <item>Весенняя уборка: удалён мёртвый код, выполнен переход с устаревших API и обновлены зависимости.</item>
     </string-array>
     <string name="selection_select_between">Выбрать все треки между выбранными</string>
+    <string name="device_capabilities_format_built_in">Встроенный в приложение декодер</string>
 </resources>

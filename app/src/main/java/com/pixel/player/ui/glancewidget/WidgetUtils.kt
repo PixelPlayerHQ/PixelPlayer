@@ -3,14 +3,17 @@ package com.pixel.player.ui.glancewidget
 import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.glance.GlanceTheme
 import androidx.glance.color.ColorProvider
 import androidx.glance.color.ColorProviders
 import androidx.glance.color.colorProviders
+import androidx.glance.currentState
 import androidx.glance.unit.ColorProvider
 import com.pixel.player.data.model.PlayerInfo
 import com.pixel.player.data.model.WidgetThemeColors
+import com.pixel.player.data.service.PlayerWidgetUpdater
 
 object AlbumArtBitmapCache {
     private const val CACHE_SIZE_BYTES = 4 * 1024 * 1024
@@ -28,13 +31,26 @@ object AlbumArtBitmapCache {
         }
     }
 
-    fun getKey(byteArray: ByteArray): String {
-        return byteArray.contentHashCode().toString()
-    }
-
     fun clear() {
         lruCache.evictAll()
     }
+}
+
+/** The colors of the album, or the system's, which follow the wallpaper by themselves. */
+@Composable
+internal fun WidgetTheme(themeColors: WidgetThemeColors?, content: @Composable () -> Unit) {
+    val albumColors = remember(themeColors) { themeColors?.toGlanceColorProviders() }
+    if (albumColors != null) GlanceTheme(colors = albumColors, content = content) else GlanceTheme(content = content)
+}
+
+/**
+ * The state to draw. Only the running player can play: one that ended with its process or the phone
+ * could not say so any more.
+ */
+@Composable
+internal fun currentPlayerInfo(): PlayerInfo {
+    val info = currentState<PlayerInfo>()
+    return if (info.isPlaying && !PlayerWidgetUpdater.isPlayerRunning) info.copy(isPlaying = false) else info
 }
 
 data class WidgetColors(

@@ -8,12 +8,19 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class QueueStateHolderTest {
 
     private fun song(id: String) = Song(
@@ -43,17 +50,46 @@ class QueueStateHolderTest {
 
     @Test
     fun `removing the copy added by hand leaves the playlist's copy at its own place`() {
-        val original = listOf(song("x"), song("a"), song("x"))
-
-        val restored = restoredQueueOrder(
-            original,
+        val positions = originalPositions(
+            original = listOf(song("x"), song("a"), song("x")),
             originalPlaylistIds = listOf(null, "p", "p"),
-            queued = listOf("x" to "p", "new" to null, "a" to "p"),
-            songAt = { song("new") }
+            queued = listOf("x" to "p", "new" to null, "a" to "p")
         )
 
-        assertEquals(listOf("a", "x", "new"), restored.songs.map { it.id })
-        assertEquals(listOf("p", "p", null), restored.playlistIds)
+        assertEquals(listOf(2, null, 1), positions)
+    }
+
+    @Test
+    fun `a saved position from another order does not take the place of a different entry`() {
+        val positions = originalPositions(
+            original = listOf(song("a"), song("b"), song("a")),
+            originalPlaylistIds = listOf("p", "p", null),
+            queued = listOf("a" to null, "b" to "p", "a" to "p"),
+            savedPositions = listOf(0, 9, 1)
+        )
+
+        assertEquals(listOf(2, 1, 0), positions)
+    }
+
+    @Test
+    fun `waiting for the whole queue includes one started meanwhile`() = runTest {
+        val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
+        val restore = Job()
+        holder.trackQueueRestore(restore)
+        val waiting = launch { holder.awaitRestoredQueue() }
+        runCurrent()
+
+        val attachment = Job()
+        holder.trackQueueAttach(attachment)
+        restore.complete()
+        runCurrent()
+        assertTrue(holder.isQueueIncomplete)
+        assertFalse(waiting.isCompleted)
+
+        attachment.complete()
+        runCurrent()
+        assertFalse(holder.isQueueIncomplete)
+        assertTrue(waiting.isCompleted)
     }
 
     @Test

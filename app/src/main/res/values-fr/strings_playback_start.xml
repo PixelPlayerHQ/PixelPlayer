@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_start_refused_title">Appuyez pour lire</string>
+    <string name="playback_start_refused_text">Android n\'a pas autorisé le démarrage de la musique en arrière-plan.</string>
+</resources>

@@ -59,12 +59,20 @@ class AudioOutputStateHolder @Inject constructor(
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
             // A chosen output that goes away (headphones unplugged, BT off) hands playback
-            // back to the system route instead of pointing at a dead device.
-            if (removedDevices?.any { it.id == preferredDeviceId } == true) {
-                clearPreferredDevice()
-            }
+            // back to the system route instead of pointing at a dead device. One Android now
+            // routes to by itself no longer needs the choice either, which would keep playback
+            // there when headphones are connected again. Not checked for added devices:
+            // registering the callback reports the ones already connected as added.
+            val devices = mediaOutputs()
+            val preferred = devices.firstOrNull { it.id == preferredDeviceId }
+            if (preferred == null || isSystemRoute(preferred, devices)) clearPreferredDevice()
             refresh()
         }
+    }
+
+    init {
+        // The player's output chip names the right device from its first frame.
+        refresh()
     }
 
     /** Starts tracking devices while the picker is open; cheap to call repeatedly. */
@@ -80,9 +88,9 @@ class AudioOutputStateHolder @Inject constructor(
     }
 
     fun select(deviceId: Int) {
-        val device = mediaOutputs().firstOrNull { it.id == deviceId } ?: return
-        val systemRoute = systemMediaRoute()
-        if (systemRoute != null && sameEndpoint(systemRoute, device)) {
+        val devices = mediaOutputs()
+        val device = devices.firstOrNull { it.id == deviceId } ?: return
+        if (isSystemRoute(device, devices)) {
             clearPreferredDevice()
         } else {
             preferredDeviceId = device.id
@@ -142,6 +150,11 @@ class AudioOutputStateHolder @Inject constructor(
     private fun mediaOutputs(): List<AudioDeviceInfo> =
         audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
             .filter { it.isSink && it.type in MEDIA_OUTPUT_TYPES }
+
+    /** Whether media goes to [device] without a choice; [devices] are all outputs connected. */
+    private fun isSystemRoute(device: AudioDeviceInfo, devices: List<AudioDeviceInfo>): Boolean =
+        devices.all { sameEndpoint(it, device) } ||
+            systemMediaRoute()?.let { sameEndpoint(it, device) } == true
 
     /** Where Android would route media right now, if the platform can tell us (API 33+). */
     private fun systemMediaRoute(): AudioDeviceInfo? {

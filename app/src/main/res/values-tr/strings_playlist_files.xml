@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">“%1$s”, %3$d şarkıdan %2$d tanesiyle oluşturuldu. Kalanlar kitaplığınızda bulunamadı.</item>
+        <item quantity="other">“%1$s”, %3$d şarkıdan %2$d tanesiyle oluşturuldu. Kalanlar kitaplığınızda bulunamadı.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Bu dosyadaki şarkıların hiçbiri kitaplığınızda yok</string>
+    <string name="m3u_export_done">“%1$s” dışa aktarıldı</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">“%1$s”, %3$d şarkıdan %2$d tanesiyle dışa aktarıldı. Kalanlar kitaplığınızda yok.</item>
+        <item quantity="other">“%1$s”, %3$d şarkıdan %2$d tanesiyle dışa aktarıldı. Kalanlar kitaplığınızda yok.</item>
+    </plurals>
+    <string name="m3u_export_failed">“%1$s” dışa aktarılamadı</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">Liste daha uzun. Yalnızca ilk %1$d şarkı okundu.</item>
+        <item quantity="other">Liste daha uzun. Yalnızca ilk %1$d şarkı okundu.</item>
+    </plurals>
+    <string name="import_list_discard_title">Düzeltmeleriniz silinsin mi?</string>
+    <string name="import_list_discard_body">Kontrol ettiğiniz veya değiştirdiğiniz eşleşmeler kaybolacak.</string>
+    <string name="import_list_discard_confirm">Sil</string>
+    <string name="m3u_conflicts_title">Çakışmaları çöz</string>
+    <string name="m3u_conflicts_subtitle">Bazı çalma listeleri dosyalarından farklı. Neyin kalacağını seçin.</string>
+    <string name="m3u_conflict_both_changed">Hem uygulamada hem dosyada değişti</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">Bu çalma listesindeki %1$d şarkı kitaplığınızda yok</item>
+        <item quantity="other">Bu çalma listesindeki %1$d şarkı kitaplığınızda yok</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Şarkılar bağlı olmayan bir hafıza kartında veya sunucudaysa bunun yerine bağlayıp yeniden senkronize edin.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">Dosyadaki %1$d şarkı kitaplığınızda bulunamadı</item>
+        <item quantity="other">Dosyadaki %1$d şarkı kitaplığınızda bulunamadı</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Dosya artık klasörde değil</string>
+    <string name="m3u_conflict_playlist_deleted">Bu çalma listesini sildiniz ama dosyasında daha yeni değişiklikler olabilir</string>
+    <string name="m3u_conflict_duplicate_files">Klasörde bu çalma listesine ait birden fazla dosya var. Gerekmeyenleri silin.</string>
+    <string name="m3u_conflict_id_in_use">Dosya, sunucu listesi veya akıllı liste gibi senkronize edilmeyen bir çalma listesine ait. Dosyayı klasörün dışına taşıyın.</string>
+    <string name="m3u_conflict_unreadable_file">Dosya boş veya okunamıyor. Dosyayı değiştirin ya da silin.</string>
+    <string name="m3u_choice_write">Uygulamadakini koru</string>
+    <string name="m3u_choice_write_body">Dosya, uygulamadaki çalma listesiyle yeniden yazılır.</string>
+    <string name="m3u_choice_write_without">Dosyayı onlarsız yaz</string>
+    <string name="m3u_choice_write_without_body">Dosya, eksik şarkılar olmadan yazılır. Şarkılar çalma listesinde kalır ve kitaplığınıza dönünce dosyaya da eklenir.</string>
+    <string name="m3u_choice_read">Dosyadakini koru</string>
+    <string name="m3u_choice_read_body">Uygulamadaki çalma listesi, dosyadaki şarkıları alır.</string>
+    <string name="m3u_choice_read_matched_body">Uygulamadaki çalma listesi, dosyadaki şarkılardan kitaplığınızda olanları alır. Diğerleri, çalma listesini değiştirdiğinizde dosyadan da çıkar.</string>
+    <string name="m3u_choice_remove_songs">Çalma listesinden çıkar</string>
+    <string name="m3u_choice_remove_songs_body">Hem çalma listesinden hem dosyadan çıkarlar.</string>
+    <string name="m3u_choice_delete_playlist">Çalma listesini sil</string>
+    <string name="m3u_choice_delete_playlist_body">Uygulamadan da silinir. Bu işlem geri alınamaz.</string>
+    <string name="m3u_choice_remove_file">Dosyayı kaldır</string>
+    <string name="m3u_choice_remove_file_body">Uzantısı .bak olur ve artık çalma listesi sayılmaz.</string>
+</resources>

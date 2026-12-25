@@ -9,6 +9,7 @@ import com.google.gson.annotations.SerializedName
 import com.pixel.player.data.backup.module.BackupSongMetadata
 import com.pixel.player.data.backup.module.BackupSongResolver
 import com.pixel.player.data.backup.module.FavoritesModuleHandler
+import com.pixel.player.data.backup.module.export
 import com.pixel.player.data.database.FavoritesDao
 import com.pixel.player.data.database.FavoritesEntity
 import com.pixel.player.data.database.MusicDao
@@ -115,8 +116,10 @@ class NavidromeMultiAccountRegressionTest {
             val repo = CloudOfflineRepository(
                 context = mockk(relaxed = true),
                 dao = dao,
-                workManager = mockk(relaxed = true),
-                navidromeAccountStore = { store }
+                workManager = { mockk(relaxed = true) },
+                navidromeAccountStore = { store },
+                storage = mockk(),
+                appScope = backgroundScope
             )
 
             val resolved = repo.resolveLocalUri(legacyUri)
@@ -167,7 +170,7 @@ class NavidromeMultiAccountRegressionTest {
         val dao = mockk<NavidromeDao> {
             every { getAllPlaylists(record.id) } returns flowOf(listOf(playlist))
             every { getLibrarySongCount(record.id) } returns flowOf(1)
-            every { getSongsByPlaylist(record.id, "pl1") } returns flowOf(listOf(song))
+            every { getLibrarySongs(record.id) } returns flowOf(listOf(song))
             coEvery { getSongByNavidromeId(record.id, "s1") } returns song
         }
         val musicDao = mockk<MusicDao> {
@@ -188,7 +191,7 @@ class NavidromeMultiAccountRegressionTest {
         )
 
         assertThat(repository.getPlaylists().first()).containsExactly(playlist)
-        assertThat(repository.getPlaylistSongs("pl1").first()).hasSize(1)
+        assertThat(repository.getLibrarySongs().first()).hasSize(1)
         assertThat(repository.cachedSong("s1")).isEqualTo(song)
         assertThat(repository.previewFavoriteLink().isSuccess).isTrue()
     }
@@ -203,7 +206,7 @@ class NavidromeMultiAccountRegressionTest {
                 "42" to BackupSongMetadata(title = "Track", artist = "Artist", album = "Album", duration = 180_000L)
             )
         }
-        val handler = FavoritesModuleHandler(favoritesDao, resolver, Gson())
+        val handler = FavoritesModuleHandler(favoritesDao, resolver, mockk(), Gson())
         val exported = handler.export()
         val firstObj = JsonParser.parseString(exported).asJsonArray[0].asJsonObject
         assertThat(firstObj.has("metadata")).isTrue()
@@ -243,13 +246,15 @@ class NavidromeMultiAccountRegressionTest {
                     every { accountId } returns rec1.id
                     every { accountFlow } returns MutableStateFlow(rec1.toSummary())
                     every { favoriteSync } returns fav1
-                    coEvery { previewFavoriteLink() } returns Result.success(NavidromeFavoriteLinkPreview(1, 2, 3))
+                    every { observeFavoriteLinkPreview() } returns
+                        flowOf(Result.success(NavidromeFavoriteLinkPreview(1, 2, 3)))
                 }
                 val repo2 = mockk<NavidromeRepository>(relaxed = true) {
                     every { accountId } returns rec2.id
                     every { accountFlow } returns MutableStateFlow(rec2.toSummary())
                     every { favoriteSync } returns fav2
-                    coEvery { previewFavoriteLink() } returns Result.success(NavidromeFavoriteLinkPreview(4, 5, 6))
+                    every { observeFavoriteLinkPreview() } returns
+                        flowOf(Result.success(NavidromeFavoriteLinkPreview(4, 5, 6)))
                 }
                 val accounts = mockk<NavidromeAccounts> {
                     every { enabledRepositories } returns MutableStateFlow(listOf(repo1, repo2))
@@ -388,7 +393,7 @@ class NavidromeMultiAccountRegressionTest {
         )
 
         repository.onRecordChanged(record.copy(enabled = false))
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         coVerify(exactly = 0) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { navidromeDao.getDistinctNavidromeSongs(any(), any()) }

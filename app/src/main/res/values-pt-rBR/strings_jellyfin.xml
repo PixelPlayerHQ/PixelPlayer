@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Sincronização do Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Sincronizando sua biblioteca do Jellyfin</string>
+    <string name="jellyfin_sync_waiting">A sincronização começa quando você estiver online.</string>
+    <string name="jellyfin_sync_library_failed">Playlists sincronizadas, mas não foi possível atualizar a biblioteca. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Músicas sincronizadas, mas não foi possível atualizar as playlists. %1$s</string>
+    <string name="jellyfin_session_expired_body">Sua sessão do Jellyfin expirou, então as músicas dele não podem ser reproduzidas nem sincronizadas. Entre de novo para continuar. Suas curtidas, letras e alterações de playlists ainda não enviadas são mantidas.</string>
+    <string name="jellyfin_sign_in_again">Entrar de novo</string>
+    <string name="jellyfin_sign_in_again_info">Entre como %1$s para manter suas curtidas, letras e alterações de playlists ainda não enviadas. Entrar com outra conta substitui esta e exclui tudo isso, junto com as músicas do Jellyfin baixadas.</string>
+    <string name="jellyfin_libraries_load_failed">Não foi possível carregar as bibliotecas. Toque para tentar de novo.</string>
+    <string name="jellyfin_disconnect_title">Desconectar o Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">As músicas, playlists, curtidas e letras dele saem do aplicativo, e as músicas que você baixou dele são excluídas deste dispositivo. As alterações de playlists que ainda não chegaram ao servidor são perdidas. Nada muda no servidor.</string>
+    <string name="accounts_navidrome_disconnect_title">Desconectar o Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Isso remove todos os servidores que você adicionou. As músicas, playlists, curtidas e letras deles saem do aplicativo, e as músicas que você baixou deles são excluídas deste dispositivo. As alterações de playlists que ainda não chegaram a um servidor são perdidas. Nada muda nos servidores.</string>
+</resources>

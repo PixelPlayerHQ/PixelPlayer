@@ -35,7 +35,7 @@ class FolderTreeBuilderTest {
 
         val folders = builder.buildFolderTreeForRoots(
             folderSongs = rows,
-            selectedRootPaths = setOf("/storage/1234-5678")
+            rootNames = mapOf("/storage/1234-5678" to "SD card")
         )
 
         assertThat(folders.map { it.name }).containsExactly("Music")
@@ -60,7 +60,7 @@ class FolderTreeBuilderTest {
 
         val folders = builder.buildFolderTreeForRoots(
             folderSongs = rows,
-            selectedRootPaths = setOf("/storage/emulated/0")
+            rootNames = mapOf("/storage/emulated/0" to "Internal storage")
         )
 
         assertThat(folders).hasSize(1)
@@ -81,6 +81,37 @@ class FolderTreeBuilderTest {
         )
 
         assertThat(roots).containsExactly("/mnt/media_rw/1234-5678")
+    }
+
+    @Test
+    fun buildFolderTreeForRoots_listsSongsInTheRootUnderTheStorageName() {
+        val rows = listOf(
+            folderSong(id = 1L, parentDirectoryPath = "/storage/emulated/0", title = "Loose Song"),
+            folderSong(id = 2L, parentDirectoryPath = "/storage/emulated/0/Music", title = "Filed Song")
+        )
+
+        val folders = builder.buildFolderTreeForRoots(
+            folderSongs = rows,
+            rootNames = mapOf("/storage/emulated/0" to "Internal storage")
+        )
+
+        assertThat(folders.map { it.name to it.path }).containsExactly(
+            "Internal storage" to "/storage/emulated/0",
+            "Music" to "/storage/emulated/0/Music"
+        )
+        val rootEntry = folders.single { it.path == "/storage/emulated/0" }
+        assertThat(rootEntry.songs.map { it.title }).containsExactly("Loose Song")
+        assertThat(rootEntry.subFolders).isEmpty()
+    }
+
+    @Test
+    fun isStorageRoot_tellsRootsFromTheFoldersInThem() {
+        val mounted = setOf("/storage/emulated/0", "/volumes/usb/disk")
+
+        listOf("/storage/emulated/0", "/storage/1234-5678", "/mnt/media_rw/1234-5678", "/volumes/usb/disk")
+            .forEach { assertThat(builder.isStorageRoot(it, mounted)).isTrue() }
+        listOf("/storage/emulated/0/Music", "/storage/1234-5678/Music", "/volumes/usb/disk/Music")
+            .forEach { assertThat(builder.isStorageRoot(it, mounted)).isFalse() }
     }
 
     private fun folderSong(

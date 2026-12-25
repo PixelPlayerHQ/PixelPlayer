@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -76,12 +78,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
@@ -155,10 +158,9 @@ class DetailHeroDock internal constructor(
     internal var titleLineWidth by mutableFloatStateOf(0f)
     internal var titleSingleLine by mutableStateOf(true)
     internal var actionsOffset by mutableStateOf(Offset.Zero)
-    internal var actionsWidthPx by mutableIntStateOf(0)
+    internal var actionsPlaced by mutableStateOf(false)
     internal var subtitleOffset by mutableStateOf(Offset.Zero)
     internal var subtitleWidthPx by mutableIntStateOf(0)
-    internal var subtitleHeightPx by mutableIntStateOf(0)
 
     // Screen geometry, refreshed on every composition of rememberDetailHeroDock.
     internal var dockStartHeroTopPx by mutableFloatStateOf(0f)
@@ -188,9 +190,18 @@ class DetailHeroDock internal constructor(
     /**
      * A single-line title that fits the bar docks there for good. A longer one wraps or would
      * need ellipsis/width compression, so it hands over to the bar's own title near the end.
+     * The bar also shows its own title while the hero was never placed because the page opened
+     * scrolled past it, as after coming back.
      */
     internal val docksPermanently: Boolean
-        get() = titleSingleLine && titleLineWidth * dockScale <= dockMaxWidthPx
+        get() = if (titleWidthPx == 0) {
+            heroTop() != null
+        } else {
+            titleSingleLine && titleLineWidth * dockScale <= dockMaxWidthPx
+        }
+
+    /** Pinned buttons need no hero; riding ones need to know where it has them. */
+    internal val showsActions: Boolean by derivedStateOf { actionsPlaced || heroTop() == null }
 
     internal fun floatingTitleAlpha(progress: Float): Float =
         if (docksPermanently) 1f else 1f - ((progress - 0.75f) / 0.25f).coerceIn(0f, 1f)
@@ -231,17 +242,21 @@ fun rememberDetailHeroDock(
     collapsedTitleFontSize: TextUnit = 18.sp,
     titleStyle: TextStyle = heroTitleStyle(),
 ): DetailHeroDock {
-    val dock = remember { DetailHeroDock { heroTopPx() } }
+    val currentHeroTopPx by rememberUpdatedState(heroTopPx)
+    val dock = remember { DetailHeroDock { currentHeroTopPx() } }
     val density = LocalDensity.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val subtitleLineHeight = MaterialTheme.typography.labelLarge.lineHeight
     val heroFontSize = titleStyle.fontSize
     with(density) {
         // ExpressiveTopBarContent: title line is 1.1× its font size, stacked over the
         // subtitle and centred as a column in the collapsed bar's height.
         val titleLine = collapsedTitleFontSize.toPx() * 1.1f
-        val column = titleLine + if (hasBarSubtitle) subtitleLineHeight.toPx() else 0f
+        // At large font sizes the bar leaves out a subtitle it has no room for.
+        val subtitleLine = subtitleLineHeight.toPx()
+        val showsBarSubtitle = hasBarSubtitle && titleLine + subtitleLine <= collapsedBarHeight.toPx()
+        val column = titleLine + if (showsBarSubtitle) subtitleLine else 0f
         dock.dockStartHeroTopPx = dockStartHeroTopPx
         dock.heroStartPx = heroStartPadding.toPx()
         dock.dockStartPx = collapsedTitleStartPadding.toPx()
@@ -324,7 +339,6 @@ fun MediaDetailHero(
                         .onPlaced { coordinates ->
                             dock.subtitleOffset = coordinates.positionInParent()
                             dock.subtitleWidthPx = coordinates.size.width
-                            dock.subtitleHeightPx = coordinates.size.height
                         }
                         // Drawn by the floating layer (outside the list's overscroll stretch);
                         // this copy only reserves the space.
@@ -342,7 +356,7 @@ fun MediaDetailHero(
                     .heroActionGroupSize()
                     .onPlaced { coordinates ->
                         dock.actionsOffset = coordinates.positionInParent()
-                        dock.actionsWidthPx = coordinates.size.width
+                        dock.actionsPlaced = true
                     }
             )
         } else {
@@ -385,11 +399,14 @@ private fun HeroSubtitleBlock(
     }
 }
 
+/** Slightly narrower than the title above it, unless that would leave the Play label no room. */
 private fun Modifier.heroActionGroupSize(): Modifier =
-    // The cap goes first: fillMaxWidth fixes the width, and a widthIn after it does nothing.
-    widthIn(max = 440.dp)
-        .fillMaxWidth(0.86f)
-        .height(HeroSegmentHeight)
+    layout { measurable, constraints ->
+        val available = minOf(constraints.maxWidth, 440.dp.roundToPx())
+        val width = maxOf((available * 0.86f).roundToInt(), minOf(available, 330.dp.roundToPx()))
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }.height(HeroSegmentHeight)
 
 /**
  * Draws the docking title and the sticky button group of a [MediaDetailHero] that was given
@@ -467,7 +484,7 @@ fun BoxScope.DetailHeroFloatingLayer(
                 .padding(top = PinnedActionsTopGap, bottom = PinnedActionsBottomGap + 12.dp),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (dock.actionsWidthPx > 0) {
+            if (dock.showsActions) {
                 HeroActionGroup(
                     onShuffle = onShuffle,
                     onPlay = onPlay,
@@ -475,8 +492,8 @@ fun BoxScope.DetailHeroFloatingLayer(
                     menuActions = menuActions,
                     enabled = enabled,
                     modifier = Modifier
-                        .width(with(density) { dock.actionsWidthPx.toDp() })
-                        .height(HeroSegmentHeight)
+                        .padding(horizontal = with(density) { dock.heroStartPx.toDp() })
+                        .heroActionGroupSize()
                 )
             }
         }
@@ -484,24 +501,26 @@ fun BoxScope.DetailHeroFloatingLayer(
 
     // Chip and meta line live here rather than in the list so the list's overscroll stretch
     // leaves them alone, like the title and buttons. They ride with the content and fade out
-    // as they slide under the collapsed bar.
+    // as they slide under the collapsed bar. Once they are gone they are not placed, because a
+    // transparent chip would still take the taps meant for what is under it.
     if ((chip != null || !metaLine.isNullOrBlank()) && dock.subtitleWidthPx > 0) {
         Box(
             modifier = Modifier
                 .width(with(density) { dock.subtitleWidthPx.toDp() })
-                .offset {
-                    IntOffset(
-                        (dock.heroStartPx + dock.subtitleOffset.x).roundToInt(),
-                        ((dock.heroTop() ?: 0f) + dock.subtitleOffset.y).roundToInt()
-                    )
-                }
-                .graphicsLayer {
-                    val top = dock.heroTop()?.let { it + dock.subtitleOffset.y }
-                    val height = dock.subtitleHeightPx.toFloat().coerceAtLeast(1f)
-                    alpha = if (top == null) {
-                        0f
-                    } else {
-                        ((top + height - dock.collapsedBarBottomPx) / height).coerceIn(0f, 1f)
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints)
+                    layout(placeable.width, placeable.height) {
+                        val top = dock.heroTop()?.let { it + dock.subtitleOffset.y }
+                        val heightBelowBar =
+                            if (top == null) 0f else top + placeable.height - dock.collapsedBarBottomPx
+                        if (top != null && heightBelowBar > 0f) {
+                            placeable.placeRelativeWithLayer(
+                                x = (dock.heroStartPx + dock.subtitleOffset.x).roundToInt(),
+                                y = top.roundToInt()
+                            ) {
+                                alpha = (heightBelowBar / placeable.height).coerceAtMost(1f)
+                            }
+                        }
                     }
                 }
                 .scrollable(
@@ -519,6 +538,7 @@ fun BoxScope.DetailHeroFloatingLayer(
     }
 
     if (dock.titleWidthPx > 0) {
+        val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
         Text(
             text = title,
             style = titleStyle,
@@ -547,8 +567,10 @@ fun BoxScope.DetailHeroFloatingLayer(
                     scaleX = scale
                     scaleY = scale
                     alpha = dock.floatingTitleAlpha(t)
+                    val startFraction = if (size.width > 0f) dock.titleTextInset / size.width else 0f
                     transformOrigin = TransformOrigin(
-                        pivotFractionX = if (size.width > 0f) dock.titleTextInset / size.width else 0f,
+                        // The offset above is mirrored in right-to-left layouts, this isn't.
+                        pivotFractionX = if (isRtl) 1f - startFraction else startFraction,
                         pivotFractionY = if (size.height > 0f) dock.titleFirstLineCenter / size.height else 0f
                     )
                 }

@@ -18,6 +18,7 @@
     <string name="backup_password_hint">백업 비밀번호</string>
     <string name="backup_password_mismatch">비밀번호가 일치하지 않습니다.</string>
     <string name="backup_password_too_short">최소 4자 이상 입력하세요.</string>
+    <string name="backup_password_lost">파일을 선택하는 동안 앱이 다시 시작되었습니다. 암호화된 백업을 저장하려면 비밀번호를 다시 입력하세요.</string>
     <string name="backup_sections_selected_format">%2$d개 중 %1$d개 섹션 선택됨</string>
     <string name="backup_step_format">%2$d단계 중 %1$d단계</string>
     <string name="backup_summary_all">모든 섹션이 선택되었습니다.</string>
@@ -42,8 +43,8 @@
     <string name="dialog_regenerate">재생성</string>
     <string name="dialog_regenerate_daily_mix_body">현재 믹스를 버리고 최근 청취 습관을 바탕으로 새로운 믹스를 생성합니다.</string>
     <string name="dialog_regenerate_daily_mix_title">데일리 믹스를 재생성하시겠습니까?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">캐시된 테마 데이터를 지우고 %1$d개의 고유한 앨범 아트에 대해 모든 팔레트 스타일을 다시 빌드합니다.</string>
-    <string name="dialog_regenerate_palettes_progress_body">%1$d개의 고유한 앨범 아트에 대해 캐시된 팔레트 변형을 다시 빌드합니다. 라이브러리가 큰 경우 시간이 걸릴 수 있습니다.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">캐시된 테마 데이터를 지우고 앨범 아트 %1$d개의 팔레트를 다시 빌드합니다.</string>
+    <string name="dialog_regenerate_palettes_progress_body">앨범 아트 %1$d개의 캐시된 팔레트를 다시 빌드합니다. 라이브러리가 큰 경우 시간이 걸릴 수 있습니다.</string>
     <string name="dialog_regenerate_palettes_title">모든 앨범 팔레트를 재생성하시겠습니까?</string>
     <string name="dialog_regenerate_stats_body">통계 캐시를 지우고 데이터베이스 기록에서 다시 계산하도록 합니다.</string>
     <string name="dialog_regenerate_stats_title">통계를 재생성하시겠습니까?</string>
@@ -53,14 +54,14 @@
     <string name="import_backup_toolbar_title">백업 가져오기</string>
     <string name="import_browse_file">파일 찾아보기</string>
     <string name="import_inspecting">검사 중…</string>
-    <string name="import_no_recent_subtitle">이전에 가져온 백업이 여기에 표시됩니다.</string>
+    <string name="import_no_recent_subtitle">저장하거나 복원한 백업이 여기에 표시됩니다.</string>
     <string name="import_no_recent_title">최근 백업 없음</string>
     <string name="import_recent_backups">최근 백업</string>
     <string name="label_disabled">비활성화됨</string>
     <string name="label_enabled">활성화됨</string>
     <string name="label_off">꺼짐</string>
     <string name="label_on">켜짐</string>
-    <string name="palette_force_regenerate_subtitle">곡을 선택하여 캐시된 테마 데이터를 지우고 앨범 아트에서 모든 팔레트 스타일을 재생성합니다.</string>
+    <string name="palette_force_regenerate_subtitle">곡을 선택하여 캐시된 테마 데이터를 지우고 앨범 아트에서 팔레트를 재생성합니다.</string>
     <string name="palette_force_regenerate_title">앨범 팔레트 강제 재생성</string>
     <string name="palette_regenerating_progress">팔레트 재생성 중…</string>
     <string name="rebuild">다시 구축</string>
@@ -133,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">데일리 믹스 플레이리스트를 즉시 다시 생성합니다.</string>
     <string name="setcat_force_daily_mix_title">데일리 믹스 강제 재생성</string>
     <string name="setcat_force_palette_empty">앨범 아트가 있는 노래를 찾을 수 없습니다.</string>
-    <string name="setcat_force_palette_subtitle">모든 앨범 아트에 대해 캐시된 모든 팔레트 변형을 다시 빌드하거나, 새로 고칠 곡을 하나 선택하세요.</string>
+    <string name="setcat_force_palette_subtitle">모든 앨범 아트의 캐시된 팔레트를 다시 빌드하거나, 새로 고칠 곡을 하나 선택하세요.</string>
     <string name="setcat_force_palette_title">앨범 팔레트 강제 재생성</string>
     <string name="setcat_force_stats_subtitle">캐시를 지우고 재생 통계를 다시 계산합니다.</string>
     <string name="setcat_force_stats_title">통계 강제 재생성</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">인터페이스 크기</string>
     <string name="setcat_interface_scale_subtitle">Android 디스플레이 설정을 변경하지 않고 앱 인터페이스 크기를 조절합니다.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">페이로드가 %1$dMB이므로 메모리 부족을 방지하기 위해 미리 보기 검증을 건너뛰었습니다.</string>
     <string name="backup_warning_legacy_schema">이전 버전 백업(v%1$d)입니다. 일부 새 모듈은 사용하지 못할 수 있습니다.</string>
 </resources>

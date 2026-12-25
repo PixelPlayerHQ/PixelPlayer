@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -8,12 +9,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -25,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -38,7 +32,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,20 +67,17 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp as lerpDp
 import androidx.compose.ui.util.lerp as lerpFloat
@@ -100,7 +89,7 @@ import coil.compose.AsyncImagePainter
 import coil.request.ImageRequest
 import coil.size.Size
 import com.pixel.player.R
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.Material3IconExportDialog
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SmartImage
@@ -114,8 +103,7 @@ import com.pixel.player.utils.saveMaterial3IconToUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
 
 private data class Contributor(
     val id: String,
@@ -177,10 +165,12 @@ fun AboutScreen(
     onNavigationIconClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val versionName: String? = try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName
-    } catch (_: Exception) {
-        null
+    val versionName: String? = remember(context) {
+        try {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        } catch (_: Exception) {
+            null
+        }
     }
 
     val projectLinks = listOf(
@@ -207,39 +197,8 @@ fun AboutScreen(
         ),
     )
 
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(Unit) {
-        transitionState.targetState = true
-    }
-    val transition = rememberTransition(transitionState, label = "AboutAppearTransition")
-
-    val contentAlphaState = transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) },
-    ) { if (it) 1f else 0f }
-
-    val contentOffsetState = transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
-    ) { if (it) 0.dp else 40.dp }
-
-    val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-
-    val statusBarHeight = WindowInsets.statusBars
-        .asPaddingValues()
-        .calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 170.dp
-
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
 
     var showIconExportDialog by rememberSaveable { mutableStateOf(false) }
     // Survives activity recreation while the document picker is open.
@@ -269,20 +228,17 @@ fun AboutScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = contentAlphaState.value
-                translationY = contentOffsetState.value.toPx()
-            },
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.screen_about),
+        onBackClick = onNavigationIconClick,
+        lazyListState = lazyListState,
+        expandedHeight = 170.dp,
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
-            contentPadding = PaddingValues(
-                top = currentTopBarHeightDp + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 bottom = MiniPlayerHeight +
                     WindowInsets.navigationBars
                         .asPaddingValues()
@@ -368,15 +324,6 @@ fun AboutScreen(
                 Spacer(modifier = Modifier.height(24.dp))
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.screen_about),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = onNavigationIconClick,
-            expandedTitleStartPadding = 20.dp,
-            collapsedTitleStartPadding = 68.dp
-        )
     }
 
     if (showIconExportDialog) {
@@ -404,7 +351,7 @@ private fun AboutHeroCard(
     onVersionLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val heroShape = AbsoluteSmoothCornerShape(30.dp, 60)
+    val heroShape = appCornerShape(30.dp)
     val haptic = LocalHapticFeedback.current
 
     Surface(
@@ -506,7 +453,7 @@ private fun CommunitySignalsRow() {
     ) {
         labels.forEach { (label, icon) ->
             Surface(
-                shape = AbsoluteSmoothCornerShape(16.dp, 60),
+                shape = appCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f),
             ) {
                 Row(
@@ -538,7 +485,7 @@ private fun AboutSupportCard(
     onSponsorClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = AbsoluteSmoothCornerShape(30.dp, 60)
+    val shape = appCornerShape(30.dp)
 
     Surface(
         modifier = modifier,
@@ -603,7 +550,7 @@ private fun AboutSupportCard(
                     stringResource(R.string.about_support_chip_streaming),
                 ).forEach { label ->
                     Surface(
-                        shape = AbsoluteSmoothCornerShape(16.dp, 60),
+                        shape = appCornerShape(16.dp),
                         color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.10f),
                     ) {
                         Text(
@@ -667,7 +614,7 @@ private fun AboutSectionHeader(
 @Composable
 private fun AboutLinkCard(
     link: ProjectLink,
-    shape: AbsoluteSmoothCornerShape,
+    shape: Shape,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -742,7 +689,7 @@ private fun AboutLinkCard(
 @Composable
 private fun ContributorCard(
     contributor: Contributor,
-    shape: AbsoluteSmoothCornerShape,
+    shape: Shape,
     modifier: Modifier = Modifier,
     showContributionCount: Boolean,
     onCardClick: (() -> Unit)? = null,
@@ -971,33 +918,16 @@ private fun SocialIconButton(
     }
 }
 
-private fun expressiveListShape(index: Int, count: Int): AbsoluteSmoothCornerShape {
+@Composable
+private fun expressiveListShape(index: Int, count: Int): Shape {
     val outer = 22.dp
     val inner = 8.dp
 
     return when {
-        count <= 1 -> AbsoluteSmoothCornerShape(outer, 60)
-        index == 0 -> AbsoluteSmoothCornerShape(
-            cornerRadiusTL = outer,
-            cornerRadiusTR = outer,
-            cornerRadiusBL = inner,
-            cornerRadiusBR = inner,
-            smoothnessAsPercentTL = 60,
-            smoothnessAsPercentTR = 60,
-            smoothnessAsPercentBL = 60,
-            smoothnessAsPercentBR = 60,
-        )
-        index == count - 1 -> AbsoluteSmoothCornerShape(
-            cornerRadiusTL = inner,
-            cornerRadiusTR = inner,
-            cornerRadiusBL = outer,
-            cornerRadiusBR = outer,
-            smoothnessAsPercentTL = 60,
-            smoothnessAsPercentTR = 60,
-            smoothnessAsPercentBL = 60,
-            smoothnessAsPercentBR = 60,
-        )
-        else -> AbsoluteSmoothCornerShape(inner, 60)
+        count <= 1 -> appCornerShape(outer)
+        index == 0 -> appCornerShape(topStart = outer, topEnd = outer, bottomEnd = inner, bottomStart = inner)
+        index == count - 1 -> appCornerShape(topStart = inner, topEnd = inner, bottomEnd = outer, bottomStart = outer)
+        else -> appCornerShape(inner)
     }
 }
 

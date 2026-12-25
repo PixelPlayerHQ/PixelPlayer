@@ -28,9 +28,6 @@ class LibraryTabsStateHolder @Inject constructor() {
         currentLibraryTabId: MutableStateFlow<LibraryTabId>,
         saveLastTabIndex: suspend (Int) -> Unit,
         scope: CoroutineScope,
-        loadSongs: () -> Unit,
-        loadAlbums: () -> Unit,
-        loadArtists: () -> Unit,
         loadFolders: () -> Unit
     ): Unit = traceSection("PlayerViewModel.onLibraryTabSelected") {
         scope.launch { saveLastTabIndex(tabIndex) }
@@ -47,13 +44,8 @@ class LibraryTabsStateHolder @Inject constructor() {
         Timber.tag("PlayerViewModel").d("Tab '$tabIdentifier' selected. Attempting to load data.")
         scope.launch {
             traceSection("PlayerViewModel.onLibraryTabSelected_coroutine_load") {
-                when (tabId) {
-                    LibraryTabId.SONGS -> loadSongs()
-                    LibraryTabId.ALBUMS -> loadAlbums()
-                    LibraryTabId.ARTISTS -> loadArtists()
-                    LibraryTabId.FOLDERS -> loadFolders()
-                    else -> Unit
-                }
+                // The other tabs collect their own paged lists.
+                if (tabId == LibraryTabId.FOLDERS) loadFolders()
                 loadedTabs.update { currentTabs -> currentTabs + tabIdentifier }
                 Timber.tag("PlayerViewModel").d("Tab '$tabIdentifier' marked as loaded. Current loaded tabs: ${loadedTabs.value}")
             }

@@ -13,7 +13,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -22,7 +21,7 @@ import com.pixel.player.presentation.components.PlaybackSpeedControls
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedSwitchItem
 import com.pixel.player.presentation.components.rememberModalSheetState
-import kotlinx.coroutines.launch
+import com.pixel.player.presentation.components.rememberSheetCloser
 
 /**
  * The playback speed picker, reachable from the player. It edits the same persisted
@@ -40,7 +39,7 @@ fun PlaybackSpeedBottomSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
-    val scope = rememberCoroutineScope()
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -73,9 +72,7 @@ fun PlaybackSpeedBottomSheet(
             AbLoopSheetSection(modifier = Modifier.padding(horizontal = 8.dp))
 
             Button(
-                onClick = {
-                    scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }
-                },
+                onClick = { sheetCloser.close() },
                 shapes = ButtonDefaults.shapes(),
                 modifier = Modifier.fillMaxWidth()
             ) {

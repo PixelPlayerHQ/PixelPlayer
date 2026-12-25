@@ -11,6 +11,7 @@
     <string name="presentation_batch_e_clear_queue_dialog_message">Bạn có chắc chắn muốn xóa tất cả các bài hát khỏi hàng đợi ngoại trừ bài đang phát?</string>
     <string name="presentation_batch_e_next_up">Tiếp theo</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Hàng đợi hiện đang trống.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Không còn bài hát nào đang chờ.</string>
     <string name="presentation_batch_e_queue_source_fallback">Hàng đợi</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Bật/tắt phát ngẫu nhiên</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Bật/tắt lặp lại</string>

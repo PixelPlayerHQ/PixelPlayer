@@ -32,6 +32,8 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:testDebugUnitTest
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleRelease -Ppixelplayer.enableAbiSplits=false -Ppixelplayer.disableReleaseSigning=true
 ```
 
+In `app/build/outputs/mapping/release/mapping.txt`, every class that extends `GlanceAppWidget` must map to its own name (`com.pixel.player.ui.glancewidget.BarWidget4x1 -> com.pixel.player.ui.glancewidget.BarWidget4x1:`), and `usage.txt` next to it must not list the constructor of `PlayerControlActionCallback`. Placed widgets break otherwise.
+
 For split APK artifacts, use:
 
 ```sh
@@ -48,7 +50,7 @@ Install the release candidate and verify:
 2. Local library scan finds music.
 3. Playback starts, pauses, resumes, skips, and survives backgrounding.
 4. Full player opens and closes smoothly.
-5. Widget controls still reach the playback service.
+5. Every home screen widget keeps its own layout, and its controls still reach the playback service.
 6. Navidrome and Jellyfin login screens open.
 7. Backup export flow creates a file.
 

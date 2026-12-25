@@ -28,4 +28,5 @@
     <string name="engine_ab_loop_active">Gjentar %1$s til %2$s</string>
     <string name="engine_ab_loop_b_too_close">B må være minst et halvt sekund etter A.</string>
     <string name="engine_ab_loop_long_press_label">Sett A-B-gjentakelsespunkt</string>
+    <string name="engine_loudness_scan_waiting_battery">Starter når batterinivået ikke lenger er lavt</string>
 </resources>

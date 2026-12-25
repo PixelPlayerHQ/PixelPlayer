@@ -7,7 +7,7 @@
     <string name="setcat_m3u_sync_selected_folder">selected folder</string>
     <string name="setcat_m3u_sync_now_title">Sync playlists now</string>
     <string name="setcat_m3u_sync_now_subtitle">Import and export changes without overwriting conflicts</string>
-    <string name="setcat_m3u_sync_result">%1$d changed · %2$d conflicts · %3$d unresolved entries</string>
+    <string name="setcat_m3u_sync_result">Changed: %1$d · Conflicts: %2$d · Unresolved entries: %3$d</string>
     <string name="settings_top_bar_title">Settings</string>
     <string name="settings_accounts_row_title">Accounts</string>
     <string name="settings_accounts_row_subtitle">Manage Navidrome and Jellyfin services</string>
@@ -287,31 +287,31 @@
     <string name="backup_dialog_creating">Creating Backup</string>
     <string name="backup_dialog_restoring">Restoring Backup</string>
     <string name="backup_step_format">Step %1$d of %2$d</string>
-    <string name="backup_entries_will_replace">%1$d entries · Will replace current data</string>
+    <string name="backup_entries_will_replace">Entries: %1$d · Replaces current data</string>
     <string name="backup_encrypt_title">Encrypt backup</string>
     <string name="backup_encrypt_subtitle">Protect the file with a password (AES-256). You\'ll need it to restore.</string>
     <string name="backup_password_hint">Backup password</string>
     <string name="backup_password_confirm_hint">Confirm password</string>
     <string name="backup_password_mismatch">Passwords don\'t match.</string>
     <string name="backup_password_too_short">Use at least 4 characters.</string>
+    <string name="backup_password_lost">The app was restarted while you chose a file. Enter the password again to save the encrypted backup.</string>
     <string name="backup_encrypted_prompt_title">Encrypted backup</string>
     <string name="backup_encrypted_prompt_body">This backup is protected with a password. Enter it to continue.</string>
     <string name="backup_wrong_password">Incorrect password. Try again.</string>
     <string name="backup_unlock">Unlock</string>
-    <string name="backup_warning_payload_too_large">Payload is %1$dMB, so preview validation was skipped to avoid running out of memory.</string>
     <string name="backup_warning_legacy_schema">This is a legacy backup (v%1$d). Some new modules may not be available.</string>
 
     <string name="dialog_palette_regenerated">Palette regenerated for %1$s</string>
     <string name="dialog_palette_regenerate_failed">Could not regenerate palette for %1$s</string>
     <string name="dialog_regenerating_palettes_title">Regenerating album palettes…</string>
     <string name="dialog_regenerate_palettes_title">Regenerate all album palettes?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Rebuilding cached palette variants for %1$d unique album arts. This can take a while on large libraries.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">This will clear cached theme data and rebuild all palette styles for %1$d unique album arts.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Rebuilding the cached cover palettes (total: %1$d). This can take a while on large libraries.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">This will clear cached theme data and rebuild all cover palettes (total: %1$d).</string>
     <string name="dialog_palette_progress_format">%1$d of %2$d completed</string>
     <string name="working_ellipsis">Working…</string>
     <string name="dialog_regenerate">Regenerate</string>
-    <string name="toast_regenerated_palettes_all">Regenerated %1$d album art palettes</string>
-    <string name="toast_regenerated_palettes_partial">Regenerated %1$d of %2$d album art palettes</string>
+    <string name="toast_regenerated_palettes_all">Regenerated album art palettes: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Regenerated album art palettes: %1$d of %2$d</string>
 
     <string name="dialog_reset_lyrics_title">Reset imported lyrics?</string>
     <string name="dialog_cannot_undo">This action cannot be undone.</string>
@@ -332,7 +332,7 @@
     <string name="setcat_regenerate_daily_mix_action">Regenerate Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Regenerate Stats</string>
     <string name="setcat_force_palette_empty">No songs with album art were found.</string>
-    <string name="setcat_force_palette_subtitle">Rebuild all cached palette variants for every album art, or pick a single one to refresh.</string>
+    <string name="setcat_force_palette_subtitle">Rebuild the cached palette of every album art, or pick a single one to refresh.</string>
     <string name="setcat_regenerate_all">Regenerate All</string>
     <string name="setcat_regenerating">Regenerating…</string>
     <string name="setcat_choose_song">Choose Song</string>
@@ -346,15 +346,15 @@
     <string name="import_backup_hint">Select a .pxpl backup file to inspect. You\'ll choose which sections to restore in the next step.</string>
     <string name="import_recent_backups">Recent Backups</string>
     <string name="import_no_recent_title">No recent backups</string>
-    <string name="import_no_recent_subtitle">Previously imported backups will appear here.</string>
+    <string name="import_no_recent_subtitle">Backups you save or restore appear here.</string>
     <string name="palette_force_regenerate_title">Force Regenerate Album Palette</string>
-    <string name="palette_force_regenerate_subtitle">Select a song to clear cached theme data and regenerate all palette styles from the album art.</string>
+    <string name="palette_force_regenerate_subtitle">Select a song to clear cached theme data and regenerate the palette from the album art.</string>
     <string name="search_songs_by_title_artist_album">Search by title, artist, or album</string>
     <string name="palette_regenerating_progress">Regenerating palette…</string>
     <string name="search_no_songs_match">No songs match your search.</string>
     <string name="cd_remove_from_history">Remove from history</string>
     <string name="cd_clear_search">Clear search</string>
-    <string name="backup_history_modules_line">%1$d modules · v%2$s · schema v%3$d</string>
+    <string name="backup_history_modules_line">Modules: %1$d · v%2$s · schema v%3$d</string>
 
     <!-- Updates -->
     <string name="updates_title">Updates</string>

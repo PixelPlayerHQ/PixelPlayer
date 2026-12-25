@@ -3,81 +3,61 @@ package com.pixel.player.presentation.components.scoped
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
 
 @Stable
 internal data class QueueSheetState(
     val showQueueSheet: Boolean,
     val allowQueueSheetInteraction: Boolean,
     val queueSheetOffset: Animatable<Float, AnimationVector1D>,
-    val queueSheetHeightPx: Float,
     val queueHiddenOffsetPx: Float,
-    val queueSheetController: QueueSheetController,
-    val onQueueSheetHeightPxChange: (Float) -> Unit
+    val queueSheetController: QueueSheetController
 )
 
+/**
+ * The sheet fills its container, so [containerHeightPx] is also how far down it is while hidden.
+ *
+ * [isTwoPane] turns the sheet off: the queue then has a pane of its own beside the player.
+ */
 @Composable
 internal fun rememberQueueSheetState(
     scope: CoroutineScope,
-    screenHeightPx: Float,
+    containerHeightPx: Float,
     density: Density,
-    currentBottomPadding: Dp,
     showPlayerContentArea: Boolean,
-    currentSheetContentState: PlayerSheetState
+    currentSheetContentState: PlayerSheetState,
+    isTwoPane: Boolean
 ): QueueSheetState {
     var showQueueSheet by remember { mutableStateOf(false) }
-    val allowQueueSheetInteraction by remember(showPlayerContentArea, currentSheetContentState) {
-        derivedStateOf {
-            showPlayerContentArea && currentSheetContentState == PlayerSheetState.EXPANDED
-        }
+    val allowQueueSheetInteraction = showPlayerContentArea &&
+        currentSheetContentState == PlayerSheetState.EXPANDED &&
+        !isTwoPane
+    // One offset and one controller for every height: a resized window keeps an open queue open,
+    // and nothing is left behind that could still show or hide the sheet.
+    val queueSheetOffset = remember { Animatable(containerHeightPx) }
+    val queueDragThresholdPx = with(density) {
+        (containerHeightPx * 0.05f).coerceIn(14.dp.toPx(), 56.dp.toPx())
     }
-    val queueSheetOffset = remember(screenHeightPx) { Animatable(screenHeightPx) }
-    // A new screen height drops the old measurement in the same composition. Clearing it from an
-    // effect could land between measuring and recomposing, and onSizeChanged would not report the
-    // unchanged size again, which left the queue unable to open.
-    var queueSheetHeightPx by remember(screenHeightPx) { mutableFloatStateOf(0f) }
-    val queueHiddenOffsetPx by remember(currentBottomPadding, queueSheetHeightPx, density) {
-        derivedStateOf {
-            val basePadding = with(density) { currentBottomPadding.toPx() }
-            if (queueSheetHeightPx == 0f) 0f else queueSheetHeightPx + basePadding
-        }
-    }
-    val minQueueDragThresholdPx = remember(density) { with(density) { 14.dp.toPx() } }
-    val maxQueueDragThresholdPx = remember(density) { with(density) { 56.dp.toPx() } }
-    val queueDragThresholdPx by remember(
-        queueHiddenOffsetPx,
-        minQueueDragThresholdPx,
-        maxQueueDragThresholdPx
-    ) {
-        derivedStateOf {
-            (queueHiddenOffsetPx * 0.05f).coerceIn(minQueueDragThresholdPx, maxQueueDragThresholdPx)
-        }
-    }
-    val queueMinFlingTravelPx by remember(density) {
-        derivedStateOf { with(density) { 12.dp.toPx() } }
-    }
+    val queueMinFlingTravelPx = with(density) { 12.dp.toPx() }
 
-    val queueHiddenOffsetPxState = rememberUpdatedState(queueHiddenOffsetPx)
+    val queueHiddenOffsetPxState = rememberUpdatedState(containerHeightPx)
     val allowQueueSheetInteractionState = rememberUpdatedState(allowQueueSheetInteraction)
     val queueMinFlingTravelPxState = rememberUpdatedState(queueMinFlingTravelPx)
     val queueDragThresholdPxState = rememberUpdatedState(queueDragThresholdPx)
     val showQueueSheetState = rememberUpdatedState(showQueueSheet)
-    val queueSheetController = remember(
-        scope,
-        queueSheetOffset
-    ) {
+    val queueSheetController = remember(scope) {
         QueueSheetController(
             scope = scope,
             queueSheetOffset = queueSheetOffset,
@@ -94,9 +74,31 @@ internal fun rememberQueueSheetState(
         showQueueSheet = showQueueSheet,
         allowQueueSheetInteraction = allowQueueSheetInteraction,
         queueSheetOffset = queueSheetOffset,
-        queueSheetHeightPx = queueSheetHeightPx,
-        queueHiddenOffsetPx = queueHiddenOffsetPx,
-        queueSheetController = queueSheetController,
-        onQueueSheetHeightPxChange = { queueSheetHeightPx = it }
+        queueHiddenOffsetPx = containerHeightPx,
+        queueSheetController = queueSheetController
     )
+}
+
+/**
+ * Whether the closed queue sheet stays composed, so that it opens at once. Composing or dropping
+ * it takes a few frames, so neither happens while the player moves: it comes once the player rests
+ * open, and goes once the player is fully closed.
+ */
+@Composable
+internal fun rememberKeepQueueSheetWarm(
+    canOpenQueue: Boolean,
+    isDragging: Boolean,
+    expansionFraction: Animatable<Float, AnimationVector1D>
+): Boolean {
+    var keepWarm by remember { mutableStateOf(false) }
+    LaunchedEffect(canOpenQueue, isDragging) {
+        if (!canOpenQueue) {
+            snapshotFlow { expansionFraction.value }.first { it <= 0f }
+            keepWarm = false
+        } else if (!isDragging) {
+            snapshotFlow { expansionFraction.value >= 1f && !expansionFraction.isRunning }.first { it }
+            keepWarm = true
+        }
+    }
+    return keepWarm
 }

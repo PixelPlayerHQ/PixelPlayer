@@ -50,6 +50,7 @@ class RecapMixRepositoryTest {
             totalDurationMs = 300_000L,
             totalPlayCount = 2,
             uniqueSongs = 2,
+            songDurationsMs = listOf(200_000L, 100_000L),
             averageDailyDurationMs = 300_000L,
             songs = listOf(
                 SongPlaybackSummary("10", songA.title, songA.artist, null, 200_000L, 1),
@@ -66,9 +67,7 @@ class RecapMixRepositoryTest {
             averageSessionDurationMs = 300_000L,
             longestSessionDurationMs = 300_000L,
             averageSessionsPerDay = 1.0,
-            dayListeningDistribution = null,
-            peakTimeline = null,
-            peakDayLabel = null,
+            peakDay = null,
             peakDayDurationMs = 0L,
         )
         val recap = ListeningRecap(

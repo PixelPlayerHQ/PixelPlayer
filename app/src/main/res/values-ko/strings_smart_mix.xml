@@ -33,6 +33,7 @@
     <string name="mix_saved">%1$s(으)로 저장됨</string>
     <string name="mix_save_failed">이 플레이리스트를 저장할 수 없습니다. 미리보기는 그대로 남아 있으니 다시 저장해 보세요.</string>
     <string name="mix_no_matches">일치하는 곡이 없습니다. 요청을 편집하거나 에너지를 자동으로 설정하세요.</string>
+    <string name="mix_no_matches_auto_energy">일치하는 곡이 없습니다. 다른 아티스트, 장르 또는 분위기로 시도해 보세요.</string>
     <string name="mix_daily_updated">데일리 믹스가 업데이트되었습니다</string>
     <string name="mix_undo">실행 취소</string>
     <plurals name="mix_matching_songs">

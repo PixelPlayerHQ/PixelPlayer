@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Se un artista ha più di un album, all\'inizio vengono mostrate solo le intestazioni degli album. Tocca un album per vederne i brani.</string>
     <string name="artist_page_collapse_all_albums">Comprimi tutto</string>
     <string name="artist_page_expand_all_albums">Espandi tutto</string>
+    <string name="artist_page_photo_too_large">Questa foto è troppo grande. Scegline una più piccola.</string>
+    <string name="artist_page_photo_unreadable">Impossibile usare questa foto. Scegline un\'altra.</string>
 </resources>

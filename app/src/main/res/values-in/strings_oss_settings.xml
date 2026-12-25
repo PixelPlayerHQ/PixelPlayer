@@ -13,6 +13,7 @@
     <string name="tile_play_music">Putar musik</string>
     <string name="setcat_bluetooth_autoplay_title">Putar otomatis Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Mulai memutar musik saat perangkat audio Bluetooth terhubung.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer memerlukan izin “Perangkat di sekitar” untuk mengetahui saat perangkat Bluetooth terhubung.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Tindakan putar otomatis Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">Apa yang diputar saat terhubung</string>
     <string name="setcat_bluetooth_autoplay_source_last">Lanjutkan antrean terakhir</string>

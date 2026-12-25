@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Không thể phát “%1$s”, đang bỏ qua</string>
+    <string name="player_error_stopped">Không thể phát “%1$s”</string>
+    <string name="player_server_waiting">Không thể kết nối tới máy chủ. Đang chờ kết nối…</string>
+    <string name="player_server_unreachable">Vẫn không thể kết nối tới máy chủ. Nhấn phát để thử lại.</string>
+</resources>

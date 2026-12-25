@@ -11,6 +11,7 @@
     <string name="presentation_batch_e_clear_queue_dialog_message">Naozaj chcete z frontu odstrániť všetky skladby okrem aktuálnej?</string>
     <string name="presentation_batch_e_next_up">Nasleduje</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Front je zatiaľ prázdny.</string>
+    <string name="presentation_batch_e_queue_subtitle_last_track">Vo fronte už nie sú ďalšie skladby.</string>
     <string name="presentation_batch_e_queue_source_fallback">Front</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Prepnúť náhodné prehrávanie</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Prepnúť opakovanie</string>

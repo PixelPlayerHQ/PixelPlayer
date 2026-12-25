@@ -2,6 +2,9 @@ package com.pixel.player.data.navidrome.sync
 
 import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.ServerCapabilities
+import com.pixel.player.data.network.navidrome.SubsonicException
+import com.pixel.player.data.network.navidrome.SubsonicScanStatus
+import com.pixel.player.data.network.navidrome.isUnsupportedEndpointError
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -65,17 +68,17 @@ data class NavidromeLibraryFingerprint(
 internal const val ALL_FOLDERS_KEY = ""
 
 /**
- * Reads the fingerprint for [folderIds] (`null` = whole library). Endpoints a server lacks or that
- * fail only leave their part out; [previous] supplies `ifModifiedSince` so an unchanged index comes
- * back without its artists.
+ * Reads the fingerprint for [folderIds] (`null` = whole library) around the server's [scanStatus].
+ * Endpoints a server lacks or that fail only leave their part out; [previous] supplies
+ * `ifModifiedSince` so an unchanged index comes back without its artists.
  */
 internal suspend fun readNavidromeLibraryFingerprint(
     api: NavidromeApiService,
     capabilities: ServerCapabilities,
     folderIds: List<String?>,
+    scanStatus: SubsonicScanStatus?,
     previous: NavidromeLibraryFingerprint?
 ): NavidromeLibraryFingerprint {
-    val scanStatus = api.getScanStatus().getOrNull()
     val folderKeys = folderIds.map { it ?: ALL_FOLDERS_KEY }
     val lastModified = buildMap {
         folderIds.forEachIndexed { index, folderId ->
@@ -95,6 +98,23 @@ internal suspend fun readNavidromeLibraryFingerprint(
         folderIds = folderKeys
     )
 }
+
+/** Whether the server says it is scanning its files, or whether that is unknown because it didn't answer. */
+internal fun mayBeScanning(status: Result<SubsonicScanStatus>): Boolean =
+    status.fold(onSuccess = { it.scanning }, onFailure = { !isScanStatusUnavailable(it) })
+
+/**
+ * Whether the server may have scanned its files somewhere between the readings [before] and [after],
+ * which makes what it listed in the meantime unreliable: Navidrome hides moved and renamed files
+ * when a scan starts and brings them back under the same ids later on. Only two readings that say
+ * the same prove there was none, or two refusals of a server without `getScanStatus`.
+ */
+internal fun mayHaveScannedBetween(before: Result<SubsonicScanStatus>, after: Result<SubsonicScanStatus>): Boolean =
+    mayBeScanning(before) || mayBeScanning(after) || before.getOrNull() != after.getOrNull()
+
+/** Whether [error] is the server's refusal of `getScanStatus`, and not a request that failed this once. */
+private fun isScanStatusUnavailable(error: Throwable): Boolean =
+    isUnsupportedEndpointError(error) || (error is SubsonicException && !error.isAuthenticationFailure)
 
 /**
  * Whether the catalog pass can be skipped: the server reports the same library as when the cached

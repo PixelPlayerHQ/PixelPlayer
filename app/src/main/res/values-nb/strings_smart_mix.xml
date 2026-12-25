@@ -33,6 +33,7 @@
     <string name="mix_saved">Lagret som %1$s</string>
     <string name="mix_save_failed">Kunne ikke lagre denne spillelisten. Forhåndsvisningen er fortsatt her; prøv å lagre på nytt.</string>
     <string name="mix_no_matches">Fant ingen passende sanger. Rediger forespørselen eller sett energi til Auto.</string>
+    <string name="mix_no_matches_auto_energy">Fant ingen passende sanger. Prøv en annen artist, sjanger eller stemning.</string>
     <string name="mix_daily_updated">Daily Mix oppdatert</string>
     <string name="mix_undo">Angre</string>
     <plurals name="mix_matching_songs">

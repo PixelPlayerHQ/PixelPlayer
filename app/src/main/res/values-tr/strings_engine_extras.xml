@@ -28,4 +28,5 @@
     <string name="engine_ab_loop_active">%1$s ile %2$s arası tekrarlanıyor</string>
     <string name="engine_ab_loop_b_too_close">B, A\'dan en az yarım saniye sonra olmalıdır.</string>
     <string name="engine_ab_loop_long_press_label">A-B tekrar noktası ayarla</string>
+    <string name="engine_loudness_scan_waiting_battery">Pil düşük seviyeden çıkınca başlayacak</string>
 </resources>

@@ -27,6 +27,8 @@
     <string name="parametric_eq_preamp">Préampli</string>
     <string name="parametric_eq_add_filter">Ajouter un filtre</string>
     <string name="parametric_eq_reset">Réinitialiser</string>
+    <string name="parametric_eq_reset_confirm_title">Réinitialiser l\'égaliseur paramétrique ?</string>
+    <string name="parametric_eq_reset_confirm_body">Tous les filtres seront supprimés et le préampli reviendra à 0 dB. Cette action est irréversible.</string>
     <string name="parametric_eq_empty">Aucun filtre pour l\'instant. Ajoutez-en un pour façonner une plage de fréquences.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filtre %1$d · %2$s</string>
@@ -47,6 +49,7 @@
     <string name="crossfeed_level_light">Léger</string>
     <string name="crossfeed_level_medium">Moyen</string>
     <string name="crossfeed_level_strong">Fort</string>
+    <string name="effect_stereo_only_note">%1$s : sans effet sur les titres 5.1 et 7.1 dans le mode de sortie audio actuel.</string>
     <string name="night_mode_title">Mode nuit</string>
     <string name="night_mode_subtitle">Uniformise les passages forts et faibles pour écouter à faible volume sans toucher sans cesse au bouton de volume</string>
     <string name="night_mode_light">Léger</string>

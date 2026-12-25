@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Плейлист Navidrome / Subsonic</string>
     <string name="subsonic_playlist_create_subtitle">Сохраняется на вашем сервере, поэтому будет виден и в других приложениях.</string>
     <string name="subsonic_playlist_read_only">Этот плейлист на сервере доступен только для чтения, поэтому изменить его здесь нельзя.</string>
+    <string name="server_playlist_kept_locally">Не удалось создать «%1$s» на сервере, поэтому плейлист останется только на этом устройстве.</string>
     <string name="subsonic_playlist_delete_confirm_body">«%1$s» также будет удалён с вашего сервера Navidrome / Subsonic.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="one">%d трек отсутствует на вашем сервере, поэтому не был добавлен.</item>

@@ -44,12 +44,16 @@ fun rememberSwipeToQueue(playerViewModel: PlayerViewModel): ((Song) -> Unit)? {
 
 /**
  * Lets a song row slide towards the end edge; letting go past the threshold calls [onSwipe].
- * With a null [onSwipe], [content] gets [modifier] as is and no gesture is added.
+ * With a null [onSwipe], which turns the swipe off, [content] gets [modifier] as is.
+ *
+ * Use [enabled] to rest the gesture for a while, as during a selection. The row stays the same
+ * composition then, where a null [onSwipe] would build every visible row again.
  */
 @Composable
 fun SwipeToQueueBox(
     onSwipe: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable (Modifier) -> Unit
 ) {
     if (onSwipe == null) {
@@ -66,24 +70,31 @@ fun SwipeToQueueBox(
     val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
 
     Box(modifier) {
-        Icon(
-            painter = painterResource(R.drawable.rounded_queue_music_24),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .align(Alignment.CenterStart)
-                .padding(start = 20.dp)
-                .graphicsLayer {
-                    val progress = (offset.value / thresholdPx).coerceIn(0f, 1f)
-                    alpha = progress
-                    scaleX = 0.6f + 0.4f * progress
-                    scaleY = scaleX
-                }
-        )
+        if (enabled) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_queue_music_24),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(start = 20.dp)
+                    .graphicsLayer {
+                        val progress = (offset.value / thresholdPx).coerceIn(0f, 1f)
+                        alpha = progress
+                        scaleX = 0.6f + 0.4f * progress
+                        scaleY = scaleX
+                    }
+            )
+        }
         content(
             Modifier
                 .graphicsLayer { translationX = offset.value * direction }
-                .pointerInput(direction, thresholdPx) {
+                .pointerInput(enabled, direction, thresholdPx) {
+                    if (!enabled) {
+                        // A swipe that was still going when the gesture was turned off ends here.
+                        offset.snapTo(0f)
+                        return@pointerInput
+                    }
                     var dragged = 0f
                     fun settle() {
                         dragged = 0f

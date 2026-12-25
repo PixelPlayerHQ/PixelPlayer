@@ -6,6 +6,7 @@ import com.pixel.player.data.model.TransitionResolution
 import com.pixel.player.data.model.TransitionRule
 import com.pixel.player.data.model.TransitionSettings
 import com.pixel.player.data.model.TransitionSource
+import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -18,11 +19,22 @@ import javax.inject.Singleton
 @Singleton
 class TransitionRepositoryImpl @Inject constructor(
     private val transitionDao: TransitionDao,
-    private val userPreferences: UserPreferencesRepository
+    private val userPreferences: UserPreferencesRepository,
+    private val playlistPreferences: PlaylistPreferencesRepository
 ) : TransitionRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun resolveTransitionSettings(
+        playlistId: String,
+        fromTrackId: String?,
+        toTrackId: String?
+    ): Flow<TransitionResolution> =
+        // A queue keeps the id its playlist had when it was started.
+        playlistPreferences.observeCurrentPlaylistId(playlistId)
+            .flatMapLatest { currentId -> resolveStoredRules(currentId, fromTrackId, toTrackId) }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun resolveStoredRules(
         playlistId: String,
         fromTrackId: String?,
         toTrackId: String?
@@ -77,7 +89,12 @@ class TransitionRepositoryImpl @Inject constructor(
     }
 
     override suspend fun saveRule(rule: TransitionRule) {
-        transitionDao.setRule(rule.toEntity())
+        val entity = rule.toEntity()
+        if (entity.fromTrackId == null && entity.toTrackId == null) {
+            transitionDao.replacePlaylistDefaultRule(entity)
+        } else {
+            transitionDao.setRule(entity)
+        }
     }
 
     override suspend fun deleteRule(ruleId: Long) {

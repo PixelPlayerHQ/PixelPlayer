@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -63,7 +65,6 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -74,7 +75,6 @@ import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -96,6 +96,9 @@ private val GrabReach = 28.dp
 @Stable
 internal class BandPlotState {
     var activeBand by mutableStateOf<Int?>(null)
+        private set
+    /** Band a keyboard would change now. */
+    var focusedBand by mutableStateOf<Int?>(null)
         private set
     var isTouched by mutableStateOf(false)
         private set
@@ -119,6 +122,15 @@ internal class BandPlotState {
         isTouched = false
         if (isDragging) finishedDrags++
         isDragging = false
+    }
+
+    internal fun focusChanged(band: Int, isFocused: Boolean) {
+        if (isFocused) focusedBand = band else if (focusedBand == band) focusedBand = null
+    }
+
+    /** Gives the header back at once, for something else that has to show there. */
+    internal fun hideReadout() {
+        activeBand = null
     }
 
     /** Shows [band]'s value for a moment. */
@@ -186,8 +198,9 @@ private fun BandCanvas(
     val presetSpec = motion.defaultSpatialSpec<Float>()
     LaunchedEffect(levels, shown) {
         val from = FloatArray(BANDS)
-        snapshotFlow { Triple(levels.value, state.isDragging, state.finishedDrags) }.drop(1).collectLatest { (next, isDragging) ->
-            if (isDragging) return@collectLatest
+        // The first emission counts too: the levels can have changed since [shown] was filled.
+        snapshotFlow { Triple(levels.value, state.isDragging, state.finishedDrags) }.collectLatest { (next, isDragging) ->
+            if (isDragging || shown.indices.all { shown[it] == next[it].toFloat() }) return@collectLatest
             shown.copyInto(from)
             Animatable(0f).animateTo(1f, presetSpec) {
                 for (i in shown.indices) shown[i] = from[i] + (next[i] - from[i]) * value
@@ -299,6 +312,7 @@ private fun BandCanvas(
                     cap = StrokeCap.Round,
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, 2 * dash)),
                 )
+                val focusRing = Stroke(2.dp.toPx())
                 fun Path.follow(fraction: Float) {
                     for (i in ys.indices) {
                         ys[i] = (middle - shown[i] * fraction * perDb).coerceIn(inset, size.height - inset)
@@ -337,6 +351,7 @@ private fun BandCanvas(
                         }
                         val radius = HandleRadius.toPx() + (DraggedHandleRadius - HandleRadius).toPx() * growth
                         drawCircle(primary, radius, center, alpha = visible)
+                        if (i == state.focusedBand) drawCircle(primary, HaloRadius.toPx(), center, style = focusRing)
                     }
                 }
             },
@@ -369,7 +384,10 @@ private fun BandSemantics(
                     onBandChangeFinished()
                 },
                 onReset = { onBandReset(band) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .onFocusChanged { state.focusChanged(band, it.isFocused) },
             )
         }
     }
@@ -436,25 +454,31 @@ private fun FrequencyLabels(state: BandPlotState, modifier: Modifier = Modifier)
     val stride = if (LocalDensity.current.fontScale > 1.3f) 2 else 1
     Row(modifier = modifier.fillMaxWidth().height(16.dp * LocalDensity.current.fontScale).clearAndSetSemantics {}) {
         EqualizerPreset.BAND_FREQUENCIES_HZ.forEachIndexed { band, hz ->
-            val isActive by remember(state, band) { derivedStateOf { state.activeBand == band } }
+            val isActive by remember(state, band) {
+                derivedStateOf { state.activeBand == band || state.focusedBand == band }
+            }
+            // Every band keeps its own share of the width, so a label stays under its handle.
             if (band % stride == 0) {
                 Text(
                     text = if (hz < 1_000) hz.toString() else "${hz / 1_000}k",
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = if (isActive) FontWeight.Bold else null,
                     color = if (isActive) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
                     maxLines = 1,
                     softWrap = false,
-                    modifier = Modifier.weight(stride.toFloat()),
+                    modifier = Modifier
+                        .weight(1f)
+                        .wrapContentWidth(unbounded = true),
                 )
+            } else {
+                Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
-/** "+4", "0", "-3". */
-internal fun signedDb(db: Int): String = if (db > 0) "+$db" else db.toString()
+/** "+4", "0", "-3", with a left-to-right mark that keeps the sign before the digits in Arabic. */
+internal fun signedDb(db: Int): String = if (db > 0) "\u200E+$db" else "\u200E$db"
 
 /** "125 Hz", "2 kHz". */
 @Composable

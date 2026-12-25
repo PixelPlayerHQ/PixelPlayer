@@ -1,6 +1,7 @@
 package com.pixel.player.data.playlist.nlp
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.data.model.Song
 import org.junit.jupiter.api.Test
 import java.io.File
@@ -77,6 +78,16 @@ class ConceptAssetTest {
         for (word in listOf("euphoric", "bailable", "festive", "fiestero")) {
             assertThat(moodWeight(word, MoodProfile.HAPPY)).isAtLeast(0.5)
         }
+    }
+
+    @Test
+    fun `ordinary request words are never taken for a concept with the same stem`() {
+        for (word in listOf("play", "played", "plays", "playing", "long", "longer", "song", "songs", "music", "time", "day", "year")) {
+            assertWithMessage(word).that(table.lookupWord(word)).isNull()
+        }
+        // The words those stems came from still mean what they say.
+        assertThat(moodWeight("playa", MoodProfile.CHILL)).isAtLeast(0.5)
+        assertThat(moodWeight("longing", MoodProfile.SAD)).isAtLeast(0.5)
     }
 
     @Test

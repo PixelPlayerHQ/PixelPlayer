@@ -4,7 +4,8 @@ import java.security.MessageDigest
 import kotlin.math.absoluteValue
 
 /**
- * Unified library ids of Navidrome / Subsonic songs, albums and artists.
+ * Unified library ids of Navidrome / Subsonic songs and albums; artists take theirs from their name
+ * ([com.pixel.player.data.database.ArtistIds]).
  *
  * Songs and albums take 60 bits of SHA-256 over (account, server id) and sit in their own ranges
  * below -2^60, far from local (positive) and Jellyfin ids (around -1.2e13): 50,000 songs collide
@@ -13,7 +14,6 @@ import kotlin.math.absoluteValue
  *
  * The account migrated from the single-server version keeps the ids it already had (see
  * [NavidromeAccountRecord.legacyIds]); [legacySongId] and [legacyAlbumId] are those old formulas.
- * Artists are shared by name across accounts, as before.
  */
 object NavidromeUnifiedIds {
     private const val MASK_60 = (1L shl 60) - 1
@@ -24,7 +24,6 @@ object NavidromeUnifiedIds {
 
     private const val LEGACY_SONG_ID_OFFSET = 9_000_000_000_000L
     private const val LEGACY_ALBUM_ID_OFFSET = 10_000_000_000_000L
-    private const val ARTIST_ID_OFFSET = 11_000_000_000_000L
 
     private val digest = ThreadLocal.withInitial { MessageDigest.getInstance("SHA-256") }
 
@@ -48,9 +47,6 @@ object NavidromeUnifiedIds {
         }
         return -(LEGACY_ALBUM_ID_OFFSET + normalized)
     }
-
-    fun artistId(artistName: String): Long =
-        -(ARTIST_ID_OFFSET + artistName.lowercase().hashCode().toLong().absoluteValue)
 
     /** Whether [id] is a song id this object derives for a non-legacy account. */
     fun isDerivedSongId(id: Long): Boolean = id <= -SONG_BASE && id > -ALBUM_BASE

@@ -2,6 +2,7 @@ package com.pixel.player.data.worker
 
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.AlbumEntity
+import com.pixel.player.data.database.ArtistIds
 import com.pixel.player.data.database.LocalAlbumGroupingSource
 import com.pixel.player.data.database.SongEntity
 import org.junit.jupiter.api.Test
@@ -14,11 +15,11 @@ class AlbumGroupingUtilsTest {
         val guestTrack = testSong("Artist", "Artist & Guest", albumId = 22L, albumName = " HURRY UP TOMORROW ")
         val existingAlbum = AlbumEntity(21L, firstTrack.albumName, "Artist", 1L, null, 1, 0L, 0)
 
-        val titleIndex = LocalAlbumIndex(listOf(existingAlbum), groupByTitle = true)
+        val titleIndex = albumIndex(listOf(existingAlbum), groupByTitle = true)
         assertThat(titleIndex.idFor(guestTrack)).isEqualTo(21L)
         assertThat(titleIndex.idFor(firstTrack)).isEqualTo(21L)
 
-        val defaultIndex = LocalAlbumIndex(listOf(existingAlbum), groupByTitle = false)
+        val defaultIndex = albumIndex(listOf(existingAlbum), groupByTitle = false)
         assertThat(defaultIndex.idFor(guestTrack)).isEqualTo(22L)
         assertThat(defaultIndex.idFor(firstTrack)).isEqualTo(21L)
     }
@@ -27,12 +28,59 @@ class AlbumGroupingUtilsTest {
     fun `different titles stay separate even when MediaStore reuses an album id`() {
         val first = testSong("Artist", "Artist", albumId = 21L)
         val second = first.copy(albumName = "Dawn FM")
-        val albumIndex = LocalAlbumIndex(emptyList(), groupByTitle = true)
+        val index = albumIndex(emptyList(), groupByTitle = true)
 
-        assertThat(albumIndex.idFor(first)).isEqualTo(21L)
-        assertThat(albumIndex.idFor(second)).isNotEqualTo(21L)
-        assertThat(albumIndex.idFor(second.copy(albumArtist = "Different Artist")))
-            .isEqualTo(albumIndex.idFor(second))
+        assertThat(index.idFor(first)).isEqualTo(21L)
+        assertThat(index.idFor(second)).isNotEqualTo(21L)
+        assertThat(index.idFor(second.copy(albumArtist = "Different Artist")))
+            .isEqualTo(index.idFor(second))
+    }
+
+    @Test
+    fun `albums whose tags MediaStore can't read don't merge into their folder's album`() {
+        // MediaStore files all three under the folder's name and gives them one album id.
+        val first = testSong("Artist", null, albumName = "First Album", albumId = 21L)
+        val second = testSong("Artist", null, albumName = "Second Album", albumId = 21L)
+        val untagged = testSong("Artist", null, albumName = "Downloads", albumId = 21L)
+
+        val scan = albumIndex(emptyList(), groupByTitle = false)
+        val firstId = scan.idFor(first, "Downloads")
+        val secondId = scan.idFor(second, "Downloads")
+
+        assertThat(setOf(firstId, secondId, 21L)).hasSize(3)
+        assertThat(scan.idFor(untagged, "Downloads")).isEqualTo(21L)
+        assertThat(scan.idFor(first.copy(id = 99L), "Downloads")).isEqualTo(firstId)
+
+        // The ids don't depend on which album a scan happens to read first.
+        val rescan = albumIndex(emptyList(), groupByTitle = false)
+        assertThat(rescan.idFor(second, "Downloads")).isEqualTo(secondId)
+        assertThat(rescan.idFor(first, "Downloads")).isEqualTo(firstId)
+    }
+
+    @Test
+    fun `releases named like their folder stay apart by album artist`() {
+        // MediaStore can't read these tags: both get the folder's name and its album id.
+        val first = testSong("Artist A", "Artist A", albumName = "Greatest Hits", albumId = 21L)
+        val second = testSong("Artist B", "Artist B", albumName = "Greatest Hits", albumId = 21L)
+
+        val scan = albumIndex(emptyList(), groupByTitle = false)
+        val firstId = scan.idFor(first)
+        val secondId = scan.idFor(second)
+        assertThat(secondId).isNotEqualTo(firstId)
+
+        val stored = listOf(first to firstId, second to secondId)
+        val rescan = albumIndex(
+            existingAlbums = stored.map { (song, id) ->
+                AlbumEntity(id, song.albumName, song.artistName, 1L, null, 1, 0L, 0)
+            },
+            groupByTitle = false,
+            existingSources = stored.map { (song, id) ->
+                LocalAlbumGroupingSource(id, song.albumName, song.albumArtist, song.parentDirectoryPath)
+            }
+        )
+        assertThat(rescan.idFor(second)).isEqualTo(secondId)
+        assertThat(rescan.idFor(first)).isEqualTo(firstId)
+        assertThat(rescan.idFor(first.copy(albumArtist = "Artist C"))).isNotIn(listOf(firstId, secondId))
     }
 
     @Test
@@ -50,7 +98,7 @@ class AlbumGroupingUtilsTest {
     fun `title grouping reuses a stored directory group without merging other unknown albums`() {
         val track = testSong("Artist", null, parentDirectoryPath = "/music/first", albumName = "Unknown Album")
         val album = AlbumEntity(77L, track.albumName, "Artist", 1L, null, 2, 0L, 0)
-        val index = LocalAlbumIndex(
+        val index = albumIndex(
             existingAlbums = listOf(album),
             groupByTitle = true,
             existingSources = listOf(LocalAlbumGroupingSource(album.id, track.albumName, null, "/music/first")),
@@ -65,7 +113,7 @@ class AlbumGroupingUtilsTest {
     fun `a new track joins the album its stored tracks are grouped under`() {
         val soundtrack = AlbumEntity(21L, "Soundtrack", "Various Artists", 0L, null, 2, 0L, 0)
         val mixtape = AlbumEntity(31L, "Mixtape", "Various Artists", 0L, null, 2, 0L, 0)
-        val index = LocalAlbumIndex(
+        val index = albumIndex(
             existingAlbums = listOf(soundtrack, mixtape),
             groupByTitle = false,
             existingSources = listOf(
@@ -89,7 +137,7 @@ class AlbumGroupingUtilsTest {
     @Test
     fun `a track renamed to another album leaves its old album when it is rescanned`() {
         val oldAlbum = AlbumEntity(21L, "Old Album", "Artist", 1L, null, 2, 0L, 0)
-        val index = LocalAlbumIndex(
+        val index = albumIndex(
             existingAlbums = listOf(oldAlbum),
             groupByTitle = false,
             existingSources = listOf(
@@ -265,7 +313,7 @@ class AlbumGroupingUtilsTest {
 
         assertThat(chooseAlbumDisplayArtist(songs, true)).isEqualTo("Various Artists")
         assertThat(
-            resolveAlbumDisplayArtistId("Various Artists", songs, mapOf("Artist A" to 1L), listOf("&"))
+            resolveAlbumDisplayArtistId("Various Artists", songs, setOf(ArtistIds.forName("Artist A")), listOf("&"))
         ).isEqualTo(0L)
     }
 
@@ -307,6 +355,16 @@ class AlbumGroupingUtilsTest {
         )
         assertThat(chooseAlbumDisplayArtist(unknownArtistSongs, preferAlbumArtist = true)).isEqualTo("Daft Punk")
     }
+
+    private fun albumIndex(
+        existingAlbums: List<AlbumEntity>,
+        groupByTitle: Boolean,
+        existingSources: List<LocalAlbumGroupingSource> = emptyList()
+    ) = LocalAlbumIndex(groupByTitle, existingAlbums.map { it.id })
+        .apply { addStored(existingAlbums, existingSources) }
+
+    /** For a file whose album tag MediaStore read as well. */
+    private fun LocalAlbumIndex.idFor(song: SongEntity) = idFor(song, mediaStoreAlbum = song.albumName)
 
     private fun testSong(
         artistName: String,

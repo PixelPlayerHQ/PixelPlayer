@@ -24,7 +24,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">المكتبة محدثة</string>
     <string name="library_m3e_scan_library">فحص المكتبة</string>
-    <string name="library_m3e_search_empty_title">لا توجد نتائج مطابقة</string>
     <string name="library_m3e_queue_empty_title">قائمة الانتظار فارغة</string>
     <string name="library_m3e_queue_empty_body">شغّل أغنية أو ألبوماً أو قائمة تشغيل وستظهر هنا.</string>
     <string name="library_m3e_now_playing">قيد التشغيل الآن</string>

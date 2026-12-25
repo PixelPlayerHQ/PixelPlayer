@@ -13,6 +13,7 @@
     <string name="tile_play_music">تشغيل الموسيقى</string>
     <string name="setcat_bluetooth_autoplay_title">تشغيل تلقائي عبر Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">يبدأ تشغيل الموسيقى عند اتصال جهاز صوتي عبر Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">يحتاج PixelPlayer إلى إذن «الأجهزة المجاورة» ليعرف متى يتصل جهاز Bluetooth.</string>
     <string name="setcat_bluetooth_autoplay_source_title">إجراء التشغيل التلقائي عبر Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">ما يتم تشغيله عند الاتصال</string>
     <string name="setcat_bluetooth_autoplay_source_last">استئناف آخر قائمة انتظار</string>

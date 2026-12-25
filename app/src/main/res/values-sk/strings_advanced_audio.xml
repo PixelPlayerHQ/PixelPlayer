@@ -28,6 +28,8 @@
     <string name="parametric_eq_preamp">Preamp</string>
     <string name="parametric_eq_add_filter">Pridať filter</string>
     <string name="parametric_eq_reset">Obnoviť</string>
+    <string name="parametric_eq_reset_confirm_title">Obnoviť parametrický ekvalizér?</string>
+    <string name="parametric_eq_reset_confirm_body">Všetky filtre sa odstránia a preamp sa vráti na 0 dB. Túto akciu nemožno vrátiť späť.</string>
     <string name="parametric_eq_empty">Zatiaľ žiadne filtre. Pridajte filter a upravte frekvenčný rozsah.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
@@ -48,6 +50,7 @@
     <string name="crossfeed_level_light">Jemná</string>
     <string name="crossfeed_level_medium">Stredná</string>
     <string name="crossfeed_level_strong">Silná</string>
+    <string name="effect_stereo_only_note">%1$s v aktuálnom režime zvukového výstupu nepôsobí na skladby 5.1 a 7.1.</string>
     <string name="night_mode_title">Nočný režim</string>
     <string name="night_mode_subtitle">Vyrovnáva hlasné a tiché pasáže, aby ste mohli počúvať pri nízkej hlasitosti bez neustáleho upravovania hlasitosti.</string>
     <string name="night_mode_light">Jemná</string>

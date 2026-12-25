@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">Vos pistes indexées correspondent aux décodeurs signalés par Android sur cet appareil.</string>
     <string name="device_capabilities_finding_clear_title">Aucune incompatibilité majeure</string>
     <string name="device_capabilities_finding_resample_body">La bibliothèque atteint %1$d Hz, ce qui est supérieur au taux d\'échantillonnage de la sortie actuelle.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d pistes locales pourraient être rééchantillonnées</string>
+    <string name="device_capabilities_finding_resample_title">Pistes locales pouvant être rééchantillonnées : %1$d</string>
     <string name="device_capabilities_finding_unknown_body">Une analyse complète de la bibliothèque peut compléter les données manquantes (MIME, débit et taux d\'échantillonnage).</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d pistes ont des métadonnées inconnues</string>
+    <string name="device_capabilities_finding_unknown_title">Pistes aux métadonnées inconnues : %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formats à vérifier : %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d pistes pourraient ne pas être décodées nativement</string>
+    <string name="device_capabilities_finding_unsupported_title">Pistes qui risquent de ne pas être lues : %1$d</string>
     <string name="device_capabilities_findings_title">Constats de compatibilité</string>
     <string name="device_capabilities_format_hardware">Décodeur matériel</string>
     <string name="device_capabilities_format_library_count">%1$d dans la bibliothèque</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Décodeur logiciel</string>
     <string name="device_capabilities_format_unsupported">Aucun décodeur signalé</string>
-    <string name="device_capabilities_formats_supported_count">%1$d pistes prises en charge</string>
+    <string name="device_capabilities_formats_supported_count">Pistes compatibles : %1$d</string>
     <string name="device_capabilities_formats_title">Compatibilité des formats</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d formats inconnus</string>
+    <string name="device_capabilities_formats_unknown_count">Format inconnu : %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">PCM Float Hi-Fi</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">Chemin de sortie Float 32 bits</string>
     <string name="device_capabilities_memory_available_of">disponible sur %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">Rapport de performance</string>
     <string name="device_capabilities_review_title">Lecture à vérifier</string>
     <string name="device_capabilities_storage_available">Disponible</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d chansons cloud</string>
+    <string name="device_capabilities_storage_cloud_count">Chansons cloud : %1$d</string>
     <string name="device_capabilities_storage_device_used">Espace utilisé sur l\'appareil</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d chansons locales</string>
+    <string name="device_capabilities_storage_music_count">Chansons locales : %1$d</string>
     <string name="device_capabilities_storage_music_footprint">Empreinte de la musique</string>
     <string name="device_capabilities_storage_music_size">Taille de la musique</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Stockage de la musique locale</string>
     <string name="device_capabilities_storage_total">%1$s au total</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d fichiers illisibles</string>
+    <string name="device_capabilities_storage_unavailable_count">Fichiers illisibles : %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">Limite : %1$d albums par sélection.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">La file d\'attente + lecture respecte l\'ordre de votre sélection.</string>
@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Chanson (ft. B)\" par A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (échappé)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (échappé)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Exemples</string>
     <string name="presentation_batch_g_artist_extract_from_title">Extraire les artistes du titre</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Détecter feat., ft., with dans les titres de chansons</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Créée</string>
     <string name="presentation_batch_g_backup_details">Détails de la sauvegarde</string>
     <string name="presentation_batch_g_backup_device">Appareil</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d entrées · Remplaceront les données actuelles</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d sur %2$d modules sélectionnés</string>
     <string name="presentation_batch_g_backup_restore_modules">Restaurer les modules</string>
     <string name="presentation_batch_g_backup_restore_selected">Restaurer la sélection</string>
@@ -300,6 +299,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Aucune donnée de concentration pour le moment</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Appuyez sur lecture pour commencer à construire votre chronologie d\'écoute</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Aucune donnée d\'écoute pour le moment</string>
+    <string name="stats_empty_range_title">Rien n\'a été écouté pendant cette période</string>
+    <string name="stats_empty_range_subtitle">Choisissez une autre période pour voir vos écoutes précédentes.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Écoutez vos favoris pour les voir mis en valeur ici.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Aucun top titre</string>
     <string name="presentation_batch_g_stats_grouped_4h">Groupé par tranches de 4 heures</string>
@@ -351,7 +352,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Temps d\'écoute</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Temps d\'écoute total capturé sur la période sélectionnée.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Nombre d\'écoutes</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Nombre de sessions terminées par segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Nombre d\'écoutes commencées dans chaque segment.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Les barres annuelles résument l\'ensemble de votre historique.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Divisé en tranches de 4 heures pour révéler votre rythme quotidien.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Les barres hebdomadaires montrent l\'évolution de la tendance sur le mois.</string>
@@ -362,16 +363,11 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Comment votre temps d\'écoute est réparti sur vos titres préférés.</string>
     <string name="presentation_batch_g_streaming_subtitle">Diffusez de la musique depuis vos comptes cloud</string>
     <string name="presentation_batch_g_streaming_title">Streaming Cloud</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Débogage</string>
     <string name="presentation_batch_g_topbar_build_stable">Stable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Journal des modifications</string>
     <string name="presentation_batch_g_yes">Oui</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.
-
-« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.
-
-La barre oblique inverse (\) permet d\'échapper les délimiteurs de caractères.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.\n\n« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.\n\nLa barre oblique inverse (\\) permet d\'échapper les délimiteurs de caractères.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Bienvenue dans PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Passez à la dernière version de PixelPlayer et vérifiez que le problème persiste.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Version de PixelPlayer :</string>
@@ -504,4 +500,5 @@ La barre oblique inverse (\) permet d\'échapper les délimiteurs de caractères
         <item>Grand ménage de printemps : code mort supprimé, API obsolètes migrées et dépendances mises à jour.</item>
     </string-array>
     <string name="selection_select_between">Sélectionner l\'intervalle entre les pistes sélectionnées</string>
+    <string name="device_capabilities_format_built_in">Décodeur intégré à l\'application</string>
 </resources>

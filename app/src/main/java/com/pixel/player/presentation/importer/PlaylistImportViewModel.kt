@@ -5,14 +5,21 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixel.player.R
+import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.importer.ImportEntry
 import com.pixel.player.data.playlist.importer.MatchConfidence
+import com.pixel.player.data.playlist.importer.ParsedImport
 import com.pixel.player.data.playlist.importer.PlaylistMatcher
 import com.pixel.player.data.playlist.importer.PlaylistTextParser
+import com.pixel.player.data.playlist.readPlaylistText
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,14 +62,28 @@ data class PlaylistImportState(
     val phase: Phase = Phase.SOURCE,
     val name: String = "",
     val rows: ImmutableList<ImportRow> = persistentListOf(),
+    /** The list has more songs than [rows], which stop at [PlaylistTextParser.MAX_ENTRIES]. */
+    val isTruncated: Boolean = false,
+    /** The user confirmed, changed or skipped a match. */
+    val hasCorrections: Boolean = false,
     @StringRes val error: Int? = null,
     val isCreating: Boolean = false,
 ) {
     enum class Phase { SOURCE, MATCHING, REVIEW }
 
-    /** Songs the playlist will get: matched and not skipped. */
-    val songCount: Int get() = rows.count { it.song != null && it.status != ImportRowStatus.SKIPPED }
+    private val includedSongIds: List<String>
+        get() = rows.mapNotNull { row -> row.song?.id?.takeIf { row.status != ImportRowStatus.SKIPPED } }
+
+    /** Rows that have a song: matched and not skipped. */
+    val songCount: Int get() = includedSongIds.size
+
+    /** The songs the playlist will get, each once. */
+    val playlistSongIds: List<String> get() = includedSongIds.distinct()
 }
+
+/** The library [songs] that match the trimmed [query]. */
+@Immutable
+data class ImportSearchResults(val query: String, val songs: List<Song>)
 
 /**
  * Imports a playlist from a CSV export, an M3U file or a pasted text list: parses it, matches
@@ -72,6 +93,7 @@ data class PlaylistImportState(
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class PlaylistImportViewModel @Inject constructor(
+    private val savedState: SavedStateHandle,
     @ApplicationContext private val context: Context,
     private val musicRepository: MusicRepository,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
@@ -80,20 +102,39 @@ class PlaylistImportViewModel @Inject constructor(
     private val _state = MutableStateFlow(PlaylistImportState())
     val state: StateFlow<PlaylistImportState> = _state.asStateFlow()
 
-    private val _created = Channel<String>(Channel.BUFFERED)
-    /** The id of a created playlist, once. */
-    val created: Flow<String> = _created.receiveAsFlow()
+    /** The list the user types or pastes. */
+    var pastedText by mutableStateOf(savedState.get<String>(KEY_PASTED_TEXT).orEmpty())
+        private set
 
-    private val searchQuery = MutableStateFlow("")
-    /** Library songs for the fix-up search. */
-    val searchResults: StateFlow<List<Song>> = searchQuery
-        .debounce(SEARCH_DEBOUNCE_MS)
-        .flatMapLatest { query ->
-            if (query.isBlank()) flowOf(emptyList()) else musicRepository.searchSongs(query.trim()).map { it.take(MAX_RESULTS) }
+    private val _created = Channel<Playlist>(Channel.BUFFERED)
+    /** A created playlist, once. */
+    val created: Flow<Playlist> = _created.receiveAsFlow()
+
+    /** A search in the fix-up sheet. The first one after it opens runs at once, without typing to wait for. */
+    private class SongSearch(val query: String, val isFirst: Boolean)
+
+    private val songSearch = MutableStateFlow<SongSearch?>(null)
+
+    /** Library songs for the fix-up search; null until the open sheet's first search is done. */
+    val searchResults: StateFlow<ImportSearchResults?> = songSearch
+        .debounce { search -> if (search == null || search.isFirst) 0L else SEARCH_DEBOUNCE_MS }
+        .flatMapLatest { search ->
+            when {
+                search == null -> flowOf<ImportSearchResults?>(null)
+                search.query.isEmpty() -> flowOf(ImportSearchResults("", emptyList()))
+                else -> musicRepository.searchSongs(search.query)
+                    .map { songs -> ImportSearchResults(search.query, songs.take(MAX_RESULTS)) }
+            }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var matchJob: Job? = null
+
+    fun editPastedText(text: String) {
+        pastedText = text
+        // Too large a saved state crashes the app when it goes to the background.
+        savedState[KEY_PASTED_TEXT] = text.takeIf { it.length <= MAX_SAVED_TEXT_LENGTH }
+    }
 
     fun importFile(uri: Uri) {
         startMatching {
@@ -104,27 +145,21 @@ class PlaylistImportViewModel @Inject constructor(
                 }
             }.getOrNull()
             if (size != null && size > MAX_FILE_BYTES) throw ImportFailure(R.string.import_list_too_large)
-            val text = context.contentResolver.openInputStream(uri)?.use { stream ->
-                val out = java.io.ByteArrayOutputStream()
-                val buffer = ByteArray(16 * 1024)
-                while (true) {
-                    val read = stream.read(buffer)
-                    if (read < 0) break
-                    out.write(buffer, 0, read)
-                    if (out.size() > MAX_FILE_BYTES) throw ImportFailure(R.string.import_list_too_large)
-                }
-                out.toString(Charsets.UTF_8.name())
-            } ?: throw ImportFailure(R.string.import_list_read_failed)
+            val stream = context.contentResolver.openInputStream(uri)
+                ?: throw ImportFailure(R.string.import_list_read_failed)
+            val text = stream.use { it.readPlaylistText(MAX_FILE_BYTES) }
+                ?: throw ImportFailure(R.string.import_list_too_large)
             PlaylistTextParser.parse(text, name)
         }
     }
 
-    fun importText(text: String) {
+    fun importPastedText() {
+        val text = pastedText
         if (text.isBlank()) return
-        startMatching { PlaylistTextParser.parse(text.take(MAX_FILE_BYTES)) }
+        startMatching { PlaylistTextParser.parse(text) }
     }
 
-    private fun startMatching(parse: suspend () -> com.pixel.player.data.playlist.importer.ParsedImport) {
+    private fun startMatching(parse: suspend () -> ParsedImport) {
         matchJob?.cancel()
         _state.value = PlaylistImportState(phase = PlaylistImportState.Phase.MATCHING)
         matchJob = viewModelScope.launch {
@@ -150,6 +185,7 @@ class PlaylistImportViewModel @Inject constructor(
                     name = parsed.suggestedName?.trim()?.take(MAX_NAME_LENGTH)
                         ?: context.getString(R.string.import_list_default_name),
                     rows = rows.toImmutableList(),
+                    isTruncated = parsed.isTruncated,
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -164,8 +200,11 @@ class PlaylistImportViewModel @Inject constructor(
 
     fun setName(name: String) = _state.update { it.copy(name = name.take(MAX_NAME_LENGTH)) }
 
-    fun search(query: String) {
-        searchQuery.value = query
+    fun search(query: String) = songSearch.update { SongSearch(query.trim(), isFirst = it == null) }
+
+    /** Forgets the results, so the sheet doesn't open on those of another song. */
+    fun endSearch() {
+        songSearch.value = null
     }
 
     /** The user checked a likely match and it is right. */
@@ -176,7 +215,10 @@ class PlaylistImportViewModel @Inject constructor(
     fun skip(index: Int) = updateRow(index) { it.copy(status = ImportRowStatus.SKIPPED) }
 
     private fun updateRow(index: Int, change: (ImportRow) -> ImportRow) = _state.update { state ->
-        state.copy(rows = state.rows.map { if (it.index == index) change(it) else it }.toImmutableList())
+        state.copy(
+            rows = state.rows.map { if (it.index == index) change(it) else it }.toImmutableList(),
+            hasCorrections = true,
+        )
     }
 
     fun startOver() {
@@ -187,17 +229,14 @@ class PlaylistImportViewModel @Inject constructor(
     fun create() {
         val current = _state.value
         if (current.isCreating || current.phase != PlaylistImportState.Phase.REVIEW) return
-        val songIds = current.rows
-            .filter { it.status != ImportRowStatus.SKIPPED }
-            .mapNotNull { it.song?.id }
-            .distinct()
+        val songIds = current.playlistSongIds
         if (songIds.isEmpty()) return
         val name = current.name.trim().ifEmpty { context.getString(R.string.import_list_default_name) }
         _state.update { it.copy(isCreating = true, error = null) }
         viewModelScope.launch {
             try {
                 val playlist = playlistPreferencesRepository.createPlaylist(name = name, songIds = songIds)
-                _created.send(playlist.id)
+                _created.send(playlist)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
@@ -222,6 +261,8 @@ class PlaylistImportViewModel @Inject constructor(
         const val MAX_FILE_BYTES = 4 * 1024 * 1024
         const val MAX_NAME_LENGTH = 80
         const val MAX_RESULTS = 30
+        const val KEY_PASTED_TEXT = "pasted_text"
+        const val MAX_SAVED_TEXT_LENGTH = 50_000
         const val SEARCH_DEBOUNCE_MS = 250L
     }
 }

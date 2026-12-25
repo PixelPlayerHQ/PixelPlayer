@@ -22,18 +22,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import coil.size.Size
-import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import kotlin.math.floor
 import kotlin.math.sqrt
 import kotlinx.collections.immutable.ImmutableList
 
+/** Share of the collage's width a cover takes when it is not alone; the largest is in a trio. */
+private const val LargestSharedCoverFraction = 0.54f
+
+/**
+ * Up to four covers of [songs] as circles. Always next to the name of what they stand for, so
+ * screen readers skip them.
+ *
+ * @param size about how large the collage is drawn; its covers are decoded for that size.
+ */
 @Composable
 fun PlaylistArtCollage(
     songs: ImmutableList<Song>,
+    size: Dp,
     modifier: Modifier = Modifier,
 ) {
     if (songs.isEmpty()) {
@@ -46,7 +54,7 @@ fun PlaylistArtCollage(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.QueueMusic,
-                contentDescription = stringResource(R.string.cd_playlist_artwork),
+                contentDescription = null,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(12.dp),
@@ -61,14 +69,17 @@ fun PlaylistArtCollage(
             color = Color.Transparent
         ) {
             val imageModifier = Modifier
+            val coverTargetSize = rememberArtworkTargetSize(
+                if (songs.size == 1) size else size * LargestSharedCoverFraction
+            )
 
             when (songs.size) {
                 1 -> {
                     SmartImage(
                         model = songs[0].albumArtUriString,
-                        contentDescription = songs[0].title,
+                        contentDescription = null,
                         contentScale = ContentScale.Crop,
-                        targetSize = Size(256, 256),
+                        targetSize = coverTargetSize,
                         modifier = imageModifier
                             .fillMaxSize()
                             .clip(CircleShape)
@@ -82,9 +93,9 @@ fun PlaylistArtCollage(
                     ) {
                         SmartImage(
                             model = songs[0].albumArtUriString,
-                            contentDescription = songs[0].title,
+                            contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            targetSize = Size(128, 128),
+                            targetSize = coverTargetSize,
                             modifier = imageModifier
                                 .weight(1f)
                                 .aspectRatio(1f)
@@ -92,9 +103,9 @@ fun PlaylistArtCollage(
                         )
                         SmartImage(
                             model = songs[1].albumArtUriString,
-                            contentDescription = songs[1].title,
+                            contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            targetSize = Size(128, 128),
+                            targetSize = coverTargetSize,
                             modifier = imageModifier
                                 .weight(1f)
                                 .aspectRatio(1f)
@@ -108,9 +119,9 @@ fun PlaylistArtCollage(
                             songs.take(3).forEach { song ->
                                 SmartImage(
                                     model = song.albumArtUriString,
-                                    contentDescription = song.title,
+                                    contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    targetSize = Size(128, 128),
+                                    targetSize = coverTargetSize,
                                     modifier = imageModifier.clip(CircleShape)
                                 )
                             }
@@ -167,9 +178,9 @@ fun PlaylistArtCollage(
                         ) {
                             SmartImage(
                                 model = songs[0].albumArtUriString,
-                                contentDescription = songs[0].title,
+                                contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
+                                targetSize = coverTargetSize,
                                 modifier = imageModifier
                                     .weight(1f)
                                     .aspectRatio(1f)
@@ -177,9 +188,9 @@ fun PlaylistArtCollage(
                             )
                             SmartImage(
                                 model = songs[1].albumArtUriString,
-                                contentDescription = songs[1].title,
+                                contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
+                                targetSize = coverTargetSize,
                                 modifier = imageModifier
                                     .weight(1f)
                                     .aspectRatio(1f)
@@ -192,9 +203,9 @@ fun PlaylistArtCollage(
                         ) {
                             SmartImage(
                                 model = songs[2].albumArtUriString,
-                                contentDescription = songs[2].title,
+                                contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
+                                targetSize = coverTargetSize,
                                 modifier = imageModifier
                                     .weight(1f)
                                     .aspectRatio(1f)
@@ -202,9 +213,9 @@ fun PlaylistArtCollage(
                             )
                             SmartImage(
                                 model = songs[3].albumArtUriString,
-                                contentDescription = songs[3].title,
+                                contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                targetSize = Size(128, 128),
+                                targetSize = coverTargetSize,
                                 modifier = imageModifier
                                     .weight(1f)
                                     .aspectRatio(1f)

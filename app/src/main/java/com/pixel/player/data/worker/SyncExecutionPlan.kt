@@ -25,14 +25,12 @@ internal fun buildSyncExecutionPlan(
     requestedForceMetadata: Boolean,
     requestedRunMaintenance: Boolean,
     rescanRequired: Boolean,
-    directoryRulesChanged: Boolean,
     isFreshInstall: Boolean,
     embeddedTagScanRequired: Boolean = false,
     albumGroupingChanged: Boolean = false
 ): SyncExecutionPlan {
     val forceProcessAll = requestedMode != SyncMode.INCREMENTAL ||
         rescanRequired ||
-        directoryRulesChanged ||
         albumGroupingChanged ||
         isFreshInstall ||
         embeddedTagScanRequired
@@ -76,10 +74,10 @@ internal const val INCREMENTAL_TIMESTAMP_OVERLAP_SECONDS = 1L
  */
 internal fun localFetchTimestampSeconds(
     plan: SyncExecutionPlan,
-    hasUnindexedSongs: Boolean,
+    hasNewOrMovedFiles: Boolean,
     metadataCharsetRepairPending: Boolean,
     lastSyncTimestampMs: Long
-): Long = if (!plan.forceProcessAll && !hasUnindexedSongs && !metadataCharsetRepairPending) {
+): Long = if (!plan.forceProcessAll && !hasNewOrMovedFiles && !metadataCharsetRepairPending) {
     incrementalFetchTimestampSeconds(lastSyncTimestampMs)
 } else {
     0L
@@ -150,6 +148,23 @@ internal fun playbackDeferredSyncWorkIds(work: Collection<WorkInfo>): List<UUID>
             SyncWorker.TAG_PLAYBACK_DEFERRABLE in it.tags
     }
     return if (onlyPlaybackDeferred) pending.map { it.id } else emptyList()
+}
+
+/** Whether a full rescan or a rebuild the user asked for is running or waiting to run. */
+internal fun isWholeLibraryScanPending(work: Collection<WorkInfo>): Boolean =
+    work.any { !it.state.isFinished && SyncWorker.TAG_WHOLE_LIBRARY in it.tags }
+
+/**
+ * Ids of pending sync work that would keep the library's first scan waiting, when nothing is
+ * running yet: work the system stopped, which sits out a retry backoff, and work an older version
+ * queued to wait for free storage. A new user looks at the loading screen all that time.
+ */
+internal fun firstScanBlockerIds(work: Collection<WorkInfo>): List<UUID> {
+    if (work.any { it.state == WorkInfo.State.RUNNING }) return emptyList()
+    return work.filter {
+        it.state == WorkInfo.State.ENQUEUED &&
+            (it.runAttemptCount > 0 || it.constraints.requiresStorageNotLow())
+    }.map { it.id }
 }
 
 /**

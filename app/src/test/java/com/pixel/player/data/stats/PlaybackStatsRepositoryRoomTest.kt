@@ -15,12 +15,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
+import java.time.ZoneId
 
 class PlaybackStatsRepositoryRoomTest {
 
@@ -49,14 +51,18 @@ class PlaybackStatsRepositoryRoomTest {
             delay(loadDelayMs)
             return snapshot
         }
+        override suspend fun getOverlapping(startMs: Long, endMs: Long) = synchronized(rows) {
+            rows.filter { it.endTimestamp > startMs && it.startTimestamp < endMs }
+        }
         override suspend fun getDistinctSongIds() = synchronized(rows) { rows.map { it.songId }.distinct() }
         override suspend fun getRecentHistory(limit: Int) =
             synchronized(rows) { rows.takeLast(limit).map { PlaybackHistoryRow(it.songId, it.timestamp) } }
+        override fun observeLastPlays(sinceMs: Long) = emptyFlow<List<PlaybackHistoryRow>>()
         override suspend fun count() = synchronized(rows) { rows.size }
-        override suspend fun deleteOlderThan(cutoffMs: Long) {
-            synchronized(rows) { rows.removeAll { it.endTimestamp < cutoffMs } }
-        }
         override suspend fun deleteAll() { synchronized(rows) { rows.clear() } }
+        override suspend fun moveSong(fromId: String, toId: String) {
+            synchronized(rows) { rows.replaceAll { if (it.songId == fromId) it.copy(songId = toId) else it } }
+        }
         override suspend fun replaceAll(events: List<PlaybackEventEntity>) {
             replaceCalls++
             replaceFailure?.let { throw it }
@@ -96,6 +102,17 @@ class PlaybackStatsRepositoryRoomTest {
 
         assertThat(dao.rows).hasSize(50)
         assertThat(historyFile.exists()).isFalse()
+    }
+
+    @Test
+    fun `a play recorded while the clock is years ahead keeps the history`() = runBlocking {
+        val repository = repository()
+        repository.recordPlayback("real", 30_000L, timestamp = BASE)
+
+        repository.recordPlayback("ahead", 30_000L, timestamp = BASE + 3 * 366 * 86_400_000L)
+
+        assertThat(repository.loadPlayedSongIds()).containsExactly("real", "ahead")
+        assertThat(dao.rows.map { it.songId }).isEqualTo(listOf("real", "ahead"))
     }
 
     @Test
@@ -160,6 +177,56 @@ class PlaybackStatsRepositoryRoomTest {
 
             assertThat(repository.exportEventsForBackup().map { it.songId }).containsExactly("song")
         }
+    }
+
+    @Test
+    fun `a restore that cannot store the history fails and keeps the old one`() = runBlocking {
+        val repository = repository()
+        repository.recordPlayback("mine", 30_000L, BASE)
+        dao.replaceFailure = IllegalStateException("disk full")
+
+        val result = runCatching {
+            repository.importEventsFromBackup(listOf(PlaybackStatsRepository.PlaybackEvent("theirs", BASE, 30_000L)))
+        }
+
+        assertThat(repository.loadPlayedSongIds()).containsExactly("mine")
+        assertThat(result.exceptionOrNull()).hasMessageThat().isEqualTo("disk full")
+    }
+
+    @Test
+    fun `a week reads its own plays and songs, and the backup still gets the whole history`() = runBlocking {
+        val now = BASE
+        val lastYear = now - 400L * 24 * 60 * 60_000L
+        for ((songId, end) in listOf("old" to lastYear, "carried" to weekStart(now) + 10_000L, "new" to now - 1_000L)) {
+            dao.insert(PlaybackEventEntity(0L, songId, end, 30_000L, end - 30_000L, end))
+        }
+        val repository = repository()
+        val askedFor = mutableListOf<Set<String>>()
+
+        val summary = repository.loadSummary(StatsTimeRange.WEEK, { askedFor += it; emptyList() }, now)
+
+        assertThat(askedFor).containsExactly(setOf("carried", "new"))
+        // "carried" started last week: its time counts, the play does not.
+        assertThat(summary.totalPlayCount).isEqualTo(1)
+        assertThat(summary.totalDurationMs).isEqualTo(40_000L)
+        assertThat(repository.exportEventsForBackup().map { it.songId }).containsExactly("old", "carried", "new")
+
+        // The same with the whole history in memory.
+        assertThat(repository.loadSummary(StatsTimeRange.WEEK, { emptyList() }, now)).isEqualTo(summary)
+    }
+
+    private fun weekStart(now: Long) = checkNotNull(StatsTimeRange.WEEK.startMillis(now, ZoneId.systemDefault()))
+
+    @Test
+    fun `moved plays count for the new song id`() = runBlocking {
+        val repository = repository()
+        repository.recordPlayback("restored:1", 30_000L, BASE)
+        repository.recordPlayback("2", 30_000L, BASE + 60_000L)
+        assertThat(repository.exportEventsForBackup()).hasSize(2)
+
+        repository.moveSongs(mapOf("restored:1" to "41"))
+
+        assertThat(repository.exportEventsForBackup().map { it.songId }).containsExactly("41", "2").inOrder()
     }
 
     private companion object {

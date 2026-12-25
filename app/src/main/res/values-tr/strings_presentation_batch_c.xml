@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">Seçilen şarkıları ekle</string>
     <string name="cd_create_new_playlist">Yeni çalma listesi oluştur</string>
     <string name="cd_locate_current_song">Mevcut şarkıyı bul</string>
-    <string name="cd_no_songs_in_library">Şarkı bulunamadı</string>
     <string name="cd_sort_options">Sıralama seçenekleri</string>
     <string name="lib_empty_albums_all_subtitle">Kitaplığınızdaki parçalar gruplandığında albümler burada görünecektir.</string>
     <string name="lib_empty_albums_all_title">Kullanılabilir albüm yok</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">Albümler yüklenirken hata oluştu</string>
     <string name="library_error_loading_artists">Sanatçılar yüklenirken hata oluştu</string>
     <string name="library_error_loading_songs">Şarkılar yüklenirken hata oluştu</string>
-    <string name="library_no_songs_in_library_message">Kitaplığınızda şarkı bulunamadı.</string>
-    <string name="library_no_songs_rescan_hint">Cihazınızda müzik varsa, ayarlardan kitaplığınızı yeniden taramayı deneyin.</string>
     <string name="library_retry">Yeniden Dene</string>
     <string name="library_storage_filter_all_songs">Tüm Şarkılar</string>
     <string name="library_storage_filter_offline">Yerel</string>

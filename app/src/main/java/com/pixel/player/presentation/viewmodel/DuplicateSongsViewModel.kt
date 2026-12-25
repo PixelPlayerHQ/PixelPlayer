@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import javax.inject.Inject
 
 data class DuplicateSongsUiState(
@@ -36,8 +37,11 @@ class DuplicateSongsViewModel @Inject constructor(
     fun scan() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
-            val groups = withContext(Dispatchers.Default) {
-                DuplicateFinder.findDuplicates(musicRepository.getAllSongsOnce())
+            val groups = withContext(Dispatchers.IO) {
+                DuplicateFinder.findDuplicates(
+                    songs = musicRepository.getAllSongsOnce(),
+                    fileSize = { song -> File(song.path).length() }
+                )
             }
             _uiState.update { it.copy(isLoading = false, groups = groups) }
         }

@@ -51,6 +51,8 @@ data class RecapArtistItem(
 @Immutable
 data class RecapAlbumItem(
     val title: String,
+    /** Null when the album names no artist. */
+    val artist: String?,
     val artUri: String?,
     val durationMs: Long,
     val playCount: Int
@@ -204,6 +206,7 @@ internal fun buildRecapSlides(
         .map {
             RecapAlbumItem(
                 title = it.album,
+                artist = it.artist,
                 artUri = it.albumArtUri,
                 durationMs = it.totalDurationMs,
                 playCount = it.playCount
@@ -305,6 +308,6 @@ private fun SongPlaybackSummary.toRecapItem() = RecapSongItem(
     playCount = playCount
 )
 
-/** Null for a blank tag or the repository's own fallback name. */
+/** Null for a missing tag. */
 private fun String.displayableArtist(): String? =
-    takeIf { it.isNotBlank() && it != PlaybackStatsRepository.UNKNOWN_ARTIST }
+    takeUnless { PlaybackStatsRepository.isMissingTag(it, PlaybackStatsRepository.UNKNOWN_ARTIST) }

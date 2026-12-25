@@ -26,4 +26,5 @@
     <string name="engine_ab_loop_active">%1$s부터 %2$s까지 반복 중</string>
     <string name="engine_ab_loop_b_too_close">B는 A보다 0.5초 이상 뒤여야 합니다.</string>
     <string name="engine_ab_loop_long_press_label">A-B 반복 지점 설정</string>
+    <string name="engine_loudness_scan_waiting_battery">배터리 부족 상태가 끝나면 시작됩니다</string>
 </resources>

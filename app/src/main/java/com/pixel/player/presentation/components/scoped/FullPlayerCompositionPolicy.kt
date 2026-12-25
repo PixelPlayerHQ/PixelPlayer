@@ -11,8 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal data class FullPlayerCompositionPolicy(
     val shouldRenderFullPlayer: Boolean
@@ -21,6 +21,9 @@ internal data class FullPlayerCompositionPolicy(
 /**
  * Decides whether the full-player composable tree should be in composition.
  *
+ * It is composed shortly after a first song appears and then stays, whichever song plays, until
+ * there is none: building it again for every song would land in the mini player's transition.
+ *
  * Accepts [Animatable] instead of a raw Float so that the expansion fraction is
  * read inside [derivedStateOf] / [snapshotFlow] — never as a `remember` key or
  * `LaunchedEffect` key. This prevents per-frame recomposition of the caller during
@@ -28,38 +31,27 @@ internal data class FullPlayerCompositionPolicy(
  */
 @Composable
 internal fun rememberFullPlayerCompositionPolicy(
-    currentSongId: String?,
+    hasCurrentSong: Boolean,
     currentSheetState: PlayerSheetState,
     expansionFraction: Animatable<Float, AnimationVector1D>,
     collapsedWarmDelayMs: Long = 650L
 ): FullPlayerCompositionPolicy {
-    var keepFullPlayerComposed by remember(currentSongId) { mutableStateOf(false) }
+    var keepFullPlayerComposed by remember(hasCurrentSong) { mutableStateOf(false) }
 
-    LaunchedEffect(currentSongId, currentSheetState) {
-        if (currentSongId == null) {
-            keepFullPlayerComposed = false
-            return@LaunchedEffect
+    LaunchedEffect(hasCurrentSong, currentSheetState) {
+        if (!hasCurrentSong || keepFullPlayerComposed) return@LaunchedEffect
+        if (currentSheetState != PlayerSheetState.EXPANDED) {
+            // A drag that has opened the player this far keeps it, even if it is let go again.
+            withTimeoutOrNull(collapsedWarmDelayMs) {
+                snapshotFlow { expansionFraction.value > 0.12f }.first { it }
+            }
         }
-
-        if (currentSheetState == PlayerSheetState.EXPANDED) {
-            keepFullPlayerComposed = true
-        } else {
-            delay(collapsedWarmDelayMs)
-            keepFullPlayerComposed = true
-        }
+        keepFullPlayerComposed = true
     }
 
-    LaunchedEffect(currentSongId) {
-        if (currentSongId == null) return@LaunchedEffect
-        snapshotFlow {
-            keepFullPlayerComposed || expansionFraction.value > 0.12f
-        }.first { it }
-        if (!keepFullPlayerComposed) keepFullPlayerComposed = true
-    }
-
-    val shouldRenderFullPlayer by remember(currentSongId, currentSheetState) {
+    val shouldRenderFullPlayer by remember(hasCurrentSong, currentSheetState) {
         derivedStateOf {
-            currentSongId != null && (
+            hasCurrentSong && (
                 currentSheetState == PlayerSheetState.EXPANDED ||
                     expansionFraction.value > 0.015f ||
                     keepFullPlayerComposed

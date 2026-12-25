@@ -1,47 +1,78 @@
 package com.pixel.player.presentation.components
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.saveable.SaverScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import com.google.common.truth.Truth.assertThat
+import org.junit.jupiter.api.Test
 
-/** Characterization of the collapse math copied across settings/detail screens. */
 class CollapsibleTopBarStateTest {
 
-    private val min = 100f
-    private val max = 300f
+    private val listAtStart = LazyListState()
+    private val scrolledList = LazyListState(firstVisibleItemIndex = 5, firstVisibleItemScrollOffset = 12)
 
     @Test
-    fun fractionIsZeroExpandedAndOneCollapsed() {
-        assertEquals(0f, collapsibleTopBarFraction(max, min, max), 0.001f)
-        assertEquals(1f, collapsibleTopBarFraction(min, min, max), 0.001f)
-        assertEquals(0.5f, collapsibleTopBarFraction(200f, min, max), 0.001f)
+    fun `a bar opens over a list at its start and is collapsed over a restored position`() {
+        assertThat(bar(listAtStart).heightPx).isEqualTo(300f)
+        assertThat(bar(scrolledList).heightPx).isEqualTo(100f)
+        assertThat(bar(LazyListState(firstVisibleItemScrollOffset = 1)).heightPx).isEqualTo(100f)
     }
 
     @Test
-    fun fractionClampsOutsideRange() {
-        assertEquals(0f, collapsibleTopBarFraction(400f, min, max), 0.001f)
-        assertEquals(1f, collapsibleTopBarFraction(0f, min, max), 0.001f)
+    fun `going back shows the bar as it was left`() {
+        val collapsed = bar(listAtStart).apply { scroll(-500f) }
+        assertThat(restored(collapsed, listAtStart).collapseFraction).isEqualTo(1f)
+
+        val open = bar(listAtStart)
+        assertThat(restored(open, listAtStart).collapseFraction).isEqualTo(0f)
     }
 
     @Test
-    fun consumedClampsHeightAndReportsDelta() {
-        assertEquals(250f to -50f, collapsibleTopBarConsumed(300f, -50f, min, max))
-        assertEquals(100f to -50f, collapsibleTopBarConsumed(150f, -80f, min, max))
-        assertEquals(300f to 20f, collapsibleTopBarConsumed(280f, 50f, min, max))
-        assertEquals(100f to 0f, collapsibleTopBarConsumed(100f, -10f, min, max))
+    fun `a bar never comes back open over a scrolled list`() {
+        assertThat(restored(bar(listAtStart), scrolledList).collapseFraction).isEqualTo(1f)
     }
 
     @Test
-    fun snapTargetExpandsOnlyPastHalfwayAndWhenAllowed() {
-        assertEquals(max, collapsibleTopBarSnapTarget(201f, min, max, canExpand = true), 0.001f)
-        assertEquals(min, collapsibleTopBarSnapTarget(200f, min, max, canExpand = true), 0.001f)
-        assertEquals(min, collapsibleTopBarSnapTarget(299f, min, max, canExpand = false), 0.001f)
+    fun `slow drags move the bar by fractions of a pixel`() {
+        val bar = bar(listAtStart)
+
+        repeat(10) { assertThat(bar.scroll(-0.3f)).isEqualTo(-0.3f) }
+
+        assertThat(bar.heightPx).isWithin(0.01f).of(297f)
     }
 
     @Test
-    fun degenerateBoundsDoNotProduceNaNOrThrow() {
-        assertEquals(1f, collapsibleTopBarFraction(200f, minHeightPx = 200f, maxHeightPx = 200f), 0.001f)
-        assertEquals(1f, collapsibleTopBarFraction(200f, minHeightPx = 240f, maxHeightPx = 180f), 0.001f)
-        assertEquals(240f to 40f, collapsibleTopBarConsumed(200f, -20f, minHeightPx = 240f, maxHeightPx = 180f))
-        assertEquals(240f, collapsibleTopBarSnapTarget(200f, minHeightPx = 240f, maxHeightPx = 180f, canExpand = true), 0.001f)
+    fun `the list gets exactly what the bar leaves of a scroll`() {
+        val bar = bar(listAtStart)
+
+        assertThat(bar.scroll(-150f)).isEqualTo(-150f)
+        assertThat(bar.scroll(-150f)).isWithin(0.01f).of(-50f)
+        assertThat(bar.scroll(-150f)).isEqualTo(0f)
+        assertThat(bar.heightPx).isEqualTo(100f)
+    }
+
+    @Test
+    fun `the bar stays collapsed until the list is back at its start`() {
+        val bar = bar(scrolledList)
+
+        assertThat(bar.scroll(80f)).isEqualTo(0f)
+        assertThat(bar.collapseFraction).isEqualTo(1f)
+    }
+
+    private fun bar(list: LazyListState) =
+        CollapsibleTopBarState(list).apply { updateHeights(100.dp, 300.dp, Density(1f)) }
+
+    private fun CollapsibleTopBarState.scroll(deltaPx: Float): Float =
+        nestedScrollConnection.onPreScroll(Offset(0f, deltaPx), NestedScrollSource.UserInput).y
+
+    /** What the page shows after [bar] was saved and [list] was restored. */
+    private fun restored(bar: CollapsibleTopBarState, list: LazyListState): CollapsibleTopBarState {
+        val saved = with(CollapsibleTopBarState.saver(bar.lazyListState, opensWhenPulled = false)) {
+            SaverScope { true }.save(bar)
+        }
+        return CollapsibleTopBarState.saver(list, opensWhenPulled = false).restore(saved!!)!!
     }
 }

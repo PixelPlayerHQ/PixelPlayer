@@ -13,6 +13,7 @@
     <string name="tile_play_music">Reproduzir música</string>
     <string name="setcat_bluetooth_autoplay_title">Reprodução automática por Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Começa a reproduzir música quando um dispositivo de áudio Bluetooth se conecta.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">O PixelPlayer precisa da permissão “Dispositivos por perto” para saber quando um dispositivo Bluetooth se conecta.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Ação da reprodução automática por Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">O que reproduzir ao conectar</string>
     <string name="setcat_bluetooth_autoplay_source_last">Retomar a última fila</string>

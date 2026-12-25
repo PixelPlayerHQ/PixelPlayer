@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Inteligente</string>
     <string name="presentation_batch_f_curve">Curvatura</string>
     <string name="presentation_batch_f_done">Hecho</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Editar portada</string>
     <string name="presentation_batch_f_edit_playlist">Editar lista</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Resolución de la carátula del álbum</string>
@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Elegir imagen</string>
     <string name="presentation_batch_f_playlist_name_label">Nombre de la lista</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Mi mezcla genial</string>
     <string name="presentation_batch_f_rebuild_database">Reconstruir base de datos</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Buscar en toda la biblioteca archivos nuevos y modificados.</string>
     <string name="presentation_batch_f_refresh_library_title">Actualizar biblioteca</string>

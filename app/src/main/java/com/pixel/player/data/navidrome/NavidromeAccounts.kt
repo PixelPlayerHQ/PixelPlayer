@@ -14,7 +14,10 @@ import com.pixel.player.data.navidrome.sync.NavidromeSyncStateStore
 import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.navidrome.playlist.NavidromeAppPlaylistIds
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.stream.CloudAccountCleanup
+import com.pixel.player.data.stream.CloudAccountRef
 import com.pixel.player.data.stream.ServerUrlException
 import com.pixel.player.data.worker.NavidromeSyncWorker
 import com.pixel.player.di.AppScope
@@ -23,6 +26,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,9 +37,12 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import timber.log.Timber
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -61,7 +68,10 @@ class NavidromeAccounts internal constructor(
     private val repositoryFactory: (NavidromeAccountRecord, NavidromeApiService) -> NavidromeRepository,
     private val appScope: CoroutineScope,
     private val onAccountInvalidated: (String) -> Unit = {},
-    private val cancelAccountSyncs: (String) -> Unit = {}
+    private val cancelAccountSyncs: (String) -> Unit = {},
+    private val enqueueSync: (String) -> Unit = {},
+    private val onSongsHidden: suspend () -> Unit = {},
+    private val onDataRemoved: suspend (CloudAccountRef) -> Unit = {}
 ) {
     @Inject
     constructor(
@@ -78,6 +88,7 @@ class NavidromeAccounts internal constructor(
         scrobbleQueue: NavidromeScrobbleQueue,
         streamProxy: Lazy<NavidromeStreamProxy>,
         workManager: Lazy<WorkManager>,
+        cleanup: Lazy<CloudAccountCleanup>,
         @AppScope appScope: CoroutineScope
     ) : this(
         store = store,
@@ -100,10 +111,23 @@ class NavidromeAccounts internal constructor(
         },
         appScope = appScope,
         onAccountInvalidated = { accountId -> streamProxy.get().invalidateAccount(accountId) },
-        cancelAccountSyncs = { accountId -> NavidromeSyncWorker.cancelAllSync(workManager.get(), accountId) }
+        cancelAccountSyncs = { accountId -> NavidromeSyncWorker.cancelAllSync(workManager.get(), accountId) },
+        enqueueSync = { accountId -> NavidromeSyncWorker.enqueueAllSync(workManager.get(), accountId) },
+        onSongsHidden = { cleanup.get().onAccountSwitchedOff() },
+        onDataRemoved = { account -> cleanup.get().onAccountRemoved(account) }
     )
 
     private val lock = Any()
+
+    /**
+     * By account id: held while the account is switched on or off, removed, or saved after a
+     * sign-in. The same server and user always make the same id, so a sign-in that did not wait
+     * for the removal of its account would lose its new songs and downloads to it.
+     */
+    private val accountMutexes = ConcurrentHashMap<String, Mutex>()
+
+    private fun mutexOf(accountId: String): Mutex = accountMutexes.getOrPut(accountId) { Mutex() }
+
     // This flow and the ones below start with the saved accounts: a background job that opens the
     // accounts reads them at once, and would take an empty list for "no account".
     private val _repositories = MutableStateFlow<List<NavidromeRepository>>(
@@ -144,8 +168,8 @@ class NavidromeAccounts internal constructor(
     init {
         RemoteArtworkCache.legacyNavidromePartition = store.legacyAccountId
         appScope.launch {
-            store.accounts.collect { records ->
-                reconcile(records)
+            store.accounts.collect {
+                reconcile()
                 RemoteArtworkCache.legacyNavidromePartition = store.legacyAccountId
             }
         }
@@ -172,9 +196,10 @@ class NavidromeAccounts internal constructor(
     /** The account [ref] belongs to, given that legacy URIs belong to [legacyAccountId]. */
     fun accountIdOf(ref: NavidromeSongRef): String? = ref.resolveAccountId(store.legacyAccountId)
 
-    private fun reconcile(records: List<NavidromeAccountRecord>) = synchronized(lock) {
+    /** Reads the store itself: a list read before the lock could bring a removed account back. */
+    private fun reconcile() = synchronized(lock) {
         val current = _repositories.value.associateBy { it.accountId }
-        val next = records.map { record ->
+        val next = store.accounts.value.map { record ->
             current[record.id]?.also { it.onRecordChanged(record) }
                 ?: repositoryFactory(record, apiFactory.create())
         }
@@ -236,19 +261,22 @@ class NavidromeAccounts internal constructor(
                 authMethod = api.activeAuthMethod,
                 capabilities = capabilities
             )
-            val existing = store.get(fresh.id)
-            val saved = store.upsert(
-                existing?.copy(
-                    credentials = fresh.credentials,
-                    authMethod = fresh.authMethod,
-                    capabilities = capabilities ?: existing.capabilities,
-                    enabled = true
-                ) ?: fresh
-            )
-            reconcile(store.accounts.value)
-            if (existing != null) onAccountInvalidated(saved.id)
-            val repository = get(saved.id) ?: error("The saved account has no repository")
-            repository.onSignedIn(saved)
+            val saved = mutexOf(fresh.id).withLock {
+                val existing = store.get(fresh.id)
+                store.upsert(
+                    existing?.copy(
+                        credentials = fresh.credentials,
+                        authMethod = fresh.authMethod,
+                        capabilities = capabilities ?: existing.capabilities,
+                        enabled = true
+                    ) ?: fresh
+                ).also { record ->
+                    reconcile()
+                    if (existing != null) onAccountInvalidated(record.id)
+                    val repository = get(record.id) ?: error("The saved account has no repository")
+                    repository.onSignedIn(record)
+                }
+            }
             Timber.d("NavidromeAccounts: Login successful for ${saved.toSummary().displayName}@${saved.credentials.normalizedServerUrl}")
             Result.success(saved.toSummary())
         } catch (e: Exception) {
@@ -263,27 +291,82 @@ class NavidromeAccounts internal constructor(
     }
 
     /**
-     * Switches [accountId] on or off. Off, it stops syncing and playing and its songs leave the
-     * library (keeping their likes and lyrics); on again, they come back under the same ids.
+     * Whether [appPlaylistId] is a playlist of a switched-off account. Its songs are out of the
+     * library and edits can't reach the server, so screens leave it out until the account is on again.
      */
-    suspend fun setEnabled(accountId: String, enabled: Boolean) {
-        val repository = get(accountId) ?: return
+    fun isSwitchedOffPlaylist(appPlaylistId: String): Boolean {
+        val accountId = NavidromeAppPlaylistIds.parse(appPlaylistId)
+            ?.let { it.accountId ?: store.legacyAccountId }
+            ?: return false
+        return store.get(accountId)?.enabled == false
+    }
+
+    /**
+     * Switches [accountId] on or off. Off, it stops syncing and playing and its songs leave the
+     * library (keeping their likes, lyrics and downloads); on again, they come back under the same
+     * ids and a sync is queued.
+     */
+    suspend fun setEnabled(accountId: String, enabled: Boolean) = changeAccount(accountId) {
+        val repository = get(accountId) ?: return@changeAccount
         store.update(accountId) { it.copy(enabled = enabled) }?.let(repository::onRecordChanged)
         if (enabled) {
+            enqueueSync(accountId)
             repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
         } else {
+            cancelAccountSyncs(accountId)
             onAccountInvalidated(accountId)
             repository.hideFromLibrary()
+            onSongsHidden()
         }
     }
 
-    /** Removes [accountId] and only its data; the other accounts are untouched. */
-    suspend fun remove(accountId: String) {
-        val repository = get(accountId) ?: return
+    /** Takes the songs of [accountId] out of the library if the account is switched off now. */
+    suspend fun hideIfSwitchedOff(accountId: String) {
+        // Looked up under the lock: a repository from before would not know that its account was
+        // removed and added again meanwhile, and would hide the new songs.
+        mutexOf(accountId).withLock {
+            get(accountId)?.takeUnless { it.isLoggedIn }?.hideFromLibrary()
+        }
+    }
+
+    /**
+     * Removes [accountId] and only its data, downloads included; the other accounts are untouched.
+     * When a part of it can't be deleted, the account stays, switched off, to be removed again.
+     */
+    suspend fun remove(accountId: String) = changeAccount(accountId) {
+        val repository = get(accountId) ?: return@changeAccount
+        val account = refOf(accountId)
+        // If the process ends before the account is forgotten, it comes back switched off and can
+        // be removed again, instead of syncing everything anew.
+        store.update(accountId) { it.copy(enabled = false) }?.let(repository::onRecordChanged)
         onAccountInvalidated(accountId)
         cancelAccountSyncs(accountId)
-        repository.removeAccountData()
-        store.remove(accountId, repository.accountKey)
-        reconcile(store.accounts.value)
+        try {
+            repository.removeAccountData()
+            onDataRemoved(account)
+            store.remove(accountId, repository.accountKey)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "NavidromeAccounts: Could not delete everything of a removed account")
+        } finally {
+            // The cleared repository never works again: an account that is still saved because a
+            // step failed gets a new one.
+            synchronized(lock) { _repositories.value = _repositories.value.filterNot { it === repository } }
+            reconcile()
+        }
     }
+
+    /** Removes every account, also when the caller goes away after the first one. */
+    suspend fun removeAll() {
+        appScope.async { repositories.value.forEach { remove(it.accountId) } }.await()
+    }
+
+    /** Runs [change] to its end even when the caller, a screen the user may leave, goes away. */
+    private suspend fun changeAccount(accountId: String, change: suspend () -> Unit) {
+        appScope.async { mutexOf(accountId).withLock { change() } }.await()
+    }
+
+    private fun refOf(accountId: String) =
+        CloudAccountRef.Navidrome(accountId, ownsLegacyUris = store.legacyAccountId == accountId)
 }

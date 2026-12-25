@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Coloca cada cantor de um lado quando a letra marca as vozes (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Vocais de fundo</string>
     <string name="lyrics_background_vocals_subtitle">Mostra os vocais de apoio em texto menor abaixo da linha principal</string>
+    <string name="lyrics_cd_open_full_screen">Abrir a letra em tela cheia</string>
 </resources>

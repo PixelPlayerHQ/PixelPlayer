@@ -75,7 +75,6 @@ import com.pixel.player.R
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppHapticFeedback
-import kotlinx.coroutines.isActive
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
@@ -91,6 +90,8 @@ enum class BrickType {
 }
 
 private data class BrickState(
+    val row: Int,
+    val col: Int,
     val rect: Rect,
     val hitsRemaining: Int,
     val type: BrickType,
@@ -111,6 +112,7 @@ private const val EasterEggPrefsName = "pixelplayer_easter_egg"
 private const val EasterEggHighScoreKey = "brick_breaker_high_score"
 private const val FixedPhysicsStepSeconds = 1f / 180f
 private const val MaxPhysicsStepsPerFrame = 8
+private const val BrickColumns = 8
 
 @Composable
 fun BrickBreakerOverlay(
@@ -164,10 +166,21 @@ fun BrickBreakerOverlay(
     val bricks = remember { mutableStateListOf<BrickState>() }
     val particles = remember { mutableStateListOf<Particle>() }
 
-    LaunchedEffect(areaSize) {
-        if (areaSize != IntSize.Zero && paddleWidthPx == 0f) {
-            paddleWidthPx = areaSize.width * 0.25f
-        }
+    fun resizePaddle() {
+        paddleWidthPx = areaSize.width * (0.25f - level * 0.02f).coerceAtLeast(0.10f)
+    }
+
+    fun brickRowCount(): Int = min(5 + level, 10)
+
+    /** Where a brick of the current level goes; rows get flatter when a low area would push them onto the paddle. */
+    fun brickRect(row: Int, col: Int): Rect = with(density) {
+        val gap = 8.dp.toPx()
+        val top = 20.dp.toPx()
+        val width = max((areaSize.width - gap * (BrickColumns + 1)) / BrickColumns, 10f)
+        val paddleTop = areaSize.height - paddleBottomInset - paddleHeightPx
+        val rowPitch = (paddleTop - 96.dp.toPx() - top) / brickRowCount()
+        val height = (rowPitch - gap).coerceIn(4.dp.toPx(), 24.dp.toPx())
+        Rect(Offset(gap + col * (width + gap), top + row * (height + gap)), Size(width, height))
     }
 
     fun centerPaddle() {
@@ -214,28 +227,19 @@ fun BrickBreakerOverlay(
         preferences?.edit()?.putInt(EasterEggHighScoreKey, value)?.apply()
     }
 
-    fun generateLevel(lvl: Int) {
+    fun generateLevel() {
         if (areaSize == IntSize.Zero) return
         bricks.clear()
         particles.clear()
 
-        currentSpeedMult = 1f + (lvl - 1) * 0.1f
-        val widthFactor = (0.25f - (lvl * 0.02f)).coerceAtLeast(0.10f)
-        paddleWidthPx = areaSize.width * widthFactor
+        currentSpeedMult = 1f + (level - 1) * 0.1f
+        resizePaddle()
 
-        val padding = 8.dp.value * density.density
-        val topOffset = 20.dp.value * density.density
-        val rows = min(5 + lvl, 10)
-        val cols = 8
-        val brickHeight = 24.dp.value * density.density
-        val totalPaddingX = padding * (cols + 1)
-        val brickWidth = max((areaSize.width - totalPaddingX) / cols, 10f)
-
-        for (row in 0 until rows) {
-            for (col in 0 until cols / 2) {
-                val shouldSkip = Random.nextFloat() < (0.1f * (lvl * 0.5f)).coerceAtMost(0.3f)
-                val isHard = Random.nextFloat() < (0.1f * lvl).coerceAtMost(0.4f)
-                val isSolid = lvl > 2 && Random.nextFloat() < 0.05f && row > 1
+        for (row in 0 until brickRowCount()) {
+            for (col in 0 until BrickColumns / 2) {
+                val shouldSkip = Random.nextFloat() < (0.1f * (level * 0.5f)).coerceAtMost(0.3f)
+                val isHard = Random.nextFloat() < (0.1f * level).coerceAtMost(0.4f)
+                val isSolid = level > 2 && Random.nextFloat() < 0.05f && row > 1
 
                 if (!shouldSkip) {
                     val type = when {
@@ -252,27 +256,17 @@ fun BrickBreakerOverlay(
                         else -> colorScheme.primaryContainer
                     }
 
-                    val leftX = padding + col * (brickWidth + padding)
-                    val topY = topOffset + row * (brickHeight + padding)
-
-                    bricks.add(BrickState(
-                        rect = Rect(leftX, topY, leftX + brickWidth, topY + brickHeight),
-                        hitsRemaining = hits,
-                        maxHits = hits,
-                        type = type,
-                        color = baseColor
-                    ))
-
-                    val mirrorCol = cols - 1 - col
-                    val mirrorLeftX = padding + mirrorCol * (brickWidth + padding)
-
-                    bricks.add(BrickState(
-                        rect = Rect(mirrorLeftX, topY, mirrorLeftX + brickWidth, topY + brickHeight),
-                        hitsRemaining = hits,
-                        maxHits = hits,
-                        type = type,
-                        color = baseColor
-                    ))
+                    for (brickCol in intArrayOf(col, BrickColumns - 1 - col)) {
+                        bricks.add(BrickState(
+                            row = row,
+                            col = brickCol,
+                            rect = brickRect(row, brickCol),
+                            hitsRemaining = hits,
+                            maxHits = hits,
+                            type = type,
+                            color = baseColor
+                        ))
+                    }
                 }
             }
         }
@@ -292,7 +286,7 @@ fun BrickBreakerOverlay(
             hasGameStarted = false
         }
 
-        generateLevel(level)
+        generateLevel()
         centerPaddle()
         attachBallToPaddle()
     }
@@ -302,36 +296,42 @@ fun BrickBreakerOverlay(
         ballLaunched = false
         hasWon = false
         physicsAccumulator = 0f
-        generateLevel(level)
+        generateLevel()
         centerPaddle()
         attachBallToPaddle()
     }
 
-    var isInitialized by remember { mutableStateOf(false) }
-
-    LaunchedEffect(areaSize) {
-        if (areaSize != IntSize.Zero) {
-            if (!isInitialized) {
-                resetGame(true)
-                isInitialized = true
-            } else {
-                val widthFactor = (0.25f - (level * 0.02f)).coerceAtLeast(0.10f)
-                paddleWidthPx = areaSize.width * widthFactor
-                paddleX = paddleX.coerceIn(0f, areaSize.width - paddleWidthPx)
-                
-                if (!ballLaunched && !isGameOver && !hasWon) {
-                    attachBallToPaddle()
-                }
-            }
+    /** Runs during layout, so the ball never moves in an area whose bricks are still in the old places. */
+    fun onAreaResized(newSize: IntSize) {
+        val oldSize = areaSize
+        if (newSize == oldSize || newSize.width == 0 || newSize.height == 0) return
+        areaSize = newSize
+        if (oldSize == IntSize.Zero) {
+            resetGame(fullReset = true)
+            return
+        }
+        val scaleX = newSize.width.toFloat() / oldSize.width
+        val scaleY = newSize.height.toFloat() / oldSize.height
+        for (index in bricks.indices) {
+            val brick = bricks[index]
+            bricks[index] = brick.copy(rect = brickRect(brick.row, brick.col))
+        }
+        resizePaddle()
+        paddleX = (paddleX * scaleX).coerceIn(0f, newSize.width - paddleWidthPx)
+        if (ballLaunched) {
+            ballPosition = Offset(ballPosition.x * scaleX, ballPosition.y * scaleY)
+        } else {
+            attachBallToPaddle()
         }
     }
 
-    LaunchedEffect(ballLaunched, hasWon, isGameOver, areaSize) {
-        if (areaSize == IntSize.Zero || isGameOver || hasWon) return@LaunchedEffect
+    LaunchedEffect(ballLaunched, hasWon, isGameOver) {
+        if (isGameOver || hasWon) return@LaunchedEffect
 
         var lastFrameNanos = withFrameNanos { it }
 
-        while (isActive) {
+        // Nothing moves while the ball rests on the paddle, except the last particles.
+        while (ballLaunched || particles.isNotEmpty()) {
             val frameNanos = withFrameNanos { it }
             val deltaTime = ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
             lastFrameNanos = frameNanos
@@ -350,10 +350,7 @@ fun BrickBreakerOverlay(
                 }
             }
 
-            if (!ballLaunched) {
-                physicsAccumulator = 0f
-                continue
-            }
+            if (!ballLaunched) continue
 
             physicsAccumulator = (physicsAccumulator + deltaTime).coerceAtMost(0.2f)
 
@@ -599,7 +596,7 @@ fun BrickBreakerOverlay(
                     .padding(16.dp)
                     .clip(RoundedCornerShape(24.dp))
                     .background(colorScheme.surfaceContainerLow)
-                    .onSizeChanged { areaSize = it }
+                    .onSizeChanged { onAreaResized(it) }
             ) {
                 Canvas(
                     modifier = Modifier
@@ -769,14 +766,15 @@ fun BrickBreakerOverlay(
                 }
             }
             
-             if (isMiniPlayerVisible) {
-                Spacer(Modifier.height(MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 8.dp))
+            val navigationBarHeight = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            if (isMiniPlayerVisible) {
+                Spacer(Modifier.height(MiniPlayerHeight + navigationBarHeight + 8.dp))
             } else {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
-                        .padding(bottom = 16.dp)
+                        .padding(bottom = navigationBarHeight + 16.dp)
                         .height(MiniPlayerHeight)
                         .clip(RoundedCornerShape(12.dp))
                         .background(colorScheme.primaryContainer)

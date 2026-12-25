@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Ikke nok ledig lagringsplass</string>
+    <string name="cloud_downloads_waiting_for_space">Frigjør plass, så fortsetter nedlastingene som venter.</string>
+    <string name="cloud_download_error_connection">Mistet forbindelsen til serveren</string>
+    <string name="cloud_download_error_access_denied">Serveren nektet tilgang. Kontroller kontoen din.</string>
+    <string name="cloud_download_error_not_found">Serveren har ikke lenger dette sporet</string>
+    <string name="cloud_download_error_server">Serveren meldte en feil</string>
+    <string name="cloud_download_error_not_audio">Serveren sendte ikke en lydfil</string>
+    <string name="cloud_download_error_too_large">Filen er for stor til å lastes ned</string>
+    <string name="cloud_download_error_account">Kontoen til dette sporet er ikke tilkoblet</string>
+    <string name="cloud_download_error_interrupted">Nedlastingen ble avbrutt for mange ganger. Hold appen åpen og prøv igjen.</string>
+    <string name="cloud_download_already_queued">Disse sporene er allerede lastet ned eller satt i kø.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">%1$d nedlasting mislyktes</item>
+        <item quantity="other">%1$d nedlastinger mislyktes</item>
+    </plurals>
+</resources>

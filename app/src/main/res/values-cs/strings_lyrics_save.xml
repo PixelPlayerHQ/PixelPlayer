@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Slovo po slově (rozšířené LRC)</string>
+    <string name="save_word_synced_lyrics_note">Některé jiné přehrávače zobrazují časy slov jako text.</string>
+    <string name="save_lyrics_replace_title">Nahradit soubor s textem?</string>
+    <string name="save_lyrics_replace_message">Vedle skladby už je soubor „%1$s“. Uložením se nahradí celý jeho obsah.</string>
+    <string name="save_lyrics_replace_confirm">Nahradit</string>
+</resources>

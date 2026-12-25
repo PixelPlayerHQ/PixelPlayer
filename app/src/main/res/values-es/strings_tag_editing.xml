@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Editar %d canción</item>
+        <item quantity="many">Editar %d canciones</item>
+        <item quantity="other">Editar %d canciones</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Esto reemplazará la portada de la canción seleccionada.</item>
+        <item quantity="many">Esto reemplazará las portadas de las %d canciones seleccionadas.</item>
+        <item quantity="other">Esto reemplazará las portadas de las %d canciones seleccionadas.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d canción actualizada</item>
+        <item quantity="many">%d canciones actualizadas</item>
+        <item quantity="other">%d canciones actualizadas</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Actualizando la canción %1$d de %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Edición de etiquetas</string>
+    <string name="bulk_tag_edit_already_running">Todavía se están actualizando canciones. Inténtalo de nuevo cuando termine.</string>
+    <string name="tag_error_too_long">%1$s: escribe como máximo %2$d caracteres</string>
+    <string name="tag_error_gain">%1$s: escribe un número en dB, por ejemplo -6.50</string>
+    <string name="tag_error_no_title">Escribe un título</string>
+    <string name="tag_error_field_count">Se pueden cambiar como máximo %1$d campos personalizados a la vez</string>
+    <string name="tag_error_field_reserved">%1$s no puede ser un campo personalizado. Usa el campo correspondiente de este formulario.</string>
+    <string name="tag_error_field_twice">El campo %1$s está dos veces</string>
+    <string name="tag_error_field_no_value">Escribe un valor para %1$s</string>
+    <string name="tag_error_field_no_name">Escribe un nombre para cada campo personalizado</string>
+    <string name="tag_error_field_name_characters">Los nombres de campo solo pueden tener A–Z, 0–9, espacios, puntos, guiones y guiones bajos</string>
+    <string name="no_app_to_pick_files">Ninguna app de este dispositivo puede abrir el selector de archivos</string>
+</resources>

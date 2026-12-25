@@ -1,12 +1,9 @@
 package com.pixel.player.presentation.components.player
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -16,11 +13,13 @@ import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -40,7 +39,10 @@ import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.toPath
 import androidx.graphics.shapes.transformed
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
+import com.pixel.player.presentation.utils.advanceOnDecorativeFrames
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.presentation.utils.withDecorativeFrames
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -79,6 +81,7 @@ internal fun PlayPauseMorphButton(
         rememberSystemAnimationsEnabled()
     val spinAngle = rememberCookieSpinAngle(spins)
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
+    val animatedContainerColor = animatePlayerColorAsState(containerColor)
 
     Box(
         modifier = modifier.clickable(
@@ -99,9 +102,9 @@ internal fun PlayPauseMorphButton(
                     clip = true
                     // Weighted by the morph so a pill never turns; the cookie's 9-fold symmetry
                     // hides the wrap from one lobe to the next.
-                    rotationZ = spinAngle.value * fraction.coerceIn(0f, 1f)
+                    rotationZ = spinAngle.floatValue * fraction.coerceIn(0f, 1f)
                 }
-                .background(containerColor)
+                .drawBehind { drawRect(animatedContainerColor.value) }
                 .indication(interaction, ripple())
         )
         MorphingPlayPauseIcon(
@@ -114,31 +117,27 @@ internal fun PlayPauseMorphButton(
 
 /** Angle within one cookie lobe; turns slowly while [spinning], else eases forward and rests. */
 @Composable
-private fun rememberCookieSpinAngle(spinning: Boolean): State<Float> {
-    val angle = remember { Animatable(0f) }
+private fun rememberCookieSpinAngle(spinning: Boolean): FloatState {
+    val angle = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(spinning) {
         if (spinning) {
-            var remainingFraction = 1f - angle.value / COOKIE_LOBE_DEGREES
-            while (true) {
-                angle.animateTo(
-                    targetValue = COOKIE_LOBE_DEGREES,
-                    animationSpec = tween(
-                        durationMillis = (SPIN_MS_PER_LOBE * remainingFraction).roundToInt().coerceAtLeast(1),
-                        easing = LinearEasing
-                    )
-                )
-                angle.snapTo(0f)
-                remainingFraction = 1f
+            advanceOnDecorativeFrames { elapsedNanos ->
+                val step = elapsedNanos / 1_000_000f / SPIN_MS_PER_LOBE * COOKIE_LOBE_DEGREES
+                angle.floatValue = (angle.floatValue + step) % COOKIE_LOBE_DEGREES
+                true
             }
-        } else if (angle.value != 0f) {
-            angle.animateTo(
-                targetValue = COOKIE_LOBE_DEGREES,
-                animationSpec = spring(stiffness = Spring.StiffnessVeryLow)
-            )
-            angle.snapTo(0f)
+        } else if (angle.floatValue != 0f) {
+            withDecorativeFrames {
+                animate(
+                    initialValue = angle.floatValue,
+                    targetValue = COOKIE_LOBE_DEGREES,
+                    animationSpec = spring(stiffness = Spring.StiffnessVeryLow)
+                ) { value, _ -> angle.floatValue = value }
+            }
+            angle.floatValue = 0f
         }
     }
-    return angle.asState()
+    return angle
 }
 
 /**

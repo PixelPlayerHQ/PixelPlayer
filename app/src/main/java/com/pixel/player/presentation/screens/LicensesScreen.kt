@@ -2,17 +2,12 @@
 
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +24,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -38,15 +32,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Category
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Code
@@ -77,30 +69,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.R
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.DialogSystemBarsStyle
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.subcomps.SineWaveLine
-import com.pixel.player.ui.theme.ExpTitleTypography
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import timber.log.Timber
 
 private const val NoticesAssetPath = "licenses/THIRD_PARTY_NOTICES.md"
@@ -182,56 +171,20 @@ fun LicensesScreen(
         }
     }
 
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(Unit) {
-        transitionState.targetState = true
-    }
-    val transition = rememberTransition(transitionState, label = "LicensesAppearTransition")
-
-    val contentAlphaState = transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) },
-    ) { if (it) 1f else 0f }
-
-    val contentOffsetState = transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
-    ) { if (it) 0.dp else 40.dp }
-
-    val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars
-        .asPaddingValues()
-        .calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 170.dp
-
-    val topBarState = rememberCollapsibleTopBarState(
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.about_licenses_title),
+        onBackClick = onNavigationIconClick,
         lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    Box(
-        modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = contentAlphaState.value
-                translationY = contentOffsetState.value.toPx()
-            },
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-
+        expandedHeight = 170.dp,
+    ) { topBar ->
         val loadedContent = content
         if (loadedContent == null) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(top = currentTopBarHeightDp),
+                    .padding(topBar.padding),
                 contentAlignment = Alignment.Center,
             ) {
                 ContainedLoadingIndicator()
@@ -239,8 +192,9 @@ fun LicensesScreen(
         } else {
             LazyColumn(
                 state = lazyListState,
-                contentPadding = PaddingValues(
-                    top = currentTopBarHeightDp + 8.dp,
+                contentPadding = screenContentPadding(
+                    topBar = topBar,
+                    top = 8.dp,
                     bottom = MiniPlayerHeight +
                         WindowInsets.navigationBars
                             .asPaddingValues()
@@ -254,7 +208,7 @@ fun LicensesScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp),
-                        shape = AbsoluteSmoothCornerShape(24.dp, 60),
+                        shape = appCornerShape(24.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         tonalElevation = 2.dp,
                     ) {
@@ -266,8 +220,9 @@ fun LicensesScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.about_licenses_title),
-                                style = ExpTitleTypography.displaySmall,
+                                style = MaterialTheme.typography.displaySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
                             )
                             Spacer(modifier = Modifier.height(10.dp))
                             SineWaveLine(
@@ -313,7 +268,7 @@ fun LicensesScreen(
                                         modifier = Modifier.size(16.dp),
                                     )
                                 },
-                                shape = AbsoluteSmoothCornerShape(14.dp, 60),
+                                shape = appCornerShape(14.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -352,7 +307,7 @@ fun LicensesScreen(
                                     }
                                 }
                             },
-                            shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                            shape = appCornerShape(18.dp),
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
@@ -377,7 +332,7 @@ fun LicensesScreen(
                         contentType = { _, _ -> "raw_paragraph" },
                     ) { _, paragraph ->
                         Surface(
-                            shape = AbsoluteSmoothCornerShape(14.dp, 60),
+                            shape = appCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             tonalElevation = 1.dp,
                             modifier = Modifier
@@ -430,15 +385,6 @@ fun LicensesScreen(
                 }
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.about_licenses_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = onNavigationIconClick,
-            expandedTitleStartPadding = 20.dp,
-            collapsedTitleStartPadding = 68.dp,
-        )
     }
 
     activeDetailItem?.let { item ->
@@ -458,7 +404,7 @@ private fun LicenseCardRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val cardShape = AbsoluteSmoothCornerShape(16.dp, 60)
+    val cardShape = appCornerShape(16.dp)
 
     Surface(
         shape = cardShape,
@@ -516,7 +462,7 @@ private fun LicenseCardRow(
             Spacer(modifier = Modifier.width(6.dp))
 
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(20.dp),
@@ -541,7 +487,7 @@ private fun LicenseBadge(licenseName: String) {
     }
 
     Surface(
-        shape = AbsoluteSmoothCornerShape(10.dp, 60),
+        shape = appCornerShape(10.dp),
         color = bgColor,
     ) {
         Text(
@@ -582,6 +528,9 @@ private fun LicenseDetailDialog(
         }
     }
 
+    // The GPL is 35,000 characters: only the paragraphs on screen are laid out.
+    val paragraphs = remember(noticeText) { noticeText.split("\n\n") }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -589,6 +538,7 @@ private fun LicenseDetailDialog(
             decorFitsSystemWindows = false,
         ),
     ) {
+        DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surfaceContainerLow)
         Surface(
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -658,31 +608,37 @@ private fun LicenseDetailDialog(
                     }
                 }
 
-                Column(
+                Surface(
+                    shape = appCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    tonalElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp, vertical = 16.dp),
                 ) {
-                    Surface(
-                        shape = AbsoluteSmoothCornerShape(16.dp, 60),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        tonalElevation = 1.dp,
-                        modifier = Modifier.fillMaxWidth(),
+                    val textStyle = MaterialTheme.typography.bodySmall.copy(
+                        fontFamily = FontFamily.Monospace,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                    )
+                    LazyColumn(
+                        contentPadding = PaddingValues(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(18.dp),
+                        modifier = Modifier.fillMaxSize(),
                     ) {
-                        Text(
-                            text = noticeText,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                lineHeight = 18.sp,
-                            ),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(18.dp),
-                        )
+                        itemsIndexed(
+                            items = paragraphs,
+                            key = { index, _ -> index },
+                            contentType = { _, _ -> "license_paragraph" },
+                        ) { _, paragraph ->
+                            Text(
+                                text = paragraph,
+                                style = textStyle,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
-
-                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }

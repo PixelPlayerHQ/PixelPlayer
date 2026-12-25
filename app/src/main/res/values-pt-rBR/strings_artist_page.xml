@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Quando um artista tiver mais de um álbum, mostre apenas os cabeçalhos dos álbuns no início. Toque em um álbum para ver as músicas.</string>
     <string name="artist_page_collapse_all_albums">Recolher tudo</string>
     <string name="artist_page_expand_all_albums">Expandir tudo</string>
+    <string name="artist_page_photo_too_large">Esta foto é grande demais. Escolha uma menor.</string>
+    <string name="artist_page_photo_unreadable">Não foi possível usar esta foto. Escolha outra.</string>
 </resources>

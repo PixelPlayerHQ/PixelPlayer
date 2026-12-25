@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Skladbu „%1$s“ nelze přehrát, přeskakuje se</string>
+    <string name="player_error_stopped">Skladbu „%1$s“ nelze přehrát</string>
+    <string name="player_server_waiting">Server není dostupný. Čeká se na připojení…</string>
+    <string name="player_server_unreachable">Server je stále nedostupný. Zkuste to znovu tlačítkem přehrávání.</string>
+</resources>

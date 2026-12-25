@@ -1,7 +1,6 @@
 package com.pixel.player.ui.glancewidget
 
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.glance.GlanceId
@@ -28,14 +27,14 @@ class PlayerControlActionCallback : ActionCallback {
             return
         }
 
-        val serviceIntent = Intent(context, MusicService::class.java).apply {
-            this.action = action
+        val serviceIntent = MusicService.commandIntent(context, action).apply {
             if (action == PlayerActions.PLAY_FROM_QUEUE) {
-                val songId = parameters[PlayerActions.songIdKey]
-                if (songId != null) {
-                    putExtra("song_id", songId)
+                val mediaId = parameters[PlayerActions.mediaIdKey]
+                if (mediaId != null) {
+                    putExtra("media_id", mediaId)
+                    putExtra("copy", parameters[PlayerActions.songCopyKey] ?: 0)
                 } else {
-                    Timber.tag(TAG).w("PLAY_FROM_QUEUE action received but no songId found.")
+                    Timber.tag(TAG).w("PLAY_FROM_QUEUE action received but no mediaId found.")
                     return
                 }
             }
@@ -80,7 +79,10 @@ class PlayerControlActionCallback : ActionCallback {
 
 object PlayerActions {
     val key = ActionParameters.Key<String>("playerActionKey_v1")
-    val songIdKey = ActionParameters.Key<Long>("songIdKey_v1")
+    val mediaIdKey = ActionParameters.Key<String>("mediaIdKey_v1")
+
+    /** Which of the listed copies of the song was tapped, counted from 0. */
+    val songCopyKey = ActionParameters.Key<Int>("songCopyKey_v1")
     const val PLAY_PAUSE = "com.pixel.player.ACTION_WIDGET_PLAY_PAUSE"
     const val NEXT = "com.pixel.player.ACTION_WIDGET_NEXT"
     const val PREVIOUS = "com.pixel.player.ACTION_WIDGET_PREVIOUS"

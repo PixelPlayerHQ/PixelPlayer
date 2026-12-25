@@ -26,4 +26,5 @@
     <string name="engine_ab_loop_active">正在循环 %1$s 至 %2$s</string>
     <string name="engine_ab_loop_b_too_close">B 至少要在 A 之后半秒。</string>
     <string name="engine_ab_loop_long_press_label">设置 A-B 循环点</string>
+    <string name="engine_loudness_scan_waiting_battery">电量不再过低后开始</string>
 </resources>

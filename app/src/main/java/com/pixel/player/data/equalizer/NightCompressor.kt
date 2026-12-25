@@ -22,6 +22,9 @@ internal class NightCompressor {
         private const val KNEE_DB = 6.0
         private const val FLOOR = 1e-6 // -120 dBFS
 
+        /** A level (-60 dBFS) every preset leaves alone, so it says nothing about how loud a track is. */
+        const val QUIET_PEAK = 1e-3
+
         /**
          * Static curve: how many dB a signal at [levelDb] is turned down, with a soft knee around
          * [thresholdDb]. [slope] is 1 - 1/ratio.
@@ -52,6 +55,11 @@ internal class NightCompressor {
         envelope = 0.0
     }
 
+    /** Takes [peak] as the level that has been playing, skipping the attack. */
+    fun startAt(peak: Double) {
+        envelope = peak
+    }
+
     /** Advances the peak envelope for one frame without computing transcendental gain math. */
     fun observe(peak: Double) {
         envelope += (peak - envelope) * if (peak > envelope) attack else release
@@ -61,11 +69,5 @@ internal class NightCompressor {
     fun currentGainDb(thresholdDb: Double, slope: Double, makeupDb: Double): Double {
         val levelDb = if (envelope > FLOOR) 20 * log10(envelope) else -120.0
         return makeupDb - reductionDb(levelDb, thresholdDb, slope)
-    }
-
-    /** Gain in dB for a frame whose largest absolute sample is [peak]. */
-    fun gainDb(peak: Double, thresholdDb: Double, slope: Double, makeupDb: Double): Double {
-        observe(peak)
-        return currentGainDb(thresholdDb, slope, makeupDb)
     }
 }

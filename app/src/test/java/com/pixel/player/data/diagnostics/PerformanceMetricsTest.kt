@@ -136,8 +136,8 @@ class PerformanceMetricsTest {
 
     @Test
     fun controllers_areDeduplicatedByPackage() {
-        PerformanceMetrics.recordControllerConnected("com.android.systemui", isWear = false, elapsedRealtimeMs = 100)
-        PerformanceMetrics.recordControllerConnected("com.android.systemui", isWear = false, elapsedRealtimeMs = 200)
+        PerformanceMetrics.recordControllerConnected("com.android.systemui", elapsedRealtimeMs = 100)
+        PerformanceMetrics.recordControllerConnected("com.android.systemui", elapsedRealtimeMs = 200)
 
         val controllers = PerformanceMetrics.snapshot().controllers
         assertThat(controllers).hasSize(1)

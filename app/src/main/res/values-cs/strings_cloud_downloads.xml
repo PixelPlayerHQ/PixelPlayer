@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Nedostatek volného místa</string>
+    <string name="cloud_downloads_waiting_for_space">Uvolněte místo a čekající stahování budou pokračovat.</string>
+    <string name="cloud_download_error_connection">Spojení se serverem se přerušilo</string>
+    <string name="cloud_download_error_access_denied">Server odmítl přístup. Zkontrolujte svůj účet.</string>
+    <string name="cloud_download_error_not_found">Server už tuto skladbu nemá</string>
+    <string name="cloud_download_error_server">Server ohlásil chybu</string>
+    <string name="cloud_download_error_not_audio">Server neposlal zvukový soubor</string>
+    <string name="cloud_download_error_too_large">Soubor je na stažení příliš velký</string>
+    <string name="cloud_download_error_account">Účet této skladby není připojený</string>
+    <string name="cloud_download_error_interrupted">Stahování bylo příliš často přerušeno. Nechte aplikaci otevřenou a zkuste to znovu.</string>
+    <string name="cloud_download_already_queued">Tyto skladby už jsou stažené nebo ve frontě.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">%1$d stahování se nezdařilo</item>
+        <item quantity="few">%1$d stahování se nezdařila</item>
+        <item quantity="many">%1$d stahování se nezdařilo</item>
+        <item quantity="other">%1$d stahování se nezdařilo</item>
+    </plurals>
+</resources>

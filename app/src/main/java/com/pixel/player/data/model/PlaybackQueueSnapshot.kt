@@ -14,6 +14,13 @@ data class PlaybackQueueItemSnapshot(
     val artworkUri: String? = null,
     val durationMs: Long? = null,
     val playlistId: String? = null,
+    /**
+     * Where the item was before the queue was shuffled. A key to sort by, not an index: songs
+     * removed since leave gaps. Null for songs added since and in a queue that is not shuffled.
+     */
+    val originalPosition: Int? = null,
+    /** The song's file, whose tags ReplayGain and smart crossfade read. */
+    val filePath: String? = null,
 )
 
 @Immutable
@@ -27,4 +34,25 @@ data class PlaybackQueueSnapshot(
     val repeatMode: Int = 0,
     val shuffleEnabled: Boolean = false,
     val savedAtEpochMs: Long = System.currentTimeMillis(),
+    /**
+     * The user closed the player. The app then opens without this queue, and only a play button
+     * outside of it (the media card that stays in Quick Settings, a headset) brings it back.
+     */
+    val isClosed: Boolean = false,
+    /** Names this list of songs, for the [PlaybackQueueState] stored next to it. */
+    val queueId: String? = null,
+)
+
+/** What of a [PlaybackQueueSnapshot] changes while its songs stay the same. */
+@Serializable
+data class PlaybackQueueState(
+    val queueId: String,
+    val currentMediaId: String? = null,
+    val currentIndex: Int = 0,
+    val currentPositionMs: Long = 0L,
+    val playWhenReady: Boolean = false,
+    val repeatMode: Int = 0,
+    val shuffleEnabled: Boolean = false,
+    val savedAtEpochMs: Long = 0L,
+    val isClosed: Boolean = false,
 )

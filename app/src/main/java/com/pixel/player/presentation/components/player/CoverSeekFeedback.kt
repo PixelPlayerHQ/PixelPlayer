@@ -17,6 +17,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -26,9 +27,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import kotlinx.coroutines.delay
@@ -65,48 +68,51 @@ internal fun CoverSeekFeedbackOverlay(
         delay(FEEDBACK_HOLD_MS)
         alpha.animateTo(0f, tween(260))
     }
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(cornerRadius))
-            .graphicsLayer { this.alpha = alpha.value }
-    ) {
-        val forward = event.forward
+    // The right side seeks forward in every language, like the seek bar.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth(0.42f)
-                .align(if (forward) Alignment.CenterEnd else Alignment.CenterStart)
-                .graphicsLayer {
-                    scaleX = swell.value
-                    scaleY = swell.value
-                    transformOrigin = TransformOrigin(if (forward) 1f else 0f, 0.5f)
-                }
-                .background(
-                    color = Color.Black.copy(alpha = 0.32f),
-                    shape = if (forward) {
-                        RoundedCornerShape(topStartPercent = 50, bottomStartPercent = 50)
-                    } else {
-                        RoundedCornerShape(topEndPercent = 50, bottomEndPercent = 50)
-                    }
-                ),
-            contentAlignment = Alignment.Center
+            modifier = modifier
+                .clip(RoundedCornerShape(cornerRadius))
+                .graphicsLayer { this.alpha = alpha.value }
         ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
+            val forward = event.forward
+            Box(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .fillMaxWidth(0.42f)
+                    .align(if (forward) Alignment.CenterEnd else Alignment.CenterStart)
+                    .graphicsLayer {
+                        scaleX = swell.value
+                        scaleY = swell.value
+                        transformOrigin = TransformOrigin(if (forward) 1f else 0f, 0.5f)
+                    }
+                    .background(
+                        color = Color.Black.copy(alpha = 0.55f),
+                        shape = if (forward) {
+                            RoundedCornerShape(topStartPercent = 50, bottomStartPercent = 50)
+                        } else {
+                            RoundedCornerShape(topEndPercent = 50, bottomEndPercent = 50)
+                        }
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = if (forward) Icons.Rounded.Forward10 else Icons.Rounded.Replay10,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(40.dp)
-                )
-                Text(
-                    text = stringResource(R.string.player_cover_seek_seconds, event.seconds),
-                    color = Color.White,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Icon(
+                        imageVector = if (forward) Icons.Rounded.Forward10 else Icons.Rounded.Replay10,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(40.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.player_cover_seek_seconds, event.seconds),
+                        color = Color.White,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
         }
     }

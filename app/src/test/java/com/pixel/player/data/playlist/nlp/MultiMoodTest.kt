@@ -44,18 +44,13 @@ class MultiMoodTest {
 
     @Test
     fun `phrase hit yields higher mood strength than a lone synonym`() {
-        val phraseStrength = MoodProfile.HAPPY.matchStrength(
-            queryTokenStems = emptySet(),
-            normalizedQuery = NlpText.normalize("feel good"),
-        )
-        val synonymStrength = MoodProfile.HAPPY.matchStrength(
-            queryTokenStems = setOf(NlpText.stem(NlpText.normalize("happy"))),
-            normalizedQuery = NlpText.normalize("happy"),
-        )
+        val index = LibraryIndex.build(listOf(song(id = "x", title = "T", artist = "A")))
+        fun strength(query: String) = PlaylistIntentEngine.parse(query, index).moodStrengths[MoodProfile.HAPPY]
 
-        assertThat(phraseStrength).isGreaterThan(synonymStrength)
-        assertThat(phraseStrength).isEqualTo(1.0)
-        assertThat(synonymStrength).isEqualTo(0.5)
+        assertThat(strength("feel good")).isEqualTo(1.0)
+        assertThat(strength("happy")).isEqualTo(0.5)
+        // Two related words are as sure as one phrase, and nothing counts for more than certain.
+        assertThat(strength("happy sunny feel good")).isEqualTo(1.0)
     }
 
     @Test

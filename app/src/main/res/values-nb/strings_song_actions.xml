@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Del stasjonen</string>
+    <string name="song_share_needs_download">Last ned sangen først, så kan du dele den.</string>
+    <string name="song_cancel_download">Avbryt nedlasting</string>
+    <string name="song_remove_from_queue">Fjern fra køen</string>
+    <string name="song_like_needs_library">Bare sanger i biblioteket ditt kan legges til i favoritter.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d sang blir utelatt. Bare sanger som er lagret på denne enheten, kan redigeres.</item>
+        <item quantity="other">%d sanger blir utelatt. Bare sanger som er lagret på denne enheten, kan redigeres.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">%d sang kunne ikke legges til. Sanger fra en server må lastes ned først.</item>
+        <item quantity="other">%d sanger kunne ikke legges til. Sanger fra en server må lastes ned først.</item>
+    </plurals>
+</resources>

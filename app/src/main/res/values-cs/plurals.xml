@@ -222,4 +222,10 @@
         <item quantity="many">%1$d záznamu</item>
         <item quantity="other">%1$d záznamů</item>
     </plurals>
+    <plurals name="detail_hero_album_count">
+        <item quantity="one">%d album</item>
+        <item quantity="few">%d alba</item>
+        <item quantity="many">%d alba</item>
+        <item quantity="other">%d alb</item>
+    </plurals>
 </resources>

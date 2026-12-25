@@ -35,7 +35,6 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.BottomAppBar
@@ -73,9 +72,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.appCornerShape
 import kotlin.math.max
 import kotlin.math.min
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
@@ -101,16 +100,7 @@ fun PlaylistCreationTypeDialog(
 ) {
     if (!visible) return
 
-    val dialogShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 24.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTR = 24.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBL = 40.dp,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusBR = 40.dp,
-        smoothnessAsPercentBR = 60
-    )
+    val dialogShape = appCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomEnd = 40.dp, bottomStart = 40.dp)
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -124,6 +114,7 @@ fun PlaylistCreationTypeDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -272,16 +263,7 @@ private fun CreationModeCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 22.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTR = 22.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusBL = 22.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = 22.dp,
-            smoothnessAsPercentBR = 60
-        )
+        shape = appCornerShape(22.dp)
     ) {
         Row(
             modifier = Modifier
@@ -291,16 +273,7 @@ private fun CreationModeCard(
         ) {
             Surface(
                 color = contentColor.copy(alpha = 0.16f),
-                shape = AbsoluteSmoothCornerShape(
-                    cornerRadiusTL = 12.dp,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTR = 18.dp,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusBL = 18.dp,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBR = 12.dp,
-                    smoothnessAsPercentBR = 60
-                )
+                shape = appCornerShape(topStart = 12.dp, topEnd = 18.dp, bottomEnd = 12.dp, bottomStart = 18.dp)
             ) {
                 Row(modifier = Modifier.padding(10.dp)) {
                     icon()

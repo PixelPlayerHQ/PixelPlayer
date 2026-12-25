@@ -33,6 +33,7 @@
     <string name="mix_saved">Enregistrée sous %1$s</string>
     <string name="mix_save_failed">Impossible d\'enregistrer cette playlist. Votre aperçu est toujours là ; réessayez d\'enregistrer.</string>
     <string name="mix_no_matches">Aucune chanson correspondante. Modifiez votre demande ou réglez l\'énergie sur Auto.</string>
+    <string name="mix_no_matches_auto_energy">Aucune chanson correspondante. Essayez un autre artiste, un autre genre ou une autre ambiance.</string>
     <string name="mix_daily_updated">Daily Mix mis à jour</string>
     <string name="mix_undo">Annuler</string>
     <plurals name="mix_matching_songs">

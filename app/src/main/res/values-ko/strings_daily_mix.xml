@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="daily_mix_empty_title">데일리 믹스가 비어 있습니다</string>
+    <string name="daily_mix_empty_body">지금은 라이브러리에 믹스에 넣을 수 있는 곡이 없습니다. 음악을 추가하거나 믹스에서 제외한 곡과 앨범을 다시 포함한 다음 재생성하세요.</string>
+    <string name="why_this_song_failed">이유를 불러오지 못했습니다.</string>
+</resources>

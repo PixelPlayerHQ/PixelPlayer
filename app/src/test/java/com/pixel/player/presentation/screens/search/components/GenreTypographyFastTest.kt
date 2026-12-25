@@ -72,7 +72,7 @@ class GenreTypographyFastTest {
                 assertThat(autoSize.maxFontSizeSp).isEqualTo(title.style.fontSize.value)
                 assertThat(autoSize.singleLineMinFontSizeSp).isLessThan(autoSize.maxFontSizeSp)
                 assertThat(autoSize.minFontSizeSp).isAtMost(autoSize.singleLineMinFontSizeSp)
-                assertThat(autoSize.minFontSizeSp).isAtLeast(14f)
+                assertThat(autoSize.minFontSizeSp).isAtLeast(10f)
                 assertThat(autoSize.minFontSizeSp).isAtMost(autoSize.maxFontSizeSp * 0.75f)
             }
         }

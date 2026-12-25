@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">%d Song bearbeiten</item>
+        <item quantity="other">%d Songs bearbeiten</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Dies ersetzt das Cover des ausgewählten Songs.</item>
+        <item quantity="other">Dies ersetzt die Cover aller %d ausgewählten Songs.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d Song aktualisiert</item>
+        <item quantity="other">%d Songs aktualisiert</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Song %1$d von %2$d wird aktualisiert</string>
+    <string name="bulk_tag_edit_notification_channel">Tag-Bearbeitung</string>
+    <string name="bulk_tag_edit_already_running">Es werden noch Songs aktualisiert. Versuche es danach noch einmal.</string>
+    <string name="tag_error_too_long">%1$s: höchstens %2$d Zeichen eingeben</string>
+    <string name="tag_error_gain">%1$s: Zahl in dB eingeben, zum Beispiel -6.50</string>
+    <string name="tag_error_no_title">Gib einen Titel ein</string>
+    <string name="tag_error_field_count">Es können höchstens %1$d eigene Felder auf einmal geändert werden</string>
+    <string name="tag_error_field_reserved">%1$s kann kein eigenes Feld sein. Verwende dafür das Feld in diesem Formular.</string>
+    <string name="tag_error_field_twice">Das Feld %1$s ist doppelt vorhanden</string>
+    <string name="tag_error_field_no_value">Gib einen Wert für %1$s ein</string>
+    <string name="tag_error_field_no_name">Gib für jedes eigene Feld einen Namen ein</string>
+    <string name="tag_error_field_name_characters">Feldnamen dürfen nur A–Z, 0–9, Leerzeichen, Punkte, Bindestriche und Unterstriche enthalten</string>
+    <string name="no_app_to_pick_files">Keine App auf diesem Gerät kann die Dateiauswahl öffnen</string>
+</resources>

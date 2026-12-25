@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">قائمة تشغيل Navidrome / Subsonic</string>
     <string name="subsonic_playlist_create_subtitle">تُحفظ على خادمك، لتظهر أيضاً في تطبيقاتك الأخرى.</string>
     <string name="subsonic_playlist_read_only">قائمة التشغيل هذه على الخادم للقراءة فقط، لذا لا يمكن تعديلها هنا.</string>
+    <string name="server_playlist_kept_locally">تعذّر إنشاء “%1$s” على الخادم، لذا ستبقى على هذا الجهاز فقط.</string>
     <string name="subsonic_playlist_delete_confirm_body">ستُحذف “%1$s” أيضاً من خادم Navidrome / Subsonic الخاص بك.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="zero">كل الأغاني موجودة على خادمك، لذا لم يُستبعد أي شيء.</item>

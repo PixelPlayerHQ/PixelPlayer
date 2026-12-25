@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">El archivo de copia está dañado.</string>
     <string name="backup_error_too_old">Esta copia es de una versión que ya no es compatible.</string>
     <string name="backup_error_write">No se pudo guardar la copia. Comprueba el espacio libre e inténtalo de nuevo.</string>
+    <string name="backup_error_section_too_large">Esta sección es demasiado grande para una copia de seguridad. Quítala e inténtalo de nuevo.</string>
+    <string name="backup_error_access_lost">PixelPlayer ya no puede leer este archivo. Vuelve a elegirlo entre tus archivos.</string>
+    <string name="backup_warning_section_too_large">Esta sección es demasiado grande para restaurarla, así que se deja fuera.</string>
     <string name="backup_warning_extension">El nombre del archivo no termina en .pxpl, así que quizá no sea una copia.</string>
     <string name="backup_warning_unknown_files">La copia contiene archivos que PixelPlayer no conoce. Se ignoran.</string>
     <string name="backup_warning_newer_version">Esta copia es de una versión más reciente. Es posible que algunos datos no se restauren.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Introduce una URL de servidor válida.</string>
     <string name="server_url_error_credentials">La URL del servidor no debe contener un usuario ni una contraseña.</string>
     <string name="server_url_error_https_required">Usa https:// para servidores fuera de tu red local.</string>
-    <string name="jellyfin_sync_all_running">Sincronizando todas las listas y canciones…</string>
-    <string name="jellyfin_sync_playlists_running">Sincronizando listas…</string>
     <string name="jellyfin_sync_songs_running">Sincronizando canciones…</string>
     <string name="jellyfin_sync_all_done">Sincronizado. Listas: %1$d, canciones: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Sincronizado. Listas: %1$d, canciones: %2$d, listas con error: %3$d</string>

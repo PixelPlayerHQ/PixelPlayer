@@ -1,10 +1,13 @@
 @file:Suppress("DEPRECATION")
 package com.pixel.player.data.service
 
+import android.app.ForegroundServiceStartNotAllowedException
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.annotation.RequiresApi
 import androidx.core.content.IntentCompat
 import androidx.media.session.MediaButtonReceiver
 import androidx.media3.common.util.UnstableApi
@@ -51,6 +54,17 @@ class PixelPlayerMediaButtonReceiver : MediaButtonReceiver() {
             Timber.tag(TAG).w(throwable, "Media button dispatch failed before MusicService start")
             throw throwable
         }
+    }
+
+    /** The library reports a refused start here instead of throwing. */
+    @RequiresApi(Build.VERSION_CODES.S)
+    @OptIn(UnstableApi::class)
+    override fun onForegroundServiceStartNotAllowedException(
+        intent: Intent,
+        e: ForegroundServiceStartNotAllowedException,
+    ) {
+        MusicService.unmarkPendingTemporaryForegroundStart()
+        Timber.tag(TAG).w(e, "Media button start refused in the background")
     }
 
     companion object {

@@ -25,6 +25,8 @@
     <string name="parametric_eq_preamp">前级增益</string>
     <string name="parametric_eq_add_filter">添加滤波器</string>
     <string name="parametric_eq_reset">重置</string>
+    <string name="parametric_eq_reset_confirm_title">重置参数均衡器？</string>
+    <string name="parametric_eq_reset_confirm_body">所有滤波器都将被移除，前级增益恢复为 0 dB。此操作无法撤销。</string>
     <string name="parametric_eq_empty">尚无滤波器。添加一个以调节特定频段。</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">滤波器 %1$d · %2$s</string>
@@ -45,6 +47,7 @@
     <string name="crossfeed_level_light">轻</string>
     <string name="crossfeed_level_medium">中</string>
     <string name="crossfeed_level_strong">强</string>
+    <string name="effect_stereo_only_note">在当前音频输出模式下，%1$s对 5.1 和 7.1 声道曲目不起作用。</string>
     <string name="night_mode_title">夜间模式</string>
     <string name="night_mode_subtitle">平衡响亮与轻柔的乐段，让你能以低音量收听，无需反复调节音量键</string>
     <string name="night_mode_light">轻</string>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Couldn\'t play “%1$s”, skipping</string>
+    <string name="player_error_stopped">Couldn\'t play “%1$s”</string>
+    <string name="player_server_waiting">Can\'t reach the server. Waiting for the connection…</string>
+    <string name="player_server_unreachable">Still can\'t reach the server. Press play to try again.</string>
+</resources>

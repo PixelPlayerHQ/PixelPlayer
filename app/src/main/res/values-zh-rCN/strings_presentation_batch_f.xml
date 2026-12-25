@@ -35,7 +35,6 @@
     <string name="presentation_batch_f_change">更换</string>
     <string name="presentation_batch_f_remove">移除</string>
     <string name="presentation_batch_f_playlist_name_label">歌单名称</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">我的精选合集</string>
     <string name="presentation_batch_f_edit_cover_title">编辑封面</string>
     <string name="presentation_batch_f_adjust_cover_title">调整封面图片</string>
     <string name="presentation_batch_f_adjust_cover_hint">双指缩放并拖动，选取最佳画面</string>
@@ -136,7 +135,7 @@
 
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_unknown_short">？</string>
 
     <string name="presentation_batch_f_done">完成</string>

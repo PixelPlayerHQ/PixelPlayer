@@ -9,7 +9,7 @@
     <string name="auth_jellyfin_connection_subtitle">Jellyfin 서버 URL 및 계정 인증 정보를 입력하세요.</string>
     <string name="auth_jellyfin_footer">음악 스트리밍을 위해 Jellyfin 서버에 연결합니다.</string>
     <string name="auth_jellyfin_info_card">Jellyfin 서버에 연결합니다. 로컬 네트워크 액세스를 위해 HTTP와 HTTPS를 모두 지원합니다.</string>
-    <string name="auth_jellyfin_password_hint">Jellyfin 계정 비밀번호입니다.</string>
+    <string name="auth_jellyfin_password_hint">Jellyfin 계정 비밀번호입니다. 비밀번호가 없는 계정이면 비워 두세요.</string>
     <string name="auth_jellyfin_server_url_hint">포트를 포함한 전체 URL입니다. 로컬, Tailscale, .local, .lan 주소는 HTTP를 사용할 수 있습니다.</string>
     <string name="auth_jellyfin_subtitle">Jellyfin 미디어 서버에 연결</string>
     <string name="auth_jellyfin_title">Jellyfin</string>

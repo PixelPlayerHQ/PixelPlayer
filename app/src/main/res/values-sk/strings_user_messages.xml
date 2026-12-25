@@ -42,6 +42,9 @@
     <string name="backup_error_damaged">Súbor zálohy je poškodený.</string>
     <string name="backup_error_too_old">Táto záloha je z verzie, ktorá už nie je podporovaná.</string>
     <string name="backup_error_write">Zálohu sa nepodarilo uložiť. Skontrolujte voľné miesto a skúste to znova.</string>
+    <string name="backup_error_section_too_large">Táto časť je na zálohu príliš veľká. Vynechajte ju a skúste to znova.</string>
+    <string name="backup_error_access_lost">PixelPlayer už tento súbor nedokáže prečítať. Vyberte ho znova zo svojich súborov.</string>
+    <string name="backup_warning_section_too_large">Táto časť je na obnovenie príliš veľká, preto sa vynechá.</string>
     <string name="backup_warning_extension">Názov súboru sa nekončí na .pxpl, možno to nie je záloha.</string>
     <string name="backup_warning_unknown_files">Záloha obsahuje súbory, ktoré PixelPlayer nepozná. Budú ignorované.</string>
     <string name="backup_warning_newer_version">Táto záloha je z novšej verzie. Niektoré údaje sa nemusia obnoviť.</string>
@@ -55,8 +58,6 @@
     <string name="server_url_error_invalid">Zadajte platnú adresu URL servera.</string>
     <string name="server_url_error_credentials">Adresa URL servera nesmie obsahovať používateľské meno ani heslo.</string>
     <string name="server_url_error_https_required">Pre servery mimo miestnej siete použite https://.</string>
-    <string name="jellyfin_sync_all_running">Synchronizujú sa všetky playlisty a skladby…</string>
-    <string name="jellyfin_sync_playlists_running">Synchronizujú sa playlisty…</string>
     <string name="jellyfin_sync_songs_running">Synchronizujú sa skladby…</string>
     <string name="jellyfin_sync_all_done">Synchronizované. Playlisty: %1$d, skladby: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synchronizované. Playlisty: %1$d, skladby: %2$d, neúspešné playlisty: %3$d</string>

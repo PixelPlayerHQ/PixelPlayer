@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Умный</string>
     <string name="presentation_batch_f_curve">Кривая</string>
     <string name="presentation_batch_f_done">Готово</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Изменить обложку</string>
     <string name="presentation_batch_f_edit_playlist">Редактировать плейлист</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Разрешение обложек</string>
@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Выбрать изображение</string>
     <string name="presentation_batch_f_playlist_name_label">Название плейлиста</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Мой отличный микс</string>
     <string name="presentation_batch_f_rebuild_database">Пересоздать базу данных</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Сканировать медиатеку на наличие новых и изменённых файлов.</string>
     <string name="presentation_batch_f_refresh_library_title">Обновить медиатеку</string>

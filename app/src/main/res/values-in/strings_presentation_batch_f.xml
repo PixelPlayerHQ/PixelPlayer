@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Pintar</string>
     <string name="presentation_batch_f_curve">Kurva</string>
     <string name="presentation_batch_f_done">Selesai</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Edit Sampul</string>
     <string name="presentation_batch_f_edit_playlist">Edit Playlist</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Resolusi Sampul Album</string>
@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Pilih Gambar</string>
     <string name="presentation_batch_f_playlist_name_label">Nama Playlist</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Mix hebat saya</string>
     <string name="presentation_batch_f_rebuild_database">Bangun Ulang Database</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Pindai seluruh pustaka untuk file baru dan yang dimodifikasi.</string>
     <string name="presentation_batch_f_refresh_library_title">Segarkan Pustaka</string>

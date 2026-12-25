@@ -22,7 +22,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Медиатека актуальна</string>
     <string name="library_m3e_scan_library">Сканировать медиатеку</string>
-    <string name="library_m3e_search_empty_title">Ничего не найдено</string>
     <string name="library_m3e_queue_empty_title">Очередь пуста</string>
     <string name="library_m3e_queue_empty_body">Включите трек, альбом или плейлист — и он появится здесь.</string>
     <string name="library_m3e_now_playing">Сейчас играет</string>

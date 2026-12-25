@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">Membaca album: %1$d dari %2$d</string>
     <string name="navidrome_sync_playlists_progress_format">Memperbarui playlist: %1$d dari %2$d</string>
     <string name="navidrome_sync_notification_channel">Sinkronisasi Navidrome / Subsonic</string>
-    <string name="navidrome_sync_notification_title">Menyinkronkan pustaka Navidrome / Subsonic Anda</string>
+    <string name="navidrome_sync_notification_title">Menyinkronkan %1$s</string>
     <string name="navidrome_sync_error_empty_library">Server tidak mengembalikan lagu, jadi pustaka Anda dipertahankan seperti semula.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Playlist server tidak dapat dibaca.</string>
     <string name="navidrome_sync_error_network">Tidak dapat menjangkau server. PixelPlayer akan mencoba lagi.</string>
+    <string name="navidrome_playlist_sync_error_network">Tidak dapat menjangkau server.</string>
+    <string name="navidrome_playlist_sync_waiting">Menunggu koneksi…</string>
+    <string name="navidrome_libraries_load_failed">Tidak dapat memuat pustaka. Ketuk untuk mencoba lagi.</string>
     <string name="navidrome_sync_error_server_format">Server merespons dengan kesalahan (HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">Server menolak sinkronisasi: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

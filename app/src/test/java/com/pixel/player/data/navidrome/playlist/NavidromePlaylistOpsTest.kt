@@ -4,9 +4,11 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.AddSongs
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.Create
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.Delete
+import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.RemoveCopies
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.RemoveSongs
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.Rename
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.Reorder
+import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp.SentPlaylist
 import com.pixel.player.data.network.navidrome.HttpStatusException
 import com.pixel.player.data.network.navidrome.SubsonicException
 import org.junit.jupiter.api.Test
@@ -29,6 +31,22 @@ class NavidromePlaylistOpsTest {
             RemoveSongs("p", listOf("b")),
             Reorder("p", listOf("d", "a", "c"))
         ).inOrder()
+    }
+
+    @Test
+    fun `sending the removal of a copy twice removes one copy`() {
+        val removal = RemoveCopies("p", "a", copies = listOf(1), outOf = 3)
+
+        assertThat(removedCopyIndexes(listOf("a", "b", "a", "c", "a"), removal)).containsExactly(2)
+        assertThat(removedCopyIndexes(listOf("a", "b", "c", "a"), removal)).isEmpty()
+    }
+
+    @Test
+    fun `an order with a repeated song puts each copy in its place`() {
+        assertThat(mergeServerPlaylistOrder(listOf("a", "a", "b"), listOf("a", "b", "a")))
+            .containsExactly("a", "b", "a").inOrder()
+        assertThat(mergeServerPlaylistOrder(listOf("a", "b", "x"), listOf("b", "a", "a", "gone")))
+            .containsExactly("b", "a", "x").inOrder()
     }
 
     @Test
@@ -58,9 +76,14 @@ class NavidromePlaylistOpsTest {
     fun `queued ops survive encoding`() {
         val ops = listOf(
             Create("navidrome_playlist:pending-1"),
+            Create(
+                "navidrome_playlist:pending-2", SentPlaylist("Mix", listOf("a", "song:b"), listOf("old")),
+                refusals = 2, createdId = "p9"
+            ),
             Rename("p", "Name \"quoted\""),
             AddSongs("p", listOf("a", "song:b")),
             RemoveSongs("p", listOf("c")),
+            RemoveCopies("p", "song:a", copies = listOf(0, 2), outOf = 3),
             Reorder("p", listOf("b", "a")),
             Delete("q")
         )

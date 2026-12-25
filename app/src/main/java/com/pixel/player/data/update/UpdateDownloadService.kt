@@ -7,6 +7,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.pixel.player.utils.AppLocaleManager
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -26,6 +27,10 @@ import timber.log.Timber
  * stops as soon as the status leaves [UpdateStatus.Downloading].
  */
 class UpdateDownloadService : Service() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     @EntryPoint
     @InstallIn(SingletonComponent::class)

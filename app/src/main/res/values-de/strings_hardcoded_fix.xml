@@ -48,8 +48,9 @@
     <string name="metadata_error_invalid_input">Ungültige Eingabe.</string>
     <string name="metadata_error_unsupported_format">Dieses Dateiformat kann nicht bearbeitet werden.</string>
     <string name="metadata_error_write_failed">Die Metadaten konnten nicht in die Datei geschrieben werden. Die Datei ist möglicherweise beschädigt.</string>
-    <string name="metadata_error_timeout">Der Vorgang hat zu lange gedauert und wurde abgebrochen.</string>
-    <string name="metadata_error_file_corrupted">Die Datei ist anscheinend beschädigt oder hat ein nicht unterstütztes Format.</string>
+    <string name="metadata_error_no_space">Nicht genügend Speicherplatz, um diesen Titel zu bearbeiten. Gib Speicher frei und versuche es erneut.</string>
+    <string name="metadata_error_out_of_memory">Nicht genügend Arbeitsspeicher, um diesen Titel zu bearbeiten. Schließe andere Apps und versuche es erneut.</string>
+    <string name="metadata_error_library_outdated">Die Bibliothek ist für diesen Titel nicht aktuell und wird gerade aktualisiert. Versuche es nach dem Scan erneut.</string>
     <string name="metadata_error_io">Beim Zugriff auf die Datei ist ein Fehler aufgetreten. Bitte versuche es erneut.</string>
     <string name="metadata_error_unknown">Beim Bearbeiten der Metadaten ist ein unbekannter Fehler aufgetreten.</string>
     <string name="metadata_error_unsupported_source">Diese Songquelle unterstützt keine Bearbeitung von Metadaten.</string>

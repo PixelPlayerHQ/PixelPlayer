@@ -1,6 +1,5 @@
 package com.pixel.player.presentation.components.player
 
-import android.content.ClipData
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -21,12 +20,14 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,7 +42,6 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,7 +52,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.ui.semantics.Role
@@ -62,8 +61,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -76,13 +75,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -92,6 +87,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
@@ -99,6 +95,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.presentation.utils.ScreenAwakeCoordinator
+import com.pixel.player.presentation.utils.collectSliceAsState
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SyncedLine
@@ -113,24 +110,28 @@ import com.pixel.player.data.preferences.LyricsWordHighlightStyle
 import com.pixel.player.data.preferences.SHOW_LYRICS_BACKGROUND_VOCALS_KEY
 import com.pixel.player.data.preferences.dataStore
 import com.pixel.player.data.preferences.sanitizeLyricsFontSize
+import com.pixel.player.presentation.components.ButtonLabel
 import com.pixel.player.presentation.components.LyricsClipboardText
-import com.pixel.player.presentation.components.LyricsDisplayPrefs
 import com.pixel.player.presentation.components.LyricsLoadingPlaceholder
 import com.pixel.player.presentation.components.LyricsSyncControls
 import com.pixel.player.presentation.components.PlainLyricsLine
 import com.pixel.player.presentation.components.SyncedLineInset
 import com.pixel.player.presentation.components.SyncedLyricsList
 import com.pixel.player.presentation.components.lyricsSheetColors
-import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.resolveCurrentLineIndex
 import com.pixel.player.presentation.components.resolveSeekPositionMs
-import com.pixel.player.presentation.components.romanizePlainLyrics
+import com.pixel.player.presentation.components.SaveLyricsDialog
+import com.pixel.player.presentation.components.UnreadLyricsDisplayPrefs
+import com.pixel.player.presentation.components.canBeRomanized
+import com.pixel.player.presentation.components.defaultLyricsAlignment
+import com.pixel.player.presentation.components.rememberLyricReadings
+import com.pixel.player.presentation.components.rememberLyricsCopier
+import com.pixel.player.presentation.components.withReadings
 import com.pixel.player.presentation.components.toLyricsDisplayPrefs
 import com.pixel.player.presentation.components.subcomps.LyricsMoreBottomSheet
 import com.pixel.player.presentation.components.withLyricsFontSize
 import com.pixel.player.presentation.viewmodel.StablePlayerState
-import com.pixel.player.utils.MultiLangRomanizer
-import com.pixel.player.utils.OnDemandIpadicTokenizer
+import com.pixel.player.utils.LyricsFileFormat
 import com.pixel.player.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -162,7 +163,7 @@ fun EmbeddedLyricsPane(
     onSearchLyrics: (() -> Unit)? = null,
     onImportLyrics: (() -> Unit)? = null,
     onResetLyrics: (() -> Unit)? = null,
-    onSaveLyricsToFile: ((Song, Lyrics, Boolean) -> Unit)? = null,
+    onSaveLyricsToFile: ((Song, Lyrics, LyricsFileFormat) -> Unit)? = null,
     isShuffleEnabled: Boolean = false,
     repeatMode: Int = 0,
     isFavoriteProvider: () -> Boolean = { false },
@@ -171,33 +172,21 @@ fun EmbeddedLyricsPane(
     onFavoriteToggle: () -> Unit = {},
     onMoreClick: (() -> Unit)? = null,
     isPlayerExpanded: Boolean = true,
+    /** Whether the full-screen lyrics hide this pane. */
+    isCovered: Boolean = false,
     modifier: Modifier = Modifier,
-    highlightZoneFraction: Float = 0.08f,
     highlightOffsetDp: Dp = 32.dp,
     autoscrollAnimationSpec: AnimationSpec<Float>? = null,
     currentSongPlaybackSpeedFlow: StateFlow<Float?>? = null
 ) {
-    val initialPlayerSlice = remember(stablePlayerStateFlow) {
-        val initial = stablePlayerStateFlow.value
+    val playerSlice by stablePlayerStateFlow.collectSliceAsState { state ->
         EmbeddedLyricsPlayerSlice(
-            currentSong = initial.currentSong,
-            lyrics = initial.lyrics,
-            isLoadingLyrics = initial.isLoadingLyrics,
-            isPlaying = initial.isPlaying
+            currentSong = state.currentSong,
+            lyrics = state.lyrics,
+            isLoadingLyrics = state.isLoadingLyrics,
+            isPlaying = state.isPlaying
         )
     }
-    val playerSlice by remember(stablePlayerStateFlow) {
-        stablePlayerStateFlow
-            .map { state ->
-                EmbeddedLyricsPlayerSlice(
-                    currentSong = state.currentSong,
-                    lyrics = state.lyrics,
-                    isLoadingLyrics = state.isLoadingLyrics,
-                    isPlaying = state.isPlaying
-                )
-            }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = initialPlayerSlice)
     val sheetColors = remember(colorScheme) { lyricsSheetColors(colorScheme) }
     val lyricHighlightColor = sheetColors.lyricHighlight
     val contentColor = sheetColors.content
@@ -214,13 +203,7 @@ fun EmbeddedLyricsPane(
         lyrics?.synced?.any { !it.translation.isNullOrBlank() } == true
     }
 
-    val hasRomanizedLyrics = remember(lyrics) {
-        val hasSynced = lyrics?.synced?.any { !it.romanization.isNullOrBlank() } == true
-        val hasPlain = lyrics?.plain?.any { line ->
-            MultiLangRomanizer.isScriptThatNeedsRomanization(line)
-        } == true
-        hasSynced || hasPlain
-    }
+    val hasRomanizedLyrics = remember(lyrics) { lyrics?.canBeRomanized() == true }
 
     var showSyncedLyrics by remember(hasSyncedLyrics, hasPlainLyrics) {
         mutableStateOf(hasSyncedLyrics)
@@ -229,7 +212,6 @@ fun EmbeddedLyricsPane(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    val moreSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     var showMoreSheet by remember { mutableStateOf(false) }
     var showSyncControls by remember { mutableStateOf(false) }
     var showSaveLyricsDialog by remember { mutableStateOf(false) }
@@ -237,7 +219,7 @@ fun EmbeddedLyricsPane(
         context.dataStore.data
             .map { it.toLyricsDisplayPrefs() }
             .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = LyricsDisplayPrefs())
+    }.collectAsStateWithLifecycle(initialValue = UnreadLyricsDisplayPrefs)
     var keepScreenOn by remember { mutableStateOf(lyricsPrefs.keepScreenOn) }
     LaunchedEffect(lyricsPrefs.keepScreenOn) {
         keepScreenOn = lyricsPrefs.keepScreenOn
@@ -290,7 +272,7 @@ fun EmbeddedLyricsPane(
         }
     }
 
-    val lyricsAlignment = lyricsPrefs.lyricsAlignment
+    val lyricsAlignment = lyricsPrefs.lyricsAlignment ?: defaultLyricsAlignment()
     val showLyricsTranslation = lyricsPrefs.showLyricsTranslation
     val showLyricsRomanization = lyricsPrefs.showLyricsRomanization
     val useAnimatedLyrics = lyricsPrefs.useAnimatedLyrics
@@ -309,22 +291,7 @@ fun EmbeddedLyricsPane(
         lyricsTextStyle.withLyricsFontSize(lyricsFontSizeSp)
     }
 
-    val shouldRomanizePlainLyrics = showLyricsRomanization && hasRomanizedLyrics
-    val kanjiDictionaryInstalledNow by OnDemandIpadicTokenizer.installedNow.collectAsStateWithLifecycle()
-    val plainLyricsRomanization by produceState<List<String?>?>(
-        initialValue = null,
-        lyrics?.plain,
-        shouldRomanizePlainLyrics,
-        kanjiDictionaryInstalledNow
-    ) {
-        value = if (shouldRomanizePlainLyrics && lyrics?.plain != null) {
-            withContext(Dispatchers.Default) {
-                romanizePlainLyrics(lyrics.plain)
-            }
-        } else {
-            null
-        }
-    }
+    val lyricReadings = rememberLyricReadings(lyrics, enabled = showLyricsRomanization && hasRomanizedLyrics)
 
     val currentLineIndex = remember(lyrics, playbackPositionFlow, lyricsSyncOffset) {
         resolveCurrentLineIndex(
@@ -333,25 +300,21 @@ fun EmbeddedLyricsPane(
         ).coerceAtLeast(0)
     }
 
-    val syncedListState = rememberLazyListState(initialFirstVisibleItemIndex = currentLineIndex)
-    val staticListState = rememberLazyListState()
+    // Every song starts at the top of its own lists.
+    val currentSongId = playerSlice.currentSong?.id
+    val syncedListState = key(currentSongId) {
+        rememberLazyListState(initialFirstVisibleItemIndex = currentLineIndex)
+    }
+    val staticListState = key(currentSongId) { rememberLazyListState() }
 
     val resolvedAutoscrollSpec: AnimationSpec<Float> = remember(autoscrollAnimationSpec) {
         autoscrollAnimationSpec ?: tween(durationMillis = 350, easing = FastOutSlowInEasing)
     }
 
-    val clipboardManager = LocalClipboard.current
+    val copyLyricsToClipboard = rememberLyricsCopier()
     val copyLineActionLabel = stringResource(R.string.lyrics_copy_line_action)
     val lyricsCopiedMessage = stringResource(R.string.lyrics_copied)
-
-    val copyLyricsToClipboard: (String) -> Unit = remember(clipboardManager, context) {
-        { textToCopy ->
-            coroutineScope.launch {
-                val clipData = ClipData.newPlainText("Lyrics", textToCopy)
-                clipboardManager.setClipEntry(ClipEntry(clipData))
-            }
-        }
-    }
+    val lineCopiedMessage = stringResource(R.string.lyrics_line_copied)
 
     Surface(
         modifier = modifier
@@ -372,7 +335,7 @@ fun EmbeddedLyricsPane(
                         .fillMaxWidth()
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     // Left: Expand to full-screen lyrics sheet
                     IconButton(
@@ -384,7 +347,7 @@ fun EmbeddedLyricsPane(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.OpenInFull,
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.lyrics_cd_open_full_screen),
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(20.dp)
                         )
@@ -393,14 +356,19 @@ fun EmbeddedLyricsPane(
                     // Center: Mode switcher (Synced vs Static) - Material 3 Expressive connected toggle buttons
                     if (hasSyncedLyrics && hasPlainLyrics) {
                         Row(
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            modifier = Modifier.weight(1f),
+                            horizontalArrangement = Arrangement.spacedBy(
+                                ButtonGroupDefaults.ConnectedSpaceBetween,
+                                Alignment.CenterHorizontally
+                            ),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             ToggleButton(
                                 checked = showSyncedLyrics,
                                 onCheckedChange = { showSyncedLyrics = true },
                                 modifier = Modifier
-                                    .height(38.dp)
+                                    .weight(1f, fill = false)
+                                    .heightIn(min = 38.dp)
                                     .semantics { role = Role.RadioButton },
                                 shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
                                 colors = ToggleButtonDefaults.colors(
@@ -412,11 +380,11 @@ fun EmbeddedLyricsPane(
                                 elevation = null,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                             ) {
-                                Text(
+                                ButtonLabel(
                                     text = stringResource(R.string.presentation_batch_g_lyrics_mode_synced),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (showSyncedLyrics) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1
+                                    minFontSize = 9.sp
                                 )
                             }
 
@@ -424,7 +392,8 @@ fun EmbeddedLyricsPane(
                                 checked = !showSyncedLyrics,
                                 onCheckedChange = { showSyncedLyrics = false },
                                 modifier = Modifier
-                                    .height(38.dp)
+                                    .weight(1f, fill = false)
+                                    .heightIn(min = 38.dp)
                                     .semantics { role = Role.RadioButton },
                                 shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
                                 colors = ToggleButtonDefaults.colors(
@@ -436,11 +405,11 @@ fun EmbeddedLyricsPane(
                                 elevation = null,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 0.dp)
                             ) {
-                                Text(
+                                ButtonLabel(
                                     text = stringResource(R.string.presentation_batch_g_lyrics_mode_static),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = if (!showSyncedLyrics) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1
+                                    minFontSize = 9.sp
                                 )
                             }
                         }
@@ -448,7 +417,11 @@ fun EmbeddedLyricsPane(
                         Text(
                             text = stringResource(R.string.lyrics),
                             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                     }
 
@@ -560,8 +533,8 @@ fun EmbeddedLyricsPane(
                                 textAlign = TextAlign.Center
                             )
                             Spacer(Modifier.height(20.dp))
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
                             ) {
                                 if (onSearchLyrics != null) {
                                     FilledTonalButton(
@@ -604,7 +577,9 @@ fun EmbeddedLyricsPane(
                         ) { isSyncedMode ->
                             if (isSyncedMode) {
                                 lyrics?.synced?.let { synced: List<SyncedLine> ->
-                                    val syncedLines: ImmutableList<SyncedLine> = remember(synced) { synced.toImmutableList() }
+                                    val syncedLines: ImmutableList<SyncedLine> = remember(synced, lyricReadings) {
+                                        synced.withReadings(lyricReadings).toImmutableList()
+                                    }
                                     SyncedLyricsList(
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -613,7 +588,9 @@ fun EmbeddedLyricsPane(
                                         lines = syncedLines,
                                         listState = syncedListState,
                                         playbackPositionFlow = playbackPositionFlow,
-                                        isPlaying = isPlaying,
+                                        // The pane stays composed behind the collapsed player.
+                                        isPlaying = isPlaying && isPlayerExpanded && !isCovered,
+                                        autoScrollEnabled = isPlayerExpanded && !isCovered,
                                         playbackSpeed = playbackSpeed,
                                         lyricsSyncOffset = lyricsSyncOffset,
                                         accentColor = lyricHighlightColor,
@@ -631,11 +608,11 @@ fun EmbeddedLyricsPane(
                                                 LyricsClipboardText.syncedLine(
                                                     syncedLine,
                                                     includeBackground = showLyricsBackgroundVocals
-                                                )
+                                                ),
+                                                lineCopiedMessage
                                             )
                                         },
                                         lineLongClickLabel = copyLineActionLabel,
-                                        highlightZoneFraction = highlightZoneFraction,
                                         highlightOffsetDp = highlightOffsetDp,
                                         autoscrollAnimationSpec = resolvedAutoscrollSpec,
                                         useAnimatedLyrics = useAnimatedLyrics,
@@ -681,14 +658,14 @@ fun EmbeddedLyricsPane(
                                             PlainLyricsLine(
                                                 line = line,
                                                 style = sizedLyricsTextStyle,
-                                                romanization = plainLyricsRomanization?.getOrNull(index),
+                                                romanization = lyricReadings?.getOrNull(index),
                                                 lyricsAlignment = lyricsAlignment,
                                                 showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,
-                                                showRomanization = if (hasRomanizedLyrics) showLyricsRomanization else true,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 onLongClick = {
                                                     copyLyricsToClipboard(
-                                                        LyricsClipboardText.plainLine(line)
+                                                        LyricsClipboardText.plainLine(line),
+                                                        lineCopiedMessage
                                                     )
                                                 },
                                                 onLongClickLabel = copyLineActionLabel
@@ -745,7 +722,6 @@ fun EmbeddedLyricsPane(
         ) {
             LyricsMoreBottomSheet(
                 onDismissRequest = { showMoreSheet = false },
-                sheetState = moreSheetState,
                 lyrics = lyrics,
                 showSyncedLyrics = showSyncedLyrics,
                 isSyncControlsVisible = showSyncControls,
@@ -756,7 +732,8 @@ fun EmbeddedLyricsPane(
                         LyricsClipboardText.fullLyrics(
                             lyrics,
                             includeBackground = showLyricsBackgroundVocals
-                        )
+                        ),
+                        lyricsCopiedMessage
                     )
                 },
                 onResetImportedLyrics = {
@@ -815,46 +792,13 @@ fun EmbeddedLyricsPane(
 
     val songToSave = playerSlice.currentSong
     if (showSaveLyricsDialog && lyrics != null && songToSave != null) {
-        val hasSynced = !lyrics.synced.isNullOrEmpty()
-        val hasPlain = !lyrics.plain.isNullOrEmpty()
-        AlertDialog(
-            onDismissRequest = { showSaveLyricsDialog = false },
-            title = { Text(stringResource(R.string.save_lyrics_dialog_title)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.save_lyrics_dialog_message))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (hasSynced) {
-                        FilledTonalButton(
-                            onClick = {
-                                showSaveLyricsDialog = false
-                                onSaveLyricsToFile?.invoke(songToSave, lyrics, true)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.save_synced_lyrics))
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    if (hasPlain) {
-                        OutlinedButton(
-                            onClick = {
-                                showSaveLyricsDialog = false
-                                onSaveLyricsToFile?.invoke(songToSave, lyrics, false)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.save_plain_lyrics))
-                        }
-                    }
-                }
+        SaveLyricsDialog(
+            lyrics = lyrics,
+            onSave = { format ->
+                showSaveLyricsDialog = false
+                onSaveLyricsToFile?.invoke(songToSave, lyrics, format)
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showSaveLyricsDialog = false }) {
-                    Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            onDismiss = { showSaveLyricsDialog = false }
         )
     }
 }

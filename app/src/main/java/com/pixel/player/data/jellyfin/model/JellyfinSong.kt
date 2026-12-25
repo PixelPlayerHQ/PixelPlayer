@@ -3,9 +3,11 @@ package com.pixel.player.data.jellyfin.model
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Immutable
 @Parcelize
+@Serializable
 data class JellyfinSong(
     val id: String,
     val title: String,
@@ -29,7 +31,11 @@ data class JellyfinSong(
     /** The server's `Artists`, one entry per artist; [artist] joins them for display. */
     val artists: List<String> = emptyList(),
     /** The server's `AlbumArtists` names, one entry per artist. */
-    val albumArtists: List<String> = emptyList()
+    val albumArtists: List<String> = emptyList(),
+    /** Gain to the ReplayGain level, from the file's tags or the server's loudness scan. */
+    val replayGainTrackDb: Float? = null,
+    /** The same for the whole album; only newer servers report it. */
+    val replayGainAlbumDb: Float? = null
 ) : Parcelable {
     companion object {
         fun empty() = JellyfinSong(

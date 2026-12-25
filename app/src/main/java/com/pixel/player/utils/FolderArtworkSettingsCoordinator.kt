@@ -4,7 +4,7 @@ import android.content.Context
 import com.pixel.player.data.media.ImageCacheManager
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.ArtistImageRepository
-import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.data.worker.LocalSongStore
 import com.pixel.player.presentation.viewmodel.ColorSchemeProcessor
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -25,11 +25,10 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
     private val preferences: UserPreferencesRepository,
     private val imageCacheManager: ImageCacheManager,
     private val artistImageRepository: ArtistImageRepository,
-    private val syncManager: SyncManager,
+    private val localSongStore: Lazy<LocalSongStore>,
     private val colorSchemeProcessor: Lazy<ColorSchemeProcessor>
 ) {
     private val mutex = Mutex()
-    private var legacyCacheMigrated = false
 
     suspend fun setEnabled(enabled: Boolean) {
         update { preferences.setUseFolderAlbumArt(enabled) }
@@ -54,11 +53,6 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
     }
 
     private suspend fun reconcileLocked() {
-        if (!legacyCacheMigrated) {
-            AlbumArtUtils.migrateLegacyCacheLocation(context)
-            legacyCacheMigrated = true
-        }
-
         // Read inside the lock: an observer can have queued an old emission while a setting
         // changed again. Applying that emission would put the mirror and marker out of sync.
         val enabled = preferences.useFolderAlbumArtFlow.first()
@@ -69,7 +63,7 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
 
         AlbumArtUtils.bumpArtworkCacheGeneration()
         AlbumArtCacheManager.clearAllCache(context)
-        // Also retire readers/shrink jobs that observed an old file while deletion was running.
+        // Also retire readers that observed an old file while deletion was running.
         AlbumArtUtils.bumpArtworkCacheGeneration()
         imageCacheManager.clearAllCoverArtCaches()
         colorSchemeProcessor.get().invalidateLocalArtworkSchemes()
@@ -78,9 +72,7 @@ class FolderArtworkSettingsCoordinator @Inject constructor(
 
         // A song previously resolved without artwork can have a null database URI. Clearing
         // files alone never requests its image again, including after a permission regrant.
-        if (preferences.initialSetupDoneFlow.first()) {
-            syncManager.fullSync()
-        }
+        localSongStore.get().lookForMissingCoversAgain()
         preferences.setFolderAlbumArtCacheState(effective)
     }
 }

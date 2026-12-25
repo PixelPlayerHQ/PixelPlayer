@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Aktif: %1$s</string>
     <string name="eq_sound_effects">Efek suara</string>
     <string name="eq_presets_built_in">Bawaan</string>
+    <string name="eq_preset_delete_title">Hapus “%1$s”?</string>
+    <string name="eq_preset_delete_body">Preset ini juga hilang dari layar equalizer dan dari semua playlist yang memakainya. Tindakan ini tidak dapat diurungkan.</string>
 </resources>

@@ -4,7 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
@@ -13,12 +13,8 @@ import androidx.glance.GlanceTheme
 import androidx.glance.LocalSize
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
-import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
-import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.background
-import androidx.glance.currentState
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
@@ -34,6 +30,7 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.pixel.player.R
 import com.pixel.player.data.model.PlayerInfo
+import com.pixel.player.utils.titleLabel
 import kotlinx.coroutines.flow.first
 
 /**
@@ -50,20 +47,14 @@ class LyricsWidget : GlanceAppWidget() {
         val lineStore = LyricsWidgetLineStore.of(context)
         val initialLines = lineStore.data.first()
         provideContent {
-            val playerInfo = currentState<PlayerInfo>()
+            val playerInfo = currentPlayerInfo()
             val lines by lineStore.data.collectAsState(initialLines)
-            val albumColors = remember(playerInfo.themeColors) { playerInfo.themeColors?.toGlanceColorProviders() }
-            if (albumColors != null) {
-                GlanceTheme(colors = albumColors) { LyricsWidgetContent(context, playerInfo, lines) }
-            } else {
-                GlanceTheme { LyricsWidgetContent(context, playerInfo, lines) }
-            }
+            WidgetTheme(playerInfo.themeColors) { LyricsWidgetContent(context, playerInfo, lines) }
         }
     }
 }
 
-class LyricsWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = LyricsWidget()
+class LyricsWidgetReceiver : PlayerInfoWidgetReceiver(LyricsWidget()) {
 
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
@@ -81,36 +72,50 @@ private fun LyricsWidgetContent(context: Context, playerInfo: PlayerInfo, lines:
     val size = LocalSize.current
     val colors = GlanceTheme.colors
     val isIdle = playerInfo.songTitle.isEmpty()
-    val linesMatchSong = lines.songTitle == playerInfo.songTitle
+    // The player state names untitled songs in the user's language; the lines keep the raw title.
+    val linesMatchSong = context.resources.titleLabel(lines.songTitle) == playerInfo.songTitle
     val roomy = size.height >= ROOMY_HEIGHT
 
     val (current, next) = when {
         isIdle -> context.getString(R.string.widget_lyrics_idle) to ""
+        // Lyrics only load with playback, so while nothing plays there is nothing to wait for.
+        !linesMatchSong && !playerInfo.isPlaying -> context.getString(R.string.widget_lyrics_idle) to ""
         !linesMatchSong -> "" to ""
         !lines.hasLyrics -> context.getString(R.string.widget_lyrics_none) to ""
         else -> lines.current.ifEmpty { INSTRUMENTAL_MARK } to lines.next
     }
 
-    Column(
-        modifier = GlanceModifier
-            .fillMaxSize()
-            .background(colors.surface)
-            .cornerRadius(28.dp)
-            .padding(16.dp)
-            .clickable(openPlayerAction(context))
-    ) {
+    val surface = GlanceModifier
+        .fillMaxSize()
+        .roundedBackground(colors.surface, 28.dp)
+        .padding(16.dp)
+        .clickable(openPlayerAction(context))
+
+    if (isLyricsWidgetLow(size)) {
+        Row(modifier = surface, verticalAlignment = Alignment.CenterVertically) {
+            if (showsLyricsCover(size)) {
+                AlbumArtImage(cover = rememberCover(playerInfo), shape = LYRICS_COVER_SHAPE)
+                Spacer(GlanceModifier.width(12.dp))
+            }
+            LyricLines(
+                current = current,
+                next = next,
+                modifier = GlanceModifier.defaultWeight(),
+                gap = 2.dp,
+                currentLines = if (size.height < 100.dp) 1 else 2
+            )
+            Spacer(GlanceModifier.width(8.dp))
+            LyricsPlayButton(playerInfo.isPlaying)
+        }
+        return
+    }
+
+    Column(modifier = surface) {
         Row(
             modifier = GlanceModifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            AlbumArtImage(
-                modifier = GlanceModifier.size(40.dp),
-                bitmapData = playerInfo.albumArtBitmapData,
-                albumArtUri = playerInfo.albumArtUri,
-                size = 40.dp,
-                context = context,
-                cornerRadius = 12.dp
-            )
+            AlbumArtImage(cover = rememberCover(playerInfo), shape = LYRICS_COVER_SHAPE)
             Spacer(GlanceModifier.width(10.dp))
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(
@@ -127,44 +132,65 @@ private fun LyricsWidgetContent(context: Context, playerInfo: PlayerInfo, lines:
                 }
             }
             Spacer(GlanceModifier.width(8.dp))
-            PlayPauseButton(
-                modifier = GlanceModifier.size(40.dp),
-                isPlaying = playerInfo.isPlaying,
-                backgroundColor = colors.primary,
-                iconColor = colors.onPrimary,
-                cornerRadius = if (playerInfo.isPlaying) 12.dp else 20.dp
-            )
+            LyricsPlayButton(playerInfo.isPlaying)
         }
 
         Spacer(GlanceModifier.height(if (roomy) 14.dp else 8.dp))
 
-        Column(
+        LyricLines(
+            current = current,
+            next = next,
             modifier = GlanceModifier.fillMaxWidth().defaultWeight(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+            currentSize = if (roomy) 22 else 18,
+            currentLines = if (roomy) 3 else 2,
+            nextSize = if (roomy) 16 else 14,
+            nextLines = if (roomy) 2 else 1
+        )
+    }
+}
+
+@Composable
+private fun LyricLines(
+    current: String,
+    next: String,
+    modifier: GlanceModifier,
+    gap: Dp = 6.dp,
+    currentSize: Int = 18,
+    currentLines: Int = 2,
+    nextSize: Int = 14,
+    nextLines: Int = 1,
+) {
+    val colors = GlanceTheme.colors
+    Column(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = current,
+            style = TextStyle(fontSize = currentSize.sp, fontWeight = FontWeight.Bold, color = colors.onSurface),
+            maxLines = currentLines
+        )
+        if (next.isNotEmpty()) {
+            Spacer(GlanceModifier.height(gap))
             Text(
-                text = current,
+                text = next,
                 style = TextStyle(
-                    fontSize = if (roomy) 22.sp else 18.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface
+                    fontSize = nextSize.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurfaceVariant
                 ),
-                maxLines = if (roomy) 3 else 2
+                maxLines = nextLines
             )
-            if (next.isNotEmpty()) {
-                Spacer(GlanceModifier.height(6.dp))
-                Text(
-                    text = next,
-                    style = TextStyle(
-                        fontSize = if (roomy) 16.sp else 14.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.onSurfaceVariant
-                    ),
-                    maxLines = if (roomy) 2 else 1
-                )
-            }
         }
     }
+}
+
+@Composable
+private fun LyricsPlayButton(isPlaying: Boolean) {
+    PlayPauseButton(
+        modifier = GlanceModifier.size(40.dp),
+        isPlaying = isPlaying,
+        backgroundColor = GlanceTheme.colors.primary,
+        iconColor = GlanceTheme.colors.onPrimary,
+        cornerRadius = if (isPlaying) 12.dp else 20.dp
+    )
 }
 
 private const val INSTRUMENTAL_MARK = "♪"

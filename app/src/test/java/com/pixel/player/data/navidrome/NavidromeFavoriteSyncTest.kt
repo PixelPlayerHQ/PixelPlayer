@@ -60,14 +60,15 @@ class NavidromeFavoriteSyncTest {
         )
     }
 
-    private fun favoriteSync(api: NavidromeApiService = api()) = NavidromeFavoriteSync(
+    private fun favoriteSync(api: NavidromeApiService = api(), ignoresScanFlag: Boolean = true) = NavidromeFavoriteSync(
         api = api,
         accountId = ACCOUNT,
         musicDao = musicDao,
         favoritesDao = favoritesDao,
         prefs = prefs,
         currentAccountKey = { accountKey },
-        isLoggedIn = { true }
+        isLoggedIn = { true },
+        ignoresScanFlag = { ignoresScanFlag }
     )
 
     private fun starred(vararg songs: Pair<String, String>) = ok {
@@ -100,6 +101,27 @@ class NavidromeFavoriteSyncTest {
 
         assertThat(localFavorites).containsExactly(S2, Instant.parse("2024-01-02T03:04:05Z").toEpochMilli())
         assertThat(server.requests.map { it.endpoint }).containsExactly("getStarred2")
+    }
+
+    @Test
+    fun `using server stars also covers likes whose songs arrive later but not newer likes`() = runTest {
+        val songs = listOf("s1" to S1, "s2" to S2, "s3" to S3)
+            .map { (id, songId) -> SongIdUriMapping(songId, NavidromeSongUri.build(ACCOUNT, id)) }
+        coEvery { musicDao.getNavidromeSongUriMappingsWithUriPrefix(any()) } returnsMany listOf(songs.take(1), songs)
+        localFavorites[S1] = 1L
+        localFavorites[S2] = 2L
+        server.on("getStarred2", starred())
+        server.on("star", ok())
+        val sync = favoriteSync()
+        sync.setChoice(NavidromeFavoriteSyncChoice.SERVER)
+        assertThat(sync.sync().isSuccess).isTrue()
+        assertThat(localFavorites.keys).containsExactly(S2)
+
+        localFavorites[S3] = 3L
+        assertThat(sync.sync().isSuccess).isTrue()
+
+        assertThat(localFavorites.keys).containsExactly(S3)
+        assertThat(idsSentTo("star")).containsExactly(listOf("s3"))
     }
 
     @Test
@@ -191,6 +213,49 @@ class NavidromeFavoriteSyncTest {
     }
 
     @Test
+    fun `an unlike on the server counts although the sync that sent the like broke off`() = runTest {
+        server.on("getStarred2", starred(), http(503), starred())
+        server.on("star", http(503), ok())
+        val sync = favoriteSync()
+        sync.setChoice(NavidromeFavoriteSyncChoice.MERGE)
+        assertThat(sync.sync().isSuccess).isTrue()
+        localFavorites[S1] = 5L
+        sync.engine.pushChange("s1", isFavorite = true)
+
+        // Sends the queued like, then can't read the stars. The song is unstarred on the server after that.
+        assertThat(sync.sync().isFailure).isTrue()
+        assertThat(sync.sync().isSuccess).isTrue()
+
+        assertThat(server.requestsTo("star")).hasSize(2)
+        assertThat(localFavorites).isEmpty()
+    }
+
+    private fun scanStatus(scanning: Boolean, lastScan: String) = ok {
+        put("scanStatus", JSONObject().put("scanning", scanning).put("lastScan", lastScan))
+    }
+
+    @Test
+    fun `a like whose song a scan hides from the stars stays`() = runTest {
+        val before = scanStatus(false, "2026-01-01T00:00:00Z")
+        val during = scanStatus(true, "2026-01-01T00:00:00Z")
+        val after = scanStatus(false, "2026-01-02T00:00:00Z")
+        server.on("getScanStatus", before, before, before, during, after)
+        server.on("getStarred2", starred("s1" to "2024-01-02T03:04:05Z"), starred(), starred("s1" to "2024-01-02T03:04:05Z"))
+        val sync = favoriteSync(ignoresScanFlag = false)
+        sync.setChoice(NavidromeFavoriteSyncChoice.MERGE)
+        assertThat(sync.sync().isSuccess).isTrue()
+        assertThat(localFavorites.keys).containsExactly(S1)
+
+        // The scan starts after the server said it was idle.
+        assertThat(sync.sync().isFailure).isTrue()
+        assertThat(localFavorites.keys).containsExactly(S1)
+
+        assertThat(sync.sync().isSuccess).isTrue()
+        assertThat(localFavorites.keys).containsExactly(S1)
+        assertThat(server.requestsTo("star")).isEmpty()
+    }
+
+    @Test
     fun `turning sync off drops queued toggles`() = runTest {
         server.on("getStarred2", starred())
         server.on("star", http(503))
@@ -237,7 +302,7 @@ class NavidromeFavoriteSyncTest {
     fun `a refused batch is retried per id so only the refused song is dropped`() = runTest {
         server.on("star", failed(SubsonicErrorCode.NOT_FOUND), ok(), failed(SubsonicErrorCode.NOT_FOUND), ok())
 
-        val outcome = SubsonicFavoriteRemote(api()).setFavorite(listOf("a", "b", "c"), favorite = true) { true }
+        val outcome = SubsonicFavoriteRemote(api(), { true }).setFavorite(listOf("a", "b", "c"), favorite = true) { true }
 
         assertThat(outcome.applied).containsExactly("a", "c")
         assertThat(outcome.refused).containsExactly("b")
@@ -251,7 +316,7 @@ class NavidromeFavoriteSyncTest {
         server.on("star", ok())
         val ids = (1..250).map { "song-$it" }
 
-        SubsonicFavoriteRemote(api()).setFavorite(ids, favorite = true) { true }
+        SubsonicFavoriteRemote(api(), { true }).setFavorite(ids, favorite = true) { true }
         assertThat(idsSentTo("star").map { it.size }).containsExactly(100, 100, 50).inOrder()
 
         server.requests.clear()
@@ -260,7 +325,7 @@ class NavidromeFavoriteSyncTest {
             type = "navidrome",
             extensions = mapOf(OpenSubsonicExtension.FORM_POST to listOf(1))
         )
-        SubsonicFavoriteRemote(api(formPost)).setFavorite(ids, favorite = true) { true }
+        SubsonicFavoriteRemote(api(formPost), { true }).setFavorite(ids, favorite = true) { true }
         assertThat(server.requests.single().method).isEqualTo("POST")
         assertThat(idsSentTo("star").single()).isEqualTo(ids)
     }
@@ -270,7 +335,7 @@ class NavidromeFavoriteSyncTest {
         server.on("unstar", http(500))
         val ids = (1..250).map { "song-$it" }
 
-        val outcome = SubsonicFavoriteRemote(api()).setFavorite(ids, favorite = false) { true }
+        val outcome = SubsonicFavoriteRemote(api(), { true }).setFavorite(ids, favorite = false) { true }
 
         assertThat(server.requests).hasSize(1)
         assertThat(outcome.retry).containsExactlyElementsIn(ids)

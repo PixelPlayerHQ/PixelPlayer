@@ -32,9 +32,6 @@ interface JellyfinDao {
     """)
     suspend fun getDistinctJellyfinSongs(libraryPlaylistId: String): List<JellyfinSongEntity>
 
-    @Query("SELECT * FROM jellyfin_songs WHERE playlist_id = :playlistId ORDER BY date_added DESC")
-    fun getSongsByPlaylist(playlistId: String): Flow<List<JellyfinSongEntity>>
-
     @Query("SELECT * FROM jellyfin_songs WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'")
     fun searchSongs(query: String): Flow<List<JellyfinSongEntity>>
 
@@ -62,7 +59,7 @@ interface JellyfinDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylists(playlists: List<JellyfinPlaylistEntity>)
 
-    @Query("SELECT * FROM jellyfin_playlists ORDER BY name ASC")
+    @Query("SELECT * FROM jellyfin_playlists")
     fun getAllPlaylists(): Flow<List<JellyfinPlaylistEntity>>
 
     @Query("SELECT * FROM jellyfin_playlists")
@@ -74,9 +71,6 @@ interface JellyfinDao {
     @Query("DELETE FROM jellyfin_playlists WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: String)
 
-    @Query("DELETE FROM jellyfin_songs WHERE playlist_id = :playlistId")
-    suspend fun clearSongsByPlaylist(playlistId: String)
-
     @Query("SELECT COUNT(*) FROM jellyfin_playlists")
     suspend fun getPlaylistCount(): Int
 
@@ -85,6 +79,28 @@ interface JellyfinDao {
 
     @Query("DELETE FROM jellyfin_songs WHERE playlist_id = '__library__'")
     suspend fun clearLibrarySongs()
+
+    /** Replaces the cached songs of [playlistId] at once, so a process death can't leave it empty. */
+    @Transaction
+    suspend fun replacePlaylistSongs(playlistId: String, songs: List<JellyfinSongEntity>) {
+        deleteSongsByPlaylist(playlistId)
+        insertSongs(songs)
+    }
+
+    /** Whether one of [playlistIds] has a cached song that isn't in the cached library. */
+    @Query("""
+        SELECT EXISTS (
+            SELECT 1 FROM jellyfin_songs
+            WHERE playlist_id IN (:playlistIds) AND jellyfin_id NOT IN (
+                SELECT jellyfin_id FROM jellyfin_songs WHERE playlist_id = '__library__'
+            )
+        )
+    """)
+    suspend fun hasSongsOutsideLibrary(playlistIds: List<String>): Boolean
+
+    /** How many of the distinct [jellyfinIds] are in the cached library. */
+    @Query("SELECT COUNT(*) FROM jellyfin_songs WHERE playlist_id = '__library__' AND jellyfin_id IN (:jellyfinIds)")
+    suspend fun countLibrarySongs(jellyfinIds: List<String>): Int
 
     /**
      * Atomically replaces the cached library songs — clear+insert as two separate calls

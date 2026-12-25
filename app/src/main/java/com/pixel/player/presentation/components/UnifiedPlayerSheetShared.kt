@@ -2,7 +2,6 @@
 
 package com.pixel.player.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +23,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularWavyProgressIndicator
 import com.pixel.player.presentation.components.player.PlayPauseMorphButton
+import com.pixel.player.presentation.components.player.SecondaryOnPrimaryContainerAlpha
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -59,7 +59,10 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 internal val LocalMaterialTheme = compositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
@@ -98,6 +101,7 @@ internal fun MiniPlayerContentInternal(
     val progressColor = LocalMaterialTheme.current.primary
     val progressFillColor = progressColor.copy(alpha = 0.16f)
     val progressTrackColor = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.14f)
+    val skipButtonColor = animatePlayerColorAsState(LocalMaterialTheme.current.onPrimary)
 
     Row(
         modifier = modifier
@@ -190,7 +194,7 @@ internal fun MiniPlayerContentInternal(
                     fontSize = 13.sp,
                     letterSpacing = 0.sp,
                     fontFamily = fontFamily,
-                    color = onPrimaryContainer.copy(alpha = 0.7f)
+                    color = onPrimaryContainer.copy(alpha = SecondaryOnPrimaryContainerAlpha)
                 )
             }
 
@@ -198,7 +202,7 @@ internal fun MiniPlayerContentInternal(
                 text = when {
                     isOutputConnecting -> stringResource(R.string.mini_player_connecting_device)
                     isPreparingPlayback -> stringResource(R.string.mini_player_preparing_playback)
-                    else -> song.title
+                    else -> titleLabel(song.title)
                 },
                 style = titleStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
@@ -208,7 +212,7 @@ internal fun MiniPlayerContentInternal(
                 text = if (isPreparingPlayback) {
                     stringResource(R.string.mini_player_loading_audio)
                 } else {
-                    song.displayArtist
+                    artistLabel(song.displayArtist)
                 },
                 style = artistStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
@@ -228,7 +232,7 @@ internal fun MiniPlayerContentInternal(
                             restCorner = MiniPlayerButtonSize / 2,
                             pressedCorner = MiniPlayerButtonPressedCorner
                         )
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .drawBehind { drawRect(skipButtonColor.value) }
                         .clickable(
                             interactionSource = previousInteraction,
                             indication = miniPlayerIndication,
@@ -261,7 +265,8 @@ internal fun MiniPlayerContentInternal(
                     contentColor = LocalMaterialTheme.current.onPrimary,
                     iconSize = 22.dp,
                     shapeStyle = playPauseShapeStyle,
-                    enabled = controlsEnabled,
+                    // A song that is still loading can be paused already.
+                    enabled = !isOutputConnecting,
                     spinAllowed = isVisible,
                     modifier = Modifier.size(MiniPlayerButtonSize)
                 )
@@ -276,7 +281,7 @@ internal fun MiniPlayerContentInternal(
                             restCorner = MiniPlayerButtonSize / 2,
                             pressedCorner = MiniPlayerButtonPressedCorner
                         )
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .drawBehind { drawRect(skipButtonColor.value) }
                         .clickable(
                             interactionSource = nextInteraction,
                             indication = miniPlayerIndication,

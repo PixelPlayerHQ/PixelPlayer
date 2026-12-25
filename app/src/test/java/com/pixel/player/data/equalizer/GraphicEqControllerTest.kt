@@ -94,6 +94,20 @@ class GraphicEqControllerTest {
     }
 
     @Test
+    fun `undoing an edit of a preset stores the unsaved curve again`() = runTest(dispatcher) {
+        preferences.storeCurve("rock", draft)
+        val controller = controller()
+
+        controller.setBand(0, 12)
+        controller.endGesture()
+        controller.undo()
+        advanceUntilIdle()
+
+        assertThat(preferences.equalizerPresetFlow.first()).isEqualTo("rock")
+        assertThat(preferences.equalizerCustomBandsFlow.first()).isEqualTo(draft)
+    }
+
+    @Test
     fun `saving a curve selects and pins it`() = runTest(dispatcher) {
         preferences.storeCurve("custom", draft)
         val controller = controller()

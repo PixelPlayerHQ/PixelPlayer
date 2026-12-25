@@ -13,7 +13,7 @@ import org.xml.sax.InputSource
 
 internal object TtmlLyricsParser {
     private const val MAX_TTML_PARAGRAPHS = 5_000
-    private const val MAX_TTML_CHARS = 512 * 1024
+    private const val MAX_TTML_CHARS = LyricsImportSecurity.MAX_TTML_FILE_BYTES
     private const val MAX_DOM_DEPTH = 64
     private const val TTML_METADATA_NS = "http://www.w3.org/ns/ttml#metadata"
     private const val XML_NS = "http://www.w3.org/XML/1998/namespace"
@@ -21,7 +21,11 @@ internal object TtmlLyricsParser {
     private val NUMBERED_AGENT_REGEX = Regex("^v(\\d{1,4})$", RegexOption.IGNORE_CASE)
 
     // A closing tag that the next syllable's opening tag repeats ("I<00:09.44> <00:09.44>bet").
-    private val REDUNDANT_END_TAG_REGEX = Regex("<(\\d{2}:\\d{2}\\.\\d{2})>(\\s*)(?=<\\1>)")
+    private val REDUNDANT_END_TAG_REGEX = Regex("<(\\d{2,}:\\d{2}\\.\\d{2})>(\\s*)(?=<\\1>)")
+    private val WORD_TAG_REGEX = Regex("<\\d{2,}:\\d{2}\\.\\d{2}>")
+    private val WHITESPACE_RUN_REGEX = Regex("\\s+")
+    private val SPACE_RUN_REGEX = Regex("[ ]{2,}")
+    private val SPACED_LINE_BREAK_REGEX = Regex(" *\n *")
 
     // TTML never declares a document type. Refusing one up front keeps entity declarations out on
     // every XML parser, including Android's, which supports none of the hardening features below.
@@ -218,7 +222,7 @@ internal object TtmlLyricsParser {
                     extras?.translation?.appendSegment(sanitizeTextFragment(element.textContent.orEmpty()).trim())
                     ""
                 }
-                // Romanization is generated when the lyrics are parsed; inlined it would repeat the line.
+                // The lyrics screen adds its own romanization; inlined it would join the sung line.
                 "x-roman" -> ""
                 else -> serializeTimedSpan(element, extras, depth)
             }
@@ -266,34 +270,29 @@ internal object TtmlLyricsParser {
     private fun sanitizeTextFragment(raw: String): String {
         if (raw.isEmpty()) return raw
 
-        val cleaned = raw
-            .replace("\r\n", "\n")
-            .replace('\r', '\n')
-            .filterNot { char ->
-                Character.getType(char).toByte() == Character.FORMAT ||
-                    (Character.isISOControl(char) && char != '\n' && char != '\t')
-            }
+        val cleaned = stripInvisibleCharacters(raw.replace("\r\n", "\n").replace('\r', '\n'))
 
         if (cleaned.isEmpty()) return ""
         // XML line breaks and tabs between spans separate words too; dropping them joins words.
         if (cleaned.all { it.isWhitespace() }) return " "
 
-        return cleaned.replace(Regex("\\s+"), " ")
+        return cleaned.replace(WHITESPACE_RUN_REGEX, " ")
     }
 
     private fun normalizeInlineText(value: String): String {
         return value
-            .replace(Regex("[ ]{2,}"), " ")
-            .replace(Regex(" *\n *"), "\n")
+            .replace(SPACE_RUN_REGEX, " ")
+            .replace(SPACED_LINE_BREAK_REGEX, "\n")
             .trim('\n')
     }
 
     private fun normalizeParagraphBody(value: String): String {
         return value
             .lineSequence()
-            .map { line -> line.replace(Regex("[ ]{2,}"), " ").trim() }
+            .map { line -> line.replace(SPACE_RUN_REGEX, " ").trim() }
             .filter { it.isNotEmpty() }
-            .joinToString("\n")
+            // LRC times only the words on the row of the line's own tag, so timed rows become one.
+            .joinToString(if (WORD_TAG_REGEX.containsMatchIn(value)) " " else "\n")
             .trim()
     }
 

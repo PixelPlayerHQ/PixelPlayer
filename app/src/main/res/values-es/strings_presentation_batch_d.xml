@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds de solapamiento total</string>
     <string name="presentation_batch_d_transition_duration_title">Duración de la transición</string>
     <string name="presentation_batch_d_transition_fade_in">Fundido de entrada</string>
+    <string name="transition_curve_linear">Lineal</string>
+    <string name="transition_curve_exponential">Exponencial</string>
+    <string name="transition_curve_logarithmic">Logarítmica</string>
+    <string name="transition_curve_s">Curva en S</string>
     <string name="presentation_batch_d_transition_fade_out">Fundido de salida</string>
     <string name="presentation_batch_d_transition_intro_global">Esta configuración se aplica a todas las fuentes salvo que se anule.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Configura el comportamiento predeterminado para esta lista.</string>

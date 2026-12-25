@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
@@ -29,6 +30,11 @@ class NavidromeCoilFetcherTest {
     lateinit var cacheDir: File
 
     private val coverUri = coverUri("al-12")
+
+    @BeforeEach
+    fun resetReachability() {
+        RemoteArtworkCache.resetServerReachability()
+    }
 
     private fun coverUri(coverId: String, size: String? = null) = mockk<Uri>(relaxed = true) {
         every { this@mockk.toString() } returns "navidrome_cover://$ACCOUNT/$coverId" + (size?.let { "?size=$it" } ?: "")
@@ -115,6 +121,8 @@ class NavidromeCoilFetcherTest {
     fun `resolveCloudCoverSize honors Coil requested size buckets and explicit query params`() {
         assertThat(resolveCloudCoverSize(explicitSizeParam = 0, requestedSize = Size(256, 256))).isEqualTo(0)
         assertThat(resolveCloudCoverSize(explicitSizeParam = 800, requestedSize = Size(1200, 1200))).isEqualTo(800)
+        assertThat(resolveCloudCoverSize(explicitSizeParam = 256, requestedSize = null)).isEqualTo(300)
+        assertThat(resolveCloudCoverSize(explicitSizeParam = 512, requestedSize = null)).isEqualTo(800)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = null)).isEqualTo(500)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(256, 256))).isEqualTo(300)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(420, 420))).isEqualTo(500)
@@ -140,6 +148,18 @@ class NavidromeCoilFetcherTest {
         val result = NavidromeCoilFetcher(coverUri, accountsWith(repository), unreachable, cacheDir, Size(150, 150)).fetch()
 
         assertThat((result as SourceResult).dataSource).isEqualTo(DataSource.DISK)
+    }
+
+    @Test
+    fun `any cached size is better than no cover while the server is unreachable`() = runTest {
+        val thumbnail = File(cacheDir, "navidrome_cover_${ACCOUNT}_al-12_300.jpg")
+            .apply { writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47)) }
+        val offline = OkHttpClient.Builder().addInterceptor { throw IOException("offline") }.build()
+
+        val result = NavidromeCoilFetcher(coverUri, accountsWith(repository), offline, cacheDir).fetch()
+
+        assertThat((result as SourceResult).source.file().toString()).isEqualTo(thumbnail.absolutePath)
+        assertThat(cacheDir.list()).asList().containsExactly(thumbnail.name)
     }
 
     @Test

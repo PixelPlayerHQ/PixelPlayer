@@ -5,14 +5,19 @@ import androidx.media3.common.MediaMetadata
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.R
 import com.pixel.player.data.database.EngagementDao
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.database.SongEngagementEntity
 import com.pixel.player.data.model.Album
 import com.pixel.player.data.model.Artist
+import com.pixel.player.data.model.Genre
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.navidrome.NavidromeAccountsLoader
+import com.pixel.player.data.playlist.PlaylistContents
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.radio.RadioLibraryStore
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.repository.MusicRepository
@@ -20,6 +25,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -36,17 +42,41 @@ class AutoMediaBrowseTreeTest {
         R.string.library_tab_songs to "Canciones",
         R.string.tab_library to "Biblioteca",
         R.string.radio_title to "Radio",
+        R.string.radio_show_more to "Mostrar más",
     )
     private val context = mockk<Context> {
         every { getString(any()) } answers { localizedLabels.getValue(firstArg()) }
+        every { resources } returns mockk()
     }
     private val musicRepository = mockk<MusicRepository>()
-    private val playlistRepository = mockk<PlaylistPreferencesRepository>()
+    private val playlistOrderModes = MutableStateFlow(emptyMap<String, String>())
+    private val playlistRepository = mockk<PlaylistPreferencesRepository> {
+        every { playlistSongOrderModesFlow } returns playlistOrderModes
+    }
+    private val hideLocalMedia = MutableStateFlow(false)
+    private val userPreferences = mockk<UserPreferencesRepository> {
+        every { hideLocalMediaFlow } returns hideLocalMedia
+        every { minTracksPerAlbumFlow } returns flowOf(1)
+        every { minTracksPerArtistFlow } returns flowOf(1)
+    }
     private val engagementDao = mockk<EngagementDao>()
     private val radioLibrary = mockk<RadioLibraryStore> {
         coEvery { favoritesOnce() } returns emptyList()
     }
-    private val tree = AutoMediaBrowseTree(context, musicRepository, playlistRepository, engagementDao, radioLibrary)
+    private val switchedOffPlaylistIds = mutableSetOf<String>()
+    private val accountsLoader = mockk<NavidromeAccountsLoader> {
+        every { observeSwitchedOffPlaylists() } returns flowOf({ id: String -> id in switchedOffPlaylistIds })
+    }
+    private val tree = AutoMediaBrowseTree(
+        context,
+        musicRepository,
+        playlistRepository,
+        PlaylistContents(playlistRepository, musicRepository, mockk()),
+        userPreferences,
+        engagementDao,
+        radioLibrary,
+        accountsLoader
+    )
 
     @Test
     fun `root lists the six folders with localized titles`() = runTest {
@@ -268,7 +298,7 @@ class AutoMediaBrowseTreeTest {
 
     @Test
     fun `playlist folder keeps playlist order and preserves playlist id on queue`() = runTest {
-        coEvery { playlistRepository.getPlaylistsOnce() } returns listOf(playlist("p#1", "Mix", listOf("8", "2")))
+        coEvery { playlistRepository.getPlaylistOnce("p#1") } returns playlist("p#1", "Mix", listOf("8", "2"))
         coEvery { musicRepository.getSongsByIdsOnce(listOf("8", "2")) } returns listOf(song("2"), song("8"))
 
         val playlistId = AutoMediaIds.idOf(AutoNode.Playlist("p#1"))
@@ -287,36 +317,240 @@ class AutoMediaBrowseTreeTest {
     }
 
     @Test
-    fun `playlist browse slices song ids before querying the repository`() = runTest {
-        val allIds = (1..20).map(Int::toString)
-        coEvery { playlistRepository.getPlaylistsOnce() } returns listOf(playlist("big", "Big Mix", allIds))
-        coEvery { musicRepository.getSongsByIdsOnce(listOf("6", "7", "8", "9", "10")) } returns
-            (6..10).map { song(it.toString()) }
+    fun `playlists of a switched-off server are not listed`() = runTest {
+        switchedOffPlaylistIds += "off"
+        coEvery { playlistRepository.getPlaylistRowsOnce() } returns
+            listOf(PlaylistEntity(id = "off", name = "Hidden"), PlaylistEntity(id = "on", name = "Shown"))
+
+        val children = tree.children(AutoMediaIds.idOf(AutoNode.Category(AutoCategory.PLAYLISTS)), AutoPage.of(0, 50))!!
+
+        assertThat(children.map { it.mediaMetadata.title.toString() }).containsExactly("Shown")
+    }
+
+    @Test
+    fun `playlist pages count only the songs the library has`() = runTest {
+        val libraryIds = (4..20).map(Int::toString)
+        coEvery { playlistRepository.getPlaylistOnce("big") } returns
+            playlist("big", "Big Mix", (1..20).map(Int::toString))
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns libraryIds.map { song(it) }
 
         val children = tree.children(AutoMediaIds.idOf(AutoNode.Playlist("big")), AutoPage.of(page = 1, pageSize = 5))!!
 
         assertThat(children.map { it.mediaId }).containsExactly(
-            "auto/playlist/big#6",
-            "auto/playlist/big#7",
-            "auto/playlist/big#8",
             "auto/playlist/big#9",
             "auto/playlist/big#10",
+            "auto/playlist/big#11",
+            "auto/playlist/big#12",
+            "auto/playlist/big#13",
         ).inOrder()
-        coVerify(exactly = 1) { musicRepository.getSongsByIdsOnce(listOf("6", "7", "8", "9", "10")) }
+    }
+
+    @Test
+    fun `a playlist opens and plays in the order picked in the app`() = runTest {
+        playlistOrderModes.value = mapOf("p" to SortOption.SongArtist.storageKey)
+        coEvery { playlistRepository.getPlaylistOnce("p") } returns playlist("p", "Mix", listOf("1", "2", "3"))
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns
+            listOf(song("1", artist = "Zoe"), song("2", artist = "Émile"), song("3", artist = "Adam"))
+
+        val children = tree.children("auto/playlist/p", AutoPage.of(0, Int.MAX_VALUE))!!
+        val queue = tree.queueFor(children[1].mediaId)!!
+
+        assertThat(children.map { it.mediaId })
+            .containsExactly("auto/playlist/p#3", "auto/playlist/p#2", "auto/playlist/p#1").inOrder()
+        assertThat(queue.songs.map { it.id }).containsExactly("3", "2", "1").inOrder()
+        assertThat(queue.startIndex).isEqualTo(1)
+    }
+
+    @Test
+    fun `the picked copy of a song that is in a playlist several times starts`() = runTest {
+        coEvery { playlistRepository.getPlaylistOnce("p") } returns
+            playlist("p", "Mix", listOf("7", "1", "7", "2", "7"))
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns listOf(song("1"), song("2"), song("7"))
+
+        val children = tree.children("auto/playlist/p", AutoPage.of(0, Int.MAX_VALUE))!!
+
+        assertThat(children.map { it.mediaId }).containsNoDuplicates()
+        assertThat(children.map { tree.queueFor(it.mediaId)!!.startIndex }).containsExactly(0, 1, 2, 3, 4).inOrder()
+        // One copy was removed after the car read the list.
+        assertThat(tree.queueFor("auto/playlist/p@5#7")!!.startIndex).isEqualTo(4)
+    }
+
+    @Test
+    fun `every song of a folder with 500 songs can be reached`() = runTest {
+        val library = (1..500).map { song("$it") }
+        coEvery { musicRepository.getSongsPage(any(), any(), any(), any()) } answers {
+            library.drop(secondArg()).take(firstArg())
+        }
+
+        val firstScreen = tree.children("auto/songs", AutoPage.of(0, Int.MAX_VALUE))!!
+
+        assertThat(firstScreen).hasSize(AutoPage.MAX_PAGE_SIZE + 1)
+        assertThat(firstScreen.last().mediaMetadata.title.toString()).isEqualTo("Mostrar más")
+        assertThat(songsBelow("auto/songs")).isEqualTo((1..500).map { "auto/songs#$it" })
+        val parts = tree.children(firstScreen.last().mediaId, AutoPage.of(0, Int.MAX_VALUE))!!
+        assertThat(parts.map { it.mediaMetadata.title.toString() }).containsExactly("Song 201 …", "Song 401 …").inOrder()
+        assertThat(tree.item(parts[1].mediaId)!!.mediaMetadata.title.toString()).isEqualTo("Song 401 …")
+    }
+
+    @Test
+    fun `a playlist that is a little too long leads straight to its last songs`() = runTest {
+        val ids = (1..230).map(Int::toString)
+        coEvery { playlistRepository.getPlaylistOnce("long") } returns playlist("long", "Long", ids)
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns ids.map { song(it) }
+
+        val rest = tree.children("auto/playlist/long", AutoPage.of(0, Int.MAX_VALUE))!!.last()
+        val lastSongs = tree.children(rest.mediaId, AutoPage.of(0, Int.MAX_VALUE))!!
+
+        assertThat(lastSongs.map { it.mediaId }).isEqualTo((201..230).map { "auto/playlist/long#$it" })
+        // A song from there plays with the whole playlist around it.
+        val queue = tree.queueFor(lastSongs.first().mediaId)!!
+        assertThat(queue.songs).hasSize(230)
+        assertThat(queue.startIndex).isEqualTo(200)
+    }
+
+    @Test
+    fun `a folder that just fits or is read page by page has no extra entry`() = runTest {
+        val library = (1..200).map { song("$it") }
+        every { musicRepository.getSongsForArtist(9L) } returns flowOf(library)
+        every { musicRepository.getSongsForArtist(10L) } returns flowOf(library + song("201"))
+
+        assertThat(tree.children("auto/artist/9", AutoPage.of(0, Int.MAX_VALUE))).hasSize(200)
+        assertThat(tree.children("auto/artist/10", AutoPage.of(0, 200))).hasSize(200)
+        assertThat(tree.children("auto/artist/10", AutoPage.of(1, 200))).hasSize(1)
     }
 
     @Test
     fun `voice request naming a playlist preserves playlist id for EQ and transitions`() = runTest {
         every { musicRepository.searchArtists("Road trip") } returns flowOf(emptyList())
         every { musicRepository.searchAlbums("Road trip", any()) } returns flowOf(emptyList())
-        coEvery { musicRepository.searchPlaylists("Road trip") } returns
-            listOf(playlist("pl-road", "Road trip", listOf("10", "11")))
+        val roadTrip = playlist("pl-road", "Road trip", listOf("10", "11"))
+        coEvery { musicRepository.searchPlaylists("Road trip") } returns listOf(roadTrip)
+        coEvery { playlistRepository.getPlaylistOnce("pl-road") } returns roadTrip
         coEvery { musicRepository.getSongsByIdsOnce(listOf("10", "11")) } returns listOf(song("10"), song("11"))
 
         val queue = tree.voiceQueue(AutoVoiceRequest(query = "Road trip"))!!
 
         assertThat(queue.playlistId).isEqualTo("pl-road")
         assertThat(queue.songs.map { it.id }).containsExactly("10", "11").inOrder()
+    }
+
+    @Test
+    fun `an album request with an artist picks that artist's album of the same name`() = runTest {
+        every { musicRepository.searchAlbums("Greatest Hits", any()) } returns flowOf(
+            listOf(
+                album(1L, "Greatest Hits II", artist = "Queen"),
+                album(2L, "Greatest Hits", artist = "ABBA"),
+                album(3L, "Greatest Hits", artist = "Queen"),
+            )
+        )
+        every { musicRepository.getSongsForAlbum(any()) } answers { flowOf(listOf(song("of ${firstArg<Long>()}"))) }
+
+        suspend fun albumPlayedFor(artist: String?) = tree.namedQueue(
+            AutoVoiceRequest(
+                query = "",
+                focus = AutoVoiceRequest.Focus.ALBUM,
+                album = "Greatest Hits",
+                artist = artist
+            )
+        )!!.songs.single().id
+
+        assertThat(albumPlayedFor("queen")).isEqualTo("of 3")
+        assertThat(albumPlayedFor("ABBA")).isEqualTo("of 2")
+        // An artist nobody has the album of doesn't make a worse match win.
+        assertThat(albumPlayedFor("Blondie")).isEqualTo("of 2")
+        assertThat(albumPlayedFor(null)).isEqualTo("of 2")
+    }
+
+    @Test
+    fun `an album under the assistant's longer name is found by its plain name`() = runTest {
+        nothingMatches()
+        every { musicRepository.searchAlbums("Hamilton", any()) } returns
+            flowOf(listOf(album(1L, "Hamilton Mixtape"), album(4L, "Hamilton")))
+        every { musicRepository.getSongsForAlbum(4L) } returns flowOf(listOf(song("40")))
+
+        val queue = tree.voiceQueue(
+            AutoVoiceRequest(
+                query = "",
+                focus = AutoVoiceRequest.Focus.ALBUM,
+                album = "Hamilton (Original Broadway Cast Recording)"
+            )
+        )!!
+
+        assertThat(queue.songs.map { it.id }).containsExactly("40")
+    }
+
+    @Test
+    fun `a title the library doesn't have falls back to the spoken words for voice only`() = runTest {
+        nothingMatches()
+        every { musicRepository.searchArtists("queen") } returns flowOf(listOf(artist(2L, "Queen")))
+        every { musicRepository.getSongsForArtist(2L) } returns flowOf(listOf(song("20")))
+        val request = AutoVoiceRequest(
+            query = "queen",
+            focus = AutoVoiceRequest.Focus.SONG,
+            title = "Another Song - Remastered 2011"
+        )
+
+        assertThat(tree.voiceQueue(request)!!.songs.map { it.id }).containsExactly("20")
+        // An automation command that matches nothing leaves the music alone.
+        assertThat(tree.namedQueue(request)).isNull()
+        assertThat(tree.voiceQueue(request.copy(query = " "))).isNull()
+    }
+
+    @Test
+    fun `a genre request plays songs of that genre, whatever its spelling`() = runTest {
+        nothingMatches()
+        every { musicRepository.getGenres() } returns flowOf(
+            listOf(
+                Genre(id = "hip-hop", name = "Hip-Hop", songCount = 2),
+                Genre(id = "acid_jazz", name = "Acid Jazz", songCount = 90),
+                Genre(id = "jazz", name = "Jazz", songCount = 3),
+            )
+        )
+        every { musicRepository.getMusicByGenre("Jazz") } returns flowOf(listOf(song("1"), song("2"), song("3")))
+        every { musicRepository.getMusicByGenre("Hip-Hop") } returns flowOf(listOf(song("8"), song("9")))
+
+        suspend fun genre(name: String) =
+            tree.voiceQueue(AutoVoiceRequest(query = name, focus = AutoVoiceRequest.Focus.GENRE, genre = name))
+                ?.songs?.map { it.id }
+
+        assertThat(genre("jazz")).containsExactly("1", "2", "3")
+        assertThat(genre("hip hop")).containsExactly("8", "9")
+        assertThat(genre("polka")).isNull()
+    }
+
+    @Test
+    fun `cloud only holds for searches, voice requests and the folders they open`() = runTest {
+        nothingMatches()
+        hideLocalMedia.value = true
+        val server = song("2").copy(navidromeId = "nd-2")
+        every { musicRepository.searchSongs("aurora", StorageFilter.ONLINE) } returns flowOf(emptyList())
+        every { musicRepository.searchAlbums("aurora", any(), StorageFilter.ONLINE) } returns
+            flowOf(listOf(album(7L, "Aurora")))
+        every { musicRepository.searchArtists("aurora", any(), StorageFilter.ONLINE) } returns
+            flowOf(listOf(artist(8L, "Aurora")))
+        every { musicRepository.getSongsForAlbum(7L) } returns flowOf(listOf(song("1"), server))
+        every { musicRepository.getSongsForArtist(8L) } returns flowOf(listOf(song("1"), server))
+
+        assertThat(tree.search("aurora").map { it.mediaId }).containsExactly("auto/album/7", "auto/artist/8").inOrder()
+        listOf(AutoVoiceRequest.Focus.ALBUM, AutoVoiceRequest.Focus.ARTIST).forEach { focus ->
+            assertThat(tree.voiceQueue(AutoVoiceRequest("aurora", focus))!!.songs.map { it.id }).containsExactly("2")
+        }
+        assertThat(tree.children("auto/artist/8", AutoPage.of(0, 50))!!.map { it.mediaId })
+            .containsExactly("auto/artist/8#2")
+    }
+
+    /** Ids of the songs a browser that asks for whole folders finds in [folderId], in order. */
+    private suspend fun songsBelow(folderId: String): List<String> =
+        tree.children(folderId, AutoPage.of(0, Int.MAX_VALUE))!!.flatMap { child ->
+            if (child.mediaMetadata.isBrowsable == true) songsBelow(child.mediaId) else listOf(child.mediaId)
+        }
+
+    private fun nothingMatches() {
+        every { musicRepository.searchArtists(any()) } returns flowOf(emptyList())
+        every { musicRepository.searchAlbums(any(), any()) } returns flowOf(emptyList())
+        every { musicRepository.searchSongs(any()) } returns flowOf(emptyList())
+        every { musicRepository.getGenres() } returns flowOf(emptyList())
+        coEvery { musicRepository.searchPlaylists(any()) } returns emptyList()
     }
 
     private fun song(
@@ -342,10 +576,10 @@ class AutoMediaBrowseTreeTest {
 
     private fun station(id: String) = RadioStation(uuid = id, name = "Station $id", streamUrl = "https://$id.example/live")
 
-    private fun album(id: Long, title: String) = Album(
+    private fun album(id: Long, title: String, artist: String = "Artist") = Album(
         id = id,
         title = title,
-        artist = "Artist",
+        artist = artist,
         year = 1969,
         dateAdded = 0L,
         albumArtUriString = null,

@@ -14,8 +14,9 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Favorite and recently played radio stations, kept as JSON in the app's settings DataStore.
- * Living there puts them in settings backups without a database table.
+ * Favorite and recently played radio stations, kept as JSON in the app's settings DataStore, and
+ * the country picked on the radio screen. Living there puts them in settings backups without a
+ * database table.
  */
 @Singleton
 class RadioLibraryStore @Inject constructor(
@@ -23,6 +24,13 @@ class RadioLibraryStore @Inject constructor(
 ) {
     val favorites: Flow<List<RadioStation>> = stationsFlow(FAVORITES_KEY)
     val recents: Flow<List<RadioStation>> = stationsFlow(RECENTS_KEY)
+
+    /** ISO 3166-1 code of the country the user picked, or null before the first pick. */
+    val countryCode: Flow<String?> = dataStore.data.map { it[COUNTRY_KEY] }.distinctUntilChanged()
+
+    suspend fun setCountryCode(code: String) {
+        dataStore.edit { it[COUNTRY_KEY] = code }
+    }
 
     suspend fun favoritesOnce(): List<RadioStation> = favorites.first()
 
@@ -77,6 +85,7 @@ class RadioLibraryStore @Inject constructor(
     internal companion object {
         val FAVORITES_KEY = stringPreferencesKey("radio_favorite_stations")
         val RECENTS_KEY = stringPreferencesKey("radio_recent_stations")
+        val COUNTRY_KEY = stringPreferencesKey("radio_country")
         const val MAX_RECENTS = 30
 
         private val serializer = ListSerializer(RadioStation.serializer())

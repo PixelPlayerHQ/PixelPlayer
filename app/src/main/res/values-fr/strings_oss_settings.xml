@@ -13,6 +13,7 @@
     <string name="tile_play_music">Lire de la musique</string>
     <string name="setcat_bluetooth_autoplay_title">Lecture auto Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Commence à lire de la musique lorsqu\'un appareil audio Bluetooth se connecte.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer a besoin de l\'autorisation « Appareils à proximité » pour savoir quand un appareil Bluetooth se connecte.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Action de lecture auto Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">Que lire à la connexion</string>
     <string name="setcat_bluetooth_autoplay_source_last">Reprendre la dernière file</string>

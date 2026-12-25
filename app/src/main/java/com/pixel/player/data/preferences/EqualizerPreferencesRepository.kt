@@ -228,6 +228,15 @@ class EqualizerPreferencesRepository @Inject constructor(
         }
     }
 
+    /** Moves the preset assigned to playlist [oldId] to [newId]. */
+    suspend fun rekeyPlaylistEqPreset(oldId: String, newId: String) {
+        dataStore.edit { preferences ->
+            preferences.editPlaylistEqPresets { presets ->
+                presets[oldId]?.let { preset -> presets - oldId + (newId to preset) } ?: presets
+            }
+        }
+    }
+
     val pinnedPresetsFlow: Flow<List<String>> = dataStore.data
         .map { it[Keys.PINNED_PRESETS] }
         .distinctUntilChanged()
@@ -315,6 +324,13 @@ class EqualizerPreferencesRepository @Inject constructor(
             preferences[Keys.PINNED_PRESETS] = json.encodeToString(presetNames)
         }
 
+    /** Pins or unpins one preset in the stored list, so that quick taps add up. */
+    suspend fun setPresetPinned(presetId: String, isPinned: Boolean) =
+        dataStore.edit { preferences ->
+            val others = (decodePinnedPresets(preferences) ?: EqualizerPreset.ALL_PRESETS.map { it.name }) - presetId
+            preferences[Keys.PINNED_PRESETS] = json.encodeToString(if (isPinned) others + presetId else others)
+        }
+
     /**
      * Adds [preset] without replacing another one.
      *
@@ -338,12 +354,13 @@ class EqualizerPreferencesRepository @Inject constructor(
      *
      * @throws IllegalArgumentException when its label is blank or another saved preset already
      * uses its id or label (ignoring case).
+     * @throws java.io.IOException when it cannot be stored.
      */
     suspend fun savePinAndActivateCustomPreset(
         preset: EqualizerPreset,
         customDraft: List<Int>? = null
     ) {
-        dataStore.edit { preferences ->
+        dataStore.orThrow.edit { preferences ->
             val current = decodeCustomPresets(preferences)
             val label = preset.displayName.trim()
             require(label.isNotEmpty()) { "Preset name is blank" }
@@ -425,7 +442,7 @@ class EqualizerPreferencesRepository @Inject constructor(
 
     suspend fun clearPreferencesByKeys(keyNames: Set<String>) {
         if (keyNames.isEmpty()) return
-        dataStore.edit { preferences ->
+        dataStore.orThrow.edit { preferences ->
             preferences.asMap().keys
                 .filter { it.name in keyNames }
                 .forEach { key ->
@@ -437,7 +454,7 @@ class EqualizerPreferencesRepository @Inject constructor(
 
     suspend fun importPreferencesFromBackup(entries: List<PreferenceBackupEntry>) {
         if (entries.isEmpty()) return
-        dataStore.edit { preferences ->
+        dataStore.orThrow.edit { preferences ->
             entries.forEach { entry ->
                 if (entry.key == EQUALIZER_MIGRATED_FLAG.name) return@forEach
                 when (entry.type) {

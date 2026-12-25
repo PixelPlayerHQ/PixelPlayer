@@ -6,7 +6,6 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
-import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
 import javax.inject.Qualifier
@@ -57,7 +56,7 @@ internal class EqualizerPreferencesMigration internal constructor(
     private val legacyDataStore: DataStore<Preferences>
 ) : DataMigration<Preferences> {
 
-    constructor(context: Context) : this(context.applicationContext.dataStore)
+    constructor(context: Context) : this(context.applicationContext.dataStore.orThrow)
 
     override suspend fun shouldMigrate(currentData: Preferences): Boolean {
         return currentData[EQUALIZER_MIGRATED_FLAG] != true
@@ -92,7 +91,7 @@ internal class EqualizerPreferencesMigration internal constructor(
     }
 }
 
-val Context.equalizerDataStore: DataStore<Preferences> by preferencesDataStore(
+val Context.equalizerDataStore: DataStore<Preferences> by crashSafePreferencesDataStore(
     name = "equalizer_settings",
     produceMigrations = { context -> listOf(EqualizerPreferencesMigration(context.applicationContext)) }
 )

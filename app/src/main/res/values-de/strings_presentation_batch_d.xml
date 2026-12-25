@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds Überlappung gesamt</string>
     <string name="presentation_batch_d_transition_duration_title">Übergangsdauer</string>
     <string name="presentation_batch_d_transition_fade_in">Fade In</string>
+    <string name="transition_curve_linear">Linear</string>
+    <string name="transition_curve_exponential">Exponentiell</string>
+    <string name="transition_curve_logarithmic">Logarithmisch</string>
+    <string name="transition_curve_s">S-Kurve</string>
     <string name="presentation_batch_d_transition_fade_out">Fade Out</string>
     <string name="presentation_batch_d_transition_intro_global">Gilt für alle Quellen – sofern nicht von einer Playlist überschrieben.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Standardverhalten für diese Playlist festlegen</string>

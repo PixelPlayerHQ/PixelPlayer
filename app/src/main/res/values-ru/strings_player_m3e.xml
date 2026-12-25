@@ -44,7 +44,6 @@
     <string name="player_buttons_hide_action">Перенести в меню ⋯</string>
     <string name="player_buttons_reset_dialog_title">Сбросить кнопки</string>
     <string name="player_buttons_reset_dialog_body">Вернуть стандартные кнопки и порядок по умолчанию?</string>
-    <string name="player_buttons_saving">Сохранение кнопок…</string>
     <string name="setting_mini_player_progress_title">Прогресс мини-плеера</string>
     <string name="setting_mini_player_progress_desc">Как мини-плеер показывает, какая часть трека уже проиграна.</string>
     <string name="setting_mini_player_progress_ring">Кольцо</string>

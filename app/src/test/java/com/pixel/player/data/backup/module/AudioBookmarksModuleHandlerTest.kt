@@ -6,7 +6,7 @@ import com.pixel.player.data.database.AudioBookmarkEntity
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.SongSummary
-import com.pixel.player.data.database.restoredBookmarkSongId
+import com.pixel.player.data.database.restoredSongId
 import com.pixel.player.data.repository.AudioBookmarkRepositoryImpl
 import io.mockk.Runs
 import io.mockk.coEvery
@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test
 
 class AudioBookmarksModuleHandlerTest {
     private val gson = GsonBuilder().serializeNulls().create()
-    private val sourceDao = mockk<MusicDao>()
+    private val sourceDao = mockk<MusicDao> { coEvery { getRemovedSongSummaries() } returns emptyList() }
     private val targetDao = mockk<MusicDao>()
     private val bookmarks = mockk<AudioBookmarkDao>(relaxed = true)
 
@@ -75,7 +75,7 @@ class AudioBookmarksModuleHandlerTest {
         coEvery { targetDao.getSongsByIdsListSimple(any()) } returns emptyList()
 
         val restored = restoreOnTarget(legacy).single()
-        assertEquals(restoredBookmarkSongId("1"), restored.songId)
+        assertEquals(restoredSongId("1"), restored.songId)
         assertEquals("Gone", restored.songTitle)
         assertEquals("Drop", restored.title)
         assertEquals(5000L, restored.timestampMs)
@@ -96,7 +96,7 @@ class AudioBookmarksModuleHandlerTest {
         coEvery { targetDao.getAllLocalSongSummaries() } returns emptyList()
         coEvery { targetDao.getSongsByIdsListSimple(any()) } returns emptyList()
         val restored = restoreOnTarget(payload)
-        assertEquals(setOf(restoredBookmarkSongId("130"), restoredBookmarkSongId("131")), restored.map { it.songId }.toSet())
+        assertEquals(setOf(restoredSongId("130"), restoredSongId("131")), restored.map { it.songId }.toSet())
 
         // The scan gives id 130 to another chapter by the same artist, and 131 to nothing.
         val scanned = listOf(song(130, "Chapter 11", "art://130"), song(150, "Chapter 31", "art://150"), song(151, "Chapter 32", "art://151"))
@@ -126,7 +126,7 @@ class AudioBookmarksModuleHandlerTest {
         coEvery { targetDao.getSongsByIdsListSimple(any()) } returns emptyList()
 
         val restored = restoreOnTarget(payload).associate { it.title to it.songId }
-        assertEquals(mapOf("Drop" to "1", "Chorus" to restoredBookmarkSongId("2")), restored)
+        assertEquals(mapOf("Drop" to "1", "Chorus" to restoredSongId("2")), restored)
     }
 
     @Test

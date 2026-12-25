@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="one">%d chanson indisponible</item>
+        <item quantity="other">%d chansons indisponibles</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Supprimées, ou sur une carte mémoire ou un serveur non connecté.</string>
+    <string name="playlist_unavailable_remove_title">Retirer les chansons indisponibles ?</string>
+    <string name="playlist_unavailable_remove_body">Elles sont seulement retirées de cette playlist. Les chansons d’une carte mémoire ou d’un serveur non connecté n’y reviendront pas d’elles-mêmes.</string>
+</resources>

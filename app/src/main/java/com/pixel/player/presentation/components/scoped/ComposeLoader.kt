@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.first
@@ -51,8 +52,16 @@ fun rememberSmoothProgress(
     sampleWhilePausedMs: Long = 800L,
     isVisible: Boolean = true
 ): Pair<androidx.compose.runtime.State<Float>, androidx.compose.runtime.State<Long>> {
-    var sampledPosition by remember { mutableLongStateOf(0L) }
-    var sampledFraction by remember { mutableFloatStateOf(0f) }
+    // The effect below runs after the first frame, so that one needs the position from here. Reading
+    // it unobserved keeps the position's ticks from recomposing the caller.
+    val initialPosition = remember {
+        Snapshot.withoutReadObservation { currentPositionProvider() }
+            .coerceIn(0L, totalDuration.coerceAtLeast(0L))
+    }
+    var sampledPosition by remember { mutableLongStateOf(initialPosition) }
+    var sampledFraction by remember {
+        mutableFloatStateOf(initialPosition / totalDuration.coerceAtLeast(1L).toFloat())
+    }
 
     val latestPositionProvider by rememberUpdatedState(newValue = currentPositionProvider)
     val latestIsPlayingProvider by rememberUpdatedState(newValue = isPlayingProvider)

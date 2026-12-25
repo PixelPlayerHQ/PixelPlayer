@@ -19,6 +19,9 @@ data class SubsonicRadioSeed(
     val genre: String?,
 )
 
+/** A song the server offered; [isSimilar] when it came from a similar-songs list, not a fallback. */
+data class SubsonicRadioPick(val song: NavidromeSong, val isSimilar: Boolean)
+
 /**
  * Songs to continue after a Subsonic song, from whatever the server offers, in this order:
  * 1. `getSimilarSongs2` for the song's artist,
@@ -35,7 +38,11 @@ data class SubsonicRadioSeed(
  */
 @Singleton
 class SubsonicRadioSource @Inject constructor() {
-    private class Step(val endpoint: String, val fetch: suspend (count: Int) -> Result<List<NavidromeSong>>)
+    private class Step(
+        val endpoint: String,
+        val isSimilar: Boolean,
+        val fetch: suspend (count: Int) -> Result<List<NavidromeSong>>,
+    )
 
     /**
      * Songs from the chain on the server of [api] (the seed's account), in chain order without
@@ -45,10 +52,10 @@ class SubsonicRadioSource @Inject constructor() {
         api: NavidromeApiService,
         seed: SubsonicRadioSeed,
         accept: (NavidromeSong) -> Boolean,
-        isEnough: (List<NavidromeSong>) -> Boolean,
+        isEnough: (List<SubsonicRadioPick>) -> Boolean,
         fetchCount: Int = FETCH_COUNT,
-    ): List<NavidromeSong> {
-        val collected = LinkedHashMap<String, NavidromeSong>()
+    ): List<SubsonicRadioPick> {
+        val collected = LinkedHashMap<String, SubsonicRadioPick>()
         for (step in stepsFor(api, seed)) {
             if (api.isEndpointMissing(step.endpoint)) continue
             val result = step.fetch(fetchCount)
@@ -65,7 +72,7 @@ class SubsonicRadioSource @Inject constructor() {
             }
             for (song in songs) {
                 if (song.id.isEmpty() || song.id == seed.songId || song.id in collected) continue
-                if (accept(song)) collected[song.id] = song
+                if (accept(song)) collected[song.id] = SubsonicRadioPick(song, step.isSimilar)
             }
             val soFar = collected.values.toList()
             if (isEnough(soFar)) return soFar
@@ -75,14 +82,16 @@ class SubsonicRadioSource @Inject constructor() {
 
     private fun stepsFor(api: NavidromeApiService, seed: SubsonicRadioSeed): List<Step> = buildList {
         seed.artistId?.let { artistId ->
-            add(Step(ENDPOINT_SIMILAR_2) { count -> api.getSimilarSongs2(artistId, count) })
+            add(Step(ENDPOINT_SIMILAR_2, isSimilar = true) { count -> api.getSimilarSongs2(artistId, count) })
         }
-        add(Step(ENDPOINT_SIMILAR) { count -> api.getSimilarSongs(seed.songId, count) })
+        add(Step(ENDPOINT_SIMILAR, isSimilar = true) { count -> api.getSimilarSongs(seed.songId, count) })
         if (seed.artistId != null || seed.artistName != null) {
-            add(Step(ENDPOINT_TOP_SONGS) { count -> api.getArtistTopSongs(seed.artistId, seed.artistName, count) })
+            add(Step(ENDPOINT_TOP_SONGS, isSimilar = false) { count ->
+                api.getArtistTopSongs(seed.artistId, seed.artistName, count)
+            })
         }
         seed.genre?.let { genre ->
-            add(Step(ENDPOINT_RANDOM) { count -> api.getRandomSongs(size = count, genre = genre) })
+            add(Step(ENDPOINT_RANDOM, isSimilar = false) { count -> api.getRandomSongs(size = count, genre = genre) })
         }
     }
 

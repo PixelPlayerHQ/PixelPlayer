@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.share
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -34,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -52,8 +55,10 @@ import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
@@ -83,6 +88,8 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.pixel.player.R
+import com.pixel.player.presentation.components.WholeWordAutoSize
+import com.pixel.player.utils.casingLocaleFor
 import com.pixel.player.utils.formatDuration
 import java.text.DateFormat
 import java.util.Date
@@ -111,7 +118,22 @@ private val CondensedBlack = flexFont(weight = 900, width = 25f, rond = 0f)
 private val WideBlack = flexFont(weight = 900, width = 140f, rond = 40f)
 private val Mono = FontFamily.Monospace
 
-private const val RECEIPT_COLUMNS = 28
+private val ReceiptTextSize = 14.sp
+
+/** Every receipt line is this tall whatever script it is in, so the same rows always fit. */
+private val ReceiptLineHeight = 18.dp
+
+/** Width of the rank or item count in front of a receipt entry: three characters. */
+private val ReceiptIndent = 25.dp
+
+private val ReceiptLeaderGap = 6.dp
+private val ReceiptDotSize = 1.6.dp
+
+/** Distance between leader dots: one character of the receipt's font. */
+private val ReceiptDotPitch = 8.4.dp
+
+/** How far, as a share of the largest size, card text shrinks before a very long word is split. */
+private const val WHOLE_WORD_MIN_SCALE = 0.35f
 
 /** Renders [content] in the look [options] asks for, filling a [CARD_DESIGN_WIDTH_DP]-wide canvas. */
 @Composable
@@ -185,7 +207,7 @@ private fun ArtworkCard(
                         }
                         Spacer(Modifier.height(24.dp))
                     }
-                    CardText(stringResource(content.headlineRes).uppercase(), colors.accent, RoundedBold, 12.sp, letterSpacing = 0.18.em)
+                    CardText(upperLabel(content.headlineRes), colors.accent, RoundedBold, 12.sp, letterSpacing = 0.18.em)
                     Spacer(Modifier.height(6.dp))
                     FittedText(
                         text = songText(content.subject, colors.contentMuted),
@@ -236,13 +258,13 @@ private fun QuoteCard(
     Column(modifier.background(colors.background).padding(horizontal = 36.dp, vertical = 32.dp)) {
         val headline = when (content) {
             is ShareCardContent.Lyrics -> "\u201C"
-            is ShareCardContent.NowPlaying -> stringResource(content.headlineRes)
-            is ShareCardContent.Listening -> content.rangeLabel
+            is ShareCardContent.NowPlaying -> upperLabel(content.headlineRes)
+            is ShareCardContent.Listening -> content.rangeLabel.uppercase(LocalConfiguration.current.locales[0])
         }
         if (content is ShareCardContent.Lyrics) {
             CardText(headline, colors.accent, FontFamily.Serif, 120.sp, modifier = Modifier.height(84.dp), lineHeight = 1.em)
         } else {
-            CardText(headline.uppercase(), colors.accent, FontFamily.Serif, 14.sp, letterSpacing = 0.2.em)
+            CardText(headline, colors.accent, FontFamily.Serif, 14.sp, letterSpacing = 0.2.em)
             Spacer(Modifier.height(16.dp))
         }
         val body = when (content) {
@@ -329,13 +351,15 @@ private fun PosterCard(
         ) {
             // The body already shows a song card's title and artist, so its side carries the album.
             val sideLabel = when (content) {
-                is ShareCardContent.Listening -> "${content.rangeLabel} \u00B7 ${content.totalTime}"
-                is ShareCardContent.NowPlaying -> content.subject.album.ifBlank { stringResource(content.headlineRes) }
-                is ShareCardContent.Lyrics -> if (showSubject) "${content.subject.title} \u00B7 ${content.subject.artist}" else ""
+                is ShareCardContent.Listening ->
+                    "${content.rangeLabel} \u00B7 ${content.totalTime}".uppercase(LocalConfiguration.current.locales[0])
+                is ShareCardContent.NowPlaying -> content.subject.album.uppercaseName().ifBlank { upperLabel(content.headlineRes) }
+                is ShareCardContent.Lyrics ->
+                    if (showSubject) "${content.subject.title.uppercaseName()} \u00B7 ${content.subject.artist.uppercaseName()}" else ""
             }
             // Runs along the text column's height; shrinks before it ellipsizes.
             CardText(
-                text = sideLabel.uppercase(),
+                text = sideLabel,
                 color = colors.accent,
                 fontFamily = RoundedBold,
                 size = 11.sp,
@@ -346,7 +370,7 @@ private fun PosterCard(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 val body = when (content) {
-                    is ShareCardContent.Lyrics -> AnnotatedString(content.lines.joinToString("\n").uppercase())
+                    is ShareCardContent.Lyrics -> AnnotatedString(content.lines.joinToString("\n").uppercaseName())
                     is ShareCardContent.NowPlaying -> songText(content.subject, colors.accent, uppercase = true)
                     is ShareCardContent.Listening -> listeningText(content, aspect, colors.accent, colors.contentMuted, uppercase = true)
                 }
@@ -448,17 +472,18 @@ private fun BlockCard(
                 Spacer(Modifier.width(16.dp))
             }
             val (top, bottom) = when (content) {
-                is ShareCardContent.Listening -> stringResource(R.string.share_card_my_listening) to content.rangeLabel
-                is ShareCardContent.NowPlaying -> stringResource(content.headlineRes) to content.subject.album
-                is ShareCardContent.Lyrics -> if (showSubject) content.subject.title to content.subject.artist else null to null
+                is ShareCardContent.Listening -> upperLabel(R.string.share_card_my_listening) to content.rangeLabel
+                is ShareCardContent.NowPlaying -> upperLabel(content.headlineRes) to content.subject.album
+                is ShareCardContent.Lyrics ->
+                    if (showSubject) content.subject.title.uppercaseName() to content.subject.artist else null to null
             }
             Column(Modifier.weight(1f)) {
-                top?.let { CardText(it.uppercase(), colors.onAccent, WideBlack, 15.sp, letterSpacing = 0.04.em) }
+                top?.let { CardText(it, colors.onAccent, WideBlack, 15.sp, letterSpacing = 0.04.em, minSize = 10.sp) }
                 bottom?.let { CardText(it, colors.onAccent.copy(alpha = 0.75f), RoundedMedium, 14.sp) }
             }
         }
         val body = when (content) {
-            is ShareCardContent.Lyrics -> AnnotatedString(content.lines.joinToString("\n").lowercase())
+            is ShareCardContent.Lyrics -> AnnotatedString(content.lines.joinToString("\n").let { it.lowercase(casingLocaleFor(it)) })
             is ShareCardContent.NowPlaying -> songText(content.subject, colors.onAccent.copy(alpha = 0.7f))
             is ShareCardContent.Listening -> listeningText(content, ShareCardAspect.PORTRAIT, colors.onAccent, colors.onAccent.copy(alpha = 0.7f))
         }
@@ -504,30 +529,33 @@ private fun ReceiptCard(
     }
     val date = remember(stamp, locale) { DateFormat.getDateInstance(DateFormat.SHORT, locale).format(Date(stamp)) }
     val grayscale = remember { ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) }
-    val compact = aspect == ShareCardAspect.SQUARE
+    // Only the story is tall enough for wide margins and every line; the square also goes without
+    // the barcode. What is left takes all of the aspect's ranked entries.
+    val isStory = aspect == ShareCardAspect.STORY
+    val isSquare = aspect == ShareCardAspect.SQUARE
     val receiptShape = remember { ReceiptShape(toothWidth = 12.dp, toothHeight = 7.dp) }
     Box(modifier.background(colors.accentContainer), contentAlignment = Alignment.Center) {
         Column(
             Modifier
-                .padding(horizontal = 30.dp, vertical = if (compact) 14.dp else 28.dp)
+                .padding(horizontal = 30.dp, vertical = if (isStory) 28.dp else 14.dp)
                 .fillMaxSize()
                 .shadow(10.dp, receiptShape)
                 .background(colors.paper, receiptShape)
-                .padding(horizontal = 18.dp, vertical = if (compact) 18.dp else 26.dp),
+                .padding(horizontal = 18.dp, vertical = if (isStory) 26.dp else 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             CardText(stringResource(R.string.share_card_brand).uppercase(), ink, Mono, 20.sp, weight = FontWeight.Bold, letterSpacing = 0.2.em)
             val kind = when (content) {
-                is ShareCardContent.Lyrics -> stringResource(R.string.share_card_receipt_lyrics)
-                is ShareCardContent.NowPlaying -> stringResource(content.headlineRes)
-                is ShareCardContent.Listening -> content.rangeLabel
+                is ShareCardContent.Lyrics -> upperLabel(R.string.share_card_receipt_lyrics)
+                is ShareCardContent.NowPlaying -> upperLabel(content.headlineRes)
+                is ShareCardContent.Listening -> content.rangeLabel.uppercase(locale)
             }
-            ReceiptLine(ShareCardText.receiptCentered("*** ${kind.uppercase()} ***", RECEIPT_COLUMNS), faded)
-            ReceiptLine(ShareCardText.receiptRow(stringResource(R.string.share_card_receipt_date).uppercase(), date, RECEIPT_COLUMNS), ink)
+            ReceiptCenteredLine("*** $kind ***", faded)
+            ReceiptRow(upperLabel(R.string.share_card_receipt_date), date, ink)
             ReceiptRule(ink)
             when (content) {
                 is ShareCardContent.Lyrics -> {
-                    if (cover != null && !compact) {
+                    if (cover != null && !isSquare) {
                         Image(cover, null, contentScale = ContentScale.Crop, colorFilter = grayscale, modifier = Modifier.padding(vertical = 8.dp).size(84.dp))
                     }
                     FittedText(
@@ -545,7 +573,10 @@ private fun ReceiptCard(
                     }
                 }
                 is ShareCardContent.NowPlaying -> {
-                    Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier.weight(1f).fillMaxWidth().padding(vertical = if (isSquare) 6.dp else 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         if (cover != null) {
                             Image(
                                 cover,
@@ -559,42 +590,40 @@ private fun ReceiptCard(
                         }
                     }
                     ReceiptRule(ink)
-                    ReceiptSongRows(content.subject, ink, faded, showAlbum = true)
+                    ReceiptSongRows(content.subject, ink, faded, showAlbum = !isSquare)
                     ReceiptRule(ink)
-                    ReceiptLine(
-                        ShareCardText.receiptRow(stringResource(R.string.share_card_total_time).uppercase(), formatDuration(content.subject.durationMs), RECEIPT_COLUMNS),
-                        ink,
-                        bold = true,
-                    )
+                    ReceiptRow(upperLabel(R.string.share_card_total_time), formatDuration(content.subject.durationMs), ink, bold = true)
                 }
                 is ShareCardContent.Listening -> {
-                    WholeRowsColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 6.dp)) {
+                    WholeRowsColumn(Modifier.weight(1f).fillMaxWidth().padding(vertical = 4.dp)) {
                         val entries = aspect.listeningEntries
-                        ReceiptLine(stringResource(R.string.share_card_top_songs).uppercase(), ink, bold = true)
+                        ReceiptLine(upperLabel(R.string.share_card_top_songs), ink, Modifier.layoutId(LeadsNextRow), bold = true)
                         content.topSongs.take(entries).forEachIndexed { index, entry ->
-                            ReceiptLine(ShareCardText.receiptRow(rank(index) + entry.title, entry.value, RECEIPT_COLUMNS), ink)
-                            if (aspect == ShareCardAspect.STORY && entry.subtitle != null) {
-                                ReceiptLine("   " + ShareCardText.truncateChars(entry.subtitle, RECEIPT_COLUMNS - 3), faded)
+                            ReceiptItemRow(rank(index), entry.title, entry.value, ink)
+                            if (isStory && entry.subtitle != null) {
+                                ReceiptLine(entry.subtitle, faded, indent = ReceiptIndent)
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        ReceiptLine(stringResource(R.string.share_card_top_artists).uppercase(), ink, bold = true)
+                        Spacer(Modifier.layoutId(LeadsNextRow).height(6.dp))
+                        ReceiptLine(upperLabel(R.string.share_card_top_artists), ink, Modifier.layoutId(LeadsNextRow), bold = true)
                         content.topArtists.take(entries).forEachIndexed { index, entry ->
-                            ReceiptLine(ShareCardText.receiptRow(rank(index) + entry.title, entry.value, RECEIPT_COLUMNS), ink)
+                            ReceiptItemRow(rank(index), entry.title, entry.value, ink)
                         }
                     }
                     ReceiptRule(ink)
-                    ReceiptLine(ShareCardText.receiptRow(stringResource(R.string.share_card_total_time).uppercase(), content.totalTime, RECEIPT_COLUMNS), ink, bold = true)
-                    if (!compact) {
-                        ReceiptLine(ShareCardText.receiptRow(stringResource(R.string.share_card_plays).uppercase(), content.playCount.toString(), RECEIPT_COLUMNS), ink)
-                        ReceiptLine(ShareCardText.receiptRow(stringResource(R.string.share_card_unique_songs).uppercase(), content.uniqueSongs.toString(), RECEIPT_COLUMNS), ink)
+                    ReceiptRow(upperLabel(R.string.share_card_total_time), content.totalTime, ink, bold = true)
+                    if (isStory) {
+                        ReceiptRow(upperLabel(R.string.share_card_plays), content.playCount.toString(), ink)
+                        ReceiptRow(upperLabel(R.string.share_card_unique_songs), content.uniqueSongs.toString(), ink)
                     }
                 }
             }
-            Spacer(Modifier.height(if (compact) 8.dp else 14.dp))
-            Barcode(content.subject.title + date, ink, Modifier.fillMaxWidth().height(if (compact) 26.dp else 40.dp))
-            Spacer(Modifier.height(8.dp))
-            ReceiptLine(ShareCardText.receiptCentered(stringResource(R.string.share_card_receipt_thanks).uppercase(), RECEIPT_COLUMNS), faded)
+            Spacer(Modifier.height(10.dp))
+            if (!isSquare) {
+                Barcode(content.subject.title + date, ink, Modifier.fillMaxWidth().height(30.dp))
+                Spacer(Modifier.height(8.dp))
+            }
+            ReceiptCenteredLine(upperLabel(R.string.share_card_receipt_thanks), faded)
         }
     }
 }
@@ -662,7 +691,11 @@ private fun FittedText(
             style = cardTextStyle(color, fontFamily, maxSize, lineHeight.em, TextUnit.Unspecified, FontWeight.Normal, textAlign)
                 .copy(fontStyle = fontStyle),
             overflow = TextOverflow.Ellipsis,
-            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = maxSize, stepSize = 0.5.sp),
+            autoSize = WholeWordAutoSize(
+                maxFontSizeSp = maxSize.value,
+                minFontSizeSp = 8f,
+                wholeWordMinFontSizeSp = maxSize.value * WHOLE_WORD_MIN_SCALE,
+            ),
         )
     }
 }
@@ -715,55 +748,162 @@ private fun cardTextStyle(
     lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
 )
 
+/** A receipt line at the reading-start side, [indent]ed to line up under a [ReceiptItemRow]'s label. */
 @Composable
-private fun ReceiptLine(text: String, color: Color, bold: Boolean = false) {
-    BasicText(
+private fun ReceiptLine(
+    text: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+    bold: Boolean = false,
+    indent: Dp = 0.dp,
+) {
+    Box(
+        modifier.fillMaxWidth().height(ReceiptLineHeight).padding(start = indent),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        ReceiptText(text, color, bold, Modifier.wrapContentHeight(unbounded = true))
+    }
+}
+
+/** A line in the middle of the receipt, which shrinks a little before it is cut. */
+@Composable
+private fun ReceiptCenteredLine(text: String, color: Color) {
+    Box(Modifier.fillMaxWidth().height(ReceiptLineHeight), contentAlignment = Alignment.Center) {
+        CardText(
+            text = text,
+            color = color,
+            fontFamily = Mono,
+            size = ReceiptTextSize,
+            modifier = Modifier.wrapContentHeight(unbounded = true),
+            lineHeight = 1.3.em,
+            minSize = 9.sp,
+        )
+    }
+}
+
+@Composable
+private fun ReceiptText(text: String, color: Color, bold: Boolean, modifier: Modifier = Modifier) {
+    CardText(
         text = text,
-        modifier = Modifier.fillMaxWidth(),
-        style = cardTextStyle(color, Mono, 14.sp, 1.3.em, TextUnit.Unspecified, if (bold) FontWeight.Bold else FontWeight.Normal, TextAlign.Start),
-        maxLines = 1,
-        softWrap = false,
-        overflow = TextOverflow.Clip,
+        color = color,
+        fontFamily = Mono,
+        size = ReceiptTextSize,
+        modifier = modifier,
+        weight = if (bold) FontWeight.Bold else FontWeight.Normal,
+        lineHeight = 1.3.em,
+    )
+}
+
+/**
+ * [label] at the reading-start side and [value] flush with the other edge, dot leaders between
+ * them. Sized by what the text really measures, since the monospace font has no glyphs for many
+ * scripts and their fallback fonts are wider or narrower.
+ */
+@Composable
+private fun ReceiptRow(label: String, value: String, color: Color, modifier: Modifier = Modifier, bold: Boolean = false) {
+    Layout(
+        content = {
+            ReceiptText(label, color, bold)
+            ReceiptText(value, color, bold)
+            Spacer(Modifier.dotLeader(color))
+        },
+        modifier = modifier.fillMaxWidth().height(ReceiptLineHeight),
+    ) { (labelText, valueText, leader), constraints ->
+        val gap = ReceiptLeaderGap.roundToPx()
+        val widths = ShareCardText.receiptRowWidths(
+            width = constraints.maxWidth,
+            label = labelText.maxIntrinsicWidth(Constraints.Infinity),
+            value = valueText.maxIntrinsicWidth(Constraints.Infinity),
+            gap = gap,
+            minLeader = ReceiptDotPitch.roundToPx(),
+        )
+        val shownLabel = labelText.measure(Constraints(maxWidth = widths.label))
+        val shownValue = valueText.measure(Constraints(maxWidth = widths.value))
+        val dotSize = ReceiptDotSize.roundToPx()
+        val dots = leader.measure(Constraints.fixed(widths.leader, dotSize))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            val valueTop = (constraints.maxHeight - shownValue.height) / 2
+            val baseline = valueTop + shownValue[FirstBaseline]
+            shownLabel.placeRelative(0, baseline - shownLabel[FirstBaseline])
+            dots.placeRelative(widths.label + gap, baseline - dotSize)
+            shownValue.placeRelative(constraints.maxWidth - shownValue.width, valueTop)
+        }
+    }
+}
+
+/** A [ReceiptRow] with a rank or an item count in front of its label. */
+@Composable
+private fun ReceiptItemRow(marker: String, label: String, value: String, color: Color, bold: Boolean = false) {
+    Row(Modifier.fillMaxWidth()) {
+        ReceiptLine(marker, color, Modifier.width(ReceiptIndent), bold = bold)
+        ReceiptRow(label, value, color, Modifier.weight(1f), bold = bold)
+    }
+}
+
+/** Dots placed from the value's side, so that they line up in columns from row to row. */
+private fun Modifier.dotLeader(color: Color): Modifier = drawBehind {
+    val dot = size.height
+    var distance = 0f
+    while (distance + dot <= size.width) {
+        val left = if (layoutDirection == LayoutDirection.Rtl) distance else size.width - dot - distance
+        drawRect(color, topLeft = Offset(left, 0f), size = Size(dot, dot))
+        distance += ReceiptDotPitch.toPx()
+    }
+}
+
+/** A dashed line from edge to edge. */
+@Composable
+private fun ReceiptRule(color: Color) {
+    Spacer(
+        Modifier.fillMaxWidth().height(14.dp).drawBehind {
+            val dash = Size(5.dp.toPx(), 1.2.dp.toPx())
+            val steps = ((size.width - dash.width) / ReceiptDotPitch.toPx()).roundToInt()
+            val step = (size.width - dash.width) / steps
+            repeat(steps + 1) { index ->
+                drawRect(color, topLeft = Offset(index * step, (size.height - dash.height) / 2f), size = dash, alpha = 0.55f)
+            }
+        }
     )
 }
 
 @Composable
-private fun ReceiptRule(color: Color) {
-    ReceiptLine("-".repeat(RECEIPT_COLUMNS), color.copy(alpha = 0.55f))
-}
-
-@Composable
 private fun ReceiptSongRows(subject: ShareCardSubject, ink: Color, faded: Color, showAlbum: Boolean) {
-    val count = stringResource(R.string.share_card_receipt_item_count)
     val duration = if (subject.durationMs > 0) formatDuration(subject.durationMs) else ""
-    ReceiptLine(ShareCardText.receiptRow("$count ${subject.title.uppercase()}", duration, RECEIPT_COLUMNS), ink, bold = true)
-    ReceiptLine("   " + ShareCardText.truncateChars(subject.artist, RECEIPT_COLUMNS - 3), faded)
+    ReceiptItemRow(stringResource(R.string.share_card_receipt_item_count), subject.title.uppercaseName(), duration, ink, bold = true)
+    ReceiptLine(subject.artist, faded, indent = ReceiptIndent)
     if (showAlbum && subject.album.isNotBlank()) {
-        ReceiptLine("   " + ShareCardText.truncateChars(subject.album, RECEIPT_COLUMNS - 3), faded)
+        ReceiptLine(subject.album, faded, indent = ReceiptIndent)
     }
 }
 
-/** Stacks rows top to bottom and leaves out every row from the first one that would be cut. */
+/** Layout id of a [WholeRowsColumn] row that means nothing without the row below it. */
+private object LeadsNextRow
+
+/**
+ * Stacks rows top to bottom and leaves out every row from the first one that would be cut, along
+ * with the headings and spacing that end up with no row below them.
+ */
 @Composable
 private fun WholeRowsColumn(modifier: Modifier, content: @Composable () -> Unit) {
     Layout(content = content, modifier = modifier) { measurables, constraints ->
         val loose = constraints.copy(minHeight = 0)
-        var y = 0
-        val placed = buildList {
-            for (measurable in measurables) {
-                val placeable = measurable.measure(loose)
-                if (y + placeable.height > constraints.maxHeight) break
-                add(y to placeable)
-                y += placeable.height
-            }
-        }
+        val rows = measurables.map { it.measure(loose) }
+        val shown = ShareCardText.wholeRowCount(
+            heights = rows.map { it.height },
+            leadsNext = measurables.map { it.layoutId == LeadsNextRow },
+            maxHeight = constraints.maxHeight,
+        )
         layout(constraints.maxWidth, constraints.maxHeight) {
-            placed.forEach { (top, placeable) -> placeable.placeRelative(0, top) }
+            var top = 0
+            rows.take(shown).forEach { row ->
+                row.placeRelative(0, top)
+                top += row.height
+            }
         }
     }
 }
 
-private fun rank(index: Int): String = (index + 1).toString().padStart(2, '0') + " "
+private fun rank(index: Int): String = (index + 1).toString().padStart(2, '0')
 
 @Composable
 private fun Barcode(seed: String, color: Color, modifier: Modifier) {
@@ -808,13 +948,15 @@ private fun SubjectRow(
 private fun ListeningHeadline(content: ShareCardContent.Listening, ink: Color, accent: Color, fontFamily: FontFamily) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         CardText(
-            "${stringResource(R.string.share_card_my_listening)} \u00B7 ${content.rangeLabel}".uppercase(),
+            "${stringResource(R.string.share_card_my_listening)} \u00B7 ${content.rangeLabel}"
+                .uppercase(LocalConfiguration.current.locales[0]),
             accent,
             fontFamily,
             12.sp,
             letterSpacing = 0.16.em,
+            minSize = 8.sp,
         )
-        CardText(content.totalTime, ink, fontFamily, 44.sp, lineHeight = 1.1.em)
+        CardText(content.totalTime, ink, fontFamily, 44.sp, lineHeight = 1.1.em, minSize = 24.sp)
         CardText(
             pluralStringResource(R.plurals.share_card_play_count, content.playCount, content.playCount),
             ink.copy(alpha = 0.7f),
@@ -854,13 +996,20 @@ private fun Wordmark(color: Color, modifier: Modifier = Modifier) {
     CardText(stringResource(R.string.share_card_brand), color, RoundedBold, 12.sp, modifier = modifier, letterSpacing = 0.08.em)
 }
 
+/** A translated label in capitals, by the rules of the app's language. */
+@Composable
+private fun upperLabel(@StringRes id: Int): String = stringResource(id).uppercase(LocalConfiguration.current.locales[0])
+
+/** A title, name or lyric, whose language is unknown, in capitals. */
+private fun String.uppercaseName(): String = uppercase(casingLocaleFor(this))
+
 private fun lyricsText(content: ShareCardContent.Lyrics): AnnotatedString = AnnotatedString(content.lines.joinToString("\n"))
 
 private fun songText(subject: ShareCardSubject, secondary: Color, uppercase: Boolean = false): AnnotatedString = buildAnnotatedString {
-    append(if (uppercase) subject.title.uppercase() else subject.title)
+    append(if (uppercase) subject.title.uppercaseName() else subject.title)
     append('\n')
     withStyle(SpanStyle(fontSize = 0.5.em, color = secondary)) {
-        append(if (uppercase) subject.artist.uppercase() else subject.artist)
+        append(if (uppercase) subject.artist.uppercaseName() else subject.artist)
     }
 }
 
@@ -872,13 +1021,13 @@ private fun listeningText(
     secondary: Color,
     uppercase: Boolean = false,
 ): AnnotatedString {
-    val songsLabel = stringResource(R.string.share_card_top_songs)
-    val artistsLabel = stringResource(R.string.share_card_top_artists)
+    val songsLabel = upperLabel(R.string.share_card_top_songs)
+    val artistsLabel = upperLabel(R.string.share_card_top_artists)
     return remember(content, aspect, accent, secondary, uppercase, songsLabel, artistsLabel) {
-        fun String.cased() = if (uppercase) uppercase() else this
+        fun String.cased() = if (uppercase) uppercaseName() else this
         val label = SpanStyle(fontSize = 0.6.em, color = accent, letterSpacing = 0.14.em, fontWeight = FontWeight.Bold)
         buildAnnotatedString {
-            withStyle(label) { append(songsLabel.uppercase()) }
+            withStyle(label) { append(songsLabel) }
             content.topSongs.take(aspect.listeningEntries).forEachIndexed { index, entry ->
                 append("\n${index + 1}  ")
                 append(ShareCardText.truncateAtWord(entry.title, 42).cased())
@@ -887,7 +1036,7 @@ private fun listeningText(
                 }
             }
             append("\n\n")
-            withStyle(label) { append(artistsLabel.uppercase()) }
+            withStyle(label) { append(artistsLabel) }
             content.topArtists.take(aspect.listeningEntries).forEachIndexed { index, entry ->
                 append("\n${index + 1}  ")
                 append(ShareCardText.truncateAtWord(entry.title, 42).cased())

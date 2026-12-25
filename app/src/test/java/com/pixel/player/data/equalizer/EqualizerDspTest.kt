@@ -214,6 +214,26 @@ class EqualizerDspTest {
     }
 
     @Test
+    fun nightMode_doesNotLetALoudPassageThroughAfterASeek() {
+        val settings = AudioEffectsSettings(nightModeEnabled = true, nightModePreset = NightModePreset.STRONG)
+        val dsp = dsp(settings, channels = 1)
+        val loud = sine(hz = 1_000.0, seconds = 1.0, amplitude = 0.9)
+        val playing = loud.copyOf()
+        dsp.process(playing, playing.size)
+        val steadyPeak = playing.takeLast(rate / 10).maxOf { abs(it) }
+
+        // The seek lands on music at once, or after the silence a decoder starts with.
+        for (silence in listOf(0, 1_105)) {
+            dsp.reset()
+            dsp.process(DoubleArray(silence), silence)
+            val afterSeek = loud.copyOf(2_048)
+            dsp.process(afterSeek, afterSeek.size)
+
+            assertThat(afterSeek.maxOf { abs(it) }).isAtMost(steadyPeak * 1.1)
+        }
+    }
+
+    @Test
     fun comparingOriginal_bypassesEveryEffectWhileTheyStaySwitchedOn() {
         val settings = AudioEffectsSettings(
             equalizerEnabled = true,
@@ -240,6 +260,21 @@ class EqualizerDspTest {
         assertThat(AudioEffectsSettings(nightModeEnabled = true).anyEnabled).isTrue()
         // Nothing to apply without a picked headphone.
         assertThat(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(enabled = true)).anyEnabled).isFalse()
+    }
+
+    @Test
+    fun effectsSwitchedOnAtNeutral_doNotKeepPlaybackOffOffload() {
+        val neutral = AudioEffectsSettings(
+            equalizerEnabled = true,
+            bassBoostEnabled = true,
+            virtualizerEnabled = true,
+            loudnessEnabled = true,
+        )
+
+        assertThat(neutral.anyEnabled).isFalse()
+        assertThat(dsp(neutral).isBypassed).isTrue()
+        assertThat(neutral.copy(bandLevelsDb = List(EqualizerDsp.BAND_COUNT) { if (it == 3) -1 else 0 }).anyEnabled).isTrue()
+        assertThat(neutral.copy(loudnessGainMb = 100).anyEnabled).isTrue()
     }
 
     @Test

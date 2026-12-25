@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Palabra por palabra (LRC mejorado)</string>
+    <string name="save_word_synced_lyrics_note">Algunos reproductores muestran los tiempos de cada palabra como texto.</string>
+    <string name="save_lyrics_replace_title">¿Reemplazar el archivo de letra?</string>
+    <string name="save_lyrics_replace_message">«%1$s» ya está junto a la canción. Al guardar se reemplaza todo su contenido.</string>
+    <string name="save_lyrics_replace_confirm">Reemplazar</string>
+</resources>

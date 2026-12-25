@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Адаптивный плеер</string>
+    <string name="widget_bar_label">Панель плеера</string>
+    <string name="widget_control_label">Управление плеером</string>
+    <string name="widget_grid_label">Квадратный плеер</string>
     <string name="widget_lyrics_label">Текст песни</string>
     <string name="widget_lyrics_desc">Текущая строка текста и следующая, с кнопкой воспроизведения/паузы</string>
     <string name="widget_lyrics_idle">Включите песню, чтобы увидеть здесь её текст</string>

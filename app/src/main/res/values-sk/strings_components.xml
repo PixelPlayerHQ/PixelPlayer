@@ -151,7 +151,6 @@
     <string name="reorder_tabs_sheet_title">Zmeniť poradie kariet knižnice</string>
     <string name="reorder_tabs_reset_dialog_title">Obnoviť poradie</string>
     <string name="reorder_tabs_reset_dialog_body">Obnoviť predvolené poradie kariet?</string>
-    <string name="reorder_tabs_reordering">Upravuje sa poradie kariet…</string>
     <string name="reorder_tabs_visible_title">Viditeľné karty</string>
     <string name="reorder_tabs_hidden_title">Skryté karty</string>
     <string name="reorder_tabs_hide_action">Skryť kartu</string>
@@ -168,7 +167,5 @@
     <string name="folder_state_excluded">Vylúčené</string>
     <string name="folder_state_included">Zahrnuté</string>
     <string name="song_field_album">Album</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="cd_album_icon">Album</string>
 </resources>

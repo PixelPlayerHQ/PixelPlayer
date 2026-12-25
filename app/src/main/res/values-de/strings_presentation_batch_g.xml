@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">Deine indizierten Titel stimmen mit den von Android gemeldeten Decodern auf diesem Gerät überein.</string>
     <string name="device_capabilities_finding_clear_title">Keine größeren Inkompatibilitäten</string>
     <string name="device_capabilities_finding_resample_body">Die Bibliothek erreicht %1$d Hz, was über der aktuellen Ausgangs-Sample-Rate liegt.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d lokale Titel können resampelt werden</string>
+    <string name="device_capabilities_finding_resample_title">Lokale Titel, die resampelt werden können: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">Ein vollständiger Rescan der Bibliothek kann fehlende MIME-, Bitraten- und Sample-Rate-Daten ergänzen.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d Titel haben unbekannte Metadaten</string>
+    <string name="device_capabilities_finding_unknown_title">Titel mit unbekannten Metadaten: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Zu überprüfende Formate: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d Titel können möglicherweise nicht nativ decodiert werden</string>
+    <string name="device_capabilities_finding_unsupported_title">Titel, die eventuell nicht abspielbar sind: %1$d</string>
     <string name="device_capabilities_findings_title">Kompatibilitätsergebnisse</string>
     <string name="device_capabilities_format_hardware">Hardware-Decoder</string>
     <string name="device_capabilities_format_library_count">%1$d in Bibliothek</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Software-Decoder</string>
     <string name="device_capabilities_format_unsupported">Kein Decoder gemeldet</string>
-    <string name="device_capabilities_formats_supported_count">%1$d unterstützte Titel</string>
+    <string name="device_capabilities_formats_supported_count">Unterstützte Titel: %1$d</string>
     <string name="device_capabilities_formats_title">Formatkompatibilität</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d unbekanntes Format</string>
+    <string name="device_capabilities_formats_unknown_count">Unbekanntes Format: %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">32-Bit-Float-Ausgabepfad</string>
     <string name="device_capabilities_memory_available_of">verfügbar von %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">Leistungsbericht</string>
     <string name="device_capabilities_review_title">Wiedergabe überprüfen</string>
     <string name="device_capabilities_storage_available">Verfügbar</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d Cloud-Songs</string>
+    <string name="device_capabilities_storage_cloud_count">Cloud-Songs: %1$d</string>
     <string name="device_capabilities_storage_device_used">Gerät belegt</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d lokale Songs</string>
+    <string name="device_capabilities_storage_music_count">Lokale Songs: %1$d</string>
     <string name="device_capabilities_storage_music_footprint">Speicherbedarf Musik</string>
     <string name="device_capabilities_storage_music_size">Musikgröße</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Lokaler Musikspeicher</string>
     <string name="device_capabilities_storage_total">%1$s gesamt</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d Dateien nicht lesbar</string>
+    <string name="device_capabilities_storage_unavailable_count">Nicht lesbare Dateien: %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">Limit: %1$d Alben pro Auswahl.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Queue + Abspielen beachtet die Auswahlreihenfolge.</string>
@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" von A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (maskiert)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (maskiert)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Beispiele</string>
     <string name="presentation_batch_g_artist_extract_from_title">Künstler aus Titel extrahieren</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">feat., ft., with in Songtiteln erkennen</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Erstellt</string>
     <string name="presentation_batch_g_backup_details">Backup-Details</string>
     <string name="presentation_batch_g_backup_device">Gerät</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d Einträge · aktuelle Daten werden ersetzt</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d von %2$d Modulen ausgewählt</string>
     <string name="presentation_batch_g_backup_restore_modules">Module wiederherstellen</string>
     <string name="presentation_batch_g_backup_restore_selected">Ausgewählte wiederherstellen</string>
@@ -300,6 +299,8 @@
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Noch keine Konzentrationsdaten</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Play drücken, um die Zeitlinie aufzubauen</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Noch keine Hördaten</string>
+    <string name="stats_empty_range_title">In diesem Zeitraum nichts gehört</string>
+    <string name="stats_empty_range_subtitle">Wähle einen anderen Zeitraum, um deine früheren Wiedergaben zu sehen.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Favoriten hören, um sie hier zu sehen.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Keine Top-Titel</string>
     <string name="presentation_batch_g_stats_grouped_4h">In 4-Stunden-Segmente gruppiert</string>
@@ -349,7 +350,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Hörzeit</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Gesamte Hörzeit im gewählten Zeitraum.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Wiedergaben</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Abgeschlossene Sessions pro Segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Wie viele Wiedergaben in jedem Segment begonnen haben.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Jahresbalken fassen deinen gesamten Verlauf zusammen.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">In 4-Stunden-Fenster aufgeteilt – zeigt deinen Tagesrhythmus.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Wochenbalken zeigen den Monatstrend.</string>
@@ -360,16 +361,11 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Wie sich die Hörzeit auf die Top-Titel verteilt.</string>
     <string name="presentation_batch_g_streaming_subtitle">Musik aus deinen Cloud-Accounts streamen</string>
     <string name="presentation_batch_g_streaming_title">Cloud-Streaming</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Ja</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer teilt Künstler-Tags anhand von Zeichen-Trennzeichen (;, ,, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.
-
-„Künstler aus Titel extrahieren“ erkennt Muster wie (feat. Künstler) in Songtiteln.
-
-Mit einem Backslash (\) lassen sich Zeichen-Trennzeichen maskieren.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer teilt Künstler-Tags anhand von Zeichen-Trennzeichen (;, ,, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.\n\n„Künstler aus Titel extrahieren“ erkennt Muster wie (feat. Künstler) in Songtiteln.\n\nMit einem Backslash (\\) lassen sich Zeichen-Trennzeichen maskieren.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Willkommen bei PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Aktualisiere auf die neueste PixelPlayer-Version und prüfe, ob das Problem weiterhin auftritt.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer-Version:</string>
@@ -502,4 +498,5 @@ Mit einem Backslash (\) lassen sich Zeichen-Trennzeichen maskieren.</string>
         <item>Frühjahrsputz: Toter Code entfernt, veraltete APIs migriert und Abhängigkeiten aktualisiert.</item>
     </string-array>
     <string name="selection_select_between">Alle zwischen den ausgewählten Titeln auswählen</string>
+    <string name="device_capabilities_format_built_in">In der App integrierter Decoder</string>
 </resources>

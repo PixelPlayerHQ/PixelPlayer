@@ -10,8 +10,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bluetooth
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +41,12 @@ import com.pixel.player.R
 import com.pixel.player.presentation.viewmodel.AudioOutputViewModel
 import com.pixel.player.utils.builtInOutputLabel
 import com.pixel.player.utils.deviceFormFactor
+
+/**
+ * How opaque secondary text in onPrimaryContainer is on the player and other primaryContainer
+ * surfaces. Any less, and a light theme leaves small text under a contrast of 4.5:1.
+ */
+internal const val SecondaryOnPrimaryContainerAlpha = 0.85f
 
 /**
  * "Playing from <source>" title for the full player's top bar. Falls back to [fallbackTitle]
@@ -51,6 +57,7 @@ internal fun PlayingFromHeader(
     source: QueueSource,
     fallbackTitle: String,
     contentColor: Color,
+    secondaryContentColor: Color,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
@@ -85,8 +92,9 @@ internal fun PlayingFromHeader(
         Text(
             text = stringResource(R.string.player_playing_from),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelSmall,
-            color = contentColor.copy(alpha = 0.72f)
+            color = secondaryContentColor
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -100,9 +108,9 @@ internal fun PlayingFromHeader(
             )
             if (onClick != null) {
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                     contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.72f),
+                    tint = secondaryContentColor,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -114,16 +122,16 @@ internal fun PlayingFromHeader(
  * Tonal chip naming where playback is heard, as on the Android 16 media card; opens the output
  * picker. The clickable [Surface] keeps a 48 dp touch target around the 36 dp pill.
  * Follows device changes only while [watching] (the full player is on screen); until the
- * device list arrives it falls back to the known Bluetooth device or this phone.
+ * device list arrives it falls back to this phone.
  */
 @Composable
 internal fun OutputDeviceChip(
     watching: Boolean,
-    bluetoothName: String?,
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    maxNameWidth: Dp = 112.dp,
     viewModel: AudioOutputViewModel = hiltViewModel()
 ) {
     DisposableEffect(viewModel, watching) {
@@ -132,11 +140,8 @@ internal fun OutputDeviceChip(
     }
     val outputs by viewModel.outputs.collectAsStateWithLifecycle()
     val active = outputs.firstOrNull { it.isActive }
-    val name = active?.name
-        ?: bluetoothName
-        ?: stringResource(rememberBuiltInOutputLabel())
-    val icon = active?.kind?.icon()
-        ?: if (bluetoothName != null) Icons.Rounded.Bluetooth else Icons.Rounded.PhoneAndroid
+    val name = active?.name ?: stringResource(rememberBuiltInOutputLabel())
+    val icon = active?.kind?.icon() ?: Icons.Rounded.PhoneAndroid
     val description = stringResource(R.string.player_output_chip_cd, name)
 
     Surface(
@@ -158,7 +163,7 @@ internal fun OutputDeviceChip(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 112.dp)
+                modifier = Modifier.widthIn(max = maxNameWidth)
             )
         }
     }

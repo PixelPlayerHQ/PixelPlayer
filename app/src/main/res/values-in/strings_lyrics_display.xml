@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Tempatkan setiap penyanyi di sisinya sendiri saat lirik menandai suara (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Vokal latar</string>
     <string name="lyrics_background_vocals_subtitle">Tampilkan vokal latar dengan teks lebih kecil di bawah baris utama</string>
+    <string name="lyrics_cd_open_full_screen">Buka lirik dalam layar penuh</string>
 </resources>

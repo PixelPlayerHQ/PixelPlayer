@@ -3,7 +3,6 @@
     <string name="setup_gate_preparing">Đang chuẩn bị thiết lập…</string>
     <string name="song_info_label_provider">Nguồn cung cấp</string>
     <string name="song_info_label_path">Đường dẫn</string>
-    <string name="cd_playlist_artwork">Danh sách phát</string>
     <string name="home_your_mix_subtitle">Dành cho bạn hôm nay</string>
     <string name="home_your_mix_queue_name">Mix của bạn</string>
     <string name="queue_name_liked_songs">Bài hát đã thích</string>

@@ -36,6 +36,14 @@ class DolbyFormatSupportTest {
     }
 
     @Test
+    fun formatsWithoutPlatformDecoderUseTheOneInTheApp() {
+        val builtIn = setOf("audio/ac3", "audio/alac")
+        assertThat(formatDecoder("audio/ac3", emptySet(), emptySet(), builtIn)).isEqualTo(FormatDecoder.BuiltIn)
+        assertThat(formatDecoder("audio/ac3", setOf("audio/ac3"), emptySet(), builtIn)).isEqualTo(FormatDecoder.Software)
+        assertThat(formatDecoder("audio/x-ms-wma", emptySet(), emptySet(), builtIn)).isEqualTo(FormatDecoder.None)
+    }
+
+    @Test
     fun deviceWithoutDolbyDecodersReportsAllThreeAsUnsupported() {
         for (mime in listOf("audio/ac3", "audio/eac3", "audio/eac3-joc")) {
             assertThat(isMimeTypeSupported(mime, setOf("audio/mp4a-latm", "audio/flac"))).isFalse()

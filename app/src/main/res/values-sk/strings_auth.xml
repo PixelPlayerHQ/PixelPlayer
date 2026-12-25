@@ -29,7 +29,7 @@
     <string name="auth_jellyfin_connection_subtitle">Zadajte adresu URL servera Jellyfin a prihlasovacie údaje.</string>
     <string name="auth_jellyfin_server_url_hint">Úplná adresa URL vrátane portu. Miestne adresy, adresy Tailscale a adresy s príponou .local alebo .lan môžu používať HTTP.</string>
     <string name="auth_jellyfin_username_hint">Používateľské meno účtu Jellyfin.</string>
-    <string name="auth_jellyfin_password_hint">Heslo účtu Jellyfin.</string>
+    <string name="auth_jellyfin_password_hint">Heslo účtu Jellyfin. Ak účet heslo nemá, nechajte pole prázdne.</string>
     <string name="auth_jellyfin_footer">Pripojí sa k serverom Jellyfin na streamovanie hudobnej knižnice</string>
     <string name="auth_web_retry">Skúsiť znova</string>
     <string name="auth_username_placeholder_admin">admin</string>

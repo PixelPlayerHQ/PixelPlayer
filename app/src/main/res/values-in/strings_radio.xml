@@ -26,6 +26,7 @@
     <string name="radio_retry">Coba lagi</string>
     <string name="radio_choose_country">Pilih negara</string>
     <string name="radio_search_countries">Cari negara</string>
+    <string name="radio_no_country_results">Tidak ada negara yang cocok dengan pencarian Anda.</string>
     <plurals name="radio_station_count">
         <item quantity="other">%1$d stasiun</item>
     </plurals>

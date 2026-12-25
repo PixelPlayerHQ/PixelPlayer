@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Upraviť %d skladbu</item>
+        <item quantity="few">Upraviť %d skladby</item>
+        <item quantity="many">Upraviť %d skladby</item>
+        <item quantity="other">Upraviť %d skladieb</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">Nahradí sa obal vybranej skladby.</item>
+        <item quantity="few">Nahradia sa obaly všetkých %d vybraných skladieb.</item>
+        <item quantity="many">Nahradia sa obaly všetkých %d vybraných skladieb.</item>
+        <item quantity="other">Nahradia sa obaly všetkých %d vybraných skladieb.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">Aktualizovaná %d skladba</item>
+        <item quantity="few">Aktualizované %d skladby</item>
+        <item quantity="many">Aktualizovaných %d skladby</item>
+        <item quantity="other">Aktualizovaných %d skladieb</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Aktualizuje sa skladba %1$d z %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Úprava značiek</string>
+    <string name="bulk_tag_edit_already_running">Skladby sa ešte aktualizujú. Skúste to znova, keď sa to dokončí.</string>
+    <string name="tag_error_too_long">%1$s: zadajte najviac %2$d znakov</string>
+    <string name="tag_error_gain">%1$s: zadajte číslo v dB, napríklad -6.50</string>
+    <string name="tag_error_no_title">Zadajte názov</string>
+    <string name="tag_error_field_count">Naraz možno zmeniť najviac %1$d vlastných polí</string>
+    <string name="tag_error_field_reserved">%1$s nemôže byť vlastné pole. Použite preň pole v tomto formulári.</string>
+    <string name="tag_error_field_twice">Pole %1$s je zadané dvakrát</string>
+    <string name="tag_error_field_no_value">Zadajte hodnotu poľa %1$s</string>
+    <string name="tag_error_field_no_name">Zadajte názov každého vlastného poľa</string>
+    <string name="tag_error_field_name_characters">Názvy polí môžu obsahovať iba A–Z, 0–9, medzery, bodky, pomlčky a podčiarkovníky</string>
+    <string name="no_app_to_pick_files">Žiadna aplikácia v tomto zariadení nedokáže otvoriť výber súborov</string>
+</resources>

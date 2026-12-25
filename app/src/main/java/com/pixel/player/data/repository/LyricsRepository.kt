@@ -4,81 +4,70 @@ import com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsResolution
 import com.pixel.player.data.model.LyricsSourcePreference
+import com.pixel.player.data.model.OfflineLyrics
 import com.pixel.player.data.model.Song
 
 interface LyricsRepository {
     /**
-     * Returns already-persisted lyrics without performing any network request.
-     */
-    suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>?
-
-    /**
-     * Get lyrics for a song with source preference support. Embedded lyrics that are present but
-     * unreadable fall through to the next source, online included.
+     * The lyrics to show for [song]. Lyrics the user picked, imported or edited always win; the
+     * other sources are tried in the order of [sourcePreference]. What was found online or on a
+     * media server is saved and used when that source has its turn again.
      *
-     * @param song The song to get lyrics for
-     * @param sourcePreference The preferred order of sources to try (API, Embedded, Local)
-     * @param forceRefresh If true, bypasses in-memory cache
-     * @return Lyrics object or null if not found
-     */
-    suspend fun getLyrics(
-        song: Song,
-        sourcePreference: LyricsSourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
-        forceRefresh: Boolean = false
-    ): Lyrics?
-
-    /**
-     * Like [getLyrics], but when the song's embedded lyrics are present and unreadable and an
-     * online lookup would come next, [embeddedFallback] decides: go online, stay offline, or
-     * return [LyricsResolution.EmbeddedUnusable] without any network request so the user can
-     * be asked.
+     * When the song's embedded lyrics are present and unreadable and an online search would come
+     * next, [embeddedFallback] decides: go online, stay offline, or return
+     * [LyricsResolution.EmbeddedUnusable] without any request so the user can be asked.
      */
     suspend fun resolveLyrics(
         song: Song,
         sourcePreference: LyricsSourcePreference,
-        embeddedFallback: EmbeddedLyricsFallbackPolicy,
-        forceRefresh: Boolean = false
+        embeddedFallback: EmbeddedLyricsFallbackPolicy
     ): LyricsResolution
-    
+
+    /** The lyrics [song] has without a request, from the sources ranked above an online search. */
+    suspend fun findOfflineLyrics(song: Song, sourcePreference: LyricsSourcePreference): OfflineLyrics
+
+    /** The lyrics [song] shows now under the user's source priority, as far as no request is needed. */
+    suspend fun currentLyrics(song: Song): Lyrics?
+
     /**
-     * Fetch lyrics from remote API and save to database.
+     * Fetch the best match from the remote API and save it as the user's choice, in place of the
+     * [replaced] lyrics the song showed.
      */
-    suspend fun fetchFromRemote(song: Song): Result<Pair<Lyrics, String>>
-    
+    suspend fun fetchFromRemote(song: Song, replaced: Lyrics?): Result<Pair<Lyrics, String>>
+
     /**
      * Search for lyrics on remote API and return multiple results.
      */
     suspend fun searchRemote(song: Song): Result<Pair<String, List<LyricsSearchResult>>>
-  
+
     /**
      * Search for lyrics on remote API using query title and artist, and return multiple results.
      */
     suspend fun searchRemoteByQuery(title: String, artist: String? = null): Result<Pair<String, List<LyricsSearchResult>>>
-    
-    /**
-     * Update lyrics for a song in the database.
-     */
-    suspend fun updateLyrics(songId: Long, lyricsContent: String)
-    
-    /**
-     * Reset lyrics for a song (remove from database and cache).
-     */
-    suspend fun resetLyrics(songId: Long)
-    
-    /**
-     * Reset all lyrics (clear database and cache).
-     */
-    suspend fun resetAllLyrics()
-    
-    /**
-     * Clear in-memory cache only.
-     */
-    fun clearCache()
 
     /**
-     * Scans local .lrc files for the provided songs and updates the database if found.
-     * 
-     * @param songs List of songs to scan for
+     * Saves lyrics the user imported or edited. The song's sync offset stays only when they have
+     * the same times as the [replaced] lyrics the song showed.
+     */
+    suspend fun updateLyrics(songId: String, lyricsContent: String, replaced: Lyrics?)
+
+    /** Like [updateLyrics], for lyrics the user picked from an online search. */
+    suspend fun savePickedLyrics(songId: String, lyricsContent: String, replaced: Lyrics?)
+
+    /**
+     * Forgets a song's saved lyrics and sync offset. Lyrics that came from an online search are
+     * not brought back by an automatic one.
+     */
+    suspend fun resetLyrics(songId: String)
+
+    /** Forgets all saved lyrics, sync offsets and what automatic searches remembered. */
+    suspend fun resetAllLyrics()
+
+    /**
+     * Saves the lyrics files next to [songs] where they outrank what is saved, and reads changed
+     * files again. Lyrics the user chose stay.
+     *
+     * @param songs List of songs to scan for, carrying the lyrics of their own tag
      * @param onProgress Callback for progress updates (current, total)
      * @return Number of songs updated
      */

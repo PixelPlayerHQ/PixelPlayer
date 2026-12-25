@@ -9,13 +9,15 @@ import com.google.gson.reflect.TypeToken
 import com.pixel.player.data.database.EngagementDao
 import com.pixel.player.data.database.SongEngagementEntity
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.playlist.nlp.IndexedSong
+import com.pixel.player.data.playlist.nlp.RecordingSet
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.io.File
 import java.util.Calendar
-import java.util.LinkedHashSet
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -282,22 +284,30 @@ class DailyMixManager @Inject constructor(
         return readEngagements()
     }
 
+    /**
+     * [allSongs], best first. Songs of the mix the user wants replaced ([replacedIds]) come last;
+     * null ranks for the day's own mix.
+     */
     private suspend fun computeRankedSongs(
         allSongs: List<Song>,
         favoriteSongIds: Set<String>,
+        replacedIds: Set<String>?,
         random: java.util.Random
     ): List<RankedSong> {
-        if (allSongs.isEmpty()) return emptyList()
-
         val engagements = readEngagements()
         val songById = allSongs.associateBy { it.id }
         val now = System.currentTimeMillis()
 
         val artistAffinity = mutableMapOf<Long, Double>()
         val genreAffinity = mutableMapOf<String, Double>()
+        // Plays of songs that are gone (deleted, excluded) must not set the scale for the rest.
+        var maxPlayCount = 1
+        var maxDuration = 1L
 
         engagements.forEach { (songId, stats) ->
             val song = songById[songId] ?: return@forEach
+            maxPlayCount = maxOf(maxPlayCount, stats.playCount)
+            maxDuration = maxOf(maxDuration, stats.totalPlayDurationMs)
             val weight = stats.playCount.toDouble() + (stats.totalPlayDurationMs / 60000.0)
             if (weight <= 0) return@forEach
             artistAffinity.merge(song.artistId, weight, Double::plus)
@@ -310,8 +320,9 @@ class DailyMixManager @Inject constructor(
             favoriteArtistWeights.merge(song.artistId, 1, Int::plus)
         }
 
-        val maxPlayCount = engagements.values.maxOfOrNull { it.playCount }?.takeIf { it > 0 } ?: 1
-        val maxDuration = engagements.values.maxOfOrNull { it.totalPlayDurationMs }?.takeIf { it > 0L } ?: 1L
+        val replacedRecordings = RecordingSet()
+        replacedIds?.forEach { id -> songById[id]?.let { replacedRecordings.add(it) } }
+
         val maxArtistAffinity = artistAffinity.values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
         val maxGenreAffinity = genreAffinity.values.maxOrNull()?.takeIf { it > 0 } ?: 1.0
         val maxFavoriteArtist = favoriteArtistWeights.values.maxOrNull()?.takeIf { it > 0 } ?: 1
@@ -340,6 +351,8 @@ class DailyMixManager @Inject constructor(
             val baselineScore = if (stats == null) 0.1 else 0.0
             // Large enough to rotate songs with similar scores day to day; the seed is per day.
             val noise = random.nextDouble() * DAILY_VARIETY_NOISE
+            val isReplaced = replacedIds != null && (song.id in replacedIds || song in replacedRecordings)
+            val replacedPenalty = if (isReplaced) REPLACED_PENALTY else 0.0
 
             val finalScore = (preferenceScore * 0.45) +
                 (affinityScore * 0.25) +
@@ -347,201 +360,173 @@ class DailyMixManager @Inject constructor(
                 (favoriteScore * 0.1) +
                 (noveltyScore * 0.05) +
                 baselineScore +
-                noise
+                noise -
+                replacedPenalty
 
             val discoveryScore = ((1.0 - affinityScore).coerceIn(0.0, 1.0) * 0.6) +
                 (noveltyScore * 0.25) +
-                (preferenceScore * 0.15)
+                (preferenceScore * 0.15) +
+                (if (replacedIds == null) 0.0 else noise) -
+                replacedPenalty
 
-            RankedSong(
-                song = song,
-                finalScore = if (finalScore.isNaN() || finalScore.isInfinite()) 0.0 else finalScore,
-                discoveryScore = if (discoveryScore.isNaN() || discoveryScore.isInfinite()) 0.0 else discoveryScore,
-                affinityScore = affinityScore,
-                recencyScore = recencyScore,
-                noveltyScore = noveltyScore,
-                favoriteScore = favoriteScore
-            )
+            RankedSong(song = song, finalScore = finalScore, discoveryScore = discoveryScore)
         }
             .sortedWith(compareByDescending<RankedSong> { it.finalScore }.thenBy { it.song.id })
     }
 
+    /**
+     * The Daily Mix of the day [calendar] falls on: the same songs for the same day and library.
+     * When the user asks for another one, pass the songs of the mix it replaces as [replacedIds]:
+     * it is then drawn afresh, and uses them again only when the library has too few others.
+     */
     suspend fun generateDailyMix(
         allSongs: List<Song>,
         favoriteSongIds: Set<String> = emptySet(),
         limit: Int = 30,
-        calendar: Calendar = Calendar.getInstance()
+        calendar: Calendar = Calendar.getInstance(),
+        replacedIds: Set<String>? = null
     ): List<Song> {
         if (allSongs.isEmpty()) {
             return emptyList()
         }
 
-        val seed = calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR)
-        val random = java.util.Random(seed.toLong())
-
-        val rankedSongs = computeRankedSongs(allSongs, favoriteSongIds, random)
-        if (rankedSongs.isEmpty()) {
-            return allSongs.shuffled(random).take(limit.coerceAtMost(allSongs.size))
-        }
-
-        val diversityState = DiversityState()
-        val selected = pickWithDiversity(rankedSongs, favoriteSongIds, limit, diversityState)
-        if (selected.size >= limit || selected.size == rankedSongs.size) {
-            return selected
-        }
-
-        val remainingRanked = rankedSongs.filterNot { candidate ->
-            selected.any { it.id == candidate.song.id }
-        }
-        val quotaFill = pickWithDiversity(remainingRanked, favoriteSongIds, limit - selected.size, diversityState)
-        val combined = (selected + quotaFill).distinctBy { it.id }.toMutableList()
-
-        if (combined.size < limit) {
-            val remaining = allSongs
-                .filterNot { song -> combined.any { it.id == song.id } }
-                .shuffled(random)
-            for (song in remaining) {
-                combined.add(song)
-                if (combined.size >= limit) break
-            }
-        }
-
-        return combined.take(limit.coerceAtMost(combined.size))
+        val random = mixRandom(daySeed(calendar), replacedIds)
+        val picker = MixPicker(favoriteSongIds, allSongs)
+        picker.pick(computeRankedSongs(allSongs, favoriteSongIds, replacedIds, random), limit)
+        return picker.songs
     }
 
+    /** Your Mix of today; [replacedIds] works as in [generateDailyMix]. */
     suspend fun generateYourMix(
         allSongs: List<Song>,
         favoriteSongIds: Set<String> = emptySet(),
-        limit: Int = 60
+        limit: Int = 60,
+        replacedIds: Set<String>? = null
     ): List<Song> {
         if (allSongs.isEmpty()) {
             return emptyList()
         }
 
-        val calendar = Calendar.getInstance()
-        val seed = calendar.get(Calendar.YEAR) * 1000 + calendar.get(Calendar.DAY_OF_YEAR) + 17
-        val random = java.util.Random(seed.toLong())
-        val rankedSongs = computeRankedSongs(allSongs, favoriteSongIds, random)
-
-        if (rankedSongs.isEmpty()) {
-            return allSongs.shuffled(random).take(limit.coerceAtMost(allSongs.size))
-        }
+        val random = mixRandom(daySeed(Calendar.getInstance()) + 17, replacedIds)
+        val rankedSongs = computeRankedSongs(allSongs, favoriteSongIds, replacedIds, random)
 
         val favoriteSectionSize = (limit * 0.3).toInt().coerceAtLeast(5).coerceAtMost(limit)
         val coreSectionSize = (limit * 0.45).toInt().coerceAtLeast(10).coerceAtMost(limit)
         val discoverySectionSize = (limit - favoriteSectionSize - coreSectionSize).coerceAtLeast(0)
 
-        val diversityState = DiversityState()
-
-        val favoriteSection = pickWithDiversity(
-            rankedSongs.filter { favoriteSongIds.contains(it.song.id) },
-            favoriteSongIds,
-            favoriteSectionSize,
-            diversityState
+        val picker = MixPicker(favoriteSongIds, allSongs)
+        picker.pick(rankedSongs.filter { it.song.id in favoriteSongIds }, favoriteSectionSize)
+        picker.pick(rankedSongs, coreSectionSize)
+        picker.pick(
+            rankedSongs.sortedWith(compareByDescending<RankedSong> { it.discoveryScore }.thenBy { it.song.id }),
+            discoverySectionSize
         )
-
-        val alreadySelectedIds = favoriteSection.map { it.id }.toMutableSet()
-
-        val coreSection = pickWithDiversity(
-            rankedSongs.filterNot { alreadySelectedIds.contains(it.song.id) },
-            favoriteSongIds,
-            coreSectionSize,
-            diversityState
-        )
-
-        alreadySelectedIds.addAll(coreSection.map { it.id })
-
-        val discoveryCandidates = rankedSongs
-            .filterNot { alreadySelectedIds.contains(it.song.id) }
-            .sortedWith(compareByDescending<RankedSong> { it.discoveryScore }.thenBy { it.song.id })
-
-        val discoverySection = pickWithDiversity(
-            discoveryCandidates,
-            favoriteSongIds,
-            discoverySectionSize,
-            diversityState
-        )
-
-        val orderedResult = LinkedHashSet<Song>()
-        orderedResult.addAll(favoriteSection)
-        orderedResult.addAll(coreSection)
-        orderedResult.addAll(discoverySection)
-
-        if (orderedResult.size < limit) {
-            val quotaFill = pickWithDiversity(
-                rankedSongs.filterNot { orderedResult.any { selected -> selected.id == it.song.id } },
-                favoriteSongIds,
-                limit - orderedResult.size,
-                diversityState
-            )
-            orderedResult.addAll(quotaFill)
-        }
-
-        if (orderedResult.size < limit) {
-            val resultIds = orderedResult.mapTo(HashSet()) { it.id }
-            val filler = allSongs
-                .filterNot { it.id in resultIds }
-                .shuffled(random)
-            for (song in filler) {
-                orderedResult.add(song)
-                if (orderedResult.size >= limit) break
-            }
-        }
-
-        return orderedResult.take(limit.coerceAtMost(orderedResult.size))
+        // Fewer favorites than their section holds leave room for more of the rest.
+        picker.pick(rankedSongs, limit - picker.songs.size)
+        return picker.songs.take(limit)
     }
 
-    private fun pickWithDiversity(
-        rankedSongs: List<RankedSong>,
-        favoriteSongIds: Set<String>,
-        limit: Int,
-        state: DiversityState = DiversityState()
-    ): List<Song> {
-        if (limit <= 0 || rankedSongs.isEmpty()) return emptyList()
+    private fun daySeed(calendar: Calendar): Long =
+        calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR)
 
-        val selected = mutableListOf<Song>()
+    /** The day's own mixes keep one draw all day; a mix the user asks for gets a new one. */
+    private fun mixRandom(daySeed: Long, replacedIds: Set<String>?): java.util.Random =
+        if (replacedIds == null) java.util.Random(daySeed) else java.util.Random()
 
-        for (candidate in rankedSongs) {
-            if (selected.size >= limit) break
-            val artistId = candidate.song.artistId
-            val isFavorite = favoriteSongIds.contains(candidate.song.id)
-            val maxPerArtist = if (isFavorite) 3 else 2
-            val currentCount = state.artistCounts.getOrDefault(artistId, 0)
-            if (currentCount >= maxPerArtist) continue
+    /**
+     * Collects the songs of one mix. Its sections share one picker, so the artist and genre
+     * limits and the single copy per recording hold for the mix as a whole.
+     */
+    private inner class MixPicker(private val favoriteSongIds: Set<String>, library: List<Song>) {
+        private val picked = ArrayList<Song>()
+        private val recordings = RecordingSet()
 
-            val genreKey = normalizeGenreKey(candidate.song.genre)
-            val maxPerGenre = if (genreKey == null) {
-                maxUnknownGenreCount(limit, isFavorite)
-            } else {
-                maxKnownGenreCount(limit, isFavorite)
-            }
-            if (genreKey == null) {
-                if (state.unknownGenreCount >= maxPerGenre) continue
-            } else {
-                val currentGenreCount = state.genreCounts.getOrDefault(genreKey, 0)
-                if (currentGenreCount >= maxPerGenre) continue
-            }
+        /** Candidates that are in the mix, or are copies of a song in it. */
+        private val settledIds = HashSet<String>()
 
-            selected += candidate.song
-            state.artistCounts[artistId] = currentCount + 1
-            if (genreKey == null) {
-                state.unknownGenreCount += 1
-            } else {
-                state.genreCounts[genreKey] = state.genreCounts.getOrDefault(genreKey, 0) + 1
+        /** The songs of [library] with a file on the phone, which stand in for a server's copies. */
+        private val phoneSongs by lazy(LazyThreadSafetyMode.NONE) {
+            RecordingSet().apply {
+                library.forEach { if (!CloudOfflineRepository.isCloudSong(it)) add(it) }
             }
         }
 
-        if (selected.size < limit) {
-            val selectedIds = selected.mapTo(HashSet()) { it.id }
-            for (candidate in rankedSongs) {
-                if (selected.size >= limit) break
-                if (candidate.song.id in selectedIds) continue
-                selected += candidate.song
-                selectedIds += candidate.song.id
+        /** Main artist names as compared, by name; a server and the phone give one artist different ids. */
+        private val artistKeys = HashMap<String, String>()
+        private val artistCounts = HashMap<String, Int>()
+
+        /** Counts by genre; null stands for songs without a usable genre tag. */
+        private val genreCounts = HashMap<String?, Int>()
+
+        val songs: List<Song> get() = picked
+
+        /**
+         * Adds up to [count] songs of [ranked], best first. When the limits leave the section
+         * short, they give way step by step: first the genre limit, which songs without genre
+         * tags all run into, then one more song per artist at a time, until the section is full
+         * or [ranked] has no other recording left.
+         */
+        fun pick(ranked: List<RankedSong>, count: Int) {
+            val target = picked.size + count
+            pickRound(ranked, target, genreLimitFor = count, extraPerArtist = 0)
+            var extraPerArtist = 0
+            while (picked.size < target && pickRound(ranked, target, genreLimitFor = null, extraPerArtist)) {
+                extraPerArtist++
             }
         }
 
-        return selected.take(limit)
+        /**
+         * One pass over [ranked] until [target] songs are picked. [genreLimitFor] is the section
+         * size the genre limit is for, null for no limit. Returns whether an artist's limit kept
+         * a song out.
+         */
+        private fun pickRound(
+            ranked: List<RankedSong>,
+            target: Int,
+            genreLimitFor: Int?,
+            extraPerArtist: Int
+        ): Boolean {
+            var artistLimitReached = false
+            for ((candidate) in ranked) {
+                if (picked.size >= target) break
+                if (candidate.id in settledIds) continue
+                val isFavorite = candidate.id in favoriteSongIds
+
+                val artistKey = artistKeys.getOrPut(candidate.primaryArtist.name) {
+                    IndexedSong.metadataKey(candidate.primaryArtist.name)
+                }
+                val artistCount = artistCounts[artistKey] ?: 0
+                if (artistCount >= (if (isFavorite) 3 else 2) + extraPerArtist) {
+                    artistLimitReached = true
+                    continue
+                }
+
+                val genreKey = normalizeGenreKey(candidate.genre)
+                val genreCount = genreCounts[genreKey] ?: 0
+                if (genreLimitFor != null) {
+                    val maxPerGenre = if (genreKey == null) {
+                        maxUnknownGenreCount(genreLimitFor, isFavorite)
+                    } else {
+                        maxKnownGenreCount(genreLimitFor, isFavorite)
+                    }
+                    if (genreCount >= maxPerGenre) continue
+                }
+
+                settledIds += candidate.id
+                // The phone's copy is the one compared: two server songs whose lengths are too far
+                // apart to be copies of each other can both be copies of the same file.
+                val song = if (CloudOfflineRepository.isCloudSong(candidate)) {
+                    phoneSongs.copyOf(candidate) ?: candidate
+                } else {
+                    candidate
+                }
+                if (!recordings.add(song)) continue
+                picked += song
+                artistCounts[artistKey] = artistCount + 1
+                genreCounts[genreKey] = genreCount + 1
+            }
+            return artistLimitReached
+        }
     }
 
     private fun normalizeGenreKey(rawGenre: String?): String? {
@@ -602,22 +587,15 @@ class DailyMixManager @Inject constructor(
     private data class RankedSong(
         val song: Song,
         val finalScore: Double,
-        val discoveryScore: Double,
-        val affinityScore: Double,
-        val recencyScore: Double,
-        val noveltyScore: Double,
-        val favoriteScore: Double
-    )
-
-    private data class DiversityState(
-        val artistCounts: MutableMap<Long, Int> = mutableMapOf(),
-        val genreCounts: MutableMap<String, Int> = mutableMapOf(),
-        var unknownGenreCount: Int = 0
+        val discoveryScore: Double
     )
 
     companion object {
         private const val TAG = "DailyMixManager"
         private val SCORE_KEY_CANDIDATES = listOf("score", "count", "value")
         private const val DAILY_VARIETY_NOISE = 0.25
+
+        /** More than any score, so replaced songs return only when others cannot fill the new mix. */
+        private const val REPLACED_PENALTY = 2.0
     }
 }

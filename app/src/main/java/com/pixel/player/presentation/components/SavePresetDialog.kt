@@ -3,7 +3,6 @@ package com.pixel.player.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,7 +30,7 @@ fun SavePresetDialog(
     var isError by remember { mutableStateOf(false) }
     val isTaken = name.isNotBlank() && isNameTaken(name)
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(text = stringResource(R.string.equalizer_save_custom_preset_title), fontFamily = RoundedSans)
@@ -91,7 +90,7 @@ fun RenamePresetDialog(
     var isError by remember { mutableStateOf(false) }
     val isTaken = name.isNotBlank() && isNameTaken(name)
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(text = stringResource(R.string.equalizer_rename_preset_title), fontFamily = RoundedSans)
@@ -125,6 +124,40 @@ fun RenamePresetDialog(
                 }
             ) {
                 Text(stringResource(R.string.action_rename))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    )
+}
+
+/** Asks before deleting a saved preset, which takes its pin and playlist assignments with it. */
+@Composable
+fun DeletePresetDialog(
+    name: String,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit
+) {
+    AppAlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = stringResource(R.string.eq_preset_delete_title, name), fontFamily = RoundedSans)
+        },
+        text = { Text(stringResource(R.string.eq_preset_delete_body)) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDelete()
+                    onDismiss()
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.presentation_batch_g_presets_cd_delete),
+                    color = MaterialTheme.colorScheme.error
+                )
             }
         },
         dismissButton = {

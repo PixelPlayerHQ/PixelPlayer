@@ -20,7 +20,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Thời gian nghe</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Tổng thời gian nghe được ghi nhận trong khoảng đã chọn.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Số lượt phát</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số phiên bạn hoàn thành trong mỗi phân đoạn.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số lượt phát bắt đầu trong mỗi phân đoạn.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Trung bình một phiên</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Độ dài nghe trung bình trong mỗi phân đoạn.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
@@ -29,6 +29,8 @@
     <string name="presentation_batch_g_stats_section_listening_timeline">Dòng thời gian nghe nhạc</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Chưa có dữ liệu dòng thời gian</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Nhấn Phát để bắt đầu xây dựng dòng thời gian nghe nhạc của bạn.</string>
+    <string name="stats_empty_range_title">Không có gì được phát trong khoảng thời gian này</string>
+    <string name="stats_empty_range_subtitle">Chọn khoảng thời gian khác để xem những gì bạn đã nghe trước đó.</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Nhịp nghe hằng ngày</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Nhịp nghe hằng tuần</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Nhịp nghe hằng tháng</string>
@@ -122,12 +124,12 @@
     <string name="device_capabilities_format_unsupported">Không báo cáo bộ giải mã</string>
     <string name="device_capabilities_format_hardware">Bộ giải mã phần cứng</string>
     <string name="device_capabilities_format_software">Bộ giải mã phần mềm</string>
-    <string name="device_capabilities_format_offload">Giải mã phần cứng (Offload)</string>
+    <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_library_count">%1$d bài trong thư viện</string>
     <string name="device_capabilities_findings_title">Kết quả tương thích</string>
     <string name="device_capabilities_finding_clear_title">Không có vấn đề tương thích lớn</string>
     <string name="device_capabilities_finding_clear_body">Các bài hát đã lập chỉ mục hoàn toàn khớp với bộ giải mã Android báo cáo trên thiết bị.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d bài hát có thể không giải mã được nguyên bản</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d bài hát có thể không phát được</string>
     <string name="device_capabilities_finding_unsupported_body">Các định dạng cần kiểm tra: %1$s.</string>
     <string name="device_capabilities_finding_resample_title">%1$d bài hát cục bộ có thể bị lấy mẫu lại (resample)</string>
     <string name="device_capabilities_finding_resample_body">Thư viện đạt tới %1$d Hz, cao hơn tần số lấy mẫu đầu ra hiện tại.</string>
@@ -166,12 +168,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Nhóm theo nghệ sĩ album</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Nhóm thẻ Nghệ sĩ và album theo nghệ sĩ của album để tránh làm rối danh sách với các nghệ sĩ góp giọng hoặc hợp tuyển</string>
     <string name="presentation_batch_g_artist_info_title">Về phân tích nhiều nghệ sĩ</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer tách thẻ nghệ sĩ bằng ký tự phân tách (;, ,, &amp;) và từ phân tách (feat., ft., vs., x). Các từ phân tách không phân biệt hoa thường.
-
-"Trích xuất nghệ sĩ từ tiêu đề" nhận diện các mẫu như (feat. Nghệ sĩ) trong tiêu đề bài hát.
-
-Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tách.</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer tách thẻ nghệ sĩ bằng ký tự phân tách (;, ,, &amp;) và từ phân tách (feat., ft., vs., x). Các từ phân tách không phân biệt hoa thường.\n\n\"Trích xuất nghệ sĩ từ tiêu đề\" nhận diện các mẫu như (feat. Nghệ sĩ) trong tiêu đề bài hát.\n\nDấu gạch chéo ngược (\\) có thể dùng để thoát ký tự phân tách.</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Ví dụ</string>
     <string name="presentation_batch_g_artist_ex_1_in">\"NghệSĩ1; NghệSĩ2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">NghệSĩ1, NghệSĩ2</string>
@@ -181,8 +179,8 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Bài hát (ft. B)\" của A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (đã thoát ký tự)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (đã thoát ký tự)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Cần quét lại thư viện</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Cài đặt nghệ sĩ đã thay đổi. Quét lại thư viện để áp dụng.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Đang quét…</string>
@@ -229,7 +227,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_list_cd_more_for_title">Tùy chọn khác cho %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Ảnh bìa album của %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Đang phát</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_overview_title">Thống kê nghe nhạc</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Tổng lượt phát</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Trung bình mỗi ngày</string>
@@ -359,7 +356,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_backup_transfer_progress">Đang truyền dữ liệu…</string>
     <string name="presentation_batch_g_backup_cd_select_all">Chọn tất cả</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Bỏ chọn tất cả</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d mục · Sẽ thay thế dữ liệu hiện có</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">Phát từ đám mây</string>
     <string name="presentation_batch_g_player_cd_collapse">Thu gọn trình phát</string>
     <string name="presentation_batch_g_player_cd_queue">Hàng đợi phát nhạc</string>
@@ -500,4 +496,5 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
         <item>Sự kiện sao lưu, khôi phục và thiết lập không còn bị mất khi xoay màn hình.</item>
         <item>Dọn dẹp tổng thể: loại bỏ mã không dùng, chuyển đổi API lỗi thời và cập nhật phụ thuộc.</item>
     </string-array>
+    <string name="device_capabilities_format_built_in">Bộ giải mã tích hợp trong ứng dụng</string>
 </resources>

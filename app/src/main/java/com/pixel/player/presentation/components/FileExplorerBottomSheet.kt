@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
@@ -36,12 +37,14 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Done
 import androidx.compose.material.icons.rounded.Folder
@@ -69,11 +72,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,12 +87,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -104,8 +117,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.presentation.screens.TabAnimation
 import com.pixel.player.presentation.viewmodel.DirectoryEntry
+import com.pixel.player.presentation.viewmodel.DirectoryListing
 import com.pixel.player.ui.theme.RoundedSans
-import com.pixel.player.ui.theme.LocalShowScrollbar
 import com.pixel.player.utils.StorageInfo
 import java.io.File
 import kotlinx.collections.immutable.ImmutableList
@@ -115,13 +128,10 @@ import kotlinx.collections.immutable.persistentListOf
 fun FileExplorerDialog(
     visible: Boolean,
     currentPath: File,
-    directoryChildren: ImmutableList<DirectoryEntry>,
+    directory: DirectoryListing,
     availableStorages: ImmutableList<StorageInfo>,
     selectedStorageIndex: Int,
-    isLoading: Boolean,
-    isPriming: Boolean = false,
-    isReady: Boolean = true,
-    isCurrentDirectoryResolved: Boolean = true,
+    isReady: Boolean,
     isAtRoot: Boolean,
     rootDirectory: File,
     onNavigateTo: (File) -> Unit,
@@ -150,6 +160,7 @@ fun FileExplorerDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surfaceContainerLow)
             AnimatedVisibility(
                 visibleState = transitionState,
                 enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
@@ -162,13 +173,10 @@ fun FileExplorerDialog(
                 ) {
                     FileExplorerContent(
                         currentPath = currentPath,
-                        directoryChildren = directoryChildren,
+                        directory = directory,
                         availableStorages = availableStorages,
                         selectedStorageIndex = selectedStorageIndex,
-                        isLoading = isLoading,
-                        isPriming = isPriming,
                         isReady = isReady,
-                        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
                         isAtRoot = isAtRoot,
                         rootDirectory = rootDirectory,
                         onNavigateTo = onNavigateTo,
@@ -187,16 +195,18 @@ fun FileExplorerDialog(
     }
 }
 
+/**
+ * @param currentPath the folder that was opened last; its entries may still be on the way.
+ * @param directory the folder whose entries are listed.
+ * @param isReady whether any folder was read yet.
+ */
 @Composable
 fun FileExplorerContent(
     currentPath: File,
-    directoryChildren: ImmutableList<DirectoryEntry>,
+    directory: DirectoryListing,
     availableStorages: ImmutableList<StorageInfo>,
     selectedStorageIndex: Int,
-    isLoading: Boolean,
-    isPriming: Boolean,
     isReady: Boolean,
-    isCurrentDirectoryResolved: Boolean,
     isAtRoot: Boolean,
     rootDirectory: File,
     onNavigateTo: (File) -> Unit,
@@ -224,14 +234,18 @@ fun FileExplorerContent(
     isLoadingAllFolders: Boolean = false,
     /** Asks the host to (re)build [allFolders]; `true` forces a fresh MediaStore scan. */
     onRequestAllFolders: (forceRefresh: Boolean) -> Unit = {},
+    /** Handles Back in the "All subfolders" mode. A screen under the player lets the player go first. */
+    backHandler: @Composable (enabled: Boolean, onBack: () -> Unit) -> Unit = { enabled, onBack ->
+        BackHandler(enabled = enabled, onBack = onBack)
+    },
     modifier: Modifier = Modifier
 ) {
-    val listState = rememberLazyListState()
+    val folderListStates = rememberSaveable(saver = FolderListStates.Saver) { FolderListStates() }
     val allFoldersListState = rememberLazyListState()
     val supportsAllFolders = allFolders != null
     var showAllFolders by rememberSaveable { mutableStateOf(false) }
     val isShowingAllFolders = supportsAllFolders && showAllFolders
-    val activeListState = if (isShowingAllFolders) allFoldersListState else listState
+    val activeListState = if (isShowingAllFolders) allFoldersListState else folderListStates.of(directory.path)
     // Follows the mini player showing/hiding, like the other floating actions in the app.
     val animatedExtraBottomPadding by animateDpAsState(
         targetValue = extraBottomPadding,
@@ -243,9 +257,7 @@ fun FileExplorerContent(
         if (isShowingAllFolders) onRequestAllFolders(false)
     }
     // The flat list is a view, not a place in the tree: Back returns to the tree first.
-    BackHandler(enabled = isShowingAllFolders) {
-        showAllFolders = false
-    }
+    backHandler(isShowingAllFolders) { showAllFolders = false }
     val safeSelectedStorageIndex = remember(availableStorages, selectedStorageIndex) {
         if (availableStorages.isEmpty()) {
             0
@@ -253,22 +265,22 @@ fun FileExplorerContent(
             selectedStorageIndex.coerceIn(0, availableStorages.lastIndex)
         }
     }
-    val showLoadingState = remember(
-        directoryChildren,
-        isLoading,
-        isPriming,
-        isReady,
-        isCurrentDirectoryResolved
-    ) {
-        directoryChildren.isEmpty() && (
-            isLoading || isPriming || !isReady || !isCurrentDirectoryResolved
-        )
-    }
-    val isPreparing = isPriming || !isReady
     val loadingMessage = stringResource(
-        if (isPreparing) R.string.file_explorer_preparing else R.string.file_explorer_loading
+        if (isReady) R.string.file_explorer_loading else R.string.file_explorer_preparing
     )
-    val loadingHint = if (isPreparing) stringResource(R.string.file_explorer_preparing_hint) else null
+    val loadingHint = if (isReady) null else stringResource(R.string.file_explorer_preparing_hint)
+
+    // In a short window, such as a phone on its side, everything above the list leaves it no
+    // room. There the list is as tall as the window and pushes the rest out of view.
+    val windowHeight = LocalWindowInfo.current.containerDpSize.height
+    val isShortWindow = windowHeight < 420.dp + 120.dp * LocalDensity.current.fontScale
+    val headerScroll = rememberScrollState()
+    val headerScrollsAwayFirst = remember(headerScroll) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
+                if (available.y < 0f) Offset(0f, -headerScroll.dispatchRawDelta(-available.y)) else Offset.Zero
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -319,13 +331,16 @@ fun FileExplorerContent(
                             contentDescription = stringResource(R.string.presentation_batch_g_file_explorer_cd_refresh)
                         )
                     }
-                }
+                },
+                contentPadding = LocalScreenSideMargins.current + TopAppBarDefaults.ContentPadding
             )
         },
         contentWindowInsets = WindowInsets.systemBars,
         floatingActionButton = {
             MediumExtendedFloatingActionButton(
-                modifier = Modifier.padding(end = 12.dp, bottom = animatedExtraBottomPadding),
+                modifier = Modifier
+                    .padding(LocalScreenSideMargins.current)
+                    .padding(end = 12.dp, bottom = animatedExtraBottomPadding),
                 onClick = onDone,
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -344,12 +359,20 @@ fun FileExplorerContent(
         Column(
             modifier = Modifier
                 .padding(innerPadding)
-                .fillMaxSize(),
+                .fillMaxSize()
+                .then(
+                    if (isShortWindow) {
+                        Modifier.nestedScroll(headerScrollsAwayFirst).verticalScroll(headerScroll)
+                    } else {
+                        Modifier
+                    }
+                ),
             verticalArrangement = Arrangement.spacedBy(7.2.dp)
         ) {
             if (availableStorages.size > 1) {
                 PrimaryTabRow(
                     modifier = Modifier
+                        .padding(LocalScreenSideMargins.current)
                         .fillMaxWidth(),
                     selectedTabIndex = safeSelectedStorageIndex,
                     containerColor = Color.Transparent,
@@ -389,8 +412,9 @@ fun FileExplorerContent(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
+                    .padding(LocalScreenSideMargins.current)
                     .padding(top = 10.dp)
-                    .padding(horizontal = 18.dp)
+                    .padding(horizontal = ExplorerSidePadding)
             )
 
             if (supportsAllFolders) {
@@ -398,14 +422,17 @@ fun FileExplorerContent(
                     showAllFolders = isShowingAllFolders,
                     onShowAllFoldersChange = { showAllFolders = it },
                     modifier = Modifier
-                        .padding(horizontal = 18.dp)
+                        .padding(LocalScreenSideMargins.current)
+                        .padding(horizontal = ExplorerSidePadding)
                         .padding(top = 4.dp)
                 )
             }
 
             if (!isShowingAllFolders) {
                 FileExplorerHeader(
-                    modifier = Modifier.padding(horizontal = 18.dp),
+                    modifier = Modifier
+                        .padding(LocalScreenSideMargins.current)
+                        .padding(horizontal = ExplorerSidePadding),
                     currentPath = currentPath,
                     rootDirectory = rootDirectory,
                     isAtRoot = isAtRoot,
@@ -416,11 +443,13 @@ fun FileExplorerContent(
                 )
             }
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 18.dp)
-            ) {
+            val listHeight = if (isShortWindow) {
+                val bars = innerPadding.calculateTopPadding() + innerPadding.calculateBottomPadding()
+                Modifier.height((windowHeight - bars).coerceAtLeast(0.dp))
+            } else {
+                Modifier.weight(1f)
+            }
+            Box(modifier = listHeight) {
                 if (isShowingAllFolders) {
                     AllFoldersList(
                         folders = allFolders ?: persistentListOf(),
@@ -430,42 +459,37 @@ fun FileExplorerContent(
                         onToggleAllowed = onToggleAllowed
                     )
                 } else AnimatedContent(
-                    targetState = Triple(
-                        currentPath,
-                        directoryChildren,
-                        listOf(isLoading, isPriming, isReady, isCurrentDirectoryResolved)
-                    ),
+                    targetState = directory,
+                    // Ticking a folder changes the list in place.
+                    contentKey = { it.path to it.entries?.isEmpty() },
                     label = "directory_content",
                     transitionSpec = {
                         fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(200))
                     }
-                ) { (_, children, _) ->
+                ) { (path, entries) ->
                     when {
-                        showLoadingState -> ExplorerLoadingState(
+                        entries == null -> ExplorerLoadingState(
                             message = loadingMessage,
                             supportingText = loadingHint
                         )
 
-                        children.isEmpty() -> ExplorerEmptyState(text = stringResource(R.string.presentation_batch_g_file_explorer_empty_folders))
+                        entries.isEmpty() -> ExplorerEmptyState(text = stringResource(R.string.presentation_batch_g_file_explorer_empty_folders))
 
                         else -> {
+                            val listState = folderListStates.of(path)
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .clip(
-                                        RoundedCornerShape(
-                                            topEnd = 20.dp,
-                                            topStart = 20.dp
-                                        )
-                                    ),
-                                contentPadding = PaddingValues(
+                                    .explorerListTopCorners(),
+                                contentPadding = screenContentPadding(
+                                    start = ExplorerSidePadding,
                                     bottom = 24.dp + extraBottomPadding,
-                                    end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 24.dp, 0.dp)
-                                ),
+                                    end = ExplorerSidePadding
+                                ) + rememberScrollbarInset(listState, rowCount = entries.size, shown = 24.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 state = listState
                             ) {
-                                items(children, key = { it.file.absolutePath }, contentType = { "directory_entry" }) { directoryEntry ->
+                                items(entries, key = { it.file.absolutePath }, contentType = { "directory_entry" }) { directoryEntry ->
                                     val displayCount = directoryEntry.totalAudioCount
 
                                     FileExplorerItem(
@@ -502,6 +526,8 @@ fun FileExplorerContent(
                     listState = activeListState,
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
+                        .padding(LocalScreenSideMargins.current)
+                        .padding(horizontal = ExplorerSidePadding)
                         .padding(
                             top = 6.dp, 
                             bottom = 88.dp
@@ -509,6 +535,33 @@ fun FileExplorerContent(
                 )
             }
         }
+    }
+}
+
+/**
+ * A scroll state for each folder: going back up finds the parent where it was left, and two folders
+ * that are both drawn during the transition never move each other.
+ */
+private class FolderListStates {
+    private val states = mutableMapOf<String, LazyListState>()
+
+    fun of(folder: File): LazyListState = states.getOrPut(folder.path) { LazyListState() }
+
+    companion object {
+        val Saver = listSaver<FolderListStates, Any>(
+            save = { saved ->
+                saved.states.flatMap { (path, state) ->
+                    listOf(path, state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset)
+                }
+            },
+            restore = { values ->
+                FolderListStates().apply {
+                    values.chunked(3).forEach { (path, index, offset) ->
+                        states[path as String] = LazyListState(index as Int, offset as Int)
+                    }
+                }
+            }
+        )
     }
 }
 
@@ -588,6 +641,37 @@ private fun FileExplorerModeSwitcher(
     }
 }
 
+private val ExplorerSidePadding = 18.dp
+
+/**
+ * Rounds the top corners of the list's rows as they scroll out. Only the drawing is clipped:
+ * clipping the list itself would keep its empty sides from taking touches.
+ */
+@Composable
+private fun Modifier.explorerListTopCorners(): Modifier {
+    val sides = LocalScreenSideMargins.current
+    return drawWithCache {
+        val radius = 20.dp.toPx()
+        val rows = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    left = (sides.calculateLeftPadding(layoutDirection) + ExplorerSidePadding).toPx(),
+                    top = 0f,
+                    right = size.width - (sides.calculateRightPadding(layoutDirection) + ExplorerSidePadding).toPx(),
+                    // The bottom corners stay square: they are below the list.
+                    bottom = size.height + radius,
+                    cornerRadius = CornerRadius(radius)
+                )
+            )
+        }
+        onDrawWithContent {
+            clipRect {
+                clipPath(rows) { this@onDrawWithContent.drawContent() }
+            }
+        }
+    }
+}
+
 @Composable
 private fun AllFoldersList(
     folders: ImmutableList<DirectoryEntry>,
@@ -608,11 +692,12 @@ private fun AllFoldersList(
         else -> LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(topEnd = 20.dp, topStart = 20.dp)),
-            contentPadding = PaddingValues(
+                .explorerListTopCorners(),
+            contentPadding = screenContentPadding(
+                start = ExplorerSidePadding,
                 bottom = 24.dp + extraBottomPadding,
-                end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 24.dp, 0.dp)
-            ),
+                end = ExplorerSidePadding
+            ) + rememberScrollbarInset(listState, rowCount = folders.size, shown = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             state = listState
         ) {
@@ -640,7 +725,7 @@ private fun ExplorerEmptyState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 36.dp),
+            .padding(horizontal = ExplorerSidePadding, vertical = 36.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -668,7 +753,7 @@ private fun ExplorerLoadingState(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 36.dp),
+            .padding(horizontal = ExplorerSidePadding, vertical = 36.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -764,6 +849,11 @@ private fun FileExplorerItem(
                 maxLines = 1,
                 overflow = TextOverflow.StartEllipsis
             )
+            Text(
+                text = stringResource(if (isBlocked) R.string.folder_state_excluded else R.string.folder_state_included),
+                style = MaterialTheme.typography.labelMedium,
+                color = if (isBlocked) contentColor else MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(
                 modifier = Modifier
                     .height(6.dp)
@@ -791,7 +881,7 @@ private fun FileExplorerItem(
 
         if (navigationEnabled) {
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = contentColor
             )
@@ -799,24 +889,14 @@ private fun FileExplorerItem(
             Spacer(modifier = Modifier.width(8.dp))
         }
 
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = stringResource(if (isBlocked) R.string.folder_state_excluded else R.string.folder_state_included),
-                style = MaterialTheme.typography.labelMedium,
-                color = if (isBlocked) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+        RadioButton(
+            selected = isBlocked,
+            onClick = onToggleAllowed,
+            colors = RadioButtonDefaults.colors(
+                selectedColor = MaterialTheme.colorScheme.onErrorContainer,
+                unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            RadioButton(
-                selected = isBlocked,
-                onClick = onToggleAllowed,
-                colors = RadioButtonDefaults.colors(
-                    selectedColor = MaterialTheme.colorScheme.onErrorContainer,
-                    unselectedColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
+        )
     }
 }
 
@@ -892,31 +972,7 @@ private fun FileExplorerHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .weight(1f)
-                        .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                        .drawWithContent {
-                            drawContent()
-                            val gradientWidth = 24.dp.toPx()
-
-                            if (showStartFade) {
-                                drawRect(
-                                    brush = Brush.horizontalGradient(
-                                        colors = listOf(Color.Transparent, Color.Black),
-                                        endX = gradientWidth
-                                    ),
-                                    blendMode = BlendMode.DstIn
-                                )
-                            }
-
-                            if (showEndFade) {
-                                drawRect(
-                                    brush = Brush.horizontalGradient(
-                                        colors = listOf(Color.Black, Color.Transparent),
-                                        startX = size.width - gradientWidth
-                                    ),
-                                    blendMode = BlendMode.DstIn
-                                )
-                            }
-                        }
+                        .horizontalEdgeFades(24.dp, fadeStart = { showStartFade }, fadeEnd = { showEndFade })
                 ) {
                     item { Spacer(modifier = Modifier.width(4.dp)) }
 
@@ -974,7 +1030,7 @@ private fun FileExplorerHeader(
 
                             if (!isLast) {
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(start = 6.dp, end = 2.dp)

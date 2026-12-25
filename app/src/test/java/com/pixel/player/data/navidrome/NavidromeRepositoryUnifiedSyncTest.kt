@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.AlbumEntity
 import com.pixel.player.data.database.ArtistEntity
+import com.pixel.player.data.database.FavoritesDao
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.NavidromeDao
 import com.pixel.player.data.database.NavidromeSongEntity
@@ -38,6 +39,13 @@ class NavidromeRepositoryUnifiedSyncTest {
 
     private val navidromeDao: NavidromeDao = mockk()
     private val musicDao: MusicDao = mockk()
+    private val favoritesDao: FavoritesDao = mockk(relaxed = true)
+
+    /** What the unified library holds before a rebuild. */
+    private var storedSongs = emptyList<SongEntity>()
+    private var storedAlbums = emptyList<AlbumEntity>()
+    private var storedRefs = emptyList<SongArtistCrossRef>()
+    private var favoriteIds = emptyList<Long>()
     private val userPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
     private val syncedSongs = slot<List<SongEntity>>()
     private val syncedAlbums = slot<List<AlbumEntity>>()
@@ -61,8 +69,13 @@ class NavidromeRepositoryUnifiedSyncTest {
         every { userPreferencesRepository.artistWordDelimitersFlow } returns
             flowOf(UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS)
         every { userPreferencesRepository.extractArtistsFromTitleFlow } returns flowOf(false)
-        coEvery { musicDao.getNavidromeSongIdsWithUriPrefix(any()) } returns emptyList()
+        coEvery { musicDao.getNavidromeSongsWithUriPrefix(any()) } answers { storedSongs }
+        coEvery { musicDao.getCrossRefsForSongs(any()) } answers { storedRefs.filter { it.songId in firstArg<List<Long>>() } }
+        coEvery { musicDao.getAlbumsByIds(any()) } answers { storedAlbums.filter { it.id in firstArg<List<Long>>() } }
+        coEvery { musicDao.getArtistsByIds(any()) } returns emptyList()
         coEvery { musicDao.getNavidromeSongCountWithUriPrefix(any()) } returns 0
+        coEvery { musicDao.releaseHiddenArtists(any()) } just Runs
+        coEvery { favoritesDao.getFavoriteSongIdsOnce() } answers { favoriteIds }
         coEvery {
             musicDao.incrementalSyncMusicData(
                 capture(syncedSongs), capture(syncedAlbums), capture(syncedArtists), capture(crossRefs),
@@ -76,7 +89,7 @@ class NavidromeRepositoryUnifiedSyncTest {
             api = mockk(relaxed = true),
             dao = navidromeDao,
             musicDao = musicDao,
-            favoritesDao = mockk(relaxed = true),
+            favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPreferencesRepository,
             playlistWriteBack = mockk(relaxed = true),
@@ -126,7 +139,7 @@ class NavidromeRepositoryUnifiedSyncTest {
             mapOf("joined" to CloudArtistCredit(artists = listOf("Alice", "Bob"), albumArtist = "Alice"))
         )
 
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         assertThat(artistNamesOf("joined")).containsExactly("Alice", "Bob").inOrder()
         assertThat(artistNamesOf("acdc")).containsExactly("AC/DC")
@@ -147,15 +160,70 @@ class NavidromeRepositoryUnifiedSyncTest {
         coEvery { navidromeDao.getDistinctNavidromeSongs(any(), NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns
             listOf(cachedSong("a", "A", track = 1, disc = 1))
         val repository = repository()
-        coEvery { musicDao.getNavidromeSongIdsWithUriPrefix(any()) } returns listOf(-1L)
+        storedSongs = listOf(storedSong(-1L))
 
         store.update(serverKey) { it.copy(catalogComplete = false) }
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
         assertThat(deletedIds.captured).isEmpty()
 
-        store.update(serverKey) { it.copy(catalogComplete = true) }
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        // As a catalog pass that saw no scan leaves it.
+        store.update(serverKey) { it.copy(catalogComplete = true, songCacheRevision = it.songCacheRevision + 1) }
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
         assertThat(deletedIds.captured).containsExactly(-1L)
+    }
+
+    private fun storedSong(id: Long) = SongEntity(
+        id = id,
+        title = "Gone",
+        artistName = "Artist",
+        artistId = 1L,
+        albumName = "Album",
+        albumId = 1L,
+        contentUriString = NavidromeSongUri.build(accountId, "gone"),
+        albumArtUriString = null,
+        duration = 1L,
+        genre = null,
+        filePath = "",
+        parentDirectoryPath = "",
+        sourceType = SourceType.NAVIDROME
+    )
+
+    @Test
+    fun `a rebuild writes only changed songs and leaves what the app stored on them to the database`() = runTest {
+        val cached = listOf("a", "b").map { cachedSong(it, "Title $it", track = 1, disc = 1).copy(year = 0) }
+        coEvery { navidromeDao.getDistinctNavidromeSongs(any(), NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns cached
+        val repository = repository()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
+
+        // The user liked and matched song "a" since; the server knows nothing of either.
+        val songA = NavidromeUnifiedIds.songId(accountId, "a")
+        favoriteIds = listOf(songA)
+        storedSongs = syncedSongs.captured.map { song ->
+            if (song.id == songA) {
+                song.copy(isFavorite = true, year = 1999, mbRecordingId = "rec", mbReleaseId = "rel", mbArtistId = "art")
+            } else {
+                song
+            }
+        }
+        storedAlbums = syncedAlbums.captured
+        storedRefs = crossRefs.captured
+        store.update(serverKey) { it.copy(songCacheRevision = it.songCacheRevision + 1) }
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
+        coVerify(exactly = 1) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
+
+        coEvery { navidromeDao.getDistinctNavidromeSongs(any(), NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns
+            listOf(cached[0].copy(title = "New title"), cached[1])
+        store.update(serverKey) { it.copy(songCacheRevision = it.songCacheRevision + 1) }
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
+
+        // The match read before the write can be outdated by then, so it isn't written back.
+        assertThat(syncedSongs.captured.single()).isEqualTo(
+            storedSongs.single { it.id == songA }.copy(
+                title = "New title", isFavorite = false, year = 0,
+                mbRecordingId = null, mbReleaseId = null, mbArtistId = null
+            )
+        )
+        assertThat(deletedIds.captured).isEmpty()
     }
 
     @Test
@@ -165,7 +233,7 @@ class NavidromeRepositoryUnifiedSyncTest {
         val repository = repository()
         store.writeAlbumCoverArt(serverKey, mapOf("album-1" to "al-album-1_0"))
 
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         assertThat(syncedAlbums.captured.single().albumArtUriString).isEqualTo("navidrome_cover://$accountId/al-album-1_0")
         assertThat(syncedSongs.captured.single().albumArtUriString).isEqualTo("navidrome_cover://$accountId/mf-a")
@@ -205,7 +273,7 @@ class NavidromeRepositoryUnifiedSyncTest {
             cachedSong("d2t2", "Disc 2 Track 2", track = 2, disc = 2)
         )
 
-        repository().syncUnifiedLibrarySongsFromNavidrome()
+        repository().syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         val discAndTrackByTitle = syncedSongs.captured.associate {
             it.title to (it.discNumber to it.trackNumber)
@@ -226,7 +294,7 @@ class NavidromeRepositoryUnifiedSyncTest {
             cachedSong("single", "Single", track = 1, disc = 0)
         )
 
-        repository().syncUnifiedLibrarySongsFromNavidrome()
+        repository().syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         assertThat(syncedSongs.captured.single().discNumber).isNull()
     }
@@ -236,7 +304,7 @@ class NavidromeRepositoryUnifiedSyncTest {
         coEvery { navidromeDao.getDistinctNavidromeSongs(any(), NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns
             listOf(cachedSong("a", "A", track = 1, disc = 1))
 
-        repository().syncUnifiedLibrarySongsFromNavidrome()
+        repository().syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         val song = syncedSongs.captured.single()
         assertThat(song.id).isEqualTo(NavidromeUnifiedIds.songId(accountId, "a"))
@@ -250,7 +318,7 @@ class NavidromeRepositoryUnifiedSyncTest {
             listOf(cachedSong("old", "Old", track = 1, disc = 1), cachedSong("new", "New", track = 2, disc = 1))
         val repository = repository(account)
 
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         val idsByTitle = syncedSongs.captured.associate { it.title to it.id }
         assertThat(idsByTitle["Old"]).isEqualTo(NavidromeUnifiedIds.songId(accountId, "old"))
@@ -273,12 +341,12 @@ class NavidromeRepositoryUnifiedSyncTest {
         coEvery { navidromeDao.getDistinctNavidromeSongs(any(), NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns
             listOf(cachedSong("a", "A", track = 1, disc = 1))
         val repository = repository()
-        coEvery { musicDao.getNavidromeSongIdsWithUriPrefix(NavidromeSongUri.accountPrefix(accountId)) } returns listOf(-5L)
+        storedSongs = listOf(storedSong(-5L))
         store.update(serverKey) { it.copy(catalogComplete = true) }
 
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
-        coVerify { musicDao.getNavidromeSongIdsWithUriPrefix(NavidromeSongUri.accountPrefix(accountId)) }
+        coVerify { musicDao.getNavidromeSongsWithUriPrefix(NavidromeSongUri.accountPrefix(accountId)) }
         assertThat(deletedIds.captured).containsExactly(-5L)
     }
 }

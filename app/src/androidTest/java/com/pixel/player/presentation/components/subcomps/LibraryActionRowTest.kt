@@ -41,7 +41,7 @@ class LibraryActionRowTest {
             MaterialTheme {
                 LibraryActionRow(
                     onMainActionClick = {},
-                    iconRotation = 0f,
+                    iconRotation = { 0f },
                     onSortClick = {},
                     showSortButton = true,
                     isPlaylistTab = false,
@@ -69,7 +69,7 @@ class LibraryActionRowTest {
             MaterialTheme {
                 LibraryActionRow(
                     onMainActionClick = {},
-                    iconRotation = 0f,
+                    iconRotation = { 0f },
                     onSortClick = {},
                     showSortButton = true,
                     isPlaylistTab = false,
@@ -101,7 +101,7 @@ class LibraryActionRowTest {
             MaterialTheme {
                 LibraryActionRow(
                     onMainActionClick = {},
-                    iconRotation = 0f,
+                    iconRotation = { 0f },
                     onSortClick = {},
                     showSortButton = true,
                     isPlaylistTab = false,
@@ -139,7 +139,7 @@ class LibraryActionRowTest {
             MaterialTheme {
                 LibraryActionRow(
                     onMainActionClick = {},
-                    iconRotation = 0f,
+                    iconRotation = { 0f },
                     onSortClick = {},
                     showSortButton = true,
                     isPlaylistTab = false,

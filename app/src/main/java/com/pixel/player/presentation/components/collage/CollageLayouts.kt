@@ -97,6 +97,18 @@ class CollageLayout(
 ) {
     val isDynamic: Boolean get() = rectsInto != null || rectsAt != null
 
+    /** The longest edge each piece reaches at any moment of its motion, for sizing its artwork. */
+    internal val longestEdges: FloatArray by lazy(LazyThreadSafetyMode.NONE) {
+        FloatArray(slots.size).also { longest ->
+            val samples = if (isDynamic) EDGE_SAMPLES else 1
+            for (sample in 0 until samples) {
+                rects(sample / samples.toFloat()).forEachIndexed { i, rect ->
+                    longest[i] = maxOf(longest[i], rect.w, rect.h)
+                }
+            }
+        }
+    }
+
     fun rects(cycle: Float): List<SlotRect> {
         rectsAt?.let { return it(cycle) }
         val into = rectsInto
@@ -126,6 +138,11 @@ class CollageLayout(
             out[o + 2] = r.w
             out[o + 3] = r.h
         }
+    }
+
+    private companion object {
+        /** Moments of a cycle to look at; the grids' tracks are widest and narrowest on twelfths. */
+        const val EDGE_SAMPLES = 12
     }
 }
 

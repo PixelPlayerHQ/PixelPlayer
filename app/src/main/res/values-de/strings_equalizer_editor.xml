@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">An: %1$s</string>
     <string name="eq_sound_effects">Klangeffekte</string>
     <string name="eq_presets_built_in">Integriert</string>
+    <string name="eq_preset_delete_title">„%1$s“ löschen?</string>
+    <string name="eq_preset_delete_body">Das Preset verschwindet auch vom Equalizer-Bildschirm und aus allen Playlists, die es verwenden. Das lässt sich nicht rückgängig machen.</string>
 </resources>

@@ -5,7 +5,6 @@ package com.pixel.player.presentation.screens
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -25,6 +24,7 @@ import com.pixel.player.data.model.Genre
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.library.rememberTabGridState
 import com.pixel.player.presentation.screens.search.components.GenreCategoriesGrid
 import com.pixel.player.presentation.viewmodel.LibraryGenresState
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -48,7 +48,7 @@ fun LibraryGenresTab(
     onGenreSelectionToggle: (Genre) -> Unit = {},
     getSelectionIndex: (String) -> Int? = { null }
 ) {
-    val gridState = rememberLazyGridState()
+    val gridState = rememberTabGridState()
 
     // A grid keeps the first visible tile in place when the order changes, which after a flip
     // (A-Z to Z-A) is the far end of the list. The state carries the sort it was built with, so

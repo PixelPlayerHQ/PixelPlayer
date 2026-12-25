@@ -7,7 +7,8 @@ import androidx.media3.common.Player
  * Arithmetic behind the crossfade queue window.
  *
  * [DualPlayerEngine] prepares the incoming crossfade player with only a slice of the queue
- * so preparing a transition stays cheap on very large queues. The MediaSession presents that
+ * so preparing a transition stays cheap on very large queues, then grows it piece by piece
+ * while the current song plays ([growWindow]). The MediaSession presents that
  * player as soon as the fade starts, and the presented timeline *is* the app's queue — the
  * queue sheet, absolute-index queue edits and the snapshot persisted for process death all
  * read it. The slice therefore has to be completed to the full queue before the player is
@@ -21,6 +22,9 @@ internal object QueueWindowPolicy {
 
     /** Largest timeline handed to the auxiliary player while preparing a crossfade. */
     const val MAX_AUXILIARY_TIMELINE_ITEMS = 200
+
+    /** Songs added per step when the prepared window grows to the whole queue. */
+    const val GROW_STEP_ITEMS = 500
 
     /**
      * Half-open `[start, end)` slice of a [count]-item queue to prepare around
@@ -69,9 +73,36 @@ internal object QueueWindowPolicy {
     }
 
     /**
+     * Adds the next [maxItems] songs missing from [player], which holds the slice of [queue]
+     * starting at [windowStart]: first those after it, then those before it. Returns where the
+     * slice starts now, or null once it is the whole queue.
+     */
+    fun growWindow(
+        player: Player,
+        windowStart: Int,
+        queue: List<MediaItem>,
+        maxItems: Int = GROW_STEP_ITEMS
+    ): Int? {
+        val windowLength = player.mediaItemCount
+        val windowEnd = windowStart + windowLength
+        if (windowEnd < queue.size) {
+            val newEnd = (windowEnd + maxItems).coerceAtMost(queue.size)
+            player.addMediaItems(windowLength, queue.subList(windowEnd, newEnd))
+            return windowStart
+        }
+        if (windowStart > 0) {
+            val newStart = (windowStart - maxItems).coerceAtLeast(0)
+            player.addMediaItems(0, queue.subList(newStart, windowStart))
+            return newStart
+        }
+        return null
+    }
+
+    /**
      * Completes [player], which holds the slice of [queue] starting at [windowStart], to the
      * whole [queue] around its current item. Returns false, leaving [player] as it is, when what
      * it holds is not that slice: splicing against wrong offsets would duplicate or drop tracks.
+     * Nothing is left to add once [growWindow] has run to its end.
      *
      * The tail is appended before the head so the append indices stay valid; prepending
      * afterwards shifts the current index, which Media3 handles without interrupting playback.

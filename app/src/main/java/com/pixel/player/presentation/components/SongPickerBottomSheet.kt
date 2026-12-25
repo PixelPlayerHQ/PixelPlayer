@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,13 +62,15 @@ import com.pixel.player.data.model.StorageFilter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -90,14 +93,17 @@ import com.pixel.player.R
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.screens.TabAnimation
+import com.pixel.player.presentation.selection.SongPickerSelection
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
 import com.pixel.player.ui.theme.RoundedSans
-import com.pixel.player.ui.theme.LocalShowScrollbar
 import com.pixel.player.ui.theme.SegmentedRowGap
+import com.pixel.player.ui.theme.appCornerShape
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -107,15 +113,15 @@ import kotlinx.collections.immutable.toImmutableList
 fun SongPickerBottomSheet(
     initiallySelectedSongIds: Set<String>,
     onDismiss: () -> Unit,
-    onConfirm: (Set<String>) -> Unit,
+    /** Gets the songs ticked, in that order, and the ones of [initiallySelectedSongIds] unticked. */
+    onConfirm: (added: List<String>, removed: Set<String>) -> Unit,
     playerViewModel: PlayerViewModel = sharedPlayerViewModel()
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
-    val selectedSongIds = remember {
-        mutableStateMapOf<String, Boolean>().apply {
-            initiallySelectedSongIds.forEach { put(it, true) }
-        }
-    }
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+    // As they were when the sheet opened: a song that comes or goes meanwhile wasn't changed here.
+    val initialSongIds = remember { initiallySelectedSongIds }
+    val selection = remember { SongPickerSelection(initialSongIds) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -123,8 +129,13 @@ fun SongPickerBottomSheet(
         modifier = Modifier.fillMaxSize()
     ) {
         SongPickerContent(
-            selectedSongIds = selectedSongIds,
-            onConfirm = onConfirm,
+            selection = selection,
+            onConfirm = {
+                val pickedIds = selection.ids
+                val added = pickedIds.filterNot { it in initialSongIds }
+                val removed = initialSongIds - pickedIds
+                sheetCloser.close { onConfirm(added, removed) }
+            },
             playerViewModel = playerViewModel
         )
     }
@@ -133,20 +144,10 @@ fun SongPickerBottomSheet(
 @OptIn(UnstableApi::class)
 @Composable
 fun SongPickerContent(
-    selectedSongIds: MutableMap<String, Boolean>,
-    onConfirm: (Set<String>) -> Unit,
+    selection: SongPickerSelection,
+    onConfirm: () -> Unit,
     playerViewModel: PlayerViewModel = sharedPlayerViewModel()
 ) {
-    val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
-    val hasCloudSongs by playerViewModel.hasCloudSongsFlow.collectAsStateWithLifecycle()
-    val showCloudFilter = hasCloudSongs != false
-
-    LaunchedEffect(hasCloudSongs, storageFilter) {
-        if (hasCloudSongs == false && storageFilter != StorageFilter.OFFLINE) {
-            playerViewModel.setPlaylistPickerStorageFilter(StorageFilter.OFFLINE)
-        }
-    }
-
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
@@ -156,174 +157,182 @@ fun SongPickerContent(
             )
         },
         bottomBar = {
-            if (showCloudFilter) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val tabs = listOf(
-                        StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
-                        StorageFilter.ONLINE to R.string.library_storage_filter_online
-                    )
-                    val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
-
-                    PrimaryTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(CircleShape)
-                            // One step above the rows it floats over.
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-                            .padding(5.dp),
-                        containerColor = Color.Transparent,
-                        divider = {},
-                        indicator = {}
-                    ) {
-                        tabs.forEachIndexed { index, (filter, labelRes) ->
-                            TabAnimation(
-                                index = index,
-                                title = stringResource(labelRes),
-                                selectedIndex = selectedTabIndex,
-                                onClick = { playerViewModel.setPlaylistPickerStorageFilter(filter) },
-                                transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    if (filter == StorageFilter.OFFLINE) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_phonef),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Cloud,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        fontFamily = RoundedSans,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    FilledIconButton(
-                        onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
-                        modifier = Modifier.size(56.dp),
-                        shapes = IconButtonDefaults.shapes(
-                            shape = IconButtonDefaults.mediumRoundShape,
-                            pressedShape = IconButtonDefaults.mediumPressedShape
-                        )
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.cd_confirm_add_songs),
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp)
-                ) {
-                    LargeExtendedFloatingActionButton(
-                        onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
-                        modifier = Modifier.align(Alignment.CenterEnd),
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp)
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Text(
-                            text = stringResource(R.string.song_picker_action_add),
-                            style = MaterialTheme.typography.titleMediumEmphasized
-                        )
-                    }
-                }
-            }
+            SongPickerBottomBar(
+                confirmLabel = stringResource(R.string.song_picker_action_add),
+                confirmDescription = stringResource(R.string.cd_confirm_add_songs),
+                onConfirm = onConfirm,
+                playerViewModel = playerViewModel
+            )
         }
     ) { innerPadding ->
         SongPickerSelectionPane(
-            selectedSongIds = selectedSongIds,
+            selection = selection,
             modifier = Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()),
-            contentPadding = PaddingValues(
-                bottom = if (showCloudFilter) 120.dp else 128.dp,
-                top = 8.dp
-            ),
+            contentPadding = PaddingValues(top = 8.dp, bottom = innerPadding.calculateBottomPadding()),
             playerViewModel = playerViewModel
         )
+    }
+}
+
+/**
+ * The bar below a [SongPickerSelectionPane]: the button that confirms the choice and, in a library
+ * with songs of a server, the choice between the songs on the device and online.
+ *
+ * @param confirmDescription Says what the button does where it has no room for [confirmLabel].
+ */
+@OptIn(UnstableApi::class)
+@Composable
+fun SongPickerBottomBar(
+    confirmLabel: String,
+    confirmDescription: String,
+    onConfirm: () -> Unit,
+    playerViewModel: PlayerViewModel,
+    enabled: Boolean = true
+) {
+    val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
+    val hasCloudSongs by playerViewModel.hasCloudSongsFlow.collectAsStateWithLifecycle()
+
+    // The choice outlives the picker, and the last server may be gone since it was made.
+    LaunchedEffect(hasCloudSongs, storageFilter) {
+        if (hasCloudSongs == false && storageFilter != StorageFilter.OFFLINE) {
+            playerViewModel.setPlaylistPickerStorageFilter(StorageFilter.OFFLINE)
+        }
+    }
+
+    when (hasCloudSongs) {
+        // Not read yet.
+        null -> Unit
+        true -> Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            val tabs = listOf(
+                StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
+                StorageFilter.ONLINE to R.string.library_storage_filter_online
+            )
+            val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
+
+            PrimaryTabRow(
+                selectedTabIndex = selectedTabIndex,
+                modifier = Modifier
+                    .weight(1f)
+                    .shadow(3.dp, CircleShape)
+                    // One step above the rows it floats over.
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .padding(5.dp),
+                containerColor = Color.Transparent,
+                divider = {},
+                indicator = {}
+            ) {
+                tabs.forEachIndexed { index, (filter, labelRes) ->
+                    TabAnimation(
+                        index = index,
+                        title = stringResource(labelRes),
+                        selectedIndex = selectedTabIndex,
+                        onClick = { playerViewModel.setPlaylistPickerStorageFilter(filter) },
+                        transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            if (filter == StorageFilter.OFFLINE) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_phonef),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.Cloud,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(labelRes),
+                                fontFamily = RoundedSans,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(end = 4.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            FilledIconButton(
+                onClick = onConfirm,
+                enabled = enabled,
+                modifier = Modifier.size(56.dp),
+                shapes = IconButtonDefaults.shapes(
+                    shape = IconButtonDefaults.mediumRoundShape,
+                    pressedShape = IconButtonDefaults.mediumPressedShape
+                )
+            ) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = confirmDescription,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        }
+        false -> Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 16.dp)
+        ) {
+            LargeExtendedFloatingActionButton(
+                onClick = { if (enabled) onConfirm() },
+                modifier = Modifier.align(Alignment.CenterEnd),
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary
+            ) {
+                Icon(
+                    Icons.Rounded.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = confirmLabel,
+                    style = MaterialTheme.typography.titleMediumEmphasized
+                )
+            }
+        }
     }
 }
 @OptIn(UnstableApi::class)
 @Composable
 fun SongPickerSelectionPane(
-    selectedSongIds: MutableMap<String, Boolean>,
+    selection: SongPickerSelection,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(bottom = 100.dp, top = 20.dp),
     playerViewModel: PlayerViewModel = sharedPlayerViewModel()
 ) {
-    var searchQuery by remember { mutableStateOf("") }
-    var favoritesOnly by remember { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var favoritesOnly by rememberSaveable { mutableStateOf(false) }
     val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
     
     val pagedSongs = playerViewModel.playlistPickerSongs.collectAsLazyPagingItems()
     val pagedFavoriteSongs = playerViewModel.playlistPickerFavoriteSongs.collectAsLazyPagingItems()
 
-    val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
-    val searchResultsInitialValue: List<Song>? = remember(searchQuery) {
-        if (searchQuery.isBlank()) emptyList() else null
-    }
-    val searchResults by remember(searchQuery, playerViewModel, storageFilter) {
-        playerViewModel.searchSongs(searchQuery)
-            .map { songs ->
-                when (storageFilter) {
-                    StorageFilter.OFFLINE -> songs.filter { s ->
-                        s.navidromeId == null && s.jellyfinId == null
-                    }
+    // Null until the first search has an answer. A later one keeps the previous results meanwhile.
+    val searchResults by remember(searchQuery, playerViewModel, storageFilter, favoritesOnly) {
+        if (searchQuery.isBlank()) {
+            flowOf(null)
+        } else {
+            playerViewModel.searchSongs(searchQuery, storageFilter, favoritesOnly)
+                .map<List<Song>, ImmutableList<Song>?> { it.toImmutableList() }
+        }
+    }.collectAsStateWithLifecycle(initialValue = null)
 
-                    StorageFilter.ONLINE -> songs.filter { s ->
-                        s.navidromeId != null || s.jellyfinId != null
-                    }
-
-                    else -> songs
-                }
-            }
-            .map<List<Song>, List<Song>?> { it }
-    }.collectAsStateWithLifecycle(initialValue = searchResultsInitialValue)
-
-    val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = animatedAlbumCornerRadius,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = animatedAlbumCornerRadius,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = animatedAlbumCornerRadius,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = animatedAlbumCornerRadius,
-            smoothnessAsPercentTL = 60
-        )
-    }
+    val albumShape = appCornerShape(60.dp)
 
     Column(
         modifier = modifier.fillMaxSize()
@@ -374,16 +383,13 @@ fun SongPickerSelectionPane(
             )
         }
 
+        val results = searchResults
         when {
-            searchQuery.isNotBlank() -> {
-                val displayed = remember(searchResults, favoritesOnly, favoriteIds) {
-                    val results = searchResults ?: emptyList()
-                    (if (favoritesOnly) results.filter { it.id in favoriteIds } else results).toImmutableList()
-                }
+            searchQuery.isNotBlank() && results != null -> {
                 SongPickerList(
-                    filteredSongs = displayed,
-                    isLoading = searchResults == null,
-                    selectedSongIds = selectedSongIds,
+                    filteredSongs = results,
+                    isLoading = false,
+                    selection = selection,
                     albumShape = albumShape,
                     searchQuery = searchQuery,
                     modifier = Modifier.weight(1f),
@@ -393,7 +399,7 @@ fun SongPickerSelectionPane(
             favoritesOnly -> {
                 SongPickerPagingList(
                     pagedSongs = pagedFavoriteSongs,
-                    selectedSongIds = selectedSongIds,
+                    selection = selection,
                     albumShape = albumShape,
                     tabId = LibraryTabId.LIKED,
                     storageFilter = storageFilter,
@@ -404,7 +410,7 @@ fun SongPickerSelectionPane(
             else -> {
                 SongPickerPagingList(
                     pagedSongs = pagedSongs,
-                    selectedSongIds = selectedSongIds,
+                    selection = selection,
                     albumShape = albumShape,
                     tabId = LibraryTabId.SONGS,
                     storageFilter = storageFilter,
@@ -435,7 +441,7 @@ private fun SongPickerSearchField(
             focusedSupportingTextColor = Color.Transparent,
         ),
         onValueChange = onSearchQueryChange,
-        label = { Text(stringResource(R.string.song_picker_search_label)) },
+        placeholder = { Text(stringResource(R.string.song_picker_search_label)) },
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -447,7 +453,7 @@ private fun SongPickerSearchField(
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
                 IconButton(onClick = { onSearchQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(Icons.Filled.Clear, null)
+                    Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.cd_clear_search))
                 }
             }
         }
@@ -459,7 +465,7 @@ private fun SongPickerSearchField(
 @Composable
 fun SongPickerPagingList(
     pagedSongs: LazyPagingItems<Song>,
-    selectedSongIds: MutableMap<String, Boolean>,
+    selection: SongPickerSelection,
     albumShape: androidx.compose.ui.graphics.Shape,
     tabId: LibraryTabId,
     storageFilter: StorageFilter,
@@ -520,9 +526,8 @@ fun SongPickerPagingList(
                     contentPadding = PaddingValues(
                         bottom = contentPadding.calculateBottomPadding(),
                         top = contentPadding.calculateTopPadding(),
-                        start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
-                        end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 12.dp, 0.dp)
-                    ),
+                        start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr)
+                    ) + rememberScrollbarInset(listState, rowCount = pagedSongs.itemCount, shown = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
                 ) {
                     items(
@@ -536,7 +541,7 @@ fun SongPickerPagingList(
                             SongPickerRow(
                                 song = song,
                                 shape = rowShape,
-                                selectedSongIds = selectedSongIds,
+                                selection = selection,
                                 albumShape = albumShape
                             )
                         } else {
@@ -591,10 +596,11 @@ fun SongPickerPagingList(
 private fun SongPickerRow(
     song: Song,
     shape: Shape,
-    selectedSongIds: MutableMap<String, Boolean>,
+    selection: SongPickerSelection,
     albumShape: Shape
 ) {
-    val selected = selectedSongIds[song.id] ?: false
+    // Derived, so ticking a song recomposes only its own row.
+    val selected by remember(selection, song.id) { derivedStateOf { song.id in selection } }
     val contentColor = if (selected) {
         MaterialTheme.colorScheme.onSecondaryContainer
     } else {
@@ -618,16 +624,14 @@ private fun SongPickerRow(
                 interactionSource = interactionSource,
                 indication = LocalIndication.current
             ) {
-                selectedSongIds[song.id] = !selected
+                selection.set(song.id, !selected)
             }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
             checked = selected,
-            onCheckedChange = { isChecked ->
-                selectedSongIds[song.id] = isChecked
-            }
+            onCheckedChange = { selection.set(song.id, it) }
         )
         Box(
             modifier = Modifier
@@ -648,14 +652,14 @@ private fun SongPickerRow(
         Spacer(Modifier.width(16.dp))
         Column {
             Text(
-                song.title,
+                titleLabel(song.title),
                 style = MaterialTheme.typography.bodyLarge,
                 color = contentColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                song.displayArtist,
+                artistLabel(song.displayArtist),
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (selected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -792,7 +796,7 @@ fun SongPickerEmptyState(
 fun SongPickerList(
     filteredSongs: ImmutableList<Song>,
     isLoading: Boolean,
-    selectedSongIds: MutableMap<String, Boolean>,
+    selection: SongPickerSelection,
     albumShape: androidx.compose.ui.graphics.Shape,
     searchQuery: String = "",
     modifier: Modifier = Modifier,
@@ -865,9 +869,8 @@ fun SongPickerList(
                 contentPadding = PaddingValues(
                     bottom = contentPadding.calculateBottomPadding(),
                     top = contentPadding.calculateTopPadding(),
-                    start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
-                    end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 12.dp, 0.dp)
-                ),
+                    start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr)
+                ) + rememberScrollbarInset(listState, rowCount = filteredSongs.size, shown = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
             ) {
                 itemsIndexed(
@@ -878,7 +881,7 @@ fun SongPickerList(
                     SongPickerRow(
                         song = song,
                         shape = getSegmentedItemShape(index, filteredSongs.size),
-                        selectedSongIds = selectedSongIds,
+                        selection = selection,
                         albumShape = albumShape
                     )
                 }

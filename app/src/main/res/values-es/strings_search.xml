@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_songs_limited">Se muestran las %1$d mejores. Sigue escribiendo para acotar la búsqueda.</string>
+</resources>

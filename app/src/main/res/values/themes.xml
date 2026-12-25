@@ -6,6 +6,11 @@
         <item name="windowNoTitle">true</item>
     </style>
 
+    <!-- Lets vectors that paint ?attr/colorSurface blend into the screens drawn by Compose. -->
+    <style name="ThemeOverlay.PixelPlayer.StaticBackground" parent="">
+        <item name="colorSurface">@color/static_background</item>
+    </style>
+
     <style name="Theme.PixelPlayer.ExternalPlayer" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>

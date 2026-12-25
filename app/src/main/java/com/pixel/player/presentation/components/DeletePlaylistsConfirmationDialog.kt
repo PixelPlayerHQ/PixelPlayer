@@ -1,6 +1,5 @@
 package com.pixel.player.presentation.components
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +30,7 @@ fun DeletePlaylistsConfirmationDialog(
         pluralStringResource(R.plurals.delete_playlists_confirmation_body, count, count)
     }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { Text(body) },

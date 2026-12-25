@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Activé : %1$s</string>
     <string name="eq_sound_effects">Effets sonores</string>
     <string name="eq_presets_built_in">Intégrés</string>
+    <string name="eq_preset_delete_title">Supprimer « %1$s » ?</string>
+    <string name="eq_preset_delete_body">Le préréglage disparaîtra aussi de l\'écran de l\'égaliseur et de toutes les playlists qui l\'utilisent. Cette action est irréversible.</string>
 </resources>

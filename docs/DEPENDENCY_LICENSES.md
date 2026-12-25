@@ -33,12 +33,12 @@ These are the dependencies most likely to trigger manual review because they shi
 | Media playback | AndroidX Media3 ExoPlayer/session/UI/MIDI/Transformer, Jellyfin FFmpeg decoder | Apache-2.0 for AndroidX; Jellyfin FFmpeg decoder GPL-3.0 |
 | Dependency injection | Dagger/Hilt and compilers | Apache-2.0 |
 | Kotlin/KSP/serialization | Kotlin stdlib/test, coroutines, serialization, immutable collections, KSP | Apache-2.0 |
-| Networking | Retrofit, Gson converter, OkHttp, logging interceptor, Gson | Apache-2.0 |
-| Ktor/server transitive stack | Ktor CIO/core, Netty constraints | Apache-2.0 |
-| Media metadata/audio parsing | TagLib, JAudioTagger, Vorbis Java | TagLib Apache-2.0; verify JAudioTagger/Vorbis Java POMs when versions change |
-| UI utilities | Coil, Accompanist, CodeView, Reorderables, Wavy Slider, smooth-corner JitPack | Apache-2.0/MIT-compatible; smooth-corner is MIT |
+| Networking | Retrofit, Gson converter, OkHttp (with Okio), logging interceptor, Gson | Apache-2.0 |
+| Ktor/server stack | Ktor CIO/core, with Typesafe Config and the SLF4J API | Apache-2.0; SLF4J is MIT |
+| Media metadata/audio parsing | TagLib, JAudioTagger | TagLib Apache-2.0; verify the JAudioTagger POM when its version changes |
+| UI utilities | Coil, Reorderables, Timber, Material Components, smooth-corner JitPack; Accompanist drawable-painter through Coil | Apache-2.0/MIT-compatible; smooth-corner is MIT |
 | Text/search utilities | Kuromoji IPADIC, pinyin4j | Apache-2.0/BSD-style; verify POMs when versions change |
-| Security and compatibility constraints | Bouncy Castle, Commons Lang, JDOM2, jose4j, Apache HttpClient | Permissive library licenses; verify POMs when versions change |
+| Version constraints | Netty, Bouncy Castle, Commons Lang, JDOM2, jose4j, Apache HttpClient, Guava | Minimum versions only. Apart from Guava (Apache-2.0, through Media3), none of them is in `releaseRuntimeClasspath`, so they are not listed in the app |
 | Testing | JUnit 4/5, AndroidX test, MockK, Turbine, Truth, Room testing, coroutines test, org.json | EPL/Apache-2.0/MIT/permissive; test-only and not shipped in release APK |
 
 ## Current JitPack Allowlist

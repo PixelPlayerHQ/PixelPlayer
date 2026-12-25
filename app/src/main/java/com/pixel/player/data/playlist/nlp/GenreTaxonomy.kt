@@ -30,7 +30,7 @@ enum class GenreFamily {
  *    which canonical family is it and how energetic is it? Matching is longest-specific-first
  *    substring containment, so "alternative rock" → GUITAR via "rock", "lofi hip hop" → CHILL
  *    via "lofi" (which is listed before "hip hop").
- *  - **Query side** ([queryFamilies]): which genre families did the user actually *name* in a
+ *  - **Query side** ([namedAt]): which genres did the user actually *name* in a
  *    prompt? Only unambiguous genre nouns count here — broad mood adjectives ("chill", "party")
  *    are deliberately excluded so they stay the job of [MoodProfile]'s energy bands, not a
  *    single-family filter (a "chill" request must still allow jazz, acoustic and ambient).
@@ -47,14 +47,15 @@ object GenreTaxonomy {
         /** Genre nouns that fill a required genre slot. Empty = never a genre query trigger
          *  (used for mood tags such as "chill" that [MoodProfile] owns). */
         val queryAliases: List<String> = emptyList(),
+        /** Words that ask for a mood, but name this genre when the user wants it left out. */
+        val exclusionAliases: List<String> = emptyList(),
     ) {
         private val evidenceAliases = when (songAliases) {
             listOf("metal") -> songAliases + listOf("metalcore", "deathcore", "grindcore", "thrash", "djent", "mathcore")
             listOf("rock") -> songAliases + listOf("grunge", "alternative", "indie", "shoegaze", "rockabilly")
             else -> songAliases
         }
-        // Reuse compiled matchers across every song and every request.
-        internal val evidencePatterns by lazy { evidenceAliases.mapNotNull(::phrasePattern) }
+        internal val evidenceWords by lazy { evidenceAliases.map { NlpText.words(NlpText.normalize(it)) } }
     }
 
     private val PRECISE_GENRES = listOf(
@@ -66,9 +67,14 @@ object GenreTaxonomy {
         val precise = PRECISE_GENRES.mapNotNull { name ->
             resolve(name)?.let { Entry(it.family, it.energy, listOf(name), listOf(name)) }
         }
-        (precise + ENTRIES).flatMap { entry -> entry.queryAliases.filter { it != "heavy" }
-            .map { entry to genreWords(it) } }.sortedByDescending { it.second.size }
+        PhraseTable((precise + ENTRIES).flatMap { entry -> entry.queryAliases.map { aliasStems(it) to entry } })
     }
+    private val exclusionAliases by lazy {
+        ENTRIES.flatMap { entry -> entry.exclusionAliases.map { aliasStems(it).single() to entry } }.toMap()
+    }
+
+    /** Descriptions that name a whole family without naming a genre: "heavy" music is guitar music. */
+    private val familyWords = mapOf("heavy" to GenreFamily.GUITAR)
 
     /**
      * Ordered most-specific-first: [resolve] returns the first entry any of whose [songAliases]
@@ -95,11 +101,7 @@ object GenreTaxonomy {
         // --- Guitar (aggressive first so "death metal" etc. keep their energy) --------------
         *listOf("metalcore", "deathcore", "grindcore", "thrash", "djent", "screamo", "mathcore")
             .map { Entry(GenreFamily.GUITAR, 0.96, listOf(it), listOf(it)) }.toTypedArray(),
-        // "heavy" is a query alias here because in a music library it names this family and
-        // nothing else ("heavy metal"/"heavy rock"). Without it, a bare "heavy" prompt reads
-        // only as MoodProfile.WORKOUT's energy cue, which spans pop/dance/hip hop — that is how
-        // a "heavy" request used to come back full of pop.
-        Entry(GenreFamily.GUITAR, 0.92, listOf("metal"), listOf("metal", "heavy")), // catches nu/black/death/heavy/power metal
+        Entry(GenreFamily.GUITAR, 0.92, listOf("metal"), listOf("metal"), listOf("heavy")), // catches nu/black/death/heavy/power metal
         Entry(GenreFamily.GUITAR, 0.95, listOf("hardcore"), listOf("hardcore")),
         Entry(GenreFamily.GUITAR, 0.90, listOf("punk"), listOf("punk")), // catches pop punk / ska punk
         Entry(GenreFamily.GUITAR, 0.75, listOf("grunge"), listOf("grunge")),
@@ -185,6 +187,10 @@ object GenreTaxonomy {
         Entry(GenreFamily.FOLK_COUNTRY, 0.50, listOf("americana"), listOf("americana")),
         Entry(GenreFamily.FOLK_COUNTRY, 0.40, listOf("singer-songwriter", "singer songwriter", "cantautor"), listOf("singer-songwriter", "cantautor")),
         Entry(GenreFamily.FOLK_COUNTRY, 0.35, listOf("acoustic", "acustico", "acústico", "unplugged"), listOf("acoustic", "acustico", "unplugged")),
+
+        // Last, so "dance pop" and "latin dance" keep their own family. Asking for "dance" is asking
+        // for any danceable music, not only for this tag.
+        Entry(GenreFamily.ELECTRONIC, 0.80, listOf("dance"), exclusionAliases = listOf("dance")),
     )
 
     /** The first entry whose any [Entry.songAliases] is a substring of [normalizedGenre], else null. */
@@ -202,62 +208,46 @@ object GenreTaxonomy {
     /** The super-family of a genre tag, or null when unrecognized (i.e. "no evidence"). */
     fun familyOf(normalizedGenre: String): GenreFamily? = resolve(normalizedGenre)?.family
 
-    /** Concrete genres are eligibility slots; a super-family is only a ranking prior.
-     * `heavy` is an energy adjective, so it retains its broad guitar-family interpretation. */
-    fun queryGenres(stems: Set<String>, query: String): Set<Entry> {
-        val words = genreWords(query)
-        val consumed = HashSet<Int>()
-        val result = HashSet<Entry>()
-        for ((entry, target) in queryAliases) {
-            if (target.isEmpty() || words.size < target.size) continue
-            if (target.size == 1 && target.single() !in stems) continue
-            for (start in 0..words.size - target.size) {
-                if (target.indices.all { start + it !in consumed && words[start + it] == target[it] }) {
-                    result.add(entry)
-                    target.indices.forEach { consumed.add(start + it) }
-                }
-            }
-        }
-        return result
-    }
+    /** The genres whose name starts at [start] of a request, given its words as [aliasStem]s. */
+    internal fun namedAt(aliasStems: List<String>, start: Int, end: Int): PhraseTable.Match<Entry>? =
+        queryAliases.longestAt(aliasStems, start, end)
+
+    /** The genre a mood word stands for when the user excludes it: "not too heavy", "no dance". */
+    internal fun excludedBy(aliasStem: String): Entry? = exclusionAliases[aliasStem]
+
+    /** The super-family a description names without naming a genre. */
+    internal fun familyNamedBy(aliasStem: String): GenreFamily? = familyWords[aliasStem]
+
+    /**
+     * [NlpText.stem] without the verb endings: "trapped" is not trap music, nor is "housing" house.
+     */
+    internal fun aliasStem(word: String): String =
+        if (word.endsWith("ed") || word.endsWith("ing")) word else NlpText.stem(word)
 
     /** Match genre evidence, including narrow subgenres, without conflating GUITAR siblings.
-     * Word/stem boundaries keep rap out of trap and punk out of unrelated substrings. */
+     * Whole words keep rap out of trap and punk out of unrelated substrings. */
     fun matchesGenre(genre: String, requirement: Entry): Boolean {
-        if (requirement.songAliases == listOf("rock") && !requirement.evidencePatterns.first().containsMatchIn(genre)) {
+        val words = NlpText.words(genre)
+        if (requirement.songAliases == listOf("rock") && !NlpText.containsWords(words, requirement.evidenceWords.first())) {
             // An "alternative metal" tag is metal evidence, even though it contains alternative.
             val resolved = resolve(genre)?.songAliases.orEmpty()
             if (resolved.none { it in setOf("grunge", "alternative", "indie", "shoegaze", "rockabilly") }) return false
         }
-        return requirement.evidencePatterns.any { it.containsMatchIn(genre) }
-    }
-
-    /** Shared boundary-aware matching for genre tags and locally resolved entity names. */
-    fun containsPhrase(text: String, phrase: String): Boolean = phrasePattern(phrase)?.containsMatchIn(text) == true
-
-    fun maskPhrase(text: String, phrase: String): String =
-        phrasePattern(phrase)?.replace(text, "__boundary__") ?: text
-
-    private val PHRASE_WORDS = "[\\p{L}\\p{Nd}#]+".toRegex()
-    private fun genreWords(text: String): List<String> = PHRASE_WORDS.findAll(NlpText.normalize(text))
-        .map { NlpText.stem(it.value) }.toList()
-    private fun phrasePattern(phrase: String): Regex? {
-        val words = PHRASE_WORDS.findAll(NlpText.normalize(phrase)).map { Regex.escape(it.value) }.toList()
-        if (words.isEmpty()) return null
-        return ("(?<![\\p{L}\\p{Nd}])" + words.joinToString("[^\\p{L}\\p{Nd}_]+") +
-            "(?![\\p{L}\\p{Nd}])").toRegex()
+        return requirement.evidenceWords.any { NlpText.containsWords(words, it) }
     }
 
     /**
-     * Which genre families the user explicitly named in a prompt. Single-word aliases are matched
-     * (stemmed) against the query's content-word stems; multiword aliases require word boundaries.
-     * Returns empty when the prompt names no concrete genre or broad `heavy` cue — the
-     * signal that the request is mood/free-text only and genre-family filtering must not kick in.
+     * True when the normalized [genre] tag contains the normalized [tag] as whole words. In scripts
+     * written without spaces a tag also counts inside a longer one: "中国摇滚" is "摇滚".
      */
-    fun queryFamilies(queryTokenStems: Set<String>, normalizedQuery: String): Set<GenreFamily> {
-        if (queryTokenStems.isEmpty() && normalizedQuery.isBlank()) return emptySet()
-        val families = queryGenres(queryTokenStems, normalizedQuery).mapTo(HashSet()) { it.family }
-        if ("heavy" in queryTokenStems) families.add(GenreFamily.GUITAR)
-        return families
+    fun containsTag(genre: String, tag: String): Boolean {
+        if (genre == tag) return genre.isNotEmpty()
+        val wanted = NlpText.words(tag)
+        if (NlpText.containsWords(NlpText.words(genre), wanted)) return true
+        val name = wanted.singleOrNull()?.takeIf { NlpText.isUnspaced(it[0]) && NlpText.letterCount(it) > 1 } ?: return false
+        val start = genre.indexOf(name)
+        return start >= 0 && NlpText.isSyllableStart(genre, start + name.length)
     }
+
+    private fun aliasStems(alias: String): List<String> = NlpText.words(NlpText.normalize(alias)).map(::aliasStem)
 }

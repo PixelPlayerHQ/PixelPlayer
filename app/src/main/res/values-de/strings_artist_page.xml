@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Hat ein Künstler mehrere Alben, werden zunächst nur die Albumüberschriften angezeigt. Tippe auf ein Album, um seine Songs zu sehen.</string>
     <string name="artist_page_collapse_all_albums">Alle einklappen</string>
     <string name="artist_page_expand_all_albums">Alle ausklappen</string>
+    <string name="artist_page_photo_too_large">Dieses Foto ist zu groß. Wähle ein kleineres.</string>
+    <string name="artist_page_photo_unreadable">Dieses Foto kann nicht verwendet werden. Wähle ein anderes.</string>
 </resources>

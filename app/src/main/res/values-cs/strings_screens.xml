@@ -84,7 +84,6 @@
     <string name="restore_selected">Obnovit vybrané</string>
     <string name="customize_corner_radius">Upravit zaoblení rohů</string>
     <string name="toast_grant_permission_first">Nejprve udělte požadované oprávnění.</string>
-    <string name="toast_grant_all_permissions">Udělte všechna požadovaná oprávnění.</string>
     <string name="toast_grant_storage_first">Nejprve povolte přístup k úložišti</string>
     <string name="cd_expand_menu">Rozbalit nabídku</string>
     <string name="cd_next_step">Další</string>
@@ -99,6 +98,8 @@
     <string name="setup_permission_media_title">Přístup k médiím</string>
     <string name="setup_permission_media_description">PixelPlayer potřebuje přístup ke zvukovým souborům, aby mohl sestavit hudební knihovnu.</string>
     <string name="setup_permission_granted">Oprávnění uděleno</string>
+    <string name="setup_open_settings">Otevřít nastavení</string>
+    <string name="setup_permission_blocked_description">Android už tuto žádost znovu nezobrazí. Oprávnění můžete povolit v nastavení aplikace.</string>
     <string name="setup_grant_media_permission">Povolit přístup k médiím</string>
     <string name="setup_permission_notifications_title">Oznámení</string>
     <string name="setup_permission_notifications_description">Povolte oznámení, abyste mohli ovládat hudbu ze zamčené obrazovky a z panelu oznámení.</string>
@@ -145,8 +146,6 @@
     <string name="detail_hero_add_to_playlist">Přidat do playlistu</string>
     <string name="detail_hero_play_next">Přehrát jako další</string>
     <string name="detail_hero_add_to_queue">Přidat do fronty</string>
-    <string name="detail_hero_album_count_many">Počet alb: %1$d</string>
-    <string name="detail_hero_album_count_one">1 album</string>
     <string name="mashup_cd_play_pause">Přehrát / pozastavit</string>
     <string name="cd_song_cover">Obal skladby</string>
     <string name="crash_report_title">Něco se pokazilo</string>
@@ -165,10 +164,8 @@
     <string name="cd_clear_search_query">Vymazat hledání</string>
     <string name="recent_searches">Nedávná hledání</string>
     <string name="clear_all">Vymazat vše</string>
-    <string name="cd_search_history_icon">Historie</string>
     <string name="cd_delete_search_history_item">Smazat položku z historie hledání</string>
     <string name="search_no_results_for_query">Pro „%1$s“ se nenašly žádné výsledky</string>
-    <string name="search_nothing_found">Nic se nenašlo</string>
     <string name="search_try_different_or_filters">Zkuste jiný hledaný výraz nebo zkontrolujte filtry.</string>
     <string name="search_filter_all">Vše</string>
     <string name="search_no_results_found">Žádné výsledky.</string>
@@ -217,7 +214,6 @@
     <string name="cd_open_telegram_profile">Otevřít profil na Telegramu</string>
     <string name="cd_contributor_avatar">Profilový obrázek: %1$s</string>
     <string name="cd_contributor_icon">Ikona: %1$s</string>
-    <string name="dash_playlists_synced_count">Synchronizované playlisty: %1$d</string>
     <string name="dash_title_playlists">Playlisty</string>
     <string name="dash_library_playlist_title">Knihovna</string>
     <string name="dash_action_sync">Synchronizovat</string>
@@ -232,7 +228,6 @@
     <string name="dash_libraries_selected_count">Vybráno: %1$d z %2$d</string>
     <string name="dash_libraries_more_count">A dalších %1$d</string>
     <string name="dash_libraries_change">Změnit</string>
-    <string name="dash_libraries_load_failed">Knihovny se nepodařilo načíst. Synchronizují se všechny.</string>
     <string name="dash_libraries_sheet_subtitle">Vyberte knihovny serveru, které se mají zahrnout do synchronizace hlavní knihovny.</string>
     <string name="dash_libraries_all_subtitle">Zahrnout všechny dostupné knihovny na tomto serveru</string>
     <string name="dash_libraries_folder_subtitle">Zahrnout tuto knihovnu při příští synchronizaci</string>
@@ -246,10 +241,10 @@
     <string name="dash_status_updating_local">Aktualizace místní knihovny…</string>
     <string name="dash_status_sync_complete">Synchronizace dokončena</string>
     <string name="dash_status_library_sync_complete">Synchronizace knihovny dokončena</string>
-    <string name="dash_song_count">Počet skladeb: %1$d</string>
     <string name="cd_sync">Synchronizovat</string>
     <string name="cd_logout">Odhlásit se</string>
     <string name="toast_playlist_created">Playlist byl vytvořen</string>
+    <string name="playlist_create_failed">Playlist se nepodařilo vytvořit. Zkuste to znovu.</string>
     <string name="toast_added_to_queue">Přidáno do fronty</string>
     <string name="toast_playing_next">Přehraje se jako další</string>
     <string name="error_share_song_format">Skladbu se nepodařilo sdílet: %1$s</string>

@@ -23,10 +23,11 @@ internal data class SheetActionHandlers(
     val beginQueueDrag: () -> Unit,
     val dragQueueBy: (Float) -> Unit,
     val endQueueDrag: (Float, Float) -> Unit,
-    val onSelectedSongForInfoChange: (Song?) -> Unit,
-    val onLaunchSaveQueueOverlay: (List<Song>, String, (String, Set<String>) -> Unit) -> Unit,
+    val onSelectedSongForInfoChange: (song: Song?, queueIndex: Int?) -> Unit,
+    val onLaunchSaveQueueOverlay: (List<Song>, String, (String, List<String>) -> Unit) -> Unit,
     val onNavigateToAlbum: (Song) -> Unit,
     val onNavigateToArtist: (Song) -> Unit,
+    val onNavigateToArtistById: (Long) -> Unit,
     val onNavigateToGenre: (Song) -> Unit,
     val onNavigateToEqualizer: () -> Unit,
     val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit
@@ -38,15 +39,11 @@ internal fun rememberSheetActionHandlers(
     scope: CoroutineScope,
     navController: NavHostController,
     playerViewModel: PlayerViewModel,
-    sheetMotionController: SheetMotionController,
     queueSheetController: QueueSheetController,
-    sheetModalOverlayController: SheetModalOverlayController,
-    sheetCollapsedTargetY: Float
+    sheetModalOverlayController: SheetModalOverlayController
 ): SheetActionHandlers {
     val queueSheetControllerState = rememberUpdatedState(queueSheetController)
     val sheetModalOverlayControllerState = rememberUpdatedState(sheetModalOverlayController)
-    val sheetMotionControllerState = rememberUpdatedState(sheetMotionController)
-    val sheetCollapsedTargetYState = rememberUpdatedState(sheetCollapsedTargetY)
     val playerViewModelState = rememberUpdatedState(playerViewModel)
 
     val openQueueSheet = remember {
@@ -67,10 +64,12 @@ internal fun rememberSheetActionHandlers(
         }
     }
     val onSelectedSongForInfoChange = remember {
-        { song: Song? -> sheetModalOverlayControllerState.value.updateSelectedSongForInfo(song) }
+        { song: Song?, queueIndex: Int? ->
+            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(song, queueIndex)
+        }
     }
     val onLaunchSaveQueueOverlay = remember {
-        { songs: List<Song>, defaultName: String, onConfirm: (String, Set<String>) -> Unit ->
+        { songs: List<Song>, defaultName: String, onConfirm: (String, List<String>) -> Unit ->
             sheetModalOverlayControllerState.value.launchSaveQueueOverlay(
                 songs = songs,
                 defaultName = defaultName,
@@ -78,17 +77,21 @@ internal fun rememberSheetActionHandlers(
             )
         }
     }
-    val onNavigateToAlbum: (Song) -> Unit = remember(scope, navController) {
-        { song: Song ->
-            scope.launch {
-                sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
-            }
+    // The player slides down while the page opens behind it.
+    val leavePlayer: () -> Unit = remember {
+        {
             playerViewModelState.value.collapsePlayerSheet()
             queueSheetControllerState.value.animate(false)
             sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
+        }
+    }
+    // The album is looked up first: the player stays where it is when there is no page to open.
+    val openAlbum: (Long, String?) -> Unit = remember(scope, navController) {
+        { storedAlbumId: Long, songId: String? ->
             scope.launch {
-                val albumId = playerViewModelState.value.resolveIndexedAlbumId(song.albumId, song.id)
+                val albumId = playerViewModelState.value.resolveIndexedAlbumId(storedAlbumId, songId)
                 if (albumId != -1L) {
+                    leavePlayer()
                     navController.navigateSafelyReplacing(
                         route = Screen.AlbumDetail.createRoute(albumId),
                         patternToPop = Screen.AlbumDetail.route
@@ -97,34 +100,29 @@ internal fun rememberSheetActionHandlers(
             }
         }
     }
-    val onNavigateToArtist = remember(scope, navController) {
-        { song: Song ->
-            scope.launch {
-                sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
-            }
-            playerViewModelState.value.collapsePlayerSheet()
-            queueSheetControllerState.value.animate(false)
-            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
-            if (song.artistId != -1L) {
+    val onNavigateToAlbum: (Song) -> Unit = remember(openAlbum) {
+        { song: Song -> openAlbum(song.albumId, song.id) }
+    }
+    val onNavigateToArtistById: (Long) -> Unit = remember(navController) {
+        { artistId: Long ->
+            if (artistId != -1L && artistId != 0L) {
+                leavePlayer()
                 navController.navigateSafelyReplacing(
-                    route = Screen.ArtistDetail.createRoute(song.artistId),
+                    route = Screen.ArtistDetail.createRoute(artistId),
                     patternToPop = Screen.ArtistDetail.route
                 )
             }
         }
     }
+    val onNavigateToArtist: (Song) -> Unit = remember(onNavigateToArtistById) {
+        { song: Song -> onNavigateToArtistById(song.artistId) }
+    }
     val onNavigateToGenre = remember(scope, navController) {
         { song: Song ->
-            scope.launch {
-                sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
-            }
-            playerViewModelState.value.collapsePlayerSheet()
-            queueSheetControllerState.value.animate(false)
-            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
             if (!song.genre.isNullOrEmpty()) {
-                val encodedGenre = java.net.URLEncoder.encode(song.genre, "UTF-8")
+                leavePlayer()
                 navController.navigateSafelyReplacing(
-                    route = Screen.GenreDetail.createRoute(encodedGenre),
+                    route = Screen.GenreDetail.createRoute(song.genre),
                     patternToPop = Screen.GenreDetail.route
                 )
             }
@@ -133,12 +131,7 @@ internal fun rememberSheetActionHandlers(
 
     val onNavigateToEqualizer: () -> Unit = remember(scope, navController) {
         {
-            scope.launch {
-                sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
-            }
-            playerViewModelState.value.collapsePlayerSheet()
-            queueSheetControllerState.value.animate(false)
-            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
+            leavePlayer()
             navController.navigateSafely(Screen.Equalizer.createRoute())
         }
     }
@@ -146,12 +139,7 @@ internal fun rememberSheetActionHandlers(
     // The "Playing from" header: collapse the player, then open the page the queue came from.
     val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit = remember(scope, navController) {
         { target: PlaybackQueueSource ->
-            scope.launch {
-                sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
-            }
-            playerViewModelState.value.collapsePlayerSheet()
-            queueSheetControllerState.value.animate(false)
-            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
+            if (target !is PlaybackQueueSource.Album) leavePlayer()
             when (target) {
                 is PlaybackQueueSource.Playlist -> navController.navigateSafelyReplacing(
                     route = Screen.PlaylistDetail.createRoute(target.playlistId),
@@ -160,27 +148,17 @@ internal fun rememberSheetActionHandlers(
                 // Folders open as a playlist, as from the Library's folder view.
                 is PlaybackQueueSource.Folder -> navController.navigateSafelyReplacing(
                     route = Screen.PlaylistDetail.createRoute(
-                        PlaylistViewModel.FOLDER_PLAYLIST_PREFIX + android.net.Uri.encode(target.path)
+                        PlaylistViewModel.FOLDER_PLAYLIST_PREFIX + target.path
                     ),
                     patternToPop = Screen.PlaylistDetail.route
                 )
-                is PlaybackQueueSource.Album -> scope.launch {
-                    val albumId = playerViewModelState.value.resolveIndexedAlbumId(target.albumId, target.songIdHint)
-                    if (albumId != -1L) {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.AlbumDetail.createRoute(albumId),
-                            patternToPop = Screen.AlbumDetail.route
-                        )
-                    }
-                }
+                is PlaybackQueueSource.Album -> openAlbum(target.albumId, target.songIdHint)
                 is PlaybackQueueSource.Artist -> navController.navigateSafelyReplacing(
                     route = Screen.ArtistDetail.createRoute(target.artistId),
                     patternToPop = Screen.ArtistDetail.route
                 )
                 is PlaybackQueueSource.Genre -> navController.navigateSafelyReplacing(
-                    route = Screen.GenreDetail.createRoute(
-                        java.net.URLEncoder.encode(target.genreName, "UTF-8")
-                    ),
+                    route = Screen.GenreDetail.createRoute(target.genreName),
                     patternToPop = Screen.GenreDetail.route
                 )
             }
@@ -197,6 +175,7 @@ internal fun rememberSheetActionHandlers(
         onLaunchSaveQueueOverlay = onLaunchSaveQueueOverlay,
         onNavigateToAlbum = onNavigateToAlbum,
         onNavigateToArtist = onNavigateToArtist,
+        onNavigateToArtistById = onNavigateToArtistById,
         onNavigateToGenre = onNavigateToGenre,
         onNavigateToEqualizer = onNavigateToEqualizer,
         onNavigateToQueueSource = onNavigateToQueueSource

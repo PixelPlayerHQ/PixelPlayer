@@ -183,6 +183,43 @@ class NavidromePlaybackReporterTest {
     }
 
     @Test
+    fun `the turns of an A-B loop are not reported but the time listened counts`() = runTest {
+        val reporter = reporter()
+        val startedAt = clock.wall
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        fun loopTurn() {
+            clock.advance(10_000)
+            reporter.onPlayingChanged(isPlaying = false, positionMs = 0, playbackRate = 1f, reportState = false)
+            // Buffering at A again is not listening.
+            clock.advance(5_000)
+            reporter.onPlayingChanged(isPlaying = true, positionMs = 0, playbackRate = 1f, reportState = false)
+        }
+
+        repeat(2) { loopTurn() }
+        coVerify(exactly = 0) { api.scrobble(any(), any(), any()) }
+        loopTurn()
+
+        coVerify(exactly = 1) { api.scrobble("s1", true, startedAt) }
+        // Only the start of the song.
+        coVerify(exactly = 1) { api.reportNowPlaying(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a pause is reported once although the player tells about it twice`() = runTest {
+        val reporter = reporter()
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        // Hidden: an A-B loop jumped back and is buffering when the pause comes.
+        reporter.onPlayingChanged(isPlaying = false, positionMs = 20_000, playbackRate = 1f, reportState = false)
+        reporter.onPlayingChanged(isPlaying = false, positionMs = 21_000, playbackRate = 1f)
+        reporter.onPlayingChanged(isPlaying = false, positionMs = 22_000, playbackRate = 1f)
+        coVerify(exactly = 1) { api.reportNowPlaying("s1", any(), NavidromePlaybackReporter.STATE_PAUSED, any(), any()) }
+
+        reporter.onPlayingChanged(isPlaying = true, positionMs = 22_000, playbackRate = 1f)
+        reporter.onPlayingChanged(isPlaying = false, positionMs = 30_000, playbackRate = 1f)
+        coVerify(exactly = 2) { api.reportNowPlaying("s1", any(), NavidromePlaybackReporter.STATE_PAUSED, any(), any()) }
+    }
+
+    @Test
     fun `now playing reports never count plays themselves`() = runTest {
         val reporter = reporter()
         reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)

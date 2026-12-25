@@ -3,12 +3,13 @@
 package com.pixel.player.presentation.screens
 
 import android.net.Uri
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDpAsState
@@ -17,9 +18,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.annotation.OptIn
@@ -33,6 +32,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,7 +55,6 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
@@ -95,22 +94,27 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -123,9 +127,13 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.ImageCropView
 import com.pixel.player.data.model.PlaylistShapeType
 import com.pixel.player.data.model.SmartPlaylistRule
+import com.pixel.player.presentation.components.SongPickerBottomBar
 import com.pixel.player.presentation.components.SongPickerSelectionPane
+import com.pixel.player.presentation.selection.SongPickerSelection
 import com.pixel.player.presentation.components.ConnectedToggleButtonRow
+import com.pixel.player.presentation.components.DialogSystemBarsStyle
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.ui.theme.RoundedSans
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -142,17 +150,13 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
-import androidx.compose.ui.graphics.TransformOrigin
-import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
 import androidx.media3.common.util.UnstableApi
@@ -169,9 +173,8 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
-import com.pixel.player.presentation.screens.TabAnimation
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 import kotlinx.collections.immutable.persistentListOf
 
 data class Quadruple<A, B, C, D>(val first: A, val second: B, val third: C, val fourth: D)
@@ -203,9 +206,21 @@ private enum class PlaylistCreationMode {
     SMART
 }
 
+private val CropOffsetSaver = listSaver<Offset, Float>(
+    save = { listOf(it.x, it.y) },
+    restore = { (x, y) -> Offset(x, y) }
+)
+
+private val SongPickerSelectionSaver = listSaver<SongPickerSelection, String>(
+    save = { selection -> selection.ids.toList() },
+    restore = { ids -> SongPickerSelection(ids) }
+)
+
 @Composable
 fun CreatePlaylistDialog(
     visible: Boolean,
+    /** Whether the playlist is being saved; the dialog cannot create another one meanwhile. */
+    isCreating: Boolean,
     onDismiss: () -> Unit,
     onCreate: (String, String?, Int?, String?, List<String>, Float, Float, Float, String?, Float?, Float?, Float?, Float?, String?) -> Unit
 ) {
@@ -220,6 +235,7 @@ fun CreatePlaylistDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surface)
             AnimatedVisibility(
                 visibleState = transitionState,
                 enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
@@ -227,6 +243,7 @@ fun CreatePlaylistDialog(
                 label = "create_playlist_dialog"
             ) {
                 CreatePlaylistContent(
+                    isCreating = isCreating,
                     onDismiss = onDismiss,
                     onCreate = onCreate
                 )
@@ -261,6 +278,7 @@ fun EditPlaylistDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surface)
             AnimatedVisibility(
                 visibleState = transitionState,
                 enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
@@ -288,41 +306,42 @@ fun EditPlaylistDialog(
 @OptIn(UnstableApi::class)
 @Composable
 private fun CreatePlaylistContent(
+    isCreating: Boolean,
     onDismiss: () -> Unit,
     onCreate: (String, String?, Int?, String?, List<String>, Float, Float, Float, String?, Float?, Float?, Float?, Float?, String?) -> Unit,
     playerViewModel: PlayerViewModel = sharedPlayerViewModel()
 ) {
     val context = LocalContext.current
 
-    var playlistName by remember { mutableStateOf("") }
+    var playlistName by rememberSaveable { mutableStateOf("") }
     
-    var currentStep by remember { mutableStateOf(0) }
-    var selectedTab by remember { mutableStateOf(0) }
-    var creationMode by remember { mutableStateOf(PlaylistCreationMode.MANUAL) }
-    var selectedSmartRule by remember { mutableStateOf(SmartPlaylistRule.TOP_PLAYED) }
+    var currentStep by rememberSaveable { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
+    var creationMode by rememberSaveable { mutableStateOf(PlaylistCreationMode.MANUAL) }
+    var selectedSmartRule by rememberSaveable { mutableStateOf(SmartPlaylistRule.TOP_PLAYED) }
     
-    val selectedSongIds = remember { mutableStateMapOf<String, Boolean>() }
+    val songSelection = rememberSaveable(saver = SongPickerSelectionSaver) { SongPickerSelection() }
     
-    var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
-    var showCropUi by remember { mutableStateOf(false) }
+    var selectedImageUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    var showCropUi by rememberSaveable { mutableStateOf(false) }
     var imageBitmap by remember(selectedImageUri) { mutableStateOf<ImageBitmap?>(null) }
 
-    var cropScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    var cropOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var cropScale by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var cropOffset by rememberSaveable(stateSaver = CropOffsetSaver) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     val defaultColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
-    var selectedColor by remember { mutableStateOf<Int?>(defaultColor) }
-    var selectedIconName by remember { mutableStateOf<String?>("MusicNote") }
+    var selectedColor by rememberSaveable { mutableStateOf<Int?>(defaultColor) }
+    var selectedIconName by rememberSaveable { mutableStateOf<String?>("MusicNote") }
 
-    var selectedShapeType by remember { mutableStateOf(PlaylistShapeType.Circle) }
+    var selectedShapeType by rememberSaveable { mutableStateOf(PlaylistShapeType.Circle) }
     
-    var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(20f) }
-    var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(60f) }
+    var smoothRectCornerRadius by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(20f) }
+    var smoothRectSmoothness by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(60f) }
     
-    var starCurve by remember { androidx.compose.runtime.mutableDoubleStateOf(0.15) }
-    var starRotation by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    var starSides by remember { androidx.compose.runtime.mutableIntStateOf(5) }
+    var starCurve by rememberSaveable { androidx.compose.runtime.mutableDoubleStateOf(0.15) }
+    var starRotation by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var starScale by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var starSides by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(5) }
 
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
@@ -346,7 +365,7 @@ private fun CreatePlaylistContent(
          }
     }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
+    val imagePickerLauncher = rememberPickerLauncher(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
@@ -422,16 +441,16 @@ private fun CreatePlaylistContent(
         },
         floatingActionButton = {
             if (!showCropUi && !(currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL)) {
+                val canProceed = !isCreating && !(currentStep == 0 && playlistName.isBlank())
+                val actionLabel = stringResource(
+                    if (currentStep == 0 && creationMode == PlaylistCreationMode.MANUAL) {
+                        R.string.presentation_batch_f_next
+                    } else {
+                        R.string.presentation_batch_f_create
+                    }
+                )
                 MediumExtendedFloatingActionButton(
-                    text = {
-                        Text(
-                            if (currentStep == 0 && creationMode == PlaylistCreationMode.MANUAL) {
-                                stringResource(R.string.presentation_batch_f_next)
-                            } else {
-                                stringResource(R.string.presentation_batch_f_create)
-                            }
-                        )
-                    },
+                    text = { Text(actionLabel) },
                     icon = { 
                         Icon(
                             if (currentStep == 0 && creationMode == PlaylistCreationMode.MANUAL) {
@@ -439,10 +458,12 @@ private fun CreatePlaylistContent(
                             } else {
                                 Icons.Rounded.Check
                             }, 
-                            contentDescription = null
+                            // The button hides its text from screen readers; the icon names it.
+                            contentDescription = actionLabel
                         ) 
                     },
                     onClick = {
+                        if (isCreating) return@MediumExtendedFloatingActionButton
                         if (currentStep == 0) {
                             if (playlistName.isNotBlank()) {
                                 if (creationMode == PlaylistCreationMode.MANUAL) {
@@ -503,7 +524,7 @@ private fun CreatePlaylistContent(
                                 imageUriString, 
                                 color, 
                                 icon, 
-                                selectedSongIds.filterValues { it }.keys.toList(),
+                                songSelection.ids.toList(),
                                 scale,
                                 panX,
                                 panY,
@@ -518,189 +539,116 @@ private fun CreatePlaylistContent(
                     modifier = Modifier
                         .padding(bottom = 8.dp, end = 8.dp)
                         .height(56.dp),
-                    containerColor = if (currentStep == 0 && playlistName.isBlank()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = if (currentStep == 0 && playlistName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onTertiaryContainer,
+                    containerColor = if (canProceed) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                    contentColor = if (canProceed) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
                 )
             }
         },
         bottomBar = {
             if (currentStep == 1 && creationMode == PlaylistCreationMode.MANUAL) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    val storageFilter by playerViewModel.playlistPickerStorageFilter.collectAsStateWithLifecycle()
-                    val tabs = listOf(
-                        StorageFilter.OFFLINE to R.string.library_storage_filter_offline,
-                        StorageFilter.ONLINE to R.string.library_storage_filter_online
-                    )
-                    val selectedTabIndex = tabs.indexOfFirst { it.first == storageFilter }.coerceAtLeast(0)
+                SongPickerBottomBar(
+                    confirmLabel = stringResource(R.string.presentation_batch_f_create),
+                    confirmDescription = stringResource(R.string.presentation_batch_f_create),
+                    enabled = !isCreating,
+                    playerViewModel = playerViewModel,
+                    onConfirm = {
+                        val imageUriString = if (selectedTab == 1) selectedImageUri?.toString() else null
+                        val color = if (selectedTab == 2) selectedColor else null
+                        val icon = if (selectedTab == 2) selectedIconName else null
 
-                    PrimaryTabRow(
-                        selectedTabIndex = selectedTabIndex,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                            .padding(5.dp),
-                        containerColor = Color.Transparent,
-                        divider = {},
-                        indicator = {}
-                    ) {
-                        tabs.forEachIndexed { index, (filter, labelRes) ->
-                            TabAnimation(
-                                index = index,
-                                title = stringResource(labelRes),
-                                selectedIndex = selectedTabIndex,
-                                onClick = { playerViewModel.setPlaylistPickerStorageFilter(filter) },
-                                transformOrigin = if (index == 0) TransformOrigin(0f, 0.5f) else TransformOrigin(1f, 0.5f)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center
-                                ) {
-                                    if (filter == StorageFilter.OFFLINE) {
-                                        Icon(
-                                            painter = painterResource(id = R.drawable.ic_phonef),
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    } else {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Cloud,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = stringResource(labelRes),
-                                        fontFamily = RoundedSans,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(end = 4.dp)
-                                    )
-                                }
+                        val scale = if (selectedTab == 1) cropScale else 1f
+                        val panX = if (selectedTab == 1) cropOffset.x else 0f
+                        val panY = if (selectedTab == 1) cropOffset.y else 0f
+
+                        val shapeTypeForSave = if (selectedTab == 2) selectedShapeType.name else null
+                        val (d1, d2, d3, d4) = if (selectedTab == 2) {
+                            when (selectedShapeType) {
+                                PlaylistShapeType.SmoothRect -> Quadruple(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
+                                PlaylistShapeType.Star -> Quadruple(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
+                                else -> Quadruple(0f, 0f, 0f, 0f)
                             }
-                        }
-                    }
+                        } else Quadruple(null, null, null, null)
 
-                    FilledIconButton(
-                        onClick = {
-                            val imageUriString = if(selectedTab == 1) selectedImageUri?.toString() else null
-                            val color = if(selectedTab == 2) selectedColor else null
-                            val icon = if(selectedTab == 2) selectedIconName else null
-                            
-                            val scale = if(selectedTab == 1) cropScale else 1f
-                            val panX = if(selectedTab == 1) cropOffset.x else 0f
-                            val panY = if(selectedTab == 1) cropOffset.y else 0f
-                            
-                            val shapeTypeForSave = if (selectedTab == 2) selectedShapeType.name else null
-                            val (d1, d2, d3, d4) = if (selectedTab == 2) {
-                                when (selectedShapeType) {
-                                    PlaylistShapeType.SmoothRect -> Quadruple(smoothRectCornerRadius, smoothRectSmoothness, 0f, 0f)
-                                    PlaylistShapeType.Star -> Quadruple(starCurve.toFloat(), starRotation, starScale, starSides.toFloat())
-                                    else -> Quadruple(0f, 0f, 0f, 0f)
-                                }
-                            } else Quadruple(null, null, null, null)
-
-                            onCreate(
-                                playlistName, 
-                                imageUriString, 
-                                color, 
-                                icon, 
-                                selectedSongIds.filterValues { it }.keys.toList(),
-                                scale,
-                                panX,
-                                panY,
-                                shapeTypeForSave,
-                                d1, d2, d3, d4,
-                                null
-                            )
-                        },
-                        modifier = Modifier.size(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    ) {
-                        Icon(
-                            Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.presentation_batch_f_create),
-                            modifier = Modifier.size(28.dp)
+                        onCreate(
+                            playlistName,
+                            imageUriString,
+                            color,
+                            icon,
+                            songSelection.ids.toList(),
+                            scale,
+                            panX,
+                            panY,
+                            shapeTypeForSave,
+                            d1, d2, d3, d4,
+                            null
                         )
                     }
-                }
+                )
             }
         },
         containerColor = MaterialTheme.colorScheme.surface
     ) { paddingValues ->
+        val stepStates = rememberSaveableStateHolder()
         AnimatedContent(
             targetState = currentStep,
             transitionSpec = {
-                if (targetState > initialState) {
-                    slideInHorizontally { width -> width } + fadeIn() togetherWith
-                            slideOutHorizontally { width -> -width } + fadeOut()
-                } else {
-                    slideInHorizontally { width -> -width } + fadeIn() togetherWith
-                            slideOutHorizontally { width -> width } + fadeOut()
-                }
+                val towards = if (targetState > initialState) SlideDirection.Start else SlideDirection.End
+                slideIntoContainer(towards) + fadeIn() togetherWith slideOutOfContainer(towards) + fadeOut()
             },
             modifier = Modifier.padding(top = paddingValues.calculateTopPadding()),
             label = "Step Transition"
         ) { step ->
-            if (step == 0) {
-                 PlaylistFormContent(
-                     playlistName = playlistName,
-                     onNameChange = { playlistName = it },
-                     selectedTab = selectedTab,
-                     onTabChange = { selectedTab = it },
-                     selectedImageUri = selectedImageUri,
-                     showCropUi = showCropUi,
-                     onShowCropUiChange = { showCropUi = it },
-                     cropScale = cropScale,
-                     onCropScaleChange = { cropScale = it },
-                     cropOffset = cropOffset,
-                     onCropOffsetChange = { cropOffset = it },
-                     imageBitmap = imageBitmap,
-                     imagePickerLauncher = imagePickerLauncher,
-                     selectedColor = selectedColor,
-                     onColorChange = { selectedColor = it },
-                     selectedIconName = selectedIconName,
-                     onIconChange = { selectedIconName = it },
-                     selectedShapeType = selectedShapeType,
-                     onShapeTypeChange = { selectedShapeType = it },
-                     smoothRectCornerRadius = smoothRectCornerRadius,
-                     onSmoothRectCornerRadiusChange = { smoothRectCornerRadius = it },
-                     smoothRectSmoothness = smoothRectSmoothness,
-                     onSmoothRectSmoothnessChange = { smoothRectSmoothness = it },
-                     starSides = starSides,
-                     onStarSidesChange = { starSides = it },
-                     starCurve = starCurve,
-                     onStarCurveChange = { starCurve = it },
-                     starRotation = starRotation,
-                     onStarRotationChange = { starRotation = it },
-                     starScale = starScale,
-                     onStarScaleChange = { starScale = it },
-                     creationMode = creationMode,
-                     onCreationModeChange = { creationMode = it },
-                     selectedSmartRule = selectedSmartRule,
-                     onSmartRuleChange = { selectedSmartRule = it },
-                     onImageUriChange = { selectedImageUri = it }
-                 )
-            } else {
-                SongPickerSelectionPane(
-                    selectedSongIds = selectedSongIds,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .imePadding(),
-                    contentPadding = PaddingValues(bottom = 120.dp, top = 8.dp),
-                    playerViewModel = playerViewModel
-                )
+            // Going back a step finds its search and scroll position as they were.
+            stepStates.SaveableStateProvider(step) {
+                if (step == 0) {
+                     PlaylistFormContent(
+                         playlistName = playlistName,
+                         onNameChange = { playlistName = it },
+                         selectedTab = selectedTab,
+                         onTabChange = { selectedTab = it },
+                         selectedImageUri = selectedImageUri,
+                         showCropUi = showCropUi,
+                         onShowCropUiChange = { showCropUi = it },
+                         cropScale = cropScale,
+                         onCropScaleChange = { cropScale = it },
+                         cropOffset = cropOffset,
+                         onCropOffsetChange = { cropOffset = it },
+                         imageBitmap = imageBitmap,
+                         imagePickerLauncher = imagePickerLauncher,
+                         selectedColor = selectedColor,
+                         onColorChange = { selectedColor = it },
+                         selectedIconName = selectedIconName,
+                         onIconChange = { selectedIconName = it },
+                         selectedShapeType = selectedShapeType,
+                         onShapeTypeChange = { selectedShapeType = it },
+                         smoothRectCornerRadius = smoothRectCornerRadius,
+                         onSmoothRectCornerRadiusChange = { smoothRectCornerRadius = it },
+                         smoothRectSmoothness = smoothRectSmoothness,
+                         onSmoothRectSmoothnessChange = { smoothRectSmoothness = it },
+                         starSides = starSides,
+                         onStarSidesChange = { starSides = it },
+                         starCurve = starCurve,
+                         onStarCurveChange = { starCurve = it },
+                         starRotation = starRotation,
+                         onStarRotationChange = { starRotation = it },
+                         starScale = starScale,
+                         onStarScaleChange = { starScale = it },
+                         creationMode = creationMode,
+                         onCreationModeChange = { creationMode = it },
+                         selectedSmartRule = selectedSmartRule,
+                         onSmartRuleChange = { selectedSmartRule = it },
+                         onImageUriChange = { selectedImageUri = it }
+                     )
+                } else {
+                    SongPickerSelectionPane(
+                        selection = songSelection,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .imePadding(),
+                        contentPadding = PaddingValues(top = 8.dp, bottom = paddingValues.calculateBottomPadding()),
+                        playerViewModel = playerViewModel
+                    )
+                }
             }
         }
     }
@@ -722,9 +670,9 @@ fun EditPlaylistContent(
 ) {
     val context = LocalContext.current
     
-    var playlistName by remember { mutableStateOf(initialName) }
+    var playlistName by rememberSaveable { mutableStateOf(initialName) }
     
-    var selectedTab by remember { 
+    var selectedTab by rememberSaveable { 
         mutableStateOf(
             when {
                 initialImageUri != null -> 1 
@@ -734,26 +682,26 @@ fun EditPlaylistContent(
         )
     }
 
-    var selectedImageUri by remember { mutableStateOf<Uri?>(initialImageUri?.let { Uri.parse(it) }) }
-    var showCropUi by remember { mutableStateOf(false) }
+    var selectedImageUri by rememberSaveable { mutableStateOf<Uri?>(initialImageUri?.let { Uri.parse(it) }) }
+    var showCropUi by rememberSaveable { mutableStateOf(false) }
     var imageBitmap by remember(selectedImageUri) { mutableStateOf<ImageBitmap?>(null) }
     
-    var cropScale by remember { androidx.compose.runtime.mutableFloatStateOf(1f) }
-    var cropOffset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var cropScale by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(1f) }
+    var cropOffset by rememberSaveable(stateSaver = CropOffsetSaver) { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
 
     val defaultColor = MaterialTheme.colorScheme.primaryContainer.toArgb()
-    var selectedColor by remember { mutableStateOf(initialColor ?: defaultColor) }
-    var selectedIconName by remember { mutableStateOf(initialIconName ?: "MusicNote") }
+    var selectedColor by rememberSaveable { mutableStateOf(initialColor ?: defaultColor) }
+    var selectedIconName by rememberSaveable { mutableStateOf(initialIconName ?: "MusicNote") }
 
-    var selectedShapeType by remember { mutableStateOf(initialShapeType ?: PlaylistShapeType.Circle) }
+    var selectedShapeType by rememberSaveable { mutableStateOf(initialShapeType ?: PlaylistShapeType.Circle) }
     
-    var smoothRectCornerRadius by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail1 ?: 20f) }
-    var smoothRectSmoothness by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 60f) }
+    var smoothRectCornerRadius by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail1 ?: 20f) }
+    var smoothRectSmoothness by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 60f) }
     
-    var starCurve by remember { androidx.compose.runtime.mutableDoubleStateOf(initialShapeDetail1?.toDouble() ?: 0.15) }
-    var starRotation by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 0f) }
-    var starScale by remember { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail3 ?: 1f) }
-    var starSides by remember { androidx.compose.runtime.mutableIntStateOf(initialShapeDetail4?.toInt() ?: 5) }
+    var starCurve by rememberSaveable { androidx.compose.runtime.mutableDoubleStateOf(initialShapeDetail1?.toDouble() ?: 0.15) }
+    var starRotation by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail2 ?: 0f) }
+    var starScale by rememberSaveable { androidx.compose.runtime.mutableFloatStateOf(initialShapeDetail3 ?: 1f) }
+    var starSides by rememberSaveable { androidx.compose.runtime.mutableIntStateOf(initialShapeDetail4?.toInt() ?: 5) }
 
     val searchQuery = ""
 
@@ -778,7 +726,7 @@ fun EditPlaylistContent(
          }
     }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
+    val imagePickerLauncher = rememberPickerLauncher(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         uri?.let {
@@ -834,8 +782,9 @@ fun EditPlaylistContent(
             if (!showCropUi) {
                 MediumExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.presentation_batch_f_save)) },
-                    icon = { Icon(Icons.Rounded.Check, contentDescription = null) },
+                    icon = { Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.presentation_batch_f_save)) },
                     onClick = {
+                        if (playlistName.isBlank()) return@MediumExtendedFloatingActionButton
                         val imageUriString = if(selectedTab == 1) selectedImageUri?.toString() else null
                         val color = if(selectedTab == 2) selectedColor else null
                         val icon = if(selectedTab == 2) selectedIconName else null
@@ -870,8 +819,8 @@ fun EditPlaylistContent(
                     modifier = Modifier
                         .padding(bottom = 8.dp, end = 8.dp)
                         .height(56.dp),
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                    containerColor = if (playlistName.isBlank()) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = if (playlistName.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f) else MaterialTheme.colorScheme.onTertiaryContainer,
                 )
             }
         },
@@ -972,11 +921,7 @@ private fun PlaylistFormContent(
                  .background(MaterialTheme.colorScheme.surface)
          ) {
              if (imageBitmap != null) {
-                 Column(
-                     modifier = Modifier.fillMaxSize(),
-                     horizontalAlignment = Alignment.CenterHorizontally
-                 ) {
-                     Spacer(Modifier.height(32.dp))
+                 val instructions = @Composable {
                      Text(
                          text = stringResource(R.string.presentation_batch_f_adjust_cover_title),
                          style = MaterialTheme.typography.headlineSmall,
@@ -991,39 +936,68 @@ private fun PlaylistFormContent(
                          textAlign = TextAlign.Center,
                          modifier = Modifier.padding(horizontal = 32.dp)
                      )
-                     Spacer(Modifier.weight(1f))
-                     Box(
-                         modifier = Modifier
-                             .fillMaxWidth()
-                             .aspectRatio(1f)
-                             .padding(16.dp)
-                             .clip(RoundedCornerShape(32.dp))
-                     ) {
-                         ImageCropView(
-                             imageBitmap = imageBitmap,
-                             modifier = Modifier.fillMaxSize(),
-                             scale = cropScale,
-                             pan = cropOffset,
-                             enabled = true,
-                             onCrop = { scale, pan -> 
-                                 onCropScaleChange(scale)
-                                 onCropOffsetChange(pan)
-                             }
-                         )
+                 }
+                 // The largest square the space has room for, so it never runs over the rest.
+                 val cropArea = @Composable { areaModifier: Modifier ->
+                     Box(modifier = areaModifier, contentAlignment = Alignment.Center) {
+                         Box(
+                             modifier = Modifier
+                                 .aspectRatio(1f)
+                                 .padding(16.dp)
+                                 .clip(RoundedCornerShape(32.dp))
+                         ) {
+                             ImageCropView(
+                                 imageBitmap = imageBitmap,
+                                 modifier = Modifier.fillMaxSize(),
+                                 scale = cropScale,
+                                 pan = cropOffset,
+                                 enabled = true,
+                                 onCrop = { scale, pan ->
+                                     onCropScaleChange(scale)
+                                     onCropOffsetChange(pan)
+                                 }
+                             )
+                         }
                      }
-                     Spacer(Modifier.weight(1f))
+                 }
+                 val doneButton = @Composable { buttonModifier: Modifier ->
                      Button(
-                        onClick = { onShowCropUiChange(false) },
-                        modifier = Modifier
-                            .align(Alignment.End)
-                            .padding(24.dp)
-                            .height(56.dp),
-                        shape = CircleShape
-                    ) {
-                        Icon(Icons.Rounded.Check, contentDescription = null)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.presentation_batch_f_done))
-                    }
+                         onClick = { onShowCropUiChange(false) },
+                         modifier = buttonModifier
+                             .padding(24.dp)
+                             .heightIn(min = 56.dp),
+                         shape = CircleShape
+                     ) {
+                         Icon(Icons.Rounded.Check, contentDescription = null)
+                         Spacer(Modifier.width(8.dp))
+                         Text(stringResource(R.string.presentation_batch_f_done))
+                     }
+                 }
+
+                 // In a short window, such as a phone in landscape, the text would leave the photo no room.
+                 if (LocalConfiguration.current.screenHeightDp < 480) {
+                     Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                         cropArea(Modifier.weight(1f).fillMaxHeight())
+                         Column(
+                             modifier = Modifier
+                                 .weight(1f)
+                                 .verticalScroll(rememberScrollState()),
+                             horizontalAlignment = Alignment.CenterHorizontally
+                         ) {
+                             instructions()
+                             doneButton(Modifier)
+                         }
+                     }
+                 } else {
+                     Column(
+                         modifier = Modifier.fillMaxSize(),
+                         horizontalAlignment = Alignment.CenterHorizontally
+                     ) {
+                         Spacer(Modifier.height(32.dp))
+                         instructions()
+                         cropArea(Modifier.weight(1f).fillMaxWidth())
+                         doneButton(Modifier.align(Alignment.End))
+                     }
                  }
              } else {
                  ContainedLoadingIndicator(modifier = Modifier.align(Alignment.Center))
@@ -1032,10 +1006,7 @@ private fun PlaylistFormContent(
          return
     }
 
-    Column(modifier = modifier
-        .fillMaxSize()
-        .imePadding()) {
-        
+    val coverPreview: @Composable () -> Unit = {
         AnimatedContent(
              targetState = selectedTab,
              transitionSpec = {
@@ -1103,7 +1074,7 @@ private fun PlaylistFormContent(
                                      FilledTonalButton(
                                          onClick = { imagePickerLauncher.launch("image/*") },
                                          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                         modifier = Modifier.height(40.dp).weight(1f)
+                                         modifier = Modifier.heightIn(min = 40.dp).weight(1f)
                                      ) {
                                          Icon(Icons.Rounded.AddPhotoAlternate, contentDescription = null, modifier = Modifier.size(18.dp))
                                          Spacer(Modifier.width(8.dp))
@@ -1112,7 +1083,7 @@ private fun PlaylistFormContent(
                                      Button(
                                          onClick = { onImageUriChange(null) },
                                          contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                                         modifier = Modifier.height(40.dp).weight(1f),
+                                         modifier = Modifier.heightIn(min = 40.dp).weight(1f),
                                          colors = ButtonDefaults.buttonColors(
                                              containerColor = MaterialTheme.colorScheme.error,
                                              contentColor = MaterialTheme.colorScheme.onError
@@ -1215,6 +1186,16 @@ private fun PlaylistFormContent(
                 }
             }
         }
+    }
+
+    // A short window has no room to keep the preview above the options, so it scrolls with them.
+    val isShortWindow = !currentWindowAdaptiveInfoV2().windowSizeClass
+        .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
+
+    Column(modifier = modifier
+        .fillMaxSize()
+        .imePadding()) {
+        if (!isShortWindow) coverPreview()
 
         Column(
             modifier = Modifier
@@ -1224,12 +1205,12 @@ private fun PlaylistFormContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            
+            if (isShortWindow) coverPreview()
+
             OutlinedTextField(
                 value = playlistName,
                 onValueChange = onNameChange,
-                label = { Text(stringResource(R.string.presentation_batch_f_playlist_name_label)) },
-                placeholder = { Text(stringResource(R.string.presentation_batch_f_playlist_name_placeholder)) },
+                placeholder = { Text(stringResource(R.string.presentation_batch_f_playlist_name_label)) },
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1466,7 +1447,7 @@ private fun PlaylistFormContent(
                                                  .size(50.dp)
                                                  .then(rotationM)
                                                  .clip(previewShape)
-                                                 .background(if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant),
+                                                 .background(if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant),
                                              contentAlignment = Alignment.Center
                                          ) {}
                                      }
@@ -1565,22 +1546,25 @@ fun ShapeParameterCard(
                 value = value,
                 onValueChange = onValueChange,
                 valueRange = valueRange,
-                steps = steps
+                steps = steps,
+                modifier = Modifier.sliderSemantics(title, valueDisplay(value))
             )
         }
     }
 }
 
 @Composable
-fun ThickSlider(
+private fun ThickSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
     steps: Int = 0
 ) {
     Slider(
         state = rememberSyncedSliderState(value = value, steps = steps, valueRange = valueRange),
         onValueChange = onValueChange,
+        modifier = modifier,
         colors = SliderDefaults.colors(
              thumbColor = MaterialTheme.colorScheme.primary,
              activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -1785,6 +1769,16 @@ private fun ColorChannelSlider(
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        ThickSlider(value = value, onValueChange = onValueChange, valueRange = valueRange)
+        val valueText = if (valueRange.endInclusive > 1f) {
+            "${value.roundToInt()}°"
+        } else {
+            NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(value)
+        }
+        ThickSlider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = valueRange,
+            modifier = Modifier.sliderSemantics(label, valueText)
+        )
     }
 }

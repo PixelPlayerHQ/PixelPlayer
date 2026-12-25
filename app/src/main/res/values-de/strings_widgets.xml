@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Adaptiver Player</string>
+    <string name="widget_bar_label">Player-Leiste</string>
+    <string name="widget_control_label">Player-Steuerung</string>
+    <string name="widget_grid_label">Quadratischer Player</string>
     <string name="widget_lyrics_label">Lyrics</string>
     <string name="widget_lyrics_desc">Die aktuelle Liedtextzeile und die nächste, mit Wiedergabe/Pause</string>
     <string name="widget_lyrics_idle">Spiele einen Song ab, um hier seine Lyrics zu sehen</string>

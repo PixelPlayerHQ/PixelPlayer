@@ -62,10 +62,21 @@ interface EngagementDao {
     suspend fun getTopPlayedSongs(limit: Int): List<SongEngagementEntity>
 
     /**
-     * Get recently played songs ordered by last played timestamp.
+     * The songs of the library played last, latest first. Deleted songs keep their row, so they
+     * are left out here rather than taking up places within [limit].
      */
-    @Query("SELECT * FROM song_engagements WHERE last_played_timestamp > 0 ORDER BY last_played_timestamp DESC LIMIT :limit")
+    @Query("""
+        SELECT * FROM song_engagements
+        WHERE last_played_timestamp > 0
+            AND EXISTS (SELECT 1 FROM songs WHERE songs.id = CAST(song_engagements.song_id AS INTEGER))
+        ORDER BY last_played_timestamp DESC
+        LIMIT :limit
+    """)
     suspend fun getRecentlyPlayedSongs(limit: Int): List<SongEngagementEntity>
+
+    /** When a song was last played, to notice that [getRecentlyPlayedSongs] has changed. */
+    @Query("SELECT MAX(last_played_timestamp) FROM song_engagements")
+    fun observeLastPlayedTimestamp(): Flow<Long?>
 
     @Transaction
     suspend fun replaceAll(engagements: List<SongEngagementEntity>) {

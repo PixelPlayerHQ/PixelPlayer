@@ -59,6 +59,7 @@ class NavidromePlaybackReporter @Inject constructor(
         var listenedMs = 0L
         var playingSinceRealtimeMs: Long? = null
         var submitted = false
+        var reportedState: String? = null
     }
 
     private sealed interface Command {
@@ -145,13 +146,21 @@ class NavidromePlaybackReporter @Inject constructor(
             }
         }
 
+    /**
+     * Playback started or stopped. With [reportState] off only the time listened is counted: an
+     * A-B loop jumping back to A stops for a moment, but for the server the song keeps playing.
+     *
+     * The player tells about a pause when its fade starts and again when the sound has stopped;
+     * the server hears of it once.
+     */
     @Synchronized
     fun onPlayingChanged(
         isPlaying: Boolean,
         positionMs: Long,
         playbackRate: Float,
         durationMs: Long = 0L,
-        song: NavidromeSongRef? = null
+        song: NavidromeSongRef? = null,
+        reportState: Boolean = true
     ) = handle(song.takeIf { isPlaying }) { accounts, time ->
         val current = session
         if (current == null) {
@@ -165,7 +174,10 @@ class NavidromePlaybackReporter @Inject constructor(
             accumulate(current, time)
             current.playingSinceRealtimeMs = if (isPlaying) time.realtimeMs else null
             submitIfListened(current, time)
-            report(current, positionMs, if (isPlaying) STATE_PLAYING else STATE_PAUSED, playbackRate)
+            val isKnownPause = !isPlaying && current.reportedState == STATE_PAUSED
+            if (reportState && !isKnownPause) {
+                report(current, positionMs, if (isPlaying) STATE_PLAYING else STATE_PAUSED, playbackRate)
+            }
         }
     }
 
@@ -253,6 +265,7 @@ class NavidromePlaybackReporter @Inject constructor(
     }
 
     private fun report(session: Session, positionMs: Long, state: String, rate: Float) {
+        session.reportedState = state
         commands.trySend(Command.NowPlaying(session.accountId, session.songId, positionMs.coerceAtLeast(0L), state, rate))
     }
 

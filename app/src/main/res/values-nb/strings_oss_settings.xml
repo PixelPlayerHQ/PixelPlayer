@@ -13,6 +13,7 @@
     <string name="tile_play_music">Spill av musikk</string>
     <string name="setcat_bluetooth_autoplay_title">Bluetooth-autospilling</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Starter avspilling når en Bluetooth-lydenhet kobles til.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer trenger tillatelsen «Enheter i nærheten» for å merke at en Bluetooth-enhet kobler til.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Handling for Bluetooth-autospilling</string>
     <string name="setcat_bluetooth_autoplay_source_description">Hva som skal spilles av ved tilkobling</string>
     <string name="setcat_bluetooth_autoplay_source_last">Gjenoppta siste kø</string>

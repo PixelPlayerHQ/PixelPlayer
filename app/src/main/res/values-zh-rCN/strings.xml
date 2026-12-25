@@ -66,11 +66,7 @@
 
 <string name="sync_scanning">正在扫描音乐文件…</string>
 <string name="sync_processing">正在处理文件…</string>
-<string name="sync_files_progress">已处理 %1$d / %2$d 个文件</string>
 <string name="sync_in_progress">正在同步曲库…</string>
-<string name="sync_complete">同步完成</string>
-<string name="sync_pending">等待中…</string>
-<string name="syncing_library">正在同步曲库…</string>
 <string name="sync_preparing_library">正在准备曲库…</string>
 <string name="sync_scanned_count">已扫描 %1$d / %2$d 首歌曲</string>
 <string name="library_background_sync_lyrics">正在扫描歌词…</string>
@@ -79,9 +75,8 @@
 <string name="unknown_song_title">未知曲目</string>
 <string name="unknown_artist">未知歌手</string>
 <string name="unknown_album">未知专辑</string>
+<string name="unknown_genre">未知流派</string>
 <string name="artist_picker_title">选择歌手</string>
-<string name="artist_picker_count_single">1位歌手</string>
-<string name="artist_picker_count_multiple">%1$d位歌手</string>
 <string name="artist_picker_primary_label">主歌手</string>
 <string name="artist_picker_shortcut_label">歌手页面</string>
 <string name="external_queue_label">快速播放</string>
@@ -154,6 +149,7 @@
     <string name="player_audio_output_unknown_device">音频设备</string>
     <string name="player_audio_output_more_devices">更多设备</string>
     <string name="player_audio_output_more_devices_subtitle">使用系统输出选择器连接或切换设备</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">在蓝牙设置中连接或切换设备</string>
 <string name="player_no_songs_to_shuffle">没有歌曲可供随机播放。</string>
 <string name="player_queue_name_selected_albums">选中专辑</string>
 <string name="player_no_playable_songs_in_albums">选中专辑中没有可播放歌曲</string>
@@ -174,7 +170,7 @@
 <string name="player_creating_zip">正在生成压缩包…</string>
 <string name="player_share_zip_failed_format">分享失败：%1$s</string>
 <string name="player_cannot_delete_currently_playing">无法删除正在播放的歌曲</string>
-<string name="player_batch_delete_files_deleted_skipped_format">删除%1$d个文件（%2$d个正在播放，已跳过）</string>
+<string name="player_batch_delete_files_deleted_skipped_format">已删除 %1$d 个文件，跳过 %2$d 个（正在播放，或不是此设备上的文件）</string>
 <string name="player_batch_delete_partial_format">成功删除 %1$d / %2$d 个文件</string>
 <string name="player_delete_files_failed">删除文件失败</string>
 <string name="player_file_deleted">文件已删除</string>
@@ -190,14 +186,10 @@
 <string name="metadata_restore_done">已恢复未完整保存的歌曲</string>
 <string name="metadata_restore_incomplete">部分歌曲暂时无法恢复，应用稍后会重试。</string>
 <string name="metadata_restore_permission_denied">歌曲未恢复。应用会在稍后或你编辑其中一首时再次请求。</string>
-<string name="player_updating_n_songs">正在更新 %1$d 首歌曲…</string>
-<string name="player_batch_genre_updated_all">成功更新 %1$d 首歌曲！</string>
-<string name="player_batch_genre_updated_partial">更新%1$d首，%2$d首更新失败</string>
 <string name="playlist_restored_toast">播放列表已恢复</string>
 <string name="delete_songs_permanent_message">这些歌曲将从设备永久删除，无法恢复！</string>
 <string name="delete_action">删除</string>
 
-<string name="sleep_timer_n_minutes_format">%1$d 分钟</string>
 <string name="sleep_timer_display_eot">歌曲播放结束</string>
 <string name="sleep_timer_set_for_minutes_toast">定时：%1$d 分钟</string>
 <string name="sleep_timer_cancelled_toast">定时已取消。</string>
@@ -217,24 +209,21 @@
 <string name="backup_manifest_schema_v">版本 %1$d</string>
 <string name="backup_manifest_device_line">%1$s %2$s</string>
 
-<string name="batch_edit_toolbar_title">编辑 %d 首歌曲</string>
 <string name="batch_edit_info_message">仅更新修改过的字段，留空则保留原有内容。</string>
 <string name="batch_edit_mixed_values">（存在多种取值）</string>
 <string name="batch_edit_optional">（选填，留空则不修改）</string>
-<string name="batch_edit_success">成功更新 %d 首歌曲</string>
 <string name="batch_edit_partial_success">更新%1$d/%2$d首，部分文件编辑失败。</string>
 <string name="batch_edit_failed">更新歌曲失败</string>
 
 <string name="batch_edit_cover_art_heading">批量专辑封面</string>
-<string name="batch_edit_cover_art_hint">将会替换选中的 %d 首歌曲的封面</string>
 <string name="batch_edit_set_cover_art">全部设置为该封面</string>
 <string name="batch_edit_remove_all_art">移除全部封面</string>
 <string name="batch_edit_multiple_covers">（多张不同封面）</string>
 
-<string name="player_error_skipping">无法播放该曲目，自动跳过</string>
 <string name="player_unsupported_format">无法播放 %1$s：此设备没有 %2$s 的解码器</string>
 <string name="player_unsupported_format_unknown">此格式</string>
 <string name="sync_failed_toast">曲库同步失败，下拉刷新重试。</string>
+<string name="settings_reset_toast">设置已损坏，并已重置为默认值。</string>
 
 <string name="a11y_toggle_on">开启</string>
 <string name="a11y_toggle_off">关闭</string>
@@ -287,7 +276,6 @@
     <string name="cloud_download_queueing">正在加入下载队列…</string>
     <string name="cloud_download_no_synced_tracks">没有已同步的云端曲目。请先同步云端曲库。</string>
     <string name="cloud_download_nothing_to_queue">所有已同步的云端曲目均已下载或已在队列中。</string>
-    <string name="cloud_download_batch_queued">已加入下载队列：%1$d</string>
     <string name="cloud_download_batch_failed">无法将所有云端曲目加入下载队列。请在“下载”中查看已加入队列的曲目。</string>
     <string name="cloud_download_export_folder_title">导出文件夹</string>
     <string name="cloud_download_export_folder_description">离线副本仅在 PixelPlayer 内部保留。选择一个文件夹（例如 Music），还可将新下载内容另存一份副本。</string>
@@ -299,7 +287,6 @@
     <string name="cloud_download_export_copy">导出副本</string>
     <string name="cloud_download_export_completed">副本已保存至导出文件夹。</string>
     <string name="cloud_download_export_failed">无法保存副本。请检查导出文件夹的访问权限。</string>
-    <string name="cloud_download_results_channel">云端下载结果</string>
     <string name="cloud_download_saved_offline">曲目已保存，可供离线播放</string>
     <string name="cloud_download_saved_and_exported">曲目已离线保存并导出</string>
     <string name="cloud_download_saved_export_failed">曲目已离线保存，但导出失败</string>

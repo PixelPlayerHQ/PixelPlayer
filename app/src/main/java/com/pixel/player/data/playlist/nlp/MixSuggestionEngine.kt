@@ -49,8 +49,8 @@ data class MixSuggestionPlays(val playCount: Int, val lastPlayedMs: Long)
  * 3. **Now**: moments for the time of day, and an artist to rediscover.
  *
  * No two pills may read the same (a recent "Workout" hides the Workout moment, an artist named
- * like a genre hides the genre), judged by [textOf]. Every suggestion must produce a mix: candidates [canMix] rejects are dropped and replaced by
- * the next best one (more artists, genres or moments). The survivors fill [ROWS] rows in order,
+ * like a genre hides the genre). Every suggestion must produce a mix, so [candidates] offers more
+ * than are shown, and [rows] keeps the first ones that do. They fill [ROWS] rows in order,
  * as evenly as possible, so row sizes never differ by more than one. Picks rotate daily (seeded
  * by the date) among the strongest candidates, so the rows feel alive but don't reshuffle every
  * time the composer opens. Pure: no Android dependencies, safe on a background dispatcher.
@@ -59,22 +59,23 @@ object MixSuggestionEngine {
     const val ROWS = 3
     const val MAX_PER_ROW = 4
     private const val MAX_RECENT = 2
+    private const val MAX_SHOWN = ROWS * MAX_PER_ROW
+    private const val MAX_CANDIDATES = 3 * MAX_SHOWN
     private const val REDISCOVER_AFTER_MS = 30L * 24 * 60 * 60 * 1000
     private val unknownValues = setOf("", "unknown", "unknown artist", "<unknown>", "various artists", "other", "misc")
 
     /**
-     * [textOf] is what a pill shows (and fills in), used to keep duplicates out; the UI passes the
-     * localized text. [canMix] is called lazily, only for candidates that could still make the cut.
+     * Suggestions to choose from, the best ones first. [textOf] is what a pill shows (and fills
+     * in), used to keep duplicates out; the UI passes the localized text.
      */
-    fun suggest(
+    fun candidates(
         songs: List<Song>,
         plays: Map<String, MixSuggestionPlays>,
         recentRequests: List<String>,
         nowMs: Long,
         calendar: Calendar = Calendar.getInstance().apply { timeInMillis = nowMs },
-        canMix: (MixSuggestion) -> Boolean = { true },
         textOf: (MixSuggestion) -> String = ::defaultText,
-    ): List<List<MixSuggestion>> {
+    ): List<MixSuggestion> {
         val random = Random(calendar.get(Calendar.YEAR) * 1000L + calendar.get(Calendar.DAY_OF_YEAR))
         // Small libraries still get suggestions, just with a lower bar for "enough songs".
         val artistMin = if (songs.size < 300) 3 else 6
@@ -120,7 +121,7 @@ object MixSuggestionEngine {
             rediscover?.let { add(1.coerceAtMost(size), MixSuggestion.Artist(it.name, rediscover = true)) }
         }
 
-        // Next best candidates, used when the ones above are rejected or there are too few.
+        // Next best candidates, used when some of the ones above give no mix or there are too few.
         val spare = interleave(
             rankedArtists.drop(favouriteArtists.size).map { MixSuggestion.Artist(it.name) },
             rankedGenres.drop(library.count { it is MixSuggestion.Genre }).map { MixSuggestion.Genre(it.name) },
@@ -129,19 +130,14 @@ object MixSuggestionEngine {
             decadeGenres.drop(1),
         )
 
-        val chosen = LinkedHashMap<String, MixSuggestion>()
-        val rejected = HashSet<String>()
-        val shown = HashSet<String>()
-        fun tryAdd(candidate: MixSuggestion) {
-            if (chosen.size >= ROWS * MAX_PER_ROW || candidate.key in chosen || candidate.key in rejected) return
-            val text = NlpText.normalize(textOf(candidate))
-            if (text in shown) return
-            if (canMix(candidate)) { chosen[candidate.key] = candidate; shown += text } else rejected += candidate.key
-        }
-        (you + library + now).forEach(::tryAdd)
-        spare.forEach(::tryAdd)
-        return distribute(chosen.values.toList())
+        return (you + library + now + spare).distinctBy { it.key }
+            .distinctBy { NlpText.normalize(textOf(it)) }
+            .take(MAX_CANDIDATES)
     }
+
+    /** The first of [candidates] that [canMix], in rows. */
+    fun rows(candidates: List<MixSuggestion>, canMix: (MixSuggestion) -> Boolean): List<List<MixSuggestion>> =
+        distribute(candidates.filter(canMix).take(MAX_SHOWN))
 
     private fun defaultText(suggestion: MixSuggestion): String = when (suggestion) {
         is MixSuggestion.Recent -> suggestion.text

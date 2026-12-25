@@ -6,15 +6,17 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.pixel.player.data.model.Album
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.utils.foldText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 
 @Entity(
     tableName = "albums",
     indices = [
-        Index(value = ["title", "id"], unique = false),
-        Index(value = ["artist_id"], unique = false),
-        Index(value = ["artist_name", "id"], unique = false),
-        Index(value = ["album_artist", "id"], unique = false)
+        Index(value = ["title_folded", "artist_name_folded", "id"], unique = false),
+        Index(value = ["album_artist_folded", "title_folded", "id"], unique = false),
+        Index(value = ["year"], unique = false),
+        Index(value = ["date_added"], unique = false),
+        Index(value = ["artist_id"], unique = false)
     ]
 )
 data class AlbumEntity(
@@ -27,7 +29,22 @@ data class AlbumEntity(
     @ColumnInfo(name = "date_added") val dateAdded: Long,
     @ColumnInfo(name = "year") val year: Int,
     @ColumnInfo(name = "album_artist", collate = ColumnInfo.NOCASE) val albumArtist: String? = null
-)
+) {
+    /** See [SongEntity.titleFolded]. */
+    @ColumnInfo(name = "title_folded")
+    var titleFolded: String? = null
+        get() = field ?: foldText(title)
+
+    /** See [SongEntity.titleFolded]. */
+    @ColumnInfo(name = "artist_name_folded")
+    var artistNameFolded: String? = null
+        get() = field ?: foldText(artistName)
+
+    /** The artist the album is sorted under: [albumArtist], or [artistName] without one. */
+    @ColumnInfo(name = "album_artist_folded")
+    var albumArtistFolded: String? = null
+        get() = field ?: foldText(albumArtist?.trim()?.ifEmpty { null } ?: artistName)
+}
 
 fun AlbumEntity.toAlbum(): Album {
     val effectiveAlbumArtUri = when {

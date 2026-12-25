@@ -8,9 +8,9 @@
     <string name="backup_encrypt_title">Cifrar copia de seguridad</string>
     <string name="backup_encrypted_prompt_body">Esta copia de seguridad está protegida con una contraseña. Introdúcela para continuar.</string>
     <string name="backup_encrypted_prompt_title">Copia de seguridad cifrada</string>
-    <string name="backup_entries_will_replace">%1$d entradas · Reemplazarán los datos actuales</string>
+    <string name="backup_entries_will_replace">Entradas: %1$d · Se reemplazarán los datos actuales</string>
     <string name="backup_exporting">Exportando</string>
-    <string name="backup_history_modules_line">%1$d módulos · v%2$s · esquema v%3$d</string>
+    <string name="backup_history_modules_line">Módulos: %1$d · v%2$s · esquema v%3$d</string>
     <string name="backup_how_body">Elige secciones, exporta un archivo .pxpl e impórtalo más tarde. La restauración solo reemplaza las secciones que selecciones.</string>
     <string name="backup_how_title">Cómo funciona la copia</string>
     <string name="backup_importing">Importando</string>
@@ -18,6 +18,7 @@
     <string name="backup_password_hint">Contraseña de la copia</string>
     <string name="backup_password_mismatch">Las contraseñas no coinciden.</string>
     <string name="backup_password_too_short">Usa al menos 4 caracteres.</string>
+    <string name="backup_password_lost">La aplicación se reinició mientras elegías un archivo. Vuelve a introducir la contraseña para guardar la copia cifrada.</string>
     <string name="backup_sections_selected_format">%1$d de %2$d secciones seleccionadas</string>
     <string name="backup_step_format">Paso %1$d de %2$d</string>
     <string name="backup_summary_all">Todas las secciones seleccionadas.</string>
@@ -42,8 +43,8 @@
     <string name="dialog_regenerate">Regenerar</string>
     <string name="dialog_regenerate_daily_mix_body">Esto descartará la mezcla actual y generará una nueva basada en los hábitos de escucha recientes.</string>
     <string name="dialog_regenerate_daily_mix_title">¿Regenerar Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Esto borrará los datos del tema en caché y reconstruirá todos los estilos de paleta para %1$d carátulas de álbum únicas.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Reconstruyendo variantes de paleta en caché para %1$d carátulas de álbum únicas. Esto puede llevar un tiempo en bibliotecas grandes.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Esto borrará los datos del tema en caché y reconstruirá las paletas de carátulas (total: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Reconstruyendo las paletas de carátulas en caché (total: %1$d). Esto puede llevar un tiempo en bibliotecas grandes.</string>
     <string name="dialog_regenerate_palettes_title">¿Regenerar todas las paletas de álbum?</string>
     <string name="dialog_regenerate_stats_body">Esto borrará la caché de estadísticas y forzará un recálculo a partir del historial de la base de datos.</string>
     <string name="dialog_regenerate_stats_title">¿Regenerar estadísticas?</string>
@@ -53,14 +54,14 @@
     <string name="import_backup_toolbar_title">Importar copia</string>
     <string name="import_browse_file">Buscar archivo</string>
     <string name="import_inspecting">Inspeccionando…</string>
-    <string name="import_no_recent_subtitle">Las copias de seguridad importadas anteriormente aparecerán aquí.</string>
+    <string name="import_no_recent_subtitle">Aquí aparecen las copias de seguridad que guardas o restauras.</string>
     <string name="import_no_recent_title">No hay copias de seguridad recientes</string>
     <string name="import_recent_backups">Copias de seguridad recientes</string>
     <string name="label_disabled">Deshabilitado</string>
     <string name="label_enabled">Habilitado</string>
     <string name="label_off">Desactivado</string>
     <string name="label_on">Activado</string>
-    <string name="palette_force_regenerate_subtitle">Selecciona una canción para borrar los datos del tema en caché y regenerar todos los estilos de paleta a partir de la carátula del álbum.</string>
+    <string name="palette_force_regenerate_subtitle">Selecciona una canción para borrar los datos del tema en caché y regenerar la paleta a partir de la carátula del álbum.</string>
     <string name="palette_force_regenerate_title">Forzar regeneración de paleta de álbum</string>
     <string name="palette_regenerating_progress">Regenerando paleta…</string>
     <string name="rebuild">Reconstruir</string>
@@ -129,7 +130,7 @@
     <string name="setcat_force_daily_mix_subtitle">Vuelve a crear la lista Daily Mix inmediatamente.</string>
     <string name="setcat_force_daily_mix_title">Forzar regeneración de Daily Mix</string>
     <string name="setcat_force_palette_empty">No se encontraron canciones con carátula de álbum.</string>
-    <string name="setcat_force_palette_subtitle">Reconstruir todas las variantes de paleta en caché para cada carátula, o elegir una sola para actualizar.</string>
+    <string name="setcat_force_palette_subtitle">Reconstruir la paleta en caché de cada carátula, o elegir una sola para actualizar.</string>
     <string name="setcat_force_palette_title">Forzar regeneración de paleta de álbum</string>
     <string name="setcat_force_stats_subtitle">Borra la caché y recalcula las estadísticas de reproducción.</string>
     <string name="setcat_force_stats_title">Forzar regeneración de estadísticas</string>
@@ -281,8 +282,8 @@
     <string name="toast_full_rescan_started">Reescaneo completo iniciado…</string>
     <string name="toast_library_sync_finished">Sincronización de la biblioteca terminada</string>
     <string name="toast_rebuilding_database">Reconstruyendo base de datos…</string>
-    <string name="toast_regenerated_palettes_all">Regeneradas %1$d paletas de carátula</string>
-    <string name="toast_regenerated_palettes_partial">Regeneradas %1$d de %2$d paletas de carátula</string>
+    <string name="toast_regenerated_palettes_all">Paletas de carátula regeneradas: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Paletas de carátula regeneradas: %1$d de %2$d</string>
     <string name="toast_stats_regeneration_started">Regeneración de estadísticas iniciada</string>
     <string name="working_ellipsis">Trabajando…</string>
     <string name="setcat_about_pixelplayer_title">Acerca de PixelPlayer</string>
@@ -344,7 +345,7 @@
     <string name="setcat_m3u_sync_selected_folder">carpeta seleccionada</string>
     <string name="setcat_m3u_sync_now_title">Sincronizar listas de reproducción ahora</string>
     <string name="setcat_m3u_sync_now_subtitle">Importa y exporta cambios sin sobrescribir en caso de conflicto</string>
-    <string name="setcat_m3u_sync_result">%1$d modificados · %2$d conflictos · %3$d entradas sin resolver</string>
+    <string name="setcat_m3u_sync_result">Cambios: %1$d · Conflictos: %2$d · Entradas sin resolver: %3$d</string>
     <string name="setcat_global_now_playing_theme_title">Usar los colores de la reproducción actual en toda la app</string>
     <string name="setcat_global_now_playing_theme_subtitle">Colorea toda la app a partir de la carátula de la canción actual. Se siguen respetando los modos claro y oscuro.</string>
     <string name="setcat_keep_screen_awake_title">Mantener la pantalla encendida durante la reproducción</string>
@@ -370,6 +371,5 @@
     <string name="setcat_interface_scale_title">Tamaño de la interfaz</string>
     <string name="setcat_interface_scale_subtitle">Cambia el tamaño de la interfaz de la app sin modificar los ajustes de pantalla de Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
-    <string name="backup_warning_payload_too_large">Los datos ocupan %1$d MB, así que se omitió la validación de la vista previa para evitar quedarse sin memoria.</string>
     <string name="backup_warning_legacy_schema">Esta es una copia de seguridad heredada (v%1$d). Es posible que algunos módulos nuevos no estén disponibles.</string>
 </resources>

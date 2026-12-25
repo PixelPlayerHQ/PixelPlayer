@@ -14,13 +14,15 @@
     <string name="blur_settings_player_expansion_subtitle">Pri otvorení prehrávača postupne rozostrí obsah aplikácie.</string>
     <string name="blur_settings_navigation_title">Rozostrenie navigácie</string>
     <string name="blur_settings_navigation_subtitle">Rozostruje obrazovku v pozadí pri navigácii a počas gest späť. Ak je vypnuté, obrazovky oddeľuje jednoduchá tmavá vrstva.</string>
-    <string name="blur_settings_unsupported">Efekty rozostrenia vyžadujú Android 12 alebo novší. Na tomto zariadení tieto nastavenia nemajú účinok.</string>
+    <string name="blur_settings_unsupported">Rozostrenie pri otváraní prehrávača a medzi obrazovkami vyžaduje Android 12 alebo novší. Na tomto zariadení prepínač ovplyvňuje iba rozostrený obal za prehrávačom.</string>
     <string name="navbar_style_settings_styles_section">Štýly</string>
     <string name="navbar_style_settings_options_section">Možnosti</string>
     <string name="navbar_style_settings_default_description">Plávajúci panel so zaoblenými rohmi nad systémovou navigáciou</string>
     <string name="navbar_style_settings_full_width_description">Panel od okraja po okraj pripevnený k spodnej časti obrazovky</string>
     <string name="navbar_style_settings_corner_subtitle">Zlaďte zaoblenie navigačného panela s fyzickými rohmi zariadenia, aby všetko pôsobilo celistvo.</string>
-    <string name="navbar_style_settings_note">Ukážka je vykreslená v skutočnej veľkosti panela a vo vašich farbách. Ťuknutím na karty uvidíte indikátor výberu; ak chcete zobrazené nastavenie ponechať, použite tlačidlo Použiť.</string>
+    <string name="navbar_style_settings_note">Ukážka je vykreslená v skutočnej veľkosti panela a vo vašich farbách. Ťuknutím na karty uvidíte indikátor výberu; ak chcete zobrazené nastavenie ponechať, použite tlačidlo Použiť. V širokých oknách, napríklad na tablete, nahrádza tento panel bočná lišta, takže štýl a kompaktný režim sa tam neprejavia.</string>
     <string name="navbar_style_settings_apply">Použiť</string>
     <string name="navbar_style_settings_applied">Použité</string>
+    <string name="setcat_theme_preset_desc_app_colors">Predvolený motív používa vlastné farby aplikácie. Motív AMOLED používa čisto čierne pozadie a zostáva vždy tmavý.</string>
+    <string name="setcat_player_theme_app_colors">Farby aplikácie</string>
 </resources>

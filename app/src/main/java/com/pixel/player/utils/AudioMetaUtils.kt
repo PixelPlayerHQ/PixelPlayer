@@ -4,6 +4,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import com.kyant.taglib.TagLib
 import com.pixel.player.data.database.MusicDao
 import java.io.File
 import java.util.Locale
@@ -19,11 +21,12 @@ object AudioMetaUtils {
 
     /**
      * Returns audio metadata for a given file path.
-     * Tries MediaMetadataRetriever first, then falls back to MediaExtractor.
+     * Tries MediaMetadataRetriever first, then falls back to MediaExtractor. What neither can tell,
+     * for example because the song is on a server, comes from the library.
      */
     suspend fun getAudioMetadata(musicDao: MusicDao, id: Long, filePath: String, deepScan: Boolean): AudioMeta {
-        val cached = musicDao.getAudioMetadataById(id)
-        if (!deepScan && cached != null &&
+        val cached = if (deepScan) null else musicDao.getAudioMetadataById(id)
+        if (cached != null &&
             cached.mimeType != null &&
             cached.bitrate != null &&
             cached.sampleRate != null
@@ -31,7 +34,7 @@ object AudioMetaUtils {
             return cached
 
         val file = File(filePath)
-        if (!file.exists() || !file.canRead()) return AudioMeta(null, null, null)
+        if (!file.exists() || !file.canRead()) return cached ?: AudioMeta(null, null, null)
 
         var mimeType: String? = null
         var bitrate: Int? = null
@@ -77,8 +80,26 @@ object AudioMetaUtils {
             }
         }
 
-        return AudioMeta(mimeType, bitrate, sampleRate)
+        return AudioMeta(
+            mimeType = mimeType ?: cached?.mimeType,
+            bitrate = bitrate ?: cached?.bitrate,
+            sampleRate = sampleRate ?: cached?.sampleRate
+        )
+    }
 
+    /**
+     * The bitrate and sample rate of a file from its headers. Does without the platform's media
+     * extractors that [getAudioMetadata] starts for each file, so every library scan can use it.
+     */
+    fun readTagLibAudioMeta(filePath: String): AudioMeta {
+        val properties = ParcelFileDescriptor.open(File(filePath), ParcelFileDescriptor.MODE_READ_ONLY).use { file ->
+            TagLib.getAudioProperties(file.dup().detachFd())
+        }
+        return AudioMeta(
+            mimeType = null,
+            bitrate = properties?.bitrate?.takeIf { it > 0 }?.let { it * 1000 },
+            sampleRate = properties?.sampleRate?.takeIf { it > 0 }
+        )
     }
 
     /**

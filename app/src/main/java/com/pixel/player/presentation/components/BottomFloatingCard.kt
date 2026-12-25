@@ -8,17 +8,18 @@ import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -186,9 +187,16 @@ fun <Page : Any> BottomFloatingCard(
                 closing = true
                 haptics.perform(MixHapticLevel.Medium)
                 launch { fade.animateTo(0f, motion.slowEffectsSpec()) }
-                animate(swipeY, swipeY + with(density) { 350.dp.toPx() }, animationSpec = tween(200, easing = FastOutSlowInEasing)) { value, _ ->
-                    swipeY = value
-                }
+                // Goes on at the finger's speed. The card has faded out before it has come to rest.
+                animate(
+                    initialValue = swipeY,
+                    targetValue = swipeY + with(density) { 350.dp.toPx() },
+                    initialVelocity = velocity.coerceAtLeast(0f),
+                    animationSpec = spring(
+                        stiffness = Spring.StiffnessMediumLow,
+                        visibilityThreshold = with(density) { 30.dp.toPx() }
+                    )
+                ) { value, _ -> swipeY = value }
                 dismissCallback.value()
                 // Normally this card leaves composition here and the coroutine ends. If the dismissal
                 // was refused it stays, so bring it back instead of leaving it closed-but-visible.
@@ -251,6 +259,7 @@ fun <Page : Any> BottomFloatingCard(
         }
     }
 
+    val hostBackDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     // A new dialog window receives its insets a frame after its first composition. The host
     // window already knows them, so they floor the dialog's own values: no gap snaps mid-reveal.
     val hostNav = with(density) { WindowInsets.navigationBars.getBottom(this).toDp() }
@@ -272,7 +281,11 @@ fun <Page : Any> BottomFloatingCard(
             if (parentPage != null) navigateBack.value() else close()
         }
     }
-    LaunchedEffect(page) { if (!seekingBack) pages.animateTo(page) }
+    LaunchedEffect(page) {
+        // After a back gesture this goes on from where the finger left the pages.
+        pages.animateTo(page)
+        seekingBack = false
+    }
 
     MaterialTheme(motionScheme = motion) {
         Dialog(
@@ -328,8 +341,15 @@ fun <Page : Any> BottomFloatingCard(
                 LocalBottomFloatingCardDragModifier provides headerDragModifier,
             ) {
                 PredictiveBackHandler {
+                    if (closing) {
+                        // The card is on its way out, so this back is meant for what is behind it.
+                        it.collect { }
+                        hostBackDispatcher?.onBackPressed()
+                        return@PredictiveBackHandler
+                    }
                     val from = page
                     val destination = parentPage
+                    var isPageChanging = false
                     try {
                         seekingBack = true
                         // A gesture during a page change seeks from the settled page, not mid-flight.
@@ -343,8 +363,9 @@ fun <Page : Any> BottomFloatingCard(
                             }
                         }
                         if (dismissAllowed.value && !closing) {
+                            // Takes effect before it is animated, so another back cannot undo it.
                             if (destination != null) {
-                                pages.animateTo(destination)
+                                isPageChanging = true
                                 navigateBack.value()
                             } else close()
                         }
@@ -355,14 +376,12 @@ fun <Page : Any> BottomFloatingCard(
                             backProgress.animateTo(0f, spatial)
                         }
                     } finally {
-                        seekingBack = false
+                        if (!isPageChanging) seekingBack = false
                     }
                 }
                 val nav = maxOf(hostNav, with(density) { WindowInsets.navigationBars.getBottom(this).toDp() })
-                val ime = with(density) { WindowInsets.ime.getBottom(this).toDp() }
+                val ime = WindowInsets.ime
                 val top = maxOf(hostTop, with(density) { WindowInsets.safeDrawing.getTop(this).toDp() })
-                val keyboardGap = if (ime > 0.dp) ime + 12.dp else 0.dp
-                val bottomGap = maxOf(nav, keyboardGap, 8.dp)
                 val horizontalGap = nav.coerceIn(8.dp, 16.dp)
                 val scrim = MaterialTheme.colorScheme.scrim
                 Box(Modifier.fillMaxSize()) {
@@ -373,11 +392,14 @@ fun <Page : Any> BottomFloatingCard(
                     Box(Modifier.fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .layout { measurable, constraints ->
-                            // Gutters recede with the expansion, read here so only layout reruns.
+                            // Gutters recede with the expansion and follow the keyboard, both read
+                            // here so only layout reruns.
                             val keep = 1f - currentExpansion.value().coerceIn(0f, 1f)
                             val side = (horizontalGap.toPx() * keep).roundToInt()
                             val above = (top.toPx() * keep).roundToInt()
-                            val below = (bottomGap.toPx() * keep).roundToInt()
+                            val imeBottom = ime.getBottom(this)
+                            val keyboardGap = if (imeBottom > 0) imeBottom + 12.dp.toPx() else 0f
+                            val below = (maxOf(nav.toPx(), keyboardGap, 8.dp.toPx()) * keep).roundToInt()
                             val placeable = measurable.measure(constraints.offset(-2 * side, -(above + below)))
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(side, above) }
                         },
@@ -426,15 +448,15 @@ fun <Page : Any> BottomFloatingCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 transitionSpec = {
                                     val returning = pageOrder(targetState) < pageOrder(initialState)
-                                    val sign = if (returning) -1 else 1
+                                    val towards = if (returning) SlideDirection.End else SlideDirection.Start
                                     // A predictive back gesture scrubs this transition. A bouncy spring
                                     // would overshoot under the finger, so seeking uses a settled curve.
                                     val seeking = seekingBack
                                     val slide = if (seeking) tween<IntOffset>(SEEK_MILLIS, easing = FastOutSlowInEasing) else motion.defaultSpatialSpec()
                                     val fadeSpec = if (seeking) tween<Float>(SEEK_MILLIS, easing = FastOutSlowInEasing) else motion.defaultEffectsSpec()
                                     val sizeSpec = if (seeking) tween<IntSize>(SEEK_MILLIS, easing = FastOutSlowInEasing) else motion.defaultSpatialSpec()
-                                    (slideInHorizontally(slide) { sign * it / 4 } + fadeIn(fadeSpec)) togetherWith
-                                        (slideOutHorizontally(slide) { -sign * it / 4 } + fadeOut(fadeSpec)) using
+                                    (slideIntoContainer(towards, slide) { it / 4 } + fadeIn(fadeSpec)) togetherWith
+                                        (slideOutOfContainer(towards, slide) { it / 4 } + fadeOut(fadeSpec)) using
                                         SizeTransform { _, _ -> sizeSpec }
                                 },
                                 contentAlignment = Alignment.BottomCenter,

@@ -26,6 +26,7 @@
     <string name="radio_retry">Zkusit znovu</string>
     <string name="radio_choose_country">Vyberte zemi</string>
     <string name="radio_search_countries">Hledat země</string>
+    <string name="radio_no_country_results">Hledání neodpovídá žádná země.</string>
     <plurals name="radio_station_count">
         <item quantity="one">%1$d stanice</item>
         <item quantity="few">%1$d stanice</item>

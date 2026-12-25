@@ -11,9 +11,6 @@
     <string name="library_error_loading_artists">加载艺术家出错</string>
     <string name="library_retry">重试</string>
 
-    <string name="library_no_songs_in_library_message">音乐库内未找到歌曲。</string>
-    <string name="library_no_songs_rescan_hint">如果设备上有音乐，请尝试在设置中重新扫描音乐库。</string>
-    <string name="cd_no_songs_in_library">未找到歌曲</string>
 
     <string name="library_action_new">新建</string>
     <string name="cd_create_new_playlist">新建歌单</string>

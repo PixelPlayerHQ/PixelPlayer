@@ -4,7 +4,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,7 +13,9 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -49,6 +50,7 @@ fun AlbumMultiSelectionOptionSheet(
     onAddToPlaylist: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -58,6 +60,7 @@ fun AlbumMultiSelectionOptionSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(
@@ -70,10 +73,9 @@ fun AlbumMultiSelectionOptionSheet(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                SheetTitle(
+                SelectionSheetTitle(
                     text = stringResource(R.string.audio_bookmarks_selected_count, selectedAlbums.size),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues()
+                    modifier = Modifier.weight(1f)
                 )
             }
 
@@ -93,10 +95,7 @@ fun AlbumMultiSelectionOptionSheet(
             Spacer(modifier = Modifier.height(16.dp))
 
             SheetPlayButton(
-                onClick = {
-                    onPlay()
-                    onDismiss()
-                },
+                onClick = { sheetCloser.close(onPlay) },
                 contentDescription = stringResource(R.string.cd_play_selected_albums),
                 label = stringResource(R.string.play_playback),
                 modifier = Modifier.fillMaxWidth()
@@ -105,14 +104,8 @@ fun AlbumMultiSelectionOptionSheet(
             Spacer(modifier = Modifier.height(12.dp))
 
             QueueActionPair(
-                onPlayNext = {
-                    onPlayNext()
-                    onDismiss()
-                },
-                onAddToQueue = {
-                    onAddToQueue()
-                    onDismiss()
-                },
+                onPlayNext = { sheetCloser.close(onPlayNext) },
+                onAddToQueue = { sheetCloser.close(onAddToQueue) },
                 playNextDescription = stringResource(R.string.cd_play_selected_albums_next),
                 addToQueueDescription = stringResource(R.string.cd_add_selected_albums_to_queue)
             )
@@ -123,10 +116,7 @@ fun AlbumMultiSelectionOptionSheet(
                 SegmentedActionItem(
                     label = stringResource(R.string.cd_add_to_playlist),
                     icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
-                    onClick = {
-                        onAddToPlaylist()
-                        onDismiss()
-                    }
+                    onClick = { sheetCloser.close(onAddToPlaylist) }
                 )
             }
 

@@ -36,9 +36,15 @@ data class AudioEffectsSettings(
      */
     val comparingOriginal: Boolean = false,
 ) {
-    /** Any effect switched on; playback then has to stay on the PCM path (no offload). */
+    /**
+     * Any effect switched on and set to something; playback then has to stay on the PCM path (no
+     * offload). An effect at neutral, such as a flat curve, counts as off.
+     */
     val anyEnabled: Boolean
-        get() = equalizerEnabled || bassBoostEnabled || virtualizerEnabled || loudnessEnabled ||
+        get() = (equalizerEnabled && bandLevelsDb.any { it != 0 }) ||
+            (bassBoostEnabled && bassBoostStrength > 0) ||
+            (virtualizerEnabled && virtualizerStrength > 0) ||
+            (loudnessEnabled && loudnessGainMb > 0) ||
             parametricEq.isActive || headphoneCorrection.isActive || crossfeedEnabled || nightModeEnabled
 }
 
@@ -138,6 +144,7 @@ class EqualizerDsp {
     private var limiterGain = 1.0
     private val nativeLimiterBox = DoubleArray(1)
     private var lastNightGain = 1.0
+    private var isNightLevelKnown = false
     private var appliedSettings: AudioEffectsSettings? = null
     internal var useNativeBackend: Boolean = EqualizerNativeDsp.isAvailable
 
@@ -187,6 +194,7 @@ class EqualizerDsp {
         crossfeed.reset()
         nightCompressor.reset()
         lastNightGain = 1.0
+        isNightLevelKnown = false
         filtersGliding = false
         paramsGliding = false
         rebuildActiveSlots()
@@ -246,22 +254,56 @@ class EqualizerDsp {
     /** Processes [frameCount] interleaved frames in place; samples are full scale ±1. */
     fun process(samples: DoubleArray, frameCount: Int) {
         if (frameCount <= 0) return
-        // Steady-state fast path: when no glide is active and night mode is off, process the
-        // entire buffer in one contiguous pass instead of slicing into 32-frame blocks.
-        if (!filtersGliding && !paramsGliding && current[NIGHT] == 0.0) {
+        // Steady state: run the filters over the entire buffer in one contiguous pass instead of
+        // slicing it into 32-frame blocks, and the output stage too unless night mode needs blocks.
+        val isSteady = !filtersGliding && !paramsGliding
+        if (isSteady) {
             runFilters(samples, 0, frameCount)
-            runOutputStage(samples, 0, frameCount)
-            return
+            runStereoEffects(samples, 0, frameCount)
+            if (current[NIGHT] == 0.0) {
+                runOutputStage(samples, 0, frameCount)
+                return
+            }
+            if (!isNightLevelKnown) {
+                startNightLevel(samples, 0, frameCount)
+                lastNightGain = nightGain()
+            }
         }
         var start = 0
         while (start < frameCount) {
             val frames = min(BLOCK_FRAMES, frameCount - start)
-            if (filtersGliding) glideFilters()
-            if (paramsGliding) glideParameters()
-            runFilters(samples, start, frames)
+            if (!isSteady) {
+                if (filtersGliding) glideFilters()
+                if (paramsGliding) glideParameters()
+                runFilters(samples, start, frames)
+                runStereoEffects(samples, start, frames)
+                if (!isNightLevelKnown && current[NIGHT] != 0.0) startNightLevel(samples, start, frames)
+            }
             runOutputStage(samples, start, frames)
             start += frames
         }
+    }
+
+    /**
+     * Starts the compressor on the level of the audio it is about to hear. Attacking from silence
+     * instead would let a loud passage through at full makeup gain after every seek.
+     */
+    private fun startNightLevel(samples: DoubleArray, start: Int, frames: Int) {
+        var peak = 0.0
+        for (i in start * channelCount until (start + frames) * channelCount) peak = max(peak, abs(samples[i]))
+        peak *= linearGain
+        nightCompressor.startAt(peak)
+        // A silent lead-in, like a decoder's delay, leaves the level open for what follows it.
+        isNightLevelKnown = peak > NightCompressor.QUIET_PEAK
+    }
+
+    /** Linear night mode gain for the compressor's current level; 1 while night mode is off. */
+    private fun nightGain(): Double {
+        val mix = current[NIGHT]
+        if (mix == 0.0) return 1.0
+        return dbToLinear(
+            mix * nightCompressor.currentGainDb(current[NIGHT_THRESHOLD], current[NIGHT_SLOPE], current[NIGHT_MAKEUP])
+        )
     }
 
     private fun computeTargets(settings: AudioEffectsSettings) {
@@ -376,8 +418,9 @@ class EqualizerDsp {
 
     /** Highest boost of the target filter cascade between 20 Hz and 20 kHz, in dB (>= 0). */
     private fun peakResponseDb(): Double {
-        if (targetGain.none { it > 0.0 }) return 0.0 // cuts never exceed 0 dB
-        val maxHz = min(20_000.0, NYQUIST_LIMIT * sampleRate)
+        if ((0 until SLOT_COUNT).none { targetGain[it] > 0.0 || isResonantShelf(it) }) return 0.0
+        // Up to Nyquist, not just to [NYQUIST_LIMIT]: a filter below that limit can boost above it.
+        val maxHz = min(20_000.0, sampleRate / 2.0)
         var points = 0
         for (i in 0 until RESPONSE_POINTS) {
             responseHz[points++] = 20.0 * (maxHz / 20.0).pow(i / (RESPONSE_POINTS - 1.0))
@@ -386,10 +429,13 @@ class EqualizerDsp {
             if (targetGain[s] == 0.0) continue
             val hz = 2.0.pow(targetLogHz[s])
             Biquad.design(targetType[s], sampleRate, hz, targetGain[s], targetQ[s], responseCoefficients, s * 5)
-            // A narrow boost can peak between grid points; its centre is where it peaks.
-            if (targetGain[s] > 0.0 && targetType[s] == Biquad.PEAKING && hz in 20.0..maxHz) {
-                responseHz[points++] = hz
+            // A narrow boost can peak between grid points, so its own peak is checked as well.
+            val peakHz = when {
+                isResonantShelf(s) -> Biquad.shelfPeakHz(targetType[s], sampleRate, hz, targetGain[s], targetQ[s])
+                targetGain[s] > 0.0 && targetType[s] == Biquad.PEAKING -> hz
+                else -> continue
             }
+            if (peakHz in 20.0..maxHz) responseHz[points++] = peakHz
         }
         var peakDb = 0.0
         for (i in 0 until points) {
@@ -407,6 +453,10 @@ class EqualizerDsp {
         }
         return peakDb
     }
+
+    /** Above this Q even a cutting shelf boosts the frequencies next to its corner. */
+    private fun isResonantShelf(s: Int): Boolean =
+        targetGain[s] != 0.0 && targetType[s] != Biquad.PEAKING && targetQ[s] > SHELF_Q
 
     private fun glideFilters() {
         var stillGliding = false
@@ -478,6 +528,7 @@ class EqualizerDsp {
                 NIGHT -> if (next == 0.0) {
                     nightCompressor.reset()
                     lastNightGain = 1.0
+                    isNightLevelKnown = false
                 }
                 CROSSFEED_LOG_HZ, CROSSFEED_FEED -> crossfeedLevelChanged = true
             }
@@ -588,24 +639,34 @@ class EqualizerDsp {
         }
     }
 
+    /** Mid/side widener, then crossfeed; both exist for stereo only. */
+    private fun runStereoEffects(samples: DoubleArray, start: Int, frames: Int) {
+        val sideGain = 1 + current[SIDE]
+        val crossfeedMix = current[CROSSFEED]
+        val widen = sideGain != 1.0
+        val crossfeedOn = crossfeedMix != 0.0
+        if (channelCount != 2 || (!widen && !crossfeedOn)) return
+        val end = (start + frames) shl 1
+        for (i in (start shl 1) until end step 2) {
+            if (widen) {
+                val l = samples[i]
+                val r = samples[i + 1]
+                val mid = (l + r) * 0.5
+                val side = (l - r) * 0.5 * sideGain
+                samples[i] = mid + side
+                samples[i + 1] = mid - side
+            }
+            if (crossfeedOn) crossfeed.process(samples, i, crossfeedMix)
+        }
+    }
+
     private fun runOutputStage(samples: DoubleArray, start: Int, frames: Int) {
         val channels = channelCount
         val gain = linearGain
-        val sideGain = 1 + current[SIDE]
-        val widen = channels == 2 && sideGain != 1.0
-        val crossfeedMix = current[CROSSFEED]
-        val crossfeedOn = channels == 2 && crossfeedMix != 0.0
         val nightMix = current[NIGHT]
-        val nightThreshold = current[NIGHT_THRESHOLD]
-        val nightSlope = current[NIGHT_SLOPE]
-        val nightMakeup = current[NIGHT_MAKEUP]
         // Evaluate log10/pow once per block (<= 32 frames, ~0.67 ms at 48 kHz) and ramp smoothly
         // across the block while still advancing the peak envelope on every frame.
-        val blockTargetNightGain = if (nightMix != 0.0) {
-            dbToLinear(nightMix * nightCompressor.currentGainDb(nightThreshold, nightSlope, nightMakeup))
-        } else {
-            1.0
-        }
+        val blockTargetNightGain = nightGain()
         val nightStartGain = lastNightGain
         val nightStep = if (nightMix != 0.0 && frames > 0) (blockTargetNightGain - nightStartGain) / frames else 0.0
         var nightGain = nightStartGain
@@ -616,15 +677,6 @@ class EqualizerDsp {
             var i = start shl 1
             val end = i + (frames shl 1)
             while (i < end) {
-                if (widen) {
-                    val l0 = samples[i]
-                    val r0 = samples[i + 1]
-                    val mid = (l0 + r0) * 0.5
-                    val side = (l0 - r0) * 0.5 * sideGain
-                    samples[i] = mid + side
-                    samples[i + 1] = mid - side
-                }
-                if (crossfeedOn) crossfeed.process(samples, i, crossfeedMix)
                 var vL = samples[i] * gain
                 var vR = samples[i + 1] * gain
                 var peak = max(abs(vL), abs(vR))

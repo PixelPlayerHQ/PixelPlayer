@@ -9,7 +9,7 @@ class GenreTaxonomyTest {
     private fun fam(raw: String): GenreFamily? = GenreTaxonomy.familyOf(NlpText.normalize(raw))
 
     private fun qfam(raw: String): Set<GenreFamily> =
-        GenreTaxonomy.queryFamilies(NlpText.stemTokens(raw).toSet(), NlpText.normalize(raw))
+        PlaylistIntentEngine.parse(raw, LibraryIndex.build(emptyList())).queryGenreFamilies
 
     @Test
     fun `spelling and punctuation variants resolve to the same family`() {
@@ -64,5 +64,17 @@ class GenreTaxonomyTest {
         // must NOT collapse the request to a single family (that would exclude jazz/acoustic).
         assertThat(qfam("chill music")).isEmpty()
         assertThat(qfam("something relaxing")).isEmpty()
+    }
+
+    @Test
+    fun `a tag contains another only as whole words, or characters in scripts without spaces`() {
+        fun contains(genre: String, tag: String) = GenreTaxonomy.containsTag(NlpText.normalize(genre), NlpText.normalize(tag))
+
+        assertThat(contains("Pop / Soft Rock", "Soft Rock")).isTrue()
+        assertThat(contains("Popcorn", "Pop")).isFalse()
+        assertThat(contains("中国摇滚", "摇滚")).isTrue()
+        assertThat(contains("한국 발라드", "발라드")).isTrue()
+        // "가" is written inside "강" once a syllable is split into its letters.
+        assertThat(contains("노강", "노가")).isFalse()
     }
 }

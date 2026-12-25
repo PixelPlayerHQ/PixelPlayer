@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">Albümler okunuyor: %2$d albümden %1$d</string>
     <string name="navidrome_sync_playlists_progress_format">Çalma listeleri güncelleniyor: %2$d listeden %1$d</string>
     <string name="navidrome_sync_notification_channel">Navidrome / Subsonic senkronizasyonu</string>
-    <string name="navidrome_sync_notification_title">Navidrome / Subsonic kitaplığınız senkronize ediliyor</string>
+    <string name="navidrome_sync_notification_title">%1$s senkronize ediliyor</string>
     <string name="navidrome_sync_error_empty_library">Sunucu hiç şarkı döndürmedi, bu yüzden kitaplığınız olduğu gibi korundu.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Sunucunun çalma listeleri okunamadı.</string>
     <string name="navidrome_sync_error_network">Sunucuya ulaşılamadı. PixelPlayer tekrar deneyecek.</string>
+    <string name="navidrome_playlist_sync_error_network">Sunucuya ulaşılamadı.</string>
+    <string name="navidrome_playlist_sync_waiting">Bağlantı bekleniyor…</string>
+    <string name="navidrome_libraries_load_failed">Kitaplıklar yüklenemedi. Yeniden denemek için dokunun.</string>
     <string name="navidrome_sync_error_server_format">Sunucu bir hatayla yanıt verdi (HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">Sunucu senkronizasyonu reddetti: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

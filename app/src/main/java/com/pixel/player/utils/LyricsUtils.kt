@@ -1,12 +1,6 @@
 package com.pixel.player.utils
 
-import android.os.Build
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +17,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -43,16 +36,12 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import net.sourceforge.pinyin4j.PinyinHelper
-import net.sourceforge.pinyin4j.format.HanyuPinyinCaseType
-import net.sourceforge.pinyin4j.format.HanyuPinyinOutputFormat
-import net.sourceforge.pinyin4j.format.HanyuPinyinToneType
 import com.pixel.player.data.model.BackgroundVocals
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.data.model.SyncedWord
+import com.pixel.player.presentation.utils.rememberLoopingPhase
 import kotlinx.coroutines.flow.Flow
-import timber.log.Timber
 
 import java.text.Normalizer
 import java.util.Locale
@@ -61,614 +50,51 @@ import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
 
-object MultiLangRomanizer {
-    private val japaneseFallbackTransliterator by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching {
-                android.icu.text.Transliterator.getInstance("Hiragana-Katakana; Katakana-Latin; Any-Latin; Latin-ASCII; Lower")
-            }.getOrNull()
-        } else {
-            null
-        }
-    }
+/** What Save Lyrics writes into the `.lrc` file. */
+enum class LyricsFileFormat {
+    /** A time for every word. Players without enhanced LRC support show the word tags as text. */
+    WORD_SYNCED,
 
-    private val HANGUL_ROMAJA_MAP = mapOf(
-        "cho" to mapOf("ᄀ" to "g", "ᄁ" to "kk", "ᄂ" to "n", "ᄃ" to "d", "ᄄ" to "tt", "ᄅ" to "r", "ᄆ" to "m", "ᄇ" to "b", "ᄈ" to "pp", "ᄉ" to "s", "ᄊ" to "ss", "ᄋ" to "", "ᄌ" to "j", "ᄍ" to "jj", "ᄎ" to "ch", "ᄏ" to "k", "ᄐ" to "t", "ᄑ" to "p", "ᄒ" to "h"),
-        "jung" to mapOf("ᅡ" to "a", "ᅢ" to "ae", "ᅣ" to "ya", "ᅤ" to "yae", "ᅥ" to "eo", "ᅦ" to "e", "ᅧ" to "yeo", "ᅨ" to "ye", "ᅩ" to "o", "ᅪ" to "wa", "ᅫ" to "wae", "ᅬ" to "oe", "ᅭ" to "yo", "ᅮ" to "u", "ᅯ" to "wo", "ᅰ" to "we", "ᅱ" to "wi", "ᅲ" to "yu", "ᅳ" to "eu", "ᅴ" to "eui", "ᅵ" to "i"),
-        "jong" to mapOf("ᆨ" to "k", "ᆨᄋ" to "g", "ᆨᄂ" to "ngn", "ᆨᄅ" to "ngn", "ᆨᄆ" to "ngm", "ᆨᄒ" to "kh", "ᆩ" to "kk", "ᆩᄋ" to "kg", "ᆩᄂ" to "ngn", "ᆩᄅ" to "ngn", "ᆩᄆ" to "ngm", "ᆩᄒ" to "kh", "ᆪ" to "k", "ᆪᄋ" to "ks", "ᆪᄂ" to "ngn", "ᆪᄅ" to "ngn", "ᆪᄆ" to "ngm", "ᆪᄒ" to "kch", "ᆫ" to "n", "ᆫᄅ" to "ll", "ᆬ" to "n", "ᆬᄋ" to "nj", "ᆬᄂ" to "nn", "ᆬᄅ" to "nn", "ᆬᄆ" to "nm", "ᆬㅎ" to "nch", "ᆭ" to "n", "ᆭᄋ" to "nh", "ᆭᄅ" to "nn", "ᆮ" to "t", "ᆮᄋ" to "d", "ᆮᄂ" to "nn", "ᆮᄅ" to "nn", "ᆮᄆ" to "nm", "ᆮᄒ" to "th", "ᆯ" to "l", "ᆯᄋ" to "r", "ᆯᄂ" to "ll", "ᆯᄅ" to "ll", "ᆰ" to "k", "ᆰᄋ" to "lg", "ᆰᄂ" to "ngn", "ᆰᄅ" to "ngn", "ᆰᄆ" to "ngm", "ᆰᄒ" to "lkh", "ᆱ" to "m", "ᆱᄋ" to "lm", "ᆱᄂ" to "mn", "ᆱᄅ" to "mn", "ᆱᄆ" to "mm", "ᆱᄒ" to "lmh", "ᆲ" to "p", "ᆲᄋ" to "lb", "ᆲᄂ" to "mn", "ᆲᄅ" to "mn", "ᆲᄆ" to "mm", "ᆲᄒ" to "lph", "ᆳ" to "t", "ᆳᄋ" to "ls", "ᆳᄂ" to "nn", "ᆳᄅ" to "nn", "ᆳᄆ" to "nm", "ᆳᄒ" to "lsh", "ᆴ" to "t", "ᆴᄋ" to "lt", "ᆴᄂ" to "nn", "ᆴᄅ" to "nn", "ᆴᄆ" to "nm", "ᆴᄒ" to "lth", "ᆵ" to "p", "ᆵᄋ" to "lp", "ᆵᄂ" to "mn", "ᆵᄅ" to "mn", "ᆵᄆ" to "mm", "ᆵᄒ" to "lph", "ᆶ" to "l", "ᆶᄋ" to "lh", "ᆶᄂ" to "ll", "ᆶᄅ" to "ll", "ᆶᄆ" to "lm", "ᆶᄒ" to "lh", "ᆷ" to "m", "ᆷᄅ" to "mn", "ᆸ" to "p", "ᆸᄋ" to "b", "ᆸᄂ" to "mn", "ᆸᄅ" to "mn", "ᆸᄆ" to "mm", "ᆸᄒ" to "ph", "ᆹ" to "p", "ᆹᄋ" to "ps", "ᆹᄂ" to "mn", "ᆹᄅ" to "mn", "ᆹᄆ" to "mm", "ᆹᄒ" to "psh", "ᆺ" to "t", "ᆺᄋ" to "s", "ᆺᄂ" to "nn", "ᆺᄅ" to "nn", "ᆺᄆ" to "nm", "ᆺᄒ" to "sh", "ᆻ" to "t", "ᆻᄋ" to "ss", "ᆻᄂ" to "tn", "ᆻᄅ" to "tn", "ᆻᄆ" to "nm", "ᆻᄒ" to "th", "ᆼ" to "ng", "ᆽ" to "t", "ᆽᄋ" to "j", "ᆽᄂ" to "nn", "ᆽᄅ" to "nn", "ᆽᄆ" to "nm", "ᆽᄒ" to "ch", "ᆾ" to "t", "ᆾᄋ" to "ch", "ᆾᄂ" to "nn", "ᆾᄅ" to "nn", "ᆾᄆ" to "nm", "ᆾᄒ" to "ch", "ᆿ" to "k", "ᆿᄋ" to "k", "ᆿᄂ" to "ngn", "ᆿᄅ" to "ngn", "ᆿᄆ" to "ngm", "ᆿᄒ" to "kh", "ᇀ" to "t", "ᇀᄋ" to "t", "ᇀᄂ" to "nn", "ᇀᄅ" to "nn", "ᇀᄆ" to "nm", "ᇀᄒ" to "th", "ᇁ" to "p", "ᇁᄋ" to "p", "ᇁᄂ" to "mn", "ᇁᄅ" to "mn", "ᇁᄆ" to "mm", "ᇁᄒ" to "ph", "ᇂ" to "t", "ᇂᄋ" to "h", "ᇂᄂ" to "nn", "ᇂᄅ" to "nn", "ᇂᄆ" to "mm", "ᇂᄒ" to "t", "ᇂᄀ" to "k")
-    )
+    /** A time for every line. */
+    LINE_SYNCED,
 
-    private val DEVANAGARI_ROMAJI_MAP = mapOf(
-        "अ" to "a", "आ" to "aa", "इ" to "i", "ई" to "ee", "उ" to "u", "ऊ" to "oo", "ऋ" to "ri", "ए" to "e", "ऐ" to "ai", "ओ" to "o", "औ" to "au", "क" to "k", "ख" to "kh", "ग" to "g", "घ" to "gh", "ङ" to "ng", "च" to "ch", "छ" to "chh", "ज" to "j", "झ" to "jh", "ञ" to "ny", "ट" to "t", "ठ" to "th", "ड" to "d", "ढ" to "dh", "ण" to "n", "त" to "t", "थ" to "th", "द" to "d", "ध" to "dh", "न" to "n", "प" to "p", "फ" to "ph", "ब" to "b", "भ" to "bh", "म" to "m", "य" to "y", "र" to "r", "ल" to "l", "व" to "v", "श" to "sh", "ष" to "sh", "स" to "s", "ह" to "h", "क्ष" to "ksh", "त्र" to "tr", "ज्ञ" to "gy", "श्र" to "shr", "ा" to "aa", "ि" to "i", "ी" to "ee", "ु" to "u", "ू" to "oo", "ृ" to "ri", "े" to "e", "ै" to "ai", "ो" to "o", "ौ" to "au", "ं" to "n", "ः" to "h", "ँ" to "n", "़" to "", "्" to "", "०" to "0", "१" to "1", "२" to "2", "३" to "3", "४" to "4", "५" to "5", "६" to "6", "७" to "7", "८" to "8", "९" to "9", "ॐ" to "Om", "ऽ" to "", "क़" to "q", "ख़" to "kh", "ग़" to "g", "ज़" to "z", "ड़" to "r", "ढ़" to "rh", "फ़" to "f", "य़" to "y", "क\u093C" to "q", "ख\u093C" to "kh", "ग\u093C" to "g", "ज\u093C" to "z", "ड\u093C" to "r", "ढ\u093C" to "rh", "फ\u093C" to "f", "य\u093C" to "y"
-    )
-
-    private val GURMUKHI_ROMAJI_MAP = mapOf(
-        "ੳ" to "o", "ਅ" to "a", "ੲ" to "e", "ਸ" to "s", "ਹ" to "h", "ਕ" to "k", "ਖ" to "kh", "ਗ" to "g", "ਘ" to "gh", "ਙ" to "ng", "ਚ" to "ch", "ਛ" to "chh", "ਜ" to "j", "ਝ" to "jh", "ਞ" to "ny", "ਟ" to "t", "ਠ" to "th", "ਡ" to "d", "ਢ" to "dh", "ਣ" to "n", "ਤ" to "t", "ਥ" to "th", "ਦ" to "d", "ਧ" to "dh", "ਨ" to "n", "ਪ" to "p", "ਫ" to "ph", "ਬ" to "b", "ਭ" to "bh", "ਮ" to "m", "ਯ" to "y", "ਰ" to "r", "ਲ" to "l", "ਵ" to "v", "ੜ" to "r", "ਸ਼" to "sh", "ਖ਼" to "kh", "ਗ਼" to "g", "ਜ਼" to "z", "ਫ਼" to "f", "ਲ਼" to "l", "ਾ" to "aa", "ਿ" to "i", "ੀ" to "ee", "ੁ" to "u", "ੂ" to "oo", "ੇ" to "e", "ੈ" to "ai", "ੋ" to "o", "ੌ" to "au", "ੰ" to "n", "ਂ" to "n", "ੱ" to "", "੍" to "", "਼" to "", "ੴ" to "Ek Onkar", "੦" to "0", "੧" to "1", "੨" to "2", "੩" to "3", "੪" to "4", "੫" to "5", "੬" to "6", "੭" to "7", "੮" to "8", "੯" to "9"
-    )
-
-    private val GENERAL_CYRILLIC_ROMAJI_MAP = mapOf(
-        "А" to "A", "Б" to "B", "В" to "V", "Г" to "G", "Ґ" to "G", "Д" to "D", "Ѓ" to "Ǵ", "Ђ" to "Đ", "Е" to "E", "Ё" to "Yo", "Є" to "Ye", "Ж" to "Zh", "З" to "Z", "Ѕ" to "Dz", "И" to "I", "І" to "I", "Ї" to "Yi", "Й" to "Y", "Ј" to "Y", "К" to "K", "Л" to "L", "Љ" to "Ly", "М" to "M", "Н" to "N", "Њ" to "Ny", "О" to "O", "П" to "P", "Р" to "R", "С" to "S", "Т" to "T", "Ћ" to "Ć", "У" to "U", "Ў" to "Ŭ", "Ф" to "F", "Х" to "Kh", "Ц" to "Ts", "Ч" to "Ch", "Џ" to "Dž", "Ш" to "Sh", "Щ" to "Shch", "Ъ" to "ʺ", "Ы" to "Y", "Ь" to "ʹ", "Э" to "E", "Ю" to "Yu", "Я" to "Ya",
-        "а" to "a", "б" to "b", "в" to "v", "г" to "g", "ґ" to "g", "д" to "d", "ѓ" to "ǵ", "ђ" to "đ", "е" to "e", "ё" to "yo", "є" to "ye", "ж" to "zh", "з" to "z", "ѕ" to "dz", "и" to "i", "і" to "i", "ї" to "yi", "й" to "y", "ј" to "y", "к" to "k", "л" to "l", "љ" to "ly", "м" to "m", "н" to "n", "њ" to "ny", "о" to "o", "п" to "p", "р" to "r", "с" to "s", "т" to "t", "ћ" to "ć", "у" to "u", "ў" to "ŭ", "ф" to "f", "х" to "kh", "ц" to "ts", "ч" to "ch", "џ" to "dž", "ш" to "sh", "щ" to "shch", "ъ" to "ʺ", "ы" to "y", "ь" to "ʹ", "э" to "e", "ю" to "yu", "я" to "ya"
-    )
-
-    private val RUSSIAN_ROMAJI_MAP = mapOf("ого" to "ovo", "Ого" to "Ovo", "его" to "evo", "Его" to "Evo")
-    private val UKRAINIAN_ROMAJI_MAP = mapOf("Г" to "H", "г" to "h", "Ґ" to "G", "ґ" to "g", "Є" to "Ye", "є" to "ye", "І" to "I", "і" to "i", "Ї" to "Yi", "ї" to "yi")
-    private val SERBIAN_ROMAJI_MAP = mapOf("Ж" to "Ž", "Љ" to "Lj", "Њ" to "Nj", "Ц" to "C", "Ч" to "Č", "Џ" to "Dž", "Ш" to "Š", "Х" to "H", "ж" to "ž", "љ" to "lj", "њ" to "nj", "ц" to "c", "ч" to "č", "џ" to "dž", "ш" to "š", "х" to "h")
-    private val BULGARIAN_ROMAJI_MAP = mapOf("Ж" to "Zh", "Ц" to "Ts", "Ч" to "Ch", "Ш" to "Sh", "Щ" to "Sht", "Ъ" to "A", "Ь" to "Y", "Ю" to "Yu", "Я" to "Ya", "ж" to "zh", "ц" to "ts", "ч" to "ch", "ш" to "sh", "щ" to "sht", "ъ" to "a", "ь" to "y", "ю" to "yu", "я" to "ya")
-    private val BELARUSIAN_ROMAJI_MAP = mapOf("Г" to "H", "г" to "h", "Ў" to "W", "ў" to "w")
-    private val KYRGYZ_ROMAJI_MAP = mapOf("Ү" to "Ü", "ү" to "ü", "Ы" to "Y", "ы" to "y")
-    private val MACEDONIAN_ROMAJI_MAP = mapOf("Ѓ" to "Gj", "Ѕ" to "Dz", "И" to "I", "Ј" to "J", "Љ" to "Lj", "Њ" to "Nj", "Ќ" to "Kj", "Џ" to "Dž", "Ч" to "Č", "Ш" to "Sh", "Ж" to "Zh", "Ц" to "C", "Х" to "H", "ѓ" to "gj", "ѕ" to "dz", "и" to "i", "ј" to "j", "љ" to "lj", "њ" to "nj", "ќ" to "kj", "џ" to "dž", "ч" to "č", "ш" to "sh", "ж" to "zh", "ц" to "c", "х" to "h")
-
-    private val RUSSIAN_CYRILLIC_CHARS = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя".toHashSet()
-    private val UKRAINIAN_CYRILLIC_CHARS = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя".toHashSet()
-    private val SERBIAN_CYRILLIC_CHARS = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШабвгдђежзијклљмнњопрстћуфхцчџш".toHashSet()
-    private val BULGARIAN_CYRILLIC_CHARS = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯабвгдежзийклмнопрстуфхцчшщъьюя".toHashSet()
-    private val BELARUSIAN_CYRILLIC_CHARS = "АБВГДЕЁЖЗІЙКЛМНОПРСТУЎФХЦЧШЬЮЯЫЭабвгдеёжзійклмнопрстуўфхцчшьюяыэ".toHashSet()
-    private val KYRGYZ_CYRILLIC_CHARS = "АБВГДЕЁЖЗИЙКЛМНҢОӨПРСТУҮФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнңоөпрстуүфхцчшщъыьэюя".toHashSet()
-    private val MACEDONIAN_CYRILLIC_CHARS = "АБВГДЃЕЖЗЅИЈКЛЉМНЊОПРСТЌУФХЦЧЏШабвгдѓежзѕијклљмнњопрстќуфхцчџш".toHashSet()
-
-    private val WHITESPACE_RUN_REGEX = Regex("""\s+""")
-    private val JAPANESE_N_BEFORE_BP_REGEX = Regex("n(?=[bp])")
-    private val CYRILLIC_WORD_SPLIT_REGEX = Regex("""((?<=\s|[.,!?;])|(?=\s|[.,!?;]))""")
-    private val PINYIN_OUTPUT_FORMAT = HanyuPinyinOutputFormat().apply {
-        caseType = HanyuPinyinCaseType.LOWERCASE
-        toneType = HanyuPinyinToneType.WITHOUT_TONE
-    }
-    private val katakanaTransliterator by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            android.icu.text.Transliterator.getInstance("Katakana-Latin; Lower")
-        } else {
-            null
-        }
-    }
-
-    private fun isSingleCyrillicPunctuation(word: String): Boolean =
-        word.length == 1 && (word[0] == '.' || word[0] == ',' || word[0] == '!' || word[0] == '?' || word[0] == ';')
-
-    private fun matchesCyrillicAlphabet(text: String, allowed: Set<Char>): Boolean {
-        var foundAllowed = false
-        for (i in 0 until text.length) {
-            val c = text[i]
-            if (c in allowed) {
-                foundAllowed = true
-            } else if (c in '\u0400'..'\u04FF') {
-                return false
-            }
-        }
-        return foundAllowed
-    }
-
-    fun isJapanese(text: String, entireLyricsHasKana: Boolean = false): Boolean {
-        if (text.any { it in '\u3040'..'\u309F' || it in '\u30A0'..'\u30FF' }) return true
-        
-        return entireLyricsHasKana && text.any { it in '\u4E00'..'\u9FFF' }
-    }
-    fun isKorean(text: String) = text.any { it in '\uAC00'..'\uD7A3' }
-    fun isHindi(text: String) = text.any { it in '\u0900'..'\u097F' }
-    fun isPunjabi(text: String) = text.any { it in '\u0A00'..'\u0A7F' }
-    fun isCyrillic(text: String) = text.any { it in '\u0400'..'\u04FF' }
-    fun isChinese(text: String) = text.any { it in '\u4E00'..'\u9FFF' }
-
-    fun isScriptThatNeedsRomanization(text: String): Boolean {
-        return text.any { char ->
-            val code = char.code
-            code in 0x3040..0x309F ||
-            code in 0x30A0..0x30FF ||
-            code in 0x4E00..0x9FFF ||
-            code in 0xAC00..0xD7A3 ||
-            code in 0x0900..0x097F ||
-            code in 0x0A00..0x0A7F ||
-            code in 0x0400..0x04FF
-        }
-    }
-
-    /**
-     * Romanizes a single lyric line, or returns null when its script needs no romanization.
-     * [entireLyricsHasKana] lets Han-only lines in Japanese lyrics use Japanese readings.
-     */
-    fun romanizeLine(line: String, entireLyricsHasKana: Boolean = false): String? {
-        return when {
-            isJapanese(line, entireLyricsHasKana) -> romanizeJapanese(line)
-            isChinese(line) -> romanizeChinese(line)
-            isKorean(line) -> romanizeKorean(line)
-            isHindi(line) -> romanizeHindi(line)
-            isPunjabi(line) -> romanizePunjabi(line)
-            isCyrillic(line) -> romanizeCyrillic(line)
-            else -> null
-        }?.capitalizeFirstLetter()?.trim()?.takeIf { it.isNotEmpty() }
-    }
-
-    private fun isRussian(text: String) = matchesCyrillicAlphabet(text, RUSSIAN_CYRILLIC_CHARS)
-    private fun isUkrainian(text: String) = matchesCyrillicAlphabet(text, UKRAINIAN_CYRILLIC_CHARS)
-    private fun isSerbian(text: String) = matchesCyrillicAlphabet(text, SERBIAN_CYRILLIC_CHARS)
-    private fun isBulgarian(text: String) = matchesCyrillicAlphabet(text, BULGARIAN_CYRILLIC_CHARS)
-    private fun isBelarusian(text: String) = matchesCyrillicAlphabet(text, BELARUSIAN_CYRILLIC_CHARS)
-    private fun isKyrgyz(text: String) = matchesCyrillicAlphabet(text, KYRGYZ_CYRILLIC_CHARS)
-    private fun isMacedonian(text: String) = matchesCyrillicAlphabet(text, MACEDONIAN_CYRILLIC_CHARS)
-
-    fun romanizeJapanese(japaneseText: String): String? {
-        val tokenizer = OnDemandIpadicTokenizer.getOrStartDownload()
-        if (tokenizer == null) {
-            // ICU reads kanji as Mandarin ("junno mingha" for 君の名は): show no reading until the
-            // dictionary is there. LyricsUtils.fillJapaneseRomanization adds it then.
-            if (isChinese(japaneseText)) return null
-            val fallback = japaneseFallbackTransliterator?.transliterate(japaneseText) ?: return null
-            return WHITESPACE_RUN_REGEX.replace(
-                JAPANESE_N_BEFORE_BP_REGEX.replace(fallback, "m"),
-                " "
-            ).trim().takeIf { it.isNotEmpty() }
-        }
-
-        return try {
-            val tokens = tokenizer.tokenize(japaneseText)
-
-            val readings = mutableListOf<Triple<String, String, String>>()
-            var i = 0
-            while (i < tokens.size) {
-                val token = tokens[i]
-                val next  = tokens.getOrNull(i + 1)
-
-                when {
-                    token.surface == "一" && next?.surface == "人" -> {
-                        readings += Triple("ヒトリ", "名詞", "一般"); i += 2; continue
-                    }
-                    token.surface == "二" && next?.surface == "人" -> {
-                        readings += Triple("フタリ", "名詞", "一般"); i += 2; continue
-                    }
-                    token.surface == "今日" -> {
-                        readings += Triple("キョウ", "名詞", "一般"); i++; continue
-                    }
-                    token.surface == "明日" -> {
-                        readings += Triple("アシタ", "名詞", "一般"); i++; continue
-                    }
-                    token.surface == "昨日" -> {
-                        readings += Triple("キノウ", "名詞", "一般"); i++; continue
-                    }
-                }
-
-                val pos1    = token.partOfSpeechLevel1 ?: ""
-                val pos2    = token.partOfSpeechLevel2 ?: ""
-                val surface = token.surface ?: ""
-                val reading = token.reading?.takeIf { it.isNotBlank() && it != "*" }
-
-                val kata = when {
-                    pos1 == "助詞" -> when (surface) {
-                        "は" -> "ワ"
-                        "へ" -> "エ"
-                        "を" -> "オ"
-                        else -> reading ?: surface
-                    }
-                    else -> reading ?: surface
-                }
-                readings += Triple(kata, pos1, pos2)
-                i++
-            }
-
-            val kataBuf = StringBuilder()
-            readings.forEachIndexed { idx, (kata, pos1, pos2) ->
-                val prevKata = readings.getOrNull(idx - 1)?.first ?: ""
-                val prevEndsWithSokuon = prevKata.endsWith("ッ") || prevKata.endsWith("っ")
-                val noSpace = idx == 0
-                    || prevEndsWithSokuon
-                    || pos1 == "助動詞"
-                    || pos2 == "接尾"
-                    || pos1 == "記号"
-                    || pos2 == "非自立"
-                if (!noSpace) kataBuf.append(" ")
-                kataBuf.append(kata)
-            }
-
-            val katakanaText = WHITESPACE_RUN_REGEX.replace(kataBuf.toString(), " ").trim()
-
-            val latin = katakanaTransliterator?.transliterate(katakanaText) ?: katakanaText
-
-            WHITESPACE_RUN_REGEX.replace(
-                JAPANESE_N_BEFORE_BP_REGEX.replace(latin, "m"),
-                " "
-            ).trim()
-
-        } catch (e: Throwable) {
-            Timber.e(e)
-            null
-        }
-    }
-
-    private val POLYPHONE_OVERRIDE = mapOf(
-        '中' to "zhong",
-        '行' to "xing",
-        '长' to "chang",
-        '重' to "zhong",
-        '好' to "hao",
-        '觉' to "jue",
-        '得' to "de",
-        '地' to "di",
-        '的' to "de",
-        '了' to "le",
-        '还' to "hai",
-        '只' to "zhi",
-        '着' to "zhe",
-        '没' to "mei",
-        '为' to "wei",
-        '难' to "nan",
-        '空' to "kong",
-        '间' to "jian",
-        '数' to "shu",
-        '差' to "cha",
-        '调' to "diao",
-        '传' to "chuan",
-        '弹' to "tan",
-        '发' to "fa",
-        '分' to "fen",
-        '过' to "guo",
-        '和' to "he",
-        '会' to "hui",
-        '看' to "kan",
-        '男' to "nan",
-        '女' to "nu",
-        '儿' to "er",
-        '那' to "na",
-        '哪' to "na",
-        '啊' to "a",
-        '吗' to "ma",
-        '呢' to "ne",
-        '吧' to "ba",
-        '嗯' to "en",
-        '哦' to "o",
-        '喔' to "o",
-        '哇' to "wa",
-        '咦' to "yi",
-        '呀' to "ya",
-        '嘛' to "ma"
-    )
-
-    private val CONTEXT_PINYIN = mapOf(
-        '音' to mapOf('乐' to "yue"),
-        '快' to mapOf('乐' to "le"),
-        '欢' to mapOf('乐' to "le"),
-        '娱' to mapOf('乐' to "le"),
-        '生' to mapOf('长' to "zhang"),
-        '成' to mapOf('长' to "zhang"),
-        '长' to mapOf('大' to "da"),
-        '重' to mapOf('复' to "fu"),
-        '再' to mapOf('重' to "chong"),
-        '严' to mapOf('重' to "zhong"),
-        '地' to mapOf('方' to "di"),
-        '大' to mapOf('地' to "di"),
-        '土' to mapOf('地' to "di")
-    )
-
-    fun romanizeChinese(text: String): String? {
-        return try {
-            val format = PINYIN_OUTPUT_FORMAT
-            val length = text.length
-            val sb = StringBuilder(length * 4)
-            var idx = 0
-
-            while (idx < length) {
-                val c = text[idx]
-                val next = if (idx + 1 < length) text[idx + 1] else null
-                val prev = if (idx > 0) text[idx - 1] else null
-                val isHan = c in '\u4E00'..'\u9FA5'
-
-                when {
-                    next == '儿' && isHan && c != '儿' -> {
-                        val base = getPinyin(c, format, prevChar = prev)
-                        val erhua = when {
-                            base.endsWith("ng") -> base.substring(0, base.length - 2) + "r"
-                            base.endsWith("n") -> base.substring(0, base.length - 1) + "r"
-                            base.endsWith("r") -> base
-                            else -> base + "r"
-                        }
-                        sb.append(erhua).append(' ')
-                        idx += 2
-                    }
-
-                    isHan -> {
-                        sb.append(getPinyin(c, format, prevChar = prev)).append(' ')
-                        idx++
-                    }
-
-                    else -> {
-                        sb.append(c)
-                        idx++
-                    }
-                }
-            }
-
-            WHITESPACE_RUN_REGEX.replace(sb.toString(), " ").trim()
-        } catch (e: Throwable) {
-            Timber.e(e)
-            null
-        }
-    }
-
-    /**
-     * Returns the preferred pinyin for [c], consulting in order:
-     *  1. Context map (prevChar → thisChar → pinyin)
-     *  2. Polyphone override table (dominant lyric-usage reading)
-     *  3. Pinyin4j library (fallback)
-     */
-    private fun getPinyin(
-        c: Char,
-        format: HanyuPinyinOutputFormat,
-        prevChar: Char? = null
-    ): String {
-        prevChar?.let { prev ->
-            CONTEXT_PINYIN[prev]?.get(c)?.let { return it }
-        }
-
-        POLYPHONE_OVERRIDE[c]?.let { return it }
-
-        return try {
-            PinyinHelper.toHanyuPinyinStringArray(c, format)
-                ?.firstOrNull()
-                ?.trimEnd('0', '1', '2', '3', '4', '5')
-                ?: c.toString()
-        } catch (e: Exception) {
-            c.toString()
-        }
-    }
-
-    fun romanizeKorean(text: String): String {
-        val romajaBuilder = StringBuilder()
-        var prevFinal: String? = null
-        for (i in text.indices) {
-            val char = text[i]
-            if (char in '\uAC00'..'\uD7A3') {
-                val syllableIndex = char.code - 0xAC00
-                val choIndex = syllableIndex / (21 * 28)
-                val jungIndex = (syllableIndex % (21 * 28)) / 28
-                val jongIndex = syllableIndex % 28
-
-                val choChar = (0x1100 + choIndex).toChar().toString()
-                val jungChar = (0x1161 + jungIndex).toChar().toString()
-                val jongChar = if (jongIndex == 0) null else (0x11A7 + jongIndex).toChar().toString()
-
-                if (prevFinal != null) {
-                    val contextKey = prevFinal + choChar
-                    val jong = HANGUL_ROMAJA_MAP["jong"]?.get(contextKey) ?: HANGUL_ROMAJA_MAP["jong"]?.get(prevFinal) ?: prevFinal
-                    romajaBuilder.append(jong)
-                }
-
-                val cho = HANGUL_ROMAJA_MAP["cho"]?.get(choChar) ?: choChar
-                val jung = HANGUL_ROMAJA_MAP["jung"]?.get(jungChar) ?: jungChar
-                romajaBuilder.append(cho).append(jung)
-                prevFinal = jongChar
-            } else {
-                if (prevFinal != null) {
-                    romajaBuilder.append(HANGUL_ROMAJA_MAP["jong"]?.get(prevFinal) ?: prevFinal)
-                    prevFinal = null
-                }
-                romajaBuilder.append(char)
-            }
-        }
-        if (prevFinal != null) romajaBuilder.append(HANGUL_ROMAJA_MAP["jong"]?.get(prevFinal) ?: prevFinal)
-        return romajaBuilder.toString()
-    }
-
-    fun romanizeHindi(text: String): String {
-        val sb = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            var consumed = false
-            if (i + 1 < text.length) {
-                val twoCharCandidate = text.substring(i, i + 2)
-                val mappedTwoChar = DEVANAGARI_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    sb.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-            if (!consumed) {
-                val charStr = text[i].toString()
-                sb.append(DEVANAGARI_ROMAJI_MAP[charStr] ?: charStr)
-                i += 1
-            }
-        }
-        return sb.toString()
-    }
-
-    fun romanizePunjabi(text: String): String {
-        val sb = StringBuilder(text.length)
-        var i = 0
-        while (i < text.length) {
-            val char = text[i]
-            var consumed = false
-            if (char == '\u0A71') {
-                if (i + 1 < text.length) {
-                    val nextCharStr = text[i+1].toString()
-                    val nextMapped = GURMUKHI_ROMAJI_MAP[nextCharStr]
-                    if (nextMapped != null && nextMapped.isNotEmpty()) {
-                        sb.append(nextMapped[0])
-                    }
-                }
-                i++
-                continue
-            }
-            if (i + 1 < text.length) {
-                val twoCharCandidate = text.substring(i, i + 2)
-                val mappedTwoChar = GURMUKHI_ROMAJI_MAP[twoCharCandidate]
-                if (mappedTwoChar != null) {
-                    sb.append(mappedTwoChar)
-                    i += 2
-                    consumed = true
-                }
-            }
-            if (!consumed) {
-                val str = char.toString()
-                sb.append(GURMUKHI_ROMAJI_MAP[str] ?: str)
-                i++
-            }
-        }
-        return sb.toString()
-    }
-
-    fun romanizeCyrillic(text: String): String? {
-        if (text.isEmpty()) return null
-        val cyrillicChars = text.filter { it in '\u0400'..'\u04FF' }
-        if (cyrillicChars.isEmpty() || (cyrillicChars.length == 1 && (cyrillicChars[0] == 'е' || cyrillicChars[0] == 'Е'))) return null
-
-        return when {
-            isRussian(text) -> processCyrillicWordByWord(text, RUSSIAN_ROMAJI_MAP, isRussian = true)
-            isUkrainian(text) -> processUkrainian(text)
-            isSerbian(text) -> processCyrillicWordByWord(text, SERBIAN_ROMAJI_MAP)
-            isBulgarian(text) -> processCyrillicWordByWord(text, BULGARIAN_ROMAJI_MAP)
-            isBelarusian(text) -> processBelarusian(text)
-            isKyrgyz(text) -> processCyrillicWordByWord(text, KYRGYZ_ROMAJI_MAP)
-            isMacedonian(text) -> processCyrillicWordByWord(text, MACEDONIAN_ROMAJI_MAP)
-            else -> processCyrillicWordByWord(text, emptyMap())
-        }
-    }
-
-    private fun processCyrillicWordByWord(text: String, specificMap: Map<String, String>, isRussian: Boolean = false): String {
-        val romajiBuilder = StringBuilder(text.length)
-        val words = CYRILLIC_WORD_SPLIT_REGEX.split(text)
-
-        for (word in words) {
-            if (word.isEmpty()) continue
-            if (isSingleCyrillicPunctuation(word) || word.isBlank()) {
-                romajiBuilder.append(word)
-                continue
-            }
-
-            var charIndex = 0
-            while (charIndex < word.length) {
-                val char = word[charIndex]
-                val charStr = char.toString()
-                val prevChar = if (charIndex > 0) word[charIndex - 1] else null
-
-                if (char == 'ъ' || char == 'Ъ') {
-                    charIndex++; continue
-                }
-
-                if (char == 'ь' || char == 'Ь') {
-                    val len = romajiBuilder.length
-                    if (len > 0) {
-                        val last = romajiBuilder[len - 1]
-                        when {
-                            len >= 2 && romajiBuilder[len - 2] == 'k' && last == 'h' -> romajiBuilder.append('y')
-                            last == 't' || last == 'd' -> romajiBuilder.append('ʲ')
-                            last == 'n' || last == 'l' || last == 's' || last == 'z' ||
-                                last == 'r' || last == 'p' || last == 'b' || last == 'm' ||
-                                last == 'v' || last == 'f' || last == 'k' || last == 'g' -> romajiBuilder.append('y')
-                        }
-                    }
-                    charIndex++; continue
-                }
-
-                if (isRussian && (char == 'е' || char == 'Е')) {
-                    val afterVowelOrStart = charIndex == 0
-                        || prevChar == null
-                        || prevChar.isWhitespace()
-                        || "аеёиоуыэюяАЕЁИОУЫЭЮЯ".indexOf(prevChar) >= 0
-                        || prevChar == 'ь' || prevChar == 'ъ' || prevChar == 'Ь' || prevChar == 'Ъ'
-                    romajiBuilder.append(if (afterVowelOrStart) {
-                        if (char.isUpperCase()) "Ye" else "ye"
-                    } else {
-                        if (char.isUpperCase()) "E" else "e"
-                    })
-                    charIndex++; continue
-                }
-
-                if (char == 'ё' || char == 'Ё') {
-                    romajiBuilder.append(if (char.isUpperCase()) "Yo" else "yo")
-                    charIndex++; continue
-                }
-
-                if ((char == 'и' || char == 'И') && prevChar != null) {
-                    romajiBuilder.append(specificMap[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
-                    charIndex++; continue
-                }
-
-                var consumed = false
-                if (charIndex + 2 < word.length) {
-                    val three = word.substring(charIndex, charIndex + 3)
-                    specificMap[three]?.let { romajiBuilder.append(it); charIndex += 3; consumed = true }
-                }
-                if (!consumed && charIndex + 1 < word.length) {
-                    val two = word.substring(charIndex, charIndex + 2)
-                    specificMap[two]?.let { romajiBuilder.append(it); charIndex += 2; consumed = true }
-                }
-                if (!consumed) {
-                    romajiBuilder.append(specificMap[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
-                    charIndex++
-                }
-            }
-        }
-        return romajiBuilder.toString()
-    }
-
-    private fun processUkrainian(text: String): String {
-        val romajiBuilder = StringBuilder(text.length)
-        val words = CYRILLIC_WORD_SPLIT_REGEX.split(text)
-
-        for (word in words) {
-            if (word.isEmpty()) continue
-            if (isSingleCyrillicPunctuation(word) || word.isBlank()) {
-                romajiBuilder.append(word)
-            } else {
-                var charIndex = 0
-                while (charIndex < word.length) {
-                    val c = word[charIndex]
-                    val charStr = c.toString()
-                    var processed = false
-                    if (charIndex > 0 && word[charIndex - 1].isLetter() && "АаЕеЄєИиІіЇїОоУуЮюЯяЫыЭэ".indexOf(word[charIndex - 1]) < 0) {
-                        if (c == 'Ю') { romajiBuilder.append("Iu"); processed = true }
-                        else if (c == 'ю') { romajiBuilder.append("iu"); processed = true }
-                        else if (c == 'Я') { romajiBuilder.append("Ia"); processed = true }
-                        else if (c == 'я') { romajiBuilder.append("ia"); processed = true }
-                    }
-                    if (!processed) {
-                        romajiBuilder.append(UKRAINIAN_ROMAJI_MAP[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
-                    }
-                    charIndex++
-                }
-            }
-        }
-        return romajiBuilder.toString()
-    }
-
-    private fun processBelarusian(text: String): String {
-        val romajiBuilder = StringBuilder(text.length)
-        val words = CYRILLIC_WORD_SPLIT_REGEX.split(text)
-
-        for (word in words) {
-            if (word.isEmpty()) continue
-            if (isSingleCyrillicPunctuation(word) || word.isBlank()) {
-                romajiBuilder.append(word)
-            } else {
-                var charIndex = 0
-                while (charIndex < word.length) {
-                    val c = word[charIndex]
-                    val charStr = c.toString()
-                    if ((c == 'е' || c == 'Е') && (charIndex == 0 || word[charIndex - 1].isWhitespace())) {
-                        romajiBuilder.append(if (c == 'е') "ye" else "Ye")
-                    } else {
-                        romajiBuilder.append(BELARUSIAN_ROMAJI_MAP[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
-                    }
-                    charIndex += 1
-                }
-            }
-        }
-        return romajiBuilder.toString()
-    }
+    /** The sung text alone. */
+    PLAIN
 }
 
-private fun String.capitalizeFirstLetter(): String {
-    if (this.isEmpty()) return this
-    return this.replaceFirstChar { if (it.isLowerCase()) it.titlecase(Locale.ROOT) else it.toString() }
-}
+/**
+ * LRC header lines, which are never sung: `[ar:…]`, `[offset:…]`, and the ones Kugou and QQ Music
+ * write. Any other `[word: …]` line, such as `[Chorus: Rihanna]`, is part of the lyrics.
+ */
+internal val LRC_HEADER_REGEX = Regex(
+    "^\\[\\s*(?:ti|ar|al|au|lr|by|offset|length|re|ve|la|tool|id|hash|sign|qq|total|language|kana|encoding|#)\\s*:.*]$",
+    RegexOption.IGNORE_CASE
+)
 
 object LyricsUtils {
 
-    private val LRC_LINE_REGEX = Pattern.compile("^\\[(\\d{2}):(\\d{2})[.:](\\d{2,3})](.*)$")
-    private val LRC_WORD_REGEX = Pattern.compile("<(\\d{2}):(\\d{2})[.:](\\d{2,3})>([^<]*)")
-    private val LRC_WORD_TAG_REGEX = Regex("<\\d{2}:\\d{2}[.:]\\d{2,3}>")
-    private val LRC_WORD_SPLIT_REGEX = Regex("(?=<\\d{2}:\\d{2}[.:]\\d{2,3}>)")
-    private val LRC_TIMESTAMP_TAG_REGEX = Regex("\\[\\d{1,2}:\\d{2}(?:[.:]\\d{1,3})?]")
+    private const val TIME = "\\d{1,3}:\\d{2}(?:[.:]\\d{1,3})?"
+    private const val TIME_GROUPS = "(\\d{1,3}):(\\d{2})(?:[.:](\\d{1,3}))?"
+
+    // A time tag in front of a row, down to [1:02] and [00:12.5]. A short one can also be part of
+    // the text ("[3:16]"), so it only counts in lyrics with more than one row like it.
+    private val LRC_ANY_TIME_TAG_REGEX = Regex("\\[$TIME_GROUPS]")
+    private val LRC_FULL_TIME_TAG_REGEX = Regex("\\[(\\d{2,3}):(\\d{2})[.:](\\d{2,3})]")
+
+    // A time tag inside the text. Without a fraction it is a reference: "John [3:16]".
+    private val LRC_INLINE_TIME_TAG_REGEX = Regex("\\[\\d{1,3}:\\d{2}[.:]\\d{1,3}]")
+
+    /** The most text repeated rows may add, so that a small file cannot unfold into gigabytes. */
+    private const val MAX_REPEATED_CHARS = 1_000_000L
+
+    /** How far apart lines are kept that an `[offset:]` moves before the start of the song. */
+    private const val CLAMPED_LINE_STEP_MS = 10
+
+    private val LRC_WORD_REGEX = Pattern.compile("<$TIME_GROUPS>([^<]*)")
+    private val LRC_WORD_TAG_REGEX = Regex("<$TIME>")
+    private val LRC_WORD_SPLIT_REGEX = Regex("(?=<$TIME>)")
+    private val LRC_OFFSET_REGEX = Regex("^\\[\\s*offset\\s*:\\s*([+-]?\\d{1,7})\\s*(?:ms\\s*)?]$", RegexOption.IGNORE_CASE)
     private val TRANSLATION_CREDIT_REGEX = Regex("^\\s*by\\s*[:：].+", RegexOption.IGNORE_CASE)
-    private val LRC_METADATA_PATTERN = Pattern.compile("^\\[[a-zA-Z]+:.*]$")
 
     // Enhanced-LRC backing vocals for the line above: [bg: <00:12.00>(oh <00:12.40>yeah)]
     private val LRC_BACKGROUND_LINE_REGEX = Regex("^\\[bg:(.*)]$", RegexOption.IGNORE_CASE)
@@ -678,7 +104,7 @@ object LyricsUtils {
 
     // Enhanced-LRC singer prefix, before or right after the first word tag: "v1: Hi", "<00:01.00>v2:Hi".
     private val LRC_VOICE_PREFIX_REGEX = Regex(
-        "^(<\\d{2}:\\d{2}[.:]\\d{2,3}>)?\\s*v(\\d{1,4})\\s*:\\s*",
+        "^(<$TIME>)?\\s*v(\\d{1,4})\\s*:\\s*",
         RegexOption.IGNORE_CASE
     )
 
@@ -686,16 +112,16 @@ object LyricsUtils {
     private val KUGOU_WORD_PATTERN = Pattern.compile("<(\\d+),(\\d+),(\\d+)>([^<]*)")
 
     /**
-     * Parses a String containing lyrics in LRC or plain-text format.
+     * Parses lyrics in LRC, enhanced LRC, Kugou, TTML or plain-text format.
      * @param lyricsText The raw lyrics text to process.
-     * @return A [Lyrics] object with either the 'plain' or 'synced' list populated.
+     * @return Synced lyrics whose plain lines mirror the synced ones (text, then translation), or
+     * plain lyrics with one empty line between stanzas. Neither holds a romanization: the lyrics
+     * screen adds it with [MultiLangRomanizer.romanizeLines] while the user wants to see it.
      */
     fun parseLyrics(lyricsText: String?): Lyrics {
         if (lyricsText.isNullOrEmpty()) {
             return Lyrics(plain = emptyList(), synced = emptyList())
         }
-
-        val entireLyricsHasKana = lyricsText.any { it in '\u3040'..'\u309F' || it in '\u30A0'..'\u30FF' }
 
         // Files written on macOS and iOS often store Vietnamese and other accented text
         // decomposed, with each tone mark as its own code point that a timed token can cut off.
@@ -706,157 +132,258 @@ object LyricsUtils {
             return parseLyrics(converted)
         }
 
-        if (looksLikeKugouFormat(normalizedInput)) {
-            return parseKugouLyrics(normalizedInput)
+        val rawLines = normalizedInput.lines().map { stripInvisibleCharacters(it).trim() }
+        val leadingTag = if (hasSeveralTimedRows(rawLines)) LRC_ANY_TIME_TAG_REGEX else LRC_FULL_TIME_TAG_REGEX
+        val lines = rawLines.map { withoutLeadingJunk(it, leadingTag) }
+        val offsetMs = lines
+            .firstNotNullOfOrNull { LRC_OFFSET_REGEX.matchEntire(it)?.groupValues?.get(1)?.toIntOrNull() }
+            ?: 0
+
+        if (lines.any(::isKugouLine)) {
+            return parseKugouLyrics(lines, offsetMs)
         }
 
-        val syncedLines = mutableListOf<SyncedLine>()
+        val timedRows = mutableListOf<TimedRow>()
         val plainLines = mutableListOf<String>()
-        var isSynced = false
-        // True while the only synced line is the empty one made for backing vocals before any line.
+        // True while the only timed row is the empty one made for backing vocals before any line.
         var holdsOpeningBackground = false
 
-        normalizedInput.lines().forEach { rawLine ->
-            val line = sanitizeLrcLine(rawLine)
-            if (line.isEmpty()) return@forEach
+        for (line in lines) {
+            val lastRow = timedRows.lastOrNull()
+            if (line.isEmpty()) {
+                if (plainLines.isNotEmpty() && plainLines.last().isNotEmpty()) plainLines.add("")
+                continue
+            }
 
-            // Checked before the metadata pattern, which "[bg: …]" would otherwise match.
             val backgroundMatch = LRC_BACKGROUND_LINE_REGEX.matchEntire(line)
             if (backgroundMatch != null) {
-                val previous = syncedLines.lastOrNull()
                 val background = parseBackgroundVocals(
                     rawBody = backgroundMatch.groupValues[1],
-                    anchorTimeMs = previous?.time?.toLong() ?: 0L
-                ) ?: return@forEach
-                if (previous != null) {
-                    syncedLines[syncedLines.lastIndex] =
-                        previous.copy(background = previous.background.mergedWith(background))
+                    anchorTimeMs = lastRow?.line?.time ?: 0
+                ) ?: continue
+                if (lastRow != null) {
+                    lastRow.update(line) { it.copy(background = it.background.mergedWith(background)) }
                 } else if (!background.words.isNullOrEmpty()) {
                     // Backing vocals before the first sung line get an empty main line of their
                     // own, like a TTML paragraph sung only in the background, so they still hide
                     // with the background vocals setting.
-                    isSynced = true
                     holdsOpeningBackground = true
-                    syncedLines.add(
-                        SyncedLine(
-                            time = background.words.first().time,
-                            line = "",
-                            background = background
+                    val time = background.words.first().time
+                    timedRows.add(
+                        TimedRow(
+                            line = SyncedLine(time = time, line = "", background = background),
+                            times = listOf(time),
+                            sourceChars = line.length
                         )
                     )
                 }
-                return@forEach
+                continue
             }
-            // Also checked before the metadata pattern. Only read under a line with no main text,
-            // the one place translationLrcLine writes it; anywhere else it is skipped like a header
-            // tag, since a line with text writes its translation at its own time and would not
-            // read a `[tr: …]` translation back the same way.
+            // Only read under a line with no main text, the one place translationLrcLine writes it;
+            // anywhere else it is skipped like a header tag, since a line with text writes its
+            // translation at its own time and would not read a `[tr: …]` translation back the same way.
             val translationMatch = LRC_TRANSLATION_LINE_REGEX.matchEntire(line)
             if (translationMatch != null) {
-                val previous = syncedLines.lastOrNull()
-                val translation = stripFormatCharacters(translationMatch.groupValues[1]).trim()
-                if (previous != null && previous.line.isBlank() && translation.isNotEmpty()) {
-                    syncedLines[syncedLines.lastIndex] = previous.copy(
-                        translation = previous.translation?.let { "$it\n$translation" } ?: translation
-                    )
+                val translation = translationMatch.groupValues[1].trim()
+                if (lastRow != null && lastRow.line.line.isBlank() && translation.isNotEmpty()) {
+                    lastRow.update(line) {
+                        it.copy(translation = it.translation?.let { rows -> "$rows\n$translation" } ?: translation)
+                    }
                 }
-                return@forEach
+                continue
             }
-            if (LRC_METADATA_PATTERN.matcher(line).matches()) return@forEach
+            if (LRC_HEADER_REGEX.matches(line)) continue
 
-            val lineMatcher = LRC_LINE_REGEX.matcher(line)
-            if (lineMatcher.matches()) {
-                isSynced = true
-                val minutes = lineMatcher.group(1)?.toLong() ?: 0
-                val seconds = lineMatcher.group(2)?.toLong() ?: 0
-                val fraction = lineMatcher.group(3)?.toLong() ?: 0
-                val textWithTags = stripFormatCharacters(lineMatcher.group(4)?.trim() ?: "")
-                val (voice, text) = splitVoicePrefix(stripLrcTimestamps(textWithTags))
-
-                val millis = if (lineMatcher.group(3)?.length == 2) fraction * 10 else fraction
-                val lineTimestamp = minutes * 60 * 1000 + seconds * 1000 + millis
-
-                val syncedLine = if (text.contains(LRC_WORD_TAG_REGEX)) {
-                    val words = parseTimedWords(text, lineTimestamp)
-                    val displayText = LRC_WORD_TAG_REGEX.replace(text, "")
-                    SyncedLine(
-                        time = lineTimestamp.toInt(),
-                        line = displayText,
-                        words = words.takeIf { it.isNotEmpty() },
-                        voice = voice
-                    )
-                } else {
-                    SyncedLine(time = lineTimestamp.toInt(), line = text, voice = voice)
-                }
+            val timedRow = parseTimedRow(line, leadingTag)
+            if (timedRow != null) {
                 // Backing vocals written just before a line at that line's own time are sung with
                 // it, unless a `[tr: …]` line already gave them a translation of their own.
-                val opening = syncedLines.singleOrNull()?.takeIf {
+                val opening = timedRows.firstOrNull()?.takeIf {
                     holdsOpeningBackground &&
-                        it.line.isBlank() &&
-                        it.translation == null &&
-                        it.time == syncedLine.time
+                        it.line.line.isBlank() &&
+                        it.line.translation == null &&
+                        it.line.time == timedRow.line.time
                 }
                 holdsOpeningBackground = false
                 if (opening != null) {
-                    syncedLines[0] = syncedLine.copy(background = opening.background)
-                } else {
-                    syncedLines.add(syncedLine)
+                    timedRows.clear()
+                    timedRow.line = timedRow.line.copy(background = opening.line.background)
+                    timedRow.sourceChars += opening.sourceChars
                 }
+                timedRows.add(timedRow)
             } else {
-                val stripped = stripLrcTimestamps(stripFormatCharacters(line))
-                if (isSynced && syncedLines.isNotEmpty()) {
-                    val last = syncedLines.removeAt(syncedLines.lastIndex)
-                    val mergedLineText = if (last.line.isEmpty()) {
-                        stripped
-                    } else {
-                        last.line + "\n" + stripped
-                    }
-                    syncedLines.add(last.copy(line = mergedLineText))
+                val text = withoutLoneQuote(LRC_INLINE_TIME_TAG_REGEX.replace(line, "").trimStart())
+                if (text.isBlank()) continue
+                if (lastRow != null) {
+                    lastRow.update(line) { it.withUntimedRow(text) }
                 } else {
-                    plainLines.add(stripped)
+                    plainLines.add(text)
                 }
             }
         }
 
-        return if (isSynced && syncedLines.isNotEmpty()) {
-            val sortedSyncedLines = syncedLines.sortedBy { it.time }
-            val pairedLines = pairTranslationLines(sortedSyncedLines).map { line ->
-                line.copy(romanization = MultiLangRomanizer.romanizeLine(line.line, entireLyricsHasKana))
-            }
-            Lyrics(synced = pairedLines, plain = pairedLines.map(::plainTextOf))
+        return if (timedRows.isNotEmpty()) {
+            syncedLyrics(unfoldRepeats(timedRows), offsetMs)
         } else {
-            Lyrics(plain = plainLines)
+            Lyrics(plain = plainLines.dropLastWhile { it.isEmpty() })
         }
-    }
-
-    private fun plainTextOf(line: SyncedLine): String = buildString {
-        // A line sung only in the background reads as its backing vocals.
-        append(line.line.ifBlank { line.background?.text.orEmpty() })
-        if (!line.romanization.isNullOrEmpty()) append("\n").append(line.romanization)
-        if (!line.translation.isNullOrEmpty()) append("\n").append(line.translation)
     }
 
     /**
-     * Romanizes the Japanese lines of [lyrics] that were parsed before the Kanji dictionary was
-     * installed. Returns the same instance when there is nothing to add.
+     * A row and what is written below it for the same line, sung at each of [times]. [line] is
+     * timed for the first of them.
      */
-    internal fun fillJapaneseRomanization(
-        lyrics: Lyrics,
-        romanize: (String) -> String? = { MultiLangRomanizer.romanizeLine(it, entireLyricsHasKana = true) }
-    ): Lyrics {
-        val synced = lyrics.synced ?: return lyrics
-        val hasKana = synced.any { MultiLangRomanizer.isJapanese(it.line) }
-        if (!hasKana) return lyrics
-        val filled = synced.map { line ->
-            if (line.romanization == null && MultiLangRomanizer.isJapanese(line.line, entireLyricsHasKana = true)) {
-                line.copy(romanization = romanize(line.line))
-            } else {
-                line
+    private class TimedRow(var line: SyncedLine, val times: List<Int>, var sourceChars: Int) {
+        inline fun update(sourceRow: String, change: (SyncedLine) -> SyncedLine) {
+            line = change(line)
+            sourceChars += sourceRow.length
+        }
+    }
+
+    /**
+     * One line for every time a row is sung. A row whose repeats would go past [MAX_REPEATED_CHARS]
+     * is only kept at its first time.
+     */
+    private fun unfoldRepeats(rows: List<TimedRow>): List<SyncedLine> {
+        var charsLeft = MAX_REPEATED_CHARS
+        return buildList {
+            for (row in rows) {
+                add(row.line)
+                val addedChars = (row.times.size - 1L) * row.sourceChars
+                if (addedChars > charsLeft) continue
+                charsLeft -= addedChars
+                for (index in 1..row.times.lastIndex) add(row.line.delayedBy(row.times[index] - row.line.time))
             }
         }
-        if (filled == synced) return lyrics
-        val plainMirrorsSynced = lyrics.plain == synced.map(::plainTextOf)
-        return lyrics.copy(synced = filled, plain = if (plainMirrorsSynced) filled.map(::plainTextOf) else lyrics.plain)
+    }
+
+    /** [lines] in singing order, translations paired, shifted by the document's `[offset:]`. */
+    private fun syncedLyrics(lines: List<SyncedLine>, offsetMs: Int): Lyrics {
+        val synced = shiftedSooner(pairTranslationLines(lines.sortedBy { it.time }), offsetMs)
+        return Lyrics(synced = synced, plain = synced.map(::plainTextOf))
+    }
+
+    /**
+     * Shows [lines] sooner by [offsetMs], or later when it is negative. Lines that would start
+     * before the song keep a small distance: sung at one time, they would be read back from a
+     * saved file as a line and its translation.
+     */
+    private fun shiftedSooner(lines: List<SyncedLine>, offsetMs: Int): List<SyncedLine> {
+        if (offsetMs == 0) return lines
+        var previousTime = -1
+        var previousStart = 0
+        var earliest = 0
+        return lines.map { line ->
+            val shifted = line.time - offsetMs
+            val start = if (line.time == previousTime) previousStart else maxOf(shifted, earliest)
+            previousTime = line.time
+            previousStart = start
+            earliest = if (start > shifted) start + CLAMPED_LINE_STEP_MS else 0
+            line.delayedBy(-offsetMs, earliestMs = if (start > shifted) start else 0)
+        }
+    }
+
+    private fun plainTextOf(line: SyncedLine): String {
+        // A line sung only in the background reads as its backing vocals.
+        val sung = line.line.ifBlank { line.background?.text.orEmpty() }
+        return if (line.translation.isNullOrEmpty()) sung else sung + "\n" + line.translation
+    }
+
+    /** Whether at least two rows start with a time tag of any form. */
+    private fun hasSeveralTimedRows(lines: List<String>): Boolean {
+        var timed = 0
+        return lines.any { line ->
+            val start = line.indexOf('[')
+            if (start >= 0 && isJunk(line, start) && LRC_ANY_TIME_TAG_REGEX.matchesAt(line, start)) timed++
+            timed >= 2
+        }
+    }
+
+    /**
+     * [line] without quotes, a misread BOM or other characters some tools leave in front of a tag.
+     * Letters are never junk, and neither is anything in front of a bracket that is no LRC tag:
+     * `Oh oh oh [x2]` stays whole.
+     */
+    private fun withoutLeadingJunk(line: String, leadingTag: Regex): String {
+        val start = line.indexOf('[')
+        if (start <= 0 || !isJunk(line, start)) return line
+        val tagged = line.substring(start)
+        val isLrcTag = leadingTag.matchesAt(tagged, 0) ||
+            LRC_BACKGROUND_LINE_REGEX.matches(tagged) ||
+            LRC_TRANSLATION_LINE_REGEX.matches(tagged) ||
+            LRC_HEADER_REGEX.matches(tagged)
+        return if (isLrcTag) tagged else line
+    }
+
+    private fun isJunk(line: String, end: Int): Boolean =
+        (0 until end).none { line[it].isLetter() } || line.startsWith(MISREAD_UTF8_BOM) && end == MISREAD_UTF8_BOM.length
+
+    /**
+     * Reads a row that starts with time tags: `[00:10.00][00:40.00]Chorus` is sung twice. Tags
+     * inside the text are dropped; a row that has them times its words that way, so there the
+     * second leading tag is the first word's and not a repeat. Null when the row has no time of
+     * its own.
+     */
+    private fun parseTimedRow(row: String, leadingTag: Regex): TimedRow? {
+        val times = ArrayList<Int>(1)
+        var bodyStart = 0
+        while (true) {
+            var next = bodyStart
+            while (next < row.length && row[next].isWhitespace()) next++
+            val tag = leadingTag.matchAt(row, next) ?: break
+            times.add(tag.timeMs())
+            bodyStart = tag.range.last + 1
+        }
+        if (times.isEmpty()) return null
+
+        val body = withoutLoneQuote(row.substring(bodyStart).trim())
+        val untaggedBody = LRC_INLINE_TIME_TAG_REGEX.replace(body, "").trimStart()
+        val (voice, text) = splitVoicePrefix(untaggedBody)
+        val line = if (text.contains(LRC_WORD_TAG_REGEX)) {
+            SyncedLine(
+                time = times.first(),
+                line = LRC_WORD_TAG_REGEX.replace(text, ""),
+                words = parseTimedWords(text, times.first()).takeIf { it.isNotEmpty() },
+                voice = voice
+            )
+        } else {
+            SyncedLine(time = times.first(), line = text, voice = voice)
+        }
+        return TimedRow(
+            line = line,
+            times = if (untaggedBody.length == body.length) times.distinct() else times.take(1),
+            sourceChars = body.length
+        )
+    }
+
+    /**
+     * This line with an untimed [row] that follows it. The row stays on a row of its own, except
+     * when its words are timed like the line's: then it carries on the same line.
+     */
+    private fun SyncedLine.withUntimedRow(row: String): SyncedLine {
+        val text = LRC_WORD_TAG_REGEX.replace(row, "")
+        if (words != null && text.length != row.length) {
+            return copy(line = line.trimEnd() + " " + text.trim(), words = words + parseTimedWords(row, time))
+        }
+        return copy(line = if (line.isEmpty()) text else line + "\n" + text)
+    }
+
+    private fun MatchResult.timeMs(): Int = timeMs(groupValues[1], groupValues[2], groupValues[3])
+
+    /** `.5`, `.50` and `.500` are all half a second. */
+    private fun timeMs(minutes: String, seconds: String, fraction: String): Int =
+        (minutes.toInt() * 60 + seconds.toInt()) * 1_000 + fraction.padEnd(3, '0').toInt()
+
+    /** Moves the line and all its words, but none of them to before [earliestMs]. */
+    private fun SyncedLine.delayedBy(delayMs: Int, earliestMs: Int = 0): SyncedLine = copy(
+        time = (time + delayMs).coerceAtLeast(earliestMs),
+        words = words?.map { it.delayedBy(delayMs, earliestMs) },
+        background = background?.copy(words = background.words?.map { it.delayedBy(delayMs, earliestMs) })
+    )
+
+    private fun SyncedWord.delayedBy(delayMs: Int, earliestMs: Int): SyncedWord {
+        val start = (time + delayMs).coerceAtLeast(earliestMs)
+        return copy(time = start, endTime = endTime?.plus(delayMs)?.takeIf { it > start })
     }
 
     /** Splits a leading `vN:` singer prefix off a line body, keeping a word tag that came before it. */
@@ -871,7 +398,7 @@ object LyricsUtils {
      * only when whitespace separates it from the one before, so `<00:45.73>whis<00:46.29>per`
      * stays one word. A tag with no text after it marks when the previous syllable ends.
      */
-    private fun parseTimedWords(text: String, lineTimestampMs: Long): List<SyncedWord> {
+    private fun parseTimedWords(text: String, lineTimestampMs: Int): List<SyncedWord> {
         val words = mutableListOf<SyncedWord>()
         var pendingWordBoundary = false
 
@@ -879,13 +406,12 @@ object LyricsUtils {
             if (part.isEmpty()) continue
             val wordMatcher = LRC_WORD_REGEX.matcher(part)
             if (wordMatcher.find()) {
-                val wordMinutes = wordMatcher.group(1)?.toLong() ?: 0
-                val wordSeconds = wordMatcher.group(2)?.toLong() ?: 0
-                val wordFraction = wordMatcher.group(3)?.toLong() ?: 0
-                val wordText = stripFormatCharacters(wordMatcher.group(4) ?: "")
-                val timedWordTextRaw = wordText
-                    .substringBefore('\n')
-                    .substringBefore('\r')
+                val wordTimestamp = timeMs(
+                    minutes = wordMatcher.group(1).orEmpty(),
+                    seconds = wordMatcher.group(2).orEmpty(),
+                    fraction = wordMatcher.group(3).orEmpty()
+                )
+                val timedWordTextRaw = wordMatcher.group(4).orEmpty()
                     .substringBefore("\\n")
                     .substringBefore("\\r")
                 val startsNewWord = words.isEmpty() ||
@@ -899,8 +425,6 @@ object LyricsUtils {
                 } else {
                     endsWithWhitespace
                 }
-                val wordMillis = if (wordMatcher.group(3)?.length == 2) wordFraction * 10 else wordFraction
-                val wordTimestamp = (wordMinutes * 60 * 1000 + wordSeconds * 1000 + wordMillis).toInt()
                 if (timedWordText.isEmpty()) {
                     words.endLastSyllableAt(wordTimestamp)
                 } else {
@@ -914,18 +438,10 @@ object LyricsUtils {
                 }
             } else {
                 if (words.isEmpty()) {
-                    val leading = stripFormatCharacters(part)
-                    val startsNewWord = pendingWordBoundary || leading.firstOrNull()?.isWhitespace() == true
-                    val visibleLeading = leading.trim()
-                    pendingWordBoundary = leading.lastOrNull()?.isWhitespace() == true
+                    val visibleLeading = part.trim()
+                    pendingWordBoundary = part.last().isWhitespace()
                     if (visibleLeading.isNotEmpty()) {
-                        words.add(
-                            SyncedWord(
-                                time = lineTimestampMs.toInt(),
-                                word = visibleLeading,
-                                startsNewWord = words.isEmpty() || startsNewWord
-                            )
-                        )
+                        words.add(SyncedWord(time = lineTimestampMs, word = visibleLeading))
                     }
                 } else if (part.any { it.isWhitespace() }) {
                     pendingWordBoundary = true
@@ -943,8 +459,9 @@ object LyricsUtils {
     }
 
     /**
-     * Adds [syllable], or folds it into the previous one when it starts with a combining mark:
-     * a tone mark cut off from its letter cannot be drawn on its own (it shows as a dotted circle).
+     * Adds [syllable], or folds it into the previous one when it starts with a combining mark or a
+     * joiner: a tone mark cut off from its letter cannot be drawn on its own (it shows as a dotted
+     * circle), and a joiner has nothing left to join.
      */
     private fun MutableList<SyncedWord>.addSyllable(syllable: SyncedWord) {
         val previous = lastOrNull()
@@ -960,6 +477,7 @@ object LyricsUtils {
 
     private fun String.startsWithCombiningMark(): Boolean {
         if (isEmpty()) return false
+        if (this[0] == ZERO_WIDTH_JOINER) return true
         return when (Character.getType(codePointAt(0)).toByte()) {
             Character.NON_SPACING_MARK,
             Character.ENCLOSING_MARK,
@@ -968,8 +486,8 @@ object LyricsUtils {
         }
     }
 
-    private fun parseBackgroundVocals(rawBody: String, anchorTimeMs: Long): BackgroundVocals? {
-        val body = stripFormatCharacters(rawBody).trim()
+    private fun parseBackgroundVocals(rawBody: String, anchorTimeMs: Int): BackgroundVocals? {
+        val body = rawBody.trim()
         val text = LRC_WORD_TAG_REGEX.replace(body, "").trim()
         if (text.isEmpty()) return null
         val words = if (body.contains(LRC_WORD_TAG_REGEX)) parseTimedWords(body, anchorTimeMs) else emptyList()
@@ -991,18 +509,13 @@ object LyricsUtils {
     }
 
     /**
-     * Returns true when the raw text contains at least one line in Kugou format:
-     *   [lineStartMs,lineDurationMs]…
-     * where lineStartMs > 999 (milliseconds, not an LRC minute value).
+     * Whether [line] is in Kugou format, `[lineStartMs,lineDurationMs]…`. Its word tags give it
+     * away; without any, the start must be too large for a pair of numbers in brackets.
      */
-    private fun looksLikeKugouFormat(text: String): Boolean {
-        return text.lines().any { raw ->
-            val line = raw.trim()
-            if (line.isEmpty()) return@any false
-            if (LRC_METADATA_PATTERN.matcher(line).matches()) return@any false
-            val m = KUGOU_LINE_REGEX.matcher(line)
-            m.matches() && (m.group(1)?.toLongOrNull() ?: 0L) > 999L
-        }
+    internal fun isKugouLine(line: String): Boolean {
+        val m = KUGOU_LINE_REGEX.matcher(line)
+        return m.matches() &&
+            ((m.group(1)?.toLongOrNull() ?: 0L) > 999L || KUGOU_WORD_PATTERN.matcher(m.group(3).orEmpty()).find())
     }
 
     /**
@@ -1014,33 +527,27 @@ object LyricsUtils {
      * Word offsets are *relative* to the line start.
      * A word token with offset 0 and no preceding tokens means the token is the
      * line itself; subsequent 0-offset tokens are continuations (startsNewWord = false).
-     *
-     * An optional [offset:N] header (milliseconds) shifts all timestamps.
      */
-    private fun parseKugouLyrics(text: String): Lyrics {
-        val globalOffsetMs = text.lines()
-            .firstOrNull { it.trim().startsWith("[offset:", ignoreCase = true) }
-            ?.trim()
-            ?.removePrefix("[offset:")
-            ?.removeSuffix("]")
-            ?.trim()
-            ?.toLongOrNull() ?: 0L
-
+    private fun parseKugouLyrics(lines: List<String>, offsetMs: Int): Lyrics {
         val syncedLines = mutableListOf<SyncedLine>()
 
-        for (raw in text.lines()) {
-            val line = raw.trim()
-            if (line.isEmpty() || LRC_METADATA_PATTERN.matcher(line).matches()) continue
-
+        for (line in lines) {
             val headerMatcher = KUGOU_LINE_REGEX.matcher(line)
             if (!headerMatcher.matches()) continue
-            val lineStartMs = (headerMatcher.group(1)?.toLongOrNull() ?: continue) + globalOffsetMs
-            if (lineStartMs <= 999L && globalOffsetMs == 0L) continue
+            val lineStartMs = headerMatcher.group(1)?.toLongOrNull() ?: continue
             val body = headerMatcher.group(3) ?: ""
 
             val words = mutableListOf<SyncedWord>()
             val wordMatcher = KUGOU_WORD_PATTERN.matcher(body)
             var previousEndsWithSpace = true
+
+            // Text in front of the first tag is sung from the start of the line.
+            val leading = if (wordMatcher.find()) body.substring(0, wordMatcher.start()) else ""
+            wordMatcher.reset()
+            if (leading.isNotBlank()) {
+                words.add(SyncedWord(time = lineStartMs.toInt(), word = leading.trim()))
+                previousEndsWithSpace = leading.last().isWhitespace()
+            }
 
             while (wordMatcher.find()) {
                 val wordOffsetMs = wordMatcher.group(1)?.toLongOrNull() ?: 0L
@@ -1067,24 +574,31 @@ object LyricsUtils {
                 )
             }
 
-            val plainText = KUGOU_WORD_PATTERN.matcher(body).replaceAll("$4").trim()
-            if (plainText.isEmpty() && words.isEmpty()) continue
+            val text = if (words.isEmpty()) {
+                KUGOU_WORD_PATTERN.matcher(body).replaceAll("$4").trim()
+            } else {
+                joinedText(words)
+            }
+            if (text.isEmpty()) continue
 
             syncedLines.add(
                 SyncedLine(
                     time = lineStartMs.toInt(),
-                    line = plainText,
+                    line = text,
                     words = words.takeIf { it.isNotEmpty() }
                 )
             )
         }
 
         if (syncedLines.isEmpty()) return Lyrics(plain = emptyList(), synced = emptyList())
+        return syncedLyrics(syncedLines, offsetMs)
+    }
 
-        val sorted = syncedLines.sortedBy { it.time }
-        val paired = pairTranslationLines(sorted)
-        val plainVersion = paired.map { it.line }
-        return Lyrics(synced = paired, plain = plainVersion, areFromRemote = false)
+    private fun joinedText(words: List<SyncedWord>): String = buildString {
+        words.forEachIndexed { index, word ->
+            if (index > 0 && word.startsNewWord) append(' ')
+            append(word.word)
+        }
     }
 
     /**
@@ -1106,7 +620,7 @@ object LyricsUtils {
         return false
     }
 
-    private fun usesVisibleInterWordSpacing(char: Char): Boolean = when (
+    internal fun usesVisibleInterWordSpacing(char: Char): Boolean = when (
         Character.UnicodeScript.of(char.code)
     ) {
         Character.UnicodeScript.HAN,
@@ -1168,11 +682,8 @@ object LyricsUtils {
         return result
     }
 
-    internal fun stripLrcTimestamps(value: String): String {
-        if (value.isEmpty()) return value
-        val withoutTags = LRC_TIMESTAMP_TAG_REGEX.replace(value, "")
-        return withoutTags.trimStart()
-    }
+    internal fun stripLrcTimestamps(value: String): String =
+        if (value.isEmpty()) value else LRC_INLINE_TIME_TAG_REGEX.replace(value, "").trimStart()
 
     internal fun isTranslationCreditLine(line: String): Boolean {
         val normalized = stripLrcTimestamps(line).trim()
@@ -1180,9 +691,9 @@ object LyricsUtils {
     }
 
     /**
-     * Converts synced lyrics to LRC format string.
+     * Converts synced lyrics to line-timed LRC.
      * Each line is formatted as [mm:ss.xx]text, keeping `vN:` singer prefixes, `[bg: …]`
-     * backing vocals and translations so the file reads back the same way.
+     * backing vocals and translations. Word times are left out; [toEnhancedLrc] keeps them.
      * @param syncedLines The list of synced lines to convert.
      * @return A string in LRC format.
      */
@@ -1198,11 +709,12 @@ object LyricsUtils {
      */
     fun toEnhancedLrc(lines: List<SyncedLine>, includeWordTimings: Boolean = true): String {
         return lines.sortedBy { it.time }.flatMap { line ->
-            val timestamp = "[${formatLrcTimestamp(line.time)}]"
+            val timestamp = "[${if (includeWordTimings) formatExactLrcTimestamp(line.time) else formatLrcTimestamp(line.time)}]"
             buildList {
                 val body = line.words
                     ?.takeIf { includeWordTimings && it.isNotEmpty() }
-                    ?.let(::formatTimedWords)
+                    // Untimed rows merged into the line are not among its words.
+                    ?.let { formatTimedWords(it) + line.line.dropWhile { char -> char != '\n' } }
                     ?: line.line
                 add(timestamp + line.voice?.let { "v$it:" }.orEmpty() + body)
 
@@ -1234,10 +746,10 @@ object LyricsUtils {
     private fun formatTimedWords(words: List<SyncedWord>): String = buildString {
         words.forEachIndexed { index, word ->
             if (index > 0 && word.startsNewWord) append(' ')
-            append('<').append(formatLrcTimestamp(word.time)).append('>').append(word.word)
+            append('<').append(formatExactLrcTimestamp(word.time)).append('>').append(word.word)
             word.endTime
                 ?.takeIf { it > word.time }
-                ?.let { append('<').append(formatLrcTimestamp(it)).append('>') }
+                ?.let { append('<').append(formatExactLrcTimestamp(it)).append('>') }
         }
     }
 
@@ -1248,38 +760,52 @@ object LyricsUtils {
         return String.format(Locale.US, "%02d:%02d.%02d", totalSeconds / 60, totalSeconds % 60, hundredths)
     }
 
-    /**
-     * Converts plain lyrics (list of lines) to a plain text string.
-     * Strips any auto-generated romanization suffix (after '\n') before storage.
-     * @param plainLines The list of plain text lines.
-     * @return A string with each line separated by a newline.
-     */
-    fun plainToString(plainLines: List<String>): String {
-        return plainLines.joinToString("\n") { it.substringBefore('\n') }
+    /** Like [formatLrcTimestamp], with a third digit when the time is not a whole hundredth. */
+    private fun formatExactLrcTimestamp(timeMs: Int): String {
+        val milliseconds = timeMs.coerceAtLeast(0) % 10
+        return if (milliseconds == 0) formatLrcTimestamp(timeMs) else formatLrcTimestamp(timeMs) + milliseconds
     }
 
+    /** Whether any sung or backing part of [lyrics] is timed word by word. */
+    fun hasWordTimings(lyrics: Lyrics): Boolean =
+        lyrics.synced.orEmpty().any { !it.words.isNullOrEmpty() || !it.background?.words.isNullOrEmpty() }
+
     /**
-     * Converts Lyrics object to LRC or plain text format based on available data.
-     * Prefers synced lyrics if available.
-     * @param lyrics The Lyrics object to convert.
-     * @param preferSynced Whether to prefer synced lyrics over plain. Default true.
-     * @return A string representation of the lyrics.
+     * The text of a `.lrc` file holding [lyrics] in [format], or an empty string when there are no
+     * lyrics. Lyrics without times are always written as plain text.
      */
-    fun toLrcString(lyrics: Lyrics, preferSynced: Boolean = true): String {
-        return if (preferSynced && !lyrics.synced.isNullOrEmpty()) {
-            syncedToLrcString(lyrics.synced)
-        } else if (!lyrics.plain.isNullOrEmpty()) {
-            plainToString(lyrics.plain)
-        } else if (!lyrics.synced.isNullOrEmpty()) {
-            syncedToLrcString(lyrics.synced)
-        } else {
-            ""
+    fun toLrcString(lyrics: Lyrics, format: LyricsFileFormat): String {
+        val synced = lyrics.synced.orEmpty()
+        return when {
+            synced.isEmpty() -> lyrics.plain.orEmpty().joinToString("\n")
+            format == LyricsFileFormat.WORD_SYNCED -> toEnhancedLrc(synced)
+            format == LyricsFileFormat.LINE_SYNCED -> syncedToLrcString(synced)
+            else -> synced.joinToString("\n") { it.line.ifBlank { it.background?.text.orEmpty() } }
         }
     }
 }
 
 private fun String.toNfc(): String =
     if (Normalizer.isNormalized(this, Normalizer.Form.NFC)) this else Normalizer.normalize(this, Normalizer.Form.NFC)
+
+internal const val ZERO_WIDTH_NON_JOINER = '\u200C'
+internal const val ZERO_WIDTH_JOINER = '\u200D'
+
+/** A UTF-8 byte order mark read as Latin-1. */
+private const val MISREAD_UTF8_BOM = "\u00EF\u00BB\u00BF"
+
+/**
+ * Drops control characters, byte order marks, soft hyphens and text direction marks, which only
+ * get in the way of tags and word breaks. Zero-width joiners and non-joiners stay: Persian,
+ * Sinhala and other scripts are spelled with them, and so are joined emoji.
+ */
+internal fun stripInvisibleCharacters(value: String): String = value.filterNot { char ->
+    char != ZERO_WIDTH_NON_JOINER && char != ZERO_WIDTH_JOINER &&
+        (char.category == CharCategory.FORMAT || char.isISOControl() && char != '\t' && char != '\n')
+}
+
+/** The opening or closing quote some exports wrap the lyrics in, left alone on a row. */
+private fun withoutLoneQuote(row: String): String = if (row == "\"" || row == "'") "" else row
 
 internal fun stripLeadingLyricsDocumentNoise(value: String): String {
     return value.trimStart { char ->
@@ -1304,38 +830,6 @@ internal fun looksLikeTtmlDocument(value: String): Boolean {
         .substringAfter("?>", missingDelimiterValue = "")
         .trimStart()
         .startsWithTtmlRoot()
-}
-
-private fun sanitizeLrcLine(rawLine: String): String {
-    if (rawLine.isEmpty()) return rawLine
-
-    val withoutTerminators = rawLine
-        .trimEnd('\r', '\n')
-        .filterNot { char ->
-            Character.getType(char).toByte() == Character.FORMAT ||
-                (Character.isISOControl(char) && char != '\t')
-        }
-        .trimEnd('\uFEFF')
-
-    val trimmedPrefix = withoutTerminators.trimStart { it.isWhitespace() }
-    val firstBracket = trimmedPrefix.indexOf('[')
-    return if (firstBracket > 0) {
-        trimmedPrefix.substring(firstBracket)
-    } else {
-        trimmedPrefix
-    }
-}
-
-private fun stripFormatCharacters(value: String): String {
-    val cleaned = value.filterNot { char ->
-        char.category == CharCategory.FORMAT ||
-            (char.isISOControl() && char != '\t')
-    }
-
-    return when (cleaned) {
-        "\"", "'" -> ""
-        else -> cleaned
-    }
 }
 
 @Composable
@@ -1374,18 +868,9 @@ fun ProviderText(
 }
 
 /**
- * A composable that displays a row of animated bubbles that morph into
- * musical notes as they rise and back into circles as they fall.
- *
- * @param positionFlow A flow emitting the current playback position in ms.
- * @param time The start time at which these bubbles become visible.
- * @param color The base colour for the bubbles and notes.
- * @param nextTime The end time at which these bubbles disappear.
- * @param modifier Modifier applied to this layout.
- */
-/**
  * Renders animated musical-note bubbles for an active instrumental break line. The line keeps its
  * height while it is not current, so the lyrics around it do not jump when the break starts or ends.
+ * Paused bubbles stay where they are.
  */
 @Composable
 fun BubblesLine(
@@ -1405,20 +890,7 @@ fun BubblesLine(
         return
     }
 
-    val animatedValueState = if (isPlaying) {
-        val transition = rememberInfiniteTransition(label = "bubbles_transition")
-        transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3500, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "bubble_animation_progress"
-        )
-    } else {
-        remember { mutableFloatStateOf(0f) }
-    }
+    val phase = rememberLoopingPhase(running = isPlaying, periodMillis = 3500)
 
     val density = LocalDensity.current
     val bubbleRadius = remember(density) { with(density) { 4.dp.toPx() } }
@@ -1435,7 +907,7 @@ fun BubblesLine(
     Canvas(modifier = modifier.size(64.dp, 48.dp).graphicsLayer { alpha = visibility.value }) {
         val bubbleCount = 3
         val bubbleColor = color.copy(alpha = 0.7f)
-        val animatedValue = animatedValueState.value
+        val animatedValue = phase.floatValue
 
         for (i in 0 until bubbleCount) {
             val progress = (animatedValue + i * (1f / bubbleCount)) % 1f

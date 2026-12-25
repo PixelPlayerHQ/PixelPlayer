@@ -30,8 +30,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.formatDuration
+import com.pixel.player.utils.titleLabel
 import kotlinx.coroutines.flow.StateFlow
+
+private val ArtworkSize = 72.dp
 
 /**
  * Home card for a paused or restored queue: the song, where it is in the queue and how much
@@ -77,8 +81,8 @@ fun ContinueListeningCard(
                 model = song.albumArtUriString,
                 contentDescription = null,
                 shape = RoundedCornerShape(20.dp),
-                targetSize = SmartImageListTargetSize,
-                modifier = Modifier.size(72.dp)
+                targetSize = rememberArtworkTargetSize(ArtworkSize),
+                modifier = Modifier.size(ArtworkSize)
             )
             Column(
                 modifier = Modifier.weight(1f),
@@ -91,30 +95,33 @@ fun ContinueListeningCard(
                     color = colors.primary
                 )
                 Text(
-                    text = song.title,
+                    text = titleLabel(song.title),
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOf(song.displayArtist, details).filter { it.isNotBlank() }.joinToString(" · "),
+                    text = listOf(artistLabel(song.displayArtist), details).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSecondaryContainer.copy(alpha = 0.75f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                LinearProgressIndicator(
-                    progress = { if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f },
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .fillMaxWidth()
-                        .height(4.dp),
-                    color = colors.primary,
-                    trackColor = colors.onSecondaryContainer.copy(alpha = 0.15f),
-                    strokeCap = StrokeCap.Round,
-                    drawStopIndicator = {}
-                )
+                // A live station has no length.
+                if (duration > 0L) {
+                    LinearProgressIndicator(
+                        progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .fillMaxWidth()
+                            .height(4.dp),
+                        color = colors.primary,
+                        trackColor = colors.onSecondaryContainer.copy(alpha = 0.15f),
+                        strokeCap = StrokeCap.Round,
+                        drawStopIndicator = {}
+                    )
+                }
             }
             FilledIconButton(
                 onClick = onResume,

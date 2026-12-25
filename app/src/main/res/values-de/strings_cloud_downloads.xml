@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Nicht genug freier Speicher</string>
+    <string name="cloud_downloads_waiting_for_space">Gib Speicherplatz frei, dann laufen die wartenden Downloads weiter.</string>
+    <string name="cloud_download_error_connection">Die Verbindung zum Server ist abgebrochen</string>
+    <string name="cloud_download_error_access_denied">Der Server hat den Zugriff verweigert. Prüfe dein Konto.</string>
+    <string name="cloud_download_error_not_found">Der Server hat diesen Titel nicht mehr</string>
+    <string name="cloud_download_error_server">Der Server hat einen Fehler gemeldet</string>
+    <string name="cloud_download_error_not_audio">Der Server hat keine Audiodatei gesendet</string>
+    <string name="cloud_download_error_too_large">Die Datei ist zu groß zum Herunterladen</string>
+    <string name="cloud_download_error_account">Das Konto dieses Titels ist nicht verbunden</string>
+    <string name="cloud_download_error_interrupted">Der Download wurde zu oft unterbrochen. Lass die App geöffnet und versuche es erneut.</string>
+    <string name="cloud_download_already_queued">Diese Titel sind bereits heruntergeladen oder eingereiht.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">%1$d Download fehlgeschlagen</item>
+        <item quantity="other">%1$d Downloads fehlgeschlagen</item>
+    </plurals>
+</resources>

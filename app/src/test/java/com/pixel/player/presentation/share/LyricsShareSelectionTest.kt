@@ -40,9 +40,8 @@ class LyricsShareSelectionTest {
         state.toggle(3, selectable = true)
         state.toggle(0, selectable = true)
 
-        state.openEditor(song = song(), lyrics = lyrics, synced = false)
+        val content = state.cardContent(subject = subject(), lyrics = lyrics, synced = false) as ShareCardContent.Lyrics
 
-        val content = state.editorContent as ShareCardContent.Lyrics
         assertThat(content.lines).containsExactly("one", "four").inOrder()
     }
 
@@ -94,19 +93,5 @@ class LyricsShareSelectionTest {
         assertThat(last.withNextTheme().theme).isEqualTo(ShareCardTheme.entries.first())
     }
 
-    private fun song() = com.pixel.player.data.model.Song(
-        id = "1",
-        title = "Title",
-        artist = "Artist",
-        artistId = 1L,
-        album = "Album",
-        albumId = 1L,
-        path = "",
-        contentUriString = "",
-        albumArtUriString = null,
-        duration = 1000L,
-        mimeType = null,
-        bitrate = null,
-        sampleRate = null,
-    )
+    private fun subject() = ShareCardSubject(title = "Title", artist = "Artist", album = "Album", artworkUri = null)
 }

@@ -1,9 +1,7 @@
 package com.pixel.player.presentation.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -12,17 +10,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.rounded.BlurOn
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
@@ -36,8 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -51,17 +46,18 @@ import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
 import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.data.preferences.ThemePreference
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.ReorderEntry
 import com.pixel.player.presentation.components.ReorderVisibilityLabels
 import com.pixel.player.presentation.components.ReorderVisibilitySheet
 import com.pixel.player.presentation.components.player.icon
 import com.pixel.player.presentation.components.player.labelRes
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.player.seekbar.SeekbarStyleViewModel
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -85,28 +81,19 @@ fun NowPlayingSettingsScreen(
     val seekbarStyle by seekbarStyleViewModel.seekbarStyle.collectAsStateWithLifecycle()
     var showPlayerButtonsSheet by rememberSaveable { mutableStateOf(false) }
 
-    val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.setcat_now_playing),
+        onBackClick = rememberBackAction(navController),
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = currentTopBarHeight + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight +
@@ -121,7 +108,10 @@ fun NowPlayingSettingsScreen(
                             description = stringResource(R.string.setcat_player_theme_desc),
                             options = mapOf(
                                 ThemePreference.ALBUM_ART to stringResource(R.string.setcat_player_theme_album_art),
-                                ThemePreference.DYNAMIC to stringResource(R.string.setcat_player_theme_dynamic)
+                                ThemePreference.DYNAMIC to stringResource(
+                                    if (hasWallpaperColors) R.string.setcat_player_theme_dynamic
+                                    else R.string.setcat_player_theme_app_colors
+                                )
                             ),
                             selectedKey = uiState.playerThemePreference,
                             onSelectionChanged = { settingsViewModel.setPlayerThemePreference(it) },
@@ -136,7 +126,7 @@ fun NowPlayingSettingsScreen(
                             ),
                             leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
                             trailingIcon = {
-                                Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
                             onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
                         )
@@ -204,7 +194,7 @@ fun NowPlayingSettingsScreen(
                             subtitle = stringResource(R.string.setting_player_buttons_desc),
                             leadingIcon = { Icon(Icons.Rounded.Tune, null, tint = MaterialTheme.colorScheme.secondary) },
                             trailingIcon = {
-                                Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
                             modifier = Modifier.settingHighlight("item_now_playing_player_buttons", highlightKey),
                             onClick = { showPlayerButtonsSheet = true }
@@ -283,13 +273,6 @@ fun NowPlayingSettingsScreen(
                 }
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.setcat_now_playing),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeight,
-            onBackClick = { navController.popBackStack() }
-        )
     }
 
     if (showPlayerButtonsSheet) {
@@ -321,8 +304,7 @@ private fun PlayerButtonsSheet(
             showAction = stringResource(R.string.player_buttons_show_action),
             hideAction = stringResource(R.string.player_buttons_hide_action),
             resetTitle = stringResource(R.string.player_buttons_reset_dialog_title),
-            resetBody = stringResource(R.string.player_buttons_reset_dialog_body),
-            saving = stringResource(R.string.player_buttons_saving)
+            resetBody = stringResource(R.string.player_buttons_reset_dialog_body)
         ),
         onSave = { keys -> onSave(PlayerToolbarButton.fromStorageKeys(keys)) },
         onReset = onReset,

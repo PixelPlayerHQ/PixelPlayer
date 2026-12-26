@@ -6,6 +6,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 
 ### Before you update
 - **Updating from 1.0.0-alpha.26:** the library database changed, and this version can't open the old one. Before you update, export a backup in Settings › Backup & Restore. After the update, clear PixelPlayer's app data in Android's settings and import the backup. Without a backup, clearing the data removes your likes, playlists and listening history. If you already updated and the app won't open, clearing its data is the only way to use this version.
+- **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
 
 ### Added
 - Songs marked as explicit show an "E" next to the artist in lists, the queue, the player and song info. The mark comes from the file's tags (`ITUNESADVISORY`, or the rating of M4A files) or from a Navidrome / OpenSubsonic server.

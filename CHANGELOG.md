@@ -4,7 +4,12 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 
 ## [Unreleased]
 
+### Before you update
+- **Updating from 1.0.0-alpha.26:** the library database changed, and this version can't open the old one. Before you update, export a backup in Settings › Backup & Restore. After the update, clear PixelPlayer's app data in Android's settings and import the backup. Without a backup, clearing the data removes your likes, playlists and listening history. If you already updated and the app won't open, clearing its data is the only way to use this version.
+
 ### Added
+- Songs marked as explicit show an "E" next to the artist in lists, the queue, the player and song info. The mark comes from the file's tags (`ITUNESADVISORY`, or the rating of M4A files) or from a Navidrome / OpenSubsonic server.
+- Album and artist pages show track numbers in front of the song titles.
 - Smart Mix understands moods, decades, exclusions and "similar to" requests in all 16 app languages, lengths such as "30 songs" or "two hours of rock", and "recently played" or "never played".
 - ReplayGain works for Navidrome / Subsonic and Jellyfin songs: for downloads, and for streams when the server reports a gain.
 - Lyrics can be saved word by word, so the `.lrc` file keeps its word timing. Lyrics of server songs and of files opened from other apps can be saved to a place you choose.

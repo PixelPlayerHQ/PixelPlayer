@@ -45,7 +45,8 @@ data class AudioMetadata(
     val customFields: List<CustomMetadataField> = emptyList(),
     val mbRecordingId: String? = null,
     val mbReleaseId: String? = null,
-    val mbArtistId: String? = null
+    val mbArtistId: String? = null,
+    val isExplicit: Boolean = false
 )
 
 private val MBID_REGEX =
@@ -248,7 +249,8 @@ object AudioMetadataReader {
                     customFields = customFields.ifEmpty { fallback?.customFields.orEmpty() },
                     mbRecordingId = mbRecordingId ?: fallback?.mbRecordingId,
                     mbReleaseId = mbReleaseId ?: fallback?.mbReleaseId,
-                    mbArtistId = mbArtistId ?: fallback?.mbArtistId
+                    mbArtistId = mbArtistId ?: fallback?.mbArtistId,
+                    isExplicit = ExplicitTag.isIn(propertyMap) || ExplicitTag.isInMp4(file)
                 )
             }
         } catch (error: Exception) {

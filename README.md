@@ -135,7 +135,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:generateReleaseBaselinePro
 
 Use [PixelPlayer releases](https://github.com/PixelPlayerHQ/PixelPlayer/releases). Choose `PixelPlayer-<version>-<code>-arm64-v8a.apk` for most devices or `armeabi-v7a` for older 32-bit devices. Both are the same FOSS edition. Older beta releases from before the move use a different application ID. Check for `com.pixel.player` before installing.
 
-In Obtainium, add `https://github.com/PixelPlayerHQ/PixelPlayer` as a new source. Enable prereleases only if you want Alpha builds. **Settings → Updates** also lets you select Stable or Alpha. Automatic daily checks are off by default. Switching channels waits for a newer build. After an upgrade, the first launch shows the installed version and a link to its release notes.
+In Obtainium, add `https://github.com/PixelPlayerHQ/PixelPlayer` as a new source. Enable prereleases only if you want Alpha builds. Until the stable 1.0.0 is out, an Alpha update can require clearing the app data, so export a backup in **Settings → Backup & Restore** before each one. **Settings → Updates** also lets you select Stable or Alpha. Automatic daily checks are off by default. Switching channels waits for a newer build. After an upgrade, the first launch shows the installed version and a link to its release notes.
 
 ### Moving from PixelPlayerOSS
 

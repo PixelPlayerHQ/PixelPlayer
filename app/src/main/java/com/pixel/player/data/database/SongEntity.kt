@@ -88,6 +88,7 @@ data class SongEntity(
     @ColumnInfo(name = "lyrics", defaultValue = "null") val lyrics: String? = null,
     @ColumnInfo(name = "track_number", defaultValue = "0") val trackNumber: Int = 0,
     @ColumnInfo(name = "disc_number", defaultValue = "null") val discNumber: Int? = null,
+    @ColumnInfo(name = "is_explicit", defaultValue = "0") val isExplicit: Boolean = false,
     @ColumnInfo(name = "year", defaultValue = "0") val year: Int = 0,
     @ColumnInfo(name = "date_added", defaultValue = "0") val dateAdded: Long = System.currentTimeMillis(),
     @ColumnInfo(name = "mime_type") val mimeType: String? = null,
@@ -168,6 +169,7 @@ private fun SongEntity.toSongInternal(artists: List<ArtistRef>): Song {
         isFavorite = this.isFavorite,
         trackNumber = this.trackNumber,
         discNumber = this.discNumber,
+        isExplicit = this.isExplicit,
         dateAdded = this.dateAdded,
         dateModified = if (this.mediaStoreDateModified > 0) {
             TimeUnit.SECONDS.toMillis(this.mediaStoreDateModified)
@@ -269,6 +271,7 @@ fun Song.toEntity(filePathFromMediaStore: String, parentDirFromMediaStore: Strin
         lyrics = this.lyrics,
         trackNumber = this.trackNumber,
         discNumber = this.discNumber,
+        isExplicit = this.isExplicit,
         filePath = filePathFromMediaStore,
         parentDirectoryPath = parentDirFromMediaStore,
         dateAdded = this.dateAdded,
@@ -307,6 +310,7 @@ fun Song.toEntityWithoutPaths(): SongEntity {
         lyrics = this.lyrics,
         trackNumber = this.trackNumber,
         discNumber = this.discNumber,
+        isExplicit = this.isExplicit,
         filePath = "",
         parentDirectoryPath = "",
         dateAdded = this.dateAdded,

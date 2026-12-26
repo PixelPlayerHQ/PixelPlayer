@@ -72,7 +72,10 @@ data class ArtistAlbumSection(
     val songs: List<Song>,
     /** The genre most of the album's tracks share, or null when none is tagged. */
     val genre: String? = null
-)
+) {
+    /** Whether any track is numbered. */
+    val hasTrackNumbers: Boolean = songs.any { it.trackNumber > 0 }
+}
 
 @HiltViewModel
 class ArtistDetailViewModel @Inject constructor(

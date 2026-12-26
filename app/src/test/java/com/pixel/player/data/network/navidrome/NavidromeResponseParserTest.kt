@@ -50,6 +50,17 @@ class NavidromeResponseParserTest {
     }
 
     @Test
+    fun `only the explicit status marks a song as explicit`() {
+        fun isExplicit(status: String?) =
+            NavidromeResponseParser.parseSong(song(null).apply { put("explicitStatus", status) }).isExplicit
+
+        assertThat(isExplicit("explicit")).isTrue()
+        assertThat(isExplicit("clean")).isFalse()
+        assertThat(isExplicit("")).isFalse()
+        assertThat(isExplicit(null)).isFalse()
+    }
+
+    @Test
     fun `OpenSubsonic genres lists win over the single legacy genre`() {
         val json = song(null).apply {
             put("genre", "House")

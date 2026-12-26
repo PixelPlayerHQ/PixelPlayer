@@ -25,6 +25,7 @@ import com.pixel.player.data.stream.CloudMusicUtils
  * @property duration The duration in milliseconds
  * @property trackNumber The track number
  * @property discNumber The disc number
+ * @property isExplicit Whether the server marks the song as explicit
  * @property year The release year
  * @property genre The genre
  * @property bitRate The bitrate in kbps
@@ -60,6 +61,7 @@ data class NavidromeSongEntity(
     val duration: Long,
     @ColumnInfo(name = "track_number") val trackNumber: Int,
     @ColumnInfo(name = "disc_number") val discNumber: Int,
+    @ColumnInfo(name = "is_explicit", defaultValue = "0") val isExplicit: Boolean = false,
     val year: Int,
     val genre: String?,
     val bitRate: Int?,
@@ -93,6 +95,7 @@ fun NavidromeSongEntity.toSong(): Song {
         year = year,
         trackNumber = trackNumber,
         discNumber = CloudMusicUtils.normalizeDiscNumber(discNumber),
+        isExplicit = isExplicit,
         dateAdded = dateAdded,
         isFavorite = false,
         navidromeId = navidromeId
@@ -122,6 +125,7 @@ fun NavidromeSong.toEntity(
         duration = duration,
         trackNumber = trackNumber,
         discNumber = discNumber,
+        isExplicit = isExplicit,
         year = year,
         genre = genre,
         bitRate = bitRate,

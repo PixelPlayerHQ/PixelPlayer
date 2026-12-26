@@ -52,6 +52,19 @@ class ScannedSongTest {
     }
 
     @Test
+    fun `the explicit mark follows the file, but stays when the file wasn't looked through for it`() {
+        val stored = song(3, 1).copy(isExplicit = true)
+        val unmarked = scanned(song(3, 1), readEmbeddedTags = false)
+
+        fun ScannedSong.isExplicitAfterMerge() =
+            mergedWithStored(stored, keepStoredAlbumTags = false).entity.isExplicit
+
+        assertEquals(true, unmarked.isExplicitAfterMerge())
+        assertEquals(false, unmarked.copy(readExplicitTag = true).isExplicitAfterMerge())
+        assertEquals(false, scanned(song(3, 1), readEmbeddedTags = true).isExplicitAfterMerge())
+    }
+
+    @Test
     fun `user edits and unread lyrics survive a scan`() {
         val stored = song(3, 1, title = "My title", lyrics = "Stored lyrics")
             .copy(titleUserEdited = true, artistName = "My artist", artistUserEdited = true)

@@ -57,6 +57,11 @@
 -keepclassmembers class com.pixel.player.data.database.TransitionRuleEntity { <fields>; }
 -keepclassmembers class com.pixel.player.data.database.AudioBookmarkEntity { <fields>; }
 
+# Gson creates this without a constructor, so R8 believes no instance exists. Gson's own rules keep
+# the @SerializedName fields only; R8 removed the unannotated cache field, turned the methods that
+# read it into "throw null", and every online lyrics search failed.
+-keepclassmembers class com.pixel.player.data.network.lyrics.LrcLibResponse { <fields>; }
+
 # Ktor CIO has no reflection; ktor-server-core only loads ConfigLoader and
 # ModuleParametersInjector via ServiceLoader.
 -keep class * implements io.ktor.server.config.ConfigLoader { <init>(); }

@@ -4,7 +4,13 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 
 ## [Unreleased]
 
+### Before you update
+- **Updating from 1.0.0-alpha.26:** the library database changed, and this version can't open the old one. Before you update, export a backup in Settings › Backup & Restore. After the update, clear PixelPlayer's app data in Android's settings and import the backup. Without a backup, clearing the data removes your likes, playlists and listening history. If you already updated and the app won't open, clearing its data is the only way to use this version.
+- **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
+
 ### Added
+- Songs marked as explicit show an "E" next to the artist in lists, the queue, the player and song info. The mark comes from the file's tags (`ITUNESADVISORY`, or the rating of M4A files) or from a Navidrome / OpenSubsonic server.
+- Album and artist pages show track numbers in front of the song titles.
 - Smart Mix understands moods, decades, exclusions and "similar to" requests in all 16 app languages, lengths such as "30 songs" or "two hours of rock", and "recently played" or "never played".
 - ReplayGain works for Navidrome / Subsonic and Jellyfin songs: for downloads, and for streams when the server reports a gain.
 - Lyrics can be saved word by word, so the `.lrc` file keeps its word timing. Lyrics of server songs and of files opened from other apps can be saved to a place you choose.
@@ -127,6 +133,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- Searching for lyrics online works again; in release builds it always ended with an error.
 - Editing tags or saving lyrics no longer damages songs. Opus songs keep their length, and the composer, further artists, track totals, back cover, booklet pictures and the cover of FLAC files above 96 kHz stay in the file. A full disk or a closed app during a save leaves the song intact.
 - OGG files in the Music folder, WAV files with only basic info tags, FLAC files that start with an ID3 tag and M4A files from an interrupted download can be edited. Clearing album artist, track number or lyrics removes them from the file.
 - Editing or deleting thousands of songs at once no longer fails without asking for permission, and songs on an SD card can be saved in a bulk edit.

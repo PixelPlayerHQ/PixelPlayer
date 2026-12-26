@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Этот сервер не поддерживает вход по токену. Выберите «Пароль» и попробуйте снова.</string>
     <string name="navidrome_error_auth_method_unsupported">Этот сервер не поддерживает выбранный способ входа. Выберите другой и попробуйте снова.</string>
     <string name="navidrome_error_not_authorized">Сервер отклонил доступ. Если перед ним обратный прокси со своим входом, разрешите запросы к /rest/.</string>
-    <string name="navidrome_error_server_too_old">Subsonic API этого сервера слишком устарел для PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">Subsonic API этого сервера слишком устарел для Pista.</string>
     <string name="navidrome_error_client_too_old">Этому серверу нужен более новый клиент Subsonic.</string>
     <string name="navidrome_error_not_subsonic">По этому адресу не найден Subsonic API. Проверьте URL, порт и префикс пути, если он есть.</string>
     <string name="navidrome_error_rate_limited">Сервер ограничивает запросы. Подождите немного и попробуйте снова.</string>

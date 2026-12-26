@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">한눈에 보는 이번 달</string>
     <string name="recap_summary_title_month">음악으로 보는 나의 %1$s</string>
     <string name="recap_summary_title_so_far_month">지금까지의 나의 %1$s</string>
-    <string name="recap_share_text_month">PixelPlayer로 만든 음악으로 보는 나의 %1$s</string>
+    <string name="recap_share_text_month">Pista로 만든 음악으로 보는 나의 %1$s</string>
     <string name="recap_mix_name">%1$s 리캡 믹스</string>
     <string name="recap_play_mix">리캡 믹스 재생</string>
     <string name="recap_save_mix">플레이리스트로 저장</string>

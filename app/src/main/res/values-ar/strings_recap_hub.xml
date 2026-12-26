@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">شهرك في لمحة</string>
     <string name="recap_summary_title_month">موسيقاي في %1$s</string>
     <string name="recap_summary_title_so_far_month">موسيقاي في %1$s حتى الآن</string>
-    <string name="recap_share_text_month">موسيقاي في %1$s، أُنشئت بواسطة PixelPlayer</string>
+    <string name="recap_share_text_month">موسيقاي في %1$s، أُنشئت بواسطة Pista</string>
     <string name="recap_mix_name">مزيج ملخص %1$s</string>
     <string name="recap_play_mix">تشغيل مزيج الملخص</string>
     <string name="recap_save_mix">حفظ كقائمة تشغيل</string>

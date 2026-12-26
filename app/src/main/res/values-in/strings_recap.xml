@@ -17,7 +17,7 @@
     <string name="recap_close">Tutup</string>
     <string name="recap_not_enough_title">Belum cukup data mendengarkan</string>
     <string name="recap_not_enough_subtitle">Terus putar musik dan rekap %1$d Anda akan terisi.</string>
-    <string name="recap_intro_kicker">Rekap PixelPlayer</string>
+    <string name="recap_intro_kicker">Rekap Pista</string>
     <string name="recap_intro_title">Tahun Anda dalam musik</string>
     <string name="recap_intro_title_so_far">Tahun Anda sejauh ini</string>
     <string name="recap_intro_subtitle">Kilas balik lagu, artis, dan momen yang menjadi soundtrack tahun Anda.</string>
@@ -84,7 +84,7 @@
     <string name="recap_summary_listening_style">Gaya mendengarkan</string>
     <string name="recap_share">Bagikan</string>
     <string name="recap_share_chooser_title">Bagikan rekap Anda</string>
-    <string name="recap_share_text">%1$d-ku dalam musik, dibuat dengan PixelPlayer</string>
+    <string name="recap_share_text">%1$d-ku dalam musik, dibuat dengan Pista</string>
     <string name="recap_share_failed">Gagal membuat gambar rekap</string>
     <string name="recap_replay">Tonton lagi</string>
 </resources>

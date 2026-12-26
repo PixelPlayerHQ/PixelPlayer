@@ -17,7 +17,7 @@
     <string name="recap_close">关闭</string>
     <string name="recap_not_enough_title">收听记录还不够</string>
     <string name="recap_not_enough_subtitle">继续听歌，你的 %1$d 年度回顾就会逐渐丰富起来。</string>
-    <string name="recap_intro_kicker">PixelPlayer 年度回顾</string>
+    <string name="recap_intro_kicker">Pista 年度回顾</string>
     <string name="recap_intro_title">你的音乐之年</string>
     <string name="recap_intro_title_so_far">今年至今</string>
     <string name="recap_intro_subtitle">回顾陪伴你这一年的歌曲、艺人和时刻。</string>
@@ -84,7 +84,7 @@
     <string name="recap_summary_listening_style">收听风格</string>
     <string name="recap_share">分享</string>
     <string name="recap_share_chooser_title">分享你的回顾</string>
-    <string name="recap_share_text">我的 %1$d 音乐回顾，由 PixelPlayer 生成</string>
+    <string name="recap_share_text">我的 %1$d 音乐回顾，由 Pista 生成</string>
     <string name="recap_share_failed">无法生成回顾图片</string>
     <string name="recap_replay">再看一遍</string>
 </resources>

@@ -37,7 +37,7 @@
     <string name="storage_usb_numbered">Penyimpanan USB %1$d</string>
     <string name="file_explorer_preparing">Menyiapkan folder…</string>
     <string name="file_explorer_loading">Memuat folder…</string>
-    <string name="file_explorer_preparing_hint">Ini mungkin memerlukan waktu sejenak saat PixelPlayer memindai subfolder yang tersedia.</string>
+    <string name="file_explorer_preparing_hint">Ini mungkin memerlukan waktu sejenak saat Pista memindai subfolder yang tersedia.</string>
     <string name="file_explorer_song_count_over_99">99+ Lagu</string>
 
     <string name="lyrics_import_success">Lirik berhasil diimpor</string>

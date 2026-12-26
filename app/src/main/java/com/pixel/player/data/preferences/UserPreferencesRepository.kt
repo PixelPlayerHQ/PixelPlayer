@@ -2063,7 +2063,7 @@ class UserPreferencesRepository(
 
     val launchTabFlow: Flow<String> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.LAUNCH_TAB] ?: LaunchTab.HOME
+                preferences[PreferencesKeys.LAUNCH_TAB] ?: LaunchTab.VIDEOS
             }.distinctUntilChanged()
 
     suspend fun setLaunchTab(tab: String) {

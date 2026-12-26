@@ -10,7 +10,7 @@
     <string name="navidrome_sync_notification_title">Synchronizácia: %1$s</string>
     <string name="navidrome_sync_error_empty_library">Server nevrátil žiadne skladby, preto vaša knižnica zostala nezmenená.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Zoznamy skladieb na serveri sa nepodarilo načítať.</string>
-    <string name="navidrome_sync_error_network">Nepodarilo sa spojiť so serverom. PixelPlayer to skúsi znova.</string>
+    <string name="navidrome_sync_error_network">Nepodarilo sa spojiť so serverom. Pista to skúsi znova.</string>
     <string name="navidrome_playlist_sync_error_network">Server je nedostupný.</string>
     <string name="navidrome_playlist_sync_waiting">Čaká sa na pripojenie…</string>
     <string name="navidrome_libraries_load_failed">Knižnice sa nepodarilo načítať. Ťuknutím to skúsite znova.</string>

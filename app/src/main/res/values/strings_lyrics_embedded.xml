@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="lyrics_embedded_unreadable_format">This file has lyrics saved inside it, but in a format PixelPlayer can\'t read, so they were skipped.</string>
+    <string name="lyrics_embedded_unreadable_format">This file has lyrics saved inside it, but in a format Pista can\'t read, so they were skipped.</string>
     <string name="lyrics_embedded_unreadable_damaged">This file has lyrics saved inside it, but the data looks damaged, so they were skipped.</string>
 
     <string name="lyrics_embedded_issue_title">Can\'t read this song\'s lyrics</string>
-    <string name="lyrics_embedded_issue_body_format">This file has lyrics saved inside it, but in a format PixelPlayer can\'t read (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_format">This file has lyrics saved inside it, but in a format Pista can\'t read (%1$s).</string>
     <string name="lyrics_embedded_issue_body_corrupted">This file has lyrics saved inside it, but the data looks damaged, so it can\'t be shown.</string>
     <string name="lyrics_embedded_issue_question">Would you rather look for this song\'s lyrics online?</string>
     <string name="lyrics_embedded_issue_remember">We\'ll remember your choice. You can change it any time in Lyrics settings.</string>
@@ -15,7 +15,7 @@
     <string name="lyrics_embedded_issue_detail_damaged">Damaged data</string>
 
     <string name="settings_lyrics_embedded_fallback_title">When embedded lyrics can\'t be read</string>
-    <string name="settings_lyrics_embedded_fallback_subtitle">What to do when a song\'s saved lyrics use a format PixelPlayer can\'t read.</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">What to do when a song\'s saved lyrics use a format Pista can\'t read.</string>
     <string name="settings_lyrics_embedded_fallback_ask">Ask me</string>
     <string name="settings_lyrics_embedded_fallback_online">Use online lyrics</string>
     <string name="settings_lyrics_embedded_fallback_keep">Keep embedded only</string>

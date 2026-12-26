@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Ce serveur n\'accepte pas la connexion par jeton. Choisissez Mot de passe et réessayez.</string>
     <string name="navidrome_error_auth_method_unsupported">Ce serveur ne prend pas en charge la méthode de connexion choisie. Choisissez-en une autre et réessayez.</string>
     <string name="navidrome_error_not_authorized">Le serveur a refusé l\'accès. S\'il se trouve derrière un proxy inverse avec sa propre connexion, autorisez les requêtes vers /rest/.</string>
-    <string name="navidrome_error_server_too_old">L\'API Subsonic de ce serveur est trop ancienne pour PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">L\'API Subsonic de ce serveur est trop ancienne pour Pista.</string>
     <string name="navidrome_error_client_too_old">Ce serveur nécessite un client Subsonic plus récent.</string>
     <string name="navidrome_error_not_subsonic">Aucune API Subsonic trouvée à cette adresse. Vérifiez l\'URL, le port et tout préfixe de chemin.</string>
     <string name="navidrome_error_rate_limited">Le serveur limite les requêtes. Patientez un instant et réessayez.</string>

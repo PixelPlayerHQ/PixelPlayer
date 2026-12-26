@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Ваш месяц в двух словах</string>
     <string name="recap_summary_title_month">Мой %1$s в музыке</string>
     <string name="recap_summary_title_so_far_month">Мой %1$s на данный момент</string>
-    <string name="recap_share_text_month">Мой %1$s в музыке — сделано в PixelPlayer</string>
+    <string name="recap_share_text_month">Мой %1$s в музыке — сделано в Pista</string>
     <string name="recap_mix_name">Микс по итогам за %1$s</string>
     <string name="recap_play_mix">Включить микс по итогам</string>
     <string name="recap_save_mix">Сохранить как плейлист</string>

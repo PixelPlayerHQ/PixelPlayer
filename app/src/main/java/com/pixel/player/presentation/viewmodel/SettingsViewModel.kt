@@ -98,7 +98,7 @@ data class SettingsUiState(
     val navBarCompactMode: Boolean = false,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val libraryNavigationMode: String = LibraryNavigationMode.TAB_ROW,
-    val launchTab: String = LaunchTab.HOME,
+    val launchTab: String = LaunchTab.VIDEOS,
     val keepPlayingInBackground: Boolean = true,
     val keepScreenAwakeWhilePlaying: Boolean = false,
     val resumeOnHeadsetReconnect: Boolean = false,

@@ -136,6 +136,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import com.pixel.player.R
+import com.pixel.player.video.VideoSearchResults
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.presentation.components.DelayedLoadingIndicator
@@ -712,6 +713,7 @@ fun SearchScreen(
                                     .padding(vertical = 4.dp, horizontal = 24.dp)
                             )
                         }
+                        if (resultSelectionCount == 0) VideoSearchResults(shownSearch.query)
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()

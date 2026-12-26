@@ -1,6 +1,6 @@
 <resources>
     <string name="updates_title">Atualizações</string>
-    <string name="updates_installed_title">PixelPlayer atualizado</string>
+    <string name="updates_installed_title">Pista atualizado</string>
     <string name="updates_installed_version">Versão instalada: %1$s</string>
     <string name="updates_channel_stable">Estável</string>
     <string name="updates_channel_alpha">Alfa</string>
@@ -114,7 +114,7 @@
     <string name="setcat_theme_preset_default">Padrão</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_system_font_title">Usar fonte do sistema</string>
-    <string name="setcat_system_font_subtitle">Usar a fonte padrão do Android em vez da fonte arredondada do PixelPlayer.</string>
+    <string name="setcat_system_font_subtitle">Usar a fonte padrão do Android em vez da fonte arredondada do Pista.</string>
     <string name="setcat_interface_scale_title">Tamanho da interface</string>
     <string name="setcat_interface_scale_subtitle">Redimensione a interface do aplicativo sem alterar as configurações de exibição do Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
@@ -253,7 +253,7 @@
     <string name="setcat_trigger_crash_title">Acionar falha de teste</string>
     <string name="setcat_trigger_crash_subtitle">Simular uma falha para testar o sistema de relatório de falhas.</string>
     <string name="setcat_application">Aplicativo</string>
-    <string name="setcat_about_pixelplayer_title">Sobre o PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">Sobre o Pista</string>
     <string name="setcat_about_pixelplayer_subtitle">Versão do aplicativo, créditos e muito mais.</string>
     <string name="backup_summary_none">Nenhuma seção selecionada.</string>
     <string name="backup_summary_all">Todas as seções selecionadas.</string>
@@ -343,7 +343,7 @@
     <string name="updates_status_reinstall_signature">A versão %1$s não pode ser instalada por cima do aplicativo atual: está assinada com uma chave diferente ou usa outro nome de pacote (por exemplo, uma versão de depuração).</string>
     <string name="updates_status_downloading">Baixando %1$s…</string>
     <string name="updates_status_downloading_progress">Baixando %1$s… %2$d%%</string>
-    <string name="updates_status_permission">Permita que o PixelPlayer instale aplicativos para concluir a atualização para a versão %1$s.</string>
+    <string name="updates_status_permission">Permita que o Pista instale aplicativos para concluir a atualização para a versão %1$s.</string>
     <string name="updates_status_confirm">Confirme a instalação da versão %1$s na solicitação do sistema.</string>
     <string name="updates_status_installing">Instalando %1$s…</string>
     <string name="updates_error_check">Não foi possível acessar o servidor de atualizações. Verifique sua conexão e tente novamente.</string>
@@ -362,7 +362,7 @@
     <string name="updates_action_dismiss">Dispensar</string>
     <string name="updates_notification_channel">Atualizações do aplicativo</string>
     <string name="updates_notification_title">Atualização disponível</string>
-    <string name="updates_notification_text">O PixelPlayer %1$s está pronto para instalar.</string>
-    <string name="updates_notification_confirm_title">Concluir a atualização do PixelPlayer</string>
+    <string name="updates_notification_text">O Pista %1$s está pronto para instalar.</string>
+    <string name="updates_notification_confirm_title">Concluir a atualização do Pista</string>
     <string name="updates_notification_confirm_text">Toque para confirmar a instalação.</string>
 </resources>

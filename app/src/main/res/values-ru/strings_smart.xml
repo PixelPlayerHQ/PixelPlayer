@@ -41,7 +41,7 @@
     <string name="import_list_creation_title">Импорт списка</string>
     <string name="import_list_creation_subtitle">Из CSV-экспорта, файла M3U или текстового списка треков</string>
     <string name="import_list_title">Импорт списка</string>
-    <string name="import_list_intro">Перенесите плейлист из другого приложения. PixelPlayer найдёт каждый трек в вашей медиатеке; перед сохранением вы можете проверить и исправить совпадения.</string>
+    <string name="import_list_intro">Перенесите плейлист из другого приложения. Pista найдёт каждый трек в вашей медиатеке; перед сохранением вы можете проверить и исправить совпадения.</string>
     <string name="import_list_formats">Поддерживает CSV-файлы Exportify, файлы M3U и M3U8, а также простые списки со строками вида «Artist - Title».</string>
     <string name="import_list_choose_file">Выбрать файл</string>
     <string name="import_list_paste_label">Или вставьте список</string>

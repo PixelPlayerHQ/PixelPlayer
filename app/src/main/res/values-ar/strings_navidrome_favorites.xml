@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">مزامنة الأغاني المعجبة مع Navidrome / Subsonic؟</string>
-    <string name="navidrome_favorites_link_body">يمكن لـ PixelPlayer إبقاء أغانيك المعجبة والنجوم على %1$s متزامنة في الاتجاهين. اختر كيفية دمجهما هذه المرة الأولى.</string>
-    <string name="navidrome_favorites_link_body_generic">يمكن لـ PixelPlayer إبقاء أغانيك المعجبة والنجوم على خادمك متزامنة في الاتجاهين. اختر كيفية دمجهما هذه المرة الأولى.</string>
+    <string name="navidrome_favorites_link_body">يمكن لـ Pista إبقاء أغانيك المعجبة والنجوم على %1$s متزامنة في الاتجاهين. اختر كيفية دمجهما هذه المرة الأولى.</string>
+    <string name="navidrome_favorites_link_body_generic">يمكن لـ Pista إبقاء أغانيك المعجبة والنجوم على خادمك متزامنة في الاتجاهين. اختر كيفية دمجهما هذه المرة الأولى.</string>
     <string name="navidrome_favorites_mode_merge_title">دمج كليهما</string>
     <string name="navidrome_favorites_mode_merge_body">ستُضاف نجمة على الخادم للأغاني التي أعجبتك في التطبيق، وستصبح الأغاني المميزة بنجمة على الخادم معجبة في التطبيق. لن يُحذف شيء.</string>
     <string name="navidrome_favorites_mode_server_title">استخدام نجوم الخادم</string>
@@ -26,12 +26,12 @@
         <item quantity="other">إلغاء الإعجاب بـ %1$d أغنية في التطبيق؟</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="zero">لا توجد أغانٍ أعجبتك في التطبيق بدون نجمة على الخادم. لن تتم إزالة أي أغنية من أغانيك المعجبة في PixelPlayer.</item>
-        <item quantity="one">أغنية واحدة أعجبتك في التطبيق (%1$d) ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
-        <item quantity="two">أغنيتان أعجبتاك في التطبيق (%1$d) ليستا مميزتين بنجمة على الخادم. ستُزالان من أغانيك المعجبة في PixelPlayer.</item>
-        <item quantity="few">%1$d أغانٍ أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
-        <item quantity="many">%1$d أغنية أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
-        <item quantity="other">%1$d أغنية أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
+        <item quantity="zero">لا توجد أغانٍ أعجبتك في التطبيق بدون نجمة على الخادم. لن تتم إزالة أي أغنية من أغانيك المعجبة في Pista.</item>
+        <item quantity="one">أغنية واحدة أعجبتك في التطبيق (%1$d) ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في Pista.</item>
+        <item quantity="two">أغنيتان أعجبتاك في التطبيق (%1$d) ليستا مميزتين بنجمة على الخادم. ستُزالان من أغانيك المعجبة في Pista.</item>
+        <item quantity="few">%1$d أغانٍ أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في Pista.</item>
+        <item quantity="many">%1$d أغنية أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في Pista.</item>
+        <item quantity="other">%1$d أغنية أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="zero">إزالة أي نجمة من الخادم؟</item>

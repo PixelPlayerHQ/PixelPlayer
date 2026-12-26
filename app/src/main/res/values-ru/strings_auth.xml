@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">Имя пользователя вашей учётной записи Jellyfin.</string>
     <string name="auth_local_network_permission_denied">Разрешите доступ к устройствам поблизости, чтобы подключиться к серверу в локальной сети.</string>
     <string name="auth_navidrome_footer">Совместимо с Navidrome, Gonic, Airsonic и другими серверами, поддерживающими Subsonic</string>
-    <string name="auth_navidrome_info_card">Работает с Navidrome, gonic, LMS, Nextcloud Music, Airsonic и другими серверами, совместимыми с API Subsonic. PixelPlayer определяет, что поддерживает ваш сервер, и использует это.</string>
+    <string name="auth_navidrome_info_card">Работает с Navidrome, gonic, LMS, Nextcloud Music, Airsonic и другими серверами, совместимыми с API Subsonic. Pista определяет, что поддерживает ваш сервер, и использует это.</string>
     <string name="auth_navidrome_password_hint">Пароль приложения также подойдёт, если ваш сервер его поддерживает.</string>
     <string name="auth_navidrome_server_url_hint">Указывайте полный URL сервера, включая http:// для локальных серверов или https:// для удалённых.</string>
     <string name="auth_navidrome_subtitle">Подключитесь к своему музыкальному серверу на собственном хостинге</string>

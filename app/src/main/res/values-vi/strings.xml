@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name_change_title">Thay đổi tên ứng dụng</string>
-    <string name="app_name_change_message">Ứng dụng này hiện là PixelPlayer. Tiếp tục thưởng thức âm nhạc nhé!</string>
+    <string name="app_name_change_message">Ứng dụng này hiện là Pista. Tiếp tục thưởng thức âm nhạc nhé!</string>
     <string name="do_not_show_again">Không hiển thị lại</string>
     <string name="dismiss">Đóng</string>
     <string name="all_files_access_title">Cần cấp quyền đặc biệt</string>
-    <string name="all_files_access_description">Để chỉnh sửa siêu dữ liệu bài hát (tệp .mp3), PixelPlayer cần quyền truy cập vào tất cả các tệp. Điều này cho phép chỉnh sửa trực tiếp các thẻ bài hát. Vui lòng cấp quyền này ở màn hình tiếp theo để bật tính năng chỉnh sửa siêu dữ liệu.</string>
+    <string name="all_files_access_description">Để chỉnh sửa siêu dữ liệu bài hát (tệp .mp3), Pista cần quyền truy cập vào tất cả các tệp. Điều này cho phép chỉnh sửa trực tiếp các thẻ bài hát. Vui lòng cấp quyền này ở màn hình tiếp theo để bật tính năng chỉnh sửa siêu dữ liệu.</string>
     <string name="grant_permission_button">Cấp quyền</string>
     <string name="error">Lỗi</string>
     <string name="ok">OK</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Tất cả bài hát đám mây đã đồng bộ đều đã tải xuống hoặc đang chờ tải.</string>
     <string name="cloud_download_batch_failed">Không thể xếp hàng tất cả nội dung tải xuống từ đám mây. Kiểm tra mục Tải xuống để xem các bài đã được xếp hàng.</string>
     <string name="cloud_download_export_folder_title">Thư mục xuất</string>
-    <string name="cloud_download_export_folder_description">Bản sao ngoại tuyến luôn riêng tư trong PixelPlayer. Chọn một thư mục, chẳng hạn Music, để cũng lưu bản sao riêng cho các bài tải xuống mới.</string>
+    <string name="cloud_download_export_folder_description">Bản sao ngoại tuyến luôn riêng tư trong Pista. Chọn một thư mục, chẳng hạn Music, để cũng lưu bản sao riêng cho các bài tải xuống mới.</string>
     <string name="cloud_download_export_folder_selected">Đang lưu bản sao vào: %1$s</string>
     <string name="cloud_download_export_choose_folder">Chọn thư mục</string>
     <string name="cloud_download_export_change_folder">Đổi thư mục</string>

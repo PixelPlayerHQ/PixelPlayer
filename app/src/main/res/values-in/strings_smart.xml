@@ -38,7 +38,7 @@
     <string name="import_list_creation_title">Impor daftar</string>
     <string name="import_list_creation_subtitle">Dari ekspor CSV, file M3U, atau daftar teks berisi lagu</string>
     <string name="import_list_title">Impor daftar</string>
-    <string name="import_list_intro">Bawa playlist dari aplikasi lain. PixelPlayer mencari setiap lagu di pustaka Anda; Anda dapat memeriksa dan memperbaiki kecocokannya sebelum menyimpan.</string>
+    <string name="import_list_intro">Bawa playlist dari aplikasi lain. Pista mencari setiap lagu di pustaka Anda; Anda dapat memeriksa dan memperbaiki kecocokannya sebelum menyimpan.</string>
     <string name="import_list_formats">Berfungsi dengan file CSV Exportify, file M3U atau M3U8, dan daftar biasa dengan satu “Artis - Judul” per baris.</string>
     <string name="import_list_choose_file">Pilih file</string>
     <string name="import_list_paste_label">Atau tempel daftar</string>

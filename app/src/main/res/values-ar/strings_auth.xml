@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">اسم المستخدم لحساب Jellyfin الخاص بك.</string>
     <string name="auth_local_network_permission_denied">اسمح بالوصول إلى الأجهزة القريبة للاتصال بخادم على شبكتك المحلية.</string>
     <string name="auth_navidrome_footer">متوافق مع Navidrome وGonic وAirsonic والخوادم الأخرى المتوافقة مع Subsonic</string>
-    <string name="auth_navidrome_info_card">يعمل مع Navidrome وgonic وLMS وNextcloud Music وAirsonic والخوادم الأخرى المتوافقة مع واجهة برمجة تطبيقات Subsonic. يكتشف PixelPlayer ما يدعمه خادمك ويستخدمه.</string>
+    <string name="auth_navidrome_info_card">يعمل مع Navidrome وgonic وLMS وNextcloud Music وAirsonic والخوادم الأخرى المتوافقة مع واجهة برمجة تطبيقات Subsonic. يكتشف Pista ما يدعمه خادمك ويستخدمه.</string>
     <string name="auth_navidrome_password_hint">كلمة مرور التطبيق (App password) تعمل أيضاً إذا كان خادمك يدعمها.</string>
     <string name="auth_navidrome_server_url_hint">استخدم عنوان الخادم الكامل، بما في ذلك http:// للخوادم المحلية أو https:// للخوادم البعيدة.</string>
     <string name="auth_navidrome_subtitle">اتصل بخادم الموسيقى المستضاف ذاتياً</string>

@@ -149,7 +149,7 @@
     <string name="device_capabilities_report_copy">复制</string>
     <string name="device_capabilities_report_share">分享</string>
     <string name="device_capabilities_report_copied">报告已复制到剪贴板</string>
-    <string name="device_capabilities_report_share_title">PixelPlayer 性能报告</string>
+    <string name="device_capabilities_report_share_title">Pista 性能报告</string>
     <string name="device_capabilities_advanced_diagnostics_title">高级性能诊断</string>
     <string name="device_capabilities_advanced_diagnostics_description">默认关闭。记录简短的卡顿时间线，用于测试版故障排查。</string>
     <string name="device_capabilities_advanced_diagnostics_expires">有效期至 %1$s</string>
@@ -168,7 +168,7 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">按专辑艺术家分组</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">艺术家列表与专辑将按照专辑艺术家分组，避免合作、合辑艺术家扰乱列表。</string>
     <string name="presentation_batch_g_artist_info_title">关于多艺术家解析</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。\n\n“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。\n\n反斜杠 (\\) 可用来转义字符分隔符。</string>
+    <string name="presentation_batch_g_artist_info_body">Pista 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。\n\n“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。\n\n反斜杠 (\\) 可用来转义字符分隔符。</string>
     <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">示例</string>
     <string name="presentation_batch_g_artist_ex_1_in">"Artist1; Artist2"</string>
@@ -255,7 +255,7 @@
     <string name="presentation_batch_g_presets_cd_pin">置顶</string>
     <string name="presentation_batch_g_presets_cd_rename">重命名</string>
     <string name="presentation_batch_g_presets_cd_delete">删除</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">欢迎使用 PixelPlayer %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">欢迎使用 Pista %1$s</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body">你正在使用测试版本，可能存在漏洞、崩溃或者实验性功能。遇到问题欢迎反馈，帮助项目改进。</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body_stable">你正在使用正式发布版本。查看更新日志了解新功能，遇到异常可以提交反馈。</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">注意事项</string>
@@ -272,7 +272,7 @@
     <string name="presentation_batch_g_beta_sheet_report_summary">新建反馈前的简易检查清单。</string>
     <string name="presentation_batch_g_beta_sheet_before_title">提交反馈前</string>
     <string name="presentation_batch_g_beta_sheet_before_1">搜索已有的未关闭和已关闭问题，避免重复提交。</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">更新到最新 PixelPlayer，确认问题依旧存在。</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">更新到最新 Pista，确认问题依旧存在。</string>
     <string name="presentation_batch_g_beta_sheet_before_3">重启应用，确认问题仍然存在。</string>
     <string name="presentation_batch_g_beta_sheet_before_4">尽量复现问题，记录完整操作步骤。</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">反馈类型</string>
@@ -290,7 +290,7 @@
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">截图/录屏（如有）。</string>
     <string name="presentation_batch_g_beta_sheet_bug_logs">日志/堆栈信息（如有）。</string>
     <string name="presentation_batch_g_beta_sheet_env_title">运行环境</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer版本：</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Pista版本：</string>
     <string name="presentation_batch_g_beta_sheet_env_source">安装来源：GitHub发布包、调试构建、每日构建等</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Android版本：</string>
     <string name="presentation_batch_g_beta_sheet_env_device">设备型号：</string>
@@ -457,7 +457,7 @@
         <item>修复多项会造成闪退的程序缺陷。</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>PixelPlayer首个公开开源版本。</item>
+        <item>Pista首个公开开源版本。</item>
         <item>包含本地播放、歌单、收藏、歌词、收听统计、动态Material3主题、小组件、备份恢复。</item>
         <item>保留自建Navidrome/Subsonic、Jellyfin服务支持，可选接入LRCLIB歌词与Deezer艺术家封面查询。</item>
     </string-array>

@@ -11,8 +11,6 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -28,7 +26,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.data.preferences.ThemePreset
+import com.pixel.player.pista.PistaSettings
+import com.pixel.player.pista.pistaColorScheme
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import androidx.core.graphics.ColorUtils
 
@@ -157,15 +158,7 @@ fun getAmoledColorScheme(
     context: Context,
     colorSchemePairOverride: ColorSchemePair? = null,
 ): ColorScheme = resolveAmoledColorScheme(colorSchemePairOverride) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        try {
-            dynamicDarkColorScheme(context)
-        } catch (e: Exception) {
-            DarkColorScheme
-        }
-    } else {
-        DarkColorScheme
-    }
+    pistaColorScheme(PistaSettings.get(context).look.value, dark = true)
 }
 
 @Composable
@@ -178,22 +171,15 @@ fun PixelPlayerTheme(
 ) {
     val context = LocalContext.current
     val isAmoled = isAmoledThemePreset(themePreset)
+    val pistaLook by remember(context) { PistaSettings.get(context) }.look.collectAsStateWithLifecycle()
     val finalColorScheme = when {
         isAmoled -> remember(context, colorSchemePairOverride) {
             getAmoledColorScheme(context, colorSchemePairOverride)
         }
-        colorSchemePairOverride == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            try {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } catch (e: Exception) {
-                if (darkTheme) DarkColorScheme else LightColorScheme
-            }
-        }
         colorSchemePairOverride != null -> {
             if (darkTheme) colorSchemePairOverride.dark else colorSchemePairOverride.light
         }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        else -> remember(pistaLook.accent, pistaLook.base, darkTheme) { pistaColorScheme(pistaLook, darkTheme) }
     }
 
     PixelPlayerStatusBarStyle(

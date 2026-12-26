@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Компактная панель плеера</string>
     <string name="widget_control_4x2_desc">Полное управление с перемешиванием и повтором</string>
     <string name="widget_grid_2x2_desc">Минималистичный квадратный плеер</string>
-    <string name="app_name_change_message">Теперь это приложение называется PixelPlayer. Слушайте дальше!</string>
-    <string name="all_files_access_description">Чтобы редактировать метаданные треков (файлы .mp3), PixelPlayer нужен специальный доступ ко всем файлам. Это позволяет напрямую изменять теги треков. Предоставьте это разрешение на следующем экране, чтобы включить редактирование метаданных.</string>
+    <string name="app_name_change_message">Теперь это приложение называется Pista. Слушайте дальше!</string>
+    <string name="all_files_access_description">Чтобы редактировать метаданные треков (файлы .mp3), Pista нужен специальный доступ ко всем файлам. Это позволяет напрямую изменять теги треков. Предоставьте это разрешение на следующем экране, чтобы включить редактирование метаданных.</string>
     <string name="cloud_download_action">Скачать</string>
     <string name="cloud_download_queued">В очереди</string>
     <string name="cloud_downloading">Скачивание…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Все синхронизированные облачные треки уже скачаны или стоят в очереди.</string>
     <string name="cloud_download_batch_failed">Не удалось поставить в очередь все облачные загрузки. Проверьте «Загрузки», чтобы увидеть уже добавленные треки.</string>
     <string name="cloud_download_export_folder_title">Папка экспорта</string>
-    <string name="cloud_download_export_folder_description">Офлайн-копии всегда доступны только PixelPlayer. Выберите папку, например Music, чтобы также сохранять отдельные копии новых загрузок.</string>
+    <string name="cloud_download_export_folder_description">Офлайн-копии всегда доступны только Pista. Выберите папку, например Music, чтобы также сохранять отдельные копии новых загрузок.</string>
     <string name="cloud_download_export_folder_selected">Сохранение копий в: %1$s</string>
     <string name="cloud_download_export_choose_folder">Выбрать папку</string>
     <string name="cloud_download_export_change_folder">Изменить папку</string>

@@ -25,7 +25,7 @@ import javax.inject.Inject
 /** The settings that decide how the whole app looks. */
 @Immutable
 data class AppTheme(
-    val mode: String = AppThemeMode.FOLLOW_SYSTEM,
+    val mode: String = AppThemeMode.DARK,
     val preset: String = ThemePreset.DEFAULT,
     val interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
     val nowPlayingThemeEnabled: Boolean = false

@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.LoadState
 import com.pixel.player.R
+import com.pixel.player.pista.FloatingCoversLayout
 import com.pixel.player.presentation.components.ExpressiveScrollBar
 import com.pixel.player.presentation.components.rememberScrollbarInset
 import com.pixel.player.presentation.components.screenContentPadding
@@ -239,7 +240,7 @@ fun LibrarySongsTab(
             )
         }
         else -> {
-            Box(modifier = Modifier.fillMaxSize()) {
+            FloatingCoversLayout(playerViewModel, listState, isShown = !isSelectionMode) {
                 PullToRefreshBox(
                     isRefreshing = isRefreshing,
                     onRefresh = onRefresh,

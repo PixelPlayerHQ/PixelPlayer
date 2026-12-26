@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Váš mesiac v skratke</string>
     <string name="recap_summary_title_month">Môj %1$s v hudbe</string>
     <string name="recap_summary_title_so_far_month">Môj %1$s doteraz</string>
-    <string name="recap_share_text_month">Môj %1$s v hudbe, vytvorený v PixelPlayer</string>
+    <string name="recap_share_text_month">Môj %1$s v hudbe, vytvorený v Pista</string>
     <string name="recap_mix_name">Mix z prehľadu za %1$s</string>
     <string name="recap_play_mix">Prehrať mix z prehľadu</string>
     <string name="recap_save_mix">Uložiť ako zoznam skladieb</string>

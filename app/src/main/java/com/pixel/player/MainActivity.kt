@@ -192,6 +192,7 @@ import com.pixel.player.presentation.utils.AppHapticsConfig
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.LocalCoveredByPlayer
 import com.pixel.player.presentation.utils.NoOpHapticFeedback
+import com.pixel.player.pista.FloatingCoversViewModel
 import com.pixel.player.utils.CrashLogData
 import javax.annotation.concurrent.Immutable
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -211,10 +212,10 @@ data class BottomNavItem(
 
 /** Top-level destinations shared by the bottom navigation bar and the navigation rail. */
 internal val MainNavItems: ImmutableList<BottomNavItem> = persistentListOf(
-    BottomNavItem(R.string.tab_home, R.drawable.rounded_home_24, R.drawable.home_24_rounded_filled, Screen.Home),
+    BottomNavItem(R.string.tab_videos, R.drawable.ic_videos_24, R.drawable.ic_videos_filled_24, Screen.Videos),
+    BottomNavItem(R.string.tab_music, R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library),
     BottomNavItem(R.string.search, R.drawable.rounded_search_24, R.drawable.rounded_search_24, Screen.Search),
-    BottomNavItem(R.string.tab_library, R.drawable.rounded_library_music_24, R.drawable.round_library_music_24, Screen.Library),
-    BottomNavItem(R.string.tab_videos, R.drawable.ic_videos_24, R.drawable.ic_videos_filled_24, Screen.Videos)
+    BottomNavItem(R.string.tab_more, R.drawable.pista_grid, R.drawable.pista_grid_filled, Screen.More)
 )
 
 private data class DismissUndoBarSlice(
@@ -281,6 +282,7 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) FloatingCoversViewModel.chooseOthers()
 
         // Recents shows this task with MainActivity's (default) icon; match the chosen one.
         lifecycleScope.launch { appIconSwitcher.get().current().showInRecents(this@MainActivity) }
@@ -824,6 +826,9 @@ class MainActivity : ComponentActivity() {
 
         val routesWithHiddenNavigationBar = remember {
             setOf(
+                Screen.Vault.route,
+                Screen.Colors.route,
+                Screen.MusicControls.route,
                 Screen.Settings.route,
                 Screen.Accounts.route,
                 Screen.PlaylistDetail.route,

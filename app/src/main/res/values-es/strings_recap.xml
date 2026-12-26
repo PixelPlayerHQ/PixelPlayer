@@ -17,7 +17,7 @@
     <string name="recap_close">Cerrar</string>
     <string name="recap_not_enough_title">Aún no has escuchado lo suficiente</string>
     <string name="recap_not_enough_subtitle">Sigue escuchando música y tu resumen de %1$d se irá llenando.</string>
-    <string name="recap_intro_kicker">Resumen de PixelPlayer</string>
+    <string name="recap_intro_kicker">Resumen de Pista</string>
     <string name="recap_intro_title">Tu año en música</string>
     <string name="recap_intro_title_so_far">Tu año hasta ahora</string>
     <string name="recap_intro_subtitle">Un repaso a las canciones, artistas y momentos que pusieron banda sonora a tu año.</string>
@@ -98,7 +98,7 @@
     <string name="recap_summary_listening_style">Estilo de escucha</string>
     <string name="recap_share">Compartir</string>
     <string name="recap_share_chooser_title">Compartir tu resumen</string>
-    <string name="recap_share_text">Mi %1$d en música, creado con PixelPlayer</string>
+    <string name="recap_share_text">Mi %1$d en música, creado con Pista</string>
     <string name="recap_share_failed">No se pudo crear la imagen del resumen</string>
     <string name="recap_replay">Ver de nuevo</string>
 </resources>

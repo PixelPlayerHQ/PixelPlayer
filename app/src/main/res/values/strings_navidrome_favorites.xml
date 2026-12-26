@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Sync liked songs with Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer can keep your liked songs and the stars on %1$s in sync, both ways. Choose how to combine them this first time.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer can keep your liked songs and the stars on your server in sync, both ways. Choose how to combine them this first time.</string>
+    <string name="navidrome_favorites_link_body">Pista can keep your liked songs and the stars on %1$s in sync, both ways. Choose how to combine them this first time.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista can keep your liked songs and the stars on your server in sync, both ways. Choose how to combine them this first time.</string>
 
     <string name="navidrome_favorites_mode_merge_title">Merge both</string>
     <string name="navidrome_favorites_mode_merge_body">Songs you liked in the app get starred on the server, and songs starred on the server become liked in the app. Nothing is removed.</string>
@@ -29,8 +29,8 @@
         <item quantity="other">Unlike %1$d songs in the app?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d song you liked in the app isn\'t starred on the server. It will be removed from your liked songs in PixelPlayer.</item>
-        <item quantity="other">%1$d songs you liked in the app aren\'t starred on the server. They will be removed from your liked songs in PixelPlayer.</item>
+        <item quantity="one">%1$d song you liked in the app isn\'t starred on the server. It will be removed from your liked songs in Pista.</item>
+        <item quantity="other">%1$d songs you liked in the app aren\'t starred on the server. They will be removed from your liked songs in Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Remove %1$d star from the server?</item>

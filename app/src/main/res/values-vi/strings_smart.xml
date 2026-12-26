@@ -38,7 +38,7 @@
     <string name="import_list_creation_title">Nhập danh sách</string>
     <string name="import_list_creation_subtitle">Từ tệp CSV xuất ra, tệp M3U hoặc danh sách bài hát dạng văn bản</string>
     <string name="import_list_title">Nhập danh sách</string>
-    <string name="import_list_intro">Nhập danh sách phát từ ứng dụng khác. PixelPlayer sẽ tìm từng bài hát trong thư viện của bạn; bạn có thể kiểm tra và sửa lại kết quả trước khi lưu.</string>
+    <string name="import_list_intro">Nhập danh sách phát từ ứng dụng khác. Pista sẽ tìm từng bài hát trong thư viện của bạn; bạn có thể kiểm tra và sửa lại kết quả trước khi lưu.</string>
     <string name="import_list_formats">Hỗ trợ tệp CSV của Exportify, tệp M3U hoặc M3U8 và danh sách văn bản thường, mỗi dòng một mục “Nghệ sĩ - Tiêu đề”.</string>
     <string name="import_list_choose_file">Chọn tệp</string>
     <string name="import_list_paste_label">Hoặc dán danh sách</string>

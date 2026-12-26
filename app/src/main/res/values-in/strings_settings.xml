@@ -286,11 +286,11 @@
     <string name="toast_regenerated_palettes_partial">Meregenerasi %1$d dari %2$d palet sampul album</string>
     <string name="toast_stats_regeneration_started">Regenerasi statistik dimulai</string>
     <string name="working_ellipsis">Bekerja…</string>
-    <string name="setcat_about_pixelplayer_title">Tentang PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">Tentang Pista</string>
     <string name="updates_title">Pembaruan</string>
     <string name="updates_settings_subtitle">Pemeriksaan versi dan saluran rilis</string>
     <string name="updates_check_row_title">Periksa pembaruan</string>
-    <string name="updates_installed_title">PixelPlayer diperbarui</string>
+    <string name="updates_installed_title">Pista diperbarui</string>
     <string name="updates_installed_version">Terpasang: %1$s</string>
     <string name="updates_channel_stable">Stabil</string>
     <string name="updates_channel_alpha">Alpha</string>
@@ -308,7 +308,7 @@
     <string name="updates_status_reinstall_signature">Versi %1$s tidak dapat diinstal di atas build ini: ditandatangani dengan kunci yang berbeda atau menggunakan nama paket yang berbeda (misalnya, build debug).</string>
     <string name="updates_status_downloading">Mengunduh %1$s…</string>
     <string name="updates_status_downloading_progress">Mengunduh %1$s… %2$d%%</string>
-    <string name="updates_status_permission">Izinkan PixelPlayer menginstal aplikasi untuk menyelesaikan pembaruan ke %1$s.</string>
+    <string name="updates_status_permission">Izinkan Pista menginstal aplikasi untuk menyelesaikan pembaruan ke %1$s.</string>
     <string name="updates_status_confirm">Konfirmasikan instalasi %1$s pada dialog sistem.</string>
     <string name="updates_status_installing">Menginstal %1$s…</string>
     <string name="updates_error_check">Tidak dapat menjangkau server pembaruan. Periksa koneksi Anda dan coba lagi.</string>
@@ -335,8 +335,8 @@
     <string name="updates_switch_action_close">Tutup</string>
     <string name="updates_notification_channel">Pembaruan aplikasi</string>
     <string name="updates_notification_title">Pembaruan tersedia</string>
-    <string name="updates_notification_text">PixelPlayer %1$s siap diinstal.</string>
-    <string name="updates_notification_confirm_title">Selesaikan pembaruan PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s siap diinstal.</string>
+    <string name="updates_notification_confirm_title">Selesaikan pembaruan Pista</string>
     <string name="updates_notification_confirm_text">Ketuk untuk mengonfirmasi instalasi.</string>
     <string name="setcat_m3u_sync_section">Sinkronisasi playlist</string>
     <string name="setcat_m3u_sync_title">Sinkronisasi M3U otomatis</string>
@@ -367,7 +367,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">Minimum Trek per Artis</string>
     <string name="setcat_system_font_title">Gunakan font sistem</string>
-    <string name="setcat_system_font_subtitle">Gunakan font bawaan Android alih-alih font bulat PixelPlayer.</string>
+    <string name="setcat_system_font_subtitle">Gunakan font bawaan Android alih-alih font bulat Pista.</string>
     <string name="setcat_interface_scale_title">Ukuran antarmuka</string>
     <string name="setcat_interface_scale_subtitle">Ubah ukuran antarmuka aplikasi tanpa mengubah pengaturan tampilan Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

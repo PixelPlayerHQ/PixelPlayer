@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">¿Sincronizar tus canciones favoritas con Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer puede mantener sincronizadas tus canciones favoritas y las estrellas en %1$s, en ambos sentidos. Elige cómo combinarlas la primera vez.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer puede mantener sincronizadas tus canciones favoritas y las estrellas de tu servidor, en ambos sentidos. Elige cómo combinarlas la primera vez.</string>
+    <string name="navidrome_favorites_link_body">Pista puede mantener sincronizadas tus canciones favoritas y las estrellas en %1$s, en ambos sentidos. Elige cómo combinarlas la primera vez.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista puede mantener sincronizadas tus canciones favoritas y las estrellas de tu servidor, en ambos sentidos. Elige cómo combinarlas la primera vez.</string>
     <string name="navidrome_favorites_mode_merge_title">Fusionar ambos</string>
     <string name="navidrome_favorites_mode_merge_body">Las canciones que marques como favoritas en la app recibirán una estrella en el servidor, y las que tengan estrella en el servidor pasarán a ser favoritas en la app. No se quita nada.</string>
     <string name="navidrome_favorites_mode_server_title">Usar las estrellas del servidor</string>
@@ -23,9 +23,9 @@
         <item quantity="other">¿Quitar %1$d canciones de tus favoritas en la app?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d canción que marcaste como favorita en la app no tiene estrella en el servidor. Se quitará de tus favoritas en PixelPlayer.</item>
-        <item quantity="many">%1$d canciones que marcaste como favoritas en la app no tienen estrella en el servidor. Se quitarán de tus favoritas en PixelPlayer.</item>
-        <item quantity="other">%1$d canciones que marcaste como favoritas en la app no tienen estrella en el servidor. Se quitarán de tus favoritas en PixelPlayer.</item>
+        <item quantity="one">%1$d canción que marcaste como favorita en la app no tiene estrella en el servidor. Se quitará de tus favoritas en Pista.</item>
+        <item quantity="many">%1$d canciones que marcaste como favoritas en la app no tienen estrella en el servidor. Se quitarán de tus favoritas en Pista.</item>
+        <item quantity="other">%1$d canciones que marcaste como favoritas en la app no tienen estrella en el servidor. Se quitarán de tus favoritas en Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">¿Quitar %1$d estrella del servidor?</item>

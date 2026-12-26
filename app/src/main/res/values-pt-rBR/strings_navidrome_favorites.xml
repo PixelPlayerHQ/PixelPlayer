@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Sincronizar músicas curtidas com o Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">O PixelPlayer pode manter suas músicas curtidas e as favoritas com estrela em %1$s sincronizadas nos dois sentidos. Escolha como combiná-las nesta primeira vez.</string>
-    <string name="navidrome_favorites_link_body_generic">O PixelPlayer pode manter suas músicas curtidas e as favoritas com estrela no seu servidor sincronizadas nos dois sentidos. Escolha como combiná-las nesta primeira vez.</string>
+    <string name="navidrome_favorites_link_body">O Pista pode manter suas músicas curtidas e as favoritas com estrela em %1$s sincronizadas nos dois sentidos. Escolha como combiná-las nesta primeira vez.</string>
+    <string name="navidrome_favorites_link_body_generic">O Pista pode manter suas músicas curtidas e as favoritas com estrela no seu servidor sincronizadas nos dois sentidos. Escolha como combiná-las nesta primeira vez.</string>
     <string name="navidrome_favorites_mode_merge_title">Mesclar ambos</string>
     <string name="navidrome_favorites_mode_merge_body">As músicas curtidas no aplicativo recebem estrela no servidor, e as músicas com estrela no servidor passam a ser curtidas no aplicativo. Nada é removido.</string>
     <string name="navidrome_favorites_mode_server_title">Usar estrelas do servidor</string>
@@ -23,9 +23,9 @@
         <item quantity="other">Descurtir %1$d músicas no aplicativo?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d música que você curtiu no aplicativo não está com estrela no servidor. Ela será removida das suas músicas curtidas no PixelPlayer.</item>
-        <item quantity="many">%1$d músicas que você curtiu no aplicativo não estão com estrela no servidor. Elas serão removidas das suas músicas curtidas no PixelPlayer.</item>
-        <item quantity="other">%1$d músicas que você curtiu no aplicativo não estão com estrela no servidor. Elas serão removidas das suas músicas curtidas no PixelPlayer.</item>
+        <item quantity="one">%1$d música que você curtiu no aplicativo não está com estrela no servidor. Ela será removida das suas músicas curtidas no Pista.</item>
+        <item quantity="many">%1$d músicas que você curtiu no aplicativo não estão com estrela no servidor. Elas serão removidas das suas músicas curtidas no Pista.</item>
+        <item quantity="other">%1$d músicas que você curtiu no aplicativo não estão com estrela no servidor. Elas serão removidas das suas músicas curtidas no Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Remover %1$d estrela do servidor?</item>

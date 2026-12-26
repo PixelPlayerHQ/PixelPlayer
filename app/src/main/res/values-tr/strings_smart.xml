@@ -39,7 +39,7 @@
     <string name="import_list_creation_title">Liste içe aktar</string>
     <string name="import_list_creation_subtitle">CSV dışa aktarımından, M3U dosyasından veya metin biçimindeki şarkı listesinden</string>
     <string name="import_list_title">Liste içe aktar</string>
-    <string name="import_list_intro">Başka bir uygulamadaki çalma listesini getirin. PixelPlayer her şarkıyı kitaplığınızda bulur; kaydetmeden önce eşleşmeleri kontrol edip düzeltebilirsiniz.</string>
+    <string name="import_list_intro">Başka bir uygulamadaki çalma listesini getirin. Pista her şarkıyı kitaplığınızda bulur; kaydetmeden önce eşleşmeleri kontrol edip düzeltebilirsiniz.</string>
     <string name="import_list_formats">Exportify CSV dosyaları, M3U veya M3U8 dosyaları ve her satırda bir “Sanatçı - Başlık” bulunan düz listelerle çalışır.</string>
     <string name="import_list_choose_file">Dosya seç</string>
     <string name="import_list_paste_label">Veya liste yapıştırın</string>

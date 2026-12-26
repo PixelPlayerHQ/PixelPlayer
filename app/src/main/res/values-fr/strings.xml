@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Barre de lecture compacte</string>
     <string name="widget_control_4x2_desc">Contrôles complets avec mode aléatoire et répétition</string>
     <string name="widget_grid_2x2_desc">Lecteur carré minimaliste</string>
-    <string name="app_name_change_message">Cette application s\'appelle désormais PixelPlayer. Bonne écoute !</string>
-    <string name="all_files_access_description">Pour modifier les métadonnées des chansons (fichiers .mp3), PixelPlayer a besoin d\'un accès spécial à tous les fichiers. Cela nous permet de modifier directement les balises des pistes. Veuillez accorder cette autorisation sur l\'écran suivant pour activer la modification des métadonnées.</string>
+    <string name="app_name_change_message">Cette application s\'appelle désormais Pista. Bonne écoute !</string>
+    <string name="all_files_access_description">Pour modifier les métadonnées des chansons (fichiers .mp3), Pista a besoin d\'un accès spécial à tous les fichiers. Cela nous permet de modifier directement les balises des pistes. Veuillez accorder cette autorisation sur l\'écran suivant pour activer la modification des métadonnées.</string>
     <string name="cloud_download_action">Télécharger</string>
     <string name="cloud_download_queued">En attente</string>
     <string name="cloud_downloading">Téléchargement…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Toutes les pistes cloud synchronisées sont déjà téléchargées ou en file d\'attente.</string>
     <string name="cloud_download_batch_failed">Impossible de mettre tous les téléchargements cloud en file d\'attente. Consultez Téléchargements pour les pistes déjà en attente.</string>
     <string name="cloud_download_export_folder_title">Dossier d\'export</string>
-    <string name="cloud_download_export_folder_description">Les copies hors ligne restent toujours privées dans PixelPlayer. Choisissez un dossier, comme Music, pour enregistrer aussi une copie distincte des nouveaux téléchargements.</string>
+    <string name="cloud_download_export_folder_description">Les copies hors ligne restent toujours privées dans Pista. Choisissez un dossier, comme Music, pour enregistrer aussi une copie distincte des nouveaux téléchargements.</string>
     <string name="cloud_download_export_folder_selected">Copies enregistrées dans : %1$s</string>
     <string name="cloud_download_export_choose_folder">Choisir un dossier</string>
     <string name="cloud_download_export_change_folder">Changer de dossier</string>

@@ -29,8 +29,8 @@ enum class AppIcon(
         className = "com.pixel.player.AppIconDefault",
         labelRes = R.string.app_icon_default,
         iconRes = R.mipmap.ic_launcher,
-        backgroundRes = R.mipmap.ic_launcher_background,
-        foregroundRes = R.mipmap.ic_launcher_foreground,
+        backgroundRes = R.drawable.pista_icon_background,
+        foregroundRes = R.drawable.pista_icon_foreground,
     ),
     MONOCHROME(
         className = "com.pixel.player.AppIconMonochrome",

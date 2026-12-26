@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Barra di riproduzione compatta</string>
     <string name="widget_control_4x2_desc">Controlli completi con modalità casuale e ripetizione</string>
     <string name="widget_grid_2x2_desc">Lettore quadrato minimalista</string>
-    <string name="app_name_change_message">Questa app ora si chiama PixelPlayer. Continua ad ascoltare!</string>
-    <string name="all_files_access_description">Per modificare i metadati dei brani (file .mp3), PixelPlayer ha bisogno di un accesso speciale a tutti i file. Questo ci permette di modificare direttamente i tag delle tracce. Concedi questo permesso nella schermata successiva per abilitare la modifica dei metadati.</string>
+    <string name="app_name_change_message">Questa app ora si chiama Pista. Continua ad ascoltare!</string>
+    <string name="all_files_access_description">Per modificare i metadati dei brani (file .mp3), Pista ha bisogno di un accesso speciale a tutti i file. Questo ci permette di modificare direttamente i tag delle tracce. Concedi questo permesso nella schermata successiva per abilitare la modifica dei metadati.</string>
     <string name="cloud_download_action">Scarica</string>
     <string name="cloud_download_queued">In coda</string>
     <string name="cloud_downloading">Scaricamento…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Tutte le tracce cloud sincronizzate sono già scaricate o in coda.</string>
     <string name="cloud_download_batch_failed">Impossibile mettere in coda tutti i download cloud. Controlla Download per le tracce già in coda.</string>
     <string name="cloud_download_export_folder_title">Cartella di esportazione</string>
-    <string name="cloud_download_export_folder_description">Le copie offline restano sempre private in PixelPlayer. Scegli una cartella, come Music, per salvare anche una copia separata dei nuovi download.</string>
+    <string name="cloud_download_export_folder_description">Le copie offline restano sempre private in Pista. Scegli una cartella, come Music, per salvare anche una copia separata dei nuovi download.</string>
     <string name="cloud_download_export_folder_selected">Salvataggio copie in: %1$s</string>
     <string name="cloud_download_export_choose_folder">Scegli cartella</string>
     <string name="cloud_download_export_change_folder">Cambia cartella</string>

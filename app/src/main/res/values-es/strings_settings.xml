@@ -286,11 +286,11 @@
     <string name="toast_regenerated_palettes_partial">Paletas de carátula regeneradas: %1$d de %2$d</string>
     <string name="toast_stats_regeneration_started">Regeneración de estadísticas iniciada</string>
     <string name="working_ellipsis">Trabajando…</string>
-    <string name="setcat_about_pixelplayer_title">Acerca de PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">Acerca de Pista</string>
     <string name="updates_title">Actualizaciones</string>
     <string name="updates_settings_subtitle">Comprobación de versiones y canal de lanzamiento</string>
     <string name="updates_check_row_title">Buscar actualizaciones</string>
-    <string name="updates_installed_title">PixelPlayer actualizado</string>
+    <string name="updates_installed_title">Pista actualizado</string>
     <string name="updates_installed_version">Instalada: %1$s</string>
     <string name="updates_channel_stable">Estable</string>
     <string name="updates_channel_alpha">Alpha</string>
@@ -308,7 +308,7 @@
     <string name="updates_status_reinstall_signature">La versión %1$s no se puede instalar sobre esta compilación: está firmada con otra clave o usa un nombre de paquete distinto (por ejemplo, una compilación de depuración).</string>
     <string name="updates_status_downloading">Descargando %1$s…</string>
     <string name="updates_status_downloading_progress">Descargando %1$s… %2$d%%</string>
-    <string name="updates_status_permission">Permite que PixelPlayer instale aplicaciones para terminar de actualizar a %1$s.</string>
+    <string name="updates_status_permission">Permite que Pista instale aplicaciones para terminar de actualizar a %1$s.</string>
     <string name="updates_status_confirm">Confirma la instalación de %1$s en el aviso del sistema.</string>
     <string name="updates_status_installing">Instalando %1$s…</string>
     <string name="updates_error_check">No se pudo conectar con el servidor de actualizaciones. Comprueba tu conexión e inténtalo de nuevo.</string>
@@ -335,8 +335,8 @@
     <string name="updates_switch_action_close">Cerrar</string>
     <string name="updates_notification_channel">Actualizaciones de la app</string>
     <string name="updates_notification_title">Actualización disponible</string>
-    <string name="updates_notification_text">PixelPlayer %1$s está listo para instalarse.</string>
-    <string name="updates_notification_confirm_title">Termina de actualizar PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s está listo para instalarse.</string>
+    <string name="updates_notification_confirm_title">Termina de actualizar Pista</string>
     <string name="updates_notification_confirm_text">Toca para confirmar la instalación.</string>
     <string name="setcat_m3u_sync_section">Sincronización de listas de reproducción</string>
     <string name="setcat_m3u_sync_title">Sincronización automática de M3U</string>
@@ -367,7 +367,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">Mínimo de pistas por artista</string>
     <string name="setcat_system_font_title">Usar fuente del sistema</string>
-    <string name="setcat_system_font_subtitle">Usa la fuente predeterminada de Android en lugar de la fuente redondeada de PixelPlayer.</string>
+    <string name="setcat_system_font_subtitle">Usa la fuente predeterminada de Android en lugar de la fuente redondeada de Pista.</string>
     <string name="setcat_interface_scale_title">Tamaño de la interfaz</string>
     <string name="setcat_interface_scale_subtitle">Cambia el tamaño de la interfaz de la app sin modificar los ajustes de pantalla de Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

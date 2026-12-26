@@ -17,7 +17,7 @@
     <string name="recap_close">Fechar</string>
     <string name="recap_not_enough_title">Ainda não há audições suficientes</string>
     <string name="recap_not_enough_subtitle">Continue ouvindo música e sua retrospectiva de %1$d vai se completar.</string>
-    <string name="recap_intro_kicker">Retrospectiva PixelPlayer</string>
+    <string name="recap_intro_kicker">Retrospectiva Pista</string>
     <string name="recap_intro_title">Seu ano em música</string>
     <string name="recap_intro_title_so_far">Seu ano até agora</string>
     <string name="recap_intro_subtitle">Uma volta pelas músicas, pelos artistas e pelos momentos que foram a trilha sonora do seu ano.</string>
@@ -98,7 +98,7 @@
     <string name="recap_summary_listening_style">Estilo de audição</string>
     <string name="recap_share">Compartilhar</string>
     <string name="recap_share_chooser_title">Compartilhe sua retrospectiva</string>
-    <string name="recap_share_text">Meu %1$d em música, feito com PixelPlayer</string>
+    <string name="recap_share_text">Meu %1$d em música, feito com Pista</string>
     <string name="recap_share_failed">Não foi possível criar a imagem da retrospectiva</string>
     <string name="recap_replay">Assistir novamente</string>
 </resources>

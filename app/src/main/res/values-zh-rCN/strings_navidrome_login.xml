@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">此服务器不支持令牌登录。请选择“密码”后重试。</string>
     <string name="navidrome_error_auth_method_unsupported">此服务器不支持所选的登录方式。请换一种方式重试。</string>
     <string name="navidrome_error_not_authorized">服务器拒绝了访问。如果服务器位于带独立登录的反向代理之后，请放行发往 /rest/ 的请求。</string>
-    <string name="navidrome_error_server_too_old">此服务器的 Subsonic API 版本过旧，PixelPlayer 无法使用。</string>
+    <string name="navidrome_error_server_too_old">此服务器的 Subsonic API 版本过旧，Pista 无法使用。</string>
     <string name="navidrome_error_client_too_old">此服务器需要较新版本的 Subsonic 客户端。</string>
     <string name="navidrome_error_not_subsonic">此地址未找到 Subsonic API。请检查 URL、端口及路径前缀。</string>
     <string name="navidrome_error_rate_limited">服务器正在限制请求。请稍候再试。</string>

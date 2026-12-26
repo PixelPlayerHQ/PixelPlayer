@@ -40,7 +40,7 @@
     <string name="storage_usb_numbered">Úložisko USB %1$d</string>
     <string name="file_explorer_preparing">Pripravujú sa priečinky…</string>
     <string name="file_explorer_loading">Načítavajú sa priečinky…</string>
-    <string name="file_explorer_preparing_hint">Môže to chvíľu trvať, kým PixelPlayer prehľadá dostupné podpriečinky.</string>
+    <string name="file_explorer_preparing_hint">Môže to chvíľu trvať, kým Pista prehľadá dostupné podpriečinky.</string>
     <string name="file_explorer_song_count_over_99">99+ skladieb</string>
 
     <string name="lyrics_import_success">Text skladby bol importovaný</string>

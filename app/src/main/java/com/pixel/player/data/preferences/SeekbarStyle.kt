@@ -12,7 +12,7 @@ enum class SeekbarStyle(val storageValue: String) {
     FLAT("flat");
 
     companion object {
-        val DEFAULT = WAVY
+        val DEFAULT = WAVEFORM
 
         fun fromStorage(value: String?): SeekbarStyle =
             entries.firstOrNull { it.storageValue == value } ?: DEFAULT

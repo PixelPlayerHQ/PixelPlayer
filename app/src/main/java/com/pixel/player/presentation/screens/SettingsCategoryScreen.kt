@@ -806,9 +806,10 @@ fun SettingsCategoryScreen(
                                     label = stringResource(R.string.setcat_default_tab_label),
                                     description = stringResource(R.string.setcat_default_tab_desc),
                                     options = mapOf(
+                                        LaunchTab.VIDEOS to stringResource(R.string.tab_videos),
                                         LaunchTab.HOME to stringResource(R.string.tab_home),
                                         LaunchTab.SEARCH to stringResource(R.string.search),
-                                        LaunchTab.LIBRARY to stringResource(R.string.tab_library),
+                                        LaunchTab.LIBRARY to stringResource(R.string.tab_music),
                                     ),
                                     selectedKey = uiState.launchTab,
                                     onSelectionChanged = { settingsViewModel.setLaunchTab(it) },

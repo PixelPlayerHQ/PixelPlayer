@@ -180,6 +180,7 @@ import com.pixel.player.presentation.components.CloudDownloadToasts
 import com.pixel.player.presentation.components.EditMultipleSongsSheet
 import com.pixel.player.presentation.components.SongInfoBottomSheet
 import com.pixel.player.presentation.components.subcomps.LibraryActionRow
+import com.pixel.player.pista.PistaTitleFont
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.components.GenreMultiSelectionOptionSheet
 import com.pixel.player.presentation.components.MultiSelectionBottomSheet
@@ -914,27 +915,11 @@ fun LibraryScreen(
         }
     }
 
-    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
-    val gradientColorsDark = remember(primaryContainer) {
-        listOf(primaryContainer.copy(alpha = 0.5f), Color.Transparent).toImmutableList()
-    }
-    val gradientColorsLight = remember(onPrimaryContainer) {
-        listOf(onPrimaryContainer.copy(alpha = 0.2f), Color.Transparent).toImmutableList()
-    }
-
-    val gradientColors = if (dm) gradientColorsDark else gradientColorsLight
-
-    val gradientBrush = remember(gradientColors) {
-        Brush.verticalGradient(colors = gradientColors)
-    }
-
     val currentTabTitle = visibleCurrentTabId.displayTitle()
 
-    val headerContainerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+    val headerContainerColor = Color.Transparent
 
     Scaffold(
-        modifier = Modifier.background(brush = gradientBrush),
         topBar = {
             Column(
                 modifier = Modifier.background(headerContainerColor)
@@ -965,10 +950,9 @@ fun LibraryScreen(
                         } else {
                             Text(
                                 modifier = Modifier.padding(start = 8.dp),
-                                text = stringResource(R.string.presentation_batch_d_library_title),
-                                fontFamily = RoundedSans,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.primary,
+                                text = stringResource(R.string.tab_music),
+                                fontFamily = PistaTitleFont,
+                                color = MaterialTheme.colorScheme.onBackground,
                                 // "Bibliothèque" is wider than a phone's top bar at 40 sp.
                                 autoSize = LibraryTitleAutoSize,
                                 lineHeight = 1.2.em,

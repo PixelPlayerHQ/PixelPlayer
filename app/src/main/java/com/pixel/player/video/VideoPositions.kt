@@ -3,22 +3,50 @@ package com.pixel.player.video
 import android.content.Context
 import androidx.core.content.edit
 
-/** Remembers where each video was left, so it continues from there. */
+/** Remembers where each video was left, when it was opened and whether it was watched to the end. */
 internal class VideoPositions(context: Context) {
-    private val preferences =
+    private val positions =
         context.applicationContext.getSharedPreferences("video_positions", Context.MODE_PRIVATE)
+    private val opened =
+        context.applicationContext.getSharedPreferences("video_opened", Context.MODE_PRIVATE)
+    private val finished =
+        context.applicationContext.getSharedPreferences("video_finished", Context.MODE_PRIVATE)
 
-    fun get(uri: String): Long = preferences.getLong(uri, 0L)
+    fun get(uri: String): Long = positions.getLong(uri, 0L)
+
+    fun openedAt(uri: String): Long = opened.getLong(uri, 0L)
+
+    fun isFinished(uri: String): Boolean = finished.getBoolean(uri, false)
+
+    fun markOpened(uri: String) {
+        opened.edit { putLong(uri, System.currentTimeMillis()) }
+        if (isFinished(uri)) finished.edit { remove(uri) }
+    }
 
     fun save(uri: String, positionMs: Long, durationMs: Long) {
         if (shouldResumeVideo(positionMs, durationMs)) {
-            preferences.edit { putLong(uri, positionMs) }
+            positions.edit { putLong(uri, positionMs) }
         } else {
-            clear(uri)
+            positions.edit { remove(uri) }
+            if (durationMs > 0L && positionMs >= durationMs * 95 / 100) finish(uri)
         }
     }
 
-    fun clear(uri: String) = preferences.edit { remove(uri) }
+    fun finish(uri: String) {
+        positions.edit { remove(uri) }
+        finished.edit { putBoolean(uri, true) }
+    }
+
+    fun clearHistory() {
+        opened.edit { clear() }
+        positions.edit { clear() }
+    }
+
+    fun forget(uri: String) {
+        positions.edit { remove(uri) }
+        opened.edit { remove(uri) }
+        finished.edit { remove(uri) }
+    }
 }
 
 /** The first seconds and the credits are not worth returning to. */

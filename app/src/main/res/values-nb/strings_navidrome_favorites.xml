@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Synkronisere likte sanger med Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer kan holde likte sanger og stjernemerkinger på %1$s synkronisert begge veier. Velg hvordan de skal kombineres denne første gangen.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer kan holde likte sanger og stjernemerkinger på serveren din synkronisert begge veier. Velg hvordan de skal kombineres denne første gangen.</string>
+    <string name="navidrome_favorites_link_body">Pista kan holde likte sanger og stjernemerkinger på %1$s synkronisert begge veier. Velg hvordan de skal kombineres denne første gangen.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista kan holde likte sanger og stjernemerkinger på serveren din synkronisert begge veier. Velg hvordan de skal kombineres denne første gangen.</string>
     <string name="navidrome_favorites_mode_merge_title">Slå sammen begge</string>
     <string name="navidrome_favorites_mode_merge_body">Sanger du har likt i appen, blir stjernemerket på serveren, og sanger som er stjernemerket på serveren, havner blant likte sanger i appen. Ingenting fjernes.</string>
     <string name="navidrome_favorites_mode_server_title">Bruk serverens stjerner</string>
@@ -22,8 +22,8 @@
         <item quantity="other">Fjerne %1$d sanger fra likte sanger i appen?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d sang du har likt i appen, er ikke stjernemerket på serveren. Den fjernes fra likte sanger i PixelPlayer.</item>
-        <item quantity="other">%1$d sanger du har likt i appen, er ikke stjernemerket på serveren. De fjernes fra likte sanger i PixelPlayer.</item>
+        <item quantity="one">%1$d sang du har likt i appen, er ikke stjernemerket på serveren. Den fjernes fra likte sanger i Pista.</item>
+        <item quantity="other">%1$d sanger du har likt i appen, er ikke stjernemerket på serveren. De fjernes fra likte sanger i Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Fjerne %1$d stjerne fra serveren?</item>

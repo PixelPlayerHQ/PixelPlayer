@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@mipmap/ic_launcher_background"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-    <monochrome android:drawable="@drawable/new_monochrome"/>
+    <background android:drawable="@drawable/pista_icon_background"/>
+    <foreground android:drawable="@drawable/pista_icon_foreground"/>
+    <monochrome android:drawable="@drawable/pista_icon_monochrome"/>
 </adaptive-icon>

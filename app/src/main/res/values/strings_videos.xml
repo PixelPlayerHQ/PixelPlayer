@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_videos">Videos</string>
-    <string name="videos_all_folders">All</string>
     <string name="videos_empty">No videos on this device yet</string>
     <string name="videos_permission_message">Allow access to your videos to see and play them here.</string>
     <string name="videos_permission_allow">Allow access</string>
@@ -9,4 +8,6 @@
     <string name="videos_partial_access">You only see the videos you chose to share.</string>
     <string name="videos_partial_access_change">Change access</string>
     <string name="video_player_error">This video could not be played</string>
+    <string name="tab_music">Music</string>
+    <string name="tab_more">More</string>
 </resources>

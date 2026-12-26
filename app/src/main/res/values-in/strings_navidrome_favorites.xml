@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Sinkronkan lagu yang disukai dengan Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer dapat menyinkronkan lagu yang disukai dan bintang di %1$s secara dua arah. Pilih cara menggabungkannya untuk pertama kali ini.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer dapat menyinkronkan lagu yang disukai dan bintang di server Anda secara dua arah. Pilih cara menggabungkannya untuk pertama kali ini.</string>
+    <string name="navidrome_favorites_link_body">Pista dapat menyinkronkan lagu yang disukai dan bintang di %1$s secara dua arah. Pilih cara menggabungkannya untuk pertama kali ini.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista dapat menyinkronkan lagu yang disukai dan bintang di server Anda secara dua arah. Pilih cara menggabungkannya untuk pertama kali ini.</string>
     <string name="navidrome_favorites_mode_merge_title">Gabungkan keduanya</string>
     <string name="navidrome_favorites_mode_merge_body">Lagu yang Anda sukai di aplikasi akan diberi bintang di server, dan lagu yang diberi bintang di server akan disukai di aplikasi. Tidak ada yang dihapus.</string>
     <string name="navidrome_favorites_mode_server_title">Gunakan bintang server</string>
@@ -21,7 +21,7 @@
         <item quantity="other">Batal menyukai %1$d lagu di aplikasi?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="other">%1$d lagu yang Anda sukai di aplikasi tidak diberi bintang di server. Lagu-lagu ini akan dihapus dari lagu yang disukai di PixelPlayer.</item>
+        <item quantity="other">%1$d lagu yang Anda sukai di aplikasi tidak diberi bintang di server. Lagu-lagu ini akan dihapus dari lagu yang disukai di Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="other">Hapus %1$d bintang dari server?</item>

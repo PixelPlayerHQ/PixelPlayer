@@ -43,7 +43,7 @@
     <string name="import_list_creation_title">استيراد قائمة</string>
     <string name="import_list_creation_subtitle">من ملف CSV مُصدَّر أو ملف M3U أو قائمة أغانٍ نصية</string>
     <string name="import_list_title">استيراد قائمة</string>
-    <string name="import_list_intro">انقل قائمة تشغيل من تطبيق آخر. يعثر PixelPlayer على كل أغنية في مكتبتك؛ يمكنك التحقق من التطابقات وإصلاحها قبل الحفظ.</string>
+    <string name="import_list_intro">انقل قائمة تشغيل من تطبيق آخر. يعثر Pista على كل أغنية في مكتبتك؛ يمكنك التحقق من التطابقات وإصلاحها قبل الحفظ.</string>
     <string name="import_list_formats">يعمل مع ملفات CSV الخاصة بـExportify وملفات M3U أو M3U8 والقوائم النصية العادية التي تحتوي على “الفنان - العنوان” في كل سطر.</string>
     <string name="import_list_choose_file">اختيار ملف</string>
     <string name="import_list_paste_label">أو الصق قائمة</string>

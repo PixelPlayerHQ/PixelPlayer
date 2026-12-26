@@ -286,11 +286,11 @@
     <string name="toast_regenerated_palettes_partial">Regenererte albumkunstpaletter: %1$d av %2$d</string>
     <string name="toast_stats_regeneration_started">Regenerering av statistikk startet</string>
     <string name="working_ellipsis">Arbeider…</string>
-    <string name="setcat_about_pixelplayer_title">Om PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">Om Pista</string>
     <string name="updates_title">Oppdateringer</string>
     <string name="updates_settings_subtitle">Versjonskontroll og utgivelseskanal</string>
     <string name="updates_check_row_title">Se etter oppdateringer</string>
-    <string name="updates_installed_title">PixelPlayer er oppdatert</string>
+    <string name="updates_installed_title">Pista er oppdatert</string>
     <string name="updates_installed_version">Installert: %1$s</string>
     <string name="updates_channel_stable">Stabil</string>
     <string name="updates_channel_alpha">Alpha</string>
@@ -308,7 +308,7 @@
     <string name="updates_status_reinstall_signature">Versjon %1$s kan ikke installeres over dette bygget: den er signert med en annen nøkkel eller bruker et annet pakkenavn (for eksempel et debug-bygg).</string>
     <string name="updates_status_downloading">Laster ned %1$s…</string>
     <string name="updates_status_downloading_progress">Laster ned %1$s… %2$d %%</string>
-    <string name="updates_status_permission">La PixelPlayer installere apper for å fullføre oppdateringen til %1$s.</string>
+    <string name="updates_status_permission">La Pista installere apper for å fullføre oppdateringen til %1$s.</string>
     <string name="updates_status_confirm">Bekreft installasjonen av %1$s i systemdialogen.</string>
     <string name="updates_status_installing">Installerer %1$s…</string>
     <string name="updates_error_check">Fikk ikke kontakt med oppdateringsserveren. Sjekk tilkoblingen din og prøv igjen.</string>
@@ -335,8 +335,8 @@
     <string name="updates_switch_action_close">Lukk</string>
     <string name="updates_notification_channel">Appoppdateringer</string>
     <string name="updates_notification_title">Oppdatering tilgjengelig</string>
-    <string name="updates_notification_text">PixelPlayer %1$s er klar til å installeres.</string>
-    <string name="updates_notification_confirm_title">Fullfør oppdateringen av PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s er klar til å installeres.</string>
+    <string name="updates_notification_confirm_title">Fullfør oppdateringen av Pista</string>
     <string name="updates_notification_confirm_text">Trykk for å bekrefte installasjonen.</string>
     <string name="setcat_m3u_sync_section">Synkronisering av spillelister</string>
     <string name="setcat_m3u_sync_title">Automatisk M3U-synkronisering</string>
@@ -367,7 +367,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">Minimum spor per artist</string>
     <string name="setcat_system_font_title">Bruk systemskrift</string>
-    <string name="setcat_system_font_subtitle">Bruk Androids standardskrift i stedet for PixelPlayers avrundede skrift.</string>
+    <string name="setcat_system_font_subtitle">Bruk Androids standardskrift i stedet for Pistas avrundede skrift.</string>
     <string name="setcat_interface_scale_title">Grensesnittstørrelse</string>
     <string name="setcat_interface_scale_subtitle">Endre størrelsen på appens grensesnitt uten å endre Androids skjerminnstillinger.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>

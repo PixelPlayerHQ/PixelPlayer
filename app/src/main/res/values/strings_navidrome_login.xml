@@ -46,7 +46,7 @@
     <string name="navidrome_error_token_unsupported">This server doesn\'t accept token sign-in. Choose Password and try again.</string>
     <string name="navidrome_error_auth_method_unsupported">This server doesn\'t support the chosen sign-in method. Choose another one and try again.</string>
     <string name="navidrome_error_not_authorized">The server refused access. If it\'s behind a reverse proxy with its own sign-in, let requests to /rest/ through.</string>
-    <string name="navidrome_error_server_too_old">This server\'s Subsonic API is too old for PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">This server\'s Subsonic API is too old for Pista.</string>
     <string name="navidrome_error_client_too_old">This server needs a newer Subsonic client.</string>
     <string name="navidrome_error_not_subsonic">No Subsonic API found at this address. Check the URL, the port and any path prefix.</string>
     <string name="navidrome_error_rate_limited">The server is limiting requests. Wait a moment and try again.</string>

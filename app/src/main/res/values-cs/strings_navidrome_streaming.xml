@@ -17,7 +17,7 @@
     <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
     <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
     <string name="navidrome_streaming_format_original">Původní</string>
-    <string name="navidrome_streaming_format_original_desc">Soubor tak, jak je uložen. Překódování nastavené pro PixelPlayer na serveru však stále platí.</string>
+    <string name="navidrome_streaming_format_original_desc">Soubor tak, jak je uložen. Překódování nastavené pro Pista na serveru však stále platí.</string>
     <string name="navidrome_streaming_format_opus">Opus</string>
     <string name="navidrome_streaming_format_opus_desc">Nejmenší soubory při dané kvalitě</string>
     <string name="navidrome_streaming_format_mp3">MP3</string>

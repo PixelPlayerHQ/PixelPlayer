@@ -1,5 +1,11 @@
 package com.pixel.player.data.service
 
+import com.pixel.player.pista.PistaSettings
+import com.pixel.player.pista.LockPlayerActivity
+import com.pixel.player.pista.ExtraButton
+import androidx.core.content.ContextCompat
+import android.content.IntentFilter
+import android.content.BroadcastReceiver
 import android.app.ActivityManager
 import android.app.BackgroundServiceStartNotAllowedException
 import android.app.ForegroundServiceStartNotAllowedException
@@ -647,6 +653,13 @@ class MusicService : MediaLibraryService() {
                 fallbackDurationMs = fallbackDurationMs,
                 isPlaying = player.isPlaying
             )
+        }
+    }
+
+    /** Shows the song over the lock screen, for those who chose it. */
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            LockPlayerActivity.openIfWanted(this@MusicService, mediaSession?.player?.isPlaying == true)
         }
     }
 
@@ -1326,6 +1339,12 @@ class MusicService : MediaLibraryService() {
             it.addListener(playerListener)
         }
         mediaSession = buildMediaLibrarySession(initialSessionPlayer, callback)
+        serviceScope.launch {
+            PistaSettings.get(this@MusicService).controls.collect { mediaSession?.let(::refreshMediaSessionUi) }
+        }
+        ContextCompat.registerReceiver(
+            this, screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         songStartMonitor.attach()
         navidromePlayQueueSync.attach(serviceScope, engine)
 
@@ -1610,6 +1629,7 @@ class MusicService : MediaLibraryService() {
 
     override fun onDestroy() {
         try {
+            runDestroyStep("stop watching the screen") { unregisterReceiver(screenOffReceiver) }
             PlaybackActivityTracker.setPlaybackActive(false)
             runDestroyStep("clear published artwork") {
                 com.pixel.player.data.provider.SharedArtworkContentProvider.clearPublishedSessionArtwork()
@@ -3773,6 +3793,8 @@ class MusicService : MediaLibraryService() {
             append(isManualShuffleEnabled)
             append('|')
             append(player.repeatMode)
+            append('|')
+            append(PistaSettings.get(this@MusicService).controls.value.extraButtons)
         }
     }
 
@@ -3833,7 +3855,15 @@ class MusicService : MediaLibraryService() {
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
 
-        return listOfNotNull(likeButton.takeIf { canLike(songId) }, closeButton, shuffleButton, repeatButton)
+        val buttons = mapOf(
+            ExtraButton.FAVORITE to likeButton.takeIf { canLike(songId) },
+            ExtraButton.SHUFFLE to shuffleButton,
+            ExtraButton.REPEAT to repeatButton,
+            ExtraButton.CLOSE to closeButton,
+        )
+        // Android shows the first ones next to previous, pause and next.
+        val chosen = PistaSettings.get(this).controls.value.extraButtons
+        return (chosen + (ExtraButton.entries - chosen.toSet())).mapNotNull(buttons::get)
     }
 
     /**

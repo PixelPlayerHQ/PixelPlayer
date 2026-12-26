@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Denne serveren godtar ikke pålogging med token. Velg Passord og prøv igjen.</string>
     <string name="navidrome_error_auth_method_unsupported">Denne serveren støtter ikke den valgte påloggingsmetoden. Velg en annen og prøv igjen.</string>
     <string name="navidrome_error_not_authorized">Serveren avslo tilgangen. Hvis den ligger bak en omvendt proxy med egen pålogging, må forespørsler til /rest/ slippes gjennom.</string>
-    <string name="navidrome_error_server_too_old">Subsonic-API-et på denne serveren er for gammelt for PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">Subsonic-API-et på denne serveren er for gammelt for Pista.</string>
     <string name="navidrome_error_client_too_old">Denne serveren krever en nyere Subsonic-klient.</string>
     <string name="navidrome_error_not_subsonic">Fant ingen Subsonic-API på denne adressen. Kontroller URL-en, porten og eventuelt baneprefiks.</string>
     <string name="navidrome_error_rate_limited">Serveren begrenser antall forespørsler. Vent et øyeblikk og prøv igjen.</string>

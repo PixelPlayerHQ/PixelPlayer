@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">좋아하는 곡을 Navidrome / Subsonic과 동기화할까요?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer는 좋아하는 곡과 %1$s의 별표를 양방향으로 동기화할 수 있습니다. 처음 한 번은 어떻게 합칠지 선택하세요.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer는 좋아하는 곡과 서버의 별표를 양방향으로 동기화할 수 있습니다. 처음 한 번은 어떻게 합칠지 선택하세요.</string>
+    <string name="navidrome_favorites_link_body">Pista는 좋아하는 곡과 %1$s의 별표를 양방향으로 동기화할 수 있습니다. 처음 한 번은 어떻게 합칠지 선택하세요.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista는 좋아하는 곡과 서버의 별표를 양방향으로 동기화할 수 있습니다. 처음 한 번은 어떻게 합칠지 선택하세요.</string>
     <string name="navidrome_favorites_mode_merge_title">둘 다 합치기</string>
     <string name="navidrome_favorites_mode_merge_body">앱에서 좋아하는 곡은 서버에 별표로 표시되고, 서버에서 별표한 곡은 앱에서 좋아하는 곡이 됩니다. 아무것도 제거되지 않습니다.</string>
     <string name="navidrome_favorites_mode_server_title">서버 별표 사용</string>
@@ -21,7 +21,7 @@
         <item quantity="other">앱에서 %1$d곡의 좋아요를 취소할까요?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="other">앱에서 좋아요한 %1$d곡이 서버에 별표되지 않았습니다. PixelPlayer의 좋아하는 곡에서 제거됩니다.</item>
+        <item quantity="other">앱에서 좋아요한 %1$d곡이 서버에 별표되지 않았습니다. Pista의 좋아하는 곡에서 제거됩니다.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="other">서버에서 별표 %1$d개를 제거할까요?</item>

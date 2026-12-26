@@ -38,7 +38,7 @@
     <string name="storage_usb_numbered">USB-lagring %1$d</string>
     <string name="file_explorer_preparing">Klargjør mapper…</string>
     <string name="file_explorer_loading">Laster inn mapper…</string>
-    <string name="file_explorer_preparing_hint">Dette kan ta et øyeblikk mens PixelPlayer skanner de tilgjengelige undermappene.</string>
+    <string name="file_explorer_preparing_hint">Dette kan ta et øyeblikk mens Pista skanner de tilgjengelige undermappene.</string>
     <string name="file_explorer_song_count_over_99">99+ sanger</string>
 
     <string name="lyrics_import_success">Sangtekst importert</string>

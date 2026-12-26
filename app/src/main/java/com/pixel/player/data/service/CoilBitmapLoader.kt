@@ -6,9 +6,11 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import androidx.annotation.OptIn
+import androidx.core.graphics.createBitmap
 import androidx.core.graphics.drawable.toBitmap
 import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import com.pixel.player.pista.PistaSettings
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -47,6 +49,10 @@ class CoilBitmapLoader(private val context: Context, private val scope: Coroutin
 
         scope.launch(Dispatchers.Default) {
             try {
+                if (!PistaSettings.get(context).controls.value.showCover) {
+                    future.set(createBitmap(64, 64).apply { eraseColor(0xFF0E1016.toInt()) })
+                    return@launch
+                }
                 val targetPx = maxNotificationArtworkSizePx
                 val request = ImageRequest.Builder(context)
                     .data(data)

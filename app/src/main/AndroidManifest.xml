@@ -18,6 +18,10 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- The video vault opens with the fingerprint or the phone's own lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- Only for the optional full-screen player over the lock screen. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Normal permission: sets the preferred (bit-perfect) mixer for USB DACs. -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- Normal permission: without it the system mutes the vibration of "Rhythm haptics". -->
@@ -45,6 +49,7 @@
     <application
         android:name=".PixelPlayerApplication"
         android:allowBackup="true"
+        android:hasFragileUserData="true"
         android:enableOnBackInvokedCallback="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -245,7 +250,8 @@
         <activity
             android:name=".video.VideoPlayerActivity"
             android:exported="true"
-            android:launchMode="singleTop"
+            android:launchMode="singleTask"
+            android:supportsPictureInPicture="true"
             android:theme="@style/Theme.PixelPlayer.Video"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
             <intent-filter>
@@ -255,6 +261,24 @@
                 <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".pista.LockPlayerActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity="${applicationId}.lock"
+            android:theme="@style/Theme.PixelPlayer.Video" />
+
+        <service
+            android:name=".video.VideoAudioService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
 
         <service
             android:name=".data.service.MusicService"

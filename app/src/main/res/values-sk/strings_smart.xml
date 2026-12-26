@@ -41,7 +41,7 @@
     <string name="import_list_creation_title">Importovať zoznam</string>
     <string name="import_list_creation_subtitle">Z exportu CSV, súboru M3U alebo textového zoznamu skladieb</string>
     <string name="import_list_title">Importovať zoznam</string>
-    <string name="import_list_intro">Preneste zoznam skladieb z inej aplikácie. PixelPlayer nájde každú skladbu vo vašej knižnici; zhody si môžete skontrolovať a opraviť pred uložením.</string>
+    <string name="import_list_intro">Preneste zoznam skladieb z inej aplikácie. Pista nájde každú skladbu vo vašej knižnici; zhody si môžete skontrolovať a opraviť pred uložením.</string>
     <string name="import_list_formats">Funguje so súbormi CSV z Exportify, so súbormi M3U alebo M3U8 a s jednoduchými zoznamami, kde je na každom riadku „Interpret - Názov“.</string>
     <string name="import_list_choose_file">Vybrať súbor</string>
     <string name="import_list_paste_label">Alebo vložte zoznam</string>

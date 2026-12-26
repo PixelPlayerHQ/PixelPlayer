@@ -239,8 +239,8 @@
     <string name="cloud_downloads_empty_title">Çevrimdışı indirme yok</string>
     <string name="cloud_downloads_empty_subtitle">İndirdiğiniz bulut parçaları burada görünür.</string>
     <string name="cloud_download_selected_count">%1$d bulut parçasını indir</string>
-    <string name="app_name_change_message">Bu uygulamanın yeni adı PixelPlayer. Keyifli dinlemeler!</string>
-    <string name="all_files_access_description">Şarkı meta verilerini (.mp3 dosyaları) düzenlemek için PixelPlayer\'in tüm dosyalara özel erişime ihtiyacı vardır. Bu, parça etiketlerini doğrudan değiştirmemizi sağlar. Meta veri düzenlemeyi etkinleştirmek için lütfen sonraki ekranda bu izni verin.</string>
+    <string name="app_name_change_message">Bu uygulamanın yeni adı Pista. Keyifli dinlemeler!</string>
+    <string name="all_files_access_description">Şarkı meta verilerini (.mp3 dosyaları) düzenlemek için Pista\'in tüm dosyalara özel erişime ihtiyacı vardır. Bu, parça etiketlerini doğrudan değiştirmemizi sağlar. Meta veri düzenlemeyi etkinleştirmek için lütfen sonraki ekranda bu izni verin.</string>
     <string name="musicbrainz_lookup">MusicBrainz\'te bul</string>
     <string name="musicbrainz_searching">Kayıt eşleşmeleri aranıyor…</string>
     <string name="musicbrainz_lookup_failed">MusicBrainz sorgusu başarısız oldu</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Senkronize edilmiş tüm bulut parçaları zaten indirilmiş veya kuyrukta.</string>
     <string name="cloud_download_batch_failed">Tüm bulut indirmeleri kuyruğa alınamadı. Kuyruğa alınmış parçalar için İndirilenler bölümünü kontrol edin.</string>
     <string name="cloud_download_export_folder_title">Dışa aktarma klasörü</string>
-    <string name="cloud_download_export_folder_description">Çevrimdışı kopyalar her zaman yalnızca PixelPlayer\'a özeldir. Yeni indirmelerin ayrıca bir kopyasını kaydetmek için Music gibi bir klasör seçin.</string>
+    <string name="cloud_download_export_folder_description">Çevrimdışı kopyalar her zaman yalnızca Pista\'a özeldir. Yeni indirmelerin ayrıca bir kopyasını kaydetmek için Music gibi bir klasör seçin.</string>
     <string name="cloud_download_export_folder_selected">Kopyalar şuraya kaydediliyor: %1$s</string>
     <string name="cloud_download_export_choose_folder">Klasör seç</string>
     <string name="cloud_download_export_change_folder">Klasörü değiştir</string>

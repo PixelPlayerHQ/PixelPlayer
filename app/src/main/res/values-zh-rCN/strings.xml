@@ -1,10 +1,10 @@
 <resources>
     <string name="app_name_change_title">更改应用名称</string>
-    <string name="app_name_change_message">本应用现已更名为 PixelPlayer，继续享受音乐吧！</string>
+    <string name="app_name_change_message">本应用现已更名为 Pista，继续享受音乐吧！</string>
 <string name="do_not_show_again">不再提示</string>
 <string name="dismiss">关闭</string>
 <string name="all_files_access_title">需要特殊权限</string>
-<string name="all_files_access_description">为了编辑歌曲元数据（mp3文件），PixelPlayer需要全部文件访问权限，以此直接修改歌曲标签。请在下一界面授予权限，启用元数据编辑功能。</string>
+<string name="all_files_access_description">为了编辑歌曲元数据（mp3文件），Pista需要全部文件访问权限，以此直接修改歌曲标签。请在下一界面授予权限，启用元数据编辑功能。</string>
 <string name="grant_permission_button">授予权限</string>
 <string name="error">错误</string>
 <string name="ok">确定</string>
@@ -278,7 +278,7 @@
     <string name="cloud_download_nothing_to_queue">所有已同步的云端曲目均已下载或已在队列中。</string>
     <string name="cloud_download_batch_failed">无法将所有云端曲目加入下载队列。请在“下载”中查看已加入队列的曲目。</string>
     <string name="cloud_download_export_folder_title">导出文件夹</string>
-    <string name="cloud_download_export_folder_description">离线副本仅在 PixelPlayer 内部保留。选择一个文件夹（例如 Music），还可将新下载内容另存一份副本。</string>
+    <string name="cloud_download_export_folder_description">离线副本仅在 Pista 内部保留。选择一个文件夹（例如 Music），还可将新下载内容另存一份副本。</string>
     <string name="cloud_download_export_folder_selected">正在将副本保存至：%1$s</string>
     <string name="cloud_download_export_choose_folder">选择文件夹</string>
     <string name="cloud_download_export_change_folder">更改文件夹</string>

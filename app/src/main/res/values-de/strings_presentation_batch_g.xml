@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">Bericht generieren</string>
     <string name="device_capabilities_report_regenerate">Neu generieren</string>
     <string name="device_capabilities_report_share">Teilen</string>
-    <string name="device_capabilities_report_share_title">PixelPlayer-Leistungsbericht</string>
+    <string name="device_capabilities_report_share_title">Pista-Leistungsbericht</string>
     <string name="device_capabilities_report_title">Leistungsbericht</string>
     <string name="device_capabilities_review_title">Wiedergabe überprüfen</string>
     <string name="device_capabilities_storage_available">Verfügbar</string>
@@ -365,10 +365,10 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Ja</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer teilt Künstler-Tags anhand von Zeichen-Trennzeichen (;, ,, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.\n\n„Künstler aus Titel extrahieren“ erkennt Muster wie (feat. Künstler) in Songtiteln.\n\nMit einem Backslash (\\) lassen sich Zeichen-Trennzeichen maskieren.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Willkommen bei PixelPlayer %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Aktualisiere auf die neueste PixelPlayer-Version und prüfe, ob das Problem weiterhin auftritt.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer-Version:</string>
+    <string name="presentation_batch_g_artist_info_body">Pista teilt Künstler-Tags anhand von Zeichen-Trennzeichen (;, ,, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.\n\n„Künstler aus Titel extrahieren“ erkennt Muster wie (feat. Künstler) in Songtiteln.\n\nMit einem Backslash (\\) lassen sich Zeichen-Trennzeichen maskieren.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Willkommen bei Pista %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Aktualisiere auf die neueste Pista-Version und prüfe, ob das Problem weiterhin auftritt.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Pista-Version:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>Zuletzt gespielt und die Wiederherstellung der dauerhaften Queue halten deine Hörsitzung bereit.</item>
         <item>Backup &amp; Wiederherstellung v3 und Tools zur Kontoverwaltung sind jetzt enthalten.</item>
@@ -461,7 +461,7 @@
         <item>Mehrere Fehler behoben, die zu App-Abstürzen führten.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>Erste öffentliche FOSS-Version von PixelPlayer.</item>
+        <item>Erste öffentliche FOSS-Version von Pista.</item>
         <item>Enthält lokale Wiedergabe, Playlists, Favoriten, Lyrics, Hörstatistiken, dynamisches Material-3-Theming, Widgets sowie Backup/Wiederherstellung.</item>
         <item>Behält die Unterstützung für selbst gehostetes Navidrome/Subsonic und Jellyfin bei, dazu optionale LRCLIB-Lyrics und die Deezer-Suche nach Künstlerbildern.</item>
     </string-array>

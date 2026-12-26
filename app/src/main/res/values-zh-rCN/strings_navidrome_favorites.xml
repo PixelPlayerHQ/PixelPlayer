@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">将喜欢的歌曲与 Navidrome / Subsonic 同步？</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer 可以双向同步你喜欢的歌曲与 %1$s 上的星标，首次请选择合并方式。</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer 可以双向同步你喜欢的歌曲与服务器上的星标，首次请选择合并方式。</string>
+    <string name="navidrome_favorites_link_body">Pista 可以双向同步你喜欢的歌曲与 %1$s 上的星标，首次请选择合并方式。</string>
+    <string name="navidrome_favorites_link_body_generic">Pista 可以双向同步你喜欢的歌曲与服务器上的星标，首次请选择合并方式。</string>
     <string name="navidrome_favorites_mode_merge_title">合并两者</string>
     <string name="navidrome_favorites_mode_merge_body">在应用中喜欢的歌曲会在服务器上添加星标，在服务器上标星的歌曲会在应用中被设为喜欢。不会移除任何内容。</string>
     <string name="navidrome_favorites_mode_server_title">使用服务器星标</string>
@@ -21,7 +21,7 @@
         <item quantity="other">在应用中取消喜欢 %1$d 首歌曲？</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="other">你在应用中喜欢的 %1$d 首歌曲未在服务器标星，它们将从 PixelPlayer 的喜欢歌曲中移除。</item>
+        <item quantity="other">你在应用中喜欢的 %1$d 首歌曲未在服务器标星，它们将从 Pista 的喜欢歌曲中移除。</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="other">从服务器移除 %1$d 个星标？</item>

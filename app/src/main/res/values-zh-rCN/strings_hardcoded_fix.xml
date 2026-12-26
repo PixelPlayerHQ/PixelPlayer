@@ -37,7 +37,7 @@
     <string name="storage_usb_numbered">USB 存储 %1$d</string>
     <string name="file_explorer_preparing">正在准备文件夹…</string>
     <string name="file_explorer_loading">正在加载文件夹…</string>
-    <string name="file_explorer_preparing_hint">PixelPlayer 正在扫描可用的子文件夹，可能需要一点时间。</string>
+    <string name="file_explorer_preparing_hint">Pista 正在扫描可用的子文件夹，可能需要一点时间。</string>
     <string name="file_explorer_song_count_over_99">99+ 首歌曲</string>
 
     <string name="lyrics_import_success">歌词导入成功</string>

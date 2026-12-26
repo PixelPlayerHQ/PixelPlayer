@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">إنشاء التقرير</string>
     <string name="device_capabilities_report_regenerate">إعادة إنشاء</string>
     <string name="device_capabilities_report_share">مشاركة</string>
-    <string name="device_capabilities_report_share_title">تقرير أداء PixelPlayer</string>
+    <string name="device_capabilities_report_share_title">تقرير أداء Pista</string>
     <string name="device_capabilities_report_title">تقرير الأداء</string>
     <string name="device_capabilities_review_title">التشغيل يتطلب مراجعة</string>
     <string name="device_capabilities_storage_available">المتاح</string>
@@ -373,10 +373,10 @@
     <string name="presentation_batch_g_topbar_build_stable">مستقر</string>
     <string name="presentation_batch_g_topbar_cd_changelog">سجل التغييرات</string>
     <string name="presentation_batch_g_yes">نعم</string>
-    <string name="presentation_batch_g_artist_info_body">يقسّم PixelPlayer وسوم الفنانين باستخدام محددات الأحرف (;، ,، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.\n\n\"استخراج الفنانين من العنوان\" يكتشف أنماطاً مثل (feat. Artist) في عناوين الأغاني.\n\nيمكن استخدام الشرطة المائلة العكسية (\\) لتعطيل مفعول محددات الأحرف.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">مرحباً بك في PixelPlayer %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">حدّث إلى أحدث إصدار من PixelPlayer وتأكد من أن المشكلة لا تزال قائمة.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">إصدار PixelPlayer:</string>
+    <string name="presentation_batch_g_artist_info_body">يقسّم Pista وسوم الفنانين باستخدام محددات الأحرف (;، ,، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.\n\n\"استخراج الفنانين من العنوان\" يكتشف أنماطاً مثل (feat. Artist) في عناوين الأغاني.\n\nيمكن استخدام الشرطة المائلة العكسية (\\) لتعطيل مفعول محددات الأحرف.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">مرحباً بك في Pista %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">حدّث إلى أحدث إصدار من Pista وتأكد من أن المشكلة لا تزال قائمة.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">إصدار Pista:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>المشغلة حديثاً واستعادة قائمة الانتظار المحفوظة تبقيان جلسة الاستماع جاهزة.</item>
         <item>أدوات النسخ الاحتياطي والاستعادة v3 وإدارة الحسابات متضمنة الآن.</item>
@@ -469,7 +469,7 @@
         <item>إصلاح عدة أخطاء كانت تتسبب في تعطل التطبيق.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>أول إصدار عام مفتوح المصدر (FOSS) من PixelPlayer.</item>
+        <item>أول إصدار عام مفتوح المصدر (FOSS) من Pista.</item>
         <item>يتضمن التشغيل المحلي وقوائم التشغيل والمفضلة وكلمات الأغاني وإحصاءات الاستماع وتنسيق Material 3 الديناميكي والأدوات والنسخ الاحتياطي والاستعادة.</item>
         <item>يحافظ على دعم Navidrome/Subsonic وJellyfin المستضافة ذاتياً، مع كلمات LRCLIB الاختيارية والبحث عن صور الفنانين من Deezer.</item>
     </string-array>

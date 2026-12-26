@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Bilah pemutar ringkas</string>
     <string name="widget_control_4x2_desc">Kontrol penuh dengan acak dan ulangi</string>
     <string name="widget_grid_2x2_desc">Pemutar persegi minimalis</string>
-    <string name="app_name_change_message">Aplikasi ini sekarang bernama PixelPlayer. Selamat mendengarkan!</string>
-    <string name="all_files_access_description">Untuk mengedit metadata lagu (file .mp3), PixelPlayer memerlukan akses khusus ke semua file. Ini memungkinkan kami mengubah tag trek secara langsung. Harap berikan izin ini di layar berikutnya untuk mengaktifkan pengeditan metadata.</string>
+    <string name="app_name_change_message">Aplikasi ini sekarang bernama Pista. Selamat mendengarkan!</string>
+    <string name="all_files_access_description">Untuk mengedit metadata lagu (file .mp3), Pista memerlukan akses khusus ke semua file. Ini memungkinkan kami mengubah tag trek secara langsung. Harap berikan izin ini di layar berikutnya untuk mengaktifkan pengeditan metadata.</string>
     <string name="cloud_download_action">Unduh</string>
     <string name="cloud_download_queued">Dalam antrean</string>
     <string name="cloud_downloading">Mengunduh…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Semua trek cloud yang tersinkron sudah diunduh atau dalam antrean.</string>
     <string name="cloud_download_batch_failed">Tidak dapat memasukkan semua unduhan cloud ke antrean. Periksa Unduhan untuk trek yang sudah dalam antrean.</string>
     <string name="cloud_download_export_folder_title">Folder ekspor</string>
-    <string name="cloud_download_export_folder_description">Salinan offline selalu bersifat privat di PixelPlayer. Pilih folder, misalnya Music, untuk juga menyimpan salinan terpisah dari unduhan baru.</string>
+    <string name="cloud_download_export_folder_description">Salinan offline selalu bersifat privat di Pista. Pilih folder, misalnya Music, untuk juga menyimpan salinan terpisah dari unduhan baru.</string>
     <string name="cloud_download_export_folder_selected">Menyimpan salinan ke: %1$s</string>
     <string name="cloud_download_export_choose_folder">Pilih folder</string>
     <string name="cloud_download_export_change_folder">Ubah folder</string>

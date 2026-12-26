@@ -17,6 +17,7 @@ import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.pixel.player.R
+import com.pixel.player.video.VaultLock
 import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.backup.restore.PendingRestores
 import com.pixel.player.data.backup.restore.RestoreExecutor
@@ -169,6 +170,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         }
 
         override fun onStop(owner: LifecycleOwner) {
+            VaultLock.close()
             processStartedBeforeDeferredInit = false
             mainHandler.postDelayed(trimArtworkInBackground, BACKGROUND_ARTWORK_TRIM_DELAY_MS)
             if (deferredCoordinatorsStarted) {
@@ -253,7 +255,6 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         deferredCoordinatorsStarted = true
         syncManager.get().start()
         m3uSyncCoordinator.get().start()
-        updateCheckScheduler.get().start()
         loudnessScanScheduler.get().start()
         startupScope.launch {
             if (PendingRestoreStore.hasPending(this@PixelPlayerApplication)) pendingRestores.get().start()

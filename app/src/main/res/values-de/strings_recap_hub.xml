@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Dein Monat auf einen Blick</string>
     <string name="recap_summary_title_month">Mein %1$s in Musik</string>
     <string name="recap_summary_title_so_far_month">Mein %1$s bisher</string>
-    <string name="recap_share_text_month">Mein %1$s in Musik, erstellt mit PixelPlayer</string>
+    <string name="recap_share_text_month">Mein %1$s in Musik, erstellt mit Pista</string>
     <string name="recap_mix_name">%1$s-Rückblick-Mix</string>
     <string name="recap_play_mix">Rückblick-Mix abspielen</string>
     <string name="recap_save_mix">Als Playlist speichern</string>

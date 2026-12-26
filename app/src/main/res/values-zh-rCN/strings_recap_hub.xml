@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">本月音乐概览</string>
     <string name="recap_summary_title_month">我的 %1$s 音乐</string>
     <string name="recap_summary_title_so_far_month">我的 %1$s 至今回顾</string>
-    <string name="recap_share_text_month">我的 %1$s 音乐，由 PixelPlayer 制作</string>
+    <string name="recap_share_text_month">我的 %1$s 音乐，由 Pista 制作</string>
     <string name="recap_mix_name">%1$s 回顾混音</string>
     <string name="recap_play_mix">播放回顾混音</string>
     <string name="recap_save_mix">保存为歌单</string>

@@ -17,7 +17,7 @@
     <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
     <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
     <string name="navidrome_streaming_format_original">Original</string>
-    <string name="navidrome_streaming_format_original_desc">O arquivo como armazenado. Uma transcodificação configurada para o PixelPlayer no servidor ainda será aplicada.</string>
+    <string name="navidrome_streaming_format_original_desc">O arquivo como armazenado. Uma transcodificação configurada para o Pista no servidor ainda será aplicada.</string>
     <string name="navidrome_streaming_format_opus">Opus</string>
     <string name="navidrome_streaming_format_opus_desc">Menor tamanho em uma determinada qualidade</string>
     <string name="navidrome_streaming_format_mp3">MP3</string>

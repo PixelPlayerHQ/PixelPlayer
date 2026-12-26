@@ -7,7 +7,7 @@
     <string name="share_card_cd_save">갤러리에 저장</string>
     <string name="share_card_cd_share">이미지 공유</string>
     <string name="share_card_chooser_title">카드 공유</string>
-    <string name="share_card_saved">Pictures/PixelPlayer에 저장했습니다</string>
+    <string name="share_card_saved">Pictures/Pista에 저장했습니다</string>
     <string name="share_card_save_failed">이미지를 저장하지 못했습니다</string>
     <string name="share_card_share_failed">이미지를 공유하지 못했습니다</string>
     <string name="share_card_preview_description">공유할 카드 미리보기</string>

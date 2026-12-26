@@ -55,6 +55,7 @@ import com.pixel.player.presentation.navigation.LocalScreenHostDefaults
 import com.pixel.player.presentation.navigation.LocalScreenMotion
 import com.pixel.player.presentation.navigation.SCREEN_TRANSITION_DURATION
 import com.pixel.player.presentation.navigation.ScreenMotionRole
+import com.pixel.player.pista.PistaBackdrop
 import com.pixel.player.presentation.navigation.isMainRootRoute
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import kotlin.math.roundToInt
@@ -350,10 +351,12 @@ internal fun ScreenSurface(
             val pageColor = remember { mutableStateOf(Color.Unspecified) }
             val body: @Composable () -> Unit = {
                 CompositionLocalProvider(LocalPageColor provides pageColor) {
-                    if (contentMaxWidth.isSpecified) {
-                        ProvideScreenSideMargins(maxContentWidth = contentMaxWidth, content = content)
-                    } else {
-                        content()
+                    PistaBackdrop {
+                        if (contentMaxWidth.isSpecified) {
+                            ProvideScreenSideMargins(maxContentWidth = contentMaxWidth, content = content)
+                        } else {
+                            content()
+                        }
                     }
                 }
             }

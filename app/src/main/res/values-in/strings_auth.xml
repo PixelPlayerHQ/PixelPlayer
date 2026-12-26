@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">Nama pengguna akun Jellyfin Anda.</string>
     <string name="auth_local_network_permission_denied">Izinkan akses ke perangkat di sekitar untuk terhubung ke server di jaringan lokal Anda.</string>
     <string name="auth_navidrome_footer">Kompatibel dengan Navidrome, Gonic, Airsonic, dan server lain yang kompatibel dengan Subsonic</string>
-    <string name="auth_navidrome_info_card">Berfungsi dengan Navidrome, gonic, LMS, Nextcloud Music, Airsonic, dan server lain yang kompatibel dengan API Subsonic. PixelPlayer mendeteksi apa yang didukung server Anda dan menggunakannya.</string>
+    <string name="auth_navidrome_info_card">Berfungsi dengan Navidrome, gonic, LMS, Nextcloud Music, Airsonic, dan server lain yang kompatibel dengan API Subsonic. Pista mendeteksi apa yang didukung server Anda dan menggunakannya.</string>
     <string name="auth_navidrome_password_hint">Kata sandi aplikasi juga berfungsi jika server Anda mendukungnya.</string>
     <string name="auth_navidrome_server_url_hint">Gunakan URL server lengkap, termasuk http:// untuk server lokal atau https:// untuk server jarak jauh.</string>
     <string name="auth_navidrome_subtitle">Hubungkan ke server musik mandiri Anda</string>

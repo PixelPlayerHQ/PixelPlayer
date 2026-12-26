@@ -303,7 +303,7 @@
     <string name="updates_title">Güncellemeler</string>
     <string name="updates_settings_subtitle">Sürüm denetimi ve yayın kanalı</string>
     <string name="updates_check_row_title">Güncellemeleri denetle</string>
-    <string name="updates_installed_title">PixelPlayer güncellendi</string>
+    <string name="updates_installed_title">Pista güncellendi</string>
     <string name="updates_installed_version">Yüklü: %1$s</string>
     <string name="updates_channel_stable">Kararlı</string>
     <string name="updates_channel_alpha">Alfa</string>
@@ -321,7 +321,7 @@
     <string name="updates_status_reinstall_signature">%1$s sürümü bu derlemenin üzerine yüklenemez: farklı bir anahtarla imzalanmış ya da paket adı farklı (örneğin bir debug derlemesi).</string>
     <string name="updates_status_downloading">%1$s indiriliyor…</string>
     <string name="updates_status_downloading_progress">%1$s indiriliyor… %%%2$d</string>
-    <string name="updates_status_permission">%1$s güncellemesini bitirmek için PixelPlayer\'ın uygulama yüklemesine izin verin.</string>
+    <string name="updates_status_permission">%1$s güncellemesini bitirmek için Pista\'ın uygulama yüklemesine izin verin.</string>
     <string name="updates_status_confirm">%1$s kurulumunu sistem penceresinde onaylayın.</string>
     <string name="updates_status_installing">%1$s yükleniyor…</string>
     <string name="updates_error_check">Güncelleme sunucusuna ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
@@ -348,10 +348,10 @@
     <string name="updates_switch_action_close">Kapat</string>
     <string name="updates_notification_channel">Uygulama güncellemeleri</string>
     <string name="updates_notification_title">Güncelleme var</string>
-    <string name="updates_notification_text">PixelPlayer %1$s yüklenmeye hazır.</string>
-    <string name="updates_notification_confirm_title">PixelPlayer güncellemesini tamamlayın</string>
+    <string name="updates_notification_text">Pista %1$s yüklenmeye hazır.</string>
+    <string name="updates_notification_confirm_title">Pista güncellemesini tamamlayın</string>
     <string name="updates_notification_confirm_text">Kurulumu onaylamak için dokunun.</string>
-    <string name="setcat_about_pixelplayer_title">PixelPlayer Hakkında</string>
+    <string name="setcat_about_pixelplayer_title">Pista Hakkında</string>
     <string name="setcat_playback_behavior">Oynatma</string>
     <string name="setcat_autoplay_on_skip_title">Atlarken otomatik oynat</string>
     <string name="setcat_autoplay_on_skip_subtitle">Duraklatılmışken başka bir şarkıya geçtiğinizde oynatmayı otomatik olarak başlatır.</string>
@@ -369,7 +369,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">Sanatçı Başına Minimum Parça</string>
     <string name="setcat_system_font_title">Sistem yazı tipini kullan</string>
-    <string name="setcat_system_font_subtitle">PixelPlayer\'ın yuvarlak yazı tipi yerine Android\'in varsayılan yazı tipini kullanın.</string>
+    <string name="setcat_system_font_subtitle">Pista\'ın yuvarlak yazı tipi yerine Android\'in varsayılan yazı tipini kullanın.</string>
     <string name="setcat_interface_scale_title">Arayüz boyutu</string>
     <string name="setcat_interface_scale_subtitle">Android\'in ekran ayarlarını değiştirmeden uygulamanın arayüzünü yeniden boyutlandırın.</string>
     <string name="setcat_interface_scale_percent">%%%1$d</string>

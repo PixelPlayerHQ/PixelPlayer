@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">لا يقبل هذا الخادم تسجيل الدخول بالرمز. اختر كلمة المرور وحاول مرة أخرى.</string>
     <string name="navidrome_error_auth_method_unsupported">لا يدعم هذا الخادم طريقة تسجيل الدخول المختارة. اختر طريقة أخرى وحاول مرة أخرى.</string>
     <string name="navidrome_error_not_authorized">رفض الخادم الوصول. إذا كان خلف وكيل عكسي يحتوي على تسجيل دخول خاص به، فاسمح بمرور الطلبات إلى /rest/.</string>
-    <string name="navidrome_error_server_too_old">إصدار Subsonic API على هذا الخادم قديم جداً ليعمل مع PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">إصدار Subsonic API على هذا الخادم قديم جداً ليعمل مع Pista.</string>
     <string name="navidrome_error_client_too_old">يحتاج هذا الخادم إلى عميل Subsonic أحدث.</string>
     <string name="navidrome_error_not_subsonic">لم يتم العثور على Subsonic API في هذا العنوان. تحقق من الرابط والمنفذ وأي بادئة مسار.</string>
     <string name="navidrome_error_rate_limited">الخادم يقيّد الطلبات. انتظر لحظة وحاول مرة أخرى.</string>

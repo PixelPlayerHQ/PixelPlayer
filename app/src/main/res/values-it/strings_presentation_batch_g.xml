@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">Genera report</string>
     <string name="device_capabilities_report_regenerate">Rigenera</string>
     <string name="device_capabilities_report_share">Condividi</string>
-    <string name="device_capabilities_report_share_title">Report prestazioni PixelPlayer</string>
+    <string name="device_capabilities_report_share_title">Report prestazioni Pista</string>
     <string name="device_capabilities_report_title">Report prestazioni</string>
     <string name="device_capabilities_review_title">Riproduzione da rivedere</string>
     <string name="device_capabilities_storage_available">Disponibile</string>
@@ -367,10 +367,10 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabile</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Sì</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide i tag degli artisti usando delimitatori di carattere (;, ,, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.\n\n\"Estrai artisti dal titolo\" rileva schemi come (feat. Artista) nei titoli dei brani.\n\nLa barra rovesciata (\\) può essere usata per l\'escape dei delimitatori di carattere.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in PixelPlayer %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di PixelPlayer e verifica che il problema si presenti ancora.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">Versione di PixelPlayer:</string>
+    <string name="presentation_batch_g_artist_info_body">Pista divide i tag degli artisti usando delimitatori di carattere (;, ,, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.\n\n\"Estrai artisti dal titolo\" rileva schemi come (feat. Artista) nei titoli dei brani.\n\nLa barra rovesciata (\\) può essere usata per l\'escape dei delimitatori di carattere.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in Pista %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di Pista e verifica che il problema si presenti ancora.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Versione di Pista:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>Riprodotti di recente e il ripristino della coda persistente mantengono pronta la tua sessione di ascolto.</item>
         <item>Ora sono inclusi Backup e ripristino v3 e gli strumenti di gestione degli account.</item>
@@ -463,7 +463,7 @@
         <item>Corretti diversi bug che causavano l\'arresto anomalo dell\'app.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>Prima release FOSS pubblica di PixelPlayer.</item>
+        <item>Prima release FOSS pubblica di Pista.</item>
         <item>Include riproduzione locale, playlist, preferiti, testi, statistiche di ascolto, temi dinamici Material 3, widget e backup/ripristino.</item>
         <item>Mantiene il supporto a Navidrome/Subsonic e Jellyfin self-hosted, oltre alla ricerca opzionale dei testi su LRCLIB e delle immagini artista su Deezer.</item>
     </string-array>

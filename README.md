@@ -1,3 +1,22 @@
+# Pista
+
+Pista es un reproductor de música y video sin anuncios para Android, hecho por [Breiner1412](https://github.com/Breiner1412).
+
+Es una versión modificada de [PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayer), de [@lostf1sh](https://github.com/lostf1sh) y [@theovilardo](https://github.com/theovilardo), y conserva su licencia, [GPL-3.0](LICENSE). No es una versión oficial de PixelPlayer. Los cambios se hicieron en diciembre de 2026.
+
+Qué agrega:
+
+- Videos: carpetas, cortos, listas, historial, velocidades hasta x4, gestos, ventana flotante y solo audio.
+- Bóveda: videos privados que se abren con la huella o el bloqueo del teléfono.
+- Colores propios, imagen de fondo y carátulas flotantes.
+- Control de música configurable en la pantalla de bloqueo.
+
+Para compilar: pestaña Actions, "Compilar mi APK", Run workflow.
+
+---
+
+Lo que sigue es el README original de PixelPlayer.
+
 
 <p align="center">
   <img src="assets/PixelPlayer.svg" alt="App Icon" height="250"/>

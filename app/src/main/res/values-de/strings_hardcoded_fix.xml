@@ -38,7 +38,7 @@
     <string name="storage_usb_numbered">USB-Speicher %1$d</string>
     <string name="file_explorer_preparing">Ordner werden vorbereitet…</string>
     <string name="file_explorer_loading">Ordner werden geladen…</string>
-    <string name="file_explorer_preparing_hint">Das kann einen Moment dauern, während PixelPlayer die verfügbaren Unterordner scannt.</string>
+    <string name="file_explorer_preparing_hint">Das kann einen Moment dauern, während Pista die verfügbaren Unterordner scannt.</string>
     <string name="file_explorer_song_count_over_99">99+ Songs</string>
 
     <string name="lyrics_import_success">Lyrics importiert</string>

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Sincronizzare i brani preferiti con Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer può mantenere sincronizzati in entrambe le direzioni i tuoi brani preferiti e le stelle su %1$s. Scegli come unirli questa prima volta.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer può mantenere sincronizzati in entrambe le direzioni i tuoi brani preferiti e le stelle sul tuo server. Scegli come unirli questa prima volta.</string>
+    <string name="navidrome_favorites_link_body">Pista può mantenere sincronizzati in entrambe le direzioni i tuoi brani preferiti e le stelle su %1$s. Scegli come unirli questa prima volta.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista può mantenere sincronizzati in entrambe le direzioni i tuoi brani preferiti e le stelle sul tuo server. Scegli come unirli questa prima volta.</string>
     <string name="navidrome_favorites_mode_merge_title">Unisci entrambi</string>
     <string name="navidrome_favorites_mode_merge_body">I brani che hai aggiunto ai preferiti nell\'app ricevono una stella sul server e i brani con stella sul server diventano preferiti nell\'app. Non viene rimosso nulla.</string>
     <string name="navidrome_favorites_mode_server_title">Usa le stelle del server</string>
@@ -23,9 +23,9 @@
         <item quantity="other">Rimuovere %1$d brani dai preferiti nell\'app?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d brano che hai aggiunto ai preferiti nell\'app non ha una stella sul server. Verrà rimosso dai brani preferiti in PixelPlayer.</item>
-        <item quantity="many">%1$d brani che hai aggiunto ai preferiti nell\'app non hanno una stella sul server. Verranno rimossi dai brani preferiti in PixelPlayer.</item>
-        <item quantity="other">%1$d brani che hai aggiunto ai preferiti nell\'app non hanno una stella sul server. Verranno rimossi dai brani preferiti in PixelPlayer.</item>
+        <item quantity="one">%1$d brano che hai aggiunto ai preferiti nell\'app non ha una stella sul server. Verrà rimosso dai brani preferiti in Pista.</item>
+        <item quantity="many">%1$d brani che hai aggiunto ai preferiti nell\'app non hanno una stella sul server. Verranno rimossi dai brani preferiti in Pista.</item>
+        <item quantity="other">%1$d brani che hai aggiunto ai preferiti nell\'app non hanno una stella sul server. Verranno rimossi dai brani preferiti in Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Rimuovere %1$d stella dal server?</item>

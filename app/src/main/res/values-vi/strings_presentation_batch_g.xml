@@ -149,7 +149,7 @@
     <string name="device_capabilities_report_copy">Sao chép</string>
     <string name="device_capabilities_report_share">Chia sẻ</string>
     <string name="device_capabilities_report_copied">Đã sao chép báo cáo vào bộ nhớ tạm</string>
-    <string name="device_capabilities_report_share_title">Báo cáo hiệu năng PixelPlayer</string>
+    <string name="device_capabilities_report_share_title">Báo cáo hiệu năng Pista</string>
     <string name="device_capabilities_advanced_diagnostics_title">Chẩn đoán hiệu năng nâng cao</string>
     <string name="device_capabilities_advanced_diagnostics_description">Mặc định tắt. Ghi lại dòng thời gian trễ ngắn để hỗ trợ khắc phục sự cố trong bản beta.</string>
     <string name="device_capabilities_advanced_diagnostics_expires">Hoạt động đến %1$s</string>
@@ -168,7 +168,7 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Nhóm theo nghệ sĩ album</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Nhóm thẻ Nghệ sĩ và album theo nghệ sĩ của album để tránh làm rối danh sách với các nghệ sĩ góp giọng hoặc hợp tuyển</string>
     <string name="presentation_batch_g_artist_info_title">Về phân tích nhiều nghệ sĩ</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer tách thẻ nghệ sĩ bằng ký tự phân tách (;, ,, &amp;) và từ phân tách (feat., ft., vs., x). Các từ phân tách không phân biệt hoa thường.\n\n\"Trích xuất nghệ sĩ từ tiêu đề\" nhận diện các mẫu như (feat. Nghệ sĩ) trong tiêu đề bài hát.\n\nDấu gạch chéo ngược (\\) có thể dùng để thoát ký tự phân tách.</string>
+    <string name="presentation_batch_g_artist_info_body">Pista tách thẻ nghệ sĩ bằng ký tự phân tách (;, ,, &amp;) và từ phân tách (feat., ft., vs., x). Các từ phân tách không phân biệt hoa thường.\n\n\"Trích xuất nghệ sĩ từ tiêu đề\" nhận diện các mẫu như (feat. Nghệ sĩ) trong tiêu đề bài hát.\n\nDấu gạch chéo ngược (\\) có thể dùng để thoát ký tự phân tách.</string>
     <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Ví dụ</string>
     <string name="presentation_batch_g_artist_ex_1_in">\"NghệSĩ1; NghệSĩ2\"</string>
@@ -255,7 +255,7 @@
     <string name="presentation_batch_g_presets_cd_pin">Ghim</string>
     <string name="presentation_batch_g_presets_cd_rename">Đổi tên</string>
     <string name="presentation_batch_g_presets_cd_delete">Xóa</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Chào mừng bạn đến với PixelPlayer %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Chào mừng bạn đến với Pista %1$s</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body">Bạn đang dùng bản dựng beta, có thể có lỗi, treo ứng dụng hoặc tính năng thử nghiệm. Hãy giúp chúng tôi cải thiện bằng cách báo cáo vấn đề.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body_stable">Bạn đang dùng bản dựng ổn định chính thức. Xem nhật ký thay đổi để khám phá tính năng mới và báo cáo sự cố nếu có.</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">Những điều cần lưu ý</string>
@@ -272,7 +272,7 @@
     <string name="presentation_batch_g_beta_sheet_report_summary">Danh sách kiểm tra nhanh trước khi mở vấn đề mới.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Trước khi báo lỗi</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Tìm kiếm các vấn đề đang mở và đã đóng để tránh trùng lặp.</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Cập nhật lên phiên bản PixelPlayer mới nhất và xác nhận vấn đề vẫn xảy ra.</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Cập nhật lên phiên bản Pista mới nhất và xác nhận vấn đề vẫn xảy ra.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Khởi động lại ứng dụng và xác nhận vấn đề vẫn tiếp diễn.</string>
     <string name="presentation_batch_g_beta_sheet_before_4">Thử tái hiện và ghi lại các bước chính xác.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Loại vấn đề</string>
@@ -460,7 +460,7 @@
         <item>Sửa một số lỗi khiến ứng dụng bị thoát đột ngột.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>Bản phát hành FOSS công khai đầu tiên của PixelPlayer.</item>
+        <item>Bản phát hành FOSS công khai đầu tiên của Pista.</item>
         <item>Bao gồm phát cục bộ, danh sách phát, yêu thích, lời bài hát, thống kê nghe nhạc, giao diện Material 3 động, tiện ích và sao lưu/khôi phục.</item>
         <item>Giữ hỗ trợ Navidrome/Subsonic tự lưu trữ và Jellyfin, cùng tùy chọn tra cứu lời bài hát LRCLIB và ảnh nghệ sĩ Deezer.</item>
     </string-array>

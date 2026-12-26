@@ -17,7 +17,7 @@
     <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
     <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
     <string name="navidrome_streaming_format_original">원본</string>
-    <string name="navidrome_streaming_format_original_desc">저장된 파일 그대로입니다. 서버에서 PixelPlayer용으로 설정한 트랜스코딩은 여전히 적용됩니다.</string>
+    <string name="navidrome_streaming_format_original_desc">저장된 파일 그대로입니다. 서버에서 Pista용으로 설정한 트랜스코딩은 여전히 적용됩니다.</string>
     <string name="navidrome_streaming_format_opus">Opus</string>
     <string name="navidrome_streaming_format_opus_desc">같은 품질에서 가장 작은 용량</string>
     <string name="navidrome_streaming_format_mp3">MP3</string>

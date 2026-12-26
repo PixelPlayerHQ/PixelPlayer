@@ -25,6 +25,7 @@
 
     <!-- Can be downloaded or created again, and Android stops cloud backups over 25 MB. -->
     <exclude domain="file" path="cloud_downloads/"/>
+        <exclude domain="file" path="video_vault/"/>
     <exclude domain="file" path="kuromoji-ipadic-v1/"/>
     <exclude domain="file" path="metadata_recovery/"/>
 

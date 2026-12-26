@@ -10,7 +10,7 @@
     <string name="navidrome_sync_notification_title">%1$s senkronize ediliyor</string>
     <string name="navidrome_sync_error_empty_library">Sunucu hiç şarkı döndürmedi, bu yüzden kitaplığınız olduğu gibi korundu.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Sunucunun çalma listeleri okunamadı.</string>
-    <string name="navidrome_sync_error_network">Sunucuya ulaşılamadı. PixelPlayer tekrar deneyecek.</string>
+    <string name="navidrome_sync_error_network">Sunucuya ulaşılamadı. Pista tekrar deneyecek.</string>
     <string name="navidrome_playlist_sync_error_network">Sunucuya ulaşılamadı.</string>
     <string name="navidrome_playlist_sync_waiting">Bağlantı bekleniyor…</string>
     <string name="navidrome_libraries_load_failed">Kitaplıklar yüklenemedi. Yeniden denemek için dokunun.</string>

@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">보고서 생성</string>
     <string name="device_capabilities_report_regenerate">재생성</string>
     <string name="device_capabilities_report_share">공유</string>
-    <string name="device_capabilities_report_share_title">PixelPlayer 성능 보고서</string>
+    <string name="device_capabilities_report_share_title">Pista 성능 보고서</string>
     <string name="device_capabilities_report_title">성능 보고서</string>
     <string name="device_capabilities_review_title">재생 확인 필요</string>
     <string name="device_capabilities_storage_available">사용 가능</string>
@@ -362,11 +362,11 @@
     <string name="presentation_batch_g_topbar_build_stable">정식</string>
     <string name="presentation_batch_g_topbar_cd_changelog">변경 로그</string>
     <string name="presentation_batch_g_yes">예</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer는 문자 구분 기호(;, ,, &amp;)와 단어 구분 기호(feat., ft., vs., x)를 사용하여 아티스트 태그를 분리합니다. 단어 구분 기호는 대소문자를 구분하지 않고 일치시킵니다.\n\n\"제목에서 아티스트 추출\"은 곡 제목에서 (feat. Artist)와 같은 패턴을 감지합니다.\n\n백슬래시(\\)를 사용하면 문자 구분 기호를 이스케이프할 수 있습니다.</string>
+    <string name="presentation_batch_g_artist_info_body">Pista는 문자 구분 기호(;, ,, &amp;)와 단어 구분 기호(feat., ft., vs., x)를 사용하여 아티스트 태그를 분리합니다. 단어 구분 기호는 대소문자를 구분하지 않고 일치시킵니다.\n\n\"제목에서 아티스트 추출\"은 곡 제목에서 (feat. Artist)와 같은 패턴을 감지합니다.\n\n백슬래시(\\)를 사용하면 문자 구분 기호를 이스케이프할 수 있습니다.</string>
     <string name="presentation_batch_g_selection_n_songs">곡 선택됨</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">PixelPlayer %1$s에 오신 것을 환영합니다</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">최신 PixelPlayer 버전으로 업데이트한 후 문제가 계속 발생하는지 확인하세요.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer 버전:</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Pista %1$s에 오신 것을 환영합니다</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">최신 Pista 버전으로 업데이트한 후 문제가 계속 발생하는지 확인하세요.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Pista 버전:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>최근 재생 목록과 대기열 복원 기능으로 감상 세션을 언제든 이어 갈 수 있습니다.</item>
         <item>백업 및 복구 v3와 계정 관리 도구가 추가되었습니다.</item>
@@ -459,7 +459,7 @@
         <item>앱이 충돌하던 여러 버그를 수정했습니다.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>PixelPlayer의 첫 공개 FOSS 릴리스입니다.</item>
+        <item>Pista의 첫 공개 FOSS 릴리스입니다.</item>
         <item>로컬 재생, 플레이리스트, 즐겨찾기, 가사, 감상 통계, 다이내믹 Material 3 테마, 위젯, 백업/복구를 포함합니다.</item>
         <item>자체 호스팅 Navidrome/Subsonic 및 Jellyfin 지원은 그대로 유지하며, 선택 사항으로 LRCLIB 가사와 Deezer 아티스트 아트워크 조회도 사용할 수 있습니다.</item>
     </string-array>

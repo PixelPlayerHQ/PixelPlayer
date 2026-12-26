@@ -7,7 +7,7 @@
     <string name="share_card_cd_save">Guardar en la galería</string>
     <string name="share_card_cd_share">Compartir imagen</string>
     <string name="share_card_chooser_title">Compartir tarjeta</string>
-    <string name="share_card_saved">Guardado en Pictures/PixelPlayer</string>
+    <string name="share_card_saved">Guardado en Pictures/Pista</string>
     <string name="share_card_save_failed">No se pudo guardar la imagen</string>
     <string name="share_card_share_failed">No se pudo compartir la imagen</string>
     <string name="share_card_preview_description">Vista previa de la tarjeta para compartir</string>

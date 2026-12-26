@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Måneden din i korte trekk</string>
     <string name="recap_summary_title_month">Min %1$s i musikk</string>
     <string name="recap_summary_title_so_far_month">Min %1$s så langt</string>
-    <string name="recap_share_text_month">Min %1$s i musikk, laget med PixelPlayer</string>
+    <string name="recap_share_text_month">Min %1$s i musikk, laget med Pista</string>
     <string name="recap_mix_name">Tilbakeblikkmiks for %1$s</string>
     <string name="recap_play_mix">Spill tilbakeblikkmiksen</string>
     <string name="recap_save_mix">Lagre som spilleliste</string>

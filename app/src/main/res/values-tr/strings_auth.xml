@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">Jellyfin hesap kullanıcı adınız.</string>
     <string name="auth_local_network_permission_denied">Yerel ağınızdaki bir sunucuya bağlanmak için yakındaki cihazlara erişim izni verin.</string>
     <string name="auth_navidrome_footer">Navidrome, Gonic, Airsonic ve diğer Subsonic uyumlu sunucularla çalışır</string>
-    <string name="auth_navidrome_info_card">Navidrome, gonic, LMS, Nextcloud Music, Airsonic ve Subsonic API ile uyumlu diğer sunucularla çalışır. PixelPlayer sunucunuzun neyi desteklediğini algılar ve onu kullanır.</string>
+    <string name="auth_navidrome_info_card">Navidrome, gonic, LMS, Nextcloud Music, Airsonic ve Subsonic API ile uyumlu diğer sunucularla çalışır. Pista sunucunuzun neyi desteklediğini algılar ve onu kullanır.</string>
     <string name="auth_navidrome_password_hint">Sunucunuz destekliyorsa uygulama şifresi de geçerlidir.</string>
     <string name="auth_navidrome_server_url_hint">Tam sunucu URL\'sini kullanın; yerel sunucular için http://, uzak sunucular için https:// ekleyin.</string>
     <string name="auth_navidrome_subtitle">Kendi barındırdığınız müzik sunucusuna bağlanın</string>

@@ -12,7 +12,7 @@
     <string name="audio_bookmarks_cd_selected">Vybrané</string>
     <string name="audio_bookmarks_cd_delete_selected">Odstrániť vybrané</string>
     <string name="audio_bookmarks_delete_moments_message">Vybrané uložené pozície sa natrvalo odstránia. Túto akciu nemožno vrátiť späť.</string>
-    <string name="easter_egg_thank_you">Ďakujeme, že používate PixelPlayer!</string>
+    <string name="easter_egg_thank_you">Ďakujeme, že používate Pista!</string>
     <string name="word_delimiter_section_title">Aktuálne slovné oddeľovače</string>
     <string name="word_delimiter_section_subtitle">Tieto slová oddeľujú mená interpretov, ak sú obklopené medzerami. Na veľkosti písmen nezáleží. Ťuknutím oddeľovač odstránite.</string>
     <string name="word_delimiter_empty">Nie sú nastavené žiadne slovné oddeľovače</string>
@@ -51,7 +51,7 @@
     <string name="setup_theme_footer">Neskôr ho môžete zmeniť v časti Nastavenia › Vzhľad › Motív aplikácie.</string>
     <string name="setup_recommended">Odporúčané</string>
     <string name="setup_external_services_title">Voliteľné online služby</string>
-    <string name="setup_external_services_subtitle">PixelPlayer predvolene funguje offline. Zapnite len služby, ktoré chcete používať.</string>
+    <string name="setup_external_services_subtitle">Pista predvolene funguje offline. Zapnite len služby, ktoré chcete používať.</string>
     <string name="setup_external_lyrics_title">Texty skladieb z LRCLIB</string>
     <string name="setup_external_lyrics_description">Ak miestne ani vložené texty nie sú k dispozícii, vyhľadať ich na lrclib.net.</string>
     <string name="setup_external_artist_images_title">Fotografie interpretov zo služby Deezer</string>
@@ -97,7 +97,7 @@
     <string name="setup_excluded_folders_description">Predvolene sa prehľadávajú všetky priečinky. Vyberte miesta, ktoré sa pri zostavovaní knižnice majú vynechať.</string>
     <string name="setup_choose_folders_ignore">Vybrať priečinky na vynechanie</string>
     <string name="setup_permission_media_title">Prístup k zvukovým súborom</string>
-    <string name="setup_permission_media_description">PixelPlayer potrebuje prístup k zvukovým súborom, aby mohol vytvoriť hudobnú knižnicu.</string>
+    <string name="setup_permission_media_description">Pista potrebuje prístup k zvukovým súborom, aby mohol vytvoriť hudobnú knižnicu.</string>
     <string name="setup_permission_granted">Povolenie udelené</string>
     <string name="setup_open_settings">Otvoriť nastavenia</string>
     <string name="setup_permission_blocked_description">Android už túto žiadosť znova nezobrazí. Povolenie môžete udeliť v nastaveniach aplikácie.</string>
@@ -106,18 +106,18 @@
     <string name="setup_permission_notifications_description">Povoľte upozornenia, aby ste mohli ovládať prehrávanie zo zamknutej obrazovky a panela upozornení.</string>
     <string name="setup_enable_notifications">Povoliť upozornenia</string>
     <string name="setup_permission_alarms_title">Budíky a pripomienky</string>
-    <string name="setup_permission_alarms_description">Nepovinné, ale odporúčané, ak používate časovač vypnutia a chcete, aby PixelPlayer zastavil prehrávanie presne načas.</string>
+    <string name="setup_permission_alarms_description">Nepovinné, ale odporúčané, ak používate časovač vypnutia a chcete, aby Pista zastavil prehrávanie presne načas.</string>
     <string name="setup_battery_optimization_title">Optimalizácia batérie</string>
-    <string name="setup_battery_optimization_description">Niektoré zariadenia s Androidom často ukončujú aplikácie na pozadí. Ak chcete predísť prerušeniam prehrávania, vypnite optimalizáciu batérie pre PixelPlayer.</string>
+    <string name="setup_battery_optimization_description">Niektoré zariadenia s Androidom často ukončujú aplikácie na pozadí. Ak chcete predísť prerušeniam prehrávania, vypnite optimalizáciu batérie pre Pista.</string>
     <string name="setup_disable_battery_optimization">Vypnúť optimalizáciu</string>
     <string name="setup_grant_permission_generic">Udeliť povolenie</string>
     <string name="setup_backup_have_title">Máte zálohu?</string>
-    <string name="setup_backup_have_description">Ak už máte zálohu PixelPlayer, obnovte ju teraz a preskočte väčšinu nastavenia na tomto zariadení.</string>
+    <string name="setup_backup_have_description">Ak už máte zálohu Pista, obnovte ju teraz a preskočte väčšinu nastavenia na tomto zariadení.</string>
     <string name="setup_inspecting_backup">Kontroluje sa záloha</string>
     <string name="setup_restoring_backup">Obnovuje sa záloha</string>
     <string name="setup_import_backup">Importovať zálohu</string>
     <string name="setup_theme_dark_title">Tmavý</string>
-    <string name="setup_theme_dark_description">Predvolený tmavý vzhľad Material 3 pre PixelPlayer.</string>
+    <string name="setup_theme_dark_description">Predvolený tmavý vzhľad Material 3 pre Pista.</string>
     <string name="setup_theme_light_title">Svetlý</string>
     <string name="setup_theme_light_description">Svetlejší vzhľad Material 3 v celej aplikácii.</string>
     <string name="setup_theme_follow_title">Podľa systému</string>
@@ -131,7 +131,7 @@
     <string name="dialog_delete_song_message">„%1$s“ od interpreta %2$s\n\nSkladba sa natrvalo odstráni zo zariadenia a nebude ju možné obnoviť.</string>
     <string name="home_your_mix_title">Váš\nmix</string>
     <string name="home_empty_placeholder_title">Zatiaľ tu nie je čo zobraziť</string>
-    <string name="home_empty_placeholder_subtitle">Váš mix sa zobrazí, keď PixelPlayer nájde skladby alebo synchronizuje zdroj.</string>
+    <string name="home_empty_placeholder_subtitle">Váš mix sa zobrazí, keď Pista nájde skladby alebo synchronizuje zdroj.</string>
     <string name="home_empty_placeholder_refresh">Obnoviť</string>
     <string name="cd_shuffle_play">Prehrať náhodne</string>
     <string name="cd_album_art_for_title">Obal albumu %1$s</string>
@@ -156,7 +156,7 @@
     <string name="crash_report_stack_preview_label">Priebeh volaní (ukážka):</string>
     <string name="crash_report_clipboard_label">Záznam o páde</string>
     <string name="toast_crash_log_copied">Záznam o páde je skopírovaný do schránky</string>
-    <string name="crash_report_share_subject">Hlásenie o páde aplikácie PixelPlayer</string>
+    <string name="crash_report_share_subject">Hlásenie o páde aplikácie Pista</string>
     <string name="crash_report_share_chooser">Zdieľať hlásenie o páde</string>
     <string name="action_copy">Kopírovať</string>
     <string name="action_share">Zdieľať</string>

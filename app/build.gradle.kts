@@ -97,7 +97,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.pixel.player"
+        applicationId = "com.breiner1412.pista"
         minSdk = 30
         targetSdk = 37
         versionCode = (project.findProperty("APP_VERSION_CODE") as? String)?.toInt() ?: 1

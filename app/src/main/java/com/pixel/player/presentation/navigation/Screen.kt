@@ -18,6 +18,10 @@ sealed class Screen(val route: String) {
     object Search : Screen("search")
     object Library : Screen("library")
     object Videos : Screen("videos")
+    object More : Screen("more")
+    object Vault : Screen("video_vault")
+    object Colors : Screen("pista_colors")
+    object MusicControls : Screen("pista_music_controls")
     object Settings : Screen("settings")
     object Accounts : Screen("settings_accounts?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =

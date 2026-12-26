@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Barra de reproductor compacta</string>
     <string name="widget_control_4x2_desc">Controles completos con aleatorio y repetición</string>
     <string name="widget_grid_2x2_desc">Reproductor cuadrado minimalista</string>
-    <string name="app_name_change_message">Esta app ahora es PixelPlayer. ¡Sigue escuchando!</string>
-    <string name="all_files_access_description">Para editar los metadatos de las canciones (archivos .mp3), PixelPlayer necesita un acceso especial a todos los archivos. Esto nos permite modificar las etiquetas de las pistas directamente. Concede este permiso en la siguiente pantalla para habilitar la edición de metadatos.</string>
+    <string name="app_name_change_message">Esta app ahora es Pista. ¡Sigue escuchando!</string>
+    <string name="all_files_access_description">Para editar los metadatos de las canciones (archivos .mp3), Pista necesita un acceso especial a todos los archivos. Esto nos permite modificar las etiquetas de las pistas directamente. Concede este permiso en la siguiente pantalla para habilitar la edición de metadatos.</string>
     <string name="cloud_download_action">Descargar</string>
     <string name="cloud_download_queued">En cola</string>
     <string name="cloud_downloading">Descargando…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Todas las pistas en la nube sincronizadas ya están descargadas o en cola.</string>
     <string name="cloud_download_batch_failed">No se pudieron poner en cola todas las descargas en la nube. Revisa Descargas para ver las pistas ya en cola.</string>
     <string name="cloud_download_export_folder_title">Carpeta de exportación</string>
-    <string name="cloud_download_export_folder_description">Las copias sin conexión siempre quedan en privado dentro de PixelPlayer. Elige una carpeta, como Music, para guardar también una copia aparte de las descargas nuevas.</string>
+    <string name="cloud_download_export_folder_description">Las copias sin conexión siempre quedan en privado dentro de Pista. Elige una carpeta, como Music, para guardar también una copia aparte de las descargas nuevas.</string>
     <string name="cloud_download_export_folder_selected">Guardando copias en: %1$s</string>
     <string name="cloud_download_export_choose_folder">Elegir carpeta</string>
     <string name="cloud_download_export_change_folder">Cambiar carpeta</string>

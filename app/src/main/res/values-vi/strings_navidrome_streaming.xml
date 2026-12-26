@@ -17,7 +17,7 @@
     <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
     <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
     <string name="navidrome_streaming_format_original">Bản gốc</string>
-    <string name="navidrome_streaming_format_original_desc">Tệp như được lưu trữ. Việc chuyển mã được thiết lập cho PixelPlayer trên máy chủ vẫn được áp dụng.</string>
+    <string name="navidrome_streaming_format_original_desc">Tệp như được lưu trữ. Việc chuyển mã được thiết lập cho Pista trên máy chủ vẫn được áp dụng.</string>
     <string name="navidrome_streaming_format_opus">Opus</string>
     <string name="navidrome_streaming_format_opus_desc">Nhỏ nhất ở cùng mức chất lượng</string>
     <string name="navidrome_streaming_format_mp3">MP3</string>

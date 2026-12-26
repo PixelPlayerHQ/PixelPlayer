@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Ayınıza bir bakış</string>
     <string name="recap_summary_title_month">%1$s müzik özetim</string>
     <string name="recap_summary_title_so_far_month">Şu ana kadarki %1$s özetim</string>
-    <string name="recap_share_text_month">PixelPlayer ile hazırlanan %1$s müzik özetim</string>
+    <string name="recap_share_text_month">Pista ile hazırlanan %1$s müzik özetim</string>
     <string name="recap_mix_name">%1$s Özet Miksi</string>
     <string name="recap_play_mix">Özet miksini oynat</string>
     <string name="recap_save_mix">Çalma listesi olarak kaydet</string>

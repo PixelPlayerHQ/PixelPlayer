@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">Generer rapport</string>
     <string name="device_capabilities_report_regenerate">Regenerer</string>
     <string name="device_capabilities_report_share">Del</string>
-    <string name="device_capabilities_report_share_title">PixelPlayer-ytelsesrapport</string>
+    <string name="device_capabilities_report_share_title">Pista-ytelsesrapport</string>
     <string name="device_capabilities_report_title">Ytelsesrapport</string>
     <string name="device_capabilities_review_title">Avspilling krever gjennomgang</string>
     <string name="device_capabilities_storage_available">Tilgjengelig</string>
@@ -365,10 +365,10 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Endringslogg</string>
     <string name="presentation_batch_g_yes">Ja</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (;, ,, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere sammenlignes uten hensyn til store og små bokstaver.\n\n«Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler.\n\nSkråstrek bakover (\\) kan brukes som escape-tegn for tegndelimitere.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Velkommen til PixelPlayer %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Oppdater til den nyeste PixelPlayer-versjonen og bekreft at problemet fortsatt oppstår.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer-versjon:</string>
+    <string name="presentation_batch_g_artist_info_body">Pista deler artisttagger ved hjelp av tegndelimitere (;, ,, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere sammenlignes uten hensyn til store og små bokstaver.\n\n«Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler.\n\nSkråstrek bakover (\\) kan brukes som escape-tegn for tegndelimitere.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Velkommen til Pista %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Oppdater til den nyeste Pista-versjonen og bekreft at problemet fortsatt oppstår.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Pista-versjon:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>Nylig spilt og gjenoppretting av vedvarende kø holder lyttingen din klar.</item>
         <item>Sikkerhetskopiering og gjenoppretting v3 og verktøy for kontoadministrasjon er nå inkludert.</item>
@@ -461,7 +461,7 @@
         <item>Rettet flere feil som fikk appen til å krasje.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>Første offentlige FOSS-utgivelse av PixelPlayer.</item>
+        <item>Første offentlige FOSS-utgivelse av Pista.</item>
         <item>Inkluderer lokal avspilling, spillelister, favoritter, sangtekster, lyttestatistikk, dynamisk Material 3-tema, widgeter og sikkerhetskopiering/gjenoppretting.</item>
         <item>Beholder støtte for selvhostet Navidrome/Subsonic og Jellyfin, pluss valgfritt oppslag av sangtekster via LRCLIB og av artistbilder fra Deezer.</item>
     </string-array>

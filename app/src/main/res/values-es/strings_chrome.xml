@@ -11,10 +11,10 @@
     <string name="queue_name_selected_songs">Canciones seleccionadas</string>
 
     <!-- Player sheet, mini player and full player chrome -->
-    <string name="cd_player_sheet_collapsed">Panel del reproductor de PixelPlayer minimizado, %1$s</string>
-    <string name="cd_player_sheet_expanded">Panel del reproductor de PixelPlayer expandido, %1$s</string>
-    <string name="cd_player_sheet_collapsed_no_track">Panel del reproductor de PixelPlayer minimizado</string>
-    <string name="cd_player_sheet_expanded_no_track">Panel del reproductor de PixelPlayer expandido</string>
+    <string name="cd_player_sheet_collapsed">Panel del reproductor de Pista minimizado, %1$s</string>
+    <string name="cd_player_sheet_expanded">Panel del reproductor de Pista expandido, %1$s</string>
+    <string name="cd_player_sheet_collapsed_no_track">Panel del reproductor de Pista minimizado</string>
+    <string name="cd_player_sheet_expanded_no_track">Panel del reproductor de Pista expandido</string>
     <string name="mini_player_connecting_device">Conectando con el dispositivo…</string>
     <string name="mini_player_preparing_playback">Preparando la reproducción…</string>
     <string name="mini_player_loading_audio">Cargando audio…</string>

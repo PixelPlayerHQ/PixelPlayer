@@ -20,4 +20,19 @@ class VideoFormatTest {
         assertFalse(shouldResumeVideo(97_000, 100_000))
         assertFalse(shouldResumeVideo(50_000, 0))
     }
+
+    @Test
+    fun `shorts are upright videos of up to a minute`() {
+        assertTrue(isShortVideo(isPortrait = true, durationMs = 60_400))
+        assertFalse(isShortVideo(isPortrait = true, durationMs = 61_000))
+        assertFalse(isShortVideo(isPortrait = false, durationMs = 20_000))
+    }
+
+    @Test
+    fun `chapter ten follows chapter nine`() {
+        assertEquals(
+            listOf("Cap 1.mp4", "cap 2.mp4", "Cap 9.mp4", "Cap 10.mp4"),
+            listOf("Cap 10.mp4", "Cap 9.mp4", "cap 2.mp4", "Cap 1.mp4").sortedWith(NaturalOrder),
+        )
+    }
 }

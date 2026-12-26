@@ -17,7 +17,7 @@
     <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
     <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
     <string name="navidrome_streaming_format_original">原始</string>
-    <string name="navidrome_streaming_format_original_desc">按文件原样播放。服务器上为 PixelPlayer 设置的转码仍会生效。</string>
+    <string name="navidrome_streaming_format_original_desc">按文件原样播放。服务器上为 Pista 设置的转码仍会生效。</string>
     <string name="navidrome_streaming_format_opus">Opus</string>
     <string name="navidrome_streaming_format_opus_desc">同等音质下体积最小</string>
     <string name="navidrome_streaming_format_mp3">MP3</string>

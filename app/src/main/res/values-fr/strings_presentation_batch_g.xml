@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">Générer le rapport</string>
     <string name="device_capabilities_report_regenerate">Régénérer</string>
     <string name="device_capabilities_report_share">Partager</string>
-    <string name="device_capabilities_report_share_title">Rapport de performance PixelPlayer</string>
+    <string name="device_capabilities_report_share_title">Rapport de performance Pista</string>
     <string name="device_capabilities_report_title">Rapport de performance</string>
     <string name="device_capabilities_review_title">Lecture à vérifier</string>
     <string name="device_capabilities_storage_available">Disponible</string>
@@ -367,10 +367,10 @@
     <string name="presentation_batch_g_topbar_build_stable">Stable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Journal des modifications</string>
     <string name="presentation_batch_g_yes">Oui</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.\n\n« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.\n\nLa barre oblique inverse (\\) permet d\'échapper les délimiteurs de caractères.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Bienvenue dans PixelPlayer %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Passez à la dernière version de PixelPlayer et vérifiez que le problème persiste.</string>
-    <string name="presentation_batch_g_beta_sheet_env_version">Version de PixelPlayer :</string>
+    <string name="presentation_batch_g_artist_info_body">Pista sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.\n\n« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.\n\nLa barre oblique inverse (\\) permet d\'échapper les délimiteurs de caractères.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Bienvenue dans Pista %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Passez à la dernière version de Pista et vérifiez que le problème persiste.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Version de Pista :</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
         <item>La section Écouté récemment et la restauration de la file d\'attente persistante gardent votre session d\'écoute prête.</item>
         <item>Les outils de sauvegarde et restauration v3 et de gestion des comptes sont désormais inclus.</item>
@@ -463,7 +463,7 @@
         <item>Correction de plusieurs bugs qui provoquaient des plantages de l\'application.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_whats_new">
-        <item>Première version FOSS publique de PixelPlayer.</item>
+        <item>Première version FOSS publique de Pista.</item>
         <item>Comprend la lecture locale, les playlists, les favoris, les paroles, les statistiques d\'écoute, le thème dynamique Material 3, les widgets et la sauvegarde/restauration.</item>
         <item>Conserve la prise en charge de Navidrome/Subsonic et Jellyfin auto-hébergés, ainsi que les paroles LRCLIB et la recherche de visuels d\'artistes Deezer, en option.</item>
     </string-array>

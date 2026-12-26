@@ -40,7 +40,7 @@
     <string name="storage_usb_numbered">USB-накопитель %1$d</string>
     <string name="file_explorer_preparing">Подготовка папок…</string>
     <string name="file_explorer_loading">Загрузка папок…</string>
-    <string name="file_explorer_preparing_hint">Это может занять некоторое время, пока PixelPlayer сканирует доступные подпапки.</string>
+    <string name="file_explorer_preparing_hint">Это может занять некоторое время, пока Pista сканирует доступные подпапки.</string>
     <string name="file_explorer_song_count_over_99">99+ треков</string>
 
     <string name="lyrics_import_success">Текст песни импортирован</string>

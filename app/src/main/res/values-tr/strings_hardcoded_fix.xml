@@ -38,7 +38,7 @@
     <string name="storage_usb_numbered">USB depolama %1$d</string>
     <string name="file_explorer_preparing">Klasörler hazırlanıyor…</string>
     <string name="file_explorer_loading">Klasörler yükleniyor…</string>
-    <string name="file_explorer_preparing_hint">PixelPlayer mevcut alt klasörleri tararken bu işlem biraz sürebilir.</string>
+    <string name="file_explorer_preparing_hint">Pista mevcut alt klasörleri tararken bu işlem biraz sürebilir.</string>
     <string name="file_explorer_song_count_over_99">99+ Şarkı</string>
 
     <string name="lyrics_import_success">Şarkı sözleri içe aktarıldı</string>

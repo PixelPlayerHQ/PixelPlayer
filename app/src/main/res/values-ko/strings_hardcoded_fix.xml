@@ -37,7 +37,7 @@
     <string name="storage_usb_numbered">USB 저장공간 %1$d</string>
     <string name="file_explorer_preparing">폴더 준비 중…</string>
     <string name="file_explorer_loading">폴더 불러오는 중…</string>
-    <string name="file_explorer_preparing_hint">PixelPlayer가 하위 폴더를 스캔하는 동안 잠시 시간이 걸릴 수 있습니다.</string>
+    <string name="file_explorer_preparing_hint">Pista가 하위 폴더를 스캔하는 동안 잠시 시간이 걸릴 수 있습니다.</string>
     <string name="file_explorer_song_count_over_99">99곡 이상</string>
 
     <string name="lyrics_import_success">가사를 가져왔습니다</string>

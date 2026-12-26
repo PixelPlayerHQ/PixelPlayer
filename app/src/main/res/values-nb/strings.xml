@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Kompakt spillerlinje</string>
     <string name="widget_control_4x2_desc">Alle kontroller med tilfeldig avspilling og repetisjon</string>
     <string name="widget_grid_2x2_desc">Minimalistisk kvadratisk spiller</string>
-    <string name="app_name_change_message">Denne appen heter nå PixelPlayer. Fortsett å lytte!</string>
-    <string name="all_files_access_description">For å redigere sangmetadata (.mp3-filer) trenger PixelPlayer spesiell tilgang til alle filer. Dette lar oss endre sporenes tagger direkte. Gi denne tillatelsen på neste skjerm for å aktivere redigering av metadata.</string>
+    <string name="app_name_change_message">Denne appen heter nå Pista. Fortsett å lytte!</string>
+    <string name="all_files_access_description">For å redigere sangmetadata (.mp3-filer) trenger Pista spesiell tilgang til alle filer. Dette lar oss endre sporenes tagger direkte. Gi denne tillatelsen på neste skjerm for å aktivere redigering av metadata.</string>
     <string name="cloud_download_action">Last ned</string>
     <string name="cloud_download_queued">I kø</string>
     <string name="cloud_downloading">Laster ned…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Alle synkroniserte spor i skyen er allerede lastet ned eller satt i kø.</string>
     <string name="cloud_download_batch_failed">Kunne ikke sette alle nedlastinger fra skyen i kø. Sjekk Nedlastinger for spor som allerede er i kø.</string>
     <string name="cloud_download_export_folder_title">Eksportmappe</string>
-    <string name="cloud_download_export_folder_description">Kopier for bruk uten nett er alltid private for PixelPlayer. Velg en mappe, for eksempel Music, for å også lagre en egen kopi av nye nedlastinger.</string>
+    <string name="cloud_download_export_folder_description">Kopier for bruk uten nett er alltid private for Pista. Velg en mappe, for eksempel Music, for å også lagre en egen kopi av nye nedlastinger.</string>
     <string name="cloud_download_export_folder_selected">Lagrer kopier til: %1$s</string>
     <string name="cloud_download_export_choose_folder">Velg mappe</string>
     <string name="cloud_download_export_change_folder">Bytt mappe</string>

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_videos">동영상</string>
+    <string name="tab_music">음악</string>
+    <string name="tab_more">더보기</string>
 </resources>

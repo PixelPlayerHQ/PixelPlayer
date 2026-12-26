@@ -39,7 +39,7 @@
     <string name="import_list_creation_title">Liste importieren</string>
     <string name="import_list_creation_subtitle">Aus einem CSV-Export, einer M3U-Datei oder einer Textliste mit Songs</string>
     <string name="import_list_title">Liste importieren</string>
-    <string name="import_list_intro">Übernimm eine Playlist aus einer anderen App. PixelPlayer findet jeden Song in deiner Bibliothek; du kannst die Treffer vor dem Speichern prüfen und korrigieren.</string>
+    <string name="import_list_intro">Übernimm eine Playlist aus einer anderen App. Pista findet jeden Song in deiner Bibliothek; du kannst die Treffer vor dem Speichern prüfen und korrigieren.</string>
     <string name="import_list_formats">Funktioniert mit Exportify-CSV-Dateien, M3U- oder M3U8-Dateien und einfachen Listen mit einer Zeile „Artist - Title“ pro Song.</string>
     <string name="import_list_choose_file">Datei auswählen</string>
     <string name="import_list_paste_label">Oder Liste einfügen</string>

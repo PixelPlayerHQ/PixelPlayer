@@ -1,11 +1,11 @@
 <resources>
-    <string name="app_name" translatable="false">PixelPlayer</string>
+    <string name="app_name" translatable="false">Pista</string>
     <string name="app_name_change_title">Alterar nome do aplicativo</string>
-    <string name="app_name_change_message">Este aplicativo agora é o PixelPlayer. Continue ouvindo!</string>
+    <string name="app_name_change_message">Este aplicativo agora é o Pista. Continue ouvindo!</string>
     <string name="do_not_show_again">Não mostrar novamente</string>
     <string name="dismiss">Dispensar</string>
     <string name="all_files_access_title">Permissão especial necessária</string>
-    <string name="all_files_access_description">Para editar os metadados das músicas (arquivos .mp3), o PixelPlayer precisa de acesso especial a todos os arquivos. Isso permite modificar diretamente as tags das faixas. Conceda essa permissão na próxima tela para ativar a edição de metadados.</string>
+    <string name="all_files_access_description">Para editar os metadados das músicas (arquivos .mp3), o Pista precisa de acesso especial a todos os arquivos. Isso permite modificar diretamente as tags das faixas. Conceda essa permissão na próxima tela para ativar a edição de metadados.</string>
     <string name="grant_permission_button">Conceder permissão</string>
     <string name="error">Erro</string>
     <string name="ok">OK</string>
@@ -123,7 +123,7 @@
     <string name="playlist_share_failed">Não foi possível compartilhar: %1$s</string>
     <string name="playlist_none_to_export">Não há playlists para exportar</string>
     <string name="playlist_export_failed">Falha ao exportar: %1$s</string>
-    <string name="playlist_export_folder_display" translatable="false">Music/PixelPlayer Exports</string>
+    <string name="playlist_export_folder_display" translatable="false">Music/Pista Exports</string>
     <string name="error_unknown">Erro desconhecido</string>
 
 
@@ -286,10 +286,10 @@
     <string name="queue_name_liked_songs_shuffled">Músicas favoritas (ordem aleatória)</string>
     <string name="queue_name_selected_songs">Músicas selecionadas</string>
 
-    <string name="cd_player_sheet_collapsed">Painel do reprodutor do PixelPlayer recolhido, %1$s</string>
-    <string name="cd_player_sheet_expanded">Painel do reprodutor do PixelPlayer expandido, %1$s</string>
-    <string name="cd_player_sheet_collapsed_no_track">Painel do reprodutor do PixelPlayer recolhido</string>
-    <string name="cd_player_sheet_expanded_no_track">Painel do reprodutor do PixelPlayer expandido</string>
+    <string name="cd_player_sheet_collapsed">Painel do reprodutor do Pista recolhido, %1$s</string>
+    <string name="cd_player_sheet_expanded">Painel do reprodutor do Pista expandido, %1$s</string>
+    <string name="cd_player_sheet_collapsed_no_track">Painel do reprodutor do Pista recolhido</string>
+    <string name="cd_player_sheet_expanded_no_track">Painel do reprodutor do Pista expandido</string>
     <string name="mini_player_connecting_device">Conectando ao dispositivo…</string>
     <string name="mini_player_preparing_playback">Preparando a reprodução…</string>
     <string name="mini_player_loading_audio">Carregando áudio…</string>
@@ -321,7 +321,7 @@
     <string name="cloud_download_nothing_to_queue">Todas as faixas de nuvem sincronizadas já foram baixadas ou estão na fila.</string>
     <string name="cloud_download_batch_failed">Não foi possível enfileirar todos os downloads da nuvem. Verifique em Downloads se há faixas já enfileiradas.</string>
     <string name="cloud_download_export_folder_title">Pasta de exportação</string>
-    <string name="cloud_download_export_folder_description">As cópias offline sempre ficam privadas no PixelPlayer. Escolha uma pasta, como Music, para também salvar uma cópia separada dos novos downloads.</string>
+    <string name="cloud_download_export_folder_description">As cópias offline sempre ficam privadas no Pista. Escolha uma pasta, como Music, para também salvar uma cópia separada dos novos downloads.</string>
     <string name="cloud_download_export_folder_selected">Salvando cópias em: %1$s</string>
     <string name="cloud_download_export_choose_folder">Escolher pasta</string>
     <string name="cloud_download_export_change_folder">Alterar pasta</string>

@@ -38,7 +38,7 @@
     <string name="import_list_creation_title">导入列表</string>
     <string name="import_list_creation_subtitle">从 CSV 导出文件、M3U 文件或歌曲文本列表导入</string>
     <string name="import_list_title">导入列表</string>
-    <string name="import_list_intro">从其他应用导入歌单。PixelPlayer 会在你的曲库中查找每首歌曲；保存前你可以检查并修正匹配结果。</string>
+    <string name="import_list_intro">从其他应用导入歌单。Pista 会在你的曲库中查找每首歌曲；保存前你可以检查并修正匹配结果。</string>
     <string name="import_list_formats">支持 Exportify CSV 文件、M3U 或 M3U8 文件，以及每行一首“歌手 - 歌名”的纯文本列表。</string>
     <string name="import_list_choose_file">选择文件</string>
     <string name="import_list_paste_label">或粘贴列表</string>

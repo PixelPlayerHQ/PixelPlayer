@@ -17,7 +17,7 @@
     <string name="auth_select_libraries_subtitle">Na tomto serveru je více hudebních knihoven. Vyberte, které chcete synchronizovat. Později to můžete změnit v přehledu serveru.</string>
     <string name="auth_select_libraries_confirm">Uložit a synchronizovat</string>
     <string name="auth_navidrome_subtitle">Připojte se k vlastnímu hudebnímu serveru</string>
-    <string name="auth_navidrome_info_card">Funguje s Navidrome, gonic, LMS, Nextcloud Music, Airsonic a dalšími servery kompatibilními s rozhraním Subsonic API. PixelPlayer rozpozná, co váš server podporuje, a využije to.</string>
+    <string name="auth_navidrome_info_card">Funguje s Navidrome, gonic, LMS, Nextcloud Music, Airsonic a dalšími servery kompatibilními s rozhraním Subsonic API. Pista rozpozná, co váš server podporuje, a využije to.</string>
     <string name="auth_navidrome_server_url_hint">Zadejte úplnou adresu serveru včetně http:// pro místní servery nebo https:// pro vzdálené.</string>
     <string name="auth_navidrome_username_hint">Zadejte své uživatelské jméno pro Subsonic nebo Navidrome.</string>
     <string name="auth_navidrome_password_hint">Můžete použít i heslo aplikace, pokud ho server podporuje.</string>

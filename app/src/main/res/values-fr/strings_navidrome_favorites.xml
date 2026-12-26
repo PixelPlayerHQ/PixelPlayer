@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Synchroniser les titres aimés avec Navidrome / Subsonic ?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer peut garder vos titres aimés et les étoiles sur %1$s synchronisés dans les deux sens. Choisissez comment les combiner cette première fois.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer peut garder vos titres aimés et les étoiles de votre serveur synchronisés dans les deux sens. Choisissez comment les combiner cette première fois.</string>
+    <string name="navidrome_favorites_link_body">Pista peut garder vos titres aimés et les étoiles sur %1$s synchronisés dans les deux sens. Choisissez comment les combiner cette première fois.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista peut garder vos titres aimés et les étoiles de votre serveur synchronisés dans les deux sens. Choisissez comment les combiner cette première fois.</string>
     <string name="navidrome_favorites_mode_merge_title">Fusionner les deux</string>
     <string name="navidrome_favorites_mode_merge_body">Les titres aimés dans l\'application reçoivent une étoile sur le serveur, et les titres étoilés sur le serveur sont ajoutés à vos titres aimés dans l\'application. Rien n\'est supprimé.</string>
     <string name="navidrome_favorites_mode_server_title">Utiliser les étoiles du serveur</string>
@@ -23,9 +23,9 @@
         <item quantity="other">Retirer %1$d titres de vos titres aimés dans l\'application ?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d titre que vous avez aimé dans l\'application n\'a pas d\'étoile sur le serveur. Il sera retiré de vos titres aimés dans PixelPlayer.</item>
-        <item quantity="many">%1$d titres que vous avez aimés dans l\'application n\'ont pas d\'étoile sur le serveur. Ils seront retirés de vos titres aimés dans PixelPlayer.</item>
-        <item quantity="other">%1$d titres que vous avez aimés dans l\'application n\'ont pas d\'étoile sur le serveur. Ils seront retirés de vos titres aimés dans PixelPlayer.</item>
+        <item quantity="one">%1$d titre que vous avez aimé dans l\'application n\'a pas d\'étoile sur le serveur. Il sera retiré de vos titres aimés dans Pista.</item>
+        <item quantity="many">%1$d titres que vous avez aimés dans l\'application n\'ont pas d\'étoile sur le serveur. Ils seront retirés de vos titres aimés dans Pista.</item>
+        <item quantity="other">%1$d titres que vous avez aimés dans l\'application n\'ont pas d\'étoile sur le serveur. Ils seront retirés de vos titres aimés dans Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Retirer %1$d étoile du serveur ?</item>

@@ -21,7 +21,7 @@
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">所选书签将被永久删除，此操作无法撤销。</string>
     <string name="nav_error_genre_id_missing">错误：缺少流派ID</string>
-    <string name="easter_egg_thank_you">感谢使用 PixelPlayer！</string>
+    <string name="easter_egg_thank_you">感谢使用 Pista！</string>
 
     <string name="word_delimiter_section_title">当前词语分隔符</string>
     <string name="word_delimiter_section_subtitle">这些关键词在两侧存在空格时用于拆分歌手名称，匹配不区分大小写。点击可移除。</string>
@@ -65,7 +65,7 @@
     <string name="setup_theme_footer">后续可在 设置＞外观＞应用主题 中修改。</string>
     <string name="setup_recommended">推荐</string>
     <string name="setup_external_services_title">可选在线服务</string>
-    <string name="setup_external_services_subtitle">PixelPlayer 默认离线运行，按需开启需要的联网查询功能。</string>
+    <string name="setup_external_services_subtitle">Pista 默认离线运行，按需开启需要的联网查询功能。</string>
     <string name="setup_external_lyrics_title">来自 LRCLIB 的在线歌词</string>
     <string name="setup_external_lyrics_description">本地或内嵌歌词缺失时，从 lrclib.net 搜索歌词。</string>
     <string name="setup_external_artist_images_title">来自 Deezer 的艺术家封面</string>
@@ -113,7 +113,7 @@
     <string name="setup_excluded_folders_description">默认扫描全部文件夹，选择需要忽略的目录，建立音乐库时不会读取。</string>
     <string name="setup_choose_folders_ignore">选择要忽略的文件夹</string>
     <string name="setup_permission_media_title">媒体权限</string>
-    <string name="setup_permission_media_description">PixelPlayer 需要访问音频文件来构建音乐库。</string>
+    <string name="setup_permission_media_description">Pista 需要访问音频文件来构建音乐库。</string>
     <string name="setup_permission_granted">权限已授予</string>
     <string name="setup_open_settings">打开设置</string>
     <string name="setup_permission_blocked_description">Android 不会再次显示此请求。您可以在应用设置中授予该权限。</string>
@@ -124,16 +124,16 @@
     <string name="setup_permission_alarms_title">闹钟与提醒</string>
     <string name="setup_permission_alarms_description">可选，若使用睡眠定时，建议开启，保证准时停止播放。</string>
     <string name="setup_battery_optimization_title">电池优化</string>
-    <string name="setup_battery_optimization_description">某些 Android 设备会强制结束后台应用。请为 PixelPlayer 禁用电池优化，以防止意外的播放中断。</string>
+    <string name="setup_battery_optimization_description">某些 Android 设备会强制结束后台应用。请为 Pista 禁用电池优化，以防止意外的播放中断。</string>
     <string name="setup_disable_battery_optimization">禁用优化</string>
     <string name="setup_grant_permission_generic">授予权限</string>
     <string name="setup_backup_have_title">你是否拥有备份？</string>
-    <string name="setup_backup_have_description">如果你有 PixelPlayer 的备份，可以现在恢复，省去本机大部分设置步骤。</string>
+    <string name="setup_backup_have_description">如果你有 Pista 的备份，可以现在恢复，省去本机大部分设置步骤。</string>
     <string name="setup_inspecting_backup">正在检查备份</string>
     <string name="setup_restoring_backup">正在恢复备份</string>
     <string name="setup_import_backup">导入备份</string>
     <string name="setup_theme_dark_title">深色</string>
-    <string name="setup_theme_dark_description">PixelPlayer 默认 Material 3 深色主题。</string>
+    <string name="setup_theme_dark_description">Pista 默认 Material 3 深色主题。</string>
     <string name="setup_theme_light_title">浅色</string>
     <string name="setup_theme_light_description">全局明亮的 Material 3 界面。</string>
     <string name="setup_theme_follow_title">跟随系统</string>
@@ -149,7 +149,7 @@
 
     <string name="home_your_mix_title">为你\n推荐</string>
     <string name="home_empty_placeholder_title">暂无内容</string>
-    <string name="home_empty_placeholder_subtitle">当 PixelPlayer 找到歌曲或同步来源后，推荐内容会显示在这里。</string>
+    <string name="home_empty_placeholder_subtitle">当 Pista 找到歌曲或同步来源后，推荐内容会显示在这里。</string>
     <string name="home_empty_placeholder_refresh">刷新</string>
     <string name="cd_shuffle_play">随机播放</string>
     <string name="cd_album_art_for_title">%1$s 的专辑封面</string>
@@ -177,7 +177,7 @@
     <string name="crash_report_stack_preview_label">堆栈信息（预览）：</string>
     <string name="crash_report_clipboard_label">崩溃日志</string>
     <string name="toast_crash_log_copied">崩溃日志已复制到剪贴板</string>
-    <string name="crash_report_share_subject">PixelPlayer 崩溃报告</string>
+    <string name="crash_report_share_subject">Pista 崩溃报告</string>
     <string name="crash_report_share_chooser">分享崩溃报告</string>
     <string name="action_copy">复制</string>
     <string name="action_share">分享</string>

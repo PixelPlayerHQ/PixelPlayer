@@ -16,7 +16,7 @@
     <string name="recap_summary_kicker_month">Your month at a glance</string>
     <string name="recap_summary_title_month">My %1$s in music</string>
     <string name="recap_summary_title_so_far_month">My %1$s so far</string>
-    <string name="recap_share_text_month">My %1$s in music, made with PixelPlayer</string>
+    <string name="recap_share_text_month">My %1$s in music, made with Pista</string>
 
     <!-- Recap mix. %1$s is a year or a month and year, e.g. "2026" or "November 2026". -->
     <string name="recap_mix_name">%1$s Recap mix</string>

@@ -40,7 +40,7 @@
     <string name="import_list_creation_title">Importer une liste</string>
     <string name="import_list_creation_subtitle">Depuis un export CSV, un fichier M3U ou une liste de titres en texte</string>
     <string name="import_list_title">Importer une liste</string>
-    <string name="import_list_intro">Importez une playlist depuis une autre application. PixelPlayer retrouve chaque titre dans votre bibliothèque ; vous pouvez vérifier et corriger les correspondances avant d\'enregistrer.</string>
+    <string name="import_list_intro">Importez une playlist depuis une autre application. Pista retrouve chaque titre dans votre bibliothèque ; vous pouvez vérifier et corriger les correspondances avant d\'enregistrer.</string>
     <string name="import_list_formats">Compatible avec les fichiers CSV Exportify, les fichiers M3U ou M3U8 et les listes simples avec un « Artiste - Titre » par ligne.</string>
     <string name="import_list_choose_file">Choisir un fichier</string>
     <string name="import_list_paste_label">Ou collez une liste</string>

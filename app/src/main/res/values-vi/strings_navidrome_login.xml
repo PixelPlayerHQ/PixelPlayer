@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Máy chủ này không chấp nhận đăng nhập bằng mã khóa. Hãy chọn Mật khẩu và thử lại.</string>
     <string name="navidrome_error_auth_method_unsupported">Máy chủ này không hỗ trợ phương thức đăng nhập đã chọn. Hãy chọn phương thức khác và thử lại.</string>
     <string name="navidrome_error_not_authorized">Máy chủ đã từ chối truy cập. Nếu máy chủ nằm sau proxy ngược có đăng nhập riêng, hãy cho phép các yêu cầu tới /rest/ đi qua.</string>
-    <string name="navidrome_error_server_too_old">API Subsonic của máy chủ này quá cũ đối với PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">API Subsonic của máy chủ này quá cũ đối với Pista.</string>
     <string name="navidrome_error_client_too_old">Máy chủ này cần ứng dụng Subsonic mới hơn.</string>
     <string name="navidrome_error_not_subsonic">Không tìm thấy API Subsonic tại địa chỉ này. Hãy kiểm tra URL, cổng và tiền tố đường dẫn (nếu có).</string>
     <string name="navidrome_error_rate_limited">Máy chủ đang giới hạn yêu cầu. Hãy chờ một lát và thử lại.</string>

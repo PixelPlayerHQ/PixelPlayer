@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">شريط مشغل مضغوط</string>
     <string name="widget_control_4x2_desc">عناصر تحكم كاملة مع التشغيل العشوائي والتكرار</string>
     <string name="widget_grid_2x2_desc">مشغل مربع بسيط</string>
-    <string name="app_name_change_message">هذا التطبيق أصبح الآن PixelPlayer. واصل الاستماع!</string>
-    <string name="all_files_access_description">لتعديل البيانات الوصفية للأغاني (ملفات .mp3)، يحتاج PixelPlayer إلى إذن خاص للوصول إلى جميع الملفات. يتيح لنا ذلك تعديل وسوم المسارات مباشرةً. يرجى منح هذا الإذن في الشاشة التالية لتمكين تعديل البيانات الوصفية.</string>
+    <string name="app_name_change_message">هذا التطبيق أصبح الآن Pista. واصل الاستماع!</string>
+    <string name="all_files_access_description">لتعديل البيانات الوصفية للأغاني (ملفات .mp3)، يحتاج Pista إلى إذن خاص للوصول إلى جميع الملفات. يتيح لنا ذلك تعديل وسوم المسارات مباشرةً. يرجى منح هذا الإذن في الشاشة التالية لتمكين تعديل البيانات الوصفية.</string>
     <string name="cloud_download_action">تنزيل</string>
     <string name="cloud_download_queued">في قائمة الانتظار</string>
     <string name="cloud_downloading">جاري التنزيل…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">تم تنزيل جميع المسارات السحابية المزامنة أو وضعها في قائمة الانتظار بالفعل.</string>
     <string name="cloud_download_batch_failed">تعذر وضع جميع تنزيلات السحابة في قائمة الانتظار. تحقق من التنزيلات بحثاً عن مسارات تم إدراجها بالفعل.</string>
     <string name="cloud_download_export_folder_title">مجلد التصدير</string>
-    <string name="cloud_download_export_folder_description">تبقى النسخ دون اتصال خاصة بـ PixelPlayer دائماً. اختر مجلداً، مثل Music، لحفظ نسخة منفصلة من التنزيلات الجديدة أيضاً.</string>
+    <string name="cloud_download_export_folder_description">تبقى النسخ دون اتصال خاصة بـ Pista دائماً. اختر مجلداً، مثل Music، لحفظ نسخة منفصلة من التنزيلات الجديدة أيضاً.</string>
     <string name="cloud_download_export_folder_selected">حفظ النسخ في: %1$s</string>
     <string name="cloud_download_export_choose_folder">اختيار مجلد</string>
     <string name="cloud_download_export_change_folder">تغيير المجلد</string>

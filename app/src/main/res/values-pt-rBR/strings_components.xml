@@ -93,7 +93,7 @@
     <string name="song_info_choose_tone">Definir como som</string>
     <string name="cd_choose_song_tone">Escolha como usar esta música como som do sistema</string>
     <string name="song_info_tone_picker_title">Usar esta música como</string>
-    <string name="song_info_tone_picker_body">Escolha onde o PixelPlayer deve instalar este som.</string>
+    <string name="song_info_tone_picker_body">Escolha onde o Pista deve instalar este som.</string>
     <string name="song_info_tone_ringtone_title">Toque do telefone</string>
     <string name="song_info_tone_ringtone_subtitle">Chamadas recebidas</string>
     <string name="song_info_tone_notification_title">Som de notificação</string>
@@ -107,7 +107,7 @@
     <string name="song_info_tone_ringtone_label">toque</string>
     <string name="song_info_tone_notification_label">som de notificação</string>
     <string name="song_info_tone_alarm_label">som do alarme</string>
-    <string name="song_info_ringtone_permission_prompt">Ative Modificar configurações do sistema e volte ao PixelPlayer para concluir automaticamente.</string>
+    <string name="song_info_ringtone_permission_prompt">Ative Modificar configurações do sistema e volte ao Pista para concluir automaticamente.</string>
     <string name="song_info_ringtone_permission_missing">A opção Modificar configurações do sistema não foi ativada.</string>
     <string name="song_info_ringtone_local_only">Somente músicas locais podem ser usadas como toques.</string>
     <string name="song_info_ringtone_missing_file">Não foi possível preparar este arquivo de áudio como toque.</string>

@@ -7,7 +7,7 @@
     <string name="share_card_cd_save">Lagre til galleri</string>
     <string name="share_card_cd_share">Del bilde</string>
     <string name="share_card_chooser_title">Del kort</string>
-    <string name="share_card_saved">Lagret i Pictures/PixelPlayer</string>
+    <string name="share_card_saved">Lagret i Pictures/Pista</string>
     <string name="share_card_save_failed">Kunne ikke lagre bildet</string>
     <string name="share_card_share_failed">Kunne ikke dele bildet</string>
     <string name="share_card_preview_description">Forhåndsvisning av kortet som skal deles</string>

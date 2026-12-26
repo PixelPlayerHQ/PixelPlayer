@@ -286,11 +286,11 @@
     <string name="toast_regenerated_palettes_partial">%2$d개 중 %1$d개의 앨범 아트 팔레트가 재생성되었습니다</string>
     <string name="toast_stats_regeneration_started">통계 재생성 시작됨</string>
     <string name="working_ellipsis">작업 중…</string>
-    <string name="setcat_about_pixelplayer_title">PixelPlayer 정보</string>
+    <string name="setcat_about_pixelplayer_title">Pista 정보</string>
     <string name="updates_title">업데이트</string>
     <string name="updates_settings_subtitle">버전 확인 및 릴리스 채널</string>
     <string name="updates_check_row_title">업데이트 확인</string>
-    <string name="updates_installed_title">PixelPlayer 업데이트 완료</string>
+    <string name="updates_installed_title">Pista 업데이트 완료</string>
     <string name="updates_installed_version">설치된 버전: %1$s</string>
     <string name="updates_channel_stable">안정</string>
     <string name="updates_channel_alpha">알파</string>
@@ -308,7 +308,7 @@
     <string name="updates_status_reinstall_signature">버전 %1$s 업데이트는 현재 빌드 위에 설치할 수 없습니다. 서명 키가 다르거나 패키지 이름이 다르기 때문입니다(예: 디버그 빌드).</string>
     <string name="updates_status_downloading">%1$s 다운로드 중…</string>
     <string name="updates_status_downloading_progress">%1$s 다운로드 중… %2$d%%</string>
-    <string name="updates_status_permission">%1$s(으)로 업데이트를 마치려면 PixelPlayer가 앱을 설치할 수 있도록 허용하세요.</string>
+    <string name="updates_status_permission">%1$s(으)로 업데이트를 마치려면 Pista가 앱을 설치할 수 있도록 허용하세요.</string>
     <string name="updates_status_confirm">시스템 창에서 %1$s 설치를 확인하세요.</string>
     <string name="updates_status_installing">%1$s 설치 중…</string>
     <string name="updates_error_check">업데이트 서버에 연결할 수 없습니다. 연결 상태를 확인하고 다시 시도해 주세요.</string>
@@ -335,8 +335,8 @@
     <string name="updates_switch_action_close">닫기</string>
     <string name="updates_notification_channel">앱 업데이트</string>
     <string name="updates_notification_title">업데이트 사용 가능</string>
-    <string name="updates_notification_text">PixelPlayer %1$s 버전을 설치할 준비가 되었습니다.</string>
-    <string name="updates_notification_confirm_title">PixelPlayer 업데이트 마무리</string>
+    <string name="updates_notification_text">Pista %1$s 버전을 설치할 준비가 되었습니다.</string>
+    <string name="updates_notification_confirm_title">Pista 업데이트 마무리</string>
     <string name="updates_notification_confirm_text">탭하여 설치를 확인하세요.</string>
     <string name="setcat_m3u_sync_section">플레이리스트 동기화</string>
     <string name="setcat_m3u_sync_title">자동 M3U 동기화</string>
@@ -367,7 +367,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">아티스트당 최소 트랙 수</string>
     <string name="setcat_system_font_title">시스템 글꼴 사용</string>
-    <string name="setcat_system_font_subtitle">PixelPlayer의 둥근 글꼴 대신 Android 기본 글꼴을 사용합니다.</string>
+    <string name="setcat_system_font_subtitle">Pista의 둥근 글꼴 대신 Android 기본 글꼴을 사용합니다.</string>
     <string name="setcat_interface_scale_title">인터페이스 크기</string>
     <string name="setcat_interface_scale_subtitle">Android 디스플레이 설정을 변경하지 않고 앱 인터페이스 크기를 조절합니다.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

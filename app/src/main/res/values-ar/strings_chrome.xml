@@ -11,10 +11,10 @@
     <string name="queue_name_selected_songs">الأغاني المحددة</string>
 
     <!-- Player sheet, mini player and full player chrome -->
-    <string name="cd_player_sheet_collapsed">لوحة مشغّل PixelPlayer مطويّة، %1$s</string>
-    <string name="cd_player_sheet_expanded">لوحة مشغّل PixelPlayer موسّعة، %1$s</string>
-    <string name="cd_player_sheet_collapsed_no_track">لوحة مشغّل PixelPlayer مطويّة</string>
-    <string name="cd_player_sheet_expanded_no_track">لوحة مشغّل PixelPlayer موسّعة</string>
+    <string name="cd_player_sheet_collapsed">لوحة مشغّل Pista مطويّة، %1$s</string>
+    <string name="cd_player_sheet_expanded">لوحة مشغّل Pista موسّعة، %1$s</string>
+    <string name="cd_player_sheet_collapsed_no_track">لوحة مشغّل Pista مطويّة</string>
+    <string name="cd_player_sheet_expanded_no_track">لوحة مشغّل Pista موسّعة</string>
     <string name="mini_player_connecting_device">جاري الاتصال بالجهاز…</string>
     <string name="mini_player_preparing_playback">جاري تجهيز التشغيل…</string>
     <string name="mini_player_loading_audio">جاري تحميل الصوت…</string>

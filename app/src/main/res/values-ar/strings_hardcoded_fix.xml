@@ -42,7 +42,7 @@
     <string name="storage_usb_numbered">وحدة تخزين USB ‏%1$d</string>
     <string name="file_explorer_preparing">جاري تجهيز المجلدات…</string>
     <string name="file_explorer_loading">جاري تحميل المجلدات…</string>
-    <string name="file_explorer_preparing_hint">قد يستغرق هذا بعض الوقت بينما يفحص PixelPlayer المجلدات الفرعية المتاحة.</string>
+    <string name="file_explorer_preparing_hint">قد يستغرق هذا بعض الوقت بينما يفحص Pista المجلدات الفرعية المتاحة.</string>
     <string name="file_explorer_song_count_over_99">أكثر من 99 أغنية</string>
 
     <string name="lyrics_import_success">تم استيراد كلمات الأغنية بنجاح</string>

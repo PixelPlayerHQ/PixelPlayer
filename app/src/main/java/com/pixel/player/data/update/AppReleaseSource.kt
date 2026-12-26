@@ -50,7 +50,7 @@ class AppReleaseSource @Inject constructor(
     }
 
     companion object {
-        private const val PROJECT_URL = "https://github.com/PixelPlayerHQ/PixelPlayer"
+        private const val PROJECT_URL = "https://github.com/Breiner1412/PixelPlayer"
 
         internal const val RELEASES_URL = "$PROJECT_URL/releases"
 
@@ -60,7 +60,7 @@ class AppReleaseSource @Inject constructor(
         internal const val PUBLISHED_PACKAGE = "com.pixel.player"
         private const val FDROID_REPO = "https://f-droid.org/repo"
         private const val GITHUB_RELEASES_API =
-            "https://api.github.com/repos/PixelPlayerHQ/PixelPlayer/releases"
+            "https://api.github.com/repos/Breiner1412/PixelPlayer/releases"
 
         fun fdroidPageUrl(packageName: String) = "https://f-droid.org/packages/$packageName/"
 

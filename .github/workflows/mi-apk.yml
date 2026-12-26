@@ -2,9 +2,15 @@ name: Compilar mi APK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [pista]
 
 permissions:
   contents: read
+
+concurrency:
+  group: mi-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -20,29 +26,47 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6.5.0
 
-      # Firma temporal: sirve para la primera prueba.
-      # Luego se cambia por una firma propia para poder actualizar sin desinstalar.
-      - name: Crear firma temporal
+      # Con los secretos PISTA_KEYSTORE_B64 y PISTA_KEYSTORE_PASSWORD la firma es siempre la misma
+      # y cada APK se instala encima del anterior. Sin ellos se crea una firma de prueba.
+      - name: Preparar la firma
+        env:
+          KEYSTORE_B64: ${{ secrets.PISTA_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PISTA_KEYSTORE_PASSWORD }}
         run: |
-          PASS="$(openssl rand -hex 24)"
-          keytool -genkey -keystore prueba.jks -alias prueba -keyalg RSA -keysize 4096 -validity 10000 \
-            -storepass "$PASS" -keypass "$PASS" -dname "CN=Prueba"
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d '[:space:]' | base64 -d > firma.jks
+            PASS="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]')"
+            keytool -list -keystore firma.jks -storepass "$PASS" -alias pista > /dev/null
+            echo "::notice::Firma fija de Pista"
+          else
+            PASS="$(openssl rand -hex 24)"
+            keytool -genkey -keystore firma.jks -alias pista -keyalg RSA -keysize 4096 -validity 10000 \
+              -storepass "$PASS" -keypass "$PASS" -dname "CN=Prueba"
+            echo "::warning::Firma de prueba: faltan los secretos, este APK no servira para actualizar"
+          fi
           {
-            echo "storeFile=prueba.jks"
+            echo "storeFile=firma.jks"
             echo "storePassword=$PASS"
-            echo "keyAlias=prueba"
+            echo "keyAlias=pista"
             echo "keyPassword=$PASS"
           } > keystore.properties
 
       - name: Compilar
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleRelease -Ppixelplayer.enableAbiSplits=true
+          ./gradlew :app:assembleRelease -Ppixelplayer.enableAbiSplits=true -PAPP_VERSION_CODE=${{ github.run_number }}
+
+      - name: Revisar el APK
+        run: |
+          APK=app/build/outputs/apk/release/app-arm64-v8a-release.apk
+          TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)"
+          "$TOOLS/aapt2" dump badging "$APK" | grep -E "^(package|application-label:|application-label-es|sdkVersion|targetSdkVersion|native-code)"
+          "$TOOLS/apksigner" verify --print-certs "$APK" | head -4
 
       - name: Guardar APK
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: mi-reproductor
+          name: pista
           path: app/build/outputs/apk/release/app-arm64-v8a-release.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30

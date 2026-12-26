@@ -286,11 +286,11 @@
     <string name="toast_regenerated_palettes_partial">Palettes de pochettes régénérées : %1$d sur %2$d</string>
     <string name="toast_stats_regeneration_started">Régénération des statistiques démarrée</string>
     <string name="working_ellipsis">Travail en cours…</string>
-    <string name="setcat_about_pixelplayer_title">À propos de PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">À propos de Pista</string>
     <string name="updates_title">Mises à jour</string>
     <string name="updates_settings_subtitle">Vérification des versions et canal de publication</string>
     <string name="updates_check_row_title">Rechercher des mises à jour</string>
-    <string name="updates_installed_title">PixelPlayer mis à jour</string>
+    <string name="updates_installed_title">Pista mis à jour</string>
     <string name="updates_installed_version">Installée : %1$s</string>
     <string name="updates_channel_stable">Stable</string>
     <string name="updates_channel_alpha">Alpha</string>
@@ -308,7 +308,7 @@
     <string name="updates_status_reinstall_signature">La version %1$s ne peut pas être installée par-dessus cette version : elle est signée avec une clé différente ou utilise un nom de paquet différent (par exemple, une version de débogage).</string>
     <string name="updates_status_downloading">Téléchargement de %1$s…</string>
     <string name="updates_status_downloading_progress">Téléchargement de %1$s… %2$d %%</string>
-    <string name="updates_status_permission">Autorisez PixelPlayer à installer des applications pour terminer la mise à jour vers %1$s.</string>
+    <string name="updates_status_permission">Autorisez Pista à installer des applications pour terminer la mise à jour vers %1$s.</string>
     <string name="updates_status_confirm">Confirmez l\'installation de %1$s dans la boîte de dialogue du système.</string>
     <string name="updates_status_installing">Installation de %1$s…</string>
     <string name="updates_error_check">Impossible de joindre le serveur de mises à jour. Vérifiez votre connexion et réessayez.</string>
@@ -335,8 +335,8 @@
     <string name="updates_switch_action_close">Fermer</string>
     <string name="updates_notification_channel">Mises à jour de l\'application</string>
     <string name="updates_notification_title">Mise à jour disponible</string>
-    <string name="updates_notification_text">PixelPlayer %1$s est prêt à être installé.</string>
-    <string name="updates_notification_confirm_title">Terminer la mise à jour de PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s est prêt à être installé.</string>
+    <string name="updates_notification_confirm_title">Terminer la mise à jour de Pista</string>
     <string name="updates_notification_confirm_text">Appuyez pour confirmer l\'installation.</string>
     <string name="setcat_m3u_sync_section">Synchronisation des playlists</string>
     <string name="setcat_m3u_sync_title">Synchronisation M3U automatique</string>
@@ -367,7 +367,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">Titres minimum par artiste</string>
     <string name="setcat_system_font_title">Utiliser la police du système</string>
-    <string name="setcat_system_font_subtitle">Utiliser la police par défaut d\'Android au lieu de la police arrondie de PixelPlayer.</string>
+    <string name="setcat_system_font_subtitle">Utiliser la police par défaut d\'Android au lieu de la police arrondie de Pista.</string>
     <string name="setcat_interface_scale_title">Taille de l\'interface</string>
     <string name="setcat_interface_scale_subtitle">Redimensionner l\'interface de l\'application sans modifier les paramètres d\'affichage d\'Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

@@ -39,7 +39,7 @@
     <string name="import_list_creation_title">Importer en liste</string>
     <string name="import_list_creation_subtitle">Fra en CSV-eksport, en M3U-fil eller en tekstliste med sanger</string>
     <string name="import_list_title">Importer en liste</string>
-    <string name="import_list_intro">Hent en spilleliste fra en annen app. PixelPlayer finner hver sang i biblioteket ditt; du kan kontrollere og rette treffene før du lagrer.</string>
+    <string name="import_list_intro">Hent en spilleliste fra en annen app. Pista finner hver sang i biblioteket ditt; du kan kontrollere og rette treffene før du lagrer.</string>
     <string name="import_list_formats">Fungerer med Exportify CSV-filer, M3U- eller M3U8-filer og vanlige lister med én «Artist - Tittel» per linje.</string>
     <string name="import_list_choose_file">Velg en fil</string>
     <string name="import_list_paste_label">Eller lim inn en liste</string>

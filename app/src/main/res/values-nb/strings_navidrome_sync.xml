@@ -10,7 +10,7 @@
     <string name="navidrome_sync_notification_title">Synkroniserer %1$s</string>
     <string name="navidrome_sync_error_empty_library">Serveren returnerte ingen sanger, så biblioteket ditt ble beholdt som det var.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Spillelistene på serveren kunne ikke leses.</string>
-    <string name="navidrome_sync_error_network">Kunne ikke nå serveren. PixelPlayer prøver igjen.</string>
+    <string name="navidrome_sync_error_network">Kunne ikke nå serveren. Pista prøver igjen.</string>
     <string name="navidrome_playlist_sync_error_network">Fikk ikke kontakt med serveren.</string>
     <string name="navidrome_playlist_sync_waiting">Venter på tilkobling…</string>
     <string name="navidrome_libraries_load_failed">Kunne ikke laste inn bibliotekene. Trykk for å prøve igjen.</string>

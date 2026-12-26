@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="tab_videos">Видео</string>
+    <string name="tab_music">Музыка</string>
+    <string name="tab_more">Ещё</string>
 </resources>

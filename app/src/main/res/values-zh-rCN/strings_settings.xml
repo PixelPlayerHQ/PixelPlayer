@@ -219,7 +219,7 @@
     <string name="setcat_trigger_crash_title">触发测试崩溃</string>
     <string name="setcat_trigger_crash_subtitle">模拟程序崩溃，用于测试崩溃上报系统</string>
     <string name="setcat_application">应用信息</string>
-    <string name="setcat_about_pixelplayer_title">关于 PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">关于 Pista</string>
     <string name="setcat_about_pixelplayer_subtitle">版本、致谢等更多信息</string>
 
     <string name="backup_summary_none">未选择任何备份模块</string>
@@ -305,7 +305,7 @@
     <string name="updates_title">更新</string>
     <string name="updates_settings_subtitle">版本检查与发布渠道</string>
     <string name="updates_check_row_title">检查更新</string>
-    <string name="updates_installed_title">PixelPlayer 已更新</string>
+    <string name="updates_installed_title">Pista 已更新</string>
     <string name="updates_installed_version">已安装：%1$s</string>
     <string name="updates_channel_stable">稳定版</string>
     <string name="updates_channel_alpha">Alpha 版</string>
@@ -323,7 +323,7 @@
     <string name="updates_status_reinstall_signature">版本 %1$s 无法覆盖安装到当前构建上：它使用了不同的签名密钥或包名（例如调试版本）。</string>
     <string name="updates_status_downloading">正在下载 %1$s…</string>
     <string name="updates_status_downloading_progress">正在下载 %1$s… %2$d%%</string>
-    <string name="updates_status_permission">请允许 PixelPlayer 安装应用，以完成向 %1$s 的更新。</string>
+    <string name="updates_status_permission">请允许 Pista 安装应用，以完成向 %1$s 的更新。</string>
     <string name="updates_status_confirm">请在系统提示中确认安装 %1$s。</string>
     <string name="updates_status_installing">正在安装 %1$s…</string>
     <string name="updates_error_check">无法连接更新服务器，请检查网络后重试。</string>
@@ -350,8 +350,8 @@
     <string name="updates_switch_action_close">关闭</string>
     <string name="updates_notification_channel">应用更新</string>
     <string name="updates_notification_title">有可用更新</string>
-    <string name="updates_notification_text">PixelPlayer %1$s 已可安装。</string>
-    <string name="updates_notification_confirm_title">完成 PixelPlayer 更新</string>
+    <string name="updates_notification_text">Pista %1$s 已可安装。</string>
+    <string name="updates_notification_confirm_title">完成 Pista 更新</string>
     <string name="updates_notification_confirm_text">点击以确认安装。</string>
     <string name="setcat_m3u_sync_section">歌单同步</string>
     <string name="setcat_m3u_sync_title">自动 M3U 同步</string>
@@ -382,7 +382,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">每位歌手的最少曲目数</string>
     <string name="setcat_system_font_title">使用系统字体</string>
-    <string name="setcat_system_font_subtitle">使用 Android 默认字体，而非 PixelPlayer 的圆体字体。</string>
+    <string name="setcat_system_font_subtitle">使用 Android 默认字体，而非 Pista 的圆体字体。</string>
     <string name="setcat_interface_scale_title">界面大小</string>
     <string name="setcat_interface_scale_subtitle">调整应用界面大小，不更改 Android 显示设置。</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

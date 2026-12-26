@@ -3,6 +3,7 @@ package com.pixel.player.presentation.navigation
 import DelimiterConfigScreen
 import com.pixel.player.presentation.screens.WordDelimiterConfigScreen
 import android.annotation.SuppressLint
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
@@ -93,6 +95,10 @@ import com.pixel.player.presentation.components.SongListMaxWidth
 import com.pixel.player.presentation.components.ShimmerHost
 import com.pixel.player.presentation.settings.search.ProvideSettingsHighlight
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.pista.ColorsScreen
+import com.pixel.player.pista.MoreScreen
+import com.pixel.player.pista.MusicControlsScreen
+import com.pixel.player.video.VaultScreen
 import com.pixel.player.video.VideosScreen
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
@@ -183,6 +189,37 @@ fun AppNavigation(
                     Box(modifier = mainTabModifier) {
                         VideosScreen(paddingValues = paddingValues)
                     }
+                }
+            }
+            composable(Screen.More.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    Box(modifier = mainTabModifier) {
+                        MoreScreen(navController = navController, playerViewModel = playerViewModel, paddingValues = paddingValues)
+                    }
+                }
+            }
+            composable(Screen.Vault.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    val hint = stringResource(R.string.vault_add_hint)
+                    val context = LocalContext.current
+                    VaultScreen(
+                        paddingValues = paddingValues,
+                        onBack = { navController.popBackStackFrom(entry) },
+                        onAddVideos = {
+                            Toast.makeText(context, hint, Toast.LENGTH_LONG).show()
+                            navController.navigateToTopLevelSafely(Screen.Videos.route)
+                        }
+                    )
+                }
+            }
+            composable(Screen.Colors.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    ColorsScreen(onBack = { navController.popBackStackFrom(entry) })
+                }
+            }
+            composable(Screen.MusicControls.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    MusicControlsScreen(onBack = { navController.popBackStackFrom(entry) })
                 }
             }
             composable(Screen.Settings.route) { entry ->
@@ -705,7 +742,8 @@ fun AppNavigation(
 private fun String.toRoute(): String = when (this) {
     LaunchTab.SEARCH -> Screen.Search.route
     LaunchTab.LIBRARY -> Screen.Library.route
-    else -> Screen.Home.route
+    LaunchTab.HOME -> Screen.Home.route
+    else -> Screen.Videos.route
 }
 
 private const val BOTTOM_NAV_TRANSITION_DURATION = 380

@@ -6,7 +6,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
@@ -35,7 +34,7 @@ fun TabAnimation(
     index: Int,
     selectedColor: Color = MaterialTheme.colorScheme.primary,
     onSelectedColor: Color = MaterialTheme.colorScheme.onPrimary,
-    unselectedColor: Color = MaterialTheme.colorScheme.surface,
+    unselectedColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     onUnselectedColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.9f),
     title: String,
     selectedIndex: Int,
@@ -104,10 +103,10 @@ fun TabAnimation(
                 translationX = offsetX.value
                 this.transformOrigin = transformOrigin
             }
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(12.dp))
             .background(
                 color = backgroundColor,
-                shape = RoundedCornerShape(50)
+                shape = RoundedCornerShape(12.dp)
             ),
         selected = isSelected,
         text = content,

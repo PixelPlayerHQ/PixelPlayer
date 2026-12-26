@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Synchronizovať obľúbené skladby s Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer dokáže udržiavať vaše obľúbené skladby a hviezdičky na %1$s synchronizované oboma smermi. Pri prvom spojení vyberte, ako ich skombinovať.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer dokáže udržiavať vaše obľúbené skladby a hviezdičky na vašom serveri synchronizované oboma smermi. Pri prvom spojení vyberte, ako ich skombinovať.</string>
+    <string name="navidrome_favorites_link_body">Pista dokáže udržiavať vaše obľúbené skladby a hviezdičky na %1$s synchronizované oboma smermi. Pri prvom spojení vyberte, ako ich skombinovať.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista dokáže udržiavať vaše obľúbené skladby a hviezdičky na vašom serveri synchronizované oboma smermi. Pri prvom spojení vyberte, ako ich skombinovať.</string>
     <string name="navidrome_favorites_mode_merge_title">Zlúčiť oboje</string>
     <string name="navidrome_favorites_mode_merge_body">Skladby, ktoré ste v aplikácii označili ako obľúbené, dostanú na serveri hviezdičku, a skladby s hviezdičkou na serveri sa v aplikácii stanú obľúbenými. Nič sa neodstráni.</string>
     <string name="navidrome_favorites_mode_server_title">Použiť hviezdičky zo servera</string>
@@ -24,10 +24,10 @@
         <item quantity="other">Odobrať %1$d skladieb z obľúbených v aplikácii?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">%1$d skladba, ktorú ste v aplikácii označili ako obľúbenú, nemá na serveri hviezdičku. Odstráni sa z obľúbených skladieb v PixelPlayer.</item>
-        <item quantity="few">%1$d skladby, ktoré ste v aplikácii označili ako obľúbené, nemajú na serveri hviezdičku. Odstránia sa z obľúbených skladieb v PixelPlayer.</item>
-        <item quantity="many">%1$d skladby, ktoré ste v aplikácii označili ako obľúbené, nemajú na serveri hviezdičku. Odstránia sa z obľúbených skladieb v PixelPlayer.</item>
-        <item quantity="other">%1$d skladieb, ktoré ste v aplikácii označili ako obľúbené, nemá na serveri hviezdičku. Odstránia sa z obľúbených skladieb v PixelPlayer.</item>
+        <item quantity="one">%1$d skladba, ktorú ste v aplikácii označili ako obľúbenú, nemá na serveri hviezdičku. Odstráni sa z obľúbených skladieb v Pista.</item>
+        <item quantity="few">%1$d skladby, ktoré ste v aplikácii označili ako obľúbené, nemajú na serveri hviezdičku. Odstránia sa z obľúbených skladieb v Pista.</item>
+        <item quantity="many">%1$d skladby, ktoré ste v aplikácii označili ako obľúbené, nemajú na serveri hviezdičku. Odstránia sa z obľúbených skladieb v Pista.</item>
+        <item quantity="other">%1$d skladieb, ktoré ste v aplikácii označili ako obľúbené, nemá na serveri hviezdičku. Odstránia sa z obľúbených skladieb v Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Odstrániť %1$d hviezdičku zo servera?</item>

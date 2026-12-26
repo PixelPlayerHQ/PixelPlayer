@@ -156,8 +156,8 @@
     <string name="widget_tap_to_open">Appuyez pour ouvrir</string>
     <string name="widget_tap_to_play">Appuyez pour lire</string>
     <string name="widget_wavy_progress_bar_desc">Barre de progression, %1$d pour cent</string>
-    <string name="song_info_tone_picker_body">Choisissez où PixelPlayer doit installer ce son.</string>
-    <string name="song_info_ringtone_permission_prompt">Activez l\'option Modifier les paramètres système, puis revenez dans PixelPlayer pour terminer automatiquement.</string>
+    <string name="song_info_tone_picker_body">Choisissez où Pista doit installer ce son.</string>
+    <string name="song_info_ringtone_permission_prompt">Activez l\'option Modifier les paramètres système, puis revenez dans Pista pour terminer automatiquement.</string>
     <string name="edit_song_custom_metadata_heading">Métadonnées facultatives</string>
     <string name="edit_song_custom_metadata_description">Définissez une note de 0 à 5 ou ajoutez des champs de texte tels que MOOD, COMMENT, YEAR ou BPM.</string>
     <string name="edit_song_rating">Note (0–5)</string>

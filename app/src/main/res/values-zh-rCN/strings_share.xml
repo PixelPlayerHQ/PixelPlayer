@@ -7,7 +7,7 @@
     <string name="share_card_cd_save">保存到相册</string>
     <string name="share_card_cd_share">分享图片</string>
     <string name="share_card_chooser_title">分享卡片</string>
-    <string name="share_card_saved">已保存到 Pictures/PixelPlayer</string>
+    <string name="share_card_saved">已保存到 Pictures/Pista</string>
     <string name="share_card_save_failed">无法保存图片</string>
     <string name="share_card_share_failed">无法分享图片</string>
     <string name="share_card_preview_description">待分享卡片的预览</string>

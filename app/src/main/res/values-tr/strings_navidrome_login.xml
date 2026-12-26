@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Bu sunucu jetonla oturum açmayı kabul etmiyor. Şifre\'yi seçip tekrar deneyin.</string>
     <string name="navidrome_error_auth_method_unsupported">Bu sunucu seçilen oturum açma yöntemini desteklemiyor. Başka bir yöntem seçip tekrar deneyin.</string>
     <string name="navidrome_error_not_authorized">Sunucu erişimi reddetti. Kendi oturum açma ekranı olan bir ters proxy arkasındaysa /rest/ adresine giden isteklere izin verin.</string>
-    <string name="navidrome_error_server_too_old">Bu sunucunun Subsonic API\'si PixelPlayer için çok eski.</string>
+    <string name="navidrome_error_server_too_old">Bu sunucunun Subsonic API\'si Pista için çok eski.</string>
     <string name="navidrome_error_client_too_old">Bu sunucu daha yeni bir Subsonic istemcisi gerektiriyor.</string>
     <string name="navidrome_error_not_subsonic">Bu adreste Subsonic API bulunamadı. URL\'yi, bağlantı noktasını ve varsa yol önekini kontrol edin.</string>
     <string name="navidrome_error_rate_limited">Sunucu istekleri sınırlıyor. Bir an bekleyip tekrar deneyin.</string>

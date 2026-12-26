@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Sekilas bulan Anda</string>
     <string name="recap_summary_title_month">%1$s saya dalam musik</string>
     <string name="recap_summary_title_so_far_month">%1$s saya sejauh ini</string>
-    <string name="recap_share_text_month">%1$s saya dalam musik, dibuat dengan PixelPlayer</string>
+    <string name="recap_share_text_month">%1$s saya dalam musik, dibuat dengan Pista</string>
     <string name="recap_mix_name">Mix Rekap %1$s</string>
     <string name="recap_play_mix">Putar mix rekap</string>
     <string name="recap_save_mix">Simpan sebagai playlist</string>

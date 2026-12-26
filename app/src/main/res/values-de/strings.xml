@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">Kompakte Player-Leiste</string>
     <string name="widget_control_4x2_desc">Volle Steuerung mit Shuffle und Wiederholung</string>
     <string name="widget_grid_2x2_desc">Minimalistischer quadratischer Player</string>
-    <string name="app_name_change_message">Diese App heißt jetzt PixelPlayer. Die Musik spielt weiter!</string>
-    <string name="all_files_access_description">Um Song-Metadaten (.mp3-Dateien) zu bearbeiten, benötigt PixelPlayer einen speziellen Zugriff auf alle Dateien. So können wir die Tags der Titel direkt ändern. Erteile diese Berechtigung auf dem nächsten Bildschirm, um die Metadatenbearbeitung zu aktivieren.</string>
+    <string name="app_name_change_message">Diese App heißt jetzt Pista. Die Musik spielt weiter!</string>
+    <string name="all_files_access_description">Um Song-Metadaten (.mp3-Dateien) zu bearbeiten, benötigt Pista einen speziellen Zugriff auf alle Dateien. So können wir die Tags der Titel direkt ändern. Erteile diese Berechtigung auf dem nächsten Bildschirm, um die Metadatenbearbeitung zu aktivieren.</string>
     <string name="cloud_download_action">Herunterladen</string>
     <string name="cloud_download_queued">In Warteschlange</string>
     <string name="cloud_downloading">Wird heruntergeladen…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">Alle synchronisierten Cloud-Titel sind bereits heruntergeladen oder eingereiht.</string>
     <string name="cloud_download_batch_failed">Nicht alle Cloud-Downloads konnten eingereiht werden. Prüfe unter Downloads, welche Titel bereits eingereiht sind.</string>
     <string name="cloud_download_export_folder_title">Exportordner</string>
-    <string name="cloud_download_export_folder_description">Offline-Kopien bleiben immer privat in PixelPlayer. Wähle einen Ordner wie Musik, um zusätzlich eine separate Kopie neuer Downloads zu speichern.</string>
+    <string name="cloud_download_export_folder_description">Offline-Kopien bleiben immer privat in Pista. Wähle einen Ordner wie Musik, um zusätzlich eine separate Kopie neuer Downloads zu speichern.</string>
     <string name="cloud_download_export_folder_selected">Kopien werden gespeichert in: %1$s</string>
     <string name="cloud_download_export_choose_folder">Ordner wählen</string>
     <string name="cloud_download_export_change_folder">Ordner ändern</string>

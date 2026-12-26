@@ -17,7 +17,7 @@
     <string name="recap_close">Kapat</string>
     <string name="recap_not_enough_title">Henüz yeterince dinleme yok</string>
     <string name="recap_not_enough_subtitle">Müzik dinlemeye devam edin, %1$d özetiniz dolacak.</string>
-    <string name="recap_intro_kicker">PixelPlayer Özeti</string>
+    <string name="recap_intro_kicker">Pista Özeti</string>
     <string name="recap_intro_title">Müzik dolu yılınız</string>
     <string name="recap_intro_title_so_far">Şu ana kadarki yılınız</string>
     <string name="recap_intro_subtitle">Yılınıza eşlik eden şarkılara, sanatçılara ve anlara bir bakış.</string>
@@ -91,7 +91,7 @@
     <string name="recap_summary_listening_style">Dinleme tarzı</string>
     <string name="recap_share">Paylaş</string>
     <string name="recap_share_chooser_title">Özetinizi paylaşın</string>
-    <string name="recap_share_text">%1$d müzik özetim, PixelPlayer ile oluşturuldu</string>
+    <string name="recap_share_text">%1$d müzik özetim, Pista ile oluşturuldu</string>
     <string name="recap_share_failed">Özet görseli oluşturulamadı</string>
     <string name="recap_replay">Tekrar izle</string>
 </resources>

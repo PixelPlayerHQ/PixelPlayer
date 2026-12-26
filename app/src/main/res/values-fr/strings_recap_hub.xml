@@ -15,7 +15,7 @@
     <string name="recap_summary_kicker_month">Votre mois en un coup d\'œil</string>
     <string name="recap_summary_title_month">Mon %1$s en musique</string>
     <string name="recap_summary_title_so_far_month">Mon %1$s en cours</string>
-    <string name="recap_share_text_month">Mon %1$s en musique, créé avec PixelPlayer</string>
+    <string name="recap_share_text_month">Mon %1$s en musique, créé avec Pista</string>
     <string name="recap_mix_name">Mix récap %1$s</string>
     <string name="recap_play_mix">Lire le mix récap</string>
     <string name="recap_save_mix">Enregistrer en playlist</string>

@@ -237,7 +237,7 @@
     <string name="setcat_trigger_crash_title">Kích hoạt sự cố thử nghiệm</string>
     <string name="setcat_trigger_crash_subtitle">Cố tình kích hoạt lỗi để kiểm tra màn hình báo cáo sự cố</string>
     <string name="setcat_application">Ứng dụng</string>
-    <string name="setcat_about_pixelplayer_title">Về PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">Về Pista</string>
     <string name="setcat_about_pixelplayer_subtitle">Phiên bản, mã nguồn mở và đóng góp</string>
     <string name="backup_summary_none">Chưa chọn mục nào</string>
     <string name="backup_summary_all">Tất cả các mục</string>
@@ -317,7 +317,7 @@
     <string name="updates_title">Cập nhật ứng dụng</string>
     <string name="updates_settings_subtitle">Kiểm tra phiên bản và kênh cập nhật</string>
     <string name="updates_check_row_title">Kiểm tra cập nhật</string>
-    <string name="updates_installed_title">Đã cập nhật PixelPlayer</string>
+    <string name="updates_installed_title">Đã cập nhật Pista</string>
     <string name="updates_installed_version">Phiên bản hiện tại: %1$s</string>
     <string name="updates_channel_stable">Ổn định (Stable)</string>
     <string name="updates_channel_alpha">Thử nghiệm (Alpha)</string>
@@ -335,7 +335,7 @@
     <string name="updates_status_reinstall_signature">Không thể cài đặt phiên bản %1$s đè lên bản dựng này: bản cài đặt được ký bằng khóa khác hoặc dùng tên gói khác (ví dụ: bản gỡ lỗi).</string>
     <string name="updates_status_downloading">Đang tải xuống %1$s…</string>
     <string name="updates_status_downloading_progress">Đang tải xuống %1$s… %2$d%%</string>
-    <string name="updates_status_permission">Cho phép PixelPlayer cài đặt ứng dụng để hoàn tất cập nhật lên %1$s.</string>
+    <string name="updates_status_permission">Cho phép Pista cài đặt ứng dụng để hoàn tất cập nhật lên %1$s.</string>
     <string name="updates_status_confirm">Xác nhận cài đặt %1$s trong lời nhắc của hệ thống.</string>
     <string name="updates_status_installing">Đang cài đặt %1$s…</string>
     <string name="updates_error_check">Không thể kết nối máy chủ cập nhật. Hãy kiểm tra kết nối mạng và thử lại.</string>
@@ -360,14 +360,14 @@
     <string name="updates_switch_action_backup">Sao lưu</string>
     <string name="updates_switch_action_download">Tải APK</string>
     <string name="updates_switch_action_close">Đóng</string>
-    <string name="updates_notification_channel">Cập nhật PixelPlayer</string>
+    <string name="updates_notification_channel">Cập nhật Pista</string>
     <string name="updates_notification_title">Đã có bản cập nhật mới</string>
     <string name="updates_notification_text">Phiên bản %1$s đã sẵn sàng để cài đặt.</string>
-    <string name="updates_notification_confirm_title">Hoàn tất cập nhật PixelPlayer</string>
+    <string name="updates_notification_confirm_title">Hoàn tất cập nhật Pista</string>
     <string name="updates_notification_confirm_text">Nhấn để xác nhận cài đặt.</string>
     <string name="setcat_min_tracks_per_artist">Số bài hát tối thiểu mỗi nghệ sĩ</string>
     <string name="setcat_system_font_title">Dùng phông chữ hệ thống</string>
-    <string name="setcat_system_font_subtitle">Dùng kiểu chữ mặc định của Android thay cho phông chữ bo góc của PixelPlayer.</string>
+    <string name="setcat_system_font_subtitle">Dùng kiểu chữ mặc định của Android thay cho phông chữ bo góc của Pista.</string>
     <string name="setcat_interface_scale_title">Kích thước giao diện</string>
     <string name="setcat_interface_scale_subtitle">Thay đổi kích thước giao diện ứng dụng mà không cần chỉnh cài đặt hiển thị của Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

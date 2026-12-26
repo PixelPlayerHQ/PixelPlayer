@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="navidrome_favorites_link_title">Synchronizovat oblíbené skladby s Navidrome / Subsonic?</string>
-    <string name="navidrome_favorites_link_body">PixelPlayer dokáže udržovat vaše oblíbené skladby a hvězdičky na %1$s v synchronizaci, oběma směry. Vyberte, jak je poprvé sloučit.</string>
-    <string name="navidrome_favorites_link_body_generic">PixelPlayer dokáže udržovat vaše oblíbené skladby a hvězdičky na vašem serveru v synchronizaci, oběma směry. Vyberte, jak je poprvé sloučit.</string>
+    <string name="navidrome_favorites_link_body">Pista dokáže udržovat vaše oblíbené skladby a hvězdičky na %1$s v synchronizaci, oběma směry. Vyberte, jak je poprvé sloučit.</string>
+    <string name="navidrome_favorites_link_body_generic">Pista dokáže udržovat vaše oblíbené skladby a hvězdičky na vašem serveru v synchronizaci, oběma směry. Vyberte, jak je poprvé sloučit.</string>
     <string name="navidrome_favorites_mode_merge_title">Sloučit obojí</string>
     <string name="navidrome_favorites_mode_merge_body">Skladby, které jste v aplikaci označili jako oblíbené, dostanou na serveru hvězdičku, a skladby s hvězdičkou na serveru se v aplikaci označí jako oblíbené. Nic se neodstraní.</string>
     <string name="navidrome_favorites_mode_server_title">Použít hvězdičky ze serveru</string>
@@ -24,10 +24,10 @@
         <item quantity="other">Odebrat %1$d skladeb z oblíbených v aplikaci?</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_body_app">
-        <item quantity="one">Na serveru není hvězdička u %1$d skladby, kterou jste v aplikaci označili jako oblíbenou. Zmizí z vašich oblíbených skladeb v PixelPlayer.</item>
-        <item quantity="few">Na serveru není hvězdička u %1$d skladeb, které jste v aplikaci označili jako oblíbené. Zmizí z vašich oblíbených skladeb v PixelPlayer.</item>
-        <item quantity="many">Na serveru není hvězdička u %1$d skladby, kterou jste v aplikaci označili jako oblíbenou. Zmizí z vašich oblíbených skladeb v PixelPlayer.</item>
-        <item quantity="other">Na serveru není hvězdička u %1$d skladeb, které jste v aplikaci označili jako oblíbené. Zmizí z vašich oblíbených skladeb v PixelPlayer.</item>
+        <item quantity="one">Na serveru není hvězdička u %1$d skladby, kterou jste v aplikaci označili jako oblíbenou. Zmizí z vašich oblíbených skladeb v Pista.</item>
+        <item quantity="few">Na serveru není hvězdička u %1$d skladeb, které jste v aplikaci označili jako oblíbené. Zmizí z vašich oblíbených skladeb v Pista.</item>
+        <item quantity="many">Na serveru není hvězdička u %1$d skladby, kterou jste v aplikaci označili jako oblíbenou. Zmizí z vašich oblíbených skladeb v Pista.</item>
+        <item quantity="other">Na serveru není hvězdička u %1$d skladeb, které jste v aplikaci označili jako oblíbené. Zmizí z vašich oblíbených skladeb v Pista.</item>
     </plurals>
     <plurals name="navidrome_favorites_confirm_title_server">
         <item quantity="one">Odebrat %1$d hvězdičku ze serveru?</item>

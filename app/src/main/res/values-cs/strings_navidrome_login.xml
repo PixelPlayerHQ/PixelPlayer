@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Tento server nepřijímá přihlášení tokenem. Zvolte Heslo a zkuste to znovu.</string>
     <string name="navidrome_error_auth_method_unsupported">Tento server nepodporuje zvolený způsob přihlášení. Zvolte jiný a zkuste to znovu.</string>
     <string name="navidrome_error_not_authorized">Server odmítl přístup. Pokud je za reverzní proxy s vlastním přihlášením, povolte průchod požadavků na /rest/.</string>
-    <string name="navidrome_error_server_too_old">Rozhraní Subsonic API tohoto serveru je pro PixelPlayer příliš staré.</string>
+    <string name="navidrome_error_server_too_old">Rozhraní Subsonic API tohoto serveru je pro Pista příliš staré.</string>
     <string name="navidrome_error_client_too_old">Tento server vyžaduje novějšího klienta Subsonic.</string>
     <string name="navidrome_error_not_subsonic">Na této adrese nebylo nalezeno rozhraní Subsonic API. Zkontrolujte URL, port a případný prefix cesty.</string>
     <string name="navidrome_error_rate_limited">Server omezuje požadavky. Chvíli počkejte a zkuste to znovu.</string>

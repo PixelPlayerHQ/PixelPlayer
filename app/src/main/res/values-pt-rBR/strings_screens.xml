@@ -27,7 +27,7 @@
         <item quantity="other">Excluir %1$d momentos?</item>
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">Os momentos salvos selecionados serão removidos permanentemente. Esta ação não pode ser desfeita.</string>
-    <string name="easter_egg_thank_you">Obrigado por usar o PixelPlayer!</string>
+    <string name="easter_egg_thank_you">Obrigado por usar o Pista!</string>
     <string name="word_delimiter_section_title">Delimitadores de palavras atuais</string>
     <string name="word_delimiter_section_subtitle">Essas palavras-chave separam nomes de artistas quando há espaços ao redor. A comparação não diferencia maiúsculas de minúsculas. Toque para remover.</string>
     <string name="word_delimiter_empty">Nenhum delimitador de palavras configurado</string>
@@ -67,7 +67,7 @@
     <string name="setup_theme_footer">Você pode alterar isso depois em Configurações &gt; Aparência &gt; Tema do aplicativo.</string>
     <string name="setup_recommended">Recomendado</string>
     <string name="setup_external_services_title">Serviços online opcionais</string>
-    <string name="setup_external_services_subtitle">O PixelPlayer funciona offline por padrão. Ative apenas as consultas que você quiser.</string>
+    <string name="setup_external_services_subtitle">O Pista funciona offline por padrão. Ative apenas as consultas que você quiser.</string>
     <string name="setup_external_lyrics_title">Letras online do LRCLIB</string>
     <string name="setup_external_lyrics_description">Pesquisar no lrclib.net quando letras locais ou incorporadas estiverem ausentes.</string>
     <string name="setup_external_artist_images_title">Imagens de artistas do Deezer</string>
@@ -112,7 +112,7 @@
     <string name="setup_excluded_folders_description">Todas as pastas são verificadas por padrão. Escolha os locais que deseja ignorar ao montar sua biblioteca.</string>
     <string name="setup_choose_folders_ignore">Escolher pastas para ignorar</string>
     <string name="setup_permission_media_title">Permissão de mídia</string>
-    <string name="setup_permission_media_description">O PixelPlayer precisa de acesso aos seus arquivos de áudio para montar sua biblioteca de músicas.</string>
+    <string name="setup_permission_media_description">O Pista precisa de acesso aos seus arquivos de áudio para montar sua biblioteca de músicas.</string>
     <string name="setup_permission_granted">Permissão concedida</string>
     <string name="setup_open_settings">Abrir configurações</string>
     <string name="setup_permission_blocked_description">O Android não mostrará esta solicitação novamente. Você pode conceder a permissão nas configurações do app.</string>
@@ -121,18 +121,18 @@
     <string name="setup_permission_notifications_description">Ative as notificações para controlar sua música na tela de bloqueio e no painel de notificações.</string>
     <string name="setup_enable_notifications">Ativar notificações</string>
     <string name="setup_permission_alarms_title">Alarmes e lembretes</string>
-    <string name="setup_permission_alarms_description">Opcional, mas recomendado se você usa o Temporizador de sono e quer que o PixelPlayer pare a reprodução exatamente no horário.</string>
+    <string name="setup_permission_alarms_description">Opcional, mas recomendado se você usa o Temporizador de sono e quer que o Pista pare a reprodução exatamente no horário.</string>
     <string name="setup_battery_optimization_title">Otimização de bateria</string>
-    <string name="setup_battery_optimization_description">Alguns dispositivos Android encerram aplicativos em segundo plano de forma agressiva. Desative a otimização de bateria para o PixelPlayer para evitar interrupções inesperadas na reprodução.</string>
+    <string name="setup_battery_optimization_description">Alguns dispositivos Android encerram aplicativos em segundo plano de forma agressiva. Desative a otimização de bateria para o Pista para evitar interrupções inesperadas na reprodução.</string>
     <string name="setup_disable_battery_optimization">Desativar otimização</string>
     <string name="setup_grant_permission_generic">Conceder permissão</string>
     <string name="setup_backup_have_title">Você tem um backup?</string>
-    <string name="setup_backup_have_description">Se você já tem um backup do PixelPlayer, restaure-o agora e pule boa parte da configuração restante neste dispositivo.</string>
+    <string name="setup_backup_have_description">Se você já tem um backup do Pista, restaure-o agora e pule boa parte da configuração restante neste dispositivo.</string>
     <string name="setup_inspecting_backup">Verificando backup</string>
     <string name="setup_restoring_backup">Restaurando backup</string>
     <string name="setup_import_backup">Importar backup</string>
     <string name="setup_theme_dark_title">Escuro</string>
-    <string name="setup_theme_dark_description">O visual escuro padrão do Material 3 para o PixelPlayer.</string>
+    <string name="setup_theme_dark_description">O visual escuro padrão do Material 3 para o Pista.</string>
     <string name="setup_theme_light_title">Claro</string>
     <string name="setup_theme_light_description">Um visual mais claro do Material 3 em todo o aplicativo.</string>
     <string name="setup_theme_follow_title">Seguir sistema</string>
@@ -146,7 +146,7 @@
     <string name="dialog_delete_song_message">\"%1$s\" de %2$s\n\nEssa música será excluída permanentemente do seu dispositivo e não poderá ser recuperada.</string>
     <string name="home_your_mix_title">Seu\nMix</string>
     <string name="home_empty_placeholder_title">Ainda não há dados para mostrar</string>
-    <string name="home_empty_placeholder_subtitle">Seu mix aparecerá aqui quando o PixelPlayer encontrar músicas ou sincronizar uma fonte.</string>
+    <string name="home_empty_placeholder_subtitle">Seu mix aparecerá aqui quando o Pista encontrar músicas ou sincronizar uma fonte.</string>
     <string name="home_empty_placeholder_refresh">Atualizar</string>
     <string name="cd_shuffle_play">Reprodução aleatória</string>
     <string name="cd_album_art_for_title">Capa do álbum de %1$s</string>
@@ -173,7 +173,7 @@
     <string name="crash_report_stack_preview_label">Rastreamento de pilha (prévia):</string>
     <string name="crash_report_clipboard_label">Registro de falha</string>
     <string name="toast_crash_log_copied">Registro de falha copiado para a área de transferência</string>
-    <string name="crash_report_share_subject">Relatório de falha do PixelPlayer</string>
+    <string name="crash_report_share_subject">Relatório de falha do Pista</string>
     <string name="crash_report_share_chooser">Compartilhar relatório de falha</string>
     <string name="action_copy">Copiar</string>
     <string name="action_share">Compartilhar</string>

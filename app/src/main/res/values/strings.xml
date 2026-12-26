@@ -1,11 +1,11 @@
 <resources>
-    <string name="app_name" translatable="false">PixelPlayer</string>
+    <string name="app_name" translatable="false">Pista</string>
     <string name="app_name_change_title">App Name Change</string>
-    <string name="app_name_change_message">This app is now PixelPlayer. Keep playing!</string>
+    <string name="app_name_change_message">This app is now Pista. Keep playing!</string>
     <string name="do_not_show_again">Do not show again</string>
     <string name="dismiss">Dismiss</string>
     <string name="all_files_access_title">Special Permission Required</string>
-    <string name="all_files_access_description">To edit song metadata (.mp3 files), PixelPlayer needs special access to all files. This allows us to modify track tags directly. Please grant this permission on the next screen to enable metadata editing.</string>
+    <string name="all_files_access_description">To edit song metadata (.mp3 files), Pista needs special access to all files. This allows us to modify track tags directly. Please grant this permission on the next screen to enable metadata editing.</string>
     <string name="grant_permission_button">Grant Permission</string>
     <string name="error">Error</string>
     <string name="ok">OK</string>
@@ -121,7 +121,7 @@
     <string name="playlist_share_failed">Share failed: %1$s</string>
     <string name="playlist_none_to_export">No playlists to export</string>
     <string name="playlist_export_failed">Export failed: %1$s</string>
-    <string name="playlist_export_folder_display" translatable="false">Music/PixelPlayer Exports</string>
+    <string name="playlist_export_folder_display" translatable="false">Music/Pista Exports</string>
     <string name="error_unknown">Unknown error</string>
 
 
@@ -272,7 +272,7 @@
     <string name="cloud_download_nothing_to_queue">All synced cloud tracks are already downloaded or queued.</string>
     <string name="cloud_download_batch_failed">Could not queue all cloud downloads. Check Downloads for any tracks already queued.</string>
     <string name="cloud_download_export_folder_title">Export folder</string>
-    <string name="cloud_download_export_folder_description">Offline copies always stay private to PixelPlayer. Choose a folder, such as Music, to also save a separate copy of new downloads.</string>
+    <string name="cloud_download_export_folder_description">Offline copies always stay private to Pista. Choose a folder, such as Music, to also save a separate copy of new downloads.</string>
     <string name="cloud_download_export_folder_selected">Saving copies to: %1$s</string>
     <string name="cloud_download_export_choose_folder">Choose folder</string>
     <string name="cloud_download_export_change_folder">Change folder</string>

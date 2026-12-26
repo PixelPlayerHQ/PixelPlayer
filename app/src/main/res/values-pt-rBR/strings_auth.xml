@@ -19,7 +19,7 @@
     <string name="auth_select_libraries_confirm">Salvar e sincronizar</string>
     <string name="auth_navidrome_title">Navidrome / Subsonic</string>
     <string name="auth_navidrome_subtitle">Conecte-se ao seu servidor de músicas próprio</string>
-    <string name="auth_navidrome_info_card">Funciona com Navidrome, gonic, LMS, Nextcloud Music, Airsonic e outros servidores compatíveis com a API do Subsonic. O PixelPlayer detecta o que o seu servidor suporta e usa esses recursos.</string>
+    <string name="auth_navidrome_info_card">Funciona com Navidrome, gonic, LMS, Nextcloud Music, Airsonic e outros servidores compatíveis com a API do Subsonic. O Pista detecta o que o seu servidor suporta e usa esses recursos.</string>
     <string name="auth_navidrome_server_url_hint">Use a URL completa do servidor, incluindo http:// para servidores locais ou https:// para servidores remotos.</string>
     <string name="auth_navidrome_username_hint">Este é o nome da sua conta do Subsonic ou do Navidrome.</string>
     <string name="auth_navidrome_password_hint">Uma senha de aplicativo também funciona, se o servidor oferecer suporte.</string>

@@ -98,7 +98,7 @@
     <string name="setcat_theme_preset_desc">Výchozí předvolba přebírá barvy tapety. AMOLED používá čistě černé plochy a je vždy tmavý.</string>
     <string name="setcat_theme_preset_default">Výchozí</string>
     <string name="setcat_system_font_title">Použít systémové písmo</string>
-    <string name="setcat_system_font_subtitle">Místo zaobleného písma PixelPlayeru použije výchozí písmo Androidu.</string>
+    <string name="setcat_system_font_subtitle">Místo zaobleného písma Pistau použije výchozí písmo Androidu.</string>
     <string name="setcat_interface_scale_title">Velikost rozhraní</string>
     <string name="setcat_interface_scale_subtitle">Změní velikost rozhraní aplikace bez zásahu do nastavení zobrazení Androidu.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>
@@ -238,7 +238,7 @@
     <string name="setcat_trigger_crash_title">Vyvolat zkušební pád</string>
     <string name="setcat_trigger_crash_subtitle">Simuluje pád aplikace a umožní otestovat systém hlášení chyb.</string>
     <string name="setcat_application">Aplikace</string>
-    <string name="setcat_about_pixelplayer_title">O aplikaci PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">O aplikaci Pista</string>
     <string name="setcat_about_pixelplayer_subtitle">Verze aplikace, poděkování a další informace.</string>
     <string name="backup_summary_none">Nejsou vybrány žádné sekce.</string>
     <string name="backup_summary_all">Jsou vybrány všechny sekce.</string>
@@ -318,7 +318,7 @@
     <string name="updates_title">Aktualizace</string>
     <string name="updates_settings_subtitle">Kontrola verzí a kanál vydání</string>
     <string name="updates_check_row_title">Zkontrolovat aktualizace</string>
-    <string name="updates_installed_title">PixelPlayer byl aktualizován</string>
+    <string name="updates_installed_title">Pista byl aktualizován</string>
     <string name="updates_installed_version">Nainstalováno: %1$s</string>
     <string name="updates_channel_stable">Stabilní</string>
     <string name="updates_channel_alpha">Alfa</string>
@@ -336,7 +336,7 @@
     <string name="updates_status_reinstall_signature">Verzi %1$s nelze nainstalovat přes tuto verzi. Má jiný podpisový klíč nebo název balíčku (například u ladicí verze).</string>
     <string name="updates_status_downloading">Stahování verze %1$s…</string>
     <string name="updates_status_downloading_progress">Stahování verze %1$s… %2$d %%</string>
-    <string name="updates_status_permission">Aby se aktualizace na verzi %1$s dokončila, povolte aplikaci PixelPlayer instalovat aplikace.</string>
+    <string name="updates_status_permission">Aby se aktualizace na verzi %1$s dokončila, povolte aplikaci Pista instalovat aplikace.</string>
     <string name="updates_status_confirm">Potvrďte instalaci verze %1$s v systémové výzvě.</string>
     <string name="updates_status_installing">Instalace verze %1$s…</string>
     <string name="updates_error_check">Nepodařilo se připojit k aktualizačnímu serveru. Zkontrolujte připojení a zkuste to znovu.</string>
@@ -363,8 +363,8 @@
     <string name="updates_switch_action_close">Zavřít</string>
     <string name="updates_notification_channel">Aktualizace aplikace</string>
     <string name="updates_notification_title">Je k dispozici aktualizace</string>
-    <string name="updates_notification_text">PixelPlayer %1$s je připraven k instalaci.</string>
-    <string name="updates_notification_confirm_title">Dokončete aktualizaci PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s je připraven k instalaci.</string>
+    <string name="updates_notification_confirm_title">Dokončete aktualizaci Pista</string>
     <string name="updates_notification_confirm_text">Klepnutím potvrďte instalaci.</string>
     <string name="setcat_lyrics_font_size_value">%1$.0f sp</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>

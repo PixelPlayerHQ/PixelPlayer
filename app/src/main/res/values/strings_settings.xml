@@ -121,7 +121,7 @@
     <string name="setcat_theme_preset_default">Default</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_system_font_title">Use system font</string>
-    <string name="setcat_system_font_subtitle">Use Android’s default typeface instead of PixelPlayer’s rounded font.</string>
+    <string name="setcat_system_font_subtitle">Use Android’s default typeface instead of Pista’s rounded font.</string>
     <string name="setcat_interface_scale_title">Interface size</string>
     <string name="setcat_interface_scale_subtitle">Resize the app’s interface without changing Android’s display settings.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
@@ -270,7 +270,7 @@
     <string name="setcat_trigger_crash_title">Trigger Test Crash</string>
     <string name="setcat_trigger_crash_subtitle">Simulate a crash to test the crash reporting system.</string>
     <string name="setcat_application">Application</string>
-    <string name="setcat_about_pixelplayer_title">About PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">About Pista</string>
     <string name="setcat_about_pixelplayer_subtitle">App version, credits, and more.</string>
 
     <string name="backup_summary_none">No sections selected.</string>
@@ -327,7 +327,7 @@
     <string name="dialog_regenerate_stats_title">Regenerate Stats?</string>
     <string name="dialog_regenerate_stats_body">This will clear the statistics cache and force a recalculation from the database history.</string>
     <string name="toast_stats_regeneration_started">Stats regeneration started</string>
-    <string name="backup_file_name_format" translatable="false">PixelPlayer_Backup_%1$d.pxpl</string>
+    <string name="backup_file_name_format" translatable="false">Pista_Backup_%1$d.pxpl</string>
 
     <string name="setcat_regenerate_daily_mix_action">Regenerate Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Regenerate Stats</string>
@@ -360,7 +360,7 @@
     <string name="updates_title">Updates</string>
     <string name="updates_settings_subtitle">Version checks and release channel</string>
     <string name="updates_check_row_title">Check for updates</string>
-    <string name="updates_installed_title">PixelPlayer updated</string>
+    <string name="updates_installed_title">Pista updated</string>
     <string name="updates_installed_version">Installed: %1$s</string>
     <string name="updates_channel_stable">Stable</string>
     <string name="updates_channel_alpha">Alpha</string>
@@ -378,7 +378,7 @@
     <string name="updates_status_reinstall_signature">Version %1$s can\'t be installed over this build: it is signed with a different key or uses a different package name (for example, a debug build).</string>
     <string name="updates_status_downloading">Downloading %1$s…</string>
     <string name="updates_status_downloading_progress">Downloading %1$s… %2$d%%</string>
-    <string name="updates_status_permission">Allow PixelPlayer to install apps to finish updating to %1$s.</string>
+    <string name="updates_status_permission">Allow Pista to install apps to finish updating to %1$s.</string>
     <string name="updates_status_confirm">Confirm the installation of %1$s in the system prompt.</string>
     <string name="updates_status_installing">Installing %1$s…</string>
     <string name="updates_error_check">Couldn\'t reach the update server. Check your connection and try again.</string>
@@ -405,7 +405,7 @@
     <string name="updates_switch_action_close">Close</string>
     <string name="updates_notification_channel">App updates</string>
     <string name="updates_notification_title">Update available</string>
-    <string name="updates_notification_text">PixelPlayer %1$s is ready to install.</string>
-    <string name="updates_notification_confirm_title">Finish updating PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s is ready to install.</string>
+    <string name="updates_notification_confirm_title">Finish updating Pista</string>
     <string name="updates_notification_confirm_text">Tap to confirm the installation.</string>
 </resources>

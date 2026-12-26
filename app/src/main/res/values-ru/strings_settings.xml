@@ -286,11 +286,11 @@
     <string name="toast_regenerated_palettes_partial">Пересоздано палитр обложек: %1$d из %2$d</string>
     <string name="toast_stats_regeneration_started">Пересоздание статистики начато</string>
     <string name="working_ellipsis">Выполняется…</string>
-    <string name="setcat_about_pixelplayer_title">О PixelPlayer</string>
+    <string name="setcat_about_pixelplayer_title">О Pista</string>
     <string name="updates_title">Обновления</string>
     <string name="updates_settings_subtitle">Проверка версий и канал выпуска</string>
     <string name="updates_check_row_title">Проверить обновления</string>
-    <string name="updates_installed_title">PixelPlayer обновлён</string>
+    <string name="updates_installed_title">Pista обновлён</string>
     <string name="updates_installed_version">Установлена: %1$s</string>
     <string name="updates_channel_stable">Стабильный</string>
     <string name="updates_channel_alpha">Альфа</string>
@@ -308,7 +308,7 @@
     <string name="updates_status_reinstall_signature">Версию %1$s нельзя установить поверх этой сборки: она подписана другим ключом или имеет другое имя пакета (например, это отладочная сборка).</string>
     <string name="updates_status_downloading">Скачивание %1$s…</string>
     <string name="updates_status_downloading_progress">Скачивание %1$s… %2$d%%</string>
-    <string name="updates_status_permission">Разрешите PixelPlayer устанавливать приложения, чтобы завершить обновление до %1$s.</string>
+    <string name="updates_status_permission">Разрешите Pista устанавливать приложения, чтобы завершить обновление до %1$s.</string>
     <string name="updates_status_confirm">Подтвердите установку %1$s в системном окне.</string>
     <string name="updates_status_installing">Установка %1$s…</string>
     <string name="updates_error_check">Не удалось связаться с сервером обновлений. Проверьте подключение и повторите попытку.</string>
@@ -335,8 +335,8 @@
     <string name="updates_switch_action_close">Закрыть</string>
     <string name="updates_notification_channel">Обновления приложения</string>
     <string name="updates_notification_title">Доступно обновление</string>
-    <string name="updates_notification_text">PixelPlayer %1$s готов к установке.</string>
-    <string name="updates_notification_confirm_title">Завершите обновление PixelPlayer</string>
+    <string name="updates_notification_text">Pista %1$s готов к установке.</string>
+    <string name="updates_notification_confirm_title">Завершите обновление Pista</string>
     <string name="updates_notification_confirm_text">Нажмите, чтобы подтвердить установку.</string>
     <string name="setcat_m3u_sync_section">Синхронизация плейлистов</string>
     <string name="setcat_m3u_sync_title">Автоматическая синхронизация M3U</string>
@@ -367,7 +367,7 @@
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="setcat_min_tracks_per_artist">Минимум треков у исполнителя</string>
     <string name="setcat_system_font_title">Использовать системный шрифт</string>
-    <string name="setcat_system_font_subtitle">Использовать стандартный шрифт Android вместо скруглённого шрифта PixelPlayer.</string>
+    <string name="setcat_system_font_subtitle">Использовать стандартный шрифт Android вместо скруглённого шрифта Pista.</string>
     <string name="setcat_interface_scale_title">Размер интерфейса</string>
     <string name="setcat_interface_scale_subtitle">Масштабировать интерфейс приложения без изменения настроек экрана Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>

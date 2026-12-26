@@ -30,7 +30,7 @@
     <string name="navidrome_error_token_unsupported">Questo server non accetta l\'accesso con token. Scegli Password e riprova.</string>
     <string name="navidrome_error_auth_method_unsupported">Questo server non supporta il metodo di accesso scelto. Scegline un altro e riprova.</string>
     <string name="navidrome_error_not_authorized">Il server ha rifiutato l\'accesso. Se si trova dietro un reverse proxy con un proprio accesso, consenti le richieste a /rest/.</string>
-    <string name="navidrome_error_server_too_old">L\'API Subsonic di questo server è troppo vecchia per PixelPlayer.</string>
+    <string name="navidrome_error_server_too_old">L\'API Subsonic di questo server è troppo vecchia per Pista.</string>
     <string name="navidrome_error_client_too_old">Questo server richiede un client Subsonic più recente.</string>
     <string name="navidrome_error_not_subsonic">Nessuna API Subsonic trovata a questo indirizzo. Controlla l\'URL, la porta ed eventuali prefissi di percorso.</string>
     <string name="navidrome_error_rate_limited">Il server sta limitando le richieste. Attendi un momento e riprova.</string>

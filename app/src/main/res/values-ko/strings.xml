@@ -216,8 +216,8 @@
     <string name="widget_bar_4x1_desc">컴팩트 플레이어 바</string>
     <string name="widget_control_4x2_desc">셔플 및 반복 기능이 포함된 전체 컨트롤</string>
     <string name="widget_grid_2x2_desc">미니멀한 사각형 플레이어</string>
-    <string name="app_name_change_message">이제 이 앱은 PixelPlayer입니다. 계속 음악을 즐겨 보세요!</string>
-    <string name="all_files_access_description">곡 메타데이터(.mp3 파일)를 편집하려면 PixelPlayer에 모든 파일에 대한 특별 접근 권한이 필요합니다. 이 권한이 있어야 트랙 태그를 직접 수정할 수 있습니다. 다음 화면에서 이 권한을 허용하여 메타데이터 편집을 활성화하세요.</string>
+    <string name="app_name_change_message">이제 이 앱은 Pista입니다. 계속 음악을 즐겨 보세요!</string>
+    <string name="all_files_access_description">곡 메타데이터(.mp3 파일)를 편집하려면 Pista에 모든 파일에 대한 특별 접근 권한이 필요합니다. 이 권한이 있어야 트랙 태그를 직접 수정할 수 있습니다. 다음 화면에서 이 권한을 허용하여 메타데이터 편집을 활성화하세요.</string>
     <string name="cloud_download_action">다운로드</string>
     <string name="cloud_download_queued">대기 중</string>
     <string name="cloud_downloading">다운로드 중…</string>
@@ -258,7 +258,7 @@
     <string name="cloud_download_nothing_to_queue">동기화된 클라우드 트랙이 모두 이미 다운로드되었거나 대기 중입니다.</string>
     <string name="cloud_download_batch_failed">모든 클라우드 다운로드를 대기열에 추가할 수 없습니다. 다운로드에서 이미 대기 중인 트랙을 확인하세요.</string>
     <string name="cloud_download_export_folder_title">내보내기 폴더</string>
-    <string name="cloud_download_export_folder_description">오프라인 사본은 항상 PixelPlayer 비공개로 유지됩니다. Music 같은 폴더를 선택하면 새 다운로드의 별도 사본도 함께 저장됩니다.</string>
+    <string name="cloud_download_export_folder_description">오프라인 사본은 항상 Pista 비공개로 유지됩니다. Music 같은 폴더를 선택하면 새 다운로드의 별도 사본도 함께 저장됩니다.</string>
     <string name="cloud_download_export_folder_selected">사본 저장 위치: %1$s</string>
     <string name="cloud_download_export_choose_folder">폴더 선택</string>
     <string name="cloud_download_export_change_folder">폴더 변경</string>

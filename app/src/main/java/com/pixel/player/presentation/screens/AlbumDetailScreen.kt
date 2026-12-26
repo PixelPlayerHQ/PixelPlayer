@@ -183,6 +183,7 @@ fun AlbumDetailScreen(
                 val songsByDisc = remember(songs) {
                     songs.groupBy { it.discNumber ?: 1 }
                 }
+                val hasTrackNumbers = remember(songs) { songs.any { it.trackNumber > 0 } }
                 val lazyListState = rememberLazyListState()
                 // The genre most tracks share, split so "House; Electronic" counts as both.
                 val albumGenre = remember(songs) {
@@ -354,6 +355,7 @@ fun AlbumDetailScreen(
                                 playbackHighlightState = playbackHighlightState,
                                 customShape = getSegmentedItemShape(index, discSongs.size),
                                 showAlbumArt = false,
+                                trackNumber = song.trackNumber.takeIf { hasTrackNumbers },
                                 onSwipeToQueue = swipeToQueue?.let { { it(song) } },
                                 onMoreOptionsClick = {
                                     playerViewModel.selectSongForInfo(song)

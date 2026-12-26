@@ -13,6 +13,7 @@ import com.pixel.player.data.model.SearchHistoryItem
 import com.pixel.player.data.model.Album
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.LibraryTabId
+import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
@@ -1796,6 +1797,24 @@ class PlayerViewModelTest {
                     true
                 )
             }
+        }
+
+        @Test
+        fun `shuffleRandomPlaylist shuffles the playlist's songs that the library has`() = runTest {
+            val playlist = Playlist(id = "p", name = "Roulette", songIds = listOf(song3.id, "999", song1.id))
+            coEvery { mockPlaylistPreferencesRepository.getPlaylistOnce("p") } returns playlist
+            // The library returns songs in its own order.
+            coEvery { mockMusicRepository.getSongsByIdsOnce(playlist.songIds) } returns listOf(song1, song3)
+            stubShuffledPlayback(listOf(song3, song1))
+            coEvery {
+                mockQueueStateHolder.prepareShuffledQueueSuspending(listOf(song3, song1), true, "p")
+            } returns Pair(listOf(song3, song1), song3)
+
+            playerViewModel.shuffleRandomPlaylist(listOf("p"))
+            advanceUntilIdle()
+
+            assertEquals("Roulette", playerViewModel.queueOrigin.value.name)
+            assertEquals(PlaybackQueueSource.Playlist("p"), playerViewModel.queueOrigin.value.source)
         }
 
         @Test

@@ -118,7 +118,6 @@ private data class LibraryToolbarContent(
 @Composable
 fun LibraryActionRow(
     onMainActionClick: () -> Unit,
-    iconRotation: () -> Float,
     onSortClick: () -> Unit,
     onLocateClick: () -> Unit = {},
     showSortButton: Boolean,
@@ -169,7 +168,6 @@ fun LibraryActionRow(
     ) { content ->
         LibraryActionRowContent(
             content = content,
-            iconRotation = iconRotation,
             onMainActionClick = onMainActionClick,
             onSortClick = onSortClick,
             onLocateClick = onLocateClick,
@@ -186,7 +184,6 @@ fun LibraryActionRow(
 @Composable
 private fun LibraryActionRowContent(
     content: LibraryToolbarContent,
-    iconRotation: () -> Float,
     onMainActionClick: () -> Unit,
     onSortClick: () -> Unit,
     onLocateClick: () -> Unit,
@@ -275,9 +272,7 @@ private fun LibraryActionRowContent(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = contentDesc,
-                                modifier = Modifier
-                                    .size(20.dp)
-                                    .graphicsLayer { rotationZ = iconRotation() }
+                                modifier = Modifier.size(20.dp)
                             )
                             Text(
                                 modifier = Modifier.animateContentSize(),

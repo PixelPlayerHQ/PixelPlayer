@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <!-- Only requested on the Videos tab. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
     <!-- Optional: only requested when the user enables folder cover images, which reads
          cover.jpg/folder.jpg next to audio files. READ_MEDIA_AUDIO does not cover image files. -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
@@ -237,6 +239,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
 
                 <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".video.VideoPlayerActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.PixelPlayer.Video"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="video/*" />
             </intent-filter>
         </activity>
 

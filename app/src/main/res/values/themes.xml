@@ -21,6 +21,10 @@
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 
+    <style name="Theme.PixelPlayer.Video" parent="Theme.PixelPlayer">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+
     <!--
       Launch theme for MainActivity: the system splash shows the monochrome mark on a flat
       background, then PixelPlayerSplash takes over from the same frame and animates it.

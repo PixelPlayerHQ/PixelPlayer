@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tab_videos">Videos</string>
+    <string name="videos_all_folders">Todos</string>
+    <string name="videos_empty">Aún no hay videos en este dispositivo</string>
+    <string name="videos_permission_message">Permite el acceso a tus videos para verlos y reproducirlos aquí.</string>
+    <string name="videos_permission_allow">Permitir acceso</string>
+    <string name="videos_permission_settings">Abrir ajustes</string>
+    <string name="videos_partial_access">Solo ves los videos que elegiste compartir.</string>
+    <string name="videos_partial_access_change">Cambiar acceso</string>
+    <string name="video_player_error">No se pudo reproducir este video</string>
+</resources>

@@ -93,6 +93,7 @@ import com.pixel.player.presentation.components.SongListMaxWidth
 import com.pixel.player.presentation.components.ShimmerHost
 import com.pixel.player.presentation.settings.search.ProvideSettingsHighlight
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.video.VideosScreen
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 @OptIn(UnstableApi::class)
@@ -174,6 +175,13 @@ fun AppNavigation(
                         ShimmerHost {
                             LibraryScreen(navController = navController, playerViewModel = playerViewModel)
                         }
+                    }
+                }
+            }
+            composable(Screen.Videos.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    Box(modifier = mainTabModifier) {
+                        VideosScreen(paddingValues = paddingValues)
                     }
                 }
             }

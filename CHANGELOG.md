@@ -133,6 +133,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- The Playlists tab has a Shuffle button like the other tabs, which plays a random playlist shuffled, instead of an empty space next to the sort button.
 - Searching for lyrics online works again; in release builds it always ended with an error.
 - Editing tags or saving lyrics no longer damages songs. Opus songs keep their length, and the composer, further artists, track totals, back cover, booklet pictures and the cover of FLAC files above 96 kHz stay in the file. A full disk or a closed app during a save leaves the song intact.
 - OGG files in the Music folder, WAV files with only basic info tags, FLAC files that start with an ID3 tag and M4A files from an interrupted download can be edited. Clearing album artist, track number or lyrics removes them from the file.

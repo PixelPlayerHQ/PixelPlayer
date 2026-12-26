@@ -227,6 +227,7 @@ class ExternalMediaStateHolder @Inject constructor(
             duration = row?.durationMs?.takeIf { it > 0L } ?: tags?.durationMs ?: 0L,
             genre = tags?.genre,
             trackNumber = tags?.trackNumber ?: 0,
+            isExplicit = tags?.isExplicit ?: false,
             year = tags?.year ?: 0,
             dateAdded = row?.dateAddedSeconds ?: (System.currentTimeMillis() / 1000),
             mimeType = context.contentResolver.getType(uri) ?: "audio/*",

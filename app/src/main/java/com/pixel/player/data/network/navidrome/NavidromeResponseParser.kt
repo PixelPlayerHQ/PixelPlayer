@@ -151,7 +151,8 @@ object NavidromeResponseParser {
             artists = parseArtistRefs(json.optJSONArray("artists")),
             albumArtists = parseArtistRefs(json.optJSONArray("albumArtists")),
             genres = genreNames,
-            musicBrainzId = json.optString("musicBrainzId").takeIf { it.isNotEmpty() }
+            musicBrainzId = json.optString("musicBrainzId").takeIf { it.isNotEmpty() },
+            isExplicit = json.optString("explicitStatus") == "explicit"
         )
     }
 

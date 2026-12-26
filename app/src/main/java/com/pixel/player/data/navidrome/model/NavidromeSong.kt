@@ -36,6 +36,7 @@ import kotlinx.parcelize.Parcelize
  * @property albumArtists OpenSubsonic list of all album artists (empty on legacy servers)
  * @property genres OpenSubsonic list of genre names (empty on legacy servers; see [genre])
  * @property musicBrainzId The MusicBrainz recording id (optional)
+ * @property isExplicit Whether OpenSubsonic's `explicitStatus` is "explicit" (false on legacy servers)
  */
 @Immutable
 @Parcelize
@@ -67,7 +68,8 @@ data class NavidromeSong(
     val artists: List<NavidromeArtistRef> = emptyList(),
     val albumArtists: List<NavidromeArtistRef> = emptyList(),
     val genres: List<String> = emptyList(),
-    val musicBrainzId: String? = null
+    val musicBrainzId: String? = null,
+    val isExplicit: Boolean = false
 ) : Parcelable {
     companion object {
         fun empty() = NavidromeSong(

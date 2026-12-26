@@ -676,6 +676,7 @@ class NavidromeRepository internal constructor(
                     lyrics = null,
                     trackNumber = navidromeSong.trackNumber,
                     discNumber = CloudMusicUtils.normalizeDiscNumber(navidromeSong.discNumber),
+                    isExplicit = navidromeSong.isExplicit,
                     year = navidromeSong.year,
                     dateAdded = navidromeSong.dateAdded.takeIf { it > 0 }
                         ?: System.currentTimeMillis(),
@@ -888,6 +889,7 @@ fun NavidromeSong.toSong(accountId: String): Song {
         year = year,
         trackNumber = trackNumber,
         discNumber = CloudMusicUtils.normalizeDiscNumber(discNumber),
+        isExplicit = isExplicit,
         dateAdded = dateAddedOr(System.currentTimeMillis()),
         isFavorite = false,
         navidromeId = id

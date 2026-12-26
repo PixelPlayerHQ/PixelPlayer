@@ -159,6 +159,7 @@ import com.pixel.player.presentation.components.LyricsSheet
 import com.pixel.player.presentation.components.ReplaceLyricsFileDialog
 import com.pixel.player.presentation.components.focusReachableWhile
 import com.pixel.player.presentation.components.scoped.rememberSmoothProgress
+import com.pixel.player.presentation.components.subcomps.ExplicitBadge
 import com.pixel.player.presentation.components.subcomps.FetchLyricsDialog
 import com.pixel.player.presentation.viewmodel.LyricsSearchUiState
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
@@ -2076,6 +2077,7 @@ private fun SongMetadataDisplaySection(
             PlayerSongInfo(
                 title = titleLabel(currentSong.title),
                 artist = artistLabel(currentSong.displayArtist),
+                isExplicit = currentSong.isExplicit,
                 artistId = currentSong.artistId,
                 artists = currentSongArtists,
                 expansionFractionProvider = expansionFractionProvider,
@@ -2626,6 +2628,7 @@ private data class DelayedContentFrame(
 private fun PlayerSongInfo(
     title: String,
     artist: String,
+    isExplicit: Boolean,
     artistId: Long,
     artists: ImmutableList<Artist>,
     expansionFractionProvider: () -> Float,
@@ -2674,42 +2677,46 @@ private fun PlayerSongInfo(
 
 
 
-        AutoScrollingTextOnDemand(
-            text = artist,
-            style = artistStyle,
-            gradientEdgeColor = gradientEdgeColor,
-            expansionFractionProvider = expansionFractionProvider,
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        if (isNavigatingToArtist) return@combinedClickable
-                        coroutineScope.launch {
-                            isNavigatingToArtist = true
-                            try {
-                                onClickArtist()
-                            } finally {
-                                isNavigatingToArtist = false
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isExplicit) {
+                ExplicitBadge(tint = { artistTextColor }, size = 18.dp)
+            }
+            AutoScrollingTextOnDemand(
+                text = artist,
+                style = artistStyle,
+                gradientEdgeColor = gradientEdgeColor,
+                expansionFractionProvider = expansionFractionProvider,
+                modifier = Modifier
+                    .weight(1f)
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = {
+                            if (isNavigatingToArtist) return@combinedClickable
+                            coroutineScope.launch {
+                                isNavigatingToArtist = true
+                                try {
+                                    onClickArtist()
+                                } finally {
+                                    isNavigatingToArtist = false
+                                }
+                            }
+                        },
+                        onLongClick = {
+                            if (isNavigatingToArtist) return@combinedClickable
+                            coroutineScope.launch {
+                                isNavigatingToArtist = true
+                                try {
+                                    playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
+                                } finally {
+                                    isNavigatingToArtist = false
+                                }
                             }
                         }
-                    },
-
-                onLongClick = {
-                    if (isNavigatingToArtist) return@combinedClickable
-                    coroutineScope.launch {
-                        isNavigatingToArtist = true
-                        try {
-                            playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
-                        } finally {
-                            isNavigatingToArtist = false
-                        }
-                    }
-                }
-            ),
-            canScroll = isPlayingProvider()
-        )
+                    ),
+                canScroll = isPlayingProvider()
+            )
+        }
     }
 }
 

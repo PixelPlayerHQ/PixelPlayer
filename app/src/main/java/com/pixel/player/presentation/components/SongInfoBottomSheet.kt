@@ -39,6 +39,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Radio
+import com.pixel.player.presentation.components.subcomps.ExplicitBadge
 import com.pixel.player.presentation.share.SongShareCardButton
 import com.pixel.player.presentation.viewmodel.KeepPlayingViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -350,13 +351,19 @@ fun SongInfoBottomSheet(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.semantics { heading() }
                         )
-                        Text(
-                            text = artistLabel(song.displayArtist),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                        val artistColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (song.isExplicit) {
+                                ExplicitBadge(tint = { artistColor })
+                            }
+                            Text(
+                                text = artistLabel(song.displayArtist),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = artistColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                     if (isEditable) {
                         FilledTonalIconButton(

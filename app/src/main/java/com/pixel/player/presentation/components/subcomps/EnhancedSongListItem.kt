@@ -472,13 +472,18 @@ fun EnhancedSongListItem(
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = artistLabel(song.displayArtist),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = { contentColor().copy(alpha = 0.7f) },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (song.isExplicit) {
+                            ExplicitBadge(tint = { contentColor().copy(alpha = 0.7f) })
+                        }
+                        Text(
+                            text = artistLabel(song.displayArtist),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = { contentColor().copy(alpha = 0.7f) },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 
                 // Rows with artwork show the bars on the artwork instead.

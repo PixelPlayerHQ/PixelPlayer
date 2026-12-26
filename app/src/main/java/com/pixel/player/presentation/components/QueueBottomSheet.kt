@@ -150,6 +150,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.presentation.components.AutoScrollingText
 import com.pixel.player.presentation.components.SmartImage
+import com.pixel.player.presentation.components.subcomps.ExplicitBadge
 import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
 import com.pixel.player.presentation.components.player.AnimatedPlaybackControls
 import com.pixel.player.presentation.components.player.PlaybackSpeedBottomSheet
@@ -1906,11 +1907,18 @@ fun QueuePlaylistSongItem(
                             fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Normal,
                             style = MaterialTheme.typography.bodyLarge
                         )
-                        Text(
-                            artistLabel(song.displayArtist), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
-                        )
+                        val artistColor =
+                            if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            if (song.isExplicit) {
+                                ExplicitBadge(tint = { artistColor })
+                            }
+                            Text(
+                                artistLabel(song.displayArtist), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = artistColor
+                            )
+                        }
                         if (addedByKeepPlaying) {
                             val whyLabel = stringResource(R.string.why_this_song_action)
                             Row(

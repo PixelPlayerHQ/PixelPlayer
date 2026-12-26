@@ -19,6 +19,8 @@ internal data class ScannedSong(
     val mediaStoreAlbum: String,
     /** The album the stored song was filed under, or null for a new song. */
     val previousAlbumId: Long? = null,
+    /** Whether the file was looked through for its explicit mark, which also works without the other tags. */
+    val readExplicitTag: Boolean = readEmbeddedTags,
 )
 
 /** Scanned songs with their artists and albums, ready to be stored. */
@@ -57,6 +59,7 @@ internal fun ScannedSong.mergedWithStored(stored: SongEntity, keepStoredAlbumTag
             genre = if (stored.genreUserEdited) stored.genre else scanned.genre,
             trackNumber = if (readEmbeddedTags || scanned.trackNumber != 0) scanned.trackNumber else stored.trackNumber,
             discNumber = if (readEmbeddedTags) scanned.discNumber else scanned.discNumber ?: stored.discNumber,
+            isExplicit = if (readExplicitTag) scanned.isExplicit else stored.isExplicit,
             titleUserEdited = stored.titleUserEdited,
             artistUserEdited = stored.artistUserEdited,
             albumUserEdited = stored.albumUserEdited,

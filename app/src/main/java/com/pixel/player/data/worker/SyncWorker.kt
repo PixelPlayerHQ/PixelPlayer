@@ -26,6 +26,7 @@ import com.pixel.player.data.preferences.ArtistSettings
 import com.pixel.player.data.preferences.LocalAlbumGroupingSettings
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.media.ExplicitTag
 import com.pixel.player.data.repository.LyricsRepository
 import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.service.PlaybackActivityTracker
@@ -1249,6 +1250,7 @@ constructor(
         var genre: String? = genreMap[raw.id] ?: raw.genre
         var embeddedLyrics: String? = null
         var readEmbeddedTags = false
+        var isExplicit = false
         var mbRecordingId: String? = null
         var mbReleaseId: String? = null
         var mbArtistId: String? = null
@@ -1291,6 +1293,7 @@ constructor(
                         if (meta.trackNumber != null) trackNumber = meta.trackNumber
                         if (meta.discNumber != null) discNumber = meta.discNumber
                         if (meta.year != null) year = meta.year
+                        isExplicit = meta.isExplicit
                         if (meta.mbRecordingId != null) {
                             mbRecordingId = meta.mbRecordingId
                             mbReleaseId = meta.mbReleaseId
@@ -1303,6 +1306,10 @@ constructor(
             }
         }
 
+        // MediaStore doesn't know this mark, and M4A files are otherwise read without their tags.
+        val readsMp4Tag = !readEmbeddedTags && ExplicitTag.isMp4(raw.filePath)
+        if (readsMp4Tag) isExplicit = ExplicitTag.isInMp4(File(raw.filePath))
+
         return ScannedSong(
             entity = raw.toSongEntity(contentUriString, albumArtUriString).copy(
                 title = title,
@@ -1313,6 +1320,7 @@ constructor(
                 lyrics = embeddedLyrics,
                 trackNumber = trackNumber,
                 discNumber = discNumber,
+                isExplicit = isExplicit,
                 year = year,
                 mimeType = audioMetadata?.mimeType ?: storedAudio?.mimeType ?: raw.mimeType,
                 sampleRate = audioMetadata?.sampleRate ?: storedAudio?.sampleRate,
@@ -1323,7 +1331,8 @@ constructor(
             ),
             artistValues = artistValues,
             readEmbeddedTags = readEmbeddedTags,
-            mediaStoreAlbum = raw.album
+            mediaStoreAlbum = raw.album,
+            readExplicitTag = readEmbeddedTags || readsMp4Tag
         )
     }
 

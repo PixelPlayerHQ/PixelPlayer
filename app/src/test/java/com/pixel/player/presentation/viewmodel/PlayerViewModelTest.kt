@@ -17,6 +17,8 @@ import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.playlist.PlaylistContents
+import com.pixel.player.data.playlist.PlaylistSongs
 import com.pixel.player.data.preferences.ShuffleMode
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
@@ -105,6 +107,7 @@ class PlayerViewModelTest {
     private val mockQueueUndoStateHolder: QueueUndoStateHolder = mockk(relaxed = true)
     private val mockPlaylistDismissUndoStateHolder: PlaylistDismissUndoStateHolder = mockk(relaxed = true)
     private val mockPlaylistPreferencesRepository: PlaylistPreferencesRepository = mockk(relaxed = true)
+    private val mockPlaylistContents: PlaylistContents = mockk()
     private val mockPlaybackStateHolder: PlaybackStateHolder = mockk(relaxed = true)
     private val mockSleepTimerStateHolder: SleepTimerStateHolder = mockk(relaxed = true)
     private val mockSearchStateHolder: SearchStateHolder = mockk(relaxed = true)
@@ -260,6 +263,7 @@ class PlayerViewModelTest {
             mockMusicRepository,
             mockUserPreferencesRepository,
             mockPlaylistPreferencesRepository,
+            { mockPlaylistContents },
             mockThemePreferencesRepository,
             mockAlbumArtThemeDao,
             mockSyncManager,
@@ -1800,11 +1804,12 @@ class PlayerViewModelTest {
         }
 
         @Test
-        fun `shuffleRandomPlaylist shuffles the playlist's songs that the library has`() = runTest {
-            val playlist = Playlist(id = "p", name = "Roulette", songIds = listOf(song3.id, "999", song1.id))
-            coEvery { mockPlaylistPreferencesRepository.getPlaylistOnce("p") } returns playlist
-            // The library returns songs in its own order.
-            coEvery { mockMusicRepository.getSongsByIdsOnce(playlist.songIds) } returns listOf(song1, song3)
+        fun `shuffleRandomPlaylist shuffles the songs the playlist's page would show`() = runTest {
+            // The stored songs of a smart playlist can be older than what its rule picks now.
+            val stored = Playlist(id = "p", name = "Roulette", songIds = listOf(song2.id))
+            coEvery { mockPlaylistPreferencesRepository.getPlaylistOnce("p") } returns stored
+            coEvery { mockPlaylistContents.songsOf("p") } returns
+                PlaylistSongs(stored.copy(songIds = listOf(song3.id, song1.id)), listOf(song3, song1))
             stubShuffledPlayback(listOf(song3, song1))
             coEvery {
                 mockQueueStateHolder.prepareShuffledQueueSuspending(listOf(song3, song1), true, "p")

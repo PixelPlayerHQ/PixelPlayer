@@ -57,7 +57,7 @@ class AppReleaseSource @Inject constructor(
         internal fun releasePageUrl(versionName: String) = "$RELEASES_URL/tag/v$versionName"
 
         /** Release applicationId; debug builds add a suffix but should still see real releases. */
-        internal const val PUBLISHED_PACKAGE = "com.pixel.player"
+        internal const val PUBLISHED_PACKAGE = "com.breiner1412.pista"
         private const val FDROID_REPO = "https://f-droid.org/repo"
         private const val GITHUB_RELEASES_API =
             "https://api.github.com/repos/Breiner1412/PixelPlayer/releases"

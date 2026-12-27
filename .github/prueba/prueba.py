@@ -18,7 +18,9 @@ adb('content call --uri content://media --method scan_volume --arg external_prim
 adb('settings put secure immersive_mode_confirmations confirmed'); adb('mkdir -p /sdcard/Pictures'); sh('adb push c1.jpg /sdcard/Pictures/'); adb('content call --uri content://media --method scan_volume --arg external_primary'); adb('settings put system system_locales es-CO; locksettings set-pin 1234')
 sh('adb install -g app.apk'); adb(f'cmd locale set-app-locales {P} --locales es-CO')
 adb(f'appops set {P} MANAGE_EXTERNAL_STORAGE allow; dumpsys deviceidle whitelist +{P}; logcat -c')
+adb('settings put global hide_error_dialogs 1'); adb('am force-stop com.google.android.apps.nexuslauncher'); time.sleep(5)
 d=u2.connect()
+if d(text='Wait').exists: d(text='Wait').click()
 def dump(t):
     try: x=d.dump_hierarchy()
     except Exception as e: print('SIN DUMP',e); return

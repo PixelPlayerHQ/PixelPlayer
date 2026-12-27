@@ -365,8 +365,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Как распределяется время прослушивания между вашими самыми популярными треками.</string>
     <string name="presentation_batch_g_streaming_subtitle">Слушайте музыку из своих облачных аккаунтов</string>
     <string name="presentation_batch_g_streaming_title">Облачный стриминг</string>
-    <string name="presentation_batch_g_topbar_build_debug">Отладочная</string>
-    <string name="presentation_batch_g_topbar_build_stable">Стабильная</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Список изменений</string>
     <string name="presentation_batch_g_yes">Да</string>
     <string name="presentation_batch_g_artist_info_body">PixelPlayer разделяет теги исполнителей по символам-разделителям (;, ,, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.\n\n«Извлекать исполнителей из названия» находит шаблоны вида (feat. Artist) в названиях треков.\n\nОбратную косую черту (\\) можно использовать для экранирования символов-разделителей.</string>

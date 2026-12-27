@@ -363,8 +363,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Come il tuo tempo di ascolto è distribuito tra i tuoi brani più ascoltati.</string>
     <string name="presentation_batch_g_streaming_subtitle">Riproduci in streaming la musica dai tuoi account cloud</string>
     <string name="presentation_batch_g_streaming_title">Streaming cloud</string>
-    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
-    <string name="presentation_batch_g_topbar_build_stable">Stabile</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Sì</string>
     <string name="presentation_batch_g_artist_info_body">PixelPlayer divide i tag degli artisti usando delimitatori di carattere (;, ,, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.\n\n\"Estrai artisti dal titolo\" rileva schemi come (feat. Artista) nei titoli dei brani.\n\nLa barra rovesciata (\\) può essere usata per l\'escape dei delimitatori di carattere.</string>

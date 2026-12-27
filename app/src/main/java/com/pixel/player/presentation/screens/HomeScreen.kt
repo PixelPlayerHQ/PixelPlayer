@@ -1052,12 +1052,16 @@ private fun YourMixEmptyPlaceholder(
     }
 }
 
+/** The shuffle button of 96 dp, its end padding and a gap. */
+private val YourMixButtonReservedWidth = 116.dp
+
 /** Two lines on a phone; a narrow window or large interface size takes a third before it shrinks further. */
 private val YourMixTitleAutoSize = WholeWordAutoSize(
     maxFontSizeSp = 64f,
     minFontSizeSp = 16f,
     thirdLineMaxFontSizeSp = 28f,
-    stepSp = 2f
+    stepSp = 2f,
+    reservedEndWidth = YourMixButtonReservedWidth
 )
 
 @Composable
@@ -1071,20 +1075,18 @@ fun YourMixHeader(
 
     val titleStyle = rememberYourMixTitleStyle()
 
-    // Title and shuffle button share the row instead of overlapping, and the title shrinks
-    // to the width it gets (split screen, the rail layout's header column) rather than
-    // breaking mid-word.
-    Row(
+    // The first line of the title ends above the shuffle button and may take the full width; what
+    // is below stays clear of the button. The title shrinks to the width it gets (split screen,
+    // the rail layout's header column) rather than breaking mid-word.
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(256.dp)
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .padding(16.dp)
     ) {
         Column(
             modifier = Modifier
-                .weight(1f)
-                .align(Alignment.Top)
+                .fillMaxSize()
                 .padding(top = 48.dp, start = 12.dp)
         ) {
             BasicText(
@@ -1103,12 +1105,12 @@ fun YourMixHeader(
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                modifier = Modifier.padding(start = 8.dp, end = YourMixButtonReservedWidth)
             )
         }
         LargeExtendedFloatingActionButton(
             modifier = Modifier
-                .align(Alignment.Bottom)
+                .align(Alignment.BottomEnd)
                 .padding(end = 12.dp),
             onClick = onPlayShuffled,
             containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,

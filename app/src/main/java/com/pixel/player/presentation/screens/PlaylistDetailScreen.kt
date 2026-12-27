@@ -57,7 +57,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -149,9 +148,8 @@ import com.pixel.player.presentation.components.DelayedLoadingIndicator
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.components.SheetTitle
-import com.pixel.player.presentation.components.CollectionShuffleButton
 import com.pixel.player.presentation.components.HeroPlayState
-import com.pixel.player.presentation.components.expressive.CollectionPlaySplitButton
+import com.pixel.player.presentation.components.expressive.CollectionPlayActions
 import com.pixel.player.presentation.components.expressive.LocateCurrentSongButton
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
 import com.pixel.player.presentation.components.expressive.rememberCollectionRadioStarter
@@ -605,12 +603,11 @@ fun PlaylistDetailScreen(
                         .padding(LocalScreenSideMargins.current)
                         .padding(horizontal = 20.dp)
                         .padding(bottom = playbackControlBottomPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val playbackEnabled = !isSelectionMode && songsInPlaylist.isNotEmpty()
-                    CollectionShuffleButton(
-                        onClick = {
+                    CollectionPlayActions(
+                        onShuffle = {
                             if (songsInPlaylist.isNotEmpty()) {
                                 playerViewModel.playSongsShuffled(
                                     songsToPlay = songsInPlaylist,
@@ -620,12 +617,6 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         },
-                        enabled = playbackEnabled,
-                        modifier = Modifier
-                            .width(76.dp)
-                            .fillMaxHeight()
-                    )
-                    CollectionPlaySplitButton(
                         playState = playlistPlayState,
                         onPlay = {
                             if (playlistPlayState != HeroPlayState.Idle) {

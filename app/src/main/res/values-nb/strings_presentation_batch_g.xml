@@ -361,8 +361,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Hvordan lyttetiden din er fordelt på toppsporene dine.</string>
     <string name="presentation_batch_g_streaming_subtitle">Strøm musikk fra dine skykontoer</string>
     <string name="presentation_batch_g_streaming_title">Skystrømming</string>
-    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
-    <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Endringslogg</string>
     <string name="presentation_batch_g_yes">Ja</string>
     <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (;, ,, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere sammenlignes uten hensyn til store og små bokstaver.\n\n«Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler.\n\nSkråstrek bakover (\\) kan brukes som escape-tegn for tegndelimitere.</string>

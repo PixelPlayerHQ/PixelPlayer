@@ -5,7 +5,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +14,9 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Check
@@ -35,8 +31,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,8 +39,9 @@ import com.pixel.player.R
 import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
-import com.pixel.player.presentation.screens.iconTone
-import com.pixel.player.presentation.screens.settingsAccentColor
+import com.pixel.player.presentation.screens.SettingsTextSpacing
+import com.pixel.player.presentation.screens.settingsSubtitleStyle
+import com.pixel.player.presentation.screens.settingsTitleStyle
 import com.pixel.player.presentation.screens.settingsGroupItemShape
 import com.pixel.player.presentation.viewmodel.SettingsUiState
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
@@ -121,11 +116,9 @@ fun SettingsSearchResultsContent(
             }
 
             item {
-                val colorScheme = MaterialTheme.colorScheme
                 ExpressiveSettingsGroup {
                     items.forEachIndexed { index, resultItem ->
                         val spec = resultItem.spec
-                        val accentColor = colorScheme.settingsAccentColor(spec.category.iconTone)
                         val total = items.size
                         val shape = settingsGroupItemShape(index, total)
                         val openSetting: () -> Unit = {
@@ -141,7 +134,6 @@ fun SettingsSearchResultsContent(
                                 SearchResultSwitchItem(
                                     title = resultItem.matchedTitle,
                                     subtitle = resultItem.matchedSubtitle,
-                                    accentColor = accentColor,
                                     checked = isChecked,
                                     enabled = spec.isAvailable(uiState),
                                     onToggle = { checked ->
@@ -155,7 +147,6 @@ fun SettingsSearchResultsContent(
                                 SearchResultNavigableItem(
                                     title = resultItem.matchedTitle,
                                     subtitle = resultItem.matchedSubtitle,
-                                    accentColor = accentColor,
                                     onClick = openSetting,
                                     shape = shape
                                 )
@@ -164,7 +155,6 @@ fun SettingsSearchResultsContent(
                                 SearchResultNavigableItem(
                                     title = resultItem.matchedTitle,
                                     subtitle = resultItem.matchedSubtitle,
-                                    accentColor = accentColor,
                                     onClick = {
                                         onResultClick()
                                         spec.onAction?.invoke(navController) ?: run {
@@ -190,7 +180,6 @@ fun SettingsSearchResultsContent(
 fun SearchResultSwitchItem(
     title: String,
     subtitle: String?,
-    accentColor: Color,
     checked: Boolean,
     enabled: Boolean,
     onToggle: (Boolean) -> Unit,
@@ -208,28 +197,20 @@ fun SearchResultSwitchItem(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .heightIn(min = 24.dp, max = 48.dp)
-                    .clip(CircleShape)
-                    .background(accentColor)
-            )
-
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(SettingsTextSpacing)
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = settingsTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = settingsSubtitleStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -269,7 +250,6 @@ fun SearchResultSwitchItem(
 fun SearchResultNavigableItem(
     title: String,
     subtitle: String?,
-    accentColor: Color,
     onClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape
 ) {
@@ -284,28 +264,20 @@ fun SearchResultNavigableItem(
             modifier = Modifier.padding(16.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .heightIn(min = 24.dp, max = 48.dp)
-                    .clip(CircleShape)
-                    .background(accentColor)
-            )
-
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                verticalArrangement = Arrangement.spacedBy(SettingsTextSpacing)
             ) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = settingsTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = settingsSubtitleStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

@@ -67,9 +67,8 @@ import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
 import com.pixel.player.presentation.components.albumTitleMarquee
 import com.pixel.player.presentation.components.CloudDownloadToasts
-import com.pixel.player.presentation.components.CollectionShuffleButton
 import com.pixel.player.presentation.components.HeroPlayState
-import com.pixel.player.presentation.components.expressive.CollectionPlaySplitButton
+import com.pixel.player.presentation.components.expressive.CollectionPlayActions
 import com.pixel.player.presentation.components.expressive.ExpressiveEmptyState
 import com.pixel.player.presentation.components.expressive.LocateCurrentSongButton
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
@@ -398,12 +397,11 @@ fun GenreDetailScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         val playbackEnabled = !isSelectionMode && genreSongs.isNotEmpty()
-                        CollectionShuffleButton(
-                            onClick = {
+                        CollectionPlayActions(
+                            onShuffle = {
                                 if (genreSongs.isNotEmpty()) {
                                     playerViewModel.playSongsShuffled(
                                         songsToPlay = genreSongs,
@@ -413,12 +411,6 @@ fun GenreDetailScreen(
                                     )
                                 }
                             },
-                            enabled = playbackEnabled,
-                            modifier = Modifier
-                                .width(76.dp)
-                                .height(56.dp)
-                        )
-                        CollectionPlaySplitButton(
                             playState = genrePlayState,
                             onPlay = {
                                 if (genrePlayState != HeroPlayState.Idle) {

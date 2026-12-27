@@ -1,17 +1,11 @@
 package com.pixel.player.presentation.screens
 
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navigation.Screen
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertSame
-import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class SettingsMainListTest {
@@ -21,30 +15,6 @@ class SettingsMainListTest {
     private val middleShape = RoundedCornerShape(4.dp)
     private val lastShape =
         RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp, bottomStart = 24.dp, bottomEnd = 24.dp)
-
-    private val warmScheme = darkColorScheme(
-        primary = Color(0xFFFFB4A8),
-        primaryContainer = Color(0xFF8C1D18),
-        onPrimaryContainer = Color(0xFFFFDAD5),
-        secondary = Color(0xFFE7BDB6),
-        secondaryContainer = Color(0xFF5D3F3B),
-        onSecondaryContainer = Color(0xFFFFDAD5),
-        tertiary = Color(0xFFDEC48C),
-        tertiaryContainer = Color(0xFF574419),
-        onTertiaryContainer = Color(0xFFFBDFA6)
-    )
-
-    private val coolScheme = lightColorScheme(
-        primary = Color(0xFF00639B),
-        primaryContainer = Color(0xFFCEE5FF),
-        onPrimaryContainer = Color(0xFF001D33),
-        secondary = Color(0xFF51606F),
-        secondaryContainer = Color(0xFFD5E4F7),
-        onSecondaryContainer = Color(0xFF0E1D2A),
-        tertiary = Color(0xFF006A60),
-        tertiaryContainer = Color(0xFF9EF2E4),
-        onTertiaryContainer = Color(0xFF00201C)
-    )
 
     @Test
     fun `main list ends with updates followed by about`() {
@@ -102,51 +72,6 @@ class SettingsMainListTest {
     }
 
     @Test
-    fun `icon colours are the matching container roles of the active scheme`() {
-        assertEquals(
-            warmScheme.primaryContainer to warmScheme.onPrimaryContainer,
-            warmScheme.settingsIconColors(SettingsIconTone.PRIMARY)
-        )
-        assertEquals(
-            warmScheme.secondaryContainer to warmScheme.onSecondaryContainer,
-            warmScheme.settingsIconColors(SettingsIconTone.SECONDARY)
-        )
-        assertEquals(
-            warmScheme.tertiaryContainer to warmScheme.onTertiaryContainer,
-            warmScheme.settingsIconColors(SettingsIconTone.TERTIARY)
-        )
-    }
-
-    @Test
-    fun `every main list icon follows a change of colour scheme`() {
-        mainSettingsEntries.forEach { entry ->
-            val warm = warmScheme.settingsIconColors(entry.iconTone)
-            val cool = coolScheme.settingsIconColors(entry.iconTone)
-
-            assertTrue(warm in warmScheme.containerPairs(), "$entry uses a colour outside the scheme")
-            assertTrue(cool in coolScheme.containerPairs(), "$entry uses a colour outside the scheme")
-            assertNotEquals(warm, cool, "$entry ignores the active scheme")
-        }
-    }
-
-    @Test
-    fun `search accent uses the accent role of the category's icon tone`() {
-        SettingsCategory.entries.forEach { category ->
-            val expected = when (category.iconTone) {
-                SettingsIconTone.PRIMARY -> coolScheme.primary
-                SettingsIconTone.SECONDARY -> coolScheme.secondary
-                SettingsIconTone.TERTIARY -> coolScheme.tertiary
-            }
-            assertEquals(expected, coolScheme.settingsAccentColor(category.iconTone), category.name)
-        }
-    }
-
-    @Test
-    fun `lyrics shares playback's tone so search groups it under the same colour`() {
-        assertEquals(SettingsCategory.PLAYBACK.iconTone, MainSettingsEntry.Destination.LYRICS.iconTone)
-    }
-
-    @Test
     fun `rows open their own screens`() {
         assertEquals(
             Screen.SettingsCategory.createRoute("library"),
@@ -163,10 +88,4 @@ class SettingsMainListTest {
         assertEquals(Screen.Accounts.createRoute(), MainSettingsEntry.Destination.ACCOUNTS.route)
         assertEquals(Screen.Updates.route, MainSettingsEntry.Destination.UPDATES.route)
     }
-
-    private fun ColorScheme.containerPairs(): Set<Pair<Color, Color>> = setOf(
-        primaryContainer to onPrimaryContainer,
-        secondaryContainer to onSecondaryContainer,
-        tertiaryContainer to onTertiaryContainer
-    )
 }

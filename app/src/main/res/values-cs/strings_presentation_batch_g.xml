@@ -175,8 +175,6 @@
     <string name="presentation_batch_g_artist_rescan_banner_body">Nastavení interpretů se změnilo. Změny se projeví po novém prohledání knihovny.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Prohledávání…</string>
     <string name="presentation_batch_g_artist_rescan">Znovu prohledat</string>
-    <string name="presentation_batch_g_topbar_build_stable">Stabilní</string>
-    <string name="presentation_batch_g_topbar_build_debug">Ladicí verze</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Přehled změn</string>
     <string name="presentation_batch_g_lyrics_mode_synced">Synchronizovaný</string>
     <string name="presentation_batch_g_lyrics_mode_static">Statický</string>

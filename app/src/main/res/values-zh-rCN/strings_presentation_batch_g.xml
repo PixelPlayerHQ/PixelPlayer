@@ -185,8 +185,6 @@
     <string name="presentation_batch_g_artist_rescan_banner_body">艺术家解析设置已变更，请重新扫描曲库以生效。</string>
     <string name="presentation_batch_g_artist_rescan_scanning">扫描中…</string>
     <string name="presentation_batch_g_artist_rescan">重新扫描</string>
-    <string name="presentation_batch_g_topbar_build_stable">正式版</string>
-    <string name="presentation_batch_g_topbar_build_debug">调试版</string>
     <string name="presentation_batch_g_topbar_cd_changelog">更新日志</string>
     <string name="presentation_batch_g_lyrics_mode_synced">同步歌词</string>
     <string name="presentation_batch_g_lyrics_mode_static">静态歌词</string>

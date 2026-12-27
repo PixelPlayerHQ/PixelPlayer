@@ -156,6 +156,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Backups keep Navidrome and Jellyfin songs in your own playlists, and restoring no longer removes server playlists.
 - An encrypted backup is never saved without encryption when the app restarts behind the save dialog, and saving over a longer backup no longer makes it unreadable. Closing the app during a restore no longer leaves half of the old and half of the restored data.
 - Moving to a new phone with Android's own backup or transfer keeps likes, lyrics, playlists and statistics with the right songs.
+- Playlist cards keep the same height when a name has symbols, their covers have corners that follow the card's, and they no longer count songs in excluded folders, which the playlist's page leaves out.
 - Swiping back from the edge with a menu open no longer crashes the app.
 - Fixed crashes with the queue pane open on tablets and unfolded foldables, when saving a queue that has the same song twice as a playlist, when opening a folder from "Playing from" or a genre with % in its name, when picking a very large photo as a playlist cover, and when deleting many songs from a large library.
 - A damaged settings file or full storage no longer crashes the app at every start. Damaged settings return to their defaults and the library stays.

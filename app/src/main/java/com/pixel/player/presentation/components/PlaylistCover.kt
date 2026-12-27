@@ -54,21 +54,28 @@ fun playlistCoverSongs(preview: PlaylistPreview, playerViewModel: PlayerViewMode
     return songs
 }
 
-/** The cover of [playlist]. [playlistSongs] make up the default one and are null while they load. */
+/**
+ * The cover of [playlist]. [playlistSongs] make up the default one and are null while they load.
+ *
+ * @param defaultCornerRadius of a cover the user chose no shape for. In a card, the card's own
+ *   radius less the space around the cover keeps the two corners parallel.
+ */
 @Composable
 fun PlaylistCover(
     playlist: Playlist,
     playlistSongs: ImmutableList<Song>?,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
-    fillParent: Boolean = false
+    fillParent: Boolean = false,
+    defaultCornerRadius: Dp = 8.dp
 ) {
     val shape = remember(
         playlist.coverShapeType,
         playlist.coverShapeDetail1,
         playlist.coverShapeDetail2,
         playlist.coverShapeDetail4,
-        size
+        size,
+        defaultCornerRadius
     ) {
         when (playlist.coverShapeType) {
             PlaylistShapeType.Circle.name -> CircleShape
@@ -94,7 +101,7 @@ fun PlaylistCover(
                 curve = (playlist.coverShapeDetail1 ?: 0.15f).toDouble(),
                 rotation = playlist.coverShapeDetail2 ?: 0f
             )
-            else -> RoundedCornerShape(8.dp)
+            else -> RoundedCornerShape(defaultCornerRadius)
         }
     }
 

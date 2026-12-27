@@ -64,7 +64,10 @@ interface LocalPlaylistDao {
     @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
     suspend fun getPlaylistWithSongsById(playlistId: String): PlaylistWithSongsEntity?
 
-    /** Playlist songs are stored as text and the cast is on their side, so each song is found by its row id. */
+    /**
+     * Counts the songs the playlist's page lists, so without the ones in excluded folders.
+     * Playlist songs are stored as text and the cast is on their side, so each song is found by its row id.
+     */
     @Query(
         """
         SELECT playlists.id AS playlist_id,
@@ -72,12 +75,14 @@ interface LocalPlaylistDao {
                 SELECT COUNT(*) FROM playlist_songs
                 INNER JOIN songs ON songs.id = CAST(playlist_songs.song_id AS INTEGER)
                 WHERE playlist_songs.playlist_id = playlists.id
+                AND """ + IN_INCLUDED_FOLDER + """
             ) AS song_count,
             (
                 SELECT GROUP_CONCAT(song_id) FROM (
                     SELECT playlist_songs.song_id FROM playlist_songs
                     INNER JOIN songs ON songs.id = CAST(playlist_songs.song_id AS INTEGER)
                     WHERE playlist_songs.playlist_id = playlists.id
+                    AND """ + IN_INCLUDED_FOLDER + """
                     ORDER BY playlist_songs.sort_order LIMIT 4
                 )
             ) AS cover_song_ids

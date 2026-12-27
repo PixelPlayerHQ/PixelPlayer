@@ -52,6 +52,41 @@ class M3uManagerTest {
     }
 
     @Test
+    fun `cue tracks sharing an image keep their identity through an M3U round trip`() {
+        val playlist = Playlist(
+            id = "playlist-42",
+            name = "Album",
+            songIds = listOf("cue-a", "cue-b", "plain"),
+        )
+        val songs = listOf(
+            song("cue-a", "/Music/Album/Album.flac").copy(cueStartMs = 0L, cueEndMs = 30_000L),
+            song("cue-b", "/Music/Album/Album.flac").copy(cueStartMs = 30_000L, cueEndMs = 55_000L),
+            song("plain", "/Music/Album/Other.flac"),
+        )
+
+        val content = M3uManager.generateContent(playlist, songs)
+        val result = M3uManager.parseContent(content, M3uSongIndex(songs))
+
+        assertThat(result.songIds).containsExactly("cue-a", "cue-b", "plain").inOrder()
+        assertThat(result.unmatchedEntries).isEmpty()
+        assertThat(content).doesNotContain("SONG-ID:plain")
+    }
+
+    @Test
+    fun `a song id marker for a song that is gone falls back to the path`() {
+        val songs = listOf(
+            song("1", "/Music/duplicate.flac"),
+            song("2", "/Music/duplicate.flac"),
+        )
+        val content = "#PIXELPLAYER-SONG-ID:missing\n/Music/duplicate.flac"
+
+        val result = M3uManager.parseContent(content, M3uSongIndex(songs))
+
+        assertThat(result.songIds).isEmpty()
+        assertThat(result.ambiguousEntries).containsExactly("/Music/duplicate.flac")
+    }
+
+    @Test
     fun `duplicate exact locations are ambiguous instead of picking an arbitrary song`() {
         val songs = listOf(
             song("1", "/Music/duplicate.flac"),

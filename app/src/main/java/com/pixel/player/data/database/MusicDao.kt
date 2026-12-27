@@ -771,6 +771,9 @@ interface MusicDao {
     )
     suspend fun getSongByIdOnce(songId: Long): SongEntity?
 
+    @Query("SELECT file_path FROM songs WHERE id = :songId LIMIT 1")
+    suspend fun getSongFilePathOnce(songId: Long): String?
+
     @Query(
         "SELECT " + SONG_DETAIL_PROJECTION + """
         FROM songs

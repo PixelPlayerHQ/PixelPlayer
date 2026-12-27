@@ -69,7 +69,7 @@ class CueParserTest {
     }
 
     @Test
-    fun `track before a pregap ends where the next pregap begins`() {
+    fun `pregap audio stays at the end of the previous track`() {
         val sheet = CueParser.parse(
             """
             FILE "album.flac" WAVE
@@ -87,7 +87,8 @@ class CueParserTest {
         )!!
 
         val tracks = sheet.files.single().tracks
-        assertEquals(240_000L, tracks[0].endMs)
+        // The previous track covers the next track's INDEX 00..01 pregap instead of leaving a hole.
+        assertEquals(242_000L, tracks[0].endMs)
         assertEquals(242_000L, tracks[1].startMs)
         assertEquals(390_000L, tracks[1].endMs)
     }

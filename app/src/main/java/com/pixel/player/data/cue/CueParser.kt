@@ -102,7 +102,8 @@ object CueParser {
                     val indexNumber = parts.getOrNull(0)?.toIntOrNull() ?: continue
                     val timeMs = parseTimestamp(parts.getOrNull(1)) ?: continue
                     when (indexNumber) {
-                        0 -> track.index00Ms = timeMs
+                        // INDEX 00 marks a pregap; that audio stays with the previous track.
+                        0 -> Unit
                         1 -> track.index01Ms = timeMs
                     }
                 }
@@ -124,12 +125,13 @@ object CueParser {
         finishTrack()
 
         val parsedFiles = files.mapNotNull { builder ->
-            val tracks = builder.tracks
+            val tracks = builder.tracks.filter { it.index01Ms != null }
             if (tracks.isEmpty()) return@mapNotNull null
             val withEnds = tracks.mapIndexed { index, track ->
-                val start = track.index01Ms ?: return@mapIndexed null
-                val next = tracks.getOrNull(index + 1)
-                val end = next?.let { nextBoundary(start, it) }
+                val start = checkNotNull(track.index01Ms)
+                // The audio between a track's INDEX 00 and INDEX 01 belongs to the previous
+                // track, so that track ends at the next track's INDEX 01, leaving no gap.
+                val end = tracks.getOrNull(index + 1)?.index01Ms
                 CueTrack(
                     number = track.number,
                     title = track.title,
@@ -138,7 +140,7 @@ object CueParser {
                     endMs = end,
                 )
             }
-            CueFile(builder.fileName, withEnds.filterNotNull())
+            CueFile(builder.fileName, withEnds)
         }
         if (parsedFiles.isEmpty()) return null
         return CueSheet(
@@ -149,21 +151,6 @@ object CueParser {
             discNumber = discNumber,
             files = parsedFiles,
         )
-    }
-
-    /**
-     * The end of a track followed by [next]: where the next track's pregap begins when it has one,
-     * because the pregap is not part of the previous song's audio. Falls back to the next track's
-     * start when the pregap is missing or not after this track's start.
-     */
-    private fun nextBoundary(startMs: Long, next: TrackBuilder): Long {
-        val pregapStart = next.index00Ms
-        val nextStart = next.index01Ms ?: return startMs
-        return if (pregapStart != null && pregapStart > startMs && pregapStart <= nextStart) {
-            pregapStart
-        } else {
-            nextStart
-        }
     }
 
     /** Decodes CUE bytes: BOM-marked UTF-8/UTF-16, strict UTF-8, then Windows-1251 (common in RU rips). */
@@ -230,7 +217,6 @@ object CueParser {
     private class TrackBuilder(val number: Int) {
         var title: String? = null
         var performer: String? = null
-        var index00Ms: Long? = null
         var index01Ms: Long? = null
     }
 

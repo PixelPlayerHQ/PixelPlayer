@@ -101,6 +101,7 @@ class CueLibraryScanner @Inject constructor(
 
                     val cueModifiedSeconds = normalizeEpochSeconds(doc.lastModifiedMs)
                     for (file in sheet.files) {
+                        if (!shouldClaimCueFile(file)) continue
                         val image = resolveImage(file.fileName, dir, dirImages) ?: continue
                         if (image.path in claimed) continue
                         val trackSongs = buildTracks(
@@ -170,17 +171,8 @@ class CueLibraryScanner @Inject constructor(
     }
 
     private fun resolveImage(fileName: String, dir: String, dirImages: List<CueImage>): CueImage? {
-        val name = fileName.trim().trim('"')
-        if (name.isEmpty()) return null
-        val normalized = name.replace('\\', '/')
-        if (normalized.contains('/')) {
-            val wanted = File(dir, normalized).normalize().path
-            dirImages.firstOrNull { it.path == wanted }?.let { return it }
-        }
-        val baseName = normalized.substringAfterLast('/')
-        return dirImages.firstOrNull {
-            File(it.path).name.equals(baseName, ignoreCase = true)
-        }
+        val path = resolveCueImagePath(fileName, dir, dirImages.map { it.path }) ?: return null
+        return dirImages.firstOrNull { it.path == path }
     }
 
     private data class CueImage(
@@ -386,6 +378,36 @@ class CueLibraryScanner @Inject constructor(
         const val MAX_CUE_BYTES = 512 * 1024
         const val MAX_IMAGES_PER_CUE_FOLDER = 4
     }
+}
+
+/**
+ * A CUE file is only turned into virtual tracks when it splits its image into more than one
+ * track. A one-track file is the ordinary song MediaStore already lists: claiming it would hide
+ * its original id, tags and file actions, and multi-file split sheets would end up half converted.
+ */
+internal fun shouldClaimCueFile(file: CueFile): Boolean = file.tracks.size > 1
+
+/**
+ * Finds the audio file a sheet's `FILE` line names among the audio files of its folder.
+ * An exact name (or path) wins. Sheets often keep an old extension after the rip was converted,
+ * so a single file with the same name stem fits; several candidates are too ambiguous to guess.
+ */
+internal fun resolveCueImagePath(fileName: String, dir: String, imagePaths: List<String>): String? {
+    val name = fileName.trim().trim('"')
+    if (name.isEmpty()) return null
+    val normalized = name.replace('\\', '/')
+    if (normalized.contains('/')) {
+        val wanted = File(dir, normalized).normalize().path
+        imagePaths.firstOrNull { it == wanted }?.let { return it }
+    }
+    val baseName = normalized.substringAfterLast('/')
+    imagePaths.firstOrNull { File(it).name.equals(baseName, ignoreCase = true) }?.let { return it }
+    val stem = baseName.substringBeforeLast('.')
+    if (stem.isEmpty()) return null
+    return imagePaths.filter {
+        val imageName = File(it).name
+        imageName.substringBeforeLast('.').equals(stem, ignoreCase = true)
+    }.singleOrNull()
 }
 
 /** Result of reading the linked CUE folders in one sync. */

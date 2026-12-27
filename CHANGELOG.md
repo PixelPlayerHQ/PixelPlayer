@@ -9,6 +9,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
 
 ### Added
+- Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Library › CUE sheets).
 - Songs marked as explicit show an "E" next to the artist in lists, the queue, the player and song info. The mark comes from the file's tags (`ITUNESADVISORY`, or the rating of M4A files) or from a Navidrome / OpenSubsonic server.
 - Album and artist pages show track numbers in front of the song titles.
 - Smart Mix understands moods, decades, exclusions and "similar to" requests in all 16 app languages, lengths such as "30 songs" or "two hours of rock", and "recently played" or "never played".

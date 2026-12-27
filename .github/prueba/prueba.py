@@ -15,7 +15,7 @@ for i,c in enumerate(colors):
 adb('mkdir -p /sdcard/Movies/Anime /sdcard/Movies/Clips /sdcard/Music')
 sh('adb push Cap*.mp4 /sdcard/Movies/Anime/; adb push corto*.mp4 /sdcard/Movies/Clips/; adb push m*.mp3 /sdcard/Music/')
 adb('content call --uri content://media --method scan_volume --arg external_primary')
-adb('settings put secure immersive_mode_confirmations confirmed'); adb('mkdir -p /sdcard/Pictures'); sh('adb push c1.jpg /sdcard/Pictures/'); adb('settings put system system_locales es-CO; locksettings set-pin 1234')
+adb('settings put secure immersive_mode_confirmations confirmed'); adb('mkdir -p /sdcard/Pictures'); sh('adb push c1.jpg /sdcard/Pictures/'); adb('content call --uri content://media --method scan_volume --arg external_primary'); adb('settings put system system_locales es-CO; locksettings set-pin 1234')
 sh('adb install -g app.apk'); adb(f'cmd locale set-app-locales {P} --locales es-CO')
 adb(f'appops set {P} MANAGE_EXTERNAL_STORAGE allow; dumpsys deviceidle whitelist +{P}; logcat -c')
 d=u2.connect()
@@ -29,10 +29,12 @@ def dump(t):
 def crash(t):
     l=sh('adb logcat -d -b crash')
     if 'FATAL' in l or 'ANR in' in l: print('!!! CRASH',t); print(l[:5000]); sh('adb logcat -c -b crash')
-def tap(s,wait=2,timeout=6):
-    for q in (dict(text=s),dict(description=s),dict(textContains=s),dict(descriptionContains=s)):
-        e=d(**q)
-        if e.exists(timeout=timeout if q.get('text') else .5): e.click(); time.sleep(wait); crash('tap '+s); return True
+def tap(s,wait=2,timeout=6,n=0):
+    fin=time.time()+timeout
+    while time.time()<fin:
+        for q in (dict(text=s),dict(description=s),dict(textContains=s),dict(descriptionContains=s)):
+            e=d(**q)
+            if e.exists: (e[n] if n else e).click(); time.sleep(wait); crash('tap '+s); return True
     print('NO ENCONTRADO:',s); return False
 def step(t,f):
     try: f(); time.sleep(1); dump(t)
@@ -51,17 +53,17 @@ for k in range(30):
 step('VIDEOS',lambda:time.sleep(3))
 step('MENU VIDEO',lambda:d(descriptionContains='Opciones de Cap').click()); d.press('back')
 step('CARPETAS',lambda:tap('Carpetas')); step('CARPETA ANIME',lambda:tap('Anime'))
-step('REPRODUCTOR',lambda:(tap('Cap 1.mp4',5),d.click(.5,.3)))
-step('VELOCIDADES',lambda:tap('Velocidad')); step('x2.5',lambda:tap('x2.5'))
 def show():
-    if not d(description='Bloquear los controles').exists: d.click(.5,.25); time.sleep(.8)
+    if not d(description='Bloquear los controles').exists: d.click(.5,.25); time.sleep(.5)
+step('REPRODUCTOR',lambda:(tap('Cap 1.mp4',5),d.click(.5,.3)))
+step('VELOCIDADES',lambda:(show(),d(text='x1').click())); step('x2.5',lambda:tap('x2.5'))
 def drag():
     show(); d.swipe(.3,.77,.6,.77,.5)
 step('ARRASTRE BARRA',drag)
 step('BRILLO',lambda:d.swipe(.2,.6,.2,.3,.3)); step('VOLUMEN',lambda:d.swipe(.8,.6,.8,.3,.3))
 step('DOBLE TOQUE',lambda:d.double_click(.9,.4)); step('LLENAR',lambda:(show(),tap('Llenar la pantalla')))
 step('GIRAR',lambda:(show(),tap('Girar',4),show())); step('GIRAR2',lambda:(show(),tap('Girar',4),show()))
-step('BLOQUEAR',lambda:(show(),tap('Bloquear los controles'))); step('DESBLOQUEAR',lambda:(d(description='Desbloquear los controles').exists or d.click(.5,.4),tap('Desbloquear los controles')))
+step('BLOQUEAR',lambda:(show(),tap('Bloquear los controles'))); step('DESBLOQUEAR',lambda:(d(description='Desbloquear los controles').exists or (d.click(.5,.4),time.sleep(.5)),tap('Desbloquear los controles')))
 step('SOLO AUDIO',lambda:(show(),tap('Solo audio',3))); d.press('home'); time.sleep(4)
 print(sh('adb shell dumpsys media_session')[:2500]); print(sh("adb shell dumpsys activity services "+P+" | grep -E 'ServiceRecord|isForeground' "))
 adb(f'am start -n {P}/com.pixel.player.video.VideoPlayerActivity'); time.sleep(3); show(); dump('VUELTA DE AUDIO'); crash('audio')
@@ -72,7 +74,7 @@ step('VIDEOS 2',lambda:None)
 step('CORTOS',lambda:tap('Cortos')); step('CORTO',lambda:(d.click(.2,.35),time.sleep(3),d.click(.5,.3)))
 step('CORTO SIGUIENTE',lambda:(d.swipe(.5,.6,.5,.25,.2),time.sleep(1),d.click(.5,.3))); d.press('back'); time.sleep(2)
 step('LISTAS',lambda:tap('Listas')); step('CREAR LISTA',lambda:(tap('Crear lista'),d(className='android.widget.EditText').set_text('Mi lista'),tap('Crear')))
-d.press('back'); step('HISTORIAL',lambda:tap('Historial')); step('SALIR HISTORIAL',lambda:tap('Historial'))
+step('HISTORIAL',lambda:tap('Historial')); step('SALIR HISTORIAL',lambda:tap('Historial'))
 step('MUSICA',lambda:(tap('Música',5))); step('MUSICA BAJANDO',lambda:d.swipe(.5,.75,.5,.35,.3))
 step('CANCION',lambda:(tap('Cancion 3',4)))
 print(sh('adb shell dumpsys media_session | grep -A40 '+P)[:3500])
@@ -81,7 +83,7 @@ adb(f'am force-stop {P}'); adb(f'monkey -p {P} -c android.intent.category.LAUNCH
 tap('Más',3); tap('Colores')
 step('ELEGIR IMAGEN',lambda:tap('Elegir imagen',5))
 step('IMAGEN PUESTA',lambda:(d(descriptionMatches='(?i)(photo taken|foto).*').click(),time.sleep(4)))
-d.press('back'); time.sleep(1); tap('Videos'); dump('VIDEOS CON FONDO'); tap('Más'); d.swipe(.5,.7,.5,.3,.3)
+d(description='Volver').exists and d(description='Volver').click(); time.sleep(1); tap('Videos'); dump('VIDEOS CON FONDO'); tap('Más'); d.swipe(.5,.7,.5,.3,.3)
 step('ICONO',lambda:tap('Ícono con tu imagen',5)); step('ICONO ELEGIDO',lambda:(d(descriptionMatches='(?i)(photo taken|foto).*').click(),time.sleep(4))); d.press('back'); time.sleep(1)
 if not d(text='Todas').exists: tap('Videos')
 # boveda
@@ -93,7 +95,7 @@ print('ANIME:',adb('ls -la /sdcard/Movies/Anime'))
 step('BOVEDA',lambda:(tap('Más'),tap('Bóveda'))); step('ABRIR',lambda:tap('Abrir bóveda',4))
 adb('input text 1234'); adb('input keyevent 66'); time.sleep(4); dump('BOVEDA ABIERTA'); crash('boveda')
 step('VER EN BOVEDA',lambda:(tap('Cap 3.mp4',4),d.click(.5,.3))); d.press('back'); time.sleep(2)
-step('SACAR',lambda:(tap('Sacar'),tap('Sacar de la bóveda',4))); print('PISTA:',adb('ls -la /sdcard/Movies/Pista'))
+step('SACAR',lambda:(tap('Sacar'),tap('Sacar de la bóveda',4,n=1))); print('PISTA:',adb('ls -la /sdcard/Movies/Pista'))
 d.press('home'); time.sleep(2); adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1'); time.sleep(3); dump('BOVEDA TRAS SALIR')
 # externo con archivo de la boveda
 print(adb(f'am start -W -a android.intent.action.VIEW -d file:///data/data/{P}/files/video_vault/x.mp4 -t video/mp4 -n {P}/com.pixel.player.video.VideoPlayerActivity')); time.sleep(2); print(d.app_current()); crash('externo')
@@ -103,4 +105,4 @@ tap('Más'); tap('Control de música'); step('ACTIVAR PANTALLA',lambda:tap('Pant
 tap('Música',3); tap('Cancion 2',4); adb('input keyevent 223'); time.sleep(3); adb('input keyevent 224'); time.sleep(3); dump('BLOQUEO'); crash('bloqueo')
 step('BLOQUEO SIGUIENTE',lambda:tap('Siguiente'))
 adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1')
-print('FATALES:',sh('adb logcat -d | grep -c "FATAL EXCEPTION"'))
+dump('FINAL'); print('FATALES:',sh('adb logcat -d | grep -c "FATAL EXCEPTION"'))

@@ -92,6 +92,23 @@ class LocalPlaylistDaoTest {
     }
 
     @Test
+    fun aPreviewLeavesOutSongsInExcludedFolders() = runTest {
+        val musicDao = database.musicDao()
+        musicDao.insertArtists(listOf(ArtistEntity(1L, "Artist", 0)))
+        musicDao.insertAlbums(listOf(AlbumEntity(1L, "Album", "Artist", 1L, null, 0, 0, 2026)))
+        musicDao.insertSongs(listOf(song(1L).copy(parentDirectoryPath = "/calls"), song(2L), song(3L)))
+        playlistDao.insertPlaylist(PlaylistEntity(id = "mixed", name = "Mixed"), listOf("1", "2", "3"))
+
+        database.localSongDao().setExcludedFolders(setOf("/calls"))
+        assertThat(playlistDao.observePlaylistPreviews().first())
+            .containsExactly(PlaylistPreviewRow("mixed", 2, "2,3"))
+
+        database.localSongDao().setExcludedFolders(emptySet())
+        assertThat(playlistDao.observePlaylistPreviews().first())
+            .containsExactly(PlaylistPreviewRow("mixed", 3, "1,2,3"))
+    }
+
+    @Test
     fun playlistsWithASongAreFoundOnce() = runTest {
         playlistDao.insertPlaylist(PlaylistEntity(id = "twice", name = "Twice"), listOf("1", "2", "1"))
         playlistDao.insertPlaylist(PlaylistEntity(id = "other", name = "Other"), listOf("11"))

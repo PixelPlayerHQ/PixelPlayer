@@ -102,6 +102,7 @@ import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.presentation.utils.seamlessSelectionScale
+import com.pixel.player.presentation.utils.steadyLineHeight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistUiState
 import com.pixel.player.presentation.viewmodel.PlaylistSelectionStateHolder
@@ -445,6 +446,8 @@ private fun PlaylistGridItems(
     }
 }
 
+private val PlaylistGridCardPadding = 10.dp
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlaylistGridItem(
@@ -482,6 +485,7 @@ private fun PlaylistGridItem(
         }
     }
     val cardShape = SegmentedItemShapeDefaults.LibraryContainerShape
+    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans)
 
     Card(
         modifier = Modifier
@@ -506,7 +510,7 @@ private fun PlaylistGridItem(
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Box {
-            Column(modifier = Modifier.padding(10.dp)) {
+            Column(modifier = Modifier.padding(PlaylistGridCardPadding)) {
                 PlaylistCover(
                     playlist = playlist,
                     playlistSongs = playlistCoverSongs(preview, playerViewModel),
@@ -514,16 +518,19 @@ private fun PlaylistGridItem(
                         .fillMaxWidth()
                         .aspectRatio(1f),
                     size = 160.dp,
-                    fillParent = true
+                    fillParent = true,
+                    defaultCornerRadius = SegmentedItemShapeDefaults.LibraryOuterCornerRadius - PlaylistGridCardPadding
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = playlist.name,
-                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                    style = nameStyle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(horizontal = 4.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .steadyLineHeight(nameStyle)
                 )
                 Text(
                     text = formatSongCount(preview.songCount),
@@ -618,6 +625,7 @@ fun PlaylistItem(
     }
 
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(12.dp) }
+    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans)
 
     Card(
         modifier = Modifier
@@ -664,11 +672,13 @@ fun PlaylistItem(
                 ) {
                     Text(
                         text = playlist.name,
-                        style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                        style = nameStyle,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .steadyLineHeight(nameStyle)
                     )
                     if (playlist.source == "NAVIDROME") {
                         Spacer(modifier = Modifier.width(8.dp))

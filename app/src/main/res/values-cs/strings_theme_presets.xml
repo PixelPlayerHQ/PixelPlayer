@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Barvy pro celou aplikaci. Řídí se světlým nebo tmavým motivem. AMOLED je vždy tmavý.</string>
+    <string name="theme_presets_now_playing_note">Volba „%1$s“ je zapnutá, takže aplikace místo toho používá barvy přehrávané skladby.</string>
+    <string name="theme_presets_ocean">Oceán</string>
+    <string name="theme_presets_forest">Les</string>
+    <string name="theme_presets_sunset">Západ slunce</string>
+    <string name="theme_presets_lavender">Levandule</string>
+    <string name="theme_presets_rose">Růže</string>
+    <string name="theme_presets_mint">Máta</string>
+    <string name="theme_presets_amber">Jantar</string>
+    <string name="theme_presets_graphite">Grafit</string>
+    <string name="theme_presets_custom">Vlastní</string>
+    <string name="theme_presets_change_color">Změnit barvu</string>
+    <string name="theme_presets_preview_title">Název skladby</string>
+    <string name="theme_presets_preview_artist">Interpret</string>
+</resources>

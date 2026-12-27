@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">제목 글꼴</string>
+    <string name="title_fonts_description">홈, 라이브러리, 앨범 등에 표시되는 큰 제목의 글꼴입니다. 글꼴에 없는 글자는 시스템 글꼴로 표시됩니다.</string>
+    <string name="title_fonts_system_font_note">‘%1$s’이(가) 켜져 있어 제목에 시스템 글꼴이 사용됩니다.</string>
+    <string name="title_fonts_default">기본값</string>
+    <string name="title_fonts_default_description">제목마다 고유한 글꼴 사용</string>
+    <string name="title_fonts_rounded">둥근 글꼴</string>
+    <string name="title_fonts_wide">넓은 글꼴</string>
+    <string name="title_fonts_condensed">좁은 글꼴</string>
+    <string name="title_fonts_slanted">기울어진 글꼴</string>
+    <string name="title_fonts_light">가는 글꼴</string>
+    <string name="title_fonts_geometric">기하학적 글꼴</string>
+    <string name="title_fonts_serif">세리프</string>
+</resources>

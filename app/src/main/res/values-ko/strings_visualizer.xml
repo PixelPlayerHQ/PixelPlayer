@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visualizer_title">비주얼라이저</string>
+    <string name="visualizer_settings_subtitle">음악에 맞춰 움직이는 전체 화면 도형</string>
+    <string name="visualizer_open">비주얼라이저 열기</string>
+    <string name="visualizer_open_subtitle">화면을 탭하면 컨트롤이 표시됩니다</string>
+    <string name="visualizer_style">스타일</string>
+    <string name="visualizer_style_bars">막대</string>
+    <string name="visualizer_style_wave">물결</string>
+    <string name="visualizer_style_ring">고리</string>
+    <string name="visualizer_style_aurora">오로라</string>
+    <string name="visualizer_style_particles">입자</string>
+    <string name="visualizer_style_shapes">도형</string>
+    <string name="visualizer_options">옵션</string>
+    <string name="visualizer_reactivity">반응 정도</string>
+    <string name="visualizer_percent">%1$d%%</string>
+    <string name="visualizer_react_to_beat">비트에 반응</string>
+    <string name="visualizer_react_to_beat_subtitle">저음에 맞춰 도형이 커집니다</string>
+    <string name="visualizer_show_cover">커버 표시</string>
+    <string name="visualizer_show_cover_subtitle">화면 가운데에 표시</string>
+    <string name="visualizer_show_title">곡 제목 표시</string>
+    <string name="visualizer_show_title_subtitle">컨트롤이 숨겨져 있을 때도 표시</string>
+    <string name="visualizer_change_style">스타일 변경</string>
+    <string name="visualizer_show_controls">컨트롤 표시</string>
+    <string name="visualizer_hide_controls">컨트롤 숨기기</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Tata letak pemutar</string>
+    <string name="player_layout_subtitle">Susunan pemutar layar penuh</string>
+    <string name="player_layout_default">Default</string>
+    <string name="player_layout_expressive">Ekspresif</string>
+    <string name="player_layout_note">Ekspresif digunakan di ponsel dalam posisi tegak. Jendela yang lebar atau sangat pendek tetap memakai tata letak default.</string>
+    <string name="player_layout_square_cover_title">Sampul persegi</string>
+    <string name="player_layout_square_cover_subtitle">Tampilkan sampul dengan jarak tepi dan sudut membulat, bukan dari tepi ke tepi</string>
+</resources>

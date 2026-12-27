@@ -1,5 +1,8 @@
 package com.pixel.player.presentation.settings.icons
 
+import com.pixel.player.presentation.screens.SettingsTextSpacing
+import com.pixel.player.presentation.screens.settingsSubtitleStyle
+import com.pixel.player.presentation.screens.settingsTitleStyle
 import android.widget.Toast
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.animateFloatAsState
@@ -101,13 +104,13 @@ fun AppIconSelectorItem(
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = stringResource(R.string.app_icon_title),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = settingsTitleStyle(),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(SettingsTextSpacing))
                     Text(
                         text = stringResource(R.string.app_icon_subtitle),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = settingsSubtitleStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

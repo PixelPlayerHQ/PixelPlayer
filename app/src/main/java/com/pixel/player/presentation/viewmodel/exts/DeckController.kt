@@ -13,12 +13,14 @@ import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import com.pixel.player.data.preferences.SurroundDownmixLevel
 import com.pixel.player.data.service.player.HiResSampleRateCapAudioProcessor
 import com.pixel.player.data.service.player.SurroundDownmixProcessor
 
 @OptIn(UnstableApi::class)
 class DeckController(
-    private val context: Context
+    private val context: Context,
+    private val downmixLevel: () -> SurroundDownmixLevel
 ) {
     var player: ExoPlayer? = null
         private set
@@ -44,7 +46,7 @@ class DeckController(
                     .setAudioProcessorChain(
                         DefaultAudioSink.DefaultAudioProcessorChain(
                             HiResSampleRateCapAudioProcessor(),
-                            SurroundDownmixProcessor()
+                            SurroundDownmixProcessor(downmixLevel)
                         )
                     )
                     .build()

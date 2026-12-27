@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Âm lượng âm thanh vòm khi nghe stereo</string>
+    <string name="surround_downmix_desc">Độ lớn của bài hát 5.1 và 7.1 trên loa và tai nghe stereo.</string>
+    <string name="surround_downmix_clip_safe">Không vỡ tiếng</string>
+    <string name="surround_downmix_clip_safe_desc">Nhỏ nhất. Các đỉnh âm luôn được giữ nguyên.</string>
+    <string name="surround_downmix_balanced">Cân bằng</string>
+    <string name="surround_downmix_balanced_desc">To hơn 4,6 dB. Các đỉnh âm lớn nhất được làm dịu.</string>
+    <string name="surround_downmix_full">Tối đa</string>
+    <string name="surround_downmix_full_desc">To hơn 7,7 dB. Các đỉnh âm được làm dịu thường xuyên hơn.</string>
+</resources>

@@ -75,6 +75,7 @@ import com.pixel.player.presentation.components.scoped.QueueSheetRuntimeEffects
 import com.pixel.player.presentation.components.scoped.SheetMotionController
 import com.pixel.player.presentation.components.scoped.computeShouldRenderQueueHost
 import com.pixel.player.presentation.components.scoped.miniPlayerHorizontalGesture
+import com.pixel.player.presentation.components.scoped.playerContentLayoutFraction
 import com.pixel.player.presentation.components.scoped.playerContentOffsetXPx
 import com.pixel.player.presentation.components.scoped.playerContentWidthPx
 import com.pixel.player.presentation.components.scoped.playerSheetVerticalDragGesture
@@ -139,6 +140,7 @@ private fun PlayerViewModel.queueSourceFlow(): Flow<QueueSource> = combine(
  *
  * @param sheetCollapsedTargetY top edge of the collapsed card.
  * @param navBarVisibility 1 with the bottom bar in place, 0 with it gone or with a side rail.
+ * @param navBarDockProgress 1 with the collapsed card beside the collapsed bottom bar, 0 above it.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -150,6 +152,7 @@ fun UnifiedPlayerSheetV2(
     collapsedPaddingEnd: () -> Dp,
     navController: NavHostController,
     navBarVisibility: () -> Float,
+    navBarDockProgress: () -> Float,
     hideMiniPlayer: Boolean = false,
     containerWidth: Dp = Dp.Unspecified
 ) {
@@ -713,7 +716,10 @@ fun UnifiedPlayerSheetV2(
                         Box(
                             modifier = Modifier.layout { measurable, constraints ->
                                 val targetContentHeightPx = containerHeight.roundToPx()
-                                val fraction = playerContentExpansionFraction.value
+                                val fraction = playerContentLayoutFraction(
+                                    playerContentExpansionFraction.value,
+                                    navBarDockProgress()
+                                )
                                 val startPaddingPx =
                                     sheetHorizontalPaddingPx(currentHorizontalPaddingStartPxProvider())
                                 val endPaddingPx =
@@ -761,12 +767,14 @@ fun UnifiedPlayerSheetV2(
                                 shouldRenderFullPlayer = shouldRenderFullPlayer,
                                 currentHorizontalPaddingStartPxProvider = currentHorizontalPaddingStartPxProvider,
                                 currentHorizontalPaddingEndPxProvider = currentHorizontalPaddingEndPxProvider,
+                                navBarDockProgress = navBarDockProgress,
                                 onShowQueueClicked = sheetActionHandlers.openQueueSheet,
                                 onQueueDragStart = sheetActionHandlers.beginQueueDrag,
                                 onQueueDrag = sheetActionHandlers.dragQueueBy,
                                 onQueueRelease = sheetActionHandlers.endQueueDrag,
                                 onSongInfoClick = sheetActionHandlers.onSelectedSongForInfoChange,
                                 onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer,
+                                onVisualizerClick = sheetActionHandlers.onNavigateToVisualizer,
                                 onQueueSourceClick = sheetActionHandlers.onNavigateToQueueSource
                             )
                         }

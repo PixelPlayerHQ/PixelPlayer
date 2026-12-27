@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Warna untuk seluruh aplikasi. Mengikuti tema terang atau gelap. AMOLED selalu tetap gelap.</string>
+    <string name="theme_presets_now_playing_note">“%1$s” aktif, jadi aplikasi menampilkan warna lagu yang sedang diputar.</string>
+    <string name="theme_presets_ocean">Samudra</string>
+    <string name="theme_presets_forest">Hutan</string>
+    <string name="theme_presets_sunset">Senja</string>
+    <string name="theme_presets_lavender">Lavender</string>
+    <string name="theme_presets_rose">Mawar</string>
+    <string name="theme_presets_mint">Mint</string>
+    <string name="theme_presets_amber">Amber</string>
+    <string name="theme_presets_graphite">Grafit</string>
+    <string name="theme_presets_custom">Kustom</string>
+    <string name="theme_presets_change_color">Ubah warna</string>
+    <string name="theme_presets_preview_title">Judul lagu</string>
+    <string name="theme_presets_preview_artist">Artis</string>
+</resources>

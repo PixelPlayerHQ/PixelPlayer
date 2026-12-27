@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Kommende linjer</string>
+    <string name="lyrics_typography_current_section">Gjeldende linje</string>
+    <string name="lyrics_typography_search_subtitle">Skrift, tykkelse og omriss</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">For alle linjer som ikke synges nå</string>
+    <string name="lyrics_typography_current_font_subtitle">For linjen som synges nå</string>
+    <string name="lyrics_typography_font_title">Skrift</string>
+    <string name="lyrics_typography_font_app">Appens skrift</string>
+    <string name="lyrics_typography_font_system">Systemskrift</string>
+    <string name="lyrics_typography_font_clean">Ren</string>
+    <string name="lyrics_typography_font_wide">Bred</string>
+    <string name="lyrics_typography_font_narrow">Smal</string>
+    <string name="lyrics_typography_font_slanted">Skrå</string>
+    <string name="lyrics_typography_font_poster">Plakat</string>
+    <string name="lyrics_typography_font_tall">Høy</string>
+    <string name="lyrics_typography_weight_title">Tykkelse</string>
+    <string name="lyrics_typography_weight_subtitle">Hvor tykke bokstavene er</string>
+    <string name="lyrics_typography_weight_auto">Automatisk</string>
+    <string name="lyrics_typography_weight_light">Lett</string>
+    <string name="lyrics_typography_weight_regular">Normal</string>
+    <string name="lyrics_typography_weight_medium">Middels</string>
+    <string name="lyrics_typography_weight_semibold">Halvfet</string>
+    <string name="lyrics_typography_weight_bold">Fet</string>
+    <string name="lyrics_typography_weight_extrabold">Ekstra fet</string>
+    <string name="lyrics_typography_weight_black">Svart</string>
+    <string name="lyrics_typography_effect_title">Effekt</string>
+    <string name="lyrics_typography_effect_subtitle">Fyll bokstavene eller vis bare omrisset</string>
+    <string name="lyrics_typography_effect_filled">Fylt</string>
+    <string name="lyrics_typography_effect_outline">Omriss</string>
+    <string name="lyrics_typography_outline_strength">Tykkelse på omriss</string>
+    <string name="lyrics_typography_extra_size_title">Ekstra størrelse på gjeldende linje</string>
+    <string name="lyrics_typography_extra_size_subtitle">Vis linjen som synges, større enn de andre</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Tilbakestill skrifter for sangtekst</string>
+    <string name="lyrics_typography_reset_subtitle">Gå tilbake til standardutseendet for alle linjer</string>
+</resources>

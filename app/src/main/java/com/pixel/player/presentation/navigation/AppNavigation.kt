@@ -1,5 +1,11 @@
 package com.pixel.player.presentation.navigation
 
+import com.pixel.player.presentation.visualizer.VisualizerScreen
+import com.pixel.player.presentation.visualizer.VisualizerSettingsScreen
+import com.pixel.player.presentation.screens.PlayerLayoutSettingsScreen
+import com.pixel.player.presentation.screens.HomeSectionsSettingsScreen
+import com.pixel.player.presentation.screens.TitleFontsSettingsScreen
+import com.pixel.player.presentation.screens.ThemePresetSettingsScreen
 import DelimiterConfigScreen
 import com.pixel.player.presentation.screens.WordDelimiterConfigScreen
 import android.annotation.SuppressLint
@@ -466,6 +472,42 @@ fun AppNavigation(
                             highlightKey = highlightKey
                         )
                     }
+                }
+            }
+            composable(route = Screen.ThemePresetSettings.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    ThemePresetSettingsScreen(onBackClick = { navController.popBackStackFrom(entry) })
+                }
+            }
+            composable(route = Screen.TitleFontsSettings.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    TitleFontsSettingsScreen(onBackClick = { navController.popBackStackFrom(entry) })
+                }
+            }
+            composable(route = Screen.HomeSectionsSettings.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    HomeSectionsSettingsScreen(onBackClick = { navController.popBackStackFrom(entry) })
+                }
+            }
+            composable(route = Screen.PlayerLayoutSettings.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    PlayerLayoutSettingsScreen(onBackClick = { navController.popBackStackFrom(entry) })
+                }
+            }
+            composable(route = Screen.VisualizerSettings.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    VisualizerSettingsScreen(
+                        onBackClick = { navController.popBackStackFrom(entry) },
+                        onOpenVisualizer = { navController.navigateSafely(Screen.Visualizer.route) }
+                    )
+                }
+            }
+            composable(route = Screen.Visualizer.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    VisualizerScreen(
+                        onBackClick = { navController.popBackStackFrom(entry) },
+                        playerViewModel = playerViewModel
+                    )
                 }
             }
             composable(route = Screen.PlaylistImport.route) {

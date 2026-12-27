@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Stereoda surround ses düzeyi</string>
+    <string name="surround_downmix_desc">5.1 ve 7.1 şarkıların stereo hoparlör ve kulaklıklarda ne kadar yüksek çalacağı.</string>
+    <string name="surround_downmix_clip_safe">Kırpılmasız</string>
+    <string name="surround_downmix_clip_safe_desc">En düşük düzey. Tepeler her zaman değişmeden sığar.</string>
+    <string name="surround_downmix_balanced">Dengeli</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB daha yüksek. En yüksek tepeler yumuşatılır.</string>
+    <string name="surround_downmix_full">Tam</string>
+    <string name="surround_downmix_full_desc">7,7 dB daha yüksek. Tepeler daha sık yumuşatılır.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Layout del lettore</string>
+    <string name="player_layout_subtitle">Come è disposto il lettore a schermo intero</string>
+    <string name="player_layout_default">Predefinito</string>
+    <string name="player_layout_expressive">Espressivo</string>
+    <string name="player_layout_note">Il layout espressivo si usa sui telefoni tenuti in verticale. Le finestre larghe o molto basse mantengono il layout predefinito.</string>
+    <string name="player_layout_square_cover_title">Copertina quadrata</string>
+    <string name="player_layout_square_cover_subtitle">Mostra la copertina con margini e angoli arrotondati invece che da bordo a bordo</string>
+</resources>

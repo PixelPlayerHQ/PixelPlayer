@@ -55,6 +55,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DrawerValue
@@ -65,6 +66,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -81,6 +83,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
@@ -88,9 +91,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.window.core.layout.WindowSizeClass
 import androidx.compose.ui.platform.LocalContext
@@ -108,6 +113,8 @@ import androidx.compose.ui.draw.drawWithContent
 import kotlin.math.roundToInt
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -121,6 +128,8 @@ import com.pixel.player.presentation.components.rememberAppMultiplePermissionsSt
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.pixel.player.data.preferences.AppThemeMode
+import com.pixel.player.data.preferences.ExpressiveNavBarPreferences
+import com.pixel.player.data.preferences.ExpressiveNavBarPreferencesRepository
 import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
 import com.pixel.player.data.preferences.SidebarShortcutKeys
@@ -138,17 +147,37 @@ import com.pixel.player.presentation.components.BulkTagEditStatus
 import com.pixel.player.presentation.components.DismissUndoBar
 import com.pixel.player.presentation.components.DrawerDestination
 import com.pixel.player.presentation.components.EmbeddedLyricsIssueDialog
+import com.pixel.player.presentation.components.ExpressiveNavBarDockedHeight
+import com.pixel.player.presentation.components.ExpressiveNavBarDrop
+import com.pixel.player.presentation.components.ExpressiveNavBarHeight
+import com.pixel.player.presentation.components.ExpressiveNavBarMiniPlayerDrop
+import com.pixel.player.presentation.components.ExpressiveNavBarMiniPlayerShift
+import com.pixel.player.presentation.components.ExpressiveNavBarSideGap
 import com.pixel.player.presentation.components.InterruptedSongEditor
+import com.pixel.player.presentation.components.BottomSheetBlurHost
+import com.pixel.player.presentation.components.LocalSheetContentBlur
+import com.pixel.player.presentation.components.blurRadiusInside
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.navidrome.favorites.NavidromeFavoriteLinkPromptHost
 import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.NavBarBackdropTintAlpha
+import com.pixel.player.presentation.components.NavBarCollapseMode
+import com.pixel.player.presentation.components.NavBarLayout
 import com.pixel.player.presentation.components.NavigationRailWidth
+import com.pixel.player.presentation.components.NoNavBarDock
 import com.pixel.player.presentation.components.PlayerInternalNavigationBar
 import com.pixel.player.presentation.components.PlayerNavigationRail
 import com.pixel.player.presentation.components.SmartMixHost
 import com.pixel.player.presentation.components.UnifiedPlayerSheetV2
 import com.pixel.player.presentation.components.calculatePlayerSheetCollapsedTargetY
+import com.pixel.player.presentation.components.expressiveNavBarBounds
 import com.pixel.player.presentation.components.focusReachableWhile
+import com.pixel.player.presentation.components.navBarBackdrop
+import com.pixel.player.presentation.components.rememberNavBarBackdrop
+import com.pixel.player.presentation.components.rememberNavBarDock
+import com.pixel.player.presentation.components.resolveNavBarBottomGap
+import com.pixel.player.presentation.components.resolveNavBarMessageDrop
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import com.pixel.player.presentation.components.resolveNavBarSurfaceHeight
 import com.pixel.player.presentation.components.sanitizeNavigationBarBottomInset
@@ -159,6 +188,7 @@ import com.pixel.player.presentation.components.scoped.collapsedCardSidePadding
 import com.pixel.player.presentation.navigation.AppNavigation
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.components.WhatsNewDialog
+import com.pixel.player.presentation.resume.LongAudioResumePromptHost
 import com.pixel.player.presentation.screens.SetupScreen
 import com.pixel.player.presentation.screens.shouldShowSetup
 import com.pixel.player.presentation.viewmodel.AppTheme
@@ -245,6 +275,8 @@ class MainActivity : ComponentActivity() {
     private var isFirstScreenComposed = false
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
+    @Inject
+    lateinit var expressiveNavBarPreferences: dagger.Lazy<ExpressiveNavBarPreferencesRepository>
     @Inject
     lateinit var syncManager: dagger.Lazy<SyncManager>
     @Inject
@@ -417,7 +449,8 @@ class MainActivity : ComponentActivity() {
                 darkTheme = useDarkTheme,
                 colorSchemePairOverride = appWideNowPlayingScheme,
                 themePreset = appTheme.preset,
-                useSystemFont = appTheme.interfaceAppearance.useSystemFont
+                useSystemFont = appTheme.interfaceAppearance.useSystemFont,
+                titleFont = appTheme.titleFont
             ) {
                 var showAnimatedSplash by remember { mutableStateOf(playAnimatedSplash) }
                 var openedFromSetup by remember { mutableStateOf(false) }
@@ -452,12 +485,15 @@ class MainActivity : ComponentActivity() {
                                 },
                                 label = "SetupTransition"
                             ) { shouldShowSetup ->
-                                if (shouldShowSetup) {
-                                    LaunchedEffect(Unit) { openedFromSetup = true }
-                                    SetupScreen(onSetupComplete = {
-                                    })
-                                } else {
-                                    MainAppContent(playerViewModel, mainViewModel, openedFromSetup)
+                                val bottomSheetBlur by mainViewModel.bottomSheetBlur.collectAsStateWithLifecycle()
+                                BottomSheetBlurHost(isEnabled = bottomSheetBlur) {
+                                    if (shouldShowSetup) {
+                                        LaunchedEffect(Unit) { openedFromSetup = true }
+                                        SetupScreen(onSetupComplete = {
+                                        })
+                                    } else {
+                                        MainAppContent(playerViewModel, mainViewModel, openedFromSetup)
+                                    }
                                 }
                             }
                         }
@@ -835,6 +871,12 @@ class MainActivity : ComponentActivity() {
                 Screen.NavBarStyleSettings.route,
                 Screen.NowPlayingSettings.route,
                 Screen.BlurSettings.route,
+                Screen.ThemePresetSettings.route,
+                Screen.TitleFontsSettings.route,
+                Screen.HomeSectionsSettings.route,
+                Screen.PlayerLayoutSettings.route,
+                Screen.VisualizerSettings.route,
+                Screen.Visualizer.route,
                 Screen.ShuffleModeSettings.route,
                 Screen.PlaylistImport.route,
                 Screen.About.route,
@@ -909,10 +951,11 @@ class MainActivity : ComponentActivity() {
             rootView.rootView?.isHapticFeedbackEnabled = hapticsEnabled
         }
 
-        val horizontalPadding = if (navBarStyle == NavBarStyle.DEFAULT) {
-            if (systemNavBarInset > 30.dp) 14.dp else systemNavBarInset
-        } else {
-            0.dp
+        val isExpressiveNavBar = navBarStyle == NavBarStyle.EXPRESSIVE
+        val horizontalPadding = when (navBarStyle) {
+            NavBarStyle.DEFAULT -> if (systemNavBarInset > 30.dp) 14.dp else systemNavBarInset
+            NavBarStyle.EXPRESSIVE -> ExpressiveNavBarSideGap
+            else -> 0.dp
         }
         // 1 while the bar floats above the system inset, 0 while it reaches down to the edge.
         // Animating the share instead of the padding applies a new inset at once.
@@ -921,11 +964,17 @@ class MainActivity : ComponentActivity() {
             animationSpec = tween(400),
             label = "BottomBarLift"
         )
-        val bottomBarPadding = remember(systemNavBarInset, bottomBarLift) {
-            DeferredPaddingValues { systemNavBarInset * bottomBarLift.value }
+        val navBarBottomGap = resolveNavBarBottomGap(navBarStyle, systemNavBarInset)
+        val bottomBarPadding = remember(navBarBottomGap, bottomBarLift) {
+            DeferredPaddingValues { navBarBottomGap * bottomBarLift.value }
         }
         val navBarHeight = resolveNavBarSurfaceHeight(navBarStyle, systemNavBarInset, navBarCompactMode)
-        val navBarOccupiedHeight = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
+        // What the open bar takes; pages get their own height below, which can be less.
+        val navBarOccupiedHeight = resolveNavBarOccupiedHeight(
+            NavBarLayout(style = navBarStyle, compactMode = navBarCompactMode),
+            systemNavBarInset,
+            useNavigationRail
+        )
         val navBarVisibilityProgressState = animateFloatAsState(
             targetValue = if (shouldHideNavigationBar) 0f else 1f,
             animationSpec = tween(
@@ -937,6 +986,29 @@ class MainActivity : ComponentActivity() {
         val shouldRenderNavigationBar by remember(shouldHideNavigationBar, navBarVisibilityProgressState) {
             derivedStateOf {
                 !shouldHideNavigationBar || navBarVisibilityProgressState.value > 0.01f
+            }
+        }
+
+        val navBarCollapseMode = if (isExpressiveNavBar && !useNavigationRail) {
+            val expressivePreferences by expressiveNavBarPreferences.get().preferencesFlow
+                .collectAsStateWithLifecycle(initialValue = ExpressiveNavBarPreferences())
+            NavBarCollapseMode.of(navBarStyle, expressivePreferences)
+        } else {
+            NavBarCollapseMode.Never
+        }
+        val navBarDock = rememberNavBarDock(navBarCollapseMode)
+        if (!routeHidesNavigation && currentRoute != null) {
+            LaunchedEffect(navBarDock, currentRoute) { navBarDock.collapse.onTabShown(currentRoute) }
+        }
+        val isNavBarHidden by rememberUpdatedState(shouldHideNavigationBar)
+        val navBarScrollConnection = remember(navBarDock) { navBarDock.scrollConnection { !isNavBarHidden } }
+        // Follows the bar out of sight, so that a page without the bar has the mini player at the
+        // bottom in its full width. Read only while laying out and drawing.
+        val navBarDockProgress: () -> Float = remember(navBarDock, navBarCollapseMode, navBarVisibilityProgressState) {
+            if (navBarCollapseMode == NavBarCollapseMode.Never) {
+                NoNavBarDock
+            } else {
+                { navBarDock.progress * navBarVisibilityProgressState.value }
             }
         }
 
@@ -1030,10 +1102,10 @@ class MainActivity : ComponentActivity() {
                         .distinctUntilChanged()
                 }.collectAsStateWithLifecycle(initialValue = false)
                 // The recap story is full screen; its own Play button closes it so the
-                // player shows up again.
+                // player shows up again. The visualizer is too, with controls of its own.
                 val routesWithHiddenMiniPlayer = remember {
                     // The nav bar style screen draws its own stand-in mini player in the preview.
-                    setOf(Screen.NavBarStyleSettings.route, Screen.Recap.route)
+                    setOf(Screen.NavBarStyleSettings.route, Screen.Recap.route, Screen.Visualizer.route)
                 }
                 val shouldHideMiniPlayer = currentRoute in routesWithHiddenMiniPlayer
 
@@ -1042,14 +1114,47 @@ class MainActivity : ComponentActivity() {
                 val spacerPx = with(density) { MiniPlayerBottomSpacer.toPx() }
 
                 val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
+                val navBarBackdrop = rememberNavBarBackdrop(
+                    isActive = blurPreferences.navBarBlurActive && !useNavigationRail && shouldRenderNavigationBar
+                )
+                val isNavBarAlwaysCollapsed = navBarCollapseMode == NavBarCollapseMode.Always
+                val navBarLayout = NavBarLayout(
+                    style = navBarStyle,
+                    compactMode = navBarCompactMode,
+                    isAlwaysCollapsed = isNavBarAlwaysCollapsed,
+                    // Only then does it matter, and only then may it recompose the pages.
+                    hasMiniPlayer = isNavBarAlwaysCollapsed && showPlayerContentInitially,
+                    isTranslucent = blurPreferences.navBarBlurActive && !useNavigationRail &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
+                    dockProgress = navBarDockProgress
+                )
+                val pageBottomBarHeight =
+                    resolveNavBarOccupiedHeight(navBarLayout, systemNavBarInset, useNavigationRail)
+                // Messages above the bar and the mini player follow both when the bar collapses.
+                fun messageDrop(dockedDrop: Dp): Modifier = if (!isExpressiveNavBar || useNavigationRail) {
+                    Modifier
+                } else {
+                    Modifier.offset {
+                        val drop = resolveNavBarMessageDrop(
+                            occupiedHeight = pageBottomBarHeight,
+                            openHeight = navBarOccupiedHeight,
+                            dockedDrop = dockedDrop,
+                            dockProgress = navBarDockProgress(),
+                            navBarVisibility = navBarVisibilityProgressState.value
+                        )
+                        IntOffset(0, drop.roundToPx())
+                    }
+                }
                 // Read only in the draw and layer phases below, so a drag or back gesture never
                 // recomposes this tree.
                 val playerSheetState = playerViewModel.sheetState.collectAsStateWithLifecycle()
+                val sheetBlurRadiusPx = LocalSheetContentBlur.current.radiusPx
                 // 2px steps: the blur effect is rebuilt only when the radius crosses a step.
-                val expansionBlurRadiusPx = remember(playerViewModel) {
+                val expansionBlurRadiusPx = remember(playerViewModel, sheetBlurRadiusPx) {
                     derivedStateOf {
                         val fraction = playerViewModel.playerContentExpansionFraction.value
-                        (fraction * PlayerExpansionBlurMaxPx / 2f).roundToInt() * 2f
+                        val radius = blurRadiusInside(sheetBlurRadiusPx.value, fraction * PlayerExpansionBlurMaxPx)
+                        (radius / 2f).roundToInt() * 2f
                     }
                 }
                 val playerFullyCoversContent = remember(playerViewModel, playerSheetState) {
@@ -1093,6 +1198,11 @@ class MainActivity : ComponentActivity() {
                         )
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                         .focusReachableWhile(isContentReachable)
+                        .then(navBarBackdrop?.source ?: Modifier)
+                        .then(
+                            if (navBarScrollConnection != null) Modifier.nestedScroll(navBarScrollConnection)
+                            else Modifier
+                        )
                 ) {
                     Scaffold(
                         modifier = Modifier.fillMaxSize(),
@@ -1103,7 +1213,7 @@ class MainActivity : ComponentActivity() {
                         Spacer(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(navBarOccupiedHeight)
+                                .height(pageBottomBarHeight)
                         )
                     }
                 }
@@ -1114,7 +1224,10 @@ class MainActivity : ComponentActivity() {
                         val isContentCovered = remember(playerFullyCoversContent) {
                             derivedStateOf { playerFullyCoversContent.value || splashState.hidesApp }
                         }
-                        CompositionLocalProvider(LocalCoveredByPlayer provides isContentCovered) {
+                        CompositionLocalProvider(
+                            LocalCoveredByPlayer provides isContentCovered,
+                            LocalNavBarLayout provides navBarLayout
+                        ) {
                             AppNavigation(
                                 playerViewModel = playerViewModel,
                                 navController = navController,
@@ -1161,6 +1274,7 @@ class MainActivity : ComponentActivity() {
                             exit = slideOutVertically(targetOffsetY = { -it }) + fadeOut(),
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
+                                .then(messageDrop(ExpressiveNavBarDrop))
                                 .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerBottomSpacer)
                                 .padding(start = railInset + horizontalPadding, end = horizontalPadding)
                         ) {
@@ -1191,6 +1305,7 @@ class MainActivity : ComponentActivity() {
                             progress = playerViewModel.bulkTagEditProgress,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
+                                .then(messageDrop(ExpressiveNavBarMiniPlayerDrop))
                                 .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerHeight)
                                 .padding(start = railInset + horizontalPadding, end = horizontalPadding)
                         )
@@ -1199,6 +1314,7 @@ class MainActivity : ComponentActivity() {
                             playerViewModel = playerViewModel,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
+                                .then(messageDrop(ExpressiveNavBarMiniPlayerDrop))
                                 .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerHeight)
                                 .padding(start = railInset + horizontalPadding, end = horizontalPadding)
                         )
@@ -1254,13 +1370,14 @@ class MainActivity : ComponentActivity() {
                 val miniPlayerPaddingStart: () -> Dp = remember(
                     useNavigationRail,
                     animatedRailOffset,
-                    miniPlayerSidePadding
+                    miniPlayerSidePadding,
+                    navBarDockProgress
                 ) {
                     {
                         if (useNavigationRail) {
                             animatedRailOffset.value + miniPlayerSidePadding()
                         } else {
-                            miniPlayerSidePadding()
+                            miniPlayerSidePadding() + ExpressiveNavBarMiniPlayerShift * navBarDockProgress()
                         }
                     }
                 }
@@ -1274,12 +1391,20 @@ class MainActivity : ComponentActivity() {
                     systemNavBarInset = systemNavBarInset,
                     navBarOccupiedHeight = navBarOccupiedHeight,
                     navBarVisibilityProgressState = navBarVisibilityProgressState,
+                    navBarBottomGap = navBarBottomGap,
+                    navBarDockProgress = navBarDockProgress,
                     collapsedPaddingStart = miniPlayerPaddingStart,
                     collapsedPaddingEnd = miniPlayerSidePadding,
                     hideMiniPlayer = hideMiniPlayer,
                     containerHeight = containerHeight,
                     containerWidth = containerWidth,
                     navController = navController
+                )
+
+                LongAudioResumePromptHost(
+                    isPlayerOpen = { playerSheetState.value == PlayerSheetState.EXPANDED },
+                    bottomPadding = maxOf(navBarOccupiedHeight, systemNavBarInset) +
+                        MiniPlayerHeight + MiniPlayerBottomSpacer * 2
                 )
 
                 // Phones draw the bottom bar here, above the player sheet. The sheet's container
@@ -1315,13 +1440,29 @@ class MainActivity : ComponentActivity() {
                             with(density) { navBarElevation.toPx() }
                         }
                         val navBarShapeCache = remember { NavBarShapeCache() }
+                        // Fully round once collapsed, whatever the radius of the open bar.
+                        val expressiveNavBarRadius: () -> Dp = remember(navBarDock) {
+                            {
+                                lerp(
+                                    animatedNavBarCornerRadius.value.coerceAtMost(ExpressiveNavBarHeight / 2),
+                                    ExpressiveNavBarDockedHeight / 2,
+                                    navBarDock.progress.coerceIn(0f, 1f)
+                                )
+                            }
+                        }
                         // Read only by the layers below, so a new radius does not recompose the bar.
-                        val navBarTopRadius: () -> Dp = remember(navBarStyle, navBarCornerRadius, showPlayerContentArea) {
+                        val navBarTopRadius: () -> Dp = remember(
+                            navBarStyle,
+                            navBarCornerRadius,
+                            showPlayerContentArea,
+                            expressiveNavBarRadius
+                        ) {
                             {
                                 val fraction = playerViewModel.playerContentExpansionFraction.value
                                 when {
                                     navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
                                     navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
+                                    isExpressiveNavBar -> expressiveNavBarRadius()
                                     showPlayerContentArea -> if (fraction < 0.2f) {
                                         lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
                                     } else {
@@ -1331,14 +1472,55 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
-                        val navBarBottomRadius: () -> Dp = remember(navBarStyle) {
+                        val navBarBottomRadius: () -> Dp = remember(navBarStyle, expressiveNavBarRadius) {
                             {
-                                if (navBarStyle == NavBarStyle.FULL_WIDTH) 0.dp else animatedNavBarCornerRadius.value
+                                when (navBarStyle) {
+                                    NavBarStyle.FULL_WIDTH -> 0.dp
+                                    NavBarStyle.EXPRESSIVE -> expressiveNavBarRadius()
+                                    else -> animatedNavBarCornerRadius.value
+                                }
                             }
                         }
                         val navBarShadowShape = remember(navBarTopRadius, navBarBottomRadius) {
                             CardShadowShape(navBarTopRadius, navBarBottomRadius)
                         }
+                        // Smooth corners are clipped with a mask, which a bar that changes its size
+                        // would need again in every frame. On a pill they make no difference.
+                        val hasSmoothNavBarCorners = useSmoothCorners && !isExpressiveNavBar
+                        val navBarColor = NavigationBarDefaults.containerColor
+                        val navBarContainerHeightPx = with(density) { containerHeight.toPx() }
+                        val navBarBackdropModifier =
+                            if (navBarBackdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                remember(
+                                    navBarBackdrop,
+                                    navBarColor,
+                                    sheetBlurRadiusPx,
+                                    horizontalPadding,
+                                    bottomBarPadding,
+                                    containerWidth,
+                                    navBarContainerHeightPx
+                                ) {
+                                    Modifier.navBarBackdrop(
+                                        backdrop = navBarBackdrop,
+                                        tint = navBarColor.copy(alpha = NavBarBackdropTintAlpha),
+                                        outerBlurRadiusPx = sheetBlurRadiusPx
+                                    ) {
+                                        // The size changes with the bar, so this is drawn again with it.
+                                        val sidePx = horizontalPadding.toPx()
+                                        Offset(
+                                            x = if (layoutDirection == LayoutDirection.Ltr) {
+                                                sidePx
+                                            } else {
+                                                containerWidth.toPx() - sidePx - size.width
+                                            },
+                                            y = navBarContainerHeightPx - size.height -
+                                                bottomBarPadding.calculateBottomPadding().toPx()
+                                        )
+                                    }
+                                }
+                            } else {
+                                Modifier
+                            }
 
                         Box(
                             modifier = Modifier
@@ -1370,8 +1552,15 @@ class MainActivity : ComponentActivity() {
                                             ) * hideFraction
                                         alpha = 1f
                                     }
-                                    .height(navBarHeight)
-                                    .padding(horizontal = horizontalPadding)
+                                    .then(
+                                        if (isExpressiveNavBar) {
+                                            Modifier.expressiveNavBarBounds(navBarDock)
+                                        } else {
+                                            Modifier
+                                                .height(navBarHeight)
+                                                .padding(horizontal = horizontalPadding)
+                                        }
+                                    )
                                     .graphicsLayer {
                                         shape = navBarShadowShape
                                         shadowElevation = navBarElevationPx
@@ -1382,7 +1571,7 @@ class MainActivity : ComponentActivity() {
                                             this,
                                             navBarTopRadius().toPx(),
                                             navBarBottomRadius().toPx(),
-                                            useSmoothCorners
+                                            hasSmoothNavBarCorners
                                         )
                                         clip = true
                                     }
@@ -1392,11 +1581,13 @@ class MainActivity : ComponentActivity() {
                                             this,
                                             navBarTopRadius().toPx(),
                                             navBarBottomRadius().toPx(),
-                                            useSmoothCorners
+                                            hasSmoothNavBarCorners
                                         )
                                         clip = true
-                                    },
-                                color = NavigationBarDefaults.containerColor
+                                    }
+                                    .then(navBarBackdropModifier),
+                                color = if (navBarBackdrop != null) Color.Transparent else navBarColor,
+                                contentColor = contentColorFor(navBarColor)
                             ) {
                                 PlayerInternalNavigationBar(
                                     navController = navController,
@@ -1405,6 +1596,8 @@ class MainActivity : ComponentActivity() {
                                     navBarStyle = navBarStyle,
                                     compactMode = navBarCompactMode,
                                     bottomBarPadding = bottomBarPadding,
+                                    dock = navBarDock,
+                                    openWidth = containerWidth - ExpressiveNavBarSideGap * 2,
                                     onSearchIconDoubleTap = onSearchIconDoubleTap,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -1527,6 +1720,8 @@ class MainActivity : ComponentActivity() {
         systemNavBarInset: Dp,
         navBarOccupiedHeight: Dp,
         navBarVisibilityProgressState: State<Float>,
+        navBarBottomGap: Dp,
+        navBarDockProgress: () -> Float,
         collapsedPaddingStart: () -> Dp,
         collapsedPaddingEnd: () -> Dp,
         hideMiniPlayer: Boolean,
@@ -1542,6 +1737,8 @@ class MainActivity : ComponentActivity() {
             density,
             navBarVisibility,
             navBarOccupiedHeight,
+            navBarBottomGap,
+            navBarDockProgress,
             systemNavBarInset,
             screenHeightPx,
             collapsedContentHeightPx,
@@ -1549,11 +1746,13 @@ class MainActivity : ComponentActivity() {
         ) {
             {
                 val bottomMargin = maxOf(navBarOccupiedHeight * navBarVisibility(), systemNavBarInset)
+                // Beside the collapsed bar the card stands on the same line as the bar.
+                val dockProgress = navBarDockProgress()
                 calculatePlayerSheetCollapsedTargetY(
                     containerHeightPx = screenHeightPx,
                     collapsedContentHeightPx = collapsedContentHeightPx,
-                    bottomMarginPx = with(density) { bottomMargin.toPx() },
-                    bottomSpacerPx = spacerPx
+                    bottomMarginPx = with(density) { lerp(bottomMargin, navBarBottomGap, dockProgress).toPx() },
+                    bottomSpacerPx = spacerPx * (1f - dockProgress)
                 )
             }
         }
@@ -1563,6 +1762,7 @@ class MainActivity : ComponentActivity() {
             collapsedPaddingStart = collapsedPaddingStart,
             collapsedPaddingEnd = collapsedPaddingEnd,
             navBarVisibility = navBarVisibility,
+            navBarDockProgress = navBarDockProgress,
             hideMiniPlayer = hideMiniPlayer,
             containerHeight = containerHeight,
             containerWidth = containerWidth,

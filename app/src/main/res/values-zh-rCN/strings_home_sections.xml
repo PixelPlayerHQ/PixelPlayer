@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">首页版块</string>
+    <string name="home_sections_subtitle">选择首页显示的内容及其顺序</string>
+    <string name="home_sections_note">没有内容的版块会在有内容后显示。</string>
+    <string name="home_sections_recap">回顾</string>
+    <string name="home_sections_reset_title">重置首页</string>
+    <string name="home_sections_reset_body">要按默认顺序重新显示所有版块吗？</string>
+    <string name="home_sections_empty_title">首页是空的</string>
+    <string name="home_sections_empty_subtitle">你已隐藏所有版块。</string>
+    <string name="home_sections_empty_action">选择版块</string>
+</resources>

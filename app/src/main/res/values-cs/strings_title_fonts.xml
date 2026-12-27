@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Písmo nadpisů</string>
+    <string name="title_fonts_description">Písmo velkých nadpisů, například na domovské obrazovce, v knihovně a u alb. Znaky, které písmo nemá, se zobrazí systémovým písmem.</string>
+    <string name="title_fonts_system_font_note">Volba „%1$s“ je zapnutá, takže nadpisy používají systémové písmo.</string>
+    <string name="title_fonts_default">Výchozí</string>
+    <string name="title_fonts_default_description">Každý nadpis má své vlastní písmo</string>
+    <string name="title_fonts_rounded">Zaoblené</string>
+    <string name="title_fonts_wide">Široké</string>
+    <string name="title_fonts_condensed">Zúžené</string>
+    <string name="title_fonts_slanted">Skloněné</string>
+    <string name="title_fonts_light">Tenké</string>
+    <string name="title_fonts_geometric">Geometrické</string>
+    <string name="title_fonts_serif">Patkové</string>
+</resources>

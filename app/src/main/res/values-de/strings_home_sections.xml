@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Home-Bereiche</string>
+    <string name="home_sections_subtitle">Wähle, was Home zeigt und in welcher Reihenfolge</string>
+    <string name="home_sections_note">Ein Bereich ohne Inhalt erscheint erst, wenn es etwas zu zeigen gibt.</string>
+    <string name="home_sections_recap">Rückblick</string>
+    <string name="home_sections_reset_title">Home zurücksetzen</string>
+    <string name="home_sections_reset_body">Alle Bereiche wieder in der Standardreihenfolge anzeigen?</string>
+    <string name="home_sections_empty_title">Home ist leer</string>
+    <string name="home_sections_empty_subtitle">Du hast alle Bereiche ausgeblendet.</string>
+    <string name="home_sections_empty_action">Bereiche auswählen</string>
+</resources>

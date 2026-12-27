@@ -23,6 +23,5 @@
     <string name="navbar_style_settings_note">Предпросмотр отображается в реальном размере панели и в ваших цветах. Нажимайте на вкладки, чтобы увидеть индикатор выбора, а затем нажмите «Применить», чтобы сохранить выбранное. В широких окнах, например на планшете, вместо этой панели отображается боковая, поэтому стиль и компактный режим там не действуют.</string>
     <string name="navbar_style_settings_apply">Применить</string>
     <string name="navbar_style_settings_applied">Применено</string>
-    <string name="setcat_theme_preset_desc_app_colors">«По умолчанию» использует цвета приложения. AMOLED использует чисто чёрный фон и всегда остаётся тёмной.</string>
     <string name="setcat_player_theme_app_colors">Цвета приложения</string>
 </resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Home sections</string>
+    <string name="home_sections_subtitle">Choose what Home shows and in which order</string>
+    <string name="home_sections_note">A section without content stays away until it has some.</string>
+    <string name="home_sections_recap">Recap</string>
+    <string name="home_sections_reset_title">Reset Home</string>
+    <string name="home_sections_reset_body">Show all sections again in the default order?</string>
+    <string name="home_sections_empty_title">Home is empty</string>
+    <string name="home_sections_empty_subtitle">You have hidden every section.</string>
+    <string name="home_sections_empty_action">Choose sections</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Volume do surround em estéreo</string>
+    <string name="surround_downmix_desc">O volume das músicas 5.1 e 7.1 em alto-falantes e fones estéreo.</string>
+    <string name="surround_downmix_clip_safe">Sem distorção</string>
+    <string name="surround_downmix_clip_safe_desc">O mais baixo. Os picos sempre cabem sem alterações.</string>
+    <string name="surround_downmix_balanced">Equilibrado</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB mais alto. Os picos mais fortes são suavizados.</string>
+    <string name="surround_downmix_full">Total</string>
+    <string name="surround_downmix_full_desc">7,7 dB mais alto. Os picos são suavizados com mais frequência.</string>
+</resources>

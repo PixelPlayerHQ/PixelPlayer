@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">مستوى الصوت المحيطي في الستيريو</string>
+    <string name="surround_downmix_desc">مدى ارتفاع صوت أغاني 5.1 و7.1 على مكبرات الصوت وسماعات الستيريو.</string>
+    <string name="surround_downmix_clip_safe">بلا تشويه</string>
+    <string name="surround_downmix_clip_safe_desc">الأخفض صوتًا. لا تتغير الذروات أبدًا.</string>
+    <string name="surround_downmix_balanced">متوازن</string>
+    <string name="surround_downmix_balanced_desc">أعلى بمقدار 4.6 ديسيبل. تُخفَّف أعلى الذروات.</string>
+    <string name="surround_downmix_full">كامل</string>
+    <string name="surround_downmix_full_desc">أعلى بمقدار 7.7 ديسيبل. تُخفَّف الذروات أكثر.</string>
+</resources>

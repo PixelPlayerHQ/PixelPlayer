@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Rozostrenie za spodnými panelmi</string>
+    <string name="sheet_blur_subtitle">Rozostruje aplikáciu za ponukami a panelmi, ktoré sa otvárajú zdola.</string>
+    <string name="sheet_blur_needs_android_12">Rozostrenie za ponukami a panelmi vyžaduje Android 12 alebo novší.</string>
+    <string name="sheet_blur_nav_bar_title">Rozostrenie navigačného panela</string>
+    <string name="sheet_blur_nav_bar_subtitle">Rozostruje obsah, ktorý sa posúva za navigačným panelom.</string>
+</resources>

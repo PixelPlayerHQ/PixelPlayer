@@ -153,6 +153,7 @@ import com.pixel.player.data.preferences.DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS
 import com.pixel.player.data.preferences.LYRICS_DUET_LAYOUT_KEY
 import com.pixel.player.data.preferences.LYRICS_FONT_SIZE_SP_KEY
 import com.pixel.player.data.preferences.LYRICS_WORD_HIGHLIGHT_STYLE_KEY
+import com.pixel.player.data.preferences.LyricsTypography
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
 import com.pixel.player.data.preferences.SHOW_LYRICS_BACKGROUND_VOCALS_KEY
 import com.pixel.player.data.preferences.sanitizeLyricsFontSize
@@ -186,6 +187,7 @@ internal data class LyricsDisplayPrefs(
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
+    val typography: LyricsTypography = LyricsTypography(),
     val keepScreenOn: Boolean = false
 )
 
@@ -211,6 +213,7 @@ internal fun androidx.datastore.preferences.core.Preferences.toLyricsDisplayPref
         lyricsDuetLayoutEnabled = this[LYRICS_DUET_LAYOUT_KEY] ?: DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
         showLyricsBackgroundVocals = this[SHOW_LYRICS_BACKGROUND_VOCALS_KEY] ?: DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
         lyricsFontSizeSp = sanitizeLyricsFontSize(this[LYRICS_FONT_SIZE_SP_KEY] ?: DEFAULT_LYRICS_FONT_SIZE_SP),
+        typography = LyricsTypography.from(this),
         keepScreenOn = this[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false
     )
 
@@ -461,6 +464,11 @@ fun LyricsSheet(
     val sizedLyricsTextStyle = remember(lyricsTextStyle, lyricsFontSizeSp) {
         lyricsTextStyle.withLyricsFontSize(lyricsFontSizeSp)
     }
+    val lyricsTypography = lyricsPrefs.typography
+    val density = LocalDensity.current
+    val plainLyricsTextStyle = remember(sizedLyricsTextStyle, lyricsTypography, density) {
+        sizedLyricsTextStyle.plainLyricsStyle(lyricsTypography, density)
+    }
 
     val lyricReadings = rememberLyricReadings(lyrics, enabled = showLyricsRomanization && hasRomanizedLyrics)
 
@@ -594,6 +602,9 @@ fun LyricsSheet(
             fontSize = sizedLyricsTextStyle.fontSize * textScale,
             lineHeight = sizedLyricsTextStyle.lineHeight * textScale
         )
+    }
+    val scaledTypography = remember(lyricsTypography, textScale) {
+        lyricsTypography.copy(currentExtraSizeSp = lyricsTypography.currentExtraSizeSp * textScale)
     }
 
     fun resetImmersiveTimer() {
@@ -869,6 +880,7 @@ fun LyricsSheet(
                                     positionOverrideMs = previewSeekPositionMs,
                                     accentColor = lyricHighlightColor,
                                     textStyle = scaledTextStyle,
+                                    typography = scaledTypography,
                                     onLineClick = { syncedLine ->
                                         if (shareSelection.isActive) {
                                             val index = syncedLines.indexOf(syncedLine)
@@ -954,7 +966,7 @@ fun LyricsSheet(
                                     ) { index, line ->
                                         PlainLyricsLine(
                                             line = line,
-                                            style = sizedLyricsTextStyle,
+                                            style = plainLyricsTextStyle,
                                             romanization = shown.readings?.getOrNull(index),
                                             lyricsAlignment = lyricsAlignment,
                                             showTranslation = if (isTranslated) showLyricsTranslation else true,
@@ -1385,6 +1397,7 @@ fun SyncedLyricsList(
     positionOverrideMs: Long? = null,
     accentColor: Color,
     textStyle: TextStyle,
+    typography: LyricsTypography = LyricsTypography(),
     onLineClick: (SyncedLine) -> Unit,
     onLineLongClick: ((SyncedLine) -> Unit)? = null,
     lineLongClickLabel: String? = null,
@@ -1440,6 +1453,9 @@ fun SyncedLyricsList(
     }
     val linesHaveMultipleVoices = remember(lines) { hasMultipleVoices(lines) }
     val useDuetLayout = duetLayoutEnabled && linesHaveMultipleVoices
+    val looks = remember(textStyle, typography, useAnimatedLyrics, density) {
+        if (typography.isPlain) null else textStyle.lyricLooks(typography, keepsOneWeight = useAnimatedLyrics, density)
+    }
     // Reduced motion keeps the highlight a plain per-syllable switch.
     val effectiveHighlightStyle = if (ValueAnimator.areAnimatorsEnabled()) {
         wordHighlightStyle
@@ -1522,7 +1538,7 @@ fun SyncedLyricsList(
 
     // These change how tall the lines are. The list would keep its first visible line in place;
     // this keeps the sung one there instead.
-    DisposableEffect(lines, textStyle, showTranslation, showRomanization, showBackgroundVocals) {
+    DisposableEffect(lines, textStyle, looks, showTranslation, showRomanization, showBackgroundVocals) {
         if (!listState.isScrollInProgress) {
             listState.layoutInfo.visibleItemsInfo
                 .firstOrNull { it.index == follow.restingLine }
@@ -1597,6 +1613,7 @@ fun SyncedLyricsList(
                     wordHighlightStyle = effectiveHighlightStyle,
                     accentColor = accentColor,
                     style = textStyle,
+                    looks = looks,
                     modifier = cascadeModifier
                         .then(lineModifier(index))
                         .fillMaxWidth()
@@ -1633,7 +1650,7 @@ internal const val WAITING_LYRIC_ALPHA = 0.6f
 private const val PLAIN_LYRIC_ALPHA = 0.7f
 
 @Composable
-fun LyricLineRow(
+internal fun LyricLineRow(
     line: SyncedLine,
     lineEndTimeMs: Long,
     positionProvider: () -> Long,
@@ -1649,6 +1666,8 @@ fun LyricLineRow(
     wordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     accentColor: Color,
     style: TextStyle,
+    /** Null for the look lyrics have by default, all in [style]. */
+    looks: LyricLooks? = null,
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
@@ -1690,8 +1709,23 @@ fun LyricLineRow(
     }
     val lineColor = remember(lineColorState) { ColorProducer { lineColorState.value } }
 
+    val lineStyle = looks?.current ?: style
     // The enhanced view keeps one weight: turning a line bold as it starts makes every letter jump.
-    val lineWeight = if (useAnimatedLyrics || isCurrentLine) FontWeight.Bold else FontWeight.Normal
+    val lineWeight = looks?.current?.fontWeight
+        ?: if (useAnimatedLyrics || isCurrentLine) FontWeight.Bold else FontWeight.Normal
+    val wrapsAsBold = looks == null && !useAnimatedLyrics
+    val fade = looks?.waiting?.let { waiting ->
+        val focus = animateFloatAsState(
+            targetValue = if (isCurrentLine) 1f else 0f,
+            animationSpec = if (decorativeMotionEnabled) {
+                tween(durationMillis = LINE_FOCUS_MS, easing = LineFocusEasing)
+            } else {
+                tween(durationMillis = 160, easing = FastOutSlowInEasing)
+            },
+            label = "lineLook"
+        )
+        remember(waiting, focus) { LyricLookFade(waiting, focus) }
+    }
     val targetScale = if (decorativeMotionEnabled && focusDistance > 0) 0.94f else 1f
     // On top of the color of a waiting line, so it can only take a little.
     val targetAlpha = if (decorativeMotionEnabled && dimDistantLines) when (focusDistance) {
@@ -1753,21 +1787,10 @@ fun LyricLineRow(
     val translationText = line.translation
     val romanizationText = line.romanization
 
-    val secondaryStyle = remember(style) {
-        style.copy(
-            fontSize = (style.fontSize.value * 0.75f).sp,
-            fontWeight = FontWeight.Normal
-        )
-    }
-    val backgroundStyle = remember(style) {
-        style.copy(
-            fontSize = (style.fontSize.value * BACKGROUND_VOCALS_FONT_SCALE).sp,
-            lineHeight = (style.lineHeight.value * BACKGROUND_VOCALS_FONT_SCALE).sp,
-            fontWeight = FontWeight.Normal
-        )
-    }
-
-    val textAlign = lyricsTextAlign(lyricsAlignment)
+    val secondaryStyle = remember(lineStyle) { lineStyle.asSecondaryLyrics() }
+    val secondaryFade = remember(fade) { fade?.let { LyricLookFade(it.waiting.asSecondaryLyrics(), it.focus) } }
+    val backgroundStyle = remember(lineStyle) { lineStyle.asBackgroundVocals() }
+    val backgroundFade = remember(fade) { fade?.let { LyricLookFade(it.waiting.asBackgroundVocals(), it.focus) } }
 
     Column(
         modifier = animatedModifier
@@ -1778,6 +1801,7 @@ fun LyricLineRow(
                 onLongClick = onLongClick,
                 onClick = onClick
             )
+            .outlinedLyricsLayer(lineStyle.isOutlined || looks?.waiting?.isOutlined == true)
             .padding(vertical = verticalPadding, horizontal = SyncedLineInset),
         horizontalAlignment = lyricsHorizontalAlignment(lyricsAlignment)
     ) {
@@ -1788,13 +1812,22 @@ fun LyricLineRow(
                 positionProvider = positionProvider,
                 rangeStartMs = lineStartTime,
                 rangeEndMs = lineEndTimeMs,
-                style = style,
+                style = lineStyle,
                 fontWeight = lineWeight,
-                wrapsAsBold = !useAnimatedLyrics,
+                wrapsAsBold = wrapsAsBold,
                 highlightedColor = accentColor,
                 unhighlightedColor = unhighlightedColor,
                 highlightStyle = wordHighlightStyle,
                 motionEnabled = decorativeMotionEnabled,
+                lyricsAlignment = lyricsAlignment,
+                fade = fade
+            )
+        } else if (sanitizedLine.isNotBlank() && looks != null) {
+            LyricLookText(
+                text = sanitizedLine,
+                style = lineStyle,
+                fade = fade,
+                color = lineColor,
                 lyricsAlignment = lyricsAlignment
             )
         } else if (sanitizedLine.isNotBlank()) {
@@ -1804,16 +1837,17 @@ fun LyricLineRow(
                 color = lineColor,
                 fontWeight = lineWeight,
                 lyricsAlignment = lyricsAlignment,
-                wrapsAsBold = !useAnimatedLyrics
+                wrapsAsBold = wrapsAsBold
             )
         }
 
         if (showRomanization && !romanizationText.isNullOrBlank()) {
-            Text(
+            LyricLookText(
                 text = romanizationText,
                 style = secondaryStyle,
+                fade = secondaryFade,
                 color = lineColor,
-                textAlign = textAlign,
+                lyricsAlignment = lyricsAlignment,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -1832,35 +1866,37 @@ fun LyricLineRow(
                 highlightStyle = wordHighlightStyle,
                 motionEnabled = false,
                 lyricsAlignment = lyricsAlignment,
+                fade = backgroundFade,
                 modifier = Modifier.padding(top = 4.dp)
             )
         } else if (backgroundText.isNotBlank()) {
-            Text(
+            LyricLookText(
                 text = backgroundText,
                 style = backgroundStyle,
+                fade = backgroundFade,
                 color = {
                     val color = lineColorState.value
                     color.copy(alpha = color.alpha * BACKGROUND_VOCALS_HIGHLIGHT_ALPHA)
                 },
-                textAlign = textAlign,
+                lyricsAlignment = lyricsAlignment,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
 
         if (showTranslation && !translationText.isNullOrBlank()) {
-            Text(
+            LyricLookText(
                 text = translationText,
                 style = secondaryStyle,
+                fade = secondaryFade,
                 color = lineColor,
-                textAlign = textAlign,
+                lyricsAlignment = lyricsAlignment,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
     }
 }
 
-/** Backing vocals are drawn smaller and a little softer than the line they accompany. */
-private const val BACKGROUND_VOCALS_FONT_SCALE = 0.72f
+/** Backing vocals are drawn a little softer than the line they accompany. */
 private const val BACKGROUND_VOCALS_HIGHLIGHT_ALPHA = 0.8f
 
 /** One plain lyrics entry: the sung text, its [romanization], then the rows after its line break. */
@@ -1881,13 +1917,15 @@ fun PlainLyricsLine(
     val romanizationText = romanization.orEmpty()
     val textAlign = lyricsTextAlign(lyricsAlignment)
 
-    val translationStyle = remember(style) {
-        style.copy(
-            fontSize = (style.fontSize.value * 0.75f).sp,
-            fontWeight = FontWeight.Normal
-        )
-    }
+    val translationStyle = remember(style) { style.asSecondaryLyrics() }
     val textColor = LocalContentColor.current.copy(alpha = PLAIN_LYRIC_ALPHA)
+    val lineColor = remember(textColor) { ColorProducer { textColor } }
+    val outlineModifier = if (style.isOutlined) {
+        // Room for the outline of the letters at the edges, which the layer would cut off.
+        Modifier.outlinedLyricsLayer(true).padding(horizontal = 2.dp)
+    } else {
+        Modifier
+    }
 
     val hapticFeedback = LocalHapticFeedback.current
     val currentOnLongClick by rememberUpdatedState(onLongClick)
@@ -1913,21 +1951,21 @@ fun PlainLyricsLine(
         Modifier
     }
 
-    Column(modifier = modifier.then(longClickModifier)) {
+    Column(modifier = modifier.then(longClickModifier).then(outlineModifier)) {
         if (primaryText.isNotBlank()) {
-            Text(
+            LyricText(
                 text = primaryText,
                 style = style,
-                color = textColor,
+                color = lineColor,
                 textAlign = textAlign,
                 modifier = Modifier.fillMaxWidth()
             )
 
             if (romanizationText.isNotBlank()) {
-                Text(
+                LyricText(
                     text = romanizationText,
                     style = translationStyle,
-                    color = textColor,
+                    color = lineColor,
                     textAlign = textAlign,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1936,10 +1974,10 @@ fun PlainLyricsLine(
             }
 
             if (showTranslation && translationText.isNotBlank()) {
-                Text(
+                LyricText(
                     text = translationText,
                     style = translationStyle,
-                    color = textColor,
+                    color = lineColor,
                     textAlign = textAlign,
                     modifier = Modifier
                         .fillMaxWidth()

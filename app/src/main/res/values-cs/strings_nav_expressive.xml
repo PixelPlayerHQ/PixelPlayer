@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Expresivní</string>
+    <string name="nav_expressive_description">Nízký plovoucí panel. Otevřená karta je široká pilulka s názvem, ostatní jsou ikony</string>
+    <string name="nav_expressive_collapse_title">Sbalit při posouvání</string>
+    <string name="nav_expressive_collapse_subtitle">Posunutím dolů se panel zmenší na malou pilulku vedle minipřehrávače. Vrátíte ho posunutím nahoru nebo klepnutím na pilulku.</string>
+    <string name="nav_expressive_always_title">Vždy sbalený</string>
+    <string name="nav_expressive_always_subtitle">Panel zůstane jako malá pilulka. Klepnutím na ni vyberete jinou kartu.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Zobrazit všechny karty</string>
+</resources>

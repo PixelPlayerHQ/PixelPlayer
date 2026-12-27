@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Ekspresif</string>
+    <string name="nav_expressive_description">Bilah mengambang yang rendah. Tab yang terbuka berupa pil lebar dengan namanya, yang lain berupa ikon</string>
+    <string name="nav_expressive_collapse_title">Ciutkan saat menggulir</string>
+    <string name="nav_expressive_collapse_subtitle">Menggulir ke bawah mengecilkan bilah menjadi pil kecil di samping pemutar mini. Gulir ke atas atau ketuk pil untuk mengembalikannya.</string>
+    <string name="nav_expressive_always_title">Selalu diciutkan</string>
+    <string name="nav_expressive_always_subtitle">Bilah tetap berupa pil kecil. Ketuk untuk memilih tab lain.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Tampilkan semua tab</string>
+</resources>

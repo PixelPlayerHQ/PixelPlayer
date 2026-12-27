@@ -51,6 +51,7 @@ import com.pixel.player.R
 import com.pixel.player.data.database.JellyfinPlaylistEntity
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
 import com.pixel.player.data.jellyfin.selectedJellyfinLibraryIds
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.CollapsibleTopBarState
 import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.CloudLibrarySelectorChoice
@@ -757,7 +758,7 @@ private fun JellyfinLibrarySelectorSheet(
     val availableMusicIds = remember(musicLibraries) { musicLibraries.map { it.id }.toSet() }
     var selection by remember { mutableStateOf(selectedLibraryIds) }
 
-    ModalBottomSheet(onDismissRequest = { onDismiss(selection) }) {
+    AppModalBottomSheet(onDismissRequest = { onDismiss(selection) }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

@@ -79,6 +79,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.core.view.HapticFeedbackConstantsCompat
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberModalSheetState
@@ -93,9 +94,6 @@ private val SettingsRowShape = RoundedCornerShape(SegmentedRowCorner)
 
 /** Older versions have no colors from the wallpaper, and the default theme uses the app's own. */
 internal val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-internal val themePresetDescriptionRes =
-    if (hasWallpaperColors) R.string.setcat_theme_preset_desc else R.string.setcat_theme_preset_desc_app_colors
 
 /** Title of a settings row: 16 sp in regular weight, so that long lists stay compact. */
 @Composable
@@ -385,7 +383,7 @@ fun OptionSelectionSheet(
     val sheetState = rememberModalSheetState()
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
-    androidx.compose.material3.ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {

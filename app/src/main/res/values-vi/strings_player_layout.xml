@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Bố cục trình phát</string>
+    <string name="player_layout_subtitle">Cách sắp xếp trình phát toàn màn hình</string>
+    <string name="player_layout_default">Mặc định</string>
+    <string name="player_layout_expressive">Biểu cảm</string>
+    <string name="player_layout_note">Bố cục Biểu cảm được dùng trên điện thoại cầm dọc. Cửa sổ rộng hoặc rất thấp vẫn giữ bố cục mặc định.</string>
+    <string name="player_layout_square_cover_title">Ảnh bìa vuông</string>
+    <string name="player_layout_square_cover_subtitle">Hiển thị ảnh bìa thụt vào với góc bo tròn thay vì tràn viền</string>
+</resources>

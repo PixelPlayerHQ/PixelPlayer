@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">播放器布局</string>
+    <string name="player_layout_subtitle">全屏播放器的排列方式</string>
+    <string name="player_layout_default">默认</string>
+    <string name="player_layout_expressive">表现力</string>
+    <string name="player_layout_note">表现力布局用于竖屏握持的手机。较宽或很矮的窗口仍使用默认布局。</string>
+    <string name="player_layout_square_cover_title">方形封面</string>
+    <string name="player_layout_square_cover_subtitle">以留边和圆角显示封面，而不是铺满到屏幕边缘</string>
+</resources>

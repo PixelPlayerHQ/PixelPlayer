@@ -23,6 +23,5 @@
     <string name="navbar_style_settings_note">Náhled má skutečnou velikost lišty a vaše barvy. Klepnutím na záložky zobrazíte indikátor výběru. Tlačítkem Použít zachováte aktuální podobu. V širokých oknech, například na tabletu, nahrazuje lištu postranní panel, takže styl a kompaktní režim se tam neprojeví.</string>
     <string name="navbar_style_settings_apply">Použít</string>
     <string name="navbar_style_settings_applied">Použito</string>
-    <string name="setcat_theme_preset_desc_app_colors">Výchozí předvolba používá vlastní barvy aplikace. AMOLED používá čistě černé plochy a je vždy tmavý.</string>
     <string name="setcat_player_theme_app_colors">Barvy aplikace</string>
 </resources>

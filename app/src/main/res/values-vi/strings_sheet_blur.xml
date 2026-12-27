@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Làm mờ phía sau bảng dưới</string>
+    <string name="sheet_blur_subtitle">Làm mờ ứng dụng phía sau các menu và bảng mở từ dưới lên.</string>
+    <string name="sheet_blur_needs_android_12">Hiệu ứng làm mờ phía sau menu và bảng cần Android 12 trở lên.</string>
+    <string name="sheet_blur_nav_bar_title">Làm mờ thanh điều hướng</string>
+    <string name="sheet_blur_nav_bar_subtitle">Làm mờ nội dung cuộn phía sau thanh điều hướng.</string>
+</resources>

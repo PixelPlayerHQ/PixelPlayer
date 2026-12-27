@@ -84,7 +84,6 @@
     <string name="setcat_app_navigation_section">Uygulama Gezinmesi</string>
     <string name="setcat_app_theme_desc">Açık, koyu tema arasında geçiş yapın veya sistem görünümünü takip edin.</string>
     <string name="setcat_theme_preset_label">Tema ön ayarı</string>
-    <string name="setcat_theme_preset_desc">Varsayılan, duvar kağıdınızın renklerini takip eder. AMOLED gerçek siyah yüzeyler kullanır ve her zaman koyu kalır.</string>
     <string name="setcat_theme_preset_default">Varsayılan</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">Uygulama Teması</string>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Spilleroppsett</string>
+    <string name="player_layout_subtitle">Hvordan fullskjermspilleren er satt opp</string>
+    <string name="player_layout_default">Standard</string>
+    <string name="player_layout_expressive">Uttrykksfull</string>
+    <string name="player_layout_note">Uttrykksfull brukes på telefoner som holdes stående. Brede og svært lave vinduer beholder standardoppsettet.</string>
+    <string name="player_layout_square_cover_title">Kvadratisk omslag</string>
+    <string name="player_layout_square_cover_subtitle">Vis omslaget med marg og avrundede hjørner i stedet for fra kant til kant</string>
+</resources>

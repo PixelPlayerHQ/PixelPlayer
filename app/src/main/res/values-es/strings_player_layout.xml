@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Diseño del reproductor</string>
+    <string name="player_layout_subtitle">Cómo se organiza el reproductor a pantalla completa</string>
+    <string name="player_layout_default">Predeterminado</string>
+    <string name="player_layout_expressive">Expresivo</string>
+    <string name="player_layout_note">El diseño expresivo se usa en teléfonos en vertical. Las ventanas anchas o muy bajas mantienen el diseño predeterminado.</string>
+    <string name="player_layout_square_cover_title">Portada cuadrada</string>
+    <string name="player_layout_square_cover_subtitle">Muestra la portada con márgenes y esquinas redondeadas en lugar de borde a borde</string>
+</resources>

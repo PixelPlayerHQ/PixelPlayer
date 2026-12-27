@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Volume surround di stereo</string>
+    <string name="surround_downmix_desc">Seberapa keras lagu 5.1 dan 7.1 diputar di speaker dan headphone stereo.</string>
+    <string name="surround_downmix_clip_safe">Bebas clipping</string>
+    <string name="surround_downmix_clip_safe_desc">Paling pelan. Puncak suara selalu muat tanpa diubah.</string>
+    <string name="surround_downmix_balanced">Seimbang</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB lebih keras. Puncak terkeras dihaluskan.</string>
+    <string name="surround_downmix_full">Penuh</string>
+    <string name="surround_downmix_full_desc">7,7 dB lebih keras. Puncak lebih sering dihaluskan.</string>
+</resources>

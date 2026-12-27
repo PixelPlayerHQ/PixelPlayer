@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">App-Navigation</string>
     <string name="setcat_app_theme_desc">Hell, Dunkel oder System-Design – ganz nach Geschmack.</string>
     <string name="setcat_theme_preset_label">Design-Vorlage</string>
-    <string name="setcat_theme_preset_desc">Standard übernimmt die Farben deines Hintergrundbilds. AMOLED nutzt echtes Schwarz und bleibt immer dunkel.</string>
     <string name="setcat_theme_preset_default">Standard</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">App-Design</string>

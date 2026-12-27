@@ -26,10 +26,14 @@ import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.LinearScale
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.FormatBold
+import androidx.compose.material.icons.rounded.FormatColorText
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.Gradient
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,10 +51,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -59,14 +66,22 @@ import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
 import com.pixel.player.data.model.LyricsSourcePreference
+import com.pixel.player.data.preferences.LyricsFont
+import com.pixel.player.data.preferences.LyricsLineLook
+import com.pixel.player.data.preferences.LyricsTextEffect
+import com.pixel.player.data.preferences.LyricsTypography
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
 import com.pixel.player.data.preferences.MAX_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.MAX_LYRICS_FONT_SIZE_SP
 import com.pixel.player.data.preferences.MIN_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.MIN_LYRICS_FONT_SIZE_SP
+import com.pixel.player.presentation.components.LyricText
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.isOutlined
+import com.pixel.player.presentation.components.lyricLooks
+import com.pixel.player.presentation.components.outlinedLyricsLayer
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.presentation.components.screenContentPadding
@@ -74,6 +89,7 @@ import com.pixel.player.presentation.components.WAITING_LYRIC_ALPHA
 import com.pixel.player.presentation.components.withLyricsFontSize
 import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
 import com.pixel.player.presentation.settings.search.settingHighlight
+import com.pixel.player.presentation.viewmodel.LyricsTypographyViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import com.pixel.player.presentation.navigation.rememberBackAction
@@ -84,8 +100,19 @@ fun LyricsSettingsScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    typographyViewModel: LyricsTypographyViewModel = hiltViewModel(),
     highlightKey: String? = null
 ) {
+    val typography by typographyViewModel.typography.collectAsStateWithLifecycle()
+    var upcomingStrengthDraft by remember(typography.upcoming.outlineStrength) {
+        mutableFloatStateOf(typography.upcoming.outlineStrength)
+    }
+    var currentStrengthDraft by remember(typography.current.outlineStrength) {
+        mutableFloatStateOf(typography.current.outlineStrength)
+    }
+    var extraSizeDraft by remember(typography.currentExtraSizeSp) {
+        mutableFloatStateOf(typography.currentExtraSizeSp)
+    }
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val embeddedLyricsFallbackPolicy by settingsViewModel.embeddedLyricsFallbackPolicy.collectAsStateWithLifecycle()
     var fontSizeDraft by remember(uiState.lyricsFontSizeSp) { mutableFloatStateOf(uiState.lyricsFontSizeSp) }
@@ -100,7 +127,11 @@ fun LyricsSettingsScreen(
         when (key) {
             "item_lyrics_source_priority",
             "item_lyrics_embedded_fallback",
-            "item_lyrics_reset_imported" -> 2
+            "item_lyrics_reset_imported" -> 4
+            "item_lyrics_upcoming_look" -> 2
+            "item_lyrics_current_look",
+            "item_lyrics_current_size",
+            "item_lyrics_look_reset" -> 3
             else -> 1
         }
     }
@@ -124,7 +155,14 @@ fun LyricsSettingsScreen(
         ) {
             item(key = "lyrics_preview") {
                 LyricsSettingsSubsection(title = stringResource(R.string.settings_lyrics_preview_section)) {
-                    LyricsSettingsPreview(fontSizeSp = fontSizeDraft)
+                    LyricsSettingsPreview(
+                        fontSizeSp = fontSizeDraft,
+                        typography = LyricsTypography(
+                            upcoming = typography.upcoming.copy(outlineStrength = upcomingStrengthDraft),
+                            current = typography.current.copy(outlineStrength = currentStrengthDraft),
+                            currentExtraSizeSp = extraSizeDraft
+                        )
+                    )
                 }
             }
 
@@ -233,6 +271,64 @@ fun LyricsSettingsScreen(
                             }
                         )
                     }
+                }
+            }
+
+            item(key = "lyrics_upcoming_look") {
+                LyricsSettingsSubsection(title = stringResource(R.string.lyrics_typography_upcoming_section)) {
+                    LyricsLookItems(
+                        look = typography.upcoming,
+                        fontDescription = stringResource(R.string.lyrics_typography_upcoming_font_subtitle),
+                        outlineStrength = upcomingStrengthDraft,
+                        onOutlineStrengthChange = { upcomingStrengthDraft = it },
+                        onOutlineStrengthChangeFinished = {
+                            val strength = upcomingStrengthDraft
+                            typographyViewModel.updateUpcoming { it.copy(outlineStrength = strength) }
+                        },
+                        onLookChange = typographyViewModel::updateUpcoming,
+                        fontModifier = Modifier.settingHighlight("item_lyrics_upcoming_look", highlightKey)
+                    )
+                }
+            }
+
+            item(key = "lyrics_current_look") {
+                LyricsSettingsSubsection(title = stringResource(R.string.lyrics_typography_current_section)) {
+                    LyricsLookItems(
+                        look = typography.current,
+                        fontDescription = stringResource(R.string.lyrics_typography_current_font_subtitle),
+                        outlineStrength = currentStrengthDraft,
+                        onOutlineStrengthChange = { currentStrengthDraft = it },
+                        onOutlineStrengthChangeFinished = {
+                            val strength = currentStrengthDraft
+                            typographyViewModel.updateCurrent { it.copy(outlineStrength = strength) }
+                        },
+                        onLookChange = typographyViewModel::updateCurrent,
+                        fontModifier = Modifier.settingHighlight("item_lyrics_current_look", highlightKey)
+                    )
+
+                    val resources = LocalResources.current
+                    SliderSettingsItem(
+                        label = stringResource(R.string.lyrics_typography_extra_size_title),
+                        value = extraSizeDraft,
+                        valueRange = 0f..LyricsTypography.MAX_EXTRA_SIZE_SP,
+                        steps = LyricsTypography.MAX_EXTRA_SIZE_SP.toInt() - 1,
+                        onValueChange = { extraSizeDraft = it.roundToInt().toFloat() },
+                        onValueChangeFinished = { typographyViewModel.setCurrentExtraSize(extraSizeDraft) },
+                        valueText = {
+                            resources.getString(R.string.lyrics_typography_extra_size_value, it.roundToInt())
+                        },
+                        modifier = Modifier.settingHighlight("item_lyrics_current_size", highlightKey)
+                    )
+
+                    SettingsItem(
+                        title = stringResource(R.string.lyrics_typography_reset_title),
+                        subtitle = stringResource(R.string.lyrics_typography_reset_subtitle),
+                        leadingIcon = {
+                            Icon(Icons.Rounded.RestartAlt, null, tint = MaterialTheme.colorScheme.secondary)
+                        },
+                        modifier = Modifier.settingHighlight("item_lyrics_look_reset", highlightKey),
+                        onClick = typographyViewModel::reset
+                    )
                 }
             }
 
@@ -385,14 +481,109 @@ private fun LyricsSettingsSubsection(
     }
 }
 
+/** The font, weight and effect of one kind of lyrics line. */
+@Composable
+private fun LyricsLookItems(
+    look: LyricsLineLook,
+    fontDescription: String,
+    outlineStrength: Float,
+    onOutlineStrengthChange: (Float) -> Unit,
+    onOutlineStrengthChangeFinished: () -> Unit,
+    onLookChange: ((LyricsLineLook) -> LyricsLineLook) -> Unit,
+    fontModifier: Modifier
+) {
+    ThemeSelectorItem(
+        label = stringResource(R.string.lyrics_typography_font_title),
+        description = fontDescription,
+        options = LyricsFont.entries.associate { it.storageValue to stringResource(it.labelRes) },
+        selectedKey = look.font.storageValue,
+        onSelectionChanged = { key -> onLookChange { it.copy(font = LyricsFont.fromStorage(key)) } },
+        leadingIcon = {
+            Icon(Icons.Rounded.TextFields, null, tint = MaterialTheme.colorScheme.secondary)
+        },
+        modifier = fontModifier
+    )
+
+    val automaticWeight = stringResource(R.string.lyrics_typography_weight_auto)
+    ThemeSelectorItem(
+        label = stringResource(R.string.lyrics_typography_weight_title),
+        description = stringResource(R.string.lyrics_typography_weight_subtitle),
+        options = mapOf(AUTOMATIC_WEIGHT_KEY to automaticWeight) +
+            LyricsLineLook.WEIGHTS.associate { it.toString() to stringResource(weightLabelRes(it)) },
+        selectedKey = look.weight?.toString() ?: AUTOMATIC_WEIGHT_KEY,
+        onSelectionChanged = { key -> onLookChange { it.copy(weight = key.toIntOrNull()) } },
+        leadingIcon = {
+            Icon(Icons.Rounded.FormatBold, null, tint = MaterialTheme.colorScheme.secondary)
+        }
+    )
+
+    ThemeSelectorItem(
+        label = stringResource(R.string.lyrics_typography_effect_title),
+        description = stringResource(R.string.lyrics_typography_effect_subtitle),
+        options = mapOf(
+            LyricsTextEffect.FILLED.storageValue to stringResource(R.string.lyrics_typography_effect_filled),
+            LyricsTextEffect.OUTLINE.storageValue to stringResource(R.string.lyrics_typography_effect_outline)
+        ),
+        selectedKey = look.effect.storageValue,
+        onSelectionChanged = { key -> onLookChange { it.copy(effect = LyricsTextEffect.fromStorage(key)) } },
+        leadingIcon = {
+            Icon(Icons.Rounded.FormatColorText, null, tint = MaterialTheme.colorScheme.secondary)
+        }
+    )
+
+    AnimatedVisibility(
+        visible = look.effect == LyricsTextEffect.OUTLINE,
+        enter = fadeIn() + expandVertically(),
+        exit = fadeOut() + shrinkVertically()
+    ) {
+        val resources = LocalResources.current
+        SliderSettingsItem(
+            label = stringResource(R.string.lyrics_typography_outline_strength),
+            value = outlineStrength,
+            valueRange = LyricsLineLook.MIN_OUTLINE_STRENGTH..LyricsLineLook.MAX_OUTLINE_STRENGTH,
+            steps = 7,
+            onValueChange = onOutlineStrengthChange,
+            onValueChangeFinished = onOutlineStrengthChangeFinished,
+            valueText = { resources.getString(R.string.lyrics_typography_outline_strength_value, it) }
+        )
+    }
+}
+
+private const val AUTOMATIC_WEIGHT_KEY = "auto"
+
+private val LyricsFont.labelRes: Int
+    get() = when (this) {
+        LyricsFont.APP -> R.string.lyrics_typography_font_app
+        LyricsFont.SYSTEM -> R.string.lyrics_typography_font_system
+        LyricsFont.CLEAN -> R.string.lyrics_typography_font_clean
+        LyricsFont.WIDE -> R.string.lyrics_typography_font_wide
+        LyricsFont.NARROW -> R.string.lyrics_typography_font_narrow
+        LyricsFont.SLANTED -> R.string.lyrics_typography_font_slanted
+        LyricsFont.POSTER -> R.string.lyrics_typography_font_poster
+        LyricsFont.TALL -> R.string.lyrics_typography_font_tall
+    }
+
+private fun weightLabelRes(weight: Int): Int = when (weight) {
+    300 -> R.string.lyrics_typography_weight_light
+    400 -> R.string.lyrics_typography_weight_regular
+    500 -> R.string.lyrics_typography_weight_medium
+    600 -> R.string.lyrics_typography_weight_semibold
+    700 -> R.string.lyrics_typography_weight_bold
+    800 -> R.string.lyrics_typography_weight_extrabold
+    else -> R.string.lyrics_typography_weight_black
+}
+
 /**
- * Two sample lines drawn the way the lyrics view draws them, sized by [fontSizeSp] so the font
- * size slider can be judged while it is being dragged.
+ * Two sample lines drawn the way the lyrics view draws them, with the values the sliders have while
+ * they are being dragged.
  */
 @Composable
-private fun LyricsSettingsPreview(fontSizeSp: Float) {
+private fun LyricsSettingsPreview(fontSizeSp: Float, typography: LyricsTypography) {
     val baseStyle = MaterialTheme.typography.titleLarge
-    val lineStyle = remember(baseStyle, fontSizeSp) { baseStyle.withLyricsFontSize(fontSizeSp) }
+    val density = LocalDensity.current
+    val looks = remember(baseStyle, fontSizeSp, typography, density) {
+        baseStyle.withLyricsFontSize(fontSizeSp).lyricLooks(typography, keepsOneWeight = false, density)
+    }
     val onSurface = MaterialTheme.colorScheme.onSurface
 
     Surface(
@@ -430,8 +621,7 @@ private fun LyricsSettingsPreview(fontSizeSp: Float) {
             LyricsPreviewLine(
                 label = stringResource(R.string.settings_lyrics_preview_ambient_label),
                 text = stringResource(R.string.settings_lyrics_preview_ambient),
-                style = lineStyle,
-                fontWeight = FontWeight.Normal,
+                style = looks.waiting ?: looks.current,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                 labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 textColor = onSurface.copy(alpha = WAITING_LYRIC_ALPHA)
@@ -439,8 +629,7 @@ private fun LyricsSettingsPreview(fontSizeSp: Float) {
             LyricsPreviewLine(
                 label = stringResource(R.string.settings_lyrics_preview_focused_label),
                 text = stringResource(R.string.settings_lyrics_preview_focused),
-                style = lineStyle,
-                fontWeight = FontWeight.Bold,
+                style = looks.current,
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                 textColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -454,7 +643,6 @@ private fun LyricsPreviewLine(
     label: String,
     text: String,
     style: TextStyle,
-    fontWeight: FontWeight,
     containerColor: Color,
     labelColor: Color,
     textColor: Color
@@ -465,7 +653,9 @@ private fun LyricsPreviewLine(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier
+                .outlinedLyricsLayer(style.isOutlined)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Surface(
@@ -480,11 +670,11 @@ private fun LyricsPreviewLine(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
-            Text(
+            LyricText(
                 text = text,
                 style = style,
-                fontWeight = fontWeight,
-                color = textColor
+                color = { textColor },
+                textAlign = TextAlign.Start
             )
         }
     }

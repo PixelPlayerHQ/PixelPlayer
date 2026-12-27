@@ -29,7 +29,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +49,7 @@ import androidx.compose.runtime.setValue
 import com.pixel.player.R
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.components.SegmentedSwitchItem
@@ -106,7 +106,7 @@ fun LyricsMoreBottomSheet(
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismissRequest)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         containerColor = containerColor,

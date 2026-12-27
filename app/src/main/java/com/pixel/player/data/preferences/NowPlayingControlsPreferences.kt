@@ -51,7 +51,8 @@ enum class PlayerToolbarButton(val storageKey: String) {
     LYRICS("lyrics"),
     QUEUE("queue"),
     SLEEP_TIMER("sleep_timer"),
-    EQUALIZER("equalizer");
+    EQUALIZER("equalizer"),
+    VISUALIZER("visualizer");
 
     companion object {
         /** The buttons in the toolbar until the user picks others. */

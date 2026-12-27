@@ -18,8 +18,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BlurCircular
 import androidx.compose.material.icons.rounded.BlurLinear
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.LensBlur
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -142,6 +144,30 @@ fun BlurSettingsScreen(
                             enabled = blur.blurEnabled,
                             leadingIcon = { Icon(Icons.Rounded.BlurOn, null, tint = rowIconTint) },
                             modifier = Modifier.settingHighlight("item_appearance_navigation_blur", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.sheet_blur_title),
+                            subtitle = stringResource(
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    R.string.sheet_blur_subtitle
+                                } else {
+                                    R.string.sheet_blur_needs_android_12
+                                }
+                            ),
+                            checked = blur.bottomSheetBlur,
+                            onCheckedChange = settingsViewModel::setBottomSheetBlur,
+                            enabled = blur.blurEnabled,
+                            leadingIcon = { Icon(Icons.Rounded.BlurCircular, null, tint = rowIconTint) },
+                            modifier = Modifier.settingHighlight("item_appearance_bottom_sheet_blur", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.sheet_blur_nav_bar_title),
+                            subtitle = stringResource(R.string.sheet_blur_nav_bar_subtitle),
+                            checked = blur.navBarBlur,
+                            onCheckedChange = settingsViewModel::setNavBarBlur,
+                            enabled = blur.blurEnabled,
+                            leadingIcon = { Icon(Icons.Rounded.LensBlur, null, tint = rowIconTint) },
+                            modifier = Modifier.settingHighlight("item_appearance_nav_bar_blur", highlightKey)
                         )
                     }
                 }

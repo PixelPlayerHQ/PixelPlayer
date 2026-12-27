@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">ألوان للتطبيق بالكامل. تتبع المظهر الفاتح أو الداكن. يبقى AMOLED داكناً دائماً.</string>
+    <string name="theme_presets_now_playing_note">الإعداد «%1$s» مفعّل، لذلك يعرض التطبيق ألوان الأغنية قيد التشغيل بدلاً منها.</string>
+    <string name="theme_presets_ocean">محيط</string>
+    <string name="theme_presets_forest">غابة</string>
+    <string name="theme_presets_sunset">غروب</string>
+    <string name="theme_presets_lavender">خزامى</string>
+    <string name="theme_presets_rose">وردي</string>
+    <string name="theme_presets_mint">نعناع</string>
+    <string name="theme_presets_amber">كهرمان</string>
+    <string name="theme_presets_graphite">غرافيت</string>
+    <string name="theme_presets_custom">مخصص</string>
+    <string name="theme_presets_change_color">تغيير اللون</string>
+    <string name="theme_presets_preview_title">عنوان الأغنية</string>
+    <string name="theme_presets_preview_artist">الفنان</string>
+</resources>

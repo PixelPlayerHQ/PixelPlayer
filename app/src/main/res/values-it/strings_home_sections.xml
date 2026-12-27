@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Sezioni della Home</string>
+    <string name="home_sections_subtitle">Scegli cosa mostra la Home e in quale ordine</string>
+    <string name="home_sections_note">Una sezione senza contenuti compare solo quando ne ha.</string>
+    <string name="home_sections_recap">Recap</string>
+    <string name="home_sections_reset_title">Reimposta Home</string>
+    <string name="home_sections_reset_body">Mostrare di nuovo tutte le sezioni nell\'ordine predefinito?</string>
+    <string name="home_sections_empty_title">La Home è vuota</string>
+    <string name="home_sections_empty_subtitle">Hai nascosto tutte le sezioni.</string>
+    <string name="home_sections_empty_action">Scegli sezioni</string>
+</resources>

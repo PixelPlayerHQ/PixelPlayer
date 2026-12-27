@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">App-navigasjon</string>
     <string name="setcat_app_theme_desc">Bytt mellom lyst og mørkt tema, eller følg systemets utseende.</string>
     <string name="setcat_theme_preset_label">Temaforhåndsinnstilling</string>
-    <string name="setcat_theme_preset_desc">Standard følger fargene på bakgrunnsbildet ditt. AMOLED bruker helt svarte flater og er alltid mørkt.</string>
     <string name="setcat_theme_preset_default">Standard</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">App-tema</string>

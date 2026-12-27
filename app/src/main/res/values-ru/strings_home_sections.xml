@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Разделы главной</string>
+    <string name="home_sections_subtitle">Выберите, что показывать на главной и в каком порядке</string>
+    <string name="home_sections_note">Раздел без содержимого появится, когда в нём что-то будет.</string>
+    <string name="home_sections_recap">Итоги</string>
+    <string name="home_sections_reset_title">Сбросить главную</string>
+    <string name="home_sections_reset_body">Снова показать все разделы в порядке по умолчанию?</string>
+    <string name="home_sections_empty_title">На главной пусто</string>
+    <string name="home_sections_empty_subtitle">Вы скрыли все разделы.</string>
+    <string name="home_sections_empty_action">Выбрать разделы</string>
+</resources>

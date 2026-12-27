@@ -38,11 +38,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.rememberSheetCloser
 import androidx.compose.runtime.Composable
@@ -102,7 +102,7 @@ internal fun PresetsSheet(
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         SheetTitle(
             text = stringResource(R.string.presentation_batch_d_eq_presets_cd),
             contentPadding = PaddingValues(horizontal = 24.dp),
@@ -310,7 +310,7 @@ internal fun BandListSheet(
     onBandChangeFinished: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
     ) {

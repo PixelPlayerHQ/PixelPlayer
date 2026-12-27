@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Uskarphet bak bunnpaneler</string>
+    <string name="sheet_blur_subtitle">Gjør appen uskarp bak menyer og paneler som åpnes fra bunnen.</string>
+    <string name="sheet_blur_needs_android_12">Uskarphet bak menyer og paneler krever Android 12 eller nyere.</string>
+    <string name="sheet_blur_nav_bar_title">Uskarphet bak navigasjonslinjen</string>
+    <string name="sheet_blur_nav_bar_subtitle">Gjør det som ruller bak navigasjonslinjen, uskarpt.</string>
+</resources>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Upcoming lines</string>
+    <string name="lyrics_typography_current_section">Current line</string>
+    <string name="lyrics_typography_search_subtitle">Font, weight and outline</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">For every line that is not being sung</string>
+    <string name="lyrics_typography_current_font_subtitle">For the line being sung</string>
+    <string name="lyrics_typography_font_title">Font</string>
+    <string name="lyrics_typography_font_app">App font</string>
+    <string name="lyrics_typography_font_system">System font</string>
+    <string name="lyrics_typography_font_clean">Clean</string>
+    <string name="lyrics_typography_font_wide">Wide</string>
+    <string name="lyrics_typography_font_narrow">Narrow</string>
+    <string name="lyrics_typography_font_slanted">Slanted</string>
+    <string name="lyrics_typography_font_poster">Poster</string>
+    <string name="lyrics_typography_font_tall">Tall</string>
+    <string name="lyrics_typography_weight_title">Weight</string>
+    <string name="lyrics_typography_weight_subtitle">How thick the letters are</string>
+    <string name="lyrics_typography_weight_auto">Automatic</string>
+    <string name="lyrics_typography_weight_light">Light</string>
+    <string name="lyrics_typography_weight_regular">Regular</string>
+    <string name="lyrics_typography_weight_medium">Medium</string>
+    <string name="lyrics_typography_weight_semibold">Semi-bold</string>
+    <string name="lyrics_typography_weight_bold">Bold</string>
+    <string name="lyrics_typography_weight_extrabold">Extra bold</string>
+    <string name="lyrics_typography_weight_black">Black</string>
+    <string name="lyrics_typography_effect_title">Effect</string>
+    <string name="lyrics_typography_effect_subtitle">Fill the letters or show only their outline</string>
+    <string name="lyrics_typography_effect_filled">Filled</string>
+    <string name="lyrics_typography_effect_outline">Outline</string>
+    <string name="lyrics_typography_outline_strength">Outline strength</string>
+    <string name="lyrics_typography_outline_strength_value" translatable="false">%1$.1f</string>
+    <string name="lyrics_typography_extra_size_title">Extra size of the current line</string>
+    <string name="lyrics_typography_extra_size_subtitle">Make the line being sung larger than the others</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Reset lyrics fonts</string>
+    <string name="lyrics_typography_reset_subtitle">Go back to the default look of all lines</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Pokračovať v dlhých nahrávkach</string>
+    <string name="long_audio_resume_desc">Audioknihy, podcasty a mixy budú pokračovať tam, kde ste skončili.</string>
+    <string name="long_audio_resume_mode_off">Vypnuté</string>
+    <string name="long_audio_resume_mode_off_desc">Skladby sa vždy začínajú od začiatku.</string>
+    <string name="long_audio_resume_mode_ask">Opýtať sa</string>
+    <string name="long_audio_resume_mode_ask_desc">Začne od začiatku a ponúkne pokračovanie.</string>
+    <string name="long_audio_resume_mode_automatic">Automaticky</string>
+    <string name="long_audio_resume_mode_automatic_desc">Pokračuje bez pýtania.</string>
+    <string name="long_audio_resume_min_length">Minimálna dĺžka</string>
+    <string name="long_audio_resume_minutes">%1$d min</string>
+    <string name="long_audio_resume_rewind">Pretočiť späť pri pokračovaní</string>
+    <string name="long_audio_resume_rewind_desc">Vráti sa o kúsok späť, aby ste nestratili niť.</string>
+    <string name="long_audio_resume_rewind_none">Bez pretočenia</string>
+    <string name="long_audio_resume_prompt">Pokračovať od %1$s?</string>
+    <string name="long_audio_resume_continue">Pokračovať</string>
+    <string name="long_audio_resume_start_over">Od začiatku</string>
+</resources>

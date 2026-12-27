@@ -7,7 +7,9 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import com.pixel.player.data.preferences.SurroundDownmixLevel
 import com.pixel.player.data.service.player.SurroundDownmixProcessor
+import com.pixel.player.data.service.player.visualizer.PcmTap
 import kotlinx.coroutines.flow.StateFlow
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -26,12 +28,16 @@ import kotlin.math.roundToLong
  *
  * @param downmixSurround mixes 5.1 and 7.1 down to stereo before the effects, so the stereo-only
  * ones work on them too. [sink] then never sees surround.
+ * @param downmixLevel how loud that mix is; read for every buffer.
+ * @param visualizerTap gets a copy of the PCM that goes to [sink] while a visualizer is open.
  */
 @OptIn(UnstableApi::class)
 class EqualizerAudioSink(
     sink: AudioSink,
     private val settings: StateFlow<AudioEffectsSettings>,
     private val downmixSurround: Boolean = false,
+    private val downmixLevel: () -> SurroundDownmixLevel = { SurroundDownmixLevel.CLIP_SAFE },
+    private val visualizerTap: PcmTap? = null,
 ) : ForwardingAudioSink(sink) {
 
     private val dsp = EqualizerDsp()
@@ -81,6 +87,7 @@ class EqualizerAudioSink(
             // Surround and stereo tracks both reach the DSP as stereo, but share no history.
             if (hasNewChannels) dsp.reset()
         }
+        visualizerTap?.configure(inputFormat.sampleRate, if (layout != null) 2 else channelCount, outputEncoding)
         if (layout != null) {
             val stereo = inputFormat.buildUpon().setChannelCount(2).setPcmEncoding(outputEncoding).build()
             super.configure(stereo, specifiedBufferSize, null)
@@ -90,7 +97,11 @@ class EqualizerAudioSink(
     }
 
     override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long, encodedAccessUnitCount: Int): Boolean {
-        val forwarded = if (buffer === pendingInput) pendingForwarded!! else prepare(buffer)
+        val forwarded = if (buffer === pendingInput) {
+            pendingForwarded!!
+        } else {
+            prepare(buffer).also { visualizerTap?.write(it, presentationTimeUs) }
+        }
         pendingInput = buffer
         pendingForwarded = forwarded
         if (!super.handleBuffer(forwarded, presentationTimeUs, encodedAccessUnitCount)) return false
@@ -100,14 +111,27 @@ class EqualizerAudioSink(
         return true
     }
 
+    override fun getCurrentPositionUs(sourceEnded: Boolean): Long {
+        val positionUs = super.getCurrentPositionUs(sourceEnded)
+        visualizerTap?.onPosition(positionUs)
+        return positionUs
+    }
+
     override fun flush() {
         super.flush()
         clearPending()
+        visualizerTap?.flush()
     }
 
     override fun reset() {
         super.reset()
         clearPending()
+        visualizerTap?.flush()
+    }
+
+    override fun release() {
+        super.release()
+        visualizerTap?.release()
     }
 
     private fun clearPending() {
@@ -157,7 +181,7 @@ class EqualizerAudioSink(
         val outputBytes = try {
             read(input, base, count)
             if (layout != null) {
-                SurroundDownmixProcessor.downmixToStereo(samples, frames, channelCount, layout)
+                SurroundDownmixProcessor.downmixToStereo(samples, frames, channelCount, layout, downmixLevel())
                 dsp.process(samples, frames)
                 write(processed, frames * 2)
                 frames * 2 * bytesPerSample(outputEncoding)

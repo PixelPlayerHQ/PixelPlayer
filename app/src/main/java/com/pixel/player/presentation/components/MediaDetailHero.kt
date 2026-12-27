@@ -98,6 +98,7 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.presentation.components.expressive.CollectionPlayActions
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.withTitleFont
 import com.pixel.player.utils.formatSongCount
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -125,7 +126,7 @@ data class DetailHeroMenuAction(
 private fun heroTitleStyle(): TextStyle = MaterialTheme.typography.headlineMedium.copy(
     fontFamily = RoundedSans,
     fontWeight = FontWeight.Bold
-)
+).withTitleFont()
 
 private val PinnedActionsTopGap = 4.dp
 private val PinnedActionsBottomGap = 12.dp

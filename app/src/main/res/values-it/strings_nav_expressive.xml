@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Espressivo</string>
+    <string name="nav_expressive_description">Una barra flottante bassa. La scheda aperta è una pillola larga con il suo nome, le altre sono icone</string>
+    <string name="nav_expressive_collapse_title">Riduci durante lo scorrimento</string>
+    <string name="nav_expressive_collapse_subtitle">Scorrendo verso il basso la barra si riduce a una piccola pillola accanto al mini player. Scorri verso l\'alto o tocca la pillola per farla tornare.</string>
+    <string name="nav_expressive_always_title">Sempre ridotta</string>
+    <string name="nav_expressive_always_subtitle">La barra resta una piccola pillola. Toccala per scegliere un\'altra scheda.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Mostra tutte le schede</string>
+</resources>

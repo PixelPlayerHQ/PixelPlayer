@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">스테레오에서 서라운드 음량</string>
+    <string name="surround_downmix_desc">스테레오 스피커와 헤드폰에서 5.1 및 7.1 곡을 재생하는 음량입니다.</string>
+    <string name="surround_downmix_clip_safe">클리핑 방지</string>
+    <string name="surround_downmix_clip_safe_desc">가장 작은 음량입니다. 피크가 항상 변형 없이 재생됩니다.</string>
+    <string name="surround_downmix_balanced">균형</string>
+    <string name="surround_downmix_balanced_desc">4.6dB 더 큽니다. 가장 큰 피크를 부드럽게 줄입니다.</string>
+    <string name="surround_downmix_full">최대</string>
+    <string name="surround_downmix_full_desc">7.7dB 더 큽니다. 피크를 더 자주 부드럽게 줄입니다.</string>
+</resources>

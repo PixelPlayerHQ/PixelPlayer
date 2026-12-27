@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Rozloženie prehrávača</string>
+    <string name="player_layout_subtitle">Ako je usporiadaný prehrávač na celej obrazovke</string>
+    <string name="player_layout_default">Predvolené</string>
+    <string name="player_layout_expressive">Expresívne</string>
+    <string name="player_layout_note">Expresívne rozloženie sa používa na telefónoch držaných na výšku. Široké a veľmi nízke okná si ponechajú predvolené rozloženie.</string>
+    <string name="player_layout_square_cover_title">Štvorcový obal</string>
+    <string name="player_layout_square_cover_subtitle">Zobrazí obal s odsadením a zaoblenými rohmi namiesto od okraja po okraj</string>
+</resources>

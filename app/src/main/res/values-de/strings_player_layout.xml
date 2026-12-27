@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Player-Layout</string>
+    <string name="player_layout_subtitle">Wie der Vollbild-Player aufgebaut ist</string>
+    <string name="player_layout_default">Standard</string>
+    <string name="player_layout_expressive">Expressiv</string>
+    <string name="player_layout_note">Expressiv wird auf Smartphones im Hochformat verwendet. Breite und sehr niedrige Fenster behalten das Standardlayout.</string>
+    <string name="player_layout_square_cover_title">Quadratisches Cover</string>
+    <string name="player_layout_square_cover_subtitle">Zeigt das Cover mit Abstand und abgerundeten Ecken statt von Rand zu Rand</string>
+</resources>

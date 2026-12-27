@@ -1,6 +1,6 @@
 package com.pixel.player.presentation.screens
 
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 import com.pixel.player.ui.theme.appCornerShape
 
 import com.pixel.player.presentation.components.PlayShuffleButtons
@@ -413,7 +413,7 @@ private fun rememberRecentlyPlayedTitleStyle(): TextStyle {
             lineHeight = 1.12.em,
             letterSpacing = (-0.012).em
         )
-    }.withInterfaceFont()
+    }.withTitleFont()
 }
 
 @Composable

@@ -5,6 +5,7 @@ import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.exoplayer.audio.AudioSink
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.preferences.SurroundDownmixLevel
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -200,6 +201,20 @@ class EqualizerAudioSinkTest {
 
         assertThat(expected).hasLength(2)
         assertThat(shortsOf(forwarded.last())).isEqualTo(expected)
+    }
+
+    @Test
+    fun surroundDownmix_followsTheLevelWhilePlaying() {
+        acceptEveryBuffer()
+        var level = SurroundDownmixLevel.CLIP_SAFE
+        val downmixing = EqualizerAudioSink(delegate, settings, downmixSurround = true, downmixLevel = { level })
+        downmixing.configure(pcmFormat(C.ENCODING_PCM_16BIT, channels = 6), 0, null)
+
+        downmixing.handleBuffer(pcm16(1_000, 2_000, 0, 0, 0, 0), 0, 1)
+        assertThat(shortsOf(forwarded.last())).isEqualTo(shortArrayOf(414, 829))
+        level = SurroundDownmixLevel.FULL
+        downmixing.handleBuffer(pcm16(1_000, 2_000, 0, 0, 0, 0), 0, 1)
+        assertThat(shortsOf(forwarded.last())).isEqualTo(shortArrayOf(1_005, 2_010))
     }
 
     private fun acceptEveryBuffer() {

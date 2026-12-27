@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Blur di belakang panel bawah</string>
+    <string name="sheet_blur_subtitle">Blur aplikasi di belakang menu dan panel yang terbuka dari bawah.</string>
+    <string name="sheet_blur_needs_android_12">Blur di belakang menu dan panel memerlukan Android 12 atau lebih baru.</string>
+    <string name="sheet_blur_nav_bar_title">Blur bilah navigasi</string>
+    <string name="sheet_blur_nav_bar_subtitle">Blur konten yang bergulir di belakang bilah navigasi.</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Ekspressiv</string>
+    <string name="nav_expressive_description">En lav, flytende linje. Den åpne fanen er en bred pille med navn, de andre er ikoner</string>
+    <string name="nav_expressive_collapse_title">Skjul ved rulling</string>
+    <string name="nav_expressive_collapse_subtitle">Når du ruller ned, krymper linjen til en liten pille ved siden av minispilleren. Rull opp eller trykk på pillen for å få den tilbake.</string>
+    <string name="nav_expressive_always_title">Alltid sammenslått</string>
+    <string name="nav_expressive_always_subtitle">Linjen forblir en liten pille. Trykk på den for å velge en annen fane.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Vis alle faner</string>
+</resources>

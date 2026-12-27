@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Các mục trên Trang chủ</string>
+    <string name="home_sections_subtitle">Chọn nội dung Trang chủ hiển thị và thứ tự</string>
+    <string name="home_sections_note">Mục chưa có nội dung sẽ xuất hiện khi có nội dung.</string>
+    <string name="home_sections_recap">Nhìn lại</string>
+    <string name="home_sections_reset_title">Đặt lại Trang chủ</string>
+    <string name="home_sections_reset_body">Hiện lại tất cả các mục theo thứ tự mặc định?</string>
+    <string name="home_sections_empty_title">Trang chủ đang trống</string>
+    <string name="home_sections_empty_subtitle">Bạn đã ẩn tất cả các mục.</string>
+    <string name="home_sections_empty_action">Chọn mục</string>
+</resources>

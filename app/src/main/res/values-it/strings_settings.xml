@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">Navigazione app</string>
     <string name="setcat_app_theme_desc">Scegli tra tema chiaro, scuro o di sistema.</string>
     <string name="setcat_theme_preset_label">Preset tema</string>
-    <string name="setcat_theme_preset_desc">Predefinito segue i colori del tuo sfondo. AMOLED usa superfici nero puro e resta sempre scuro.</string>
     <string name="setcat_theme_preset_default">Predefinito</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">Tema app</string>

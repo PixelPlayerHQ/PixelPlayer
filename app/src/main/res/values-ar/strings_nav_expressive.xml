@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">تعبيري</string>
+    <string name="nav_expressive_description">شريط عائم منخفض. تظهر علامة التبويب المفتوحة كشكل عريض مع اسمها، والبقية كأيقونات</string>
+    <string name="nav_expressive_collapse_title">طي عند التمرير</string>
+    <string name="nav_expressive_collapse_subtitle">يؤدي التمرير لأسفل إلى تصغير الشريط إلى زر صغير بجانب المشغّل المصغّر. مرّر لأعلى أو اضغط على الزر لإعادته.</string>
+    <string name="nav_expressive_always_title">مطوي دائمًا</string>
+    <string name="nav_expressive_always_subtitle">إبقاء الشريط زرًا صغيرًا. اضغط عليه لاختيار علامة تبويب أخرى.</string>
+    <string name="nav_expressive_show_tabs">%1$s. إظهار كل علامات التبويب</string>
+</resources>

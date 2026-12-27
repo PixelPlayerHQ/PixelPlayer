@@ -51,7 +51,7 @@ fun StreamingProviderSheet(
     val context = LocalContext.current
     val connectedLabel = stringResource(R.string.presentation_batch_b_accounts_status_connected)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismissRequest,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

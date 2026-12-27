@@ -3389,7 +3389,8 @@ class PlayerViewModel @Inject constructor(
      * Plays [songsToPlay] from [startSong]. With persistent shuffle on, shuffle stays as it is for
      * the new queue. [startUnshuffled] turns it off, for a Play button next to a Shuffle button.
      * Without [mixWithLibrary] the whole-library shuffle mode only mixes the songs themselves, as
-     * for a radio, which goes on with songs of its own.
+     * for a radio, which goes on with songs of its own. A long song without [startPositionMs] may
+     * continue where it was left, see LongAudioResumeController.
      */
     fun playSongs(
         songsToPlay: List<Song>,
@@ -3398,7 +3399,7 @@ class PlayerViewModel @Inject constructor(
         playlistId: String? = null,
         searchPlayback: Boolean = false,
         source: PlaybackQueueSource? = null,
-        startPositionMs: Long = 0L,
+        startPositionMs: Long? = null,
         startUnshuffled: Boolean = false,
         mixWithLibrary: Boolean = true,
         /** Where [startSong] is in [songsToPlay], for a list that can hold it more than once. */
@@ -3863,7 +3864,7 @@ class PlayerViewModel @Inject constructor(
     private suspend fun internalPlaySongs(
         queue: PlaybackQueue,
         startSong: Song,
-        startPositionMs: Long = 0L,
+        startPositionMs: Long? = null,
         playWhenReady: Boolean = true,
         loadQueue: (suspend () -> PlaybackQueue)? = null
     ) {
@@ -3876,7 +3877,7 @@ class PlayerViewModel @Inject constructor(
         hideQueueItemUndoBar()
         val resolvedStartIndex = resolvePlaybackStartIndex(queue.songs, startSong.id, queue.startIndex)
         val effectiveStartSong = queue.songs[resolvedStartIndex]
-        val positionMs = startPositionMs.coerceAtLeast(0L)
+        val positionMs = startPositionMs?.coerceAtLeast(0L) ?: 0L
 
         if (queue.playlistId != null && queue.name != "None") {
             appShortcutManager.updateLastPlaylistShortcut(queue.playlistId, queue.name)
@@ -3911,6 +3912,7 @@ class PlayerViewModel @Inject constructor(
 
             // A player that was stopped while playing would start any song it is given.
             if (!starts) enginePlayer.pause()
+            dualPlayerEngine.songWithOwnPosition = startMediaItem.mediaId.takeIf { startPositionMs != null }
             enginePlayer.setMediaItem(startMediaItem, positionMs)
             enginePlayer.prepare()
             if (starts) enginePlayer.play()

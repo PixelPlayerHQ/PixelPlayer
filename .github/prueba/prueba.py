@@ -38,14 +38,14 @@ def step(t,f):
     crash(t)
 adb(f'monkey -p {P} -c android.intent.category.LAUNCHER 1'); time.sleep(8); dump('inicio')
 adb('input keyevent 82'); 
-for k in range(16):
-    if d(text='Cortos').exists: break
-    for s in ('Permitir','Allow','Siguiente','Continuar','Empezar','Comenzar','Omitir','Finalizar','Listo','Ahora no','Entendido','Aceptar','¡Vamos!'):
-        if d(textContains=s,enabled=True).exists: d(textContains=s,enabled=True).click(); print('setup:',s); break
-    else:
-        dump(f'setup {k}'); d.press('back') if k%4==3 else None
-    time.sleep(2)
-    crash('setup')
+for k in range(30):
+    if d(text='Cortos').exists or d(description='Cortos').exists: break
+    for q in (dict(textMatches='(?i)(permitir|allow|while using the app)'),dict(textMatches='(?i)(omitir.*|ahora no.*|saltar.*|no, gracias)'),dict(descriptionMatches='(?i)(siguiente|finalizar|listo|empezar|terminar.*)'),dict(textMatches='(?i)(finalizar|empezar|listo|continuar)')):
+        e=d(**q)
+        if e.exists: print('setup',k,q,(e.info.get('text') or e.info.get('contentDescription'))); e.click(); break
+    else: dump(f'setup {k} atascado')
+    time.sleep(2.5); crash('setup')
+    if k%8==7: dump(f'setup {k}')
 step('VIDEOS',lambda:time.sleep(3))
 step('MENU VIDEO',lambda:d(descriptionContains='Opciones de Cap').click()); d.press('back')
 step('CARPETAS',lambda:tap('Carpetas')); step('CARPETA ANIME',lambda:tap('Anime'))

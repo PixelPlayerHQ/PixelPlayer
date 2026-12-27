@@ -15,7 +15,7 @@ class GitHubReleaseTest {
             assets.put(
                 JSONObject()
                     .put("name", name)
-                    .put("browser_download_url", "https://github.com/PixelPlayerHQ/PixelPlayer/releases/download/v$version/$name")
+                    .put("browser_download_url", "https://github.com/Breiner1412/PixelPlayer/releases/download/v$version/$name")
             )
         }
         return JSONObject()

@@ -146,6 +146,7 @@ private val AboutMaintainers = listOf(
 )
 
 private const val SourceRepoUrl = "https://github.com/PixelPlayerHQ/PixelPlayer"
+private const val PistaRepoUrl = "https://github.com/Breiner1412/PixelPlayer/tree/pista"
 private const val SponsorUrl = "https://github.com/sponsors/lostf1sh"
 
 private data class ProjectLink(
@@ -174,6 +175,13 @@ fun AboutScreen(
     }
 
     val projectLinks = listOf(
+        ProjectLink(
+            id = "pista",
+            title = stringResource(R.string.pista_source_title),
+            subtitle = stringResource(R.string.pista_source_subtitle),
+            icon = painterResource(R.drawable.github),
+            onClick = { openUrl(context, PistaRepoUrl) },
+        ),
         ProjectLink(
             id = "source",
             title = stringResource(R.string.about_link_source_title),
@@ -258,6 +266,15 @@ fun AboutScreen(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                         .padding(top = 8.dp),
+                )
+            }
+
+            item(key = "pista_credit") {
+                Text(
+                    text = stringResource(R.string.pista_credit),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp).padding(top = 16.dp),
                 )
             }
 

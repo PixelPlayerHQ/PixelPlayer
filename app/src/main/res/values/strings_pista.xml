@@ -147,6 +147,9 @@
     <string name="controls_previous">Previous</string>
     <string name="controls_next">Next</string>
     <string name="controls_unlock">Swipe up to unlock</string>
+    <string name="pista_source_title">Pista source code</string>
+    <string name="pista_source_subtitle">github.com/Breiner1412/PixelPlayer</string>
+    <string name="pista_credit">Pista is a modified version of PixelPlayer, made by Breiner1412. It is not an official version. It keeps the GPL-3.0 license and comes with no warranty.</string>
     <plurals name="videos_count" tools:ignore="MissingQuantity">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>

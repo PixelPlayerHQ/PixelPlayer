@@ -147,6 +147,9 @@
     <string name="controls_previous">Anterior</string>
     <string name="controls_next">Siguiente</string>
     <string name="controls_unlock">Desliza hacia arriba para desbloquear</string>
+    <string name="pista_source_title">Código de Pista</string>
+    <string name="pista_source_subtitle">github.com/Breiner1412/PixelPlayer</string>
+    <string name="pista_credit">Pista es una versión modificada de PixelPlayer, hecha por Breiner1412. No es una versión oficial. Conserva la licencia GPL-3.0, sin ninguna garantía.</string>
     <plurals name="videos_count" tools:ignore="MissingQuantity">
         <item quantity="one">%d video</item>
         <item quantity="other">%d videos</item>

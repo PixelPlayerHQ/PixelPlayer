@@ -18,7 +18,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -65,6 +65,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -91,6 +92,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import com.pixel.player.R
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -104,6 +106,7 @@ private val Chip = Color(0xFF262C3B)
 
 private val Speeds = listOf(1f, 1.5f, 2f, 2.5f, 3f, 3.5f, 4f)
 private const val HOLD_SPEED = 2f
+private const val SWIPE_SPAN_MS = 90_000L
 private const val CONTROLS_TIMEOUT_MS = 3_500L
 
 private fun speedLabel(speed: Float): String =
@@ -189,6 +192,14 @@ internal fun VideoPlayerScreen(
                 touch()
             },
             onHint = { hint = it },
+            onScrub = {
+                if (it != null) {
+                    showSpeeds = false
+                    showControls = true
+                }
+                scrubMs = it
+                touch()
+            },
         )
 
         if (state.isBuffering && !state.hasError) {
@@ -239,11 +250,17 @@ internal fun VideoPlayerScreen(
 }
 
 @Composable
-private fun GestureLayer(state: VideoPlayerUiState, onTap: () -> Unit, onHint: (GestureHint?) -> Unit) {
+private fun GestureLayer(
+    state: VideoPlayerUiState,
+    onTap: () -> Unit,
+    onHint: (GestureHint?) -> Unit,
+    onScrub: (Long?) -> Unit,
+) {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnHint by rememberUpdatedState(onHint)
+    val currentOnScrub by rememberUpdatedState(onScrub)
     val levels = remember(context) { Levels(context) }
     var isHolding by remember { mutableStateOf(false) }
     val label = stringResource(R.string.video_show_controls)
@@ -286,28 +303,53 @@ private fun GestureLayer(state: VideoPlayerUiState, onTap: () -> Unit, onHint: (
                 )
             }
             .pointerInput(state) {
-                var travelled = 0f
+                var travelled = Offset.Zero
                 var isRight = false
-                detectVerticalDragGestures(
+                // The first move decides: sideways goes through the video, up and down changes a level.
+                var isSideways: Boolean? = null
+                var startMs = 0L
+                var targetMs: Long? = null
+                detectDragGestures(
                     onDragStart = { start ->
-                        travelled = 0f
+                        travelled = Offset.Zero
+                        isSideways = null
+                        targetMs = null
+                        startMs = state.player.currentPosition
                         isRight = start.x > size.width / 2f
                         levels.begin(isRight)
                     },
-                    onDragCancel = { currentOnHint(null) },
+                    onDragCancel = {
+                        currentOnHint(null)
+                        if (targetMs != null) currentOnScrub(null)
+                    },
                     onDragEnd = {
                         currentOnHint(null)
-                        if (state.isShorts && !state.isLocked) {
-                            if (travelled < -size.height / 8f) state.player.seekToNextMediaItem()
-                            if (travelled > size.height / 8f) state.player.seekToPreviousMediaItem()
+                        val target = targetMs
+                        if (target != null) {
+                            state.player.seekTo(target)
+                            currentOnScrub(null)
+                        } else if (state.isShorts && !state.isLocked && isSideways == false) {
+                            if (travelled.y < -size.height / 8f) state.player.seekToNextMediaItem()
+                            if (travelled.y > size.height / 8f) state.player.seekToPreviousMediaItem()
                         }
                     },
                 ) { change, amount ->
                     change.consume()
                     travelled += amount
-                    if (state.isLocked || state.isShorts) return@detectVerticalDragGestures
-                    val value = levels.change(isRight, -travelled / (size.height * 0.8f))
-                    currentOnHint(GestureHint.Level(isRight, value))
+                    if (state.isLocked || isHolding) return@detectDragGestures
+                    val sideways = isSideways ?: (abs(travelled.x) > abs(travelled.y)).also { isSideways = it }
+                    if (sideways) {
+                        val duration = state.durationMs
+                        if (duration <= 0L) return@detectDragGestures
+                        // The whole width is a minute and a half, or all of a shorter video.
+                        val span = minOf(duration, SWIPE_SPAN_MS)
+                        val target = (startMs + (travelled.x / size.width * span).toLong()).coerceIn(0L, duration)
+                        targetMs = target
+                        currentOnScrub(target)
+                    } else if (!state.isShorts) {
+                        val value = levels.change(isRight, -travelled.y / (size.height * 0.8f))
+                        currentOnHint(GestureHint.Level(isRight, value))
+                    }
                 }
             }
     )
@@ -696,7 +738,7 @@ private fun ScrubPreview(state: VideoPlayerUiState, scrubMs: Long, startMs: Long
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(formatVideoDuration(scrubMs), color = Paper, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    (if (moved < 0) "−" else "+") + formatVideoDuration(kotlin.math.abs(moved) * 1000),
+                    (if (moved < 0) "−" else "+") + formatVideoDuration(abs(moved) * 1000),
                     color = MaterialTheme.colorScheme.primary,
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,

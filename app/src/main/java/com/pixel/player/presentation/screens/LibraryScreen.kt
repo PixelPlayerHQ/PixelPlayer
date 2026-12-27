@@ -2,6 +2,7 @@
 
 package com.pixel.player.presentation.screens
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.text.TextAutoSize
 import com.pixel.player.ui.theme.withInterfaceFont
 
@@ -1052,7 +1053,8 @@ fun LibraryScreen(
                                 }
                             ) {
                                 Text(
-                                    text = stringResource(tabId.titleRes),
+                                    text = stringResource(tabId.titleRes)
+                                        .uppercase(LocalConfiguration.current.locales[0]),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (currentTabIndex == index) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -3675,7 +3677,7 @@ fun ArtistListItem(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(ShapeCache.expressiveAvatar)
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {

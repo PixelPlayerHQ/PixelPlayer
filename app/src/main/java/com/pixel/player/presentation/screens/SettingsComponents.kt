@@ -1,5 +1,7 @@
 package com.pixel.player.presentation.screens
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.TextStyle
 import android.os.Build
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -95,6 +97,19 @@ internal val hasWallpaperColors = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 internal val themePresetDescriptionRes =
     if (hasWallpaperColors) R.string.setcat_theme_preset_desc else R.string.setcat_theme_preset_desc_app_colors
 
+/** Title of a settings row: 16 sp in regular weight, so that long lists stay compact. */
+@Composable
+internal fun settingsTitleStyle(): TextStyle =
+    MaterialTheme.typography.bodyLarge.copy(lineHeight = 22.sp, letterSpacing = 0.sp)
+
+/** The line below a [settingsTitleStyle] title. */
+@Composable
+internal fun settingsSubtitleStyle(): TextStyle =
+    MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = 0.sp)
+
+/** Space between the title and the subtitle of a settings row. */
+internal val SettingsTextSpacing = 2.dp
+
 @Composable
 fun SettingsSection(title: String, icon: @Composable () -> Unit, content: @Composable () -> Unit) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -146,16 +161,16 @@ fun SettingsItem(
 
             Column(
                     modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(SettingsTextSpacing)
             ) {
                 Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = settingsTitleStyle(),
                         color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = settingsSubtitleStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -217,11 +232,11 @@ fun SwitchSettingItem(
 
             Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(SettingsTextSpacing)
             ) {
                 Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = settingsTitleStyle(),
                         color =
                                 if (enabled) MaterialTheme.colorScheme.onSurface
                                 else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f)
@@ -229,7 +244,7 @@ fun SwitchSettingItem(
                 if (subtitle != null) {
                     Text(
                             text = subtitle,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = settingsSubtitleStyle(),
                             color =
                                     if (enabled) MaterialTheme.colorScheme.onSurfaceVariant
                                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
@@ -309,13 +324,13 @@ fun ThemeSelectorItem(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = label,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = settingsTitleStyle(),
                         color = MaterialTheme.colorScheme.onSurface
                     )
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(SettingsTextSpacing))
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = settingsSubtitleStyle(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     
@@ -501,7 +516,7 @@ fun SliderSettingsItem(
                 Text(
                         text = label,
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = settingsTitleStyle(),
                         color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.width(8.dp))
@@ -558,16 +573,16 @@ fun RefreshLibraryItem(
 
                 Column(
                         modifier = Modifier.weight(1f).padding(end = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                        verticalArrangement = Arrangement.spacedBy(SettingsTextSpacing)
                 ) {
                     Text(
                             text = stringResource(R.string.presentation_batch_f_refresh_library_title),
-                            style = MaterialTheme.typography.titleMedium,
+                            style = settingsTitleStyle(),
                             color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                             text = stringResource(R.string.presentation_batch_f_refresh_library_subtitle),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = settingsSubtitleStyle(),
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

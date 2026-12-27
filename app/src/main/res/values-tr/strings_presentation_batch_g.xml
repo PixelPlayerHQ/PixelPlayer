@@ -361,8 +361,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Dinleme sürenizin en iyi parçalarınıza nasıl dağıldığı.</string>
     <string name="presentation_batch_g_streaming_subtitle">Bulut hesaplarınızdaki müzikleri akış olarak dinleyin</string>
     <string name="presentation_batch_g_streaming_title">Bulut Akışı</string>
-    <string name="presentation_batch_g_topbar_build_debug">Hata Ayıklama</string>
-    <string name="presentation_batch_g_topbar_build_stable">Kararlı</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Değişiklik Günlüğü</string>
     <string name="presentation_batch_g_yes">Evet</string>
     <string name="presentation_batch_g_artist_info_body">PixelPlayer, sanatçı etiketlerini karakter sınırlayıcılar (;, ,, &amp;) ve kelime sınırlayıcılar (feat., ft., vs., x) kullanarak böler. Kelime sınırlayıcılar büyük/küçük harf duyarsız olarak eşleştirilir.\n\n\"Başlıktan Sanatçıları Çıkar\" seçeneği, şarkı başlıklarındaki (feat. Artist) gibi kalıpları algılar.\n\nKarakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\\) kullanılabilir.</string>

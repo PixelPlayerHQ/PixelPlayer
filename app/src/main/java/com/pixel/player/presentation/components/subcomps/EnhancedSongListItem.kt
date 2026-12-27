@@ -514,8 +514,10 @@ fun EnhancedSongListItem(
                         modifier = Modifier
                             .size(36.dp)
                             .drawBehind {
+                                // The button reserves a larger touch target, which this layer spans too.
                                 drawCircle(
-                                    lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress.value)
+                                    lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress.value),
+                                    radius = 18.dp.toPx()
                                 )
                             }
                     ) {

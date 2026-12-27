@@ -15,12 +15,9 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,7 +96,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
-import com.pixel.player.presentation.components.expressive.CollectionPlaySplitButton
+import com.pixel.player.presentation.components.expressive.CollectionPlayActions
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.formatSongCount
 import kotlin.math.roundToInt
@@ -360,7 +357,8 @@ fun MediaDetailHero(
                     }
             )
         } else {
-            HeroActionGroup(
+            CollectionPlayActions(
+                height = HeroSegmentHeight,
                 onShuffle = onShuffle,
                 onPlay = onPlay,
                 playState = playState,
@@ -485,7 +483,8 @@ fun BoxScope.DetailHeroFloatingLayer(
             contentAlignment = Alignment.TopCenter
         ) {
             if (dock.showsActions) {
-                HeroActionGroup(
+                CollectionPlayActions(
+                    height = HeroSegmentHeight,
                     onShuffle = onShuffle,
                     onPlay = onPlay,
                     playState = playState,
@@ -643,77 +642,7 @@ fun DetailHeroArtistChip(
     }
 }
 
-/**
- * Shuffle next to the M3 Expressive "Play ▾" split button. The split button's menu carries
- * the collection's secondary actions (play next, add to queue, radio, add to playlist, …).
- */
-@Composable
-private fun HeroActionGroup(
-    onShuffle: () -> Unit,
-    onPlay: () -> Unit,
-    playState: HeroPlayState,
-    menuActions: ImmutableList<DetailHeroMenuAction>,
-    enabled: Boolean,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CollectionShuffleButton(
-            onClick = onShuffle,
-            enabled = enabled,
-            modifier = Modifier
-                .width(HeroShuffleWidth)
-                .height(HeroSegmentHeight)
-        )
-        CollectionPlaySplitButton(
-            playState = playState,
-            onPlay = onPlay,
-            menuActions = menuActions,
-            enabled = enabled,
-            height = HeroSegmentHeight,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
 private val HeroSegmentHeight = 60.dp
-private val HeroShuffleWidth = 76.dp
-
-/**
- * Pill-shaped shuffle button for collection headers. Its corners tighten on press, the same
- * squish the neighbouring split button does.
- */
-@Composable
-fun CollectionShuffleButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val corner by animateDpAsState(
-        targetValue = if (pressed) 16.dp else 30.dp,
-        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
-        label = "heroShuffleCorner"
-    )
-    val description = stringResource(R.string.detail_hero_shuffle)
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = RoundedCornerShape(corner),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        interactionSource = interactionSource,
-        modifier = modifier.semantics { contentDescription = description }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Shuffle, contentDescription = null)
-        }
-    }
-}
 
 /**
  * "12 songs · 48 min" line introducing the track list. It sits above the first song so the

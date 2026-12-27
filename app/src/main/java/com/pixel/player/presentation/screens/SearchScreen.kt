@@ -37,7 +37,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import com.pixel.player.ui.theme.ShapeCache
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AllInclusive
@@ -1703,7 +1702,7 @@ fun SearchResultArtistItem(
                     targetSize = SmartImageListTargetSize,
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(ShapeCache.expressiveAvatar)
+                        .clip(CircleShape)
                 )
             } else {
                 Icon(
@@ -1711,7 +1710,7 @@ fun SearchResultArtistItem(
                     contentDescription = stringResource(R.string.cd_artist_icon),
                     modifier = Modifier
                         .size(56.dp)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer, ShapeCache.expressiveAvatar)
+                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
                         .padding(12.dp),
                     tint = MaterialTheme.colorScheme.onTertiaryContainer
                 )

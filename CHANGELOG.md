@@ -81,6 +81,10 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Navidrome / Subsonic: connect several servers or users at once. Each syncs, plays, scrobbles and keeps its likes, playlists and play queue on its own; the dashboard lists your servers with their sync status, and you can rename, switch off or remove one without touching the others. Song info shows which server a streamed song comes from.
 
 ### Changed
+- Settings are more compact: titles, descriptions and icons are smaller, so more settings fit on the screen. Each settings category has its own icon color.
+- Genres in Search and in the Library are closer together, artist pictures are round, and the Library tabs are in capitals.
+- Shuffle, Play and the menu on album, artist, genre and playlist pages form one group of buttons. The menu opens from the "+".
+- The "Your Mix" title on Home is larger in languages where it is long, and the button at the top shows the app's logo and name.
 - Music no longer starts by itself when you open the app after it was updated, force-stopped or crashed while playing. The queue comes back paused.
 - Cars, watches and Bluetooth devices no longer show the full queue. The playing song and previous/next work as before.
 - The app no longer requests the Wi-Fi state, Bluetooth scan and (up to Android 11) location permissions. It can be used without the notification permission, and that setup step has "Skip for now".

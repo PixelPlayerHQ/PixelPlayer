@@ -1,5 +1,7 @@
 package com.pixel.player.presentation.components
 
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,9 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.pixel.player.BuildConfig
 import com.pixel.player.R
-import com.pixel.player.data.update.UpdateChannel
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.PixelPlayerStatusBarStyle
 import androidx.compose.ui.res.stringResource
@@ -110,7 +110,7 @@ fun HomeGradientTopBar(
     onChangelogPositioned: (LayoutCoordinates) -> Unit = {},
     changelogProgress: () -> Float = { 0f },
 ) {
-    val scrolledColor = MaterialTheme.colorScheme.surfaceContainer
+    val scrolledColor = MaterialTheme.colorScheme.surfaceContainerHighest
     val buttonShapes = IconButtonDefaults.shapes()
 
     PixelPlayerStatusBarStyle(color = scrolledColor)
@@ -153,18 +153,23 @@ fun HomeGradientTopBar(
                     ),
                     onClick = onBetaClick
                 ) {
-                    Text(
-                        text = when (BuildConfig.BUILD_TYPE) {
-                            "release" -> when (UpdateChannel.ofVersionName(BuildConfig.VERSION_NAME)) {
-                                UpdateChannel.ALPHA -> stringResource(R.string.updates_channel_alpha)
-                                UpdateChannel.STABLE -> stringResource(R.string.presentation_batch_g_topbar_build_stable)
-                            }
-                            "debug" -> stringResource(R.string.presentation_batch_g_topbar_build_debug)
-                            else -> BuildConfig.BUILD_TYPE.replaceFirstChar { it.uppercase() }
-                        },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                    val appName = stringResource(R.string.app_name)
+                    // A narrow window has no room for the name beside the other buttons.
+                    val showName = LocalWindowInfo.current.containerDpSize.width >= 360.dp * LocalDensity.current.fontScale
+                    Icon(
+                        painter = painterResource(R.drawable.pixelplayer_base_monochrome),
+                        contentDescription = if (showName) null else appName,
+                        modifier = Modifier.size(20.dp)
                     )
+                    if (showName) {
+                        Text(
+                            text = appName,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
                 }
             }
         },

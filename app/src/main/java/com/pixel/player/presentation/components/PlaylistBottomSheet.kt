@@ -200,7 +200,6 @@ fun PlaylistBottomSheet(
                     onMainActionClick = {
                         showCreatePlaylistDialog = true
                     },
-                    iconRotation = { 0f },
                     showSortButton = false,
                     onSortClick = { },
                     isPlaylistTab = true,

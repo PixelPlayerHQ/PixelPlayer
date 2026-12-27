@@ -1929,6 +1929,22 @@ class PlayerViewModel @Inject constructor(
         ) { picked -> picked?.let { (artistName, songs) -> playSongsShuffled(songs, artistName, startAtZero = true) } }
     }
 
+    /** Shuffles one of [playlistIds]. Songs that the library doesn't have at the moment are left out. */
+    fun shuffleRandomPlaylist(playlistIds: List<String>) {
+        loadThenPlay(
+            load = {
+                playlistIds.randomOrNull()?.let { playlistPreferencesRepository.getPlaylistOnce(it) }?.let { playlist ->
+                    val songsById = musicRepository.getSongsByIdsOnce(playlist.songIds).associateBy { it.id }
+                    playlist to playlist.songIds.mapNotNull(songsById::get)
+                }
+            }
+        ) { picked ->
+            picked?.let { (playlist, songs) ->
+                playSongsShuffled(songs, playlist.name, playlistId = playlist.id, startAtZero = true)
+            }
+        }
+    }
+
 
     private fun loadPersistedDailyMix() {
         dailyMixStateHolder.loadPersistedDailyMix()

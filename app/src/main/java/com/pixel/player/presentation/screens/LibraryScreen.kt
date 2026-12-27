@@ -16,12 +16,10 @@ import android.text.format.Formatter
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -893,11 +891,6 @@ fun LibraryScreen(
         showGenreMultiSelectionSheet = false
     }
 
-    val transition = updateTransition(
-        targetState = currentTabIndex,
-        label = "Action Button Icon Transition"
-    )
-
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val navBarLayout = LocalNavBarLayout.current
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
@@ -906,18 +899,6 @@ fun LibraryScreen(
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarLayout, useNavigationRail)
 
     val dm = LocalPixelPlayerDarkTheme.current
-
-    val iconRotation = transition.animateFloat(
-        label = "Action Button Icon Rotation",
-        transitionSpec = {
-            tween(durationMillis = 300, easing = FastOutSlowInEasing)
-        }
-    ) { page ->
-        when (tabTitles.getOrNull(page)?.toLibraryTabIdOrNull()) {
-            LibraryTabId.PLAYLISTS -> 0f
-            else -> 360f
-        }
-    }
 
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1145,6 +1126,9 @@ fun LibraryScreen(
 
                         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
                         val visiblePlaylists = playlistUiState.playlists
+                        val playablePlaylistIds = remember(visiblePlaylists, playlistUiState.previews) {
+                            visiblePlaylists.filter { playlistUiState.previewOf(it).songCount > 0 }.map { it.id }
+                        }
                         val hasCurrentSong by remember(playerViewModel) {
                             playerViewModel.stablePlayerState
                                 .map { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
@@ -1331,17 +1315,19 @@ fun LibraryScreen(
                                             LibraryTabId.ALBUMS -> playerViewModel.playRandomAlbum()
                                             LibraryTabId.ARTISTS -> playerViewModel.shuffleRandomArtist()
                                             LibraryTabId.GENRES -> playerViewModel.shuffleRandomGenre()
+                                            LibraryTabId.PLAYLISTS ->
+                                                playerViewModel.shuffleRandomPlaylist(playablePlaylistIds)
                                             else -> playerViewModel.shuffleAllSongs()
                                         }
                                     },
-                                    iconRotation = { iconRotation.value },
                                     showSortButton = sanitizedSortOptions.isNotEmpty(),
                                     showLocateButton = showLocateButton,
                                     onSortClick = { playerViewModel.showSortingSheet() },
                                     onLocateClick = { locateAction?.invoke() },
-                                    isPlaylistTab = visibleCurrentTabId == LibraryTabId.PLAYLISTS,
                                     // The Playlists FAB menu creates and imports playlists.
-                                    showMainActionButton = visibleCurrentTabId != LibraryTabId.PLAYLISTS,
+                                    isPlaylistTab = false,
+                                    showMainActionButton = visibleCurrentTabId != LibraryTabId.PLAYLISTS ||
+                                        playablePlaylistIds.isNotEmpty(),
                                     isFoldersTab = visibleCurrentTabId == LibraryTabId.FOLDERS && (!playerUiState.isFoldersPlaylistView || playerUiState.currentFolder != null),
                                     currentFolder = playerUiState.currentFolder,
                                     folderRootPath = playerUiState.folderSourceRootPath.ifBlank {

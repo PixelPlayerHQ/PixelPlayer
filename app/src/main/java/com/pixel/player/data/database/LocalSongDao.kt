@@ -41,12 +41,13 @@ data class LocalSongTags(
 @Dao
 interface LocalSongDao {
 
+    /** Files on disk: CUE tracks are windows into an image another row already stands for. */
     @Transaction
-    @Query("SELECT id, file_path, media_store_date_added, duration FROM songs WHERE source_type = 0")
+    @Query("SELECT id, file_path, media_store_date_added, duration FROM songs WHERE source_type = 0 AND cue_start_ms IS NULL")
     suspend fun getLibraryFiles(): List<LocalSongFile>
 
     @Transaction
-    @Query("SELECT id, title, artist_name, album_name, track_number, duration, file_path FROM songs WHERE source_type = 0")
+    @Query("SELECT id, title, artist_name, album_name, track_number, duration, file_path FROM songs WHERE source_type = 0 AND cue_start_ms IS NULL")
     suspend fun getLibraryTags(): List<LocalSongTags>
 
     @Transaction

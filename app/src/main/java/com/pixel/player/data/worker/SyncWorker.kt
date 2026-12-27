@@ -16,6 +16,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.pixel.player.data.backup.restore.TransferredLibrary
+import com.pixel.player.data.cue.CueLibraryScanner
+import com.pixel.player.data.cue.CueScanResult
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.pixel.player.data.diagnostics.PerformanceMetrics
@@ -23,6 +25,7 @@ import com.pixel.player.data.media.AudioMetadataReader
 import com.pixel.player.data.media.normalizeArtistMetadataValues
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.ArtistSettings
+import com.pixel.player.data.preferences.CueFoldersPreferences
 import com.pixel.player.data.preferences.LocalAlbumGroupingSettings
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
@@ -189,7 +192,9 @@ constructor(
         private val songIdMoves: SongIdMoves,
         private val mixPreferences: Lazy<MixPreferences>,
         private val colorSchemeProcessor: Lazy<ColorSchemeProcessor>,
-        private val transferredLibrary: Lazy<TransferredLibrary>
+        private val transferredLibrary: Lazy<TransferredLibrary>,
+        private val cueFoldersPreferences: CueFoldersPreferences,
+        private val cueLibraryScanner: CueLibraryScanner
 ) : CoroutineWorker(appContext, workerParams) {
 
     private val contentResolver: ContentResolver = appContext.contentResolver
@@ -301,7 +306,13 @@ constructor(
                     // point may be missing from this run and gets a follow-up sync.
                     localLibraryChangeTracker.onLocalScanStarted()
 
-                    val reconciliation = reconcileWithMediaStore(directoryResolver)
+                    // CUE sheets live outside MediaStore, so they are read from the folders the
+                    // user linked; their album images are then left to the sheets instead of
+                    // being indexed as one long song each.
+                    val cueScan = loadCueSheets(directoryResolver)
+                    val validCueSongIds = cueScan.songs.mapTo(HashSet()) { it.id }
+
+                    val reconciliation = reconcileWithMediaStore(directoryResolver, cueScan.claimedImagePaths)
                     songIdMoves.clearCachedCovers()
 
                     val isFreshInstall = musicDao.getSongCount().first() == 0
@@ -345,7 +356,8 @@ constructor(
                             sinceTimestamp = fetchTimestamp,
                             directoryResolver = directoryResolver,
                             forceProcessAll = syncPlan.forceProcessAll,
-                            metadataCharsetRepairPending = metadataCharsetRepairPending
+                            metadataCharsetRepairPending = metadataCharsetRepairPending,
+                            cueScan = cueScan
                         ),
                         plan = syncPlan,
                         artistSettings = artistSettings,
@@ -407,8 +419,14 @@ constructor(
                         return@withContext Result.retry()
                     }
 
+                    val staleCueSongIds = musicDao.getCueSongIds().filter { it !in validCueSongIds }
+                    if (staleCueSongIds.isNotEmpty()) {
+                        Timber.tag(TAG).i("Removing ${staleCueSongIds.size} song(s) of CUE sheets that are gone")
+                        musicDao.removeStaleCueSongs(staleCueSongIds)
+                    }
+
                     val libraryChanged = syncPlan.resetExistingLocalData ||
-                        reconciliation.removedSongs || scan.scannedCount > 0
+                        reconciliation.removedSongs || scan.scannedCount > 0 || staleCueSongIds.isNotEmpty()
                     // Also when this run changed nothing: an earlier one can have been stopped
                     // after it stored the song that a deleted one turned into.
                     localSongStore.relinkDeletedSongs()
@@ -613,13 +631,14 @@ constructor(
      * with another sync and both must not move the same song.
      */
     private suspend fun reconcileWithMediaStore(
-        directoryResolver: DirectoryRuleResolver
+        directoryResolver: DirectoryRuleResolver,
+        claimedImagePaths: Set<String>
     ): Reconciliation = localScanCommitMutex.withLock {
         val (selection, selectionArgs) = buildLocalAudioSelection(minSongDurationMs)
         val matching = readMediaStoreFiles(selection, selectionArgs)
         val visible = matching.files.filterValues { file ->
             val parent = file.path?.let { File(it).parent }
-            parent == null || !directoryResolver.isBlocked(parent)
+            file.path !in claimedImagePaths && (parent == null || !directoryResolver.isBlocked(parent))
         }
         val library = localSongStore.getLibraryFiles()
         val libraryById = library.associateBy { it.id }
@@ -985,11 +1004,29 @@ constructor(
     /** Files to read, plus how many rows MediaStore could not hand over. */
     private data class ChangedFiles(val songs: List<RawSongData>, val skippedRowCount: Int)
 
+    /** Reads the linked CUE folders; a failure must not stop the MediaStore scan. */
+    private suspend fun loadCueSheets(directoryResolver: DirectoryRuleResolver): CueScanResult {
+        return try {
+            val folders = cueFoldersPreferences.folders()
+            if (folders.isEmpty()) return CueScanResult.EMPTY
+            cueLibraryScanner.scan(
+                treeUris = folders,
+                isBlocked = { path -> directoryResolver.isBlocked(path) }
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Failed to read CUE sheets; images stay indexed as ordinary songs")
+            CueScanResult.EMPTY
+        }
+    }
+
     private suspend fun findChangedFiles(
             sinceTimestamp: Long,
             directoryResolver: DirectoryRuleResolver,
             forceProcessAll: Boolean,
-            metadataCharsetRepairPending: Boolean
+            metadataCharsetRepairPending: Boolean,
+            cueScan: CueScanResult
     ): ChangedFiles = traceAsyncSection("SyncWorker.findChangedFiles") {
         val projectionList = mutableListOf(
                 MediaStore.Audio.Media._ID,
@@ -1069,6 +1106,8 @@ constructor(
                             if (normalizedParent.isNotEmpty() && directoryResolver.isBlocked(normalizedParent)) {
                                 continue
                             }
+                            // An album image owned by a CUE sheet is exposed as its tracks instead.
+                            if (data in cueScan.claimedImagePaths) continue
 
                             rawDataList.add(
                                 RawSongData(
@@ -1116,6 +1155,9 @@ constructor(
                     }
                 } ?: error("Unable to query MediaStore audio")
 
+        // CUE tracks are checked against the stored rows like every other file: they change when
+        // the sheet (or its image) changes, which bumps their mediaStoreDateModified.
+        rawDataList.addAll(cueScan.songs)
         val songs = if (forceProcessAll) {
             rawDataList
         } else {
@@ -1201,9 +1243,12 @@ constructor(
             forceAlbumArtRefresh: Boolean,
             storedAudio: AudioMeta?
     ): ScannedSong {
+        // A CUE track plays from its album image, so its content URI names the image's row.
         val contentUriString =
-                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, raw.id)
-                        .toString()
+                ContentUris.withAppendedId(
+                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                        raw.cueImageId ?: raw.id
+                ).toString()
 
         // Scan-time artwork resolution is intentionally lightweight: it never extracts
         // embedded art (that can allocate a multi-MB ByteArray per song). The stable lazy
@@ -1255,7 +1300,9 @@ constructor(
         var mbReleaseId: String? = null
         var mbArtistId: String? = null
 
-        val shouldAugmentMetadata = shouldReadEmbeddedMetadata(
+        // A CUE track's tags come from the sheet, not from the album image's embedded tags.
+        val isCueTrack = raw.cueStartMs != null && raw.cueEndMs != null
+        val shouldAugmentMetadata = !isCueTrack && shouldReadEmbeddedMetadata(
             filePath = raw.filePath,
             deepScan = deepScan || forceEmbeddedTagRead,
             rawArtist = raw.artist,
@@ -1307,7 +1354,7 @@ constructor(
         }
 
         // MediaStore doesn't know this mark, and M4A files are otherwise read without their tags.
-        val readsMp4Tag = !readEmbeddedTags && ExplicitTag.isMp4(raw.filePath)
+        val readsMp4Tag = !isCueTrack && !readEmbeddedTags && ExplicitTag.isMp4(raw.filePath)
         if (readsMp4Tag) isExplicit = ExplicitTag.isInMp4(File(raw.filePath))
 
         return ScannedSong(

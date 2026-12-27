@@ -23,7 +23,13 @@ internal data class RawSongData(
     val year: Int,
     val dateAdded: Long,
     val dateModified: Long,
-    val genre: String?
+    val genre: String?,
+    /** Start of a CUE track inside the image at [filePath]; null for ordinary files. */
+    val cueStartMs: Long? = null,
+    /** End of a CUE track inside the image at [filePath]; null for ordinary files. */
+    val cueEndMs: Long? = null,
+    /** The MediaStore id of the image file a CUE track plays from. */
+    val cueImageId: Long? = null
 )
 
 /**
@@ -87,7 +93,9 @@ internal fun RawSongData.toSongEntity(
     mimeType = mimeType,
     sourceType = SourceType.LOCAL,
     mediaStoreDateAdded = dateAdded,
-    mediaStoreDateModified = dateModified
+    mediaStoreDateModified = dateModified,
+    cueStartMs = cueStartMs,
+    cueEndMs = cueEndMs
 )
 
 /**

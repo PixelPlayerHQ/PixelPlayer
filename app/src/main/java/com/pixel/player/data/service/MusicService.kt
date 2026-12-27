@@ -2776,6 +2776,12 @@ class MusicService : MediaLibraryService() {
             filePath = metadata.extras
                 ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH)
                 ?.takeIf { it.isNotBlank() },
+            cueStartMs = metadata.extras
+                ?.takeIf { it.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS) }
+                ?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS),
+            cueEndMs = metadata.extras
+                ?.takeIf { it.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS) }
+                ?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS),
         )
     }
 
@@ -3060,14 +3066,18 @@ class MusicService : MediaLibraryService() {
             }
             snapshotItem.filePath?.let { putString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH, it) }
             snapshotItem.originalPosition?.let { putInt(MediaItemBuilder.EXTRA_ORIGINAL_POSITION, it) }
+            snapshotItem.cueStartMs?.let { putLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS, it) }
+            snapshotItem.cueEndMs?.let { putLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS, it) }
         }
         metadataBuilder.setExtras(extras)
 
-        return MediaItem.Builder()
+        val itemBuilder = MediaItem.Builder()
             .setMediaId(snapshotItem.mediaId)
             .setUri(MediaItemBuilder.playbackUri(snapshotItem.uri))
             .setMediaMetadata(metadataBuilder.build())
-            .build()
+        MediaItemBuilder.cueClippingConfiguration(snapshotItem.cueStartMs, snapshotItem.cueEndMs)
+            ?.let(itemBuilder::setClippingConfiguration)
+        return itemBuilder.build()
     }
 
     private fun getOpenAppPendingIntent(): PendingIntent {

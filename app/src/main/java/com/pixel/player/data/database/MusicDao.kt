@@ -51,7 +51,9 @@ private const val SONG_DETAIL_PROJECTION = """
     songs.mb_recording_id AS mb_recording_id,
     songs.mb_release_id AS mb_release_id,
     songs.mb_artist_id AS mb_artist_id,
-    songs.is_explicit AS is_explicit
+    songs.is_explicit AS is_explicit,
+    songs.cue_start_ms AS cue_start_ms,
+    songs.cue_end_ms AS cue_end_ms
 """
 
 private const val SONG_LIST_PROJECTION = """
@@ -61,7 +63,7 @@ private const val SONG_LIST_PROJECTION = """
     year, date_added, mime_type, bitrate, sample_rate, artists_json, source_type,
     media_store_date_added, media_store_date_modified, title_user_edited,
     artist_user_edited, album_user_edited, genre_user_edited,
-    mb_recording_id, mb_release_id, mb_artist_id, is_explicit
+    mb_recording_id, mb_release_id, mb_artist_id, is_explicit, cue_start_ms, cue_end_ms
 """
 
 private const val ARTIST_SONGS_QUERY = """
@@ -92,7 +94,8 @@ private const val SONG_LIST_PROJECTION_QUALIFIED = """
     songs.title_user_edited AS title_user_edited, songs.artist_user_edited AS artist_user_edited,
     songs.album_user_edited AS album_user_edited, songs.genre_user_edited AS genre_user_edited,
     songs.mb_recording_id AS mb_recording_id, songs.mb_release_id AS mb_release_id,
-    songs.mb_artist_id AS mb_artist_id, songs.is_explicit AS is_explicit
+    songs.mb_artist_id AS mb_artist_id, songs.is_explicit AS is_explicit,
+    songs.cue_start_ms AS cue_start_ms, songs.cue_end_ms AS cue_end_ms
 """
 
 data class DeviceCapabilitySongRow(
@@ -418,7 +421,7 @@ interface MusicDao {
     @Query("SELECT id FROM songs")
     suspend fun getAllSongIds(): List<Long>
 
-    @Query("SELECT id FROM songs WHERE source_type = 0")
+    @Query("SELECT id FROM songs WHERE source_type = 0 AND cue_start_ms IS NULL")
     suspend fun getAllMediaStoreSongIds(): List<Long>
 
     @Query("DELETE FROM songs WHERE id IN (:songIds)")
@@ -561,6 +564,31 @@ interface MusicDao {
         songIds.chunked(HIDDEN_SONG_BATCH_SIZE).forEach { chunk ->
             artistIds += getArtistIdsForSongs(chunk)
             recordHiddenArtists(chunk, account)
+            deleteCrossRefsBySongIds(chunk)
+            deleteSongsByIds(chunk)
+        }
+        deleteOrphanedAlbums()
+        deleteOrphanedArtists()
+        refreshArtistNames(artistIds.toList())
+        refreshAlbumSongCounts()
+        refreshArtistTrackCounts()
+    }
+
+    /** Stored tracks that come from CUE sheets, whose ids are virtual and not in MediaStore. */
+    @Query("SELECT id FROM songs WHERE source_type = 0 AND cue_start_ms IS NOT NULL")
+    suspend fun getCueSongIds(): List<Long>
+
+    /**
+     * Takes tracks of CUE sheets that are gone out of the library. Likes, lyrics and plays stay
+     * under their ids, so a sheet that comes back (same ids) gets them again, and a broken folder
+     * grant doesn't lose the user's data.
+     */
+    @Transaction
+    suspend fun removeStaleCueSongs(songIds: List<Long>) {
+        if (songIds.isEmpty()) return
+        val artistIds = LinkedHashSet<Long>()
+        songIds.chunked(HIDDEN_SONG_BATCH_SIZE).forEach { chunk ->
+            artistIds += getArtistIdsForSongs(chunk)
             deleteCrossRefsBySongIds(chunk)
             deleteSongsByIds(chunk)
         }

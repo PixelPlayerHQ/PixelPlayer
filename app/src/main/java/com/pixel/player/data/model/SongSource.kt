@@ -83,11 +83,15 @@ fun Song.actionsIn(appStorage: File): Set<SongAction> {
     when (SongSource.of(this)) {
         SongSource.LOCAL -> {
             actions += LIBRARY_ACTIONS
-            actions += SongAction.SHARE_FILE
-            actions += SongAction.EDIT_TAGS
-            actions += SongAction.DELETE_FILE
-            actions += SongAction.SET_AS_TONE
-            if (isUserFile(path, appStorage)) actions += SongAction.SAVE_LYRICS_NEXT_TO_FILE
+            if (!isCueTrack) {
+                // File actions target the song's own file. A CUE track has no file of its own:
+                // editing, deleting or ringtoning would hit the whole album image.
+                actions += SongAction.SHARE_FILE
+                actions += SongAction.EDIT_TAGS
+                actions += SongAction.DELETE_FILE
+                actions += SongAction.SET_AS_TONE
+                if (isUserFile(path, appStorage)) actions += SongAction.SAVE_LYRICS_NEXT_TO_FILE
+            }
         }
 
         SongSource.SERVER -> {

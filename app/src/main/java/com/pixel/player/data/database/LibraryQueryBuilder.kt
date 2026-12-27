@@ -30,7 +30,8 @@ internal object LibraryQueryBuilder {
         year, date_added, mime_type, bitrate, sample_rate, artists_json, source_type,
         media_store_date_added, media_store_date_modified, title_user_edited,
         artist_user_edited, album_user_edited, genre_user_edited,
-        mb_recording_id, mb_release_id, mb_artist_id, is_explicit, title_folded
+        mb_recording_id, mb_release_id, mb_artist_id, is_explicit, title_folded,
+        cue_start_ms, cue_end_ms
     """
 
     private const val SONG_LIST_PROJECTION_QUALIFIED = """
@@ -48,7 +49,8 @@ internal object LibraryQueryBuilder {
         songs.title_user_edited AS title_user_edited, songs.artist_user_edited AS artist_user_edited,
         songs.album_user_edited AS album_user_edited, songs.genre_user_edited AS genre_user_edited,
         songs.mb_recording_id AS mb_recording_id, songs.mb_release_id AS mb_release_id,
-        songs.mb_artist_id AS mb_artist_id, songs.is_explicit AS is_explicit
+        songs.mb_artist_id AS mb_artist_id, songs.is_explicit AS is_explicit,
+        songs.cue_start_ms AS cue_start_ms, songs.cue_end_ms AS cue_end_ms
     """
 
     private const val ALBUM_COLUMNS = """

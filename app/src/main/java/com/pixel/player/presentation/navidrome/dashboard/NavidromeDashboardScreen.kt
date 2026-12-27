@@ -51,6 +51,7 @@ import com.pixel.player.data.navidrome.NavidromeCoverUri
 import com.pixel.player.data.navidrome.NavidromeRepository
 import com.pixel.player.data.navidrome.model.NavidromeMusicFolder
 import com.pixel.player.data.navidrome.selectedNavidromeMusicFolderIds
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.CollapsibleTopBarState
 import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.CloudLibrarySelectorChoice
@@ -810,7 +811,7 @@ private fun LibrarySelectorSheet(
     val availableIds = remember(musicFolders) { musicFolders.map { it.id }.toSet() }
     var selection by remember { mutableStateOf(selectedMusicFolderIds) }
 
-    ModalBottomSheet(onDismissRequest = { onDismiss(selection) }) {
+    AppModalBottomSheet(onDismissRequest = { onDismiss(selection) }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

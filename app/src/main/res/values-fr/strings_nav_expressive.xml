@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Expressif</string>
+    <string name="nav_expressive_description">Une barre flottante basse. L\'onglet ouvert est une large pastille avec son nom, les autres sont des icônes</string>
+    <string name="nav_expressive_collapse_title">Réduire au défilement</string>
+    <string name="nav_expressive_collapse_subtitle">Faire défiler vers le bas réduit la barre à une petite pastille à côté du mini-lecteur. Faites défiler vers le haut ou touchez la pastille pour la rétablir.</string>
+    <string name="nav_expressive_always_title">Toujours réduite</string>
+    <string name="nav_expressive_always_subtitle">La barre reste une petite pastille. Touchez-la pour choisir un autre onglet.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Afficher tous les onglets</string>
+</resources>

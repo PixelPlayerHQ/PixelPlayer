@@ -6,7 +6,6 @@ import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
-import com.pixel.player.presentation.screens.themePresetDescriptionRes
 import com.pixel.player.presentation.viewmodel.SettingsUiState
 
 object SettingsRegistry {
@@ -296,6 +295,36 @@ object SettingsRegistry {
                 keywordsStatic = listOf("lyrics size", "text size", "font size", "bigger lyrics", "accessibility")
             ),
             SettingSpec(
+                id = "lyrics_upcoming_look",
+                itemKey = "item_lyrics_upcoming_look",
+                titleRes = R.string.lyrics_typography_upcoming_section,
+                subtitleRes = R.string.lyrics_typography_search_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("lyrics font", "bold", "weight", "outline", "typeface", "lyrics size")
+            ),
+            SettingSpec(
+                id = "lyrics_current_look",
+                itemKey = "item_lyrics_current_look",
+                titleRes = R.string.lyrics_typography_current_section,
+                subtitleRes = R.string.lyrics_typography_search_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("lyrics font", "bold", "weight", "outline", "typeface", "lyrics size")
+            ),
+            SettingSpec(
+                id = "lyrics_current_size",
+                itemKey = "item_lyrics_current_size",
+                titleRes = R.string.lyrics_typography_extra_size_title,
+                subtitleRes = R.string.lyrics_typography_extra_size_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("lyrics font", "bold", "weight", "outline", "typeface", "lyrics size")
+            ),
+            SettingSpec(
                 id = "lyrics_word_highlight",
                 itemKey = "item_lyrics_word_highlight",
                 titleRes = R.string.lyrics_highlight_style_title,
@@ -462,6 +491,16 @@ object SettingsRegistry {
 
             // --- APPEARANCE CATEGORY ---
             SettingSpec(
+                id = "appearance_home_sections",
+                itemKey = "item_appearance_home_sections",
+                titleRes = R.string.home_sections_title,
+                subtitleRes = R.string.home_sections_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("home", "sections", "reorder", "hide", "customize")
+            ),
+            SettingSpec(
                 id = "appearance_app_language",
                 itemKey = "item_appearance_app_language",
                 titleRes = R.string.setcat_app_language_label,
@@ -485,7 +524,7 @@ object SettingsRegistry {
                 id = "appearance_theme_preset",
                 itemKey = "item_appearance_theme_preset",
                 titleRes = R.string.setcat_theme_preset_label,
-                subtitleRes = themePresetDescriptionRes,
+                subtitleRes = R.string.theme_presets_description,
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
@@ -514,6 +553,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("font", "typeface", "text", "system"),
                 getValue = { it.interfaceAppearance.useSystemFont },
                 onToggle = { viewModel, checked -> viewModel.setUseSystemFont(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_title_font",
+                itemKey = "item_appearance_title_font",
+                titleRes = R.string.title_fonts_title,
+                subtitleRes = R.string.title_fonts_description,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("font", "title", "typeface", "heading", "serif")
             ),
             SettingSpec(
                 id = "appearance_interface_scale",
@@ -613,6 +662,42 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setNavigationBlur(checked) }
             ),
             SettingSpec(
+                id = "appearance_bottom_sheet_blur",
+                itemKey = "item_appearance_bottom_sheet_blur",
+                titleRes = R.string.sheet_blur_title,
+                subtitleRes = R.string.sheet_blur_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "bottom sheet", "panel", "menu"),
+                isAvailable = { it.blurPreferences.blurEnabled },
+                getValue = { it.blurPreferences.bottomSheetBlur },
+                onToggle = { viewModel, checked -> viewModel.setBottomSheetBlur(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_nav_bar_blur",
+                itemKey = "item_appearance_nav_bar_blur",
+                titleRes = R.string.sheet_blur_nav_bar_title,
+                subtitleRes = R.string.sheet_blur_nav_bar_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "navigation bar", "navbar", "transparent"),
+                isAvailable = { it.blurPreferences.blurEnabled },
+                getValue = { it.blurPreferences.navBarBlur },
+                onToggle = { viewModel, checked -> viewModel.setNavBarBlur(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_visualizer",
+                itemKey = "item_appearance_visualizer",
+                titleRes = R.string.visualizer_title,
+                subtitleRes = R.string.visualizer_settings_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("visualizer", "spectrum", "equalizer bars", "animation", "full screen")
+            ),
+            SettingSpec(
                 id = "appearance_now_playing",
                 itemKey = "item_appearance_now_playing",
                 titleRes = R.string.setcat_now_playing,
@@ -667,6 +752,16 @@ object SettingsRegistry {
                 subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("play button", "pause button", "shape", "cookie", "spin", "morph")
+            ),
+            SettingSpec(
+                id = "now_playing_player_layout",
+                itemKey = "item_now_playing_player_layout",
+                titleRes = R.string.player_layout_title,
+                subtitleRes = R.string.player_layout_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("layout", "expressive", "square cover", "full screen cover", "edge to edge")
             ),
             SettingSpec(
                 id = "now_playing_player_buttons",
@@ -794,7 +889,7 @@ object SettingsRegistry {
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("navbar", "navigation bar", "full width", "bottom bar")
+                keywordsStatic = listOf("navbar", "navigation bar", "full width", "bottom bar", "expressive", "floating", "pill", "collapse", "scroll")
             ),
             SettingSpec(
                 id = "appearance_navbar_compact",
@@ -927,6 +1022,24 @@ object SettingsRegistry {
                 keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization"),
                 isAvailable = { it.replayGainEnabled },
                 parentId = "playback_replaygain"
+            ),
+            SettingSpec(
+                id = "playback_long_audio_resume",
+                itemKey = "item_playback_long_audio_resume",
+                titleRes = R.string.long_audio_resume_title,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("resume", "continue", "audiobook", "podcast", "position", "long")
+            ),
+            SettingSpec(
+                id = "playback_surround_downmix",
+                itemKey = "item_playback_surround_downmix",
+                titleRes = R.string.surround_downmix_title,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("surround", "5.1", "7.1", "downmix", "dolby", "stereo")
             ),
             SettingSpec(
                 id = "playback_loudness_analysis",

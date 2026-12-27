@@ -23,6 +23,5 @@
     <string name="navbar_style_settings_note">La vista previa se dibuja al tamaño real de la barra, con tus colores. Toca sus pestañas para ver el indicador de selección y usa Aplicar para conservar lo que ves. En ventanas anchas, como en una tableta, un panel lateral sustituye a la barra, y el estilo y el modo compacto no tienen efecto.</string>
     <string name="navbar_style_settings_apply">Aplicar</string>
     <string name="navbar_style_settings_applied">Aplicado</string>
-    <string name="setcat_theme_preset_desc_app_colors">Predeterminado usa los colores de la aplicación. AMOLED usa superficies de negro puro y siempre se mantiene oscuro.</string>
     <string name="setcat_player_theme_app_colors">Colores de la aplicación</string>
 </resources>

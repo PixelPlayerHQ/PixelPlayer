@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Baris berikutnya</string>
+    <string name="lyrics_typography_current_section">Baris saat ini</string>
+    <string name="lyrics_typography_search_subtitle">Font, ketebalan, dan garis tepi</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Untuk semua baris yang tidak sedang dinyanyikan</string>
+    <string name="lyrics_typography_current_font_subtitle">Untuk baris yang sedang dinyanyikan</string>
+    <string name="lyrics_typography_font_title">Font</string>
+    <string name="lyrics_typography_font_app">Font aplikasi</string>
+    <string name="lyrics_typography_font_system">Font sistem</string>
+    <string name="lyrics_typography_font_clean">Bersih</string>
+    <string name="lyrics_typography_font_wide">Lebar</string>
+    <string name="lyrics_typography_font_narrow">Sempit</string>
+    <string name="lyrics_typography_font_slanted">Miring</string>
+    <string name="lyrics_typography_font_poster">Poster</string>
+    <string name="lyrics_typography_font_tall">Tinggi</string>
+    <string name="lyrics_typography_weight_title">Ketebalan</string>
+    <string name="lyrics_typography_weight_subtitle">Seberapa tebal hurufnya</string>
+    <string name="lyrics_typography_weight_auto">Otomatis</string>
+    <string name="lyrics_typography_weight_light">Tipis</string>
+    <string name="lyrics_typography_weight_regular">Biasa</string>
+    <string name="lyrics_typography_weight_medium">Sedang</string>
+    <string name="lyrics_typography_weight_semibold">Agak tebal</string>
+    <string name="lyrics_typography_weight_bold">Tebal</string>
+    <string name="lyrics_typography_weight_extrabold">Ekstra tebal</string>
+    <string name="lyrics_typography_weight_black">Paling tebal</string>
+    <string name="lyrics_typography_effect_title">Efek</string>
+    <string name="lyrics_typography_effect_subtitle">Isi huruf atau tampilkan garis tepinya saja</string>
+    <string name="lyrics_typography_effect_filled">Terisi</string>
+    <string name="lyrics_typography_effect_outline">Garis tepi</string>
+    <string name="lyrics_typography_outline_strength">Ketebalan garis tepi</string>
+    <string name="lyrics_typography_extra_size_title">Ukuran tambahan baris saat ini</string>
+    <string name="lyrics_typography_extra_size_subtitle">Tampilkan baris yang dinyanyikan lebih besar dari yang lain</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Reset font lirik</string>
+    <string name="lyrics_typography_reset_subtitle">Kembali ke tampilan bawaan semua baris</string>
+</resources>

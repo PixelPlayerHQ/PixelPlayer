@@ -16,7 +16,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,7 +39,6 @@ import kotlinx.coroutines.launch
 
 internal val NavBarContentHeight = 90.dp
 internal val NavBarCompactContentHeight = 64.dp
-internal val NavBarContentHeightFullWidth = NavBarContentHeight
 private val MainScreenBottomGradientExtraHeight = MiniPlayerHeight + MiniPlayerBottomSpacer + 8.dp
 internal val MaxNavigationBarBottomInset = 96.dp
 internal val NavBarLabelMinFontSize = 9.sp
@@ -65,17 +64,14 @@ internal fun calculatePlayerSheetCollapsedTargetY(
         .coerceIn(0f, maxTargetY)
 }
 
-internal fun resolveNavBarContentHeight(compactMode: Boolean): Dp =
-    if (compactMode) NavBarCompactContentHeight else NavBarContentHeight
-
 internal fun resolveMainScreenBottomGradientHeight(
-    compactMode: Boolean,
+    layout: NavBarLayout,
     useNavigationRail: Boolean = false
 ): Dp =
     if (useNavigationRail) {
         MiniPlayerHeight + MiniPlayerBottomSpacer + 24.dp
     } else {
-        resolveNavBarContentHeight(compactMode) + MainScreenBottomGradientExtraHeight
+        resolveNavBarContentHeight(layout.style, layout.compactMode) + MainScreenBottomGradientExtraHeight
     }
 
 internal fun resolveNavBarSurfaceHeight(
@@ -83,7 +79,7 @@ internal fun resolveNavBarSurfaceHeight(
     systemNavBarInset: Dp,
     compactMode: Boolean
 ): Dp {
-    val contentHeight = resolveNavBarContentHeight(compactMode)
+    val contentHeight = resolveNavBarContentHeight(navBarStyle, compactMode)
     return if (navBarStyle == NavBarStyle.FULL_WIDTH) {
         contentHeight + systemNavBarInset
     } else {
@@ -91,11 +87,57 @@ internal fun resolveNavBarSurfaceHeight(
     }
 }
 
-internal fun resolveNavBarOccupiedHeight(
-    systemNavBarInset: Dp,
-    compactMode: Boolean,
-    useNavigationRail: Boolean
-): Dp = if (useNavigationRail) 0.dp else resolveNavBarContentHeight(compactMode) + systemNavBarInset
+/** Opens the tab with the given route; a second quick tap on Search calls [onSearchIconDoubleTap]. */
+@Composable
+private fun rememberNavItemClickHandler(
+    navController: NavHostController,
+    currentRoute: String?,
+    onSearchIconDoubleTap: () -> Unit
+): (String) -> Unit {
+    val latestCurrentRoute by rememberUpdatedState(currentRoute)
+    val latestOnSearchIconDoubleTap by rememberUpdatedState(onSearchIconDoubleTap)
+    val scope = rememberCoroutineScope()
+    var lastSearchTapTimestamp by remember { mutableLongStateOf(0L) }
+    return remember(navController, scope) {
+        click@{ itemRoute ->
+            if (latestCurrentRoute == null) {
+                lastSearchTapTimestamp = 0L
+                return@click
+            }
+
+            val isSearchTab = itemRoute == Screen.Search.route
+            val isAlreadySelected = latestCurrentRoute == itemRoute
+
+            if (isSearchTab) {
+                val now = SystemClock.elapsedRealtime()
+                val isDoubleTap = now - lastSearchTapTimestamp <= 350L
+                lastSearchTapTimestamp = now
+
+                if (!isAlreadySelected) {
+                    if (!navController.navigateToTopLevelSafely(itemRoute)) {
+                        lastSearchTapTimestamp = 0L
+                        return@click
+                    }
+                }
+
+                if (isDoubleTap) {
+                    lastSearchTapTimestamp = 0L
+                    if (isAlreadySelected) {
+                        latestOnSearchIconDoubleTap()
+                    } else {
+                        scope.launch {
+                            delay(160L)
+                            latestOnSearchIconDoubleTap()
+                        }
+                    }
+                }
+            } else {
+                lastSearchTapTimestamp = 0L
+                if (!isAlreadySelected) navController.navigateToTopLevelSafely(itemRoute)
+            }
+        }
+    }
+}
 
 @Composable
 private fun PlayerInternalNavigationItemsRow(
@@ -116,9 +158,7 @@ private fun PlayerInternalNavigationItemsRow(
             (navBarInsetPadding - bottomBarPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
         }
     }
-    val latestCurrentRoute by rememberUpdatedState(currentRoute)
-    val latestOnSearchIconDoubleTap by rememberUpdatedState(onSearchIconDoubleTap)
-    val latestNavigationEnabled by rememberUpdatedState(currentRoute != null)
+    val onItemClick = rememberNavItemClickHandler(navController, currentRoute, onSearchIconDoubleTap)
 
     val rowModifier = if (navBarStyle == NavBarStyle.FULL_WIDTH) {
         modifier
@@ -136,8 +176,6 @@ private fun PlayerInternalNavigationItemsRow(
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        val scope = rememberCoroutineScope()
-        var lastSearchTapTimestamp by remember { mutableStateOf(0L) }
         navItems.forEach { item ->
             val isSelected = currentRoute != null && currentRoute == item.screen.route
             val selectedColor = MaterialTheme.colorScheme.primary
@@ -175,47 +213,8 @@ private fun PlayerInternalNavigationItemsRow(
                     { ButtonLabel(label, minFontSize = NavBarLabelMinFontSize) }
                 }
             }
-            val onClickLambda: () -> Unit = remember(item.screen.route, navController, scope) {
-                click@{
-                    if (!latestNavigationEnabled) {
-                        lastSearchTapTimestamp = 0L
-                        return@click
-                    }
-
-                    val itemRoute = item.screen.route
-                    val isSearchTab = itemRoute == Screen.Search.route
-                    val isAlreadySelected = latestCurrentRoute == itemRoute
-
-                    if (isSearchTab) {
-                        val now = SystemClock.elapsedRealtime()
-                        val isDoubleTap = now - lastSearchTapTimestamp <= 350L
-                        lastSearchTapTimestamp = now
-
-                        if (!isAlreadySelected) {
-                            if (!navController.navigateToTopLevelSafely(itemRoute)) {
-                                lastSearchTapTimestamp = 0L
-                                return@click
-                            }
-                        }
-
-                        if (isDoubleTap) {
-                            lastSearchTapTimestamp = 0L
-                            if (isAlreadySelected) {
-                                latestOnSearchIconDoubleTap()
-                            } else {
-                                scope.launch {
-                                    delay(160L)
-                                    latestOnSearchIconDoubleTap()
-                                }
-                            }
-                        }
-                    } else if (!isAlreadySelected) {
-                        lastSearchTapTimestamp = 0L
-                        navController.navigateToTopLevelSafely(itemRoute)
-                    } else {
-                        lastSearchTapTimestamp = 0L
-                    }
-                }
+            val onClickLambda: () -> Unit = remember(item.screen.route, onItemClick) {
+                { onItemClick(item.screen.route) }
             }
             CustomNavigationBarItem(
                 modifier = Modifier.weight(1f),
@@ -238,8 +237,41 @@ private fun PlayerInternalNavigationItemsRow(
     }
 }
 
+/** The expressive style keeps its last tab selected while a page without a tab covers it. */
 @Composable
-fun PlayerInternalNavigationBar(
+private fun PlayerExpressiveNavigationItems(
+    navController: NavHostController,
+    navItems: ImmutableList<BottomNavItem>,
+    currentRoute: String?,
+    dock: NavBarDock,
+    openWidth: Dp,
+    onSearchIconDoubleTap: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val onItemClick = rememberNavItemClickHandler(navController, currentRoute, onSearchIconDoubleTap)
+    val lastSelected = remember { intArrayOf(-1) }
+    val currentIndex = navItems.indexOfFirst { it.screen.route == currentRoute }
+    if (currentIndex >= 0) lastSelected[0] = currentIndex
+    ExpressiveNavigationItems(
+        navItems = navItems,
+        selectedIndex = lastSelected[0],
+        dock = dock,
+        openWidth = openWidth,
+        onItemClick = { index ->
+            dock.collapse.onTabPicked()
+            onItemClick(navItems[index].screen.route)
+        },
+        enabled = currentRoute != null,
+        modifier = modifier
+    )
+}
+
+/**
+ * @param dock moves the expressive style between open and collapsed.
+ * @param openWidth width of the open bar, used by the expressive style.
+ */
+@Composable
+internal fun PlayerInternalNavigationBar(
     navController: NavHostController,
     navItems: ImmutableList<BottomNavItem>,
     currentRoute: String?,
@@ -247,8 +279,22 @@ fun PlayerInternalNavigationBar(
     navBarStyle: String,
     compactMode: Boolean,
     bottomBarPadding: PaddingValues,
+    dock: NavBarDock,
+    openWidth: Dp,
     onSearchIconDoubleTap: () -> Unit = {}
 ) {
+    if (navBarStyle == NavBarStyle.EXPRESSIVE) {
+        PlayerExpressiveNavigationItems(
+            navController = navController,
+            navItems = navItems,
+            currentRoute = currentRoute,
+            dock = dock,
+            openWidth = openWidth,
+            onSearchIconDoubleTap = onSearchIconDoubleTap,
+            modifier = modifier
+        )
+        return
+    }
     PlayerInternalNavigationItemsRow(
         navController = navController,
         navItems = navItems,

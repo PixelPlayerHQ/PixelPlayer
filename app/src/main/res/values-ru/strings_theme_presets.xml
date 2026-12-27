@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Цвета для всего приложения. Они следуют светлой или тёмной теме. AMOLED всегда остаётся тёмным.</string>
+    <string name="theme_presets_now_playing_note">Включена настройка «%1$s», поэтому приложение показывает цвета играющей песни.</string>
+    <string name="theme_presets_ocean">Океан</string>
+    <string name="theme_presets_forest">Лес</string>
+    <string name="theme_presets_sunset">Закат</string>
+    <string name="theme_presets_lavender">Лаванда</string>
+    <string name="theme_presets_rose">Роза</string>
+    <string name="theme_presets_mint">Мята</string>
+    <string name="theme_presets_amber">Янтарь</string>
+    <string name="theme_presets_graphite">Графит</string>
+    <string name="theme_presets_custom">Свой цвет</string>
+    <string name="theme_presets_change_color">Изменить цвет</string>
+    <string name="theme_presets_preview_title">Название песни</string>
+    <string name="theme_presets_preview_artist">Исполнитель</string>
+</resources>

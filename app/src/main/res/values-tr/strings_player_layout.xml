@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Oynatıcı düzeni</string>
+    <string name="player_layout_subtitle">Tam ekran oynatıcının nasıl düzenlendiği</string>
+    <string name="player_layout_default">Varsayılan</string>
+    <string name="player_layout_expressive">Etkileyici</string>
+    <string name="player_layout_note">Etkileyici düzen, dik tutulan telefonlarda kullanılır. Geniş ve çok kısa pencereler varsayılan düzeni korur.</string>
+    <string name="player_layout_square_cover_title">Kare kapak</string>
+    <string name="player_layout_square_cover_subtitle">Kapağı kenardan kenara yerine boşluklu ve yuvarlatılmış köşelerle gösterir</string>
+</resources>

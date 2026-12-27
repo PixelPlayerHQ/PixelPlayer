@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Các dòng sắp tới</string>
+    <string name="lyrics_typography_current_section">Dòng hiện tại</string>
+    <string name="lyrics_typography_search_subtitle">Phông chữ, độ đậm và viền</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Cho mọi dòng không đang được hát</string>
+    <string name="lyrics_typography_current_font_subtitle">Cho dòng đang được hát</string>
+    <string name="lyrics_typography_font_title">Phông chữ</string>
+    <string name="lyrics_typography_font_app">Phông chữ của ứng dụng</string>
+    <string name="lyrics_typography_font_system">Phông chữ hệ thống</string>
+    <string name="lyrics_typography_font_clean">Gọn gàng</string>
+    <string name="lyrics_typography_font_wide">Rộng</string>
+    <string name="lyrics_typography_font_narrow">Hẹp</string>
+    <string name="lyrics_typography_font_slanted">Nghiêng</string>
+    <string name="lyrics_typography_font_poster">Áp phích</string>
+    <string name="lyrics_typography_font_tall">Cao</string>
+    <string name="lyrics_typography_weight_title">Độ đậm</string>
+    <string name="lyrics_typography_weight_subtitle">Độ dày của các chữ</string>
+    <string name="lyrics_typography_weight_auto">Tự động</string>
+    <string name="lyrics_typography_weight_light">Mảnh</string>
+    <string name="lyrics_typography_weight_regular">Thường</string>
+    <string name="lyrics_typography_weight_medium">Vừa</string>
+    <string name="lyrics_typography_weight_semibold">Hơi đậm</string>
+    <string name="lyrics_typography_weight_bold">Đậm</string>
+    <string name="lyrics_typography_weight_extrabold">Rất đậm</string>
+    <string name="lyrics_typography_weight_black">Đậm nhất</string>
+    <string name="lyrics_typography_effect_title">Hiệu ứng</string>
+    <string name="lyrics_typography_effect_subtitle">Tô đầy chữ hoặc chỉ hiện đường viền</string>
+    <string name="lyrics_typography_effect_filled">Tô đầy</string>
+    <string name="lyrics_typography_effect_outline">Viền</string>
+    <string name="lyrics_typography_outline_strength">Độ dày của viền</string>
+    <string name="lyrics_typography_extra_size_title">Cỡ chữ thêm cho dòng hiện tại</string>
+    <string name="lyrics_typography_extra_size_subtitle">Hiện dòng đang hát lớn hơn các dòng khác</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Đặt lại phông chữ lời bài hát</string>
+    <string name="lyrics_typography_reset_subtitle">Trở về giao diện mặc định của mọi dòng</string>
+</resources>

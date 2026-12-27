@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Bottom Sheet Blur</string>
+    <string name="sheet_blur_subtitle">Blur the app behind menus and panels that open from the bottom.</string>
+    <string name="sheet_blur_needs_android_12">Blurring behind menus and panels needs Android 12 or newer.</string>
+    <string name="sheet_blur_nav_bar_title">Navigation Bar Blur</string>
+    <string name="sheet_blur_nav_bar_subtitle">Blur what scrolls behind the navigation bar.</string>
+</resources>

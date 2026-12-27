@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Colores para toda la aplicación. Siguen el tema claro u oscuro. AMOLED siempre se mantiene oscuro.</string>
+    <string name="theme_presets_now_playing_note">«%1$s» está activado, así que la aplicación muestra los colores de la canción en reproducción.</string>
+    <string name="theme_presets_ocean">Océano</string>
+    <string name="theme_presets_forest">Bosque</string>
+    <string name="theme_presets_sunset">Atardecer</string>
+    <string name="theme_presets_lavender">Lavanda</string>
+    <string name="theme_presets_rose">Rosa</string>
+    <string name="theme_presets_mint">Menta</string>
+    <string name="theme_presets_amber">Ámbar</string>
+    <string name="theme_presets_graphite">Grafito</string>
+    <string name="theme_presets_custom">Personalizado</string>
+    <string name="theme_presets_change_color">Cambiar color</string>
+    <string name="theme_presets_preview_title">Título de la canción</string>
+    <string name="theme_presets_preview_artist">Artista</string>
+</resources>

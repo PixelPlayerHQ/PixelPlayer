@@ -3,6 +3,7 @@ package com.pixel.player.data.service.player
 import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.preferences.SurroundDownmixLevel
 import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -127,6 +128,75 @@ class SurroundDownmixProcessorTest {
                 assertThat(readShorts(processor.getOutput())).containsExactly(level, level).inOrder()
             }
         }
+    }
+
+    @Test
+    fun clipSafe_isTheUnlimitedMixBitForBit() {
+        val samples = doubleArrayOf(1.0, -1.0, 0.9, 0.3, 0.8, -0.7)
+        val scale = 1.0 / (1.0 + 2 * 0.707)
+        val left = scale * (1.0 + 0.707 * (0.9 + 0.8))
+        val right = scale * (-1.0 + 0.707 * (0.9 - 0.7))
+
+        SurroundDownmixProcessor.downmixToStereo(
+            samples, 1, 6, IntArray(6) { it }, SurroundDownmixLevel.CLIP_SAFE
+        )
+
+        assertThat(samples[0]).isEqualTo(left)
+        assertThat(samples[1]).isEqualTo(right)
+    }
+
+    @Test
+    fun level_changesWithoutConfiguringAgain() {
+        var level = SurroundDownmixLevel.CLIP_SAFE
+        val processor = SurroundDownmixProcessor { level }
+        processor.configure(AudioFormat(48_000, 6, C.ENCODING_PCM_16BIT))
+        val outputs = SurroundDownmixLevel.entries.map {
+            level = it
+            processor.queueInput(shortBufferOf(1_000, 2_000, 0, 0, 0, 0))
+            readShorts(processor.getOutput())
+        }
+
+        // 0, +4.6 and +7.7 dB over 1000 / 2.414 and 2000 / 2.414.
+        assertThat(outputs).containsExactly(listOf(414, 829), listOf(703, 1407), listOf(1005, 2010)).inOrder()
+    }
+
+    @Test
+    fun louderLevels_neverWrapAroundOrExceedFullScale() {
+        for (level in listOf(SurroundDownmixLevel.BALANCED, SurroundDownmixLevel.FULL)) {
+            for (channels in listOf(6, 8)) {
+                val pcm16 = SurroundDownmixProcessor { level }
+                pcm16.configure(AudioFormat(48_000, channels, C.ENCODING_PCM_16BIT))
+                pcm16.queueInput(shortBufferOf(*IntArray(channels) { 32_767 }, *IntArray(channels) { -32_768 }))
+                val shorts = readShorts(pcm16.getOutput())
+                assertThat(shorts.take(2).min()).isGreaterThan(30_000)
+                assertThat(shorts.drop(2).max()).isLessThan(-30_000)
+
+                val float = SurroundDownmixProcessor { level }
+                float.configure(AudioFormat(48_000, channels, C.ENCODING_PCM_FLOAT))
+                float.queueInput(floatBufferOf(*FloatArray(channels) { 1f }))
+                assertThat(readFloats(float.getOutput()).max()).isAtMost(1f)
+            }
+        }
+    }
+
+    @Test
+    fun softLimit_isIdentityBelowTheKneeAndRisesSmoothlyToFullScale() {
+        for (sample in listOf(0.0, 0.1, -0.5, 0.75, -0.75)) {
+            assertThat(SurroundDownmixProcessor.softLimit(sample, 1.0)).isEqualTo(sample)
+        }
+        val step = 1e-4
+        var previous = 0.75
+        for (i in 1..30_000) {
+            val limited = SurroundDownmixProcessor.softLimit(0.75 + i * step, 1.0)
+            assertThat(limited).isAtLeast(previous)
+            assertThat(limited - previous).isAtMost(step * 1.000001)
+            assertThat(limited).isAtMost(1.0)
+            previous = limited
+        }
+        // No corner at the knee: the first step above it is as long as one below.
+        assertThat(SurroundDownmixProcessor.softLimit(0.75 + step, 1.0) - 0.75).isWithin(1e-9).of(step)
+        assertThat(SurroundDownmixProcessor.softLimit(-1.5, 1.0))
+            .isEqualTo(-SurroundDownmixProcessor.softLimit(1.5, 1.0))
     }
 
     private fun assertScaled71(actual: List<Float>, vararg fronts: Float) {

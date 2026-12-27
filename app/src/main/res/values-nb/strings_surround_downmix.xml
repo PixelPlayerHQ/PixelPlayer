@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Surroundvolum i stereo</string>
+    <string name="surround_downmix_desc">Hvor høyt sanger i 5.1 og 7.1 spilles på stereohøyttalere og hodetelefoner.</string>
+    <string name="surround_downmix_clip_safe">Uten klipping</string>
+    <string name="surround_downmix_clip_safe_desc">Lavest. Toppene får alltid plass uten endringer.</string>
+    <string name="surround_downmix_balanced">Balansert</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB høyere. De høyeste toppene dempes mykt.</string>
+    <string name="surround_downmix_full">Full</string>
+    <string name="surround_downmix_full_desc">7,7 dB høyere. Toppene dempes oftere.</string>
+</resources>

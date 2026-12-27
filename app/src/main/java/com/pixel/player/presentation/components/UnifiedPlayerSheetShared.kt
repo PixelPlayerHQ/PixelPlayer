@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,7 @@ import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.titleLabel
+import kotlin.math.roundToInt
 
 internal val LocalMaterialTheme = compositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
@@ -90,7 +92,8 @@ internal fun MiniPlayerContentInternal(
     progressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.OFF,
     progressFractionProvider: () -> Float = { 0f },
     playPauseShapeStyle: PlayPauseShapeStyle = PlayPauseShapeStyle.DEFAULT,
-    isVisible: Boolean = true
+    isVisible: Boolean = true,
+    dockProgress: () -> Float = NoNavBarDock
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val controlsEnabled = !isOutputConnecting && !isPreparingPlayback
@@ -226,6 +229,7 @@ internal fun MiniPlayerContentInternal(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
+                        .foldAway(dockProgress)
                         .size(MiniPlayerButtonSize)
                         .pressMorphClip(
                             interactionSource = previousInteraction,
@@ -251,7 +255,7 @@ internal fun MiniPlayerContentInternal(
                     )
                 }
 
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(modifier = Modifier.foldAway(dockProgress).width(8.dp))
 
                 PlayPauseMorphButton(
                     isPlaying = isPlaying,
@@ -300,6 +304,22 @@ internal fun MiniPlayerContentInternal(
                     )
                 }
             }
+        }
+    }
+}
+
+/**
+ * Gives the content's width away and fades it as [progress] goes from 0 to 1. Beside a collapsed
+ * navigation bar the mini player needs that room for the title.
+ */
+private fun Modifier.foldAway(progress: () -> Float): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val shown = (1f - progress()).coerceIn(0f, 1f)
+    layout((placeable.width * shown).roundToInt(), placeable.height) {
+        if (shown == 1f) {
+            placeable.place(0, 0)
+        } else if (shown > 0f) {
+            placeable.placeWithLayer(0, 0) { alpha = shown * shown }
         }
     }
 }

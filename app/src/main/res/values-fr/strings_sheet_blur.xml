@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Flou derrière les panneaux du bas</string>
+    <string name="sheet_blur_subtitle">Floute l\'application derrière les menus et panneaux qui s\'ouvrent depuis le bas.</string>
+    <string name="sheet_blur_needs_android_12">Le flou derrière les menus et panneaux nécessite Android 12 ou une version ultérieure.</string>
+    <string name="sheet_blur_nav_bar_title">Flou de la barre de navigation</string>
+    <string name="sheet_blur_nav_bar_subtitle">Floute ce qui défile derrière la barre de navigation.</string>
+</resources>

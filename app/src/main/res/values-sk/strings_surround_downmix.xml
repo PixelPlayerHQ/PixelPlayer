@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Hlasitosť priestorového zvuku v stereu</string>
+    <string name="surround_downmix_desc">Ako hlasno hrajú skladby 5.1 a 7.1 na stereo reproduktoroch a slúchadlách.</string>
+    <string name="surround_downmix_clip_safe">Bez prebudenia</string>
+    <string name="surround_downmix_clip_safe_desc">Najtichšia. Špičky sa vždy zmestia bez zmeny.</string>
+    <string name="surround_downmix_balanced">Vyvážená</string>
+    <string name="surround_downmix_balanced_desc">O 4,6 dB hlasnejšia. Najhlasnejšie špičky sa zjemnia.</string>
+    <string name="surround_downmix_full">Plná</string>
+    <string name="surround_downmix_full_desc">O 7,7 dB hlasnejšia. Špičky sa zjemňujú častejšie.</string>
+</resources>

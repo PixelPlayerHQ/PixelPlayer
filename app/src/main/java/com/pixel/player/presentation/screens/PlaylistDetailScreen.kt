@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.screens
 
 import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SwipeToQueueBox
 import com.pixel.player.presentation.components.horizontalEdgeFades
 import com.pixel.player.presentation.components.rememberSwipeToQueue
@@ -90,7 +91,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -140,6 +140,7 @@ import com.pixel.player.presentation.components.AutoScrollingText
 import com.pixel.player.presentation.components.DetailSongSelectionControls
 import com.pixel.player.presentation.components.DetailSongSelectionControlsHeight
 import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.CloudDownloadToasts
@@ -312,10 +313,9 @@ fun PlaylistDetailScreen(
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listBottomPadding = MiniPlayerHeight + systemNavBarInset + 16.dp
     val selectionBottomPadding = if (hasCurrentSong) listBottomPadding else systemNavBarInset + 16.dp
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarInset, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     // "Add to playlist" from the play split button: the whole playlist, not one song.
     var showCollectionPlaylistSheet by remember { mutableStateOf(false) }
@@ -1164,7 +1164,7 @@ fun PlaylistDetailScreen(
         val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
         val sheetCloser = rememberSheetCloser(sheetState, onDismiss = { showPlaylistOptionsSheet = false })
 
-        ModalBottomSheet(
+        AppModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },
             sheetState = sheetState
         ) {

@@ -1595,7 +1595,7 @@ fun getThemeContentColor(colorArgb: Int, scheme: androidx.compose.material3.Colo
 }
 
 /**
- * The last swatch of the cover color row: opens [CustomCoverColorDialog], and shows the picked
+ * The last swatch of the cover color row: opens [CustomColorDialog], and shows the picked
  * color while it is [customColor] (a color that is none of the theme swatches).
  */
 @Composable
@@ -1628,7 +1628,7 @@ private fun CustomCoverColorSwatch(
         )
     }
     if (showDialog) {
-        CustomCoverColorDialog(
+        CustomColorDialog(
             initialColorArgb = customColor ?: MaterialTheme.colorScheme.primary.toArgb(),
             onDismiss = { showDialog = false },
             onConfirm = { argb ->
@@ -1642,11 +1642,11 @@ private fun CustomCoverColorSwatch(
 private fun hexOf(argb: Int): String = String.format(Locale.US, "%06X", argb and 0xFFFFFF)
 
 /**
- * HSV sliders and a hex field, kept in sync both ways, for a playlist cover color. Cover colors
- * are stored as arbitrary ARGB ints, so any color the dialog produces can be saved as-is.
+ * HSV sliders and a hex field, kept in sync both ways, for a playlist cover color or the app's
+ * theme color. Both are stored as arbitrary ARGB ints, so any color picked here can be saved as-is.
  */
 @Composable
-private fun CustomCoverColorDialog(
+internal fun CustomColorDialog(
     initialColorArgb: Int,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit

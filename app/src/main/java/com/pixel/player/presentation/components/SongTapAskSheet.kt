@@ -10,7 +10,6 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -35,7 +34,7 @@ fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss = playerViewModel::dismissPendingSongTap)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = playerViewModel::dismissPendingSongTap,
         sheetState = sheetState
     ) {

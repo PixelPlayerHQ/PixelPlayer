@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Farger for hele appen. De følger lyst eller mørkt tema. AMOLED er alltid mørkt.</string>
+    <string name="theme_presets_now_playing_note">«%1$s» er på, så appen viser fargene til sangen som spilles, i stedet.</string>
+    <string name="theme_presets_ocean">Hav</string>
+    <string name="theme_presets_forest">Skog</string>
+    <string name="theme_presets_sunset">Solnedgang</string>
+    <string name="theme_presets_lavender">Lavendel</string>
+    <string name="theme_presets_rose">Rose</string>
+    <string name="theme_presets_mint">Mynte</string>
+    <string name="theme_presets_amber">Rav</string>
+    <string name="theme_presets_graphite">Grafitt</string>
+    <string name="theme_presets_custom">Egendefinert</string>
+    <string name="theme_presets_change_color">Endre farge</string>
+    <string name="theme_presets_preview_title">Sangtittel</string>
+    <string name="theme_presets_preview_artist">Artist</string>
+</resources>

@@ -116,7 +116,6 @@ fun RecentlyPlayedSongOptionsSheet(
     if (showPlaylistBottomSheet) {
         val playlistViewModel: PlaylistViewModel = hiltViewModel()
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-        val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
         val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
         val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
             .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
@@ -125,7 +124,7 @@ fun RecentlyPlayedSongOptionsSheet(
             playlistUiState = playlistUiState,
             songs = persistentListOf(sheetSong),
             onDismiss = { showPlaylistBottomSheet = false },
-            bottomBarHeight = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail),
+            bottomBarHeight = resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarInset, useNavigationRail),
             playerViewModel = playerViewModel,
             playlistViewModel = playlistViewModel
         )

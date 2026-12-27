@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Volume du son surround en stéréo</string>
+    <string name="surround_downmix_desc">Volume des titres 5.1 et 7.1 sur des enceintes et casques stéréo.</string>
+    <string name="surround_downmix_clip_safe">Sans saturation</string>
+    <string name="surround_downmix_clip_safe_desc">Le plus faible. Les pics passent toujours sans modification.</string>
+    <string name="surround_downmix_balanced">Équilibré</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB plus fort. Les pics les plus forts sont adoucis.</string>
+    <string name="surround_downmix_full">Maximal</string>
+    <string name="surround_downmix_full_desc">7,7 dB plus fort. Les pics sont adoucis plus souvent.</string>
+</resources>

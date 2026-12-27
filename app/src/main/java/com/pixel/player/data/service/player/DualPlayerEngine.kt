@@ -45,8 +45,10 @@ import androidx.media3.extractor.ts.AdtsExtractor
 import androidx.media3.extractor.flac.FlacExtractor
 import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.data.equalizer.EqualizerAudioSink
+import com.pixel.player.data.service.player.visualizer.VisualizerTap
 import com.pixel.player.data.equalizer.EqualizerManager
 import com.pixel.player.data.model.AudioOutputMode
+import com.pixel.player.data.preferences.SurroundDownmixPreferences
 import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.TransitionSettings
 import com.pixel.player.data.model.mediaStoreAudioId
@@ -533,6 +535,7 @@ class DualPlayerEngine @Inject constructor(
     private val cloudOfflineRepositoryProvider: dagger.Lazy<CloudOfflineRepository>,
     private val equalizerManager: EqualizerManager,
     private val okHttpClientProvider: dagger.Lazy<OkHttpClient>,
+    private val surroundDownmix: SurroundDownmixPreferences,
 ) {
     @Volatile
     private var navidromeProxyCreated = false
@@ -605,8 +608,9 @@ class DualPlayerEngine @Inject constructor(
         get() = shouldEnableAudioOffloadForMode(
             audioOffloadAvailableForSession = audioOffloadEnabled,
             audioOutputMode = audioOutputMode,
-            // Skip silence and session effects (rhythm haptics) both need decoded PCM.
-            audioEffectsEnabled = effectsNeedPcm || skipSilenceEnabled || rhythmHapticsActive,
+            // Skip silence, session effects (rhythm haptics) and the visualizer need decoded PCM.
+            audioEffectsEnabled =
+                effectsNeedPcm || skipSilenceEnabled || rhythmHapticsActive || visualizerActive,
             crossfadeEnabled = crossfadeEnabled,
             abLoopActive = _abLoopActive.value,
             bluetoothAudioOutputActive = bluetoothAudioOutputActive
@@ -633,6 +637,12 @@ class DualPlayerEngine @Inject constructor(
     /** A HapticGenerator is attached to the shared session; it only sees PCM playback. */
     @Volatile
     private var rhythmHapticsActive = false
+
+    @Volatile
+    private var visualizerActive = false
+
+    /** What every player sends to the output, for a visualizer on screen. */
+    val visualizerTap = VisualizerTap()
     private var hapticChannelsMuted = true
     private var audioEffectsOffloadJob: Job? = null
     private val transitionRunTracker = TransitionRunTracker()
@@ -1215,6 +1225,13 @@ class DualPlayerEngine @Inject constructor(
 
     fun isTransitionRunning(): Boolean = transitionRunning
 
+    /**
+     * Media id of the song about to be put in the player at a position of its own, even if that is
+     * its beginning: a restored queue, a bookmark. LongAudioResumeController leaves its start alone
+     * and clears this with the next song.
+     */
+    var songWithOwnPosition: String? = null
+
     /** Whether a crossfade got as far as making the incoming song the current one. */
     val isIncomingPresented: Boolean get() = crossfade.presentsIncoming
 
@@ -1740,7 +1757,13 @@ class DualPlayerEngine @Inject constructor(
                     }
                 }
                 // Effects pass PCM through untouched while off, so DIRECT stays unmodified then.
-                return EqualizerAudioSink(sink, effects.settings, downmixSurround = !outputMode.keepsSurround)
+                return EqualizerAudioSink(
+                    sink,
+                    effects.settings,
+                    downmixSurround = !outputMode.keepsSurround,
+                    downmixLevel = { surroundDownmix.level.value },
+                    visualizerTap = visualizerTap.newPlayerTap()
+                )
             }
 
             override fun buildVideoRenderers(
@@ -2100,6 +2123,13 @@ class DualPlayerEngine @Inject constructor(
     fun setRhythmHapticsActive(active: Boolean) {
         if (rhythmHapticsActive == active) return
         rhythmHapticsActive = active
+        refreshAudioOffloadPreferences()
+    }
+
+    /** Owned by VisualizerSession: a visualizer is open and needs the PCM path. */
+    fun setVisualizerActive(active: Boolean) {
+        if (visualizerActive == active) return
+        visualizerActive = active
         refreshAudioOffloadPreferences()
     }
 

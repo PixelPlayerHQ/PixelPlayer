@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">表现力</string>
+    <string name="nav_expressive_description">低矮的悬浮导航栏。当前标签页显示为带名称的宽胶囊，其他标签页只显示图标</string>
+    <string name="nav_expressive_collapse_title">滚动时收起</string>
+    <string name="nav_expressive_collapse_subtitle">向下滚动时，导航栏会缩小为迷你播放器旁的小胶囊。向上滚动或点按胶囊即可恢复。</string>
+    <string name="nav_expressive_always_title">始终收起</string>
+    <string name="nav_expressive_always_subtitle">导航栏保持为小胶囊。点按它可选择其他标签页。</string>
+    <string name="nav_expressive_show_tabs">%1$s。显示所有标签页</string>
+</resources>

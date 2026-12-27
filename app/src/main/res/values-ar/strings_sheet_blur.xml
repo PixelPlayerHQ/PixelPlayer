@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">تمويه خلف اللوحات السفلية</string>
+    <string name="sheet_blur_subtitle">تمويه التطبيق خلف القوائم واللوحات التي تُفتح من الأسفل.</string>
+    <string name="sheet_blur_needs_android_12">يتطلب التمويه خلف القوائم واللوحات Android 12 أو إصداراً أحدث.</string>
+    <string name="sheet_blur_nav_bar_title">تمويه شريط التنقل</string>
+    <string name="sheet_blur_nav_bar_subtitle">تمويه المحتوى الذي يمر خلف شريط التنقل.</string>
+</resources>

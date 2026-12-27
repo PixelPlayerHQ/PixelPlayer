@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Biểu cảm</string>
+    <string name="nav_expressive_description">Thanh nổi thấp. Thẻ đang mở là một viên rộng kèm tên, các thẻ khác là biểu tượng</string>
+    <string name="nav_expressive_collapse_title">Thu gọn khi cuộn</string>
+    <string name="nav_expressive_collapse_subtitle">Cuộn xuống sẽ thu thanh thành một viên nhỏ bên cạnh trình phát thu nhỏ. Cuộn lên hoặc nhấn vào viên đó để mở lại.</string>
+    <string name="nav_expressive_always_title">Luôn thu gọn</string>
+    <string name="nav_expressive_always_subtitle">Giữ thanh ở dạng viên nhỏ. Nhấn vào để chọn thẻ khác.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Hiện tất cả các thẻ</string>
+</resources>

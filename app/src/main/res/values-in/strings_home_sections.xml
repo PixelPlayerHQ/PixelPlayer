@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Bagian Beranda</string>
+    <string name="home_sections_subtitle">Pilih apa yang ditampilkan Beranda dan urutannya</string>
+    <string name="home_sections_note">Bagian tanpa konten baru muncul setelah ada isinya.</string>
+    <string name="home_sections_recap">Rekap</string>
+    <string name="home_sections_reset_title">Reset Beranda</string>
+    <string name="home_sections_reset_body">Tampilkan lagi semua bagian dalam urutan default?</string>
+    <string name="home_sections_empty_title">Beranda kosong</string>
+    <string name="home_sections_empty_subtitle">Anda menyembunyikan semua bagian.</string>
+    <string name="home_sections_empty_action">Pilih bagian</string>
+</resources>

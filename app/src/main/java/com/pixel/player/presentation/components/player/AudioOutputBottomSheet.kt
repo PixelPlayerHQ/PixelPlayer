@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.Usb
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.components.SheetTitle
@@ -78,7 +78,7 @@ internal fun AudioOutputBottomSheet(
     }
 
     PlayerSheetTheme {
-        ModalBottomSheet(
+        AppModalBottomSheet(
             onDismissRequest = onDismiss,
             sheetState = sheetState
         ) {

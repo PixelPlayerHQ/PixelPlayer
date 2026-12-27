@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
@@ -43,6 +42,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.rememberModalSheetState
@@ -59,7 +59,7 @@ internal fun AudioInfoBottomSheet(
     info: AudioQualityInfo,
     onDismiss: () -> Unit
 ) {
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     ) {

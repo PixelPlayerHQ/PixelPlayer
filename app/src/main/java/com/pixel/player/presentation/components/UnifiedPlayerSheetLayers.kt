@@ -42,6 +42,7 @@ import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.presentation.components.scoped.FullPlayerVisualState
 import com.pixel.player.presentation.components.scoped.miniPlayerLayerOffsetXPx
 import com.pixel.player.presentation.components.scoped.miniPlayerLayerWidthPx
+import com.pixel.player.presentation.components.scoped.playerContentLayoutFraction
 import com.pixel.player.presentation.components.scoped.rememberFullPlayerRuntimePolicy
 import com.pixel.player.presentation.components.scoped.sheetHorizontalPaddingPx
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
@@ -76,12 +77,14 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     shouldRenderFullPlayer: Boolean = true,
     currentHorizontalPaddingStartPxProvider: () -> Float,
     currentHorizontalPaddingEndPxProvider: () -> Float,
+    navBarDockProgress: () -> Float,
     onShowQueueClicked: () -> Unit,
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
     onSongInfoClick: (Song, Int) -> Unit = { _, _ -> },
     onEqualizerClick: () -> Unit = {},
+    onVisualizerClick: () -> Unit = {},
     onQueueSourceClick: (PlaybackQueueSource) -> Unit = {}
 ) {
     currentSong?.let { currentSongNonNull ->
@@ -119,7 +122,10 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     // The layers are measured at full sheet width while the player expands;
                     // inset the mini player back to the card so it stays aligned with it.
                     .layout { measurable, constraints ->
-                        val fraction = playerContentExpansionFraction.value
+                        val fraction = playerContentLayoutFraction(
+                            playerContentExpansionFraction.value,
+                            navBarDockProgress()
+                        )
                         val startPaddingPx =
                             sheetHorizontalPaddingPx(currentHorizontalPaddingStartPxProvider())
                         val endPaddingPx =
@@ -168,6 +174,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     progressFractionProvider = miniProgressFractionProvider,
                     playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
                     isVisible = isMiniPlayerVisible,
+                    dockProgress = navBarDockProgress,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -301,6 +308,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onFavoriteToggle = onFavoriteToggle,
                         onSongInfoClick = onSongInfoClick,
                         onEqualizerClick = onEqualizerClick,
+                        onVisualizerClick = onVisualizerClick,
                         onQueueSourceClick = onQueueSourceClick,
                         panels = panels
                     )

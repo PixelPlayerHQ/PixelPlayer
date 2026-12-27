@@ -1,7 +1,7 @@
 package com.pixel.player.presentation.screens.search.components
 
 import androidx.compose.foundation.text.TextAutoSize
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 
 import androidx.annotation.OptIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.data.model.Genre
 import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.getNavigationBarHeight
@@ -125,7 +126,6 @@ fun GenreCategoriesGrid(
     ).value
 
     val isGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val isMediumWidth = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isExpandedWidth = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
@@ -146,7 +146,7 @@ fun GenreCategoriesGrid(
             .clip(GenreGridShape),
         contentPadding = LocalScreenSideMargins.current + (contentPadding ?: PaddingValues(
             top = 8.dp,
-            bottom = 28.dp + resolveNavBarOccupiedHeight(systemNavBarHeight, navBarCompactMode, isMediumWidth) + MiniPlayerHeight
+            bottom = 28.dp + resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarHeight, isMediumWidth) + MiniPlayerHeight
         )),
         verticalArrangement = Arrangement.spacedBy(if (isGridView) 6.dp else 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -293,7 +293,7 @@ private fun GenreCard(
                     isGridView = isGridView,
                 )
             }
-            val titleStyle = titlePresentation.style.withInterfaceFont()
+            val titleStyle = titlePresentation.style.withTitleFont()
 
             Box(
                 modifier = Modifier

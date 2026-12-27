@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">하단 시트 블러</string>
+    <string name="sheet_blur_subtitle">아래에서 열리는 메뉴와 패널 뒤의 앱 화면을 블러 처리합니다.</string>
+    <string name="sheet_blur_needs_android_12">메뉴와 패널 뒤의 블러에는 Android 12 이상이 필요합니다.</string>
+    <string name="sheet_blur_nav_bar_title">내비게이션 바 블러</string>
+    <string name="sheet_blur_nav_bar_subtitle">내비게이션 바 뒤로 스크롤되는 내용을 블러 처리합니다.</string>
+</resources>

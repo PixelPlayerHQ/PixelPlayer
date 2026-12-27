@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">Navigasi Aplikasi</string>
     <string name="setcat_app_theme_desc">Beralih antara terang, gelap, atau ikuti tampilan sistem.</string>
     <string name="setcat_theme_preset_label">Preset tema</string>
-    <string name="setcat_theme_preset_desc">Default mengikuti warna wallpaper Anda. AMOLED menggunakan permukaan hitam pekat dan selalu tetap gelap.</string>
     <string name="setcat_theme_preset_default">Default</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">Tema Aplikasi</string>

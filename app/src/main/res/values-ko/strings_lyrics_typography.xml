@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">다음 줄</string>
+    <string name="lyrics_typography_current_section">현재 줄</string>
+    <string name="lyrics_typography_search_subtitle">글꼴, 굵기, 윤곽선</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">지금 부르고 있지 않은 모든 줄에 적용</string>
+    <string name="lyrics_typography_current_font_subtitle">지금 부르고 있는 줄에 적용</string>
+    <string name="lyrics_typography_font_title">글꼴</string>
+    <string name="lyrics_typography_font_app">앱 글꼴</string>
+    <string name="lyrics_typography_font_system">시스템 글꼴</string>
+    <string name="lyrics_typography_font_clean">깔끔하게</string>
+    <string name="lyrics_typography_font_wide">넓게</string>
+    <string name="lyrics_typography_font_narrow">좁게</string>
+    <string name="lyrics_typography_font_slanted">기울임</string>
+    <string name="lyrics_typography_font_poster">포스터</string>
+    <string name="lyrics_typography_font_tall">길쭉하게</string>
+    <string name="lyrics_typography_weight_title">굵기</string>
+    <string name="lyrics_typography_weight_subtitle">글자의 두께</string>
+    <string name="lyrics_typography_weight_auto">자동</string>
+    <string name="lyrics_typography_weight_light">가늘게</string>
+    <string name="lyrics_typography_weight_regular">보통</string>
+    <string name="lyrics_typography_weight_medium">중간</string>
+    <string name="lyrics_typography_weight_semibold">약간 굵게</string>
+    <string name="lyrics_typography_weight_bold">굵게</string>
+    <string name="lyrics_typography_weight_extrabold">아주 굵게</string>
+    <string name="lyrics_typography_weight_black">가장 굵게</string>
+    <string name="lyrics_typography_effect_title">효과</string>
+    <string name="lyrics_typography_effect_subtitle">글자를 채우거나 윤곽선만 표시합니다</string>
+    <string name="lyrics_typography_effect_filled">채우기</string>
+    <string name="lyrics_typography_effect_outline">윤곽선</string>
+    <string name="lyrics_typography_outline_strength">윤곽선 두께</string>
+    <string name="lyrics_typography_extra_size_title">현재 줄 추가 크기</string>
+    <string name="lyrics_typography_extra_size_subtitle">부르고 있는 줄을 다른 줄보다 크게 표시합니다</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">가사 글꼴 초기화</string>
+    <string name="lyrics_typography_reset_subtitle">모든 줄을 기본 모양으로 되돌립니다</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visualizer_title">Hiệu ứng hình ảnh</string>
+    <string name="visualizer_settings_subtitle">Hình khối toàn màn hình chuyển động theo nhạc</string>
+    <string name="visualizer_open">Mở hiệu ứng hình ảnh</string>
+    <string name="visualizer_open_subtitle">Chạm vào màn hình để hiện nút điều khiển</string>
+    <string name="visualizer_style">Kiểu</string>
+    <string name="visualizer_style_bars">Cột</string>
+    <string name="visualizer_style_wave">Sóng</string>
+    <string name="visualizer_style_ring">Vòng</string>
+    <string name="visualizer_style_aurora">Cực quang</string>
+    <string name="visualizer_style_particles">Hạt</string>
+    <string name="visualizer_style_shapes">Hình khối</string>
+    <string name="visualizer_options">Tùy chọn</string>
+    <string name="visualizer_reactivity">Độ nhạy</string>
+    <string name="visualizer_percent">%1$d%%</string>
+    <string name="visualizer_react_to_beat">Phản ứng theo nhịp</string>
+    <string name="visualizer_react_to_beat_subtitle">Hình khối phồng lên theo âm trầm</string>
+    <string name="visualizer_show_cover">Hiện ảnh bìa</string>
+    <string name="visualizer_show_cover_subtitle">Ở giữa màn hình</string>
+    <string name="visualizer_show_title">Hiện tên bài hát</string>
+    <string name="visualizer_show_title_subtitle">Cả khi nút điều khiển bị ẩn</string>
+    <string name="visualizer_change_style">Đổi kiểu</string>
+    <string name="visualizer_show_controls">Hiện nút điều khiển</string>
+    <string name="visualizer_hide_controls">Ẩn nút điều khiển</string>
+</resources>

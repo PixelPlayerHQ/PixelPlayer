@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Sekcie domovskej obrazovky</string>
+    <string name="home_sections_subtitle">Vyberte, čo sa na domovskej obrazovke zobrazí a v akom poradí</string>
+    <string name="home_sections_note">Sekcia bez obsahu sa objaví, až keď nejaký bude mať.</string>
+    <string name="home_sections_recap">Prehľad</string>
+    <string name="home_sections_reset_title">Obnoviť domovskú obrazovku</string>
+    <string name="home_sections_reset_body">Zobraziť znova všetky sekcie v predvolenom poradí?</string>
+    <string name="home_sections_empty_title">Domovská obrazovka je prázdna</string>
+    <string name="home_sections_empty_subtitle">Skryli ste všetky sekcie.</string>
+    <string name="home_sections_empty_action">Vybrať sekcie</string>
+</resources>

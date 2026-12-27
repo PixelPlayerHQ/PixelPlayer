@@ -12,7 +12,7 @@ import androidx.compose.ui.util.lerp
 import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.presentation.components.MiniPlayerHeight
 
-/** A collapsed card with no bar right below it is round all over. */
+/** A collapsed card with no bar right below it, or with a floating one, is round all over. */
 private val FreeCardCornerRadius = 32.dp
 
 /** Bottom corners of a collapsed card that sits on the default bottom bar. */
@@ -40,8 +40,10 @@ internal fun collapsedCardTopRadius(
     navBarCornerRadius: Dp,
     navBarVisibility: Float
 ): Dp {
-    val aboveBar =
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) FreeCardCornerRadius else navBarCornerRadius
+    val aboveBar = when (navBarStyle) {
+        NavBarStyle.FULL_WIDTH, NavBarStyle.EXPRESSIVE -> FreeCardCornerRadius
+        else -> navBarCornerRadius
+    }
     return lerp(FreeCardCornerRadius, aboveBar, navBarVisibility)
 }
 
@@ -57,7 +59,7 @@ internal fun collapsedCardBottomRadius(
 ): Dp {
     val aboveBar = when (navBarStyle) {
         NavBarStyle.DEFAULT -> lerp(CardOnBarCornerRadius, navBarCornerRadius, swipeDismissProgress)
-        NavBarStyle.FULL_WIDTH -> FreeCardCornerRadius
+        NavBarStyle.FULL_WIDTH, NavBarStyle.EXPRESSIVE -> FreeCardCornerRadius
         else -> navBarCornerRadius
     }
     return lerp(FreeCardCornerRadius, aboveBar, navBarVisibility)

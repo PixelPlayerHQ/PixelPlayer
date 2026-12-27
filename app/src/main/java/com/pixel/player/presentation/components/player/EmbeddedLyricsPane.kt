@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
@@ -118,6 +119,7 @@ import com.pixel.player.presentation.components.PlainLyricsLine
 import com.pixel.player.presentation.components.SyncedLineInset
 import com.pixel.player.presentation.components.SyncedLyricsList
 import com.pixel.player.presentation.components.lyricsSheetColors
+import com.pixel.player.presentation.components.plainLyricsStyle
 import com.pixel.player.presentation.components.resolveCurrentLineIndex
 import com.pixel.player.presentation.components.resolveSeekPositionMs
 import com.pixel.player.presentation.components.SaveLyricsDialog
@@ -289,6 +291,11 @@ fun EmbeddedLyricsPane(
     val lyricsFontSizeSp = lyricsPrefs.lyricsFontSizeSp
     val sizedLyricsTextStyle = remember(lyricsTextStyle, lyricsFontSizeSp) {
         lyricsTextStyle.withLyricsFontSize(lyricsFontSizeSp)
+    }
+    val lyricsTypography = lyricsPrefs.typography
+    val density = LocalDensity.current
+    val plainLyricsTextStyle = remember(sizedLyricsTextStyle, lyricsTypography, density) {
+        sizedLyricsTextStyle.plainLyricsStyle(lyricsTypography, density)
     }
 
     val lyricReadings = rememberLyricReadings(lyrics, enabled = showLyricsRomanization && hasRomanizedLyrics)
@@ -595,6 +602,7 @@ fun EmbeddedLyricsPane(
                                         lyricsSyncOffset = lyricsSyncOffset,
                                         accentColor = lyricHighlightColor,
                                         textStyle = sizedLyricsTextStyle,
+                                        typography = lyricsTypography,
                                         onLineClick = { syncedLine ->
                                             onSeekTo(
                                                 resolveSeekPositionMs(
@@ -657,7 +665,7 @@ fun EmbeddedLyricsPane(
                                         ) { index: Int, line: String ->
                                             PlainLyricsLine(
                                                 line = line,
-                                                style = sizedLyricsTextStyle,
+                                                style = plainLyricsTextStyle,
                                                 romanization = lyricReadings?.getOrNull(index),
                                                 lyricsAlignment = lyricsAlignment,
                                                 showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,

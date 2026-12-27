@@ -4,6 +4,7 @@ package com.pixel.player.presentation.screens
 
 import com.pixel.player.ui.theme.rememberDisplayFont
 import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 import com.pixel.player.ui.theme.appCornerShape
 
 import androidx.annotation.StringRes
@@ -514,8 +515,9 @@ private fun StatsSectionHeader(
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontFamily = rememberStatsFlexFont(weight = 700, width = 118f),
+            style = MaterialTheme.typography.titleLarge
+                .copy(fontFamily = rememberStatsFlexFont(weight = 700, width = 118f))
+                .withTitleFont(),
             color = MaterialTheme.colorScheme.onSurface
         )
         if (subtitle != null) {
@@ -1225,7 +1227,7 @@ private fun rememberStatsSectionTitleStyle(): TextStyle {
             lineHeight = 28.sp,
             letterSpacing = (-0.2).sp
         )
-    }.withInterfaceFont()
+    }.withTitleFont()
 }
 
 @OptIn(ExperimentalTextApi::class)

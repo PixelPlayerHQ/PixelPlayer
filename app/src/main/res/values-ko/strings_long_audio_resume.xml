@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">긴 오디오 이어듣기</string>
+    <string name="long_audio_resume_desc">오디오북, 팟캐스트, 믹스를 멈춘 곳부터 이어서 재생합니다.</string>
+    <string name="long_audio_resume_mode_off">끄기</string>
+    <string name="long_audio_resume_mode_off_desc">곡을 항상 처음부터 재생합니다.</string>
+    <string name="long_audio_resume_mode_ask">묻기</string>
+    <string name="long_audio_resume_mode_ask_desc">처음부터 재생하면서 이어들을지 묻습니다.</string>
+    <string name="long_audio_resume_mode_automatic">자동</string>
+    <string name="long_audio_resume_mode_automatic_desc">묻지 않고 이어서 재생합니다.</string>
+    <string name="long_audio_resume_min_length">최소 길이</string>
+    <string name="long_audio_resume_minutes">%1$d분</string>
+    <string name="long_audio_resume_rewind">이어들을 때 되감기</string>
+    <string name="long_audio_resume_rewind_desc">흐름을 다시 잡을 수 있도록 조금 앞으로 돌아갑니다.</string>
+    <string name="long_audio_resume_rewind_none">되감지 않음</string>
+    <string name="long_audio_resume_prompt">%1$s부터 이어서 재생할까요?</string>
+    <string name="long_audio_resume_continue">이어듣기</string>
+    <string name="long_audio_resume_start_over">처음부터</string>
+</resources>

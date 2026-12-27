@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -38,7 +39,9 @@ import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.KeyboardDoubleArrowDown
 import androidx.compose.material.icons.rounded.RoundedCorner
+import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FloatingActionButtonDefaults
@@ -63,7 +66,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -74,6 +80,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -87,11 +94,22 @@ import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
 import com.pixel.player.presentation.components.ButtonLabel
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.ExpressiveNavBarDockedHeight
+import com.pixel.player.presentation.components.ExpressiveNavBarHeight
+import com.pixel.player.presentation.components.ExpressiveNavBarMiniPlayerDrop
+import com.pixel.player.presentation.components.ExpressiveNavBarMiniPlayerShift
+import com.pixel.player.presentation.components.ExpressiveNavBarSideGap
+import com.pixel.player.presentation.components.ExpressiveNavigationItems
 import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.NavBarCollapseMode
+import com.pixel.player.presentation.components.NavBarDock
 import com.pixel.player.presentation.components.NavBarLabelMinFontSize
+import com.pixel.player.presentation.components.expressiveNavBarBounds
+import com.pixel.player.presentation.components.rememberNavBarDock
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.components.sliderSemantics
+import com.pixel.player.presentation.components.resolveNavBarBottomGap
 import com.pixel.player.presentation.components.resolveNavBarContentHeight
 import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.sanitizeNavigationBarBottomInset
@@ -100,32 +118,38 @@ import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
+import com.pixel.player.presentation.viewmodel.ExpressiveNavBarSettingsViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import kotlin.math.roundToInt
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /** Stable keys: these are the persisted `nav_bar_style` values. */
-private val navBarStyleOptions = listOf(NavBarStyle.DEFAULT, NavBarStyle.FULL_WIDTH)
+private val navBarStyleOptions = listOf(NavBarStyle.DEFAULT, NavBarStyle.FULL_WIDTH, NavBarStyle.EXPRESSIVE)
 
 /** Extra fade above the preview, so the list slides under it instead of being cut off. */
 private val PreviewScrimFade = 36.dp
 
 @Composable
 private fun navBarStyleName(key: String): String = stringResource(
-    if (key == NavBarStyle.FULL_WIDTH) R.string.setcat_navbar_style_full_width else R.string.setcat_navbar_style_default
+    when (key) {
+        NavBarStyle.FULL_WIDTH -> R.string.setcat_navbar_style_full_width
+        NavBarStyle.EXPRESSIVE -> R.string.nav_expressive_name
+        else -> R.string.setcat_navbar_style_default
+    }
 )
 
 @Composable
 private fun navBarStyleDescription(key: String): String = stringResource(
-    if (key == NavBarStyle.FULL_WIDTH) {
-        R.string.navbar_style_settings_full_width_description
-    } else {
-        R.string.navbar_style_settings_default_description
+    when (key) {
+        NavBarStyle.FULL_WIDTH -> R.string.navbar_style_settings_full_width_description
+        NavBarStyle.EXPRESSIVE -> R.string.nav_expressive_description
+        else -> R.string.navbar_style_settings_default_description
     }
 )
 
 /**
- * Picks the navigation bar style, compact mode and corner radius.
+ * Picks the navigation bar style, compact mode and corner radius, and for the expressive style when
+ * it collapses. Its preview collapses while this list scrolls, as the bar does in the app.
  *
  * The preview is the bar itself, drawn where the real one lives: flush with the bottom of this
  * screen, above the system inset, at its real size. That is what makes the radius adjustable
@@ -136,9 +160,11 @@ private fun navBarStyleDescription(key: String): String = stringResource(
 fun NavBarStyleSettingsScreen(
     onBackClick: () -> Unit,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    expressiveViewModel: ExpressiveNavBarSettingsViewModel = hiltViewModel(),
     highlightKey: String? = null,
 ) {
     val state by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val appliedExpressive by expressiveViewModel.preferences.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val view = LocalView.current
     val appHapticsConfig = LocalAppHapticsConfig.current
@@ -151,17 +177,30 @@ fun NavBarStyleSettingsScreen(
     var pendingStyle by rememberSaveable { mutableStateOf<String?>(null) }
     var pendingCompact by rememberSaveable { mutableStateOf<Boolean?>(null) }
     var pendingRadius by rememberSaveable { mutableStateOf<Int?>(null) }
+    var pendingCollapseOnScroll by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var pendingAlwaysCollapsed by rememberSaveable { mutableStateOf<Boolean?>(null) }
 
     // A pick that has landed in the settings stops being a draft, so later changes made
     // elsewhere show up here instead of being shadowed.
     LaunchedEffect(appliedStyle) { if (pendingStyle == appliedStyle) pendingStyle = null }
     LaunchedEffect(appliedCompact) { if (pendingCompact == appliedCompact) pendingCompact = null }
     LaunchedEffect(appliedRadius) { if (pendingRadius == appliedRadius) pendingRadius = null }
+    LaunchedEffect(appliedExpressive) {
+        if (pendingCollapseOnScroll == appliedExpressive.collapseOnScroll) pendingCollapseOnScroll = null
+        if (pendingAlwaysCollapsed == appliedExpressive.alwaysCollapsed) pendingAlwaysCollapsed = null
+    }
 
     val style = pendingStyle ?: appliedStyle
     val compact = pendingCompact ?: appliedCompact
     val radius = pendingRadius ?: appliedRadius
-    val hasChanges = style != appliedStyle || compact != appliedCompact || radius != appliedRadius
+    val expressive = appliedExpressive.copy(
+        collapseOnScroll = pendingCollapseOnScroll ?: appliedExpressive.collapseOnScroll,
+        alwaysCollapsed = pendingAlwaysCollapsed ?: appliedExpressive.alwaysCollapsed
+    )
+    val hasChanges = style != appliedStyle || compact != appliedCompact || radius != appliedRadius ||
+        expressive != appliedExpressive
+    val dock = rememberNavBarDock(NavBarCollapseMode.of(style, expressive), animatesModeChanges = true)
+    val dockScrollConnection = remember(dock) { dock.scrollConnection { true } }
 
     var previewTab by rememberSaveable { mutableIntStateOf(0) }
 
@@ -169,6 +208,7 @@ fun NavBarStyleSettingsScreen(
         if (style != appliedStyle) settingsViewModel.setNavBarStyle(style)
         if (compact != appliedCompact) settingsViewModel.setNavBarCompactMode(compact)
         if (radius != appliedRadius) settingsViewModel.setNavBarCornerRadius(radius)
+        if (expressive != appliedExpressive) expressiveViewModel.setPreferences(expressive)
         haptic(HapticFeedbackConstantsCompat.CONFIRM)
     }
 
@@ -188,7 +228,9 @@ fun NavBarStyleSettingsScreen(
     ) { topBar ->
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .then(if (dockScrollConnection != null) Modifier.nestedScroll(dockScrollConnection) else Modifier)
+                .fillMaxSize(),
             contentPadding = screenContentPadding(
                 start = 16.dp,
                 end = 16.dp,
@@ -239,11 +281,34 @@ fun NavBarStyleSettingsScreen(
                             subtitle = stringResource(R.string.setcat_compact_mode_subtitle),
                             checked = compact,
                             onCheckedChange = { pendingCompact = it },
+                            // The expressive bar has one height.
+                            enabled = style != NavBarStyle.EXPRESSIVE,
                             leadingIcon = {
                                 Icon(painterResource(R.drawable.rounded_view_week_24), null, tint = colors.secondary)
                             },
                             modifier = Modifier.settingHighlight("item_appearance_navbar_compact", highlightKey)
                         )
+                        if (style == NavBarStyle.EXPRESSIVE) {
+                            SwitchSettingItem(
+                                title = stringResource(R.string.nav_expressive_collapse_title),
+                                subtitle = stringResource(R.string.nav_expressive_collapse_subtitle),
+                                checked = expressive.collapseOnScroll,
+                                onCheckedChange = { pendingCollapseOnScroll = it },
+                                enabled = !expressive.alwaysCollapsed,
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.KeyboardDoubleArrowDown, null, tint = colors.secondary)
+                                }
+                            )
+                            SwitchSettingItem(
+                                title = stringResource(R.string.nav_expressive_always_title),
+                                subtitle = stringResource(R.string.nav_expressive_always_subtitle),
+                                checked = expressive.alwaysCollapsed,
+                                onCheckedChange = { pendingAlwaysCollapsed = it },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.UnfoldLess, null, tint = colors.secondary)
+                                }
+                            )
+                        }
                         NavBarRadiusSliderItem(
                             radius = radius,
                             onRadiusChange = { pendingRadius = it },
@@ -301,21 +366,39 @@ fun NavBarStyleSettingsScreen(
                 .padding(end = 16.dp, bottom = previewStackHeight + 12.dp)
         )
 
-        NavBarLivePreview(
-            style = style,
-            compact = compact,
-            cornerRadius = radius,
-            smoothCorners = state.useSmoothCorners,
-            selectedTab = previewTab,
-            onSelectTab = {
-                if (it != previewTab) haptic(HapticFeedbackConstantsCompat.SEGMENT_TICK)
-                previewTab = it
-            },
+        val onSelectPreviewTab: (Int) -> Unit = {
+            if (it != previewTab) haptic(HapticFeedbackConstantsCompat.SEGMENT_TICK)
+            previewTab = it
+        }
+        AnimatedContent(
+            targetState = style == NavBarStyle.EXPRESSIVE,
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+            contentAlignment = Alignment.BottomCenter,
+            label = "previewStack",
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(LocalScreenSideMargins.current)
                 .onSizeChanged { previewStackPx = it.height }
-        )
+        ) { isExpressive ->
+            if (isExpressive) {
+                ExpressiveNavBarLivePreview(
+                    dock = dock,
+                    cornerRadius = radius,
+                    selectedTab = previewTab,
+                    onSelectTab = onSelectPreviewTab
+                )
+            } else {
+                NavBarLivePreview(
+                    // Only shown while it fades out then.
+                    style = if (style == NavBarStyle.EXPRESSIVE) NavBarStyle.DEFAULT else style,
+                    compact = compact,
+                    cornerRadius = radius,
+                    smoothCorners = state.useSmoothCorners,
+                    selectedTab = previewTab,
+                    onSelectTab = onSelectPreviewTab
+                )
+            }
+        }
     }
 }
 
@@ -559,7 +642,7 @@ private fun NavBarLivePreview(
     // The app's own rule for the default style's side gap.
     val sideGap = if (systemInset > 30.dp) 14.dp else systemInset
     val radiusDp = cornerRadius.dp
-    val contentHeight by animateDpAsState(resolveNavBarContentHeight(compact), label = "previewBarHeight")
+    val contentHeight by animateDpAsState(resolveNavBarContentHeight(style, compact), label = "previewBarHeight")
 
     Column(modifier.fillMaxWidth()) {
         val miniShape = if (style == NavBarStyle.DEFAULT) {
@@ -614,6 +697,71 @@ private fun NavBarLivePreview(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * The expressive bar with the app's own items and motion, and the stand-in mini player that moves
+ * beside it. The space for both stays as high as with the bar open.
+ */
+@Composable
+private fun ExpressiveNavBarLivePreview(
+    dock: NavBarDock,
+    cornerRadius: Int,
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val bottomGap = resolveNavBarBottomGap(
+        NavBarStyle.EXPRESSIVE,
+        sanitizeNavigationBarBottomInset(WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    )
+    BoxWithConstraints(
+        modifier
+            .fillMaxWidth()
+            .padding(bottom = bottomGap)
+            .height(MiniPlayerHeight + ExpressiveNavBarMiniPlayerDrop)
+    ) {
+        val openWidth = maxWidth - ExpressiveNavBarSideGap * 2
+        PreviewMiniPlayer(
+            shape = CircleShape,
+            modifier = Modifier.layout { measurable, constraints ->
+                val progress = dock.progress
+                val start = (ExpressiveNavBarSideGap + ExpressiveNavBarMiniPlayerShift * progress).roundToPx()
+                val width = (constraints.maxWidth - start - ExpressiveNavBarSideGap.roundToPx()).coerceAtLeast(0)
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, placeable.height) {
+                    placeable.placeRelative(start, (ExpressiveNavBarMiniPlayerDrop * progress).roundToPx())
+                }
+            }
+        )
+        val openRadius = cornerRadius.dp.coerceAtMost(ExpressiveNavBarHeight / 2)
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .expressiveNavBarBounds(dock)
+                .graphicsLayer {
+                    shape = RoundedCornerShape(
+                        lerp(openRadius, ExpressiveNavBarDockedHeight / 2, dock.progress.coerceIn(0f, 1f))
+                    )
+                    clip = true
+                    shadowElevation = 3.dp.toPx()
+                }
+        ) {
+            ExpressiveNavigationItems(
+                navItems = MainNavItems,
+                selectedIndex = selectedTab,
+                dock = dock,
+                openWidth = openWidth,
+                onItemClick = { index ->
+                    dock.collapse.onTabPicked()
+                    onSelectTab(index)
+                },
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
@@ -721,7 +869,7 @@ private fun PreviewNavItems(
 
 /**
  * A tiny phone glyph of a style, for the choice rows and the settings entry: a floating bar
- * for the default style, an edge to edge bar for full width.
+ * for the default style, an edge to edge bar for full width, a pill with a selection for expressive.
  */
 @Composable
 private fun NavBarStyleGlyph(
@@ -753,6 +901,19 @@ private fun NavBarStyleGlyph(
                         .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                         .background(ink.copy(alpha = 0.85f))
                 )
+            } else if (style == NavBarStyle.EXPRESSIVE) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(start = 4.dp, end = 4.dp, bottom = 5.dp)
+                        .height(8.dp)
+                        .clip(CircleShape)
+                        .background(ink.copy(alpha = 0.85f))
+                        .padding(2.dp)
+                ) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(0.5f).clip(CircleShape).background(scheme.primary))
+                }
             } else {
                 Box(
                     Modifier
@@ -790,13 +951,13 @@ fun NavBarStyleSelectorItem(
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.setcat_navbar_style_label),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = settingsTitleStyle(),
                     color = colors.onSurface
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(SettingsTextSpacing))
                 Text(
                     stringResource(R.string.setcat_navbar_style_desc),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = settingsSubtitleStyle(),
                     color = colors.onSurfaceVariant
                 )
                 Spacer(Modifier.height(10.dp))

@@ -7,10 +7,13 @@ import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.ThemePreset
+import com.pixel.player.data.preferences.TitleFont
+import com.pixel.player.data.preferences.TitleFontPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.worker.SyncManager
 import com.pixel.player.data.worker.SyncProgress
+import com.pixel.player.ui.theme.withPresetSchemeReady
 import com.pixel.player.utils.LogUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -28,7 +31,8 @@ data class AppTheme(
     val mode: String = AppThemeMode.FOLLOW_SYSTEM,
     val preset: String = ThemePreset.DEFAULT,
     val interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
-    val nowPlayingThemeEnabled: Boolean = false
+    val nowPlayingThemeEnabled: Boolean = false,
+    val titleFont: TitleFont = TitleFont.DEFAULT
 )
 
 @HiltViewModel
@@ -36,7 +40,8 @@ class MainViewModel @Inject constructor(
     private val syncManager: SyncManager,
     musicRepository: MusicRepository,
     userPreferencesRepository: UserPreferencesRepository,
-    themePreferencesRepository: ThemePreferencesRepository
+    themePreferencesRepository: ThemePreferencesRepository,
+    titleFontPreferencesRepository: TitleFontPreferencesRepository
 ) : ViewModel() {
 
     /**
@@ -45,16 +50,26 @@ class MainViewModel @Inject constructor(
      */
     val appTheme: StateFlow<AppTheme?> = combine(
         themePreferencesRepository.appThemeModeFlow,
-        themePreferencesRepository.themePresetFlow,
+        themePreferencesRepository.themePresetFlow.withPresetSchemeReady(),
         themePreferencesRepository.interfaceAppearanceFlow,
-        themePreferencesRepository.globalNowPlayingThemeEnabledFlow
-    ) { mode, preset, interfaceAppearance, nowPlayingThemeEnabled ->
-        AppTheme(mode, preset, interfaceAppearance, nowPlayingThemeEnabled)
+        themePreferencesRepository.globalNowPlayingThemeEnabledFlow,
+        titleFontPreferencesRepository.titleFontFlow
+    ) { mode, preset, interfaceAppearance, nowPlayingThemeEnabled, titleFont ->
+        AppTheme(mode, preset, interfaceAppearance, nowPlayingThemeEnabled, titleFont)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,
         initialValue = null
     )
+
+    /** Whether open bottom sheets blur the app behind them. */
+    val bottomSheetBlur: StateFlow<Boolean> = themePreferencesRepository.blurPreferencesFlow
+        .map { it.bottomSheetBlurActive }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
 
     val isSetupComplete: StateFlow<Boolean?> = userPreferencesRepository.initialSetupDoneFlow
         .map { it as Boolean? }

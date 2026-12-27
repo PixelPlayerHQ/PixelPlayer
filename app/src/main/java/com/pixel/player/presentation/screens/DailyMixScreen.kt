@@ -1,6 +1,6 @@
 package com.pixel.player.presentation.screens
 
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 
 import com.pixel.player.presentation.components.PlayShuffleButtons
 import com.pixel.player.presentation.components.rememberSwipeToQueue
@@ -66,6 +66,7 @@ import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.SmartImage
@@ -119,12 +120,11 @@ fun DailyMixScreen(
     val isDailyMixLoading by playerViewModel.isDailyMixLoading.collectAsStateWithLifecycle()
     val currentSongId by remember { playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = null)
     val isPlaying by remember { playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = false)
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarInset, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
@@ -548,5 +548,5 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
             // Relative so it follows the auto-sized font size.
             lineHeight = 1.15.em
         )
-    }.withInterfaceFont()
+    }.withTitleFont()
 }

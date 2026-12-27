@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Surround volume in stereo</string>
+    <string name="surround_downmix_desc">How loud 5.1 and 7.1 songs play on stereo speakers and headphones.</string>
+    <string name="surround_downmix_clip_safe">Clip-safe</string>
+    <string name="surround_downmix_clip_safe_desc">The quietest. Peaks always fit without being changed.</string>
+    <string name="surround_downmix_balanced">Balanced</string>
+    <string name="surround_downmix_balanced_desc">4.6 dB louder. The loudest peaks are softened.</string>
+    <string name="surround_downmix_full">Full</string>
+    <string name="surround_downmix_full_desc">7.7 dB louder. Peaks are softened more often.</string>
+</resources>

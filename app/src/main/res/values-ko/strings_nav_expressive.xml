@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">익스프레시브</string>
+    <string name="nav_expressive_description">낮은 플로팅 바입니다. 열린 탭은 이름이 있는 넓은 알약 모양으로, 나머지는 아이콘으로 표시됩니다</string>
+    <string name="nav_expressive_collapse_title">스크롤할 때 접기</string>
+    <string name="nav_expressive_collapse_subtitle">아래로 스크롤하면 바가 미니 플레이어 옆의 작은 알약 모양으로 줄어듭니다. 위로 스크롤하거나 알약을 탭하면 다시 펼쳐집니다.</string>
+    <string name="nav_expressive_always_title">항상 접기</string>
+    <string name="nav_expressive_always_subtitle">바를 작은 알약 모양으로 유지합니다. 다른 탭을 선택하려면 탭하세요.</string>
+    <string name="nav_expressive_show_tabs">%1$s. 모든 탭 표시</string>
+</resources>

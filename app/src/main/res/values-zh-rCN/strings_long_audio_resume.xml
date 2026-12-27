@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">继续播放长音频</string>
+    <string name="long_audio_resume_desc">有声书、播客和混音从上次停下的位置继续播放。</string>
+    <string name="long_audio_resume_mode_off">关闭</string>
+    <string name="long_audio_resume_mode_off_desc">歌曲始终从头播放。</string>
+    <string name="long_audio_resume_mode_ask">询问</string>
+    <string name="long_audio_resume_mode_ask_desc">从头播放，并询问是否继续。</string>
+    <string name="long_audio_resume_mode_automatic">自动</string>
+    <string name="long_audio_resume_mode_automatic_desc">直接继续播放，不再询问。</string>
+    <string name="long_audio_resume_min_length">最短时长</string>
+    <string name="long_audio_resume_minutes">%1$d 分钟</string>
+    <string name="long_audio_resume_rewind">继续时后退</string>
+    <string name="long_audio_resume_rewind_desc">稍微后退一点，方便接上内容。</string>
+    <string name="long_audio_resume_rewind_none">不后退</string>
+    <string name="long_audio_resume_prompt">从 %1$s 继续播放？</string>
+    <string name="long_audio_resume_continue">继续</string>
+    <string name="long_audio_resume_start_over">从头播放</string>
+</resources>

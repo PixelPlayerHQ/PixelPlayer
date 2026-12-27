@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">标题字体</string>
+    <string name="title_fonts_description">大标题使用的字体，例如主页、音乐库和专辑中的标题。字体中没有的文字会以系统字体显示。</string>
+    <string name="title_fonts_system_font_note">“%1$s”已开启，因此标题仍使用系统字体。</string>
+    <string name="title_fonts_default">默认</string>
+    <string name="title_fonts_default_description">每个标题使用各自的字体</string>
+    <string name="title_fonts_rounded">圆体</string>
+    <string name="title_fonts_wide">宽体</string>
+    <string name="title_fonts_condensed">窄体</string>
+    <string name="title_fonts_slanted">斜体</string>
+    <string name="title_fonts_light">细体</string>
+    <string name="title_fonts_geometric">几何体</string>
+    <string name="title_fonts_serif">衬线体</string>
+</resources>

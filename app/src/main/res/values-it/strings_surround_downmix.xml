@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Volume surround in stereo</string>
+    <string name="surround_downmix_desc">Quanto forte suonano i brani 5.1 e 7.1 su altoparlanti e cuffie stereo.</string>
+    <string name="surround_downmix_clip_safe">Senza distorsione</string>
+    <string name="surround_downmix_clip_safe_desc">Il più basso. I picchi rientrano sempre senza modifiche.</string>
+    <string name="surround_downmix_balanced">Bilanciato</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB più forte. I picchi più forti vengono attenuati.</string>
+    <string name="surround_downmix_full">Pieno</string>
+    <string name="surround_downmix_full_desc">7,7 dB più forte. I picchi vengono attenuati più spesso.</string>
+</resources>

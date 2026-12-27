@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Kommende Zeilen</string>
+    <string name="lyrics_typography_current_section">Aktuelle Zeile</string>
+    <string name="lyrics_typography_search_subtitle">Schrift, Stärke und Kontur</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Für alle Zeilen, die gerade nicht gesungen werden</string>
+    <string name="lyrics_typography_current_font_subtitle">Für die Zeile, die gerade gesungen wird</string>
+    <string name="lyrics_typography_font_title">Schrift</string>
+    <string name="lyrics_typography_font_app">App-Schrift</string>
+    <string name="lyrics_typography_font_system">Systemschrift</string>
+    <string name="lyrics_typography_font_clean">Schlicht</string>
+    <string name="lyrics_typography_font_wide">Breit</string>
+    <string name="lyrics_typography_font_narrow">Schmal</string>
+    <string name="lyrics_typography_font_slanted">Schräg</string>
+    <string name="lyrics_typography_font_poster">Plakat</string>
+    <string name="lyrics_typography_font_tall">Hoch</string>
+    <string name="lyrics_typography_weight_title">Schriftstärke</string>
+    <string name="lyrics_typography_weight_subtitle">Wie dick die Buchstaben sind</string>
+    <string name="lyrics_typography_weight_auto">Automatisch</string>
+    <string name="lyrics_typography_weight_light">Leicht</string>
+    <string name="lyrics_typography_weight_regular">Normal</string>
+    <string name="lyrics_typography_weight_medium">Mittel</string>
+    <string name="lyrics_typography_weight_semibold">Halbfett</string>
+    <string name="lyrics_typography_weight_bold">Fett</string>
+    <string name="lyrics_typography_weight_extrabold">Extrafett</string>
+    <string name="lyrics_typography_weight_black">Schwarz</string>
+    <string name="lyrics_typography_effect_title">Effekt</string>
+    <string name="lyrics_typography_effect_subtitle">Buchstaben füllen oder nur ihre Kontur zeigen</string>
+    <string name="lyrics_typography_effect_filled">Gefüllt</string>
+    <string name="lyrics_typography_effect_outline">Kontur</string>
+    <string name="lyrics_typography_outline_strength">Konturstärke</string>
+    <string name="lyrics_typography_extra_size_title">Zusätzliche Größe der aktuellen Zeile</string>
+    <string name="lyrics_typography_extra_size_subtitle">Die gesungene Zeile größer als die anderen anzeigen</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Lyrics-Schriften zurücksetzen</string>
+    <string name="lyrics_typography_reset_subtitle">Zum Standardaussehen aller Zeilen zurückkehren</string>
+</resources>

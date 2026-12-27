@@ -1,6 +1,6 @@
 package com.pixel.player.presentation.screens
 
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
@@ -86,6 +86,7 @@ import com.pixel.player.presentation.components.detailScrollbarInset
 import com.pixel.player.presentation.components.listOffsetPx
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.ExpressiveScrollBar
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.ReportPageColor
@@ -123,7 +124,6 @@ fun AlbumDetailScreen(
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val isMiniPlayerVisible by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val completedOfflineUris by viewModel.completedOfflineUris.collectAsStateWithLifecycle()
     val excludedAlbumIds by viewModel.excludedAlbumIds.collectAsStateWithLifecycle()
@@ -135,7 +135,7 @@ fun AlbumDetailScreen(
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarInset, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     val isDarkTheme = LocalPixelPlayerDarkTheme.current
     val baseColorScheme = MaterialTheme.colorScheme
@@ -275,7 +275,7 @@ fun AlbumDetailScreen(
                 // Same per-album variable-font title as the album cards in the Library.
                 val heroTitleStyle = remember(album.id, album.title) {
                     GenreTypography.getGenreStyle(album.id.toString(), album.title)
-                }.withInterfaceFont()
+                }.withTitleFont()
                 val heroMetaLine = listOfNotNull(
                     albumGenre,
                     album.year.takeIf { it > 0 }?.toString()

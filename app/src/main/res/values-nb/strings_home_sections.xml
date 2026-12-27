@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Seksjoner på Hjem</string>
+    <string name="home_sections_subtitle">Velg hva Hjem viser og i hvilken rekkefølge</string>
+    <string name="home_sections_note">En seksjon uten innhold dukker først opp når den har noe å vise.</string>
+    <string name="home_sections_recap">Oppsummering</string>
+    <string name="home_sections_reset_title">Tilbakestill Hjem</string>
+    <string name="home_sections_reset_body">Vise alle seksjoner igjen i standardrekkefølgen?</string>
+    <string name="home_sections_empty_title">Hjem er tomt</string>
+    <string name="home_sections_empty_subtitle">Du har skjult alle seksjonene.</string>
+    <string name="home_sections_empty_action">Velg seksjoner</string>
+</resources>

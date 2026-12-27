@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Шрифт заголовков</string>
+    <string name="title_fonts_description">Шрифт крупных заголовков, например на главном экране, в медиатеке и в альбомах. Буквы, которых нет в шрифте, отображаются системным шрифтом.</string>
+    <string name="title_fonts_system_font_note">Параметр «%1$s» включён, поэтому заголовки отображаются системным шрифтом.</string>
+    <string name="title_fonts_default">По умолчанию</string>
+    <string name="title_fonts_default_description">У каждого заголовка свой шрифт</string>
+    <string name="title_fonts_rounded">Скруглённый</string>
+    <string name="title_fonts_wide">Широкий</string>
+    <string name="title_fonts_condensed">Узкий</string>
+    <string name="title_fonts_slanted">Наклонный</string>
+    <string name="title_fonts_light">Тонкий</string>
+    <string name="title_fonts_geometric">Геометрический</string>
+    <string name="title_fonts_serif">С засечками</string>
+</resources>

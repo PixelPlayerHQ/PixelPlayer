@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">应用于整个应用的配色，会跟随浅色或深色主题。AMOLED 始终保持深色。</string>
+    <string name="theme_presets_now_playing_note">“%1$s”已开启，因此应用会改用正在播放的歌曲的配色。</string>
+    <string name="theme_presets_ocean">海洋</string>
+    <string name="theme_presets_forest">森林</string>
+    <string name="theme_presets_sunset">日落</string>
+    <string name="theme_presets_lavender">薰衣草</string>
+    <string name="theme_presets_rose">玫瑰</string>
+    <string name="theme_presets_mint">薄荷</string>
+    <string name="theme_presets_amber">琥珀</string>
+    <string name="theme_presets_graphite">石墨</string>
+    <string name="theme_presets_custom">自定义</string>
+    <string name="theme_presets_change_color">更改颜色</string>
+    <string name="theme_presets_preview_title">歌曲名</string>
+    <string name="theme_presets_preview_artist">艺人</string>
+</resources>

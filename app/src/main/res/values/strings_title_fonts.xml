@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Title font</string>
+    <string name="title_fonts_description">The font of large titles, for example on Home, in the library and on albums. Letters a font does not have are shown in the system font.</string>
+    <string name="title_fonts_system_font_note">“%1$s” is on, so titles keep the system font.</string>
+    <string name="title_fonts_default">Default</string>
+    <string name="title_fonts_default_description">Each title keeps its own font</string>
+    <string name="title_fonts_rounded">Rounded</string>
+    <string name="title_fonts_wide">Wide</string>
+    <string name="title_fonts_condensed">Condensed</string>
+    <string name="title_fonts_slanted">Slanted</string>
+    <string name="title_fonts_light">Light</string>
+    <string name="title_fonts_geometric">Geometric</string>
+    <string name="title_fonts_serif">Serif</string>
+    <string name="title_fonts_sample" translatable="false">Aa</string>
+</resources>

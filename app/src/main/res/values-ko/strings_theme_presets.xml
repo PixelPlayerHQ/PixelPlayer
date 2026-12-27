@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">앱 전체에 적용되는 색상입니다. 밝은 테마와 어두운 테마를 따릅니다. AMOLED는 항상 어둡게 유지됩니다.</string>
+    <string name="theme_presets_now_playing_note">‘%1$s’ 설정이 켜져 있어 재생 중인 노래의 색상이 대신 표시됩니다.</string>
+    <string name="theme_presets_ocean">바다</string>
+    <string name="theme_presets_forest">숲</string>
+    <string name="theme_presets_sunset">노을</string>
+    <string name="theme_presets_lavender">라벤더</string>
+    <string name="theme_presets_rose">장미</string>
+    <string name="theme_presets_mint">민트</string>
+    <string name="theme_presets_amber">호박색</string>
+    <string name="theme_presets_graphite">흑연</string>
+    <string name="theme_presets_custom">사용자 지정</string>
+    <string name="theme_presets_change_color">색상 변경</string>
+    <string name="theme_presets_preview_title">노래 제목</string>
+    <string name="theme_presets_preview_artist">아티스트</string>
+</resources>

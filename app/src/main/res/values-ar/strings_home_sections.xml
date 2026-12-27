@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">أقسام الصفحة الرئيسية</string>
+    <string name="home_sections_subtitle">اختر ما تعرضه الصفحة الرئيسية وبأي ترتيب</string>
+    <string name="home_sections_note">القسم الذي لا محتوى فيه لا يظهر حتى يتوفر له محتوى.</string>
+    <string name="home_sections_recap">الملخّص</string>
+    <string name="home_sections_reset_title">إعادة تعيين الصفحة الرئيسية</string>
+    <string name="home_sections_reset_body">هل تريد إظهار جميع الأقسام مجدداً بالترتيب الافتراضي؟</string>
+    <string name="home_sections_empty_title">الصفحة الرئيسية فارغة</string>
+    <string name="home_sections_empty_subtitle">لقد أخفيت جميع الأقسام.</string>
+    <string name="home_sections_empty_action">اختيار الأقسام</string>
+</resources>

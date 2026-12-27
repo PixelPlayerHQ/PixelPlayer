@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Retomar áudios longos</string>
+    <string name="long_audio_resume_desc">Continue audiolivros, podcasts e mixes de onde parou.</string>
+    <string name="long_audio_resume_mode_off">Desativado</string>
+    <string name="long_audio_resume_mode_off_desc">As músicas sempre começam do início.</string>
+    <string name="long_audio_resume_mode_ask">Perguntar</string>
+    <string name="long_audio_resume_mode_ask_desc">Começa do início e oferece continuar.</string>
+    <string name="long_audio_resume_mode_automatic">Automático</string>
+    <string name="long_audio_resume_mode_automatic_desc">Continua sem perguntar.</string>
+    <string name="long_audio_resume_min_length">Duração mínima</string>
+    <string name="long_audio_resume_minutes">%1$d min</string>
+    <string name="long_audio_resume_rewind">Voltar ao retomar</string>
+    <string name="long_audio_resume_rewind_desc">Volta um pouco para você retomar o fio da meada.</string>
+    <string name="long_audio_resume_rewind_none">Não voltar</string>
+    <string name="long_audio_resume_prompt">Continuar de %1$s?</string>
+    <string name="long_audio_resume_continue">Continuar</string>
+    <string name="long_audio_resume_start_over">Do início</string>
+</resources>

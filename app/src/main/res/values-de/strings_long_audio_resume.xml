@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Lange Titel fortsetzen</string>
+    <string name="long_audio_resume_desc">Hörbücher, Podcasts und Mixe dort fortsetzen, wo du aufgehört hast.</string>
+    <string name="long_audio_resume_mode_off">Aus</string>
+    <string name="long_audio_resume_mode_off_desc">Titel beginnen immer am Anfang.</string>
+    <string name="long_audio_resume_mode_ask">Fragen</string>
+    <string name="long_audio_resume_mode_ask_desc">Beginnt am Anfang und bietet an, fortzufahren.</string>
+    <string name="long_audio_resume_mode_automatic">Automatisch</string>
+    <string name="long_audio_resume_mode_automatic_desc">Fährt ohne Nachfrage fort.</string>
+    <string name="long_audio_resume_min_length">Mindestlänge</string>
+    <string name="long_audio_resume_minutes">%1$d Min.</string>
+    <string name="long_audio_resume_rewind">Beim Fortsetzen zurückspulen</string>
+    <string name="long_audio_resume_rewind_desc">Ein Stück zurück, um wieder hineinzufinden.</string>
+    <string name="long_audio_resume_rewind_none">Nicht zurückspulen</string>
+    <string name="long_audio_resume_prompt">Ab %1$s fortsetzen?</string>
+    <string name="long_audio_resume_continue">Fortsetzen</string>
+    <string name="long_audio_resume_start_over">Von vorn</string>
+</resources>

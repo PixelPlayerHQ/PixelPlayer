@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Lignes à venir</string>
+    <string name="lyrics_typography_current_section">Ligne actuelle</string>
+    <string name="lyrics_typography_search_subtitle">Police, graisse et contour</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Pour toutes les lignes qui ne sont pas chantées</string>
+    <string name="lyrics_typography_current_font_subtitle">Pour la ligne en train d\'être chantée</string>
+    <string name="lyrics_typography_font_title">Police</string>
+    <string name="lyrics_typography_font_app">Police de l\'application</string>
+    <string name="lyrics_typography_font_system">Police du système</string>
+    <string name="lyrics_typography_font_clean">Épurée</string>
+    <string name="lyrics_typography_font_wide">Large</string>
+    <string name="lyrics_typography_font_narrow">Étroite</string>
+    <string name="lyrics_typography_font_slanted">Inclinée</string>
+    <string name="lyrics_typography_font_poster">Affiche</string>
+    <string name="lyrics_typography_font_tall">Haute</string>
+    <string name="lyrics_typography_weight_title">Graisse</string>
+    <string name="lyrics_typography_weight_subtitle">L\'épaisseur des lettres</string>
+    <string name="lyrics_typography_weight_auto">Automatique</string>
+    <string name="lyrics_typography_weight_light">Léger</string>
+    <string name="lyrics_typography_weight_regular">Normal</string>
+    <string name="lyrics_typography_weight_medium">Moyen</string>
+    <string name="lyrics_typography_weight_semibold">Demi-gras</string>
+    <string name="lyrics_typography_weight_bold">Gras</string>
+    <string name="lyrics_typography_weight_extrabold">Extra-gras</string>
+    <string name="lyrics_typography_weight_black">Noir</string>
+    <string name="lyrics_typography_effect_title">Effet</string>
+    <string name="lyrics_typography_effect_subtitle">Remplir les lettres ou n\'afficher que leur contour</string>
+    <string name="lyrics_typography_effect_filled">Rempli</string>
+    <string name="lyrics_typography_effect_outline">Contour</string>
+    <string name="lyrics_typography_outline_strength">Épaisseur du contour</string>
+    <string name="lyrics_typography_extra_size_title">Taille supplémentaire de la ligne actuelle</string>
+    <string name="lyrics_typography_extra_size_subtitle">Afficher la ligne chantée plus grande que les autres</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Réinitialiser les polices des paroles</string>
+    <string name="lyrics_typography_reset_subtitle">Revenir à l\'apparence par défaut de toutes les lignes</string>
+</resources>

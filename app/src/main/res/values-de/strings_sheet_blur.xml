@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Unschärfe hinter Menüs</string>
+    <string name="sheet_blur_subtitle">Macht die App hinter Menüs und Bereichen unscharf, die sich von unten öffnen.</string>
+    <string name="sheet_blur_needs_android_12">Die Unschärfe hinter Menüs und Bereichen erfordert Android 12 oder neuer.</string>
+    <string name="sheet_blur_nav_bar_title">Unschärfe der Navigationsleiste</string>
+    <string name="sheet_blur_nav_bar_subtitle">Macht unscharf, was hinter der Navigationsleiste scrollt.</string>
+</resources>

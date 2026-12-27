@@ -4,16 +4,19 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontSynthesis
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.pixel.player.R
+import com.pixel.player.data.preferences.TitleFont
 import java.util.concurrent.ConcurrentHashMap
 
 
@@ -185,6 +188,66 @@ internal fun rememberDisplayFont(vararg keys: Any, bundledFont: () -> FontFamily
 @Composable
 internal fun TextStyle.withInterfaceFont(): TextStyle =
     if (LocalUseSystemFont.current) remember(this) { copy(fontFamily = FontFamily.Default) } else this
+
+/** The font the user chose for the large titles. */
+internal val LocalTitleFont = staticCompositionLocalOf { TitleFont.DEFAULT }
+
+/** A font for all large titles and the weight it is drawn in. */
+internal class TitleFontFace(val family: FontFamily, val weight: FontWeight)
+
+/**
+ * One font per choice, shared by all titles: every set of axes is a typeface of its own, built on
+ * the main thread, and Compose keeps only 16.
+ */
+private val titleFontFaces: Map<TitleFont, TitleFontFace> by lazy(LazyThreadSafetyMode.NONE) {
+    TitleFont.entries.mapNotNull { font -> buildTitleFontFace(font)?.let { font to it } }.toMap()
+}
+
+private fun buildTitleFontFace(font: TitleFont): TitleFontFace? = when (font) {
+    TitleFont.DEFAULT -> null
+    TitleFont.ROUNDED -> flexTitleFace(weight = 750, width = 108f, rond = 100f)
+    TitleFont.WIDE -> flexTitleFace(weight = 900, width = 151f)
+    TitleFont.CONDENSED -> flexTitleFace(weight = 750, width = 30f)
+    TitleFont.SLANTED -> flexTitleFace(weight = 700, width = 112f, slant = -10f, rond = 100f)
+    // Another design, not only a thinner one.
+    TitleFont.LIGHT -> TitleFontFace(cachedGenreFont(weight = 250), FontWeight(250))
+    TitleFont.GEOMETRIC -> flexTitleFace(weight = 500, width = 100f)
+    TitleFont.SERIF -> TitleFontFace(FontFamily.Serif, FontWeight.Bold)
+}
+
+@OptIn(ExperimentalTextApi::class)
+private fun flexTitleFace(weight: Int, width: Float, slant: Float = 0f, rond: Float = 0f): TitleFontFace {
+    val fontWeight = FontWeight(weight)
+    val font = androidx.compose.ui.text.font.Font(
+        resId = R.font.gflex_variable,
+        weight = fontWeight,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(weight),
+            FontVariation.width(width),
+            FontVariation.slant(slant),
+            FontVariation.Setting("ROND", rond)
+        )
+    )
+    return TitleFontFace(FontFamily(font), fontWeight)
+}
+
+/** The font chosen for large titles, or null while each keeps its own or the system font is used. */
+@Composable
+@ReadOnlyComposable
+internal fun chosenTitleFontFace(): TitleFontFace? =
+    if (LocalUseSystemFont.current) null else titleFontFaces[LocalTitleFont.current]
+
+/**
+ * This style of a large title in the font the user chose. Its size and line height stay. Titles
+ * that ask for a bolder weight are not made bold artificially.
+ */
+@Composable
+internal fun TextStyle.withTitleFont(): TextStyle {
+    val face = chosenTitleFontFace() ?: return withInterfaceFont()
+    return remember(this, face) {
+        copy(fontFamily = face.family, fontWeight = face.weight, fontSynthesis = FontSynthesis.None)
+    }
+}
 
 @OptIn(ExperimentalTextApi::class)
 private val BundledRoundedSans = FontFamily(

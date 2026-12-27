@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Font judul</string>
+    <string name="title_fonts_description">Font untuk judul besar, misalnya di Beranda, pustaka, dan album. Huruf yang tidak ada dalam suatu font ditampilkan dengan font sistem.</string>
+    <string name="title_fonts_system_font_note">“%1$s” aktif, jadi judul tetap memakai font sistem.</string>
+    <string name="title_fonts_default">Bawaan</string>
+    <string name="title_fonts_default_description">Setiap judul memakai fontnya sendiri</string>
+    <string name="title_fonts_rounded">Bulat</string>
+    <string name="title_fonts_wide">Lebar</string>
+    <string name="title_fonts_condensed">Rapat</string>
+    <string name="title_fonts_slanted">Miring</string>
+    <string name="title_fonts_light">Tipis</string>
+    <string name="title_fonts_geometric">Geometris</string>
+    <string name="title_fonts_serif">Serif</string>
+</resources>

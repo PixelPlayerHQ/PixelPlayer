@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">تخطيط المشغل</string>
+    <string name="player_layout_subtitle">كيفية ترتيب المشغل بملء الشاشة</string>
+    <string name="player_layout_default">الافتراضي</string>
+    <string name="player_layout_expressive">تعبيري</string>
+    <string name="player_layout_note">يُستخدم التخطيط التعبيري على الهواتف في الوضع العمودي. تحتفظ النوافذ العريضة والقصيرة جداً بالتخطيط الافتراضي.</string>
+    <string name="player_layout_square_cover_title">غلاف مربع</string>
+    <string name="player_layout_square_cover_subtitle">عرض الغلاف بهوامش وزوايا مستديرة بدلاً من امتداده من الحافة إلى الحافة</string>
+</resources>

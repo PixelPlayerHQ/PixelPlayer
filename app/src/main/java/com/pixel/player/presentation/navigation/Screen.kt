@@ -52,6 +52,12 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "now_playing_settings?highlightKey=$highlightKey" else "now_playing_settings"
     }
+    object ThemePresetSettings : Screen("theme_preset_settings")
+    object TitleFontsSettings : Screen("title_fonts_settings")
+    object HomeSectionsSettings : Screen("home_sections_settings")
+    object PlayerLayoutSettings : Screen("player_layout_settings")
+    object VisualizerSettings : Screen("visualizer_settings")
+    object Visualizer : Screen("visualizer")
     object BlurSettings : Screen("blur_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "blur_settings?highlightKey=$highlightKey" else "blur_settings"

@@ -146,8 +146,8 @@ import androidx.compose.ui.res.pluralStringResource
 import com.pixel.player.R
 import com.pixel.player.data.database.AudioBookmarkEntity
 import com.pixel.player.data.model.Song
-import androidx.compose.material3.ModalBottomSheet
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.CollapsibleTopBarState
@@ -1877,7 +1877,7 @@ private fun BookmarkMomentActionsBottomSheet(
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
     val formattedTime = remember(bookmark.timestampMs) { formatBookmarkTime(bookmark.timestampMs) }
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {

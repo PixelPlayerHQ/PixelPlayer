@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">플레이어 레이아웃</string>
+    <string name="player_layout_subtitle">전체 화면 플레이어의 배치 방식</string>
+    <string name="player_layout_default">기본</string>
+    <string name="player_layout_expressive">익스프레시브</string>
+    <string name="player_layout_note">익스프레시브는 세로로 든 휴대전화에서 사용됩니다. 넓거나 매우 낮은 창에서는 기본 레이아웃이 유지됩니다.</string>
+    <string name="player_layout_square_cover_title">정사각형 커버</string>
+    <string name="player_layout_square_cover_subtitle">커버를 화면 끝까지 채우지 않고 여백과 둥근 모서리를 두어 표시합니다</string>
+</resources>

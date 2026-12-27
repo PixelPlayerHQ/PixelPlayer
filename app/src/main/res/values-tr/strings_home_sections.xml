@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Ana Sayfa bölümleri</string>
+    <string name="home_sections_subtitle">Ana Sayfa\'da nelerin hangi sırayla görüneceğini seçin</string>
+    <string name="home_sections_note">İçeriği olmayan bir bölüm, içeriği olana kadar görünmez.</string>
+    <string name="home_sections_recap">Özet</string>
+    <string name="home_sections_reset_title">Ana Sayfa\'yı sıfırla</string>
+    <string name="home_sections_reset_body">Tüm bölümler varsayılan sırayla yeniden gösterilsin mi?</string>
+    <string name="home_sections_empty_title">Ana Sayfa boş</string>
+    <string name="home_sections_empty_subtitle">Tüm bölümleri gizlediniz.</string>
+    <string name="home_sections_empty_action">Bölümleri seç</string>
+</resources>

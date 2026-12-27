@@ -541,9 +541,9 @@ fun CollageSelectorItem(
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.padding(end = 16.dp).size(24.dp), contentAlignment = Alignment.Center) { leadingIcon() }
             Column(Modifier.weight(1f)) {
-                Text(label, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(6.dp))
-                Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(label, style = settingsTitleStyle(), color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(SettingsTextSpacing))
+                Text(description, style = settingsSubtitleStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.height(10.dp))
                 Surface(
                     color = MaterialTheme.colorScheme.surfaceContainerLowest,

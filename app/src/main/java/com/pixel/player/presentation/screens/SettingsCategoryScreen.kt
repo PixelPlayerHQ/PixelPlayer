@@ -1,5 +1,9 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.presentation.equalizer.SurroundDownmixSettings
+import com.pixel.player.presentation.resume.LongAudioResumeSettings
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Tune
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.navigation.navigateSafely
@@ -67,7 +71,6 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
@@ -165,7 +168,6 @@ import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.data.preferences.PreviousButtonBehavior
 import com.pixel.player.data.preferences.SongTapAction
 import com.pixel.player.data.preferences.SwipeToQueueAction
-import com.pixel.player.data.preferences.ThemePreset
 import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.utils.AppLocaleManager
 import com.pixel.player.utils.isIgnoringBatteryOptimizations
@@ -643,6 +645,17 @@ fun SettingsCategoryScreen(
                                 mutableStateOf(AppLocaleManager.currentLanguageTag(context))
                             }
 
+                            SettingsSubsection(title = stringResource(R.string.tab_home)) {
+                                SettingsItem(
+                                    title = stringResource(R.string.home_sections_title),
+                                    subtitle = stringResource(R.string.home_sections_subtitle),
+                                    leadingIcon = { Icon(Icons.Rounded.Tune, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    onClick = { navController.navigateSafely(Screen.HomeSectionsSettings.route) },
+                                    modifier = Modifier.settingHighlight("item_appearance_home_sections", highlightKey)
+                                )
+                            }
+
                             SettingsSubsection(title = stringResource(R.string.setcat_global_theme)) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_app_language_label),
@@ -670,16 +683,9 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Outlined.LightMode, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_app_theme", highlightKey)
                                 )
-                                ThemeSelectorItem(
-                                    label = stringResource(R.string.setcat_theme_preset_label),
-                                    description = stringResource(themePresetDescriptionRes),
-                                    options = mapOf(
-                                        ThemePreset.DEFAULT to stringResource(R.string.setcat_theme_preset_default),
-                                        ThemePreset.AMOLED to stringResource(R.string.setcat_theme_preset_amoled)
-                                    ),
-                                    selectedKey = uiState.themePreset,
-                                    onSelectionChanged = { settingsViewModel.setThemePreset(it) },
-                                    leadingIcon = { Icon(Icons.Outlined.Contrast, null, tint = MaterialTheme.colorScheme.secondary) },
+                                ThemePresetSelectorItem(
+                                    selected = uiState.themePreset,
+                                    onOpenScreen = { navController.navigateSafely(Screen.ThemePresetSettings.route) },
                                     modifier = Modifier.settingHighlight("item_appearance_theme_preset", highlightKey)
                                 )
                                 SwitchSettingItem(
@@ -689,6 +695,10 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = settingsViewModel::setUseSystemFont,
                                     leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_system_font", highlightKey)
+                                )
+                                TitleFontSelectorItem(
+                                    onOpenScreen = { navController.navigateSafely(Screen.TitleFontsSettings.route) },
+                                    modifier = Modifier.settingHighlight("item_appearance_title_font", highlightKey)
                                 )
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_interface_scale_title),
@@ -724,6 +734,14 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.BlurSettings.createRoute()) },
                                     modifier = Modifier.settingHighlight("item_appearance_blur_settings", highlightKey)
+                                )
+                                SettingsItem(
+                                    title = stringResource(R.string.visualizer_title),
+                                    subtitle = stringResource(R.string.visualizer_settings_subtitle),
+                                    leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    onClick = { navController.navigateSafely(Screen.VisualizerSettings.route) },
+                                    modifier = Modifier.settingHighlight("item_appearance_visualizer", highlightKey)
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_show_scrollbar_title),
@@ -881,6 +899,10 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
+                            SettingsSubsection(title = stringResource(R.string.long_audio_resume_title)) {
+                                LongAudioResumeSettings(highlightKey)
+                            }
+
                             SettingsSubsection(title = stringResource(R.string.setcat_replaygain_section)) {
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_replaygain_enable_title),
@@ -906,6 +928,10 @@ fun SettingsCategoryScreen(
                                     )
                                 }
                                 LoudnessAnalysisSettingItems(uiState, settingsViewModel, highlightKey)
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.surround_downmix_title)) {
+                                SurroundDownmixSettings(highlightKey)
                             }
 
                             SettingsSubsection(title = stringResource(R.string.engine_playback_extras_section)) {

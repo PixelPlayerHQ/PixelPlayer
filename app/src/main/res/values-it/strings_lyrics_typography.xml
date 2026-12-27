@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Prossime righe</string>
+    <string name="lyrics_typography_current_section">Riga corrente</string>
+    <string name="lyrics_typography_search_subtitle">Font, spessore e contorno</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Per tutte le righe che non vengono cantate</string>
+    <string name="lyrics_typography_current_font_subtitle">Per la riga che viene cantata</string>
+    <string name="lyrics_typography_font_title">Font</string>
+    <string name="lyrics_typography_font_app">Font dell\'app</string>
+    <string name="lyrics_typography_font_system">Font di sistema</string>
+    <string name="lyrics_typography_font_clean">Pulito</string>
+    <string name="lyrics_typography_font_wide">Largo</string>
+    <string name="lyrics_typography_font_narrow">Stretto</string>
+    <string name="lyrics_typography_font_slanted">Inclinato</string>
+    <string name="lyrics_typography_font_poster">Manifesto</string>
+    <string name="lyrics_typography_font_tall">Alto</string>
+    <string name="lyrics_typography_weight_title">Spessore</string>
+    <string name="lyrics_typography_weight_subtitle">Quanto sono spesse le lettere</string>
+    <string name="lyrics_typography_weight_auto">Automatico</string>
+    <string name="lyrics_typography_weight_light">Leggero</string>
+    <string name="lyrics_typography_weight_regular">Normale</string>
+    <string name="lyrics_typography_weight_medium">Medio</string>
+    <string name="lyrics_typography_weight_semibold">Semigrassetto</string>
+    <string name="lyrics_typography_weight_bold">Grassetto</string>
+    <string name="lyrics_typography_weight_extrabold">Extra grassetto</string>
+    <string name="lyrics_typography_weight_black">Nero</string>
+    <string name="lyrics_typography_effect_title">Effetto</string>
+    <string name="lyrics_typography_effect_subtitle">Riempi le lettere o mostra solo il contorno</string>
+    <string name="lyrics_typography_effect_filled">Pieno</string>
+    <string name="lyrics_typography_effect_outline">Contorno</string>
+    <string name="lyrics_typography_outline_strength">Spessore del contorno</string>
+    <string name="lyrics_typography_extra_size_title">Dimensione extra della riga corrente</string>
+    <string name="lyrics_typography_extra_size_subtitle">Mostra la riga cantata più grande delle altre</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Ripristina i font dei testi</string>
+    <string name="lyrics_typography_reset_subtitle">Torna all\'aspetto predefinito di tutte le righe</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Lanjutkan audio panjang</string>
+    <string name="long_audio_resume_desc">Lanjutkan buku audio, podcast, dan mix dari posisi terakhir.</string>
+    <string name="long_audio_resume_mode_off">Nonaktif</string>
+    <string name="long_audio_resume_mode_off_desc">Lagu selalu dimulai dari awal.</string>
+    <string name="long_audio_resume_mode_ask">Tanya</string>
+    <string name="long_audio_resume_mode_ask_desc">Mulai dari awal dan menawarkan untuk melanjutkan.</string>
+    <string name="long_audio_resume_mode_automatic">Otomatis</string>
+    <string name="long_audio_resume_mode_automatic_desc">Melanjutkan tanpa bertanya.</string>
+    <string name="long_audio_resume_min_length">Durasi minimum</string>
+    <string name="long_audio_resume_minutes">%1$d mnt</string>
+    <string name="long_audio_resume_rewind">Mundur saat melanjutkan</string>
+    <string name="long_audio_resume_rewind_desc">Mundur sedikit agar mudah mengikuti kembali.</string>
+    <string name="long_audio_resume_rewind_none">Tanpa mundur</string>
+    <string name="long_audio_resume_prompt">Lanjutkan dari %1$s?</string>
+    <string name="long_audio_resume_continue">Lanjutkan</string>
+    <string name="long_audio_resume_start_over">Mulai dari awal</string>
+</resources>

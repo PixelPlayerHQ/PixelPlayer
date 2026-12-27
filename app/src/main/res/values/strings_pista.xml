@@ -15,7 +15,6 @@
     <string name="videos_see_all">See all</string>
     <string name="videos_today">Today</string>
     <string name="videos_yesterday">Yesterday</string>
-    <string name="videos_this_week">This week</string>
     <string name="videos_new">New</string>
     <string name="videos_watched">Watched</string>
     <string name="videos_minutes_left">%1$d min left</string>

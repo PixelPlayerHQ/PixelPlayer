@@ -87,7 +87,6 @@ import com.pixel.player.R
 import com.pixel.player.pista.PistaChip
 import com.pixel.player.pista.PistaTitleFont
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import java.util.Calendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -492,17 +491,22 @@ private fun AllVideos(
     }
 }
 
+/** The whole day a file arrived, such as "Hoy, 26 de diciembre de 2026". */
 private fun dayLabel(context: Context, timeMs: Long): String {
-    if (DateUtils.isToday(timeMs)) return context.getString(R.string.videos_today)
-    if (DateUtils.isToday(timeMs + DateUtils.DAY_IN_MILLIS)) return context.getString(R.string.videos_yesterday)
-    val now = System.currentTimeMillis()
-    if (now - timeMs < DateUtils.WEEK_IN_MILLIS) return context.getString(R.string.videos_this_week)
-    val then = Calendar.getInstance().apply { timeInMillis = timeMs }
-    val sameYear = then.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
-    val flags = DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_MONTH_DAY or
-        if (sameYear) DateUtils.FORMAT_NO_YEAR else DateUtils.FORMAT_SHOW_YEAR
-    return DateUtils.formatDateTime(context, timeMs, flags).replaceFirstChar(Char::uppercase)
+    val date = DateUtils.formatDateTime(context, timeMs, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR)
+    return when {
+        DateUtils.isToday(timeMs) -> context.getString(R.string.videos_today) + ", " + date
+        DateUtils.isToday(timeMs + DateUtils.DAY_IN_MILLIS) -> context.getString(R.string.videos_yesterday) + ", " + date
+        else -> date
+    }
 }
+
+/** The day and time a file arrived, short enough for its row. */
+private fun arrivalLabel(context: Context, timeMs: Long): String = DateUtils.formatDateTime(
+    context,
+    timeMs,
+    DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_YEAR or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH,
+)
 
 /** Calls [onClick] with the place of the thumbnail, from which the player grows. */
 @Composable
@@ -588,6 +592,11 @@ internal fun VideoRow(video: VideoItem, actions: VideoActions, onClick: (Rect?) 
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 color = MaterialTheme.colorScheme.onBackground,
+            )
+            Text(
+                remember(video.addedAtMs) { arrivalLabel(context, video.addedAtMs) },
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             val size = Formatter.formatShortFileSize(context, video.sizeBytes)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {

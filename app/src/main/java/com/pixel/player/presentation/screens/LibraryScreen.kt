@@ -209,6 +209,7 @@ import com.pixel.player.presentation.utils.clipCardCornersFallback
 import com.pixel.player.presentation.utils.endHalfShape
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.presentation.utils.seamlessSelectionScale
+import com.pixel.player.presentation.utils.steadyLineHeight
 import com.pixel.player.presentation.utils.startHalfShape
 import com.pixel.player.presentation.viewmodel.LibraryViewModel
 import com.pixel.player.presentation.selection.LibraryCategorySelection
@@ -3310,6 +3311,7 @@ private fun FolderPlaylistGrid(
 @Composable
 private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
     val previewSongs = remember(folder) { folder.allSongs().take(9).toImmutableList() }
+    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -3329,11 +3331,13 @@ private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 folder.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                style = nameStyle,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .steadyLineHeight(nameStyle)
             )
             Text(
                 formatSongCount(folder.totalSongCount),

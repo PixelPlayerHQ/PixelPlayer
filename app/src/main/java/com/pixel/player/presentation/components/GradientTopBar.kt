@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.ui.theme.RoundedSans
@@ -98,6 +99,9 @@ fun GenreGradientTopBar(
 }
 
 
+/** Width of everything in [HomeGradientTopBar] but the app's name: buttons, icons and padding. */
+private val HomeTopBarWidthWithoutName = 286.dp
+
 @Composable
 fun HomeGradientTopBar(
     onNavigationIconClick: () -> Unit,
@@ -154,8 +158,16 @@ fun HomeGradientTopBar(
                     onClick = onBetaClick
                 ) {
                     val appName = stringResource(R.string.app_name)
+                    val nameStyle = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold)
+                    val textMeasurer = rememberTextMeasurer(cacheSize = 1)
+                    val nameWidth = with(LocalDensity.current) {
+                        remember(textMeasurer, appName, nameStyle) {
+                            textMeasurer.measure(appName, nameStyle, maxLines = 1)
+                        }.size.width.toDp()
+                    }
                     // A narrow window has no room for the name beside the other buttons.
-                    val showName = LocalWindowInfo.current.containerDpSize.width >= 360.dp * LocalDensity.current.fontScale
+                    val showName =
+                        LocalWindowInfo.current.containerDpSize.width >= HomeTopBarWidthWithoutName + nameWidth
                     Icon(
                         painter = painterResource(R.drawable.pixelplayer_base_monochrome),
                         contentDescription = if (showName) null else appName,
@@ -164,8 +176,7 @@ fun HomeGradientTopBar(
                     if (showName) {
                         Text(
                             text = appName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            style = nameStyle,
                             maxLines = 1,
                             modifier = Modifier.padding(start = 8.dp)
                         )

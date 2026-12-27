@@ -62,6 +62,7 @@ import com.pixel.player.data.model.toLibraryTabIdOrNull
 import com.pixel.player.data.model.withEditableTags
 import com.pixel.player.data.provider.SharedArtworkContentProvider
 import com.pixel.player.data.radio.RadioStationMedia
+import com.pixel.player.data.playlist.PlaylistContents
 import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.CollagePattern
 import com.pixel.player.data.preferences.BlurPreferences
@@ -306,6 +307,7 @@ class PlayerViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val playlistContents: dagger.Lazy<PlaylistContents>,
     private val themePreferencesRepository: ThemePreferencesRepository,
     private val albumArtThemeDao: AlbumArtThemeDao,
     val syncManager: SyncManager,
@@ -1929,15 +1931,10 @@ class PlayerViewModel @Inject constructor(
         ) { picked -> picked?.let { (artistName, songs) -> playSongsShuffled(songs, artistName, startAtZero = true) } }
     }
 
-    /** Shuffles one of [playlistIds]. Songs that the library doesn't have at the moment are left out. */
+    /** Shuffles one of [playlistIds] with the songs its page would show, so a smart one is up to date. */
     fun shuffleRandomPlaylist(playlistIds: List<String>) {
         loadThenPlay(
-            load = {
-                playlistIds.randomOrNull()?.let { playlistPreferencesRepository.getPlaylistOnce(it) }?.let { playlist ->
-                    val songsById = musicRepository.getSongsByIdsOnce(playlist.songIds).associateBy { it.id }
-                    playlist to playlist.songIds.mapNotNull(songsById::get)
-                }
-            }
+            load = { playlistIds.randomOrNull()?.let { playlistContents.get().songsOf(it) } }
         ) { picked ->
             picked?.let { (playlist, songs) ->
                 playSongsShuffled(songs, playlist.name, playlistId = playlist.id, startAtZero = true)

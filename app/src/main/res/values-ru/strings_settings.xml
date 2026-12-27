@@ -372,4 +372,10 @@
     <string name="setcat_interface_scale_subtitle">Масштабировать интерфейс приложения без изменения настроек экрана Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">Это резервная копия старого формата (v%1$d). Некоторые новые модули могут быть недоступны.</string>
+    <string name="setcat_cue_sheets_title">CUE-листы</string>
+    <string name="setcat_cue_sheets_subtitle">Воспроизводить альбомы, сохранённые одним аудиообразом и файлом .cue, как отдельные треки. Выберите папку с файлами .cue; Android скрывает их от обычного сканирования.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">Папок подключено: %1$d. Нажмите, чтобы добавить ещё одну.</string>
+    <string name="setcat_cue_sheets_clear_title">Отвязать папки CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Аудиообразы снова будут индексироваться как один длинный трек.</string>
+    <string name="setcat_cue_sheets_folder_error">Не удалось открыть эту папку. Выберите папку на устройстве, например Music или корень SD-карты.</string>
 </resources>

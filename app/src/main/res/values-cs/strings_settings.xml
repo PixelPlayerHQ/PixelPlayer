@@ -372,4 +372,10 @@
     <string name="playback_speed_value">%1$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
     <string name="backup_warning_legacy_schema">Toto je starší záloha (v%1$d). Některé nové moduly nemusí být dostupné.</string>
+    <string name="setcat_cue_sheets_title">CUE listy</string>
+    <string name="setcat_cue_sheets_subtitle">Přehrávat alba ripovaná jako jeden zvukový obraz a soubor .cue jako samostatné skladby. Vyberte složku s .cue soubory; Android je při běžném skenu skrývá.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">Připojeno složek: %1$d. Klepnutím připojíte další.</string>
+    <string name="setcat_cue_sheets_clear_title">Odpojit složky CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Obrazy alb se budou znovu indexovat jako jedna dlouhá skladba.</string>
+    <string name="setcat_cue_sheets_folder_error">Tuto složku nelze otevřít. Vyberte složku v zařízení, například Music nebo kořen karty SD.</string>
 </resources>

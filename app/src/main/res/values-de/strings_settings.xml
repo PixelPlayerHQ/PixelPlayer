@@ -372,4 +372,10 @@
     <string name="setcat_interface_scale_subtitle">Die Oberfläche der App skalieren, ohne die Anzeigeeinstellungen von Android zu ändern.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>
     <string name="backup_warning_legacy_schema">Dies ist ein älteres Backup (v%1$d). Einige neue Module sind möglicherweise nicht verfügbar.</string>
+    <string name="setcat_cue_sheets_title">CUE-Sheets</string>
+    <string name="setcat_cue_sheets_subtitle">Alben, die als ein Audio-Image mit einer .cue-Datei vorliegen, als einzelne Titel abspielen. Wähle den Ordner mit den .cue-Dateien; Android blendet sie aus dem normalen Scan aus.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d Ordner verknüpft. Tippen, um einen weiteren hinzuzufügen.</string>
+    <string name="setcat_cue_sheets_clear_title">CUE-Ordner trennen</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Alben-Images werden wieder als ein langer Titel indexiert.</string>
+    <string name="setcat_cue_sheets_folder_error">Dieser Ordner konnte nicht geöffnet werden. Wähle einen Ordner auf dem Gerät, z. B. Music oder das Stammverzeichnis der SD-Karte.</string>
 </resources>

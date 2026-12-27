@@ -372,4 +372,10 @@
     <string name="setcat_interface_scale_subtitle">غيّر حجم واجهة التطبيق دون تغيير إعدادات العرض في Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">هذه نسخة احتياطية قديمة (v%1$d). قد لا تتوفر بعض الوحدات الجديدة.</string>
+    <string name="setcat_cue_sheets_title">أوراق CUE</string>
+    <string name="setcat_cue_sheets_subtitle">تشغيل الألبومات المنسوخة كصورة صوتية واحدة مع ملف .cue كمسارات منفصلة. اختر المجلد الذي يحتوي على ملفات .cue؛ يخفيها Android من الفحص العادي.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">المجلدات المرتبطة: %1$d. اضغط لربط مجلد آخر.</string>
+    <string name="setcat_cue_sheets_clear_title">فصل مجلدات CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">ستعود صور الألبومات إلى الفهرسة كمقطع واحد طويل.</string>
+    <string name="setcat_cue_sheets_folder_error">تعذر فتح هذا المجلد. اختر مجلدًا على الجهاز، مثل Music أو جذر بطاقة SD.</string>
 </resources>

@@ -365,4 +365,10 @@
     <string name="updates_notification_text">O PixelPlayer %1$s está pronto para instalar.</string>
     <string name="updates_notification_confirm_title">Concluir a atualização do PixelPlayer</string>
     <string name="updates_notification_confirm_text">Toque para confirmar a instalação.</string>
+    <string name="setcat_cue_sheets_title">Folhas CUE</string>
+    <string name="setcat_cue_sheets_subtitle">Reproduza álbuns extraídos como uma imagem de áudio mais um arquivo .cue como faixas separadas. Escolha a pasta que contém os arquivos .cue; o Android os oculta da verificação normal.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d pasta(s) vinculada(s). Toque para vincular outra pasta.</string>
+    <string name="setcat_cue_sheets_clear_title">Desvincular pastas CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">As imagens de álbum voltarão a ser indexadas como uma única faixa longa.</string>
+    <string name="setcat_cue_sheets_folder_error">Não foi possível abrir essa pasta. Escolha uma pasta no dispositivo, como Music ou a raiz do cartão SD.</string>
 </resources>

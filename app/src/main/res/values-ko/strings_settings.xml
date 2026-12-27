@@ -372,4 +372,10 @@
     <string name="setcat_interface_scale_subtitle">Android 디스플레이 설정을 변경하지 않고 앱 인터페이스 크기를 조절합니다.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">이전 버전 백업(v%1$d)입니다. 일부 새 모듈은 사용하지 못할 수 있습니다.</string>
+    <string name="setcat_cue_sheets_title">CUE 시트</string>
+    <string name="setcat_cue_sheets_subtitle">오디오 이미지와 .cue 파일로 된 앨범을 개별 트랙으로 재생합니다. .cue 파일이 있는 폴더를 선택하세요. Android는 일반 스캔에서 이 파일을 숨깁니다.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d개 폴더 연결됨. 탭하여 다른 폴더를 연결하세요.</string>
+    <string name="setcat_cue_sheets_clear_title">CUE 폴더 연결 해제</string>
+    <string name="setcat_cue_sheets_clear_subtitle">앨범 이미지가 다시 하나의 긴 트랙으로 인덱싱됩니다.</string>
+    <string name="setcat_cue_sheets_folder_error">해당 폴더를 열 수 없습니다. Music 또는 SD 카드 루트 등 기기의 폴더를 선택하세요.</string>
 </resources>

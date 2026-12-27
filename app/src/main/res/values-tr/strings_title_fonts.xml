@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Başlık yazı tipi</string>
+    <string name="title_fonts_description">Ana sayfa, kitaplık ve albümler gibi yerlerdeki büyük başlıkların yazı tipi. Yazı tipinde bulunmayan harfler sistem yazı tipiyle gösterilir.</string>
+    <string name="title_fonts_system_font_note">“%1$s” açık olduğundan başlıklar sistem yazı tipini kullanır.</string>
+    <string name="title_fonts_default">Varsayılan</string>
+    <string name="title_fonts_default_description">Her başlık kendi yazı tipini kullanır</string>
+    <string name="title_fonts_rounded">Yuvarlak</string>
+    <string name="title_fonts_wide">Geniş</string>
+    <string name="title_fonts_condensed">Dar</string>
+    <string name="title_fonts_slanted">Eğik</string>
+    <string name="title_fonts_light">İnce</string>
+    <string name="title_fonts_geometric">Geometrik</string>
+    <string name="title_fonts_serif">Serifli</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Макет плеера</string>
+    <string name="player_layout_subtitle">Как устроен полноэкранный плеер</string>
+    <string name="player_layout_default">По умолчанию</string>
+    <string name="player_layout_expressive">Выразительный</string>
+    <string name="player_layout_note">Выразительный макет используется на телефонах в вертикальном положении. В широких и очень низких окнах остаётся макет по умолчанию.</string>
+    <string name="player_layout_square_cover_title">Квадратная обложка</string>
+    <string name="player_layout_square_cover_subtitle">Показывать обложку с отступами и скруглёнными углами, а не от края до края</string>
+</resources>

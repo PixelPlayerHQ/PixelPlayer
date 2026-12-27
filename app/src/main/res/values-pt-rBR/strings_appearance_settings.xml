@@ -23,6 +23,5 @@
     <string name="navbar_style_settings_note">A prévia é desenhada no tamanho real da barra, com suas cores. Toque nas abas para ver o indicador de seleção e use Aplicar para manter o que você vê. Em janelas largas, como em um tablet, uma barra lateral substitui esta barra, e o estilo e o modo compacto não têm efeito.</string>
     <string name="navbar_style_settings_apply">Aplicar</string>
     <string name="navbar_style_settings_applied">Aplicado</string>
-    <string name="setcat_theme_preset_desc_app_colors">O padrão usa as cores do próprio app. AMOLED usa superfícies em preto puro e permanece sempre escuro.</string>
     <string name="setcat_player_theme_app_colors">Cores do app</string>
 </resources>

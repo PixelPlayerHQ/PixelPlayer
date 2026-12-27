@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Expressivo</string>
+    <string name="nav_expressive_description">Uma barra flutuante baixa. A aba aberta é uma pílula larga com o nome, e as outras são ícones</string>
+    <string name="nav_expressive_collapse_title">Recolher ao rolar</string>
+    <string name="nav_expressive_collapse_subtitle">Rolar para baixo reduz a barra a uma pequena pílula ao lado do mini reprodutor. Role para cima ou toque na pílula para trazê-la de volta.</string>
+    <string name="nav_expressive_always_title">Sempre recolhida</string>
+    <string name="nav_expressive_always_subtitle">Mantém a barra como uma pequena pílula. Toque nela para escolher outra aba.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Mostrar todas as abas</string>
+</resources>

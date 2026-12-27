@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Alt Panel Bulanıklığı</string>
+    <string name="sheet_blur_subtitle">Alttan açılan menülerin ve panellerin arkasındaki uygulamayı bulanıklaştırır.</string>
+    <string name="sheet_blur_needs_android_12">Menülerin ve panellerin arkasındaki bulanıklık Android 12 veya üstünü gerektirir.</string>
+    <string name="sheet_blur_nav_bar_title">Gezinme Çubuğu Bulanıklığı</string>
+    <string name="sheet_blur_nav_bar_subtitle">Gezinme çubuğunun arkasında kayan içeriği bulanıklaştırır.</string>
+</resources>

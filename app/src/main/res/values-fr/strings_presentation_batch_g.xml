@@ -363,8 +363,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Comment votre temps d\'écoute est réparti sur vos titres préférés.</string>
     <string name="presentation_batch_g_streaming_subtitle">Diffusez de la musique depuis vos comptes cloud</string>
     <string name="presentation_batch_g_streaming_title">Streaming Cloud</string>
-    <string name="presentation_batch_g_topbar_build_debug">Débogage</string>
-    <string name="presentation_batch_g_topbar_build_stable">Stable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Journal des modifications</string>
     <string name="presentation_batch_g_yes">Oui</string>
     <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.\n\n« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.\n\nLa barre oblique inverse (\\) permet d\'échapper les délimiteurs de caractères.</string>

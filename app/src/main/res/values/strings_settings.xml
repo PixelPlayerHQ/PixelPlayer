@@ -123,7 +123,6 @@
     <string name="setcat_global_now_playing_theme_title">Use now playing colors across the app</string>
     <string name="setcat_global_now_playing_theme_subtitle">Colors the whole app from the current song\'s album art. Light and dark mode are still respected.</string>
     <string name="setcat_theme_preset_label">Theme preset</string>
-    <string name="setcat_theme_preset_desc">Default follows your wallpaper colors. AMOLED uses true black surfaces and always stays dark.</string>
     <string name="setcat_theme_preset_default">Default</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_system_font_title">Use system font</string>

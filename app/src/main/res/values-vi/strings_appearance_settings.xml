@@ -23,6 +23,5 @@
     <string name="navbar_style_settings_note">Bản xem trước hiển thị đúng kích thước thật của thanh, theo màu của bạn. Nhấn vào các tab để xem chỉ báo mục được chọn và dùng Áp dụng để giữ lại cấu hình này. Trong cửa sổ rộng, chẳng hạn trên máy tính bảng, thanh này được thay bằng thanh điều hướng bên nên kiểu thanh và chế độ thu gọn không có tác dụng.</string>
     <string name="navbar_style_settings_apply">Áp dụng</string>
     <string name="navbar_style_settings_applied">Đã áp dụng</string>
-    <string name="setcat_theme_preset_desc_app_colors">Mặc định dùng màu riêng của ứng dụng. AMOLED dùng bề mặt đen tuyền và luôn ở chế độ tối.</string>
     <string name="setcat_player_theme_app_colors">Màu của ứng dụng</string>
 </resources>

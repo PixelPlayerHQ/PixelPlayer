@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Reprendre les longs titres</string>
+    <string name="long_audio_resume_desc">Reprend les livres audio, podcasts et mix là où vous les avez laissés.</string>
+    <string name="long_audio_resume_mode_off">Désactivé</string>
+    <string name="long_audio_resume_mode_off_desc">Les titres commencent toujours au début.</string>
+    <string name="long_audio_resume_mode_ask">Demander</string>
+    <string name="long_audio_resume_mode_ask_desc">Commence au début et propose de reprendre.</string>
+    <string name="long_audio_resume_mode_automatic">Automatique</string>
+    <string name="long_audio_resume_mode_automatic_desc">Reprend sans demander.</string>
+    <string name="long_audio_resume_min_length">Durée minimale</string>
+    <string name="long_audio_resume_minutes">%1$d min</string>
+    <string name="long_audio_resume_rewind">Retour en arrière à la reprise</string>
+    <string name="long_audio_resume_rewind_desc">Revient un peu en arrière pour retrouver le fil.</string>
+    <string name="long_audio_resume_rewind_none">Aucun retour</string>
+    <string name="long_audio_resume_prompt">Reprendre à %1$s ?</string>
+    <string name="long_audio_resume_continue">Reprendre</string>
+    <string name="long_audio_resume_start_over">Depuis le début</string>
+</resources>

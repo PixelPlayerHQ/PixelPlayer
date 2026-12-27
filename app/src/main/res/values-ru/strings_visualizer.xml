@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visualizer_title">Визуализатор</string>
+    <string name="visualizer_settings_subtitle">Фигуры на весь экран, которые движутся под музыку</string>
+    <string name="visualizer_open">Открыть визуализатор</string>
+    <string name="visualizer_open_subtitle">Коснитесь экрана, чтобы показать управление</string>
+    <string name="visualizer_style">Стиль</string>
+    <string name="visualizer_style_bars">Столбцы</string>
+    <string name="visualizer_style_wave">Волна</string>
+    <string name="visualizer_style_ring">Кольцо</string>
+    <string name="visualizer_style_aurora">Сияние</string>
+    <string name="visualizer_style_particles">Частицы</string>
+    <string name="visualizer_style_shapes">Фигуры</string>
+    <string name="visualizer_options">Параметры</string>
+    <string name="visualizer_reactivity">Чувствительность</string>
+    <string name="visualizer_percent">%1$d %%</string>
+    <string name="visualizer_react_to_beat">Реагировать на ритм</string>
+    <string name="visualizer_react_to_beat_subtitle">Фигуры увеличиваются под басы</string>
+    <string name="visualizer_show_cover">Показывать обложку</string>
+    <string name="visualizer_show_cover_subtitle">В центре экрана</string>
+    <string name="visualizer_show_title">Показывать название трека</string>
+    <string name="visualizer_show_title_subtitle">Даже когда управление скрыто</string>
+    <string name="visualizer_change_style">Сменить стиль</string>
+    <string name="visualizer_show_controls">Показать управление</string>
+    <string name="visualizer_hide_controls">Скрыть управление</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Fonte dos títulos</string>
+    <string name="title_fonts_description">A fonte dos títulos grandes, por exemplo no Início, na biblioteca e nos álbuns. Letras que uma fonte não tem aparecem na fonte do sistema.</string>
+    <string name="title_fonts_system_font_note">“%1$s” está ativado, então os títulos mantêm a fonte do sistema.</string>
+    <string name="title_fonts_default">Padrão</string>
+    <string name="title_fonts_default_description">Cada título mantém sua própria fonte</string>
+    <string name="title_fonts_rounded">Arredondada</string>
+    <string name="title_fonts_wide">Larga</string>
+    <string name="title_fonts_condensed">Condensada</string>
+    <string name="title_fonts_slanted">Inclinada</string>
+    <string name="title_fonts_light">Leve</string>
+    <string name="title_fonts_geometric">Geométrica</string>
+    <string name="title_fonts_serif">Com serifa</string>
+</resources>

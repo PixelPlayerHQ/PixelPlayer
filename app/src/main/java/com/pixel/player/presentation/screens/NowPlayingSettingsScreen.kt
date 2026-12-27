@@ -20,8 +20,10 @@ import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -103,6 +105,16 @@ fun NowPlayingSettingsScreen(
             item(key = "now_playing_settings") {
                 Column {
                     NowPlayingSettingsSubsection(title = stringResource(R.string.now_playing_settings_group_style)) {
+                        SettingsItem(
+                            title = stringResource(R.string.player_layout_title),
+                            subtitle = stringResource(R.string.player_layout_subtitle),
+                            leadingIcon = { Icon(Icons.Rounded.ViewAgenda, null, tint = MaterialTheme.colorScheme.secondary) },
+                            trailingIcon = {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_player_layout", highlightKey),
+                            onClick = { navController.navigateSafely(Screen.PlayerLayoutSettings.route) }
+                        )
                         ThemeSelectorItem(
                             label = stringResource(R.string.setcat_player_theme_label),
                             description = stringResource(R.string.setcat_player_theme_desc),
@@ -198,6 +210,18 @@ fun NowPlayingSettingsScreen(
                             },
                             modifier = Modifier.settingHighlight("item_now_playing_player_buttons", highlightKey),
                             onClick = { showPlayerButtonsSheet = true }
+                        )
+                        SettingsItem(
+                            title = stringResource(R.string.visualizer_title),
+                            subtitle = stringResource(R.string.visualizer_settings_subtitle),
+                            leadingIcon = {
+                                Icon(Icons.Rounded.BubbleChart, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            trailingIcon = {
+                                Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_visualizer", highlightKey),
+                            onClick = { navController.navigateSafely(Screen.VisualizerSettings.route) }
                         )
                         ThemeSelectorItem(
                             label = stringResource(R.string.setting_mini_player_progress_title),

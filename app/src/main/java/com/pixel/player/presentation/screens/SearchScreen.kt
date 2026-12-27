@@ -37,7 +37,6 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import com.pixel.player.ui.theme.ShapeCache
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AllInclusive
@@ -141,12 +140,14 @@ import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.presentation.components.DelayedLoadingIndicator
 import com.pixel.player.presentation.components.MergePlaylistsDialog
 import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.PlaylistCover
 import com.pixel.player.presentation.components.playlistCoverSongs
 import com.pixel.player.presentation.components.DeferredPaddingValues
 import com.pixel.player.presentation.components.rememberLastShown
+import com.pixel.player.presentation.components.mainScreenBottomGradientLayer
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import com.pixel.player.presentation.navigation.Screen
@@ -230,11 +231,11 @@ fun SearchScreen(
     var searchQuery by rememberSaveable { mutableStateOf(playerViewModel.searchQuery) }
     val statusBarTopInset = WindowInsets.systemBars.asPaddingValues().calculateTopPadding()
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
+    val navBarLayout = LocalNavBarLayout.current
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
-    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(navBarLayout, systemNavBarInset, useNavigationRail)
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarLayout, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     var playlistSheetSongs by remember { mutableStateOf<ImmutableList<Song>>(persistentListOf()) }
     CloudDownloadToasts(cloudDownloadsViewModel)
@@ -800,6 +801,7 @@ fun SearchScreen(
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
                     .height(bottomGradientHeight)
+                    .mainScreenBottomGradientLayer(navBarLayout)
                     .background(brush = bottomGradientBrush)
             )
         }
@@ -1703,7 +1705,7 @@ fun SearchResultArtistItem(
                     targetSize = SmartImageListTargetSize,
                     modifier = Modifier
                         .size(56.dp)
-                        .clip(ShapeCache.expressiveAvatar)
+                        .clip(CircleShape)
                 )
             } else {
                 Icon(
@@ -1711,7 +1713,7 @@ fun SearchResultArtistItem(
                     contentDescription = stringResource(R.string.cd_artist_icon),
                     modifier = Modifier
                         .size(56.dp)
-                        .background(MaterialTheme.colorScheme.tertiaryContainer, ShapeCache.expressiveAvatar)
+                        .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
                         .padding(12.dp),
                     tint = MaterialTheme.colorScheme.onTertiaryContainer
                 )

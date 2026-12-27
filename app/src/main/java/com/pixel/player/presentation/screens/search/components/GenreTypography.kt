@@ -157,36 +157,36 @@ object GenreTypography {
      * combination of axes while the first text with it is measured, and Compose keeps only 16, so
      * all titles share these twelve.
      */
-    private enum class TitleFace(val fonts: List<TitleFont>) {
+    private enum class TitleFace(val fonts: List<GenreFont>) {
         WIDE(
             listOf(
-                TitleFont(weight = 730, width = 148f, slant = 0f, grade = 40, rond = 40f, xtra = 534f, yopq = 100f, ytlc = 516f),
-                TitleFont(weight = 640, width = 136f, slant = -4f, grade = 0, rond = 90f, xtra = 520f, yopq = 92f, ytlc = 500f),
-                TitleFont(weight = 690, width = 142f, slant = -8f, grade = -40, rond = 62f, xtra = 508f, yopq = 84f, ytlc = 522f),
-                TitleFont(weight = 590, width = 130f, slant = -12f, grade = 55, rond = 24f, xtra = 528f, yopq = 96f, ytlc = 494f)
+                GenreFont(weight = 730, width = 148f, slant = 0f, grade = 40, rond = 40f, xtra = 534f, yopq = 100f, ytlc = 516f),
+                GenreFont(weight = 640, width = 136f, slant = -4f, grade = 0, rond = 90f, xtra = 520f, yopq = 92f, ytlc = 500f),
+                GenreFont(weight = 690, width = 142f, slant = -8f, grade = -40, rond = 62f, xtra = 508f, yopq = 84f, ytlc = 522f),
+                GenreFont(weight = 590, width = 130f, slant = -12f, grade = 55, rond = 24f, xtra = 528f, yopq = 96f, ytlc = 494f)
             )
         ),
         MEDIUM(
             listOf(
-                TitleFont(weight = 680, width = 130f, slant = 0f, grade = 20, rond = 50f, xtra = 528f, yopq = 98f, ytlc = 508f),
-                TitleFont(weight = 620, width = 122f, slant = -4f, grade = 0, rond = 100f, xtra = 514f, yopq = 90f, ytlc = 494f),
-                TitleFont(weight = 650, width = 126f, slant = -8f, grade = -20, rond = 74f, xtra = 504f, yopq = 82f, ytlc = 514f),
-                TitleFont(weight = 570, width = 116f, slant = -12f, grade = 28, rond = 38f, xtra = 522f, yopq = 94f, ytlc = 488f)
+                GenreFont(weight = 680, width = 130f, slant = 0f, grade = 20, rond = 50f, xtra = 528f, yopq = 98f, ytlc = 508f),
+                GenreFont(weight = 620, width = 122f, slant = -4f, grade = 0, rond = 100f, xtra = 514f, yopq = 90f, ytlc = 494f),
+                GenreFont(weight = 650, width = 126f, slant = -8f, grade = -20, rond = 74f, xtra = 504f, yopq = 82f, ytlc = 514f),
+                GenreFont(weight = 570, width = 116f, slant = -12f, grade = 28, rond = 38f, xtra = 522f, yopq = 94f, ytlc = 488f)
             )
         ),
         NARROW(
             listOf(
-                TitleFont(weight = 600, width = 84f, slant = 0f, grade = 12, rond = 34f, xtra = 508f, yopq = 88f, ytlc = 498f),
-                TitleFont(weight = 540, width = 76f, slant = -2f, grade = 0, rond = 64f, xtra = 498f, yopq = 82f, ytlc = 484f),
-                TitleFont(weight = 570, width = 80f, slant = -4f, grade = -14, rond = 46f, xtra = 490f, yopq = 78f, ytlc = 504f),
-                TitleFont(weight = 510, width = 74f, slant = -6f, grade = 16, rond = 26f, xtra = 502f, yopq = 86f, ytlc = 478f)
+                GenreFont(weight = 600, width = 84f, slant = 0f, grade = 12, rond = 34f, xtra = 508f, yopq = 88f, ytlc = 498f),
+                GenreFont(weight = 540, width = 76f, slant = -2f, grade = 0, rond = 64f, xtra = 498f, yopq = 82f, ytlc = 484f),
+                GenreFont(weight = 570, width = 80f, slant = -4f, grade = -14, rond = 46f, xtra = 490f, yopq = 78f, ytlc = 504f),
+                GenreFont(weight = 510, width = 74f, slant = -6f, grade = 16, rond = 26f, xtra = 502f, yopq = 86f, ytlc = 478f)
             )
         )
     }
 
     /** One set of `gflex_variable` axes. */
     @OptIn(ExperimentalTextApi::class)
-    private class TitleFont(
+    private class GenreFont(
         val weight: Int,
         width: Float,
         slant: Float,

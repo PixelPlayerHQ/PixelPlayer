@@ -43,7 +43,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -78,6 +77,7 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.importer.PlaylistTextParser
 import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
@@ -471,7 +471,7 @@ private fun FixMatchSheet(row: ImportRow, viewModel: PlaylistImportViewModel, on
     val songs = searchResults?.songs.orEmpty()
     // Only once the search for the current text has run.
     val foundNothing = songs.isEmpty() && query.isNotBlank() && searchResults?.query == query.trim()
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         // One height however many results there are, so the sheet does not jump while typing.
         LazyColumn(
             Modifier.fillMaxWidth().height(560.dp).imePadding(),

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Громкость объёмного звука в стерео</string>
+    <string name="surround_downmix_desc">Насколько громко треки 5.1 и 7.1 звучат в стереоколонках и наушниках.</string>
+    <string name="surround_downmix_clip_safe">Без перегрузки</string>
+    <string name="surround_downmix_clip_safe_desc">Самый тихий вариант. Пики всегда проходят без изменений.</string>
+    <string name="surround_downmix_balanced">Сбалансированная</string>
+    <string name="surround_downmix_balanced_desc">Громче на 4,6 дБ. Самые громкие пики смягчаются.</string>
+    <string name="surround_downmix_full">Полная</string>
+    <string name="surround_downmix_full_desc">Громче на 7,7 дБ. Пики смягчаются чаще.</string>
+</resources>

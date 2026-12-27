@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Font dei titoli</string>
+    <string name="title_fonts_description">Il font dei titoli grandi, ad esempio nella Home, nella libreria e negli album. Le lettere che un font non ha vengono mostrate con il font di sistema.</string>
+    <string name="title_fonts_system_font_note">“%1$s” è attivo, quindi i titoli mantengono il font di sistema.</string>
+    <string name="title_fonts_default">Predefinito</string>
+    <string name="title_fonts_default_description">Ogni titolo mantiene il proprio font</string>
+    <string name="title_fonts_rounded">Arrotondato</string>
+    <string name="title_fonts_wide">Largo</string>
+    <string name="title_fonts_condensed">Stretto</string>
+    <string name="title_fonts_slanted">Inclinato</string>
+    <string name="title_fonts_light">Leggero</string>
+    <string name="title_fonts_geometric">Geometrico</string>
+    <string name="title_fonts_serif">Con grazie</string>
+</resources>

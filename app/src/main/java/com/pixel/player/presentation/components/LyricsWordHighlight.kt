@@ -20,12 +20,14 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MultiContentMeasurePolicy
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -266,6 +268,7 @@ internal fun SyncedWordFlow(
     highlightStyle: LyricsWordHighlightStyle,
     motionEnabled: Boolean,
     lyricsAlignment: String,
+    fade: LyricLookFade? = null,
     modifier: Modifier = Modifier
 ) {
     // A word wider than the row (a whole CJK line has no spaces) wraps inside its own text.
@@ -288,11 +291,16 @@ internal fun SyncedWordFlow(
     val wordGap = remember(style.fontSize, density) {
         if (style.fontSize.isSpecified) with(density) { (style.fontSize * WORD_GAP_EM).toDp() } else 3.dp
     }
-    val measurePolicy = remember(wordGap, lyricsAlignment) { wordRowsMeasurePolicy(wordGap, lyricsAlignment) }
+    val measurePolicy = remember(wordGap, lyricsAlignment, fade != null) {
+        wordRowsMeasurePolicy(wordGap, lyricsAlignment, showsBothLooks = fade != null)
+    }
     // The words follow the language of the lyrics, not the one of the interface.
     val direction = remember(clusters) { clusters.firstNotNullOfOrNull { readingDirection(it.text) } }
     // Words that wrap inside, by index, broken into rows where their bold text breaks.
     val wrappedClusters = remember(clusters, wrapsAsBold) { mutableStateMapOf<Int, LyricClusterText>() }
+    val sharedRows = remember(clusters, style, fade?.waiting) {
+        if (fade == null) null else clusters.map { SharedLyricRows(it.text) }
+    }
 
     CompositionLocalProvider(LocalLayoutDirection provides (direction ?: LocalLayoutDirection.current)) {
         Layout(
@@ -300,8 +308,16 @@ internal fun SyncedWordFlow(
                 {
                     clusters.forEachIndexed { index, cluster ->
                         key(index) {
+                            val rows = sharedRows?.get(index)
+                            val shownCluster = if (rows == null) {
+                                wrappedClusters[index] ?: cluster
+                            } else {
+                                remember(cluster, rows.currentBreaks) {
+                                    if (rows.currentBreaks.isEmpty()) cluster else cluster.brokenAt(rows.currentBreaks)
+                                }
+                            }
                             LyricWordCluster(
-                                cluster = wrappedClusters[index] ?: cluster,
+                                cluster = shownCluster,
                                 sungLine = sungLine,
                                 highlightAlpha = highlightAlpha,
                                 nextClusterStartMs = clusters.getOrNull(index + 1)?.startTimeMs,
@@ -312,13 +328,38 @@ internal fun SyncedWordFlow(
                                 unhighlightedColor = unhighlightedColor,
                                 highlightStyle = highlightStyle,
                                 motionEnabled = motionEnabled,
-                                textAlign = textAlign
+                                textAlign = textAlign,
+                                onTextLayout = if (rows == null) null else rows::onCurrentLayout,
+                                modifier = if (fade == null) Modifier else Modifier.sungLook(fade)
                             )
                         }
                     }
                 },
                 {
-                    if (wrapsAsBold) {
+                    if (fade != null && sharedRows != null) {
+                        val waitingColor = ColorProducer { unhighlightedColor }
+                        clusters.forEachIndexed { index, cluster ->
+                            key(index) {
+                                val rows = sharedRows[index]
+                                LyricText(
+                                    text = remember(cluster, rows.waitingBreaks) {
+                                        if (rows.waitingBreaks.isEmpty()) {
+                                            cluster.text
+                                        } else {
+                                            WrappedLyricText(cluster.text, rows.waitingBreaks).text
+                                        }
+                                    },
+                                    style = fade.waiting,
+                                    color = waitingColor,
+                                    textAlign = textAlign,
+                                    onTextLayout = rows::onWaitingLayout,
+                                    modifier = Modifier
+                                        .waitingLook(fade)
+                                        .clearAndSetSemantics { }
+                                )
+                            }
+                        }
+                    } else if (wrapsAsBold) {
                         clusters.forEachIndexed { index, cluster ->
                             Text(
                                 text = cluster.text,
@@ -352,8 +393,11 @@ private val WordRowGap = 4.dp
  * Sets the words of a line in rows. A line that turns bold while it is sung also passes its words in
  * bold; those are not drawn and only decide where a row ends. So no word changes its row with the
  * weight, and the spaces between the words are even in both.
+ *
+ * With [showsBothLooks] the second words are those of the waiting look. They are drawn as well, so a
+ * row only takes the words that fit in both looks.
  */
-private fun wordRowsMeasurePolicy(wordGap: Dp, lyricsAlignment: String) =
+private fun wordRowsMeasurePolicy(wordGap: Dp, lyricsAlignment: String, showsBothLooks: Boolean) =
     MultiContentMeasurePolicy { (words, boldWords), constraints ->
         val maxWidth = constraints.maxWidth
         val wordConstraints = Constraints(maxWidth = maxWidth)
@@ -361,22 +405,31 @@ private fun wordRowsMeasurePolicy(wordGap: Dp, lyricsAlignment: String) =
         val rulers = if (boldWords.isEmpty()) placeables else boldWords.map { it.measure(wordConstraints) }
         val gapPx = wordGap.roundToPx()
         val rowGapPx = WordRowGap.roundToPx()
-        val rows = wrapWords(IntArray(rulers.size) { rulers[it].width }, gapPx, maxWidth)
+        val widthsPx = IntArray(rulers.size) {
+            if (showsBothLooks) maxOf(rulers[it].width, placeables[it].width) else rulers[it].width
+        }
+        val rows = wrapWords(widthsPx, gapPx, maxWidth)
         val rowHeights = rows.map { row -> row.maxOf { maxOf(placeables[it].height, rulers[it].height) } }
 
         layout(maxWidth, rowHeights.sum() + rowGapPx * (rows.size - 1).coerceAtLeast(0)) {
-            var y = 0
-            rows.forEachIndexed { rowIndex, row ->
-                val freePx = maxWidth - row.sumOf { placeables[it].width } - gapPx * (row.last - row.first)
+            fun placeRow(shown: List<Placeable>, row: IntRange, y: Int, rowHeight: Int) {
+                val freePx = maxWidth - row.sumOf { shown[it].width } - gapPx * (row.last - row.first)
                 var x = when (lyricsAlignment) {
                     "center" -> freePx / 2
                     "right" -> freePx
                     else -> 0
                 }
                 for (index in if (layoutDirection == LayoutDirection.Rtl) row.reversed() else row) {
-                    placeables[index].place(x, y)
-                    x += placeables[index].width + gapPx
+                    val word = shown[index]
+                    word.place(x, if (showsBothLooks) y + (rowHeight - word.height) / 2 else y)
+                    x += word.width + gapPx
                 }
+            }
+
+            var y = 0
+            rows.forEachIndexed { rowIndex, row ->
+                placeRow(placeables, row, y, rowHeights[rowIndex])
+                if (showsBothLooks) placeRow(rulers, row, y, rowHeights[rowIndex])
                 y += rowHeights[rowIndex] + rowGapPx
             }
         }
@@ -420,7 +473,9 @@ private fun LyricWordCluster(
     unhighlightedColor: Color,
     highlightStyle: LyricsWordHighlightStyle,
     motionEnabled: Boolean,
-    textAlign: TextAlign
+    textAlign: TextAlign,
+    onTextLayout: ((TextLayoutResult) -> Unit)?,
+    modifier: Modifier
 ) {
     val density = LocalDensity.current
     val fontSizePx = remember(style.fontSize, density) {
@@ -474,6 +529,15 @@ private fun LyricWordCluster(
     } else {
         Modifier
     }
+    val outlineModifier = if (style.isOutlined) {
+        val erasesLetters = remember(cluster) { !cluster.text.holdsEmoji() }
+        Modifier.drawWithContent {
+            drawContent()
+            if (erasesLetters) layoutHolder.layout?.let { eraseLetters(it) }
+        }
+    } else {
+        Modifier
+    }
     val sweepModifier = Modifier.drawWithContent {
         drawContent()
         val lineAlpha = highlightAlpha.value
@@ -512,8 +576,14 @@ private fun LyricWordCluster(
         color = unhighlightedColor,
         fontWeight = fontWeight,
         textAlign = textAlign,
-        onTextLayout = { layoutHolder.layout = it },
-        modifier = liftModifier.then(sweepModifier)
+        onTextLayout = {
+            layoutHolder.layout = it
+            onTextLayout?.invoke(it)
+        },
+        modifier = modifier
+            .then(liftModifier)
+            .then(outlineModifier)
+            .then(sweepModifier)
     )
 }
 

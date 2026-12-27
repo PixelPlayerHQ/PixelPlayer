@@ -120,8 +120,8 @@ internal class WrappedLyricText(source: String, private val wraps: IntArray, dir
     }
 }
 
-private const val LEFT_TO_RIGHT_MARK = '\u200E'
-private const val RIGHT_TO_LEFT_MARK = '\u200F'
+internal const val LEFT_TO_RIGHT_MARK = '\u200E'
+internal const val RIGHT_TO_LEFT_MARK = '\u200F'
 
 /**
  * A line of lyrics without word timings. With [wrapsAsBold] it breaks into rows where its bold text

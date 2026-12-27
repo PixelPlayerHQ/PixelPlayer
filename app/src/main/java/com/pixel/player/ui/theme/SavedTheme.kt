@@ -7,9 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.data.preferences.AppThemeMode
+import com.pixel.player.data.preferences.BlurPreferences
 import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.presentation.components.BottomSheetBlurHost
 import kotlinx.coroutines.flow.combine
 
 /**
@@ -25,9 +27,10 @@ fun SavedPixelPlayerTheme(
     val settings by remember(themePreferencesRepository, userPreferencesRepository) {
         combine(
             themePreferencesRepository.appThemeModeFlow,
-            themePreferencesRepository.themePresetFlow,
+            themePreferencesRepository.themePresetFlow.withPresetSchemeReady(),
             themePreferencesRepository.interfaceAppearanceFlow,
             userPreferencesRepository.useSmoothCornersFlow,
+            themePreferencesRepository.blurPreferencesFlow,
             ::SavedTheme
         )
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -42,7 +45,9 @@ fun SavedPixelPlayerTheme(
         themePreset = theme.preset,
         useSystemFont = theme.appearance.useSystemFont
     ) {
-        CompositionLocalProvider(LocalUseSmoothCorners provides theme.useSmoothCorners, content = content)
+        CompositionLocalProvider(LocalUseSmoothCorners provides theme.useSmoothCorners) {
+            BottomSheetBlurHost(isEnabled = theme.blur.bottomSheetBlurActive, content = content)
+        }
     }
 }
 
@@ -50,5 +55,6 @@ private data class SavedTheme(
     val mode: String,
     val preset: String,
     val appearance: InterfaceAppearance,
-    val useSmoothCorners: Boolean
+    val useSmoothCorners: Boolean,
+    val blur: BlurPreferences
 )

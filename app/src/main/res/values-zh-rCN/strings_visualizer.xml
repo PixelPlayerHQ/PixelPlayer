@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visualizer_title">可视化</string>
+    <string name="visualizer_settings_subtitle">随音乐舞动的全屏图形</string>
+    <string name="visualizer_open">打开可视化</string>
+    <string name="visualizer_open_subtitle">点按屏幕可显示控件</string>
+    <string name="visualizer_style">样式</string>
+    <string name="visualizer_style_bars">柱状</string>
+    <string name="visualizer_style_wave">波浪</string>
+    <string name="visualizer_style_ring">圆环</string>
+    <string name="visualizer_style_aurora">极光</string>
+    <string name="visualizer_style_particles">粒子</string>
+    <string name="visualizer_style_shapes">图形</string>
+    <string name="visualizer_options">选项</string>
+    <string name="visualizer_reactivity">灵敏度</string>
+    <string name="visualizer_percent">%1$d%%</string>
+    <string name="visualizer_react_to_beat">随节拍律动</string>
+    <string name="visualizer_react_to_beat_subtitle">图形随低音变大</string>
+    <string name="visualizer_show_cover">显示封面</string>
+    <string name="visualizer_show_cover_subtitle">位于屏幕中央</string>
+    <string name="visualizer_show_title">显示歌曲名称</string>
+    <string name="visualizer_show_title_subtitle">控件隐藏时也显示</string>
+    <string name="visualizer_change_style">更换样式</string>
+    <string name="visualizer_show_controls">显示控件</string>
+    <string name="visualizer_hide_controls">隐藏控件</string>
+</resources>

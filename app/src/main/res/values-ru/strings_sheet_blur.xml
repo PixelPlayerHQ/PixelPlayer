@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Размытие за нижними панелями</string>
+    <string name="sheet_blur_subtitle">Размывает приложение за меню и панелями, которые открываются снизу.</string>
+    <string name="sheet_blur_needs_android_12">Для размытия за меню и панелями нужен Android 12 или новее.</string>
+    <string name="sheet_blur_nav_bar_title">Размытие панели навигации</string>
+    <string name="sheet_blur_nav_bar_subtitle">Размывает то, что прокручивается за панелью навигации.</string>
+</resources>

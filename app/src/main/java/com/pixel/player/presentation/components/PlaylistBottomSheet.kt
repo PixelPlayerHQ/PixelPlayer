@@ -28,7 +28,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
@@ -106,7 +105,7 @@ fun PlaylistBottomSheet(
         PlaylistPickerSelection(initialPlaylistIds, edits, songs.size)
     }
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         sheetGesturesEnabled = false,
@@ -201,7 +200,6 @@ fun PlaylistBottomSheet(
                     onMainActionClick = {
                         showCreatePlaylistDialog = true
                     },
-                    iconRotation = { 0f },
                     showSortButton = false,
                     onSortClick = { },
                     isPlaylistTab = true,

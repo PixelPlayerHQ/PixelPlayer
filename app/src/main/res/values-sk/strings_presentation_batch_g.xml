@@ -179,8 +179,6 @@
     <string name="presentation_batch_g_artist_rescan_banner_body">Nastavenia interpretov sa zmenili. Znova prehľadajte knižnicu, aby sa zmeny prejavili.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Prehľadáva sa…</string>
     <string name="presentation_batch_g_artist_rescan">Znova prehľadať</string>
-    <string name="presentation_batch_g_topbar_build_stable">Stabilná</string>
-    <string name="presentation_batch_g_topbar_build_debug">Ladiaca</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Zmeny vo verziách</string>
     <string name="presentation_batch_g_lyrics_mode_synced">Synchronizované</string>
     <string name="presentation_batch_g_lyrics_mode_static">Bez časovania</string>

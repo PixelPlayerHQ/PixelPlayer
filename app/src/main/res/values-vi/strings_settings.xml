@@ -95,7 +95,6 @@
     <string name="setcat_global_now_playing_theme_title">Dùng màu sắc bài đang phát cho toàn ứng dụng</string>
     <string name="setcat_global_now_playing_theme_subtitle">Lấy màu từ ảnh bìa album hiện tại làm màu chủ đạo. Vẫn tôn trọng chế độ sáng/tối.</string>
     <string name="setcat_theme_preset_label">Mẫu chủ đề</string>
-    <string name="setcat_theme_preset_desc">Mặc định lấy màu từ hình nền thiết bị. AMOLED dùng bề mặt đen tuyền và luôn ở chế độ tối.</string>
     <string name="setcat_theme_preset_default">Mặc định</string>
     <string name="setcat_theme_preset_amoled">AMOLED (Đen tuyền)</string>
     <string name="setcat_theme_light">Sáng</string>

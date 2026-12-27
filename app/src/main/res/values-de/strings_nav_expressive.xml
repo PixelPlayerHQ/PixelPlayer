@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Expressiv</string>
+    <string name="nav_expressive_description">Eine niedrige schwebende Leiste. Der offene Tab ist eine breite Pille mit Namen, die anderen sind Icons</string>
+    <string name="nav_expressive_collapse_title">Beim Scrollen einklappen</string>
+    <string name="nav_expressive_collapse_subtitle">Beim Scrollen nach unten schrumpft die Leiste zu einer kleinen Pille neben dem Mini-Player. Scrolle nach oben oder tippe auf die Pille, um sie zurückzuholen.</string>
+    <string name="nav_expressive_always_title">Immer eingeklappt</string>
+    <string name="nav_expressive_always_subtitle">Die Leiste bleibt eine kleine Pille. Tippe darauf, um einen anderen Tab zu wählen.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Alle Tabs anzeigen</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Layout do player</string>
+    <string name="player_layout_subtitle">Como o player em tela cheia é organizado</string>
+    <string name="player_layout_default">Padrão</string>
+    <string name="player_layout_expressive">Expressivo</string>
+    <string name="player_layout_note">O layout expressivo é usado em celulares na vertical. Janelas largas ou muito baixas mantêm o layout padrão.</string>
+    <string name="player_layout_square_cover_title">Capa quadrada</string>
+    <string name="player_layout_square_cover_subtitle">Mostra a capa com margens e cantos arredondados em vez de ponta a ponta</string>
+</resources>

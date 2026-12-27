@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">앱 내비게이션</string>
     <string name="setcat_app_theme_desc">밝은 테마, 어두운 테마 또는 시스템 설정 따르기 중에서 선택하세요.</string>
     <string name="setcat_theme_preset_label">테마 프리셋</string>
-    <string name="setcat_theme_preset_desc">기본은 배경화면 색상을 따릅니다. AMOLED는 완전한 검은색 화면을 사용하며 항상 어두운 테마로 유지됩니다.</string>
     <string name="setcat_theme_preset_default">기본</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">앱 테마</string>

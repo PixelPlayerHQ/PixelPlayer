@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">立体声下的环绕声音量</string>
+    <string name="surround_downmix_desc">5.1 和 7.1 歌曲在立体声扬声器和耳机上的音量。</string>
+    <string name="surround_downmix_clip_safe">防削波</string>
+    <string name="surround_downmix_clip_safe_desc">音量最低，峰值始终保持原样。</string>
+    <string name="surround_downmix_balanced">均衡</string>
+    <string name="surround_downmix_balanced_desc">提高 4.6 dB，最响的峰值会被柔化。</string>
+    <string name="surround_downmix_full">最大</string>
+    <string name="surround_downmix_full_desc">提高 7.7 dB，峰值会更常被柔化。</string>
+</resources>

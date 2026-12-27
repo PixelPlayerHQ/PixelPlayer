@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Продолжать длинные записи</string>
+    <string name="long_audio_resume_desc">Аудиокниги, подкасты и миксы продолжатся с места остановки.</string>
+    <string name="long_audio_resume_mode_off">Выключено</string>
+    <string name="long_audio_resume_mode_off_desc">Треки всегда начинаются сначала.</string>
+    <string name="long_audio_resume_mode_ask">Спрашивать</string>
+    <string name="long_audio_resume_mode_ask_desc">Начинает сначала и предлагает продолжить.</string>
+    <string name="long_audio_resume_mode_automatic">Автоматически</string>
+    <string name="long_audio_resume_mode_automatic_desc">Продолжает без вопросов.</string>
+    <string name="long_audio_resume_min_length">Минимальная длительность</string>
+    <string name="long_audio_resume_minutes">%1$d мин</string>
+    <string name="long_audio_resume_rewind">Отмотка при продолжении</string>
+    <string name="long_audio_resume_rewind_desc">Возвращает немного назад, чтобы вспомнить, о чём шла речь.</string>
+    <string name="long_audio_resume_rewind_none">Без отмотки</string>
+    <string name="long_audio_resume_prompt">Продолжить с %1$s?</string>
+    <string name="long_audio_resume_continue">Продолжить</string>
+    <string name="long_audio_resume_start_over">Сначала</string>
+</resources>

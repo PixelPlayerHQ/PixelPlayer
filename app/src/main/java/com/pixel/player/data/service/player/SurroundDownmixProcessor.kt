@@ -5,9 +5,13 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.util.UnstableApi
+import com.pixel.player.data.preferences.SurroundDownmixLevel
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.tanh
+import kotlin.math.withSign
 
 /**
  * An [AudioProcessor] that downmixes 5.1 (6-channel) and 7.1 (8-channel) surround audio
@@ -19,8 +23,9 @@ import kotlin.math.roundToInt
  *   R = s·(FR + 0.707·FC + 0.707·SR [+ 0.707·SBR])
  * ```
  * The scale keeps the mix within full scale however loud the channels are, at the price of a
- * lower level than a stereo recording has. The LFE channel is left out, as the recommendation
- * allows: it carries effects at +10 dB that stereo speakers cannot play.
+ * lower level than a stereo recording has. The other [SurroundDownmixLevel]s raise the mix, and
+ * [softLimit] rounds off the peaks that would then exceed full scale. The LFE channel is left out,
+ * as the recommendation allows: it carries effects at +10 dB that stereo speakers cannot play.
  *
  * FFmpeg output channel order assumed:
  * - 5.1: FL, FR, FC, LFE, SL, SR
@@ -28,9 +33,13 @@ import kotlin.math.roundToInt
  *
  * This processor is only active for 6-channel or 8-channel 16-bit or float PCM input.
  * All other formats are passed through without modification.
+ *
+ * @param level how loud the mix is; read for every buffer.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
-class SurroundDownmixProcessor : AudioProcessor {
+class SurroundDownmixProcessor(
+    private val level: () -> SurroundDownmixLevel = { SurroundDownmixLevel.CLIP_SAFE }
+) : AudioProcessor {
 
     companion object {
         /** Centre and surround channels, relative to the front ones: 1/√2. */
@@ -38,6 +47,9 @@ class SurroundDownmixProcessor : AudioProcessor {
 
         private const val SCALE_51 = 1.0 / (1.0 + 2 * COEFF_SURROUND)
         private const val SCALE_71 = 1.0 / (1.0 + 3 * COEFF_SURROUND)
+
+        /** Where [softLimit] starts, relative to full scale. */
+        private const val LIMITER_KNEE = 0.75
 
         /** Largest supported surround layout (7.1). */
         private const val MAX_SUPPORTED_CHANNELS = 8
@@ -59,9 +71,35 @@ class SurroundDownmixProcessor : AudioProcessor {
          *
          * @param channelCount samples per input frame.
          * @param layout position of each channel, in the order above, inside an input frame.
+         * @param level how loud the mix is, for samples whose full scale is 1.
          */
-        fun downmixToStereo(samples: DoubleArray, frames: Int, channelCount: Int, layout: IntArray) =
-            downmix(samples, frames, channelCount, layout, hasBackChannels = layout.size == MAX_SUPPORTED_CHANNELS)
+        fun downmixToStereo(
+            samples: DoubleArray,
+            frames: Int,
+            channelCount: Int,
+            layout: IntArray,
+            level: SurroundDownmixLevel = SurroundDownmixLevel.CLIP_SAFE,
+        ) = downmix(
+            samples,
+            frames,
+            channelCount,
+            layout,
+            hasBackChannels = layout.size == MAX_SUPPORTED_CHANNELS,
+            level = level,
+            fullScale = 1.0,
+        )
+
+        /**
+         * Leaves a sample below the knee as it is and bends a louder one towards [fullScale],
+         * which it never exceeds. The curve has no step or corner at the knee.
+         */
+        internal fun softLimit(sample: Double, fullScale: Double): Double {
+            val knee = LIMITER_KNEE * fullScale
+            val magnitude = abs(sample)
+            if (magnitude <= knee) return sample
+            val headroom = fullScale - knee
+            return (knee + headroom * tanh((magnitude - knee) / headroom)).withSign(sample)
+        }
 
         private fun downmix(
             samples: DoubleArray,
@@ -69,8 +107,12 @@ class SurroundDownmixProcessor : AudioProcessor {
             channelCount: Int,
             layout: IntArray,
             hasBackChannels: Boolean,
+            level: SurroundDownmixLevel,
+            fullScale: Double,
         ) {
-            val scale = if (hasBackChannels) SCALE_71 else SCALE_51
+            val clipSafeScale = if (hasBackChannels) SCALE_71 else SCALE_51
+            val canClip = level != SurroundDownmixLevel.CLIP_SAFE
+            val scale = if (canClip) clipSafeScale * level.gain else clipSafeScale
             for (frame in 0 until frames) {
                 val o = frame * channelCount
                 val centre = samples[o + layout[CENTRE]]
@@ -82,8 +124,8 @@ class SurroundDownmixProcessor : AudioProcessor {
                 }
                 val left = samples[o + layout[FRONT]] + COEFF_SURROUND * (centre + leftSurround)
                 val right = samples[o + layout[FRONT + 1]] + COEFF_SURROUND * (centre + rightSurround)
-                samples[2 * frame] = scale * left
-                samples[2 * frame + 1] = scale * right
+                samples[2 * frame] = if (canClip) softLimit(scale * left, fullScale) else scale * left
+                samples[2 * frame + 1] = if (canClip) softLimit(scale * right, fullScale) else scale * right
             }
         }
     }
@@ -126,12 +168,22 @@ class SurroundDownmixProcessor : AudioProcessor {
         val frameCount = inputBuffer.remaining() / (channelCount * sampleBytes)
         outputBuffer = ensureOutputBuffer(frameCount * 2 * sampleBytes)
 
+        val level = level()
+        val fullScale = if (isFloat) 1.0 else Short.MAX_VALUE.toDouble()
         val input = inputBuffer.duplicate().order(ByteOrder.nativeOrder())
         repeat(frameCount) {
             for (i in 0 until channelCount) {
                 frame[i] = if (isFloat) input.getFloat().toDouble() else input.getShort().toDouble()
             }
-            downmix(frame, frames = 1, channelCount, NATURAL_ORDER, hasBackChannels = channelCount == 8)
+            downmix(
+                frame,
+                frames = 1,
+                channelCount,
+                NATURAL_ORDER,
+                hasBackChannels = channelCount == 8,
+                level = level,
+                fullScale = fullScale,
+            )
             for (i in 0..1) {
                 if (isFloat) outputBuffer.putFloat(frame[i].toFloat()) else outputBuffer.putShort(frame[i].roundToInt().toShort())
             }

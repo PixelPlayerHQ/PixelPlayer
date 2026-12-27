@@ -5,7 +5,9 @@ import androidx.compose.foundation.text.modifiers.TextAutoSizeLayoutScope
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.BreakIterator
 import kotlin.math.floor
@@ -39,6 +41,9 @@ internal enum class WholeWordFit {
  *
  * A Text that allows three lines or more only uses them at sizes up to [thirdLineMaxFontSizeSp].
  *
+ * [reservedEndWidth] keeps every line but the first clear of something drawn over the end of the
+ * text, such as a button in the corner below the first line.
+ *
  * The style's line height and letter spacing should be in em, so that they follow the size.
  *
  * Every candidate size reuses the Text's one typeface, so the search costs a few text layouts in
@@ -50,7 +55,8 @@ data class WholeWordAutoSize(
     val singleLineMinFontSizeSp: Float = maxFontSizeSp,
     val wholeWordMinFontSizeSp: Float = minFontSizeSp,
     val thirdLineMaxFontSizeSp: Float = maxFontSizeSp,
-    val stepSp: Float = DEFAULT_STEP_SP
+    val stepSp: Float = DEFAULT_STEP_SP,
+    val reservedEndWidth: Dp = 0.dp
 ) : TextAutoSize {
 
     override fun TextAutoSizeLayoutScope.getFontSize(
@@ -75,7 +81,10 @@ data class WholeWordAutoSize(
             val layout = performLayout(constraints, text, fontSizeSp.sp)
             val fit = layout.wholeWordFit(isBreakAllowed)
             // No better than a split word: only taken when no smaller size keeps to the limit.
-            if (fit == WholeWordFit.Wrapped && layout.lineCount > 2 && fontSizeSp > thirdLineMaxFontSizeSp) {
+            if (fit == WholeWordFit.Wrapped &&
+                (layout.lineCount > 2 && fontSizeSp > thirdLineMaxFontSizeSp ||
+                    layout.reachesReservedEnd(constraints.maxWidth - reservedEndWidth.toPx()))
+            ) {
                 WholeWordFit.SplitWord
             } else {
                 fit
@@ -172,6 +181,9 @@ private fun TextLayoutResult.wholeWordFit(isBreakAllowed: (Int) -> Boolean): Who
         lineEnd = { line -> getLineEnd(line) },
         isBreakAllowed = isBreakAllowed
     )
+
+private fun TextLayoutResult.reachesReservedEnd(availableWidth: Float): Boolean =
+    (1 until lineCount).any { getLineRight(it) - getLineLeft(it) > availableWidth }
 
 private fun stepsBetween(from: Float, to: Float, step: Float): Int =
     floor((from - to) / step + STEP_TOLERANCE).toInt().coerceAtLeast(0)

@@ -36,7 +36,9 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pixel.player.R
+import com.pixel.player.ui.theme.chosenTitleFontFace
 import com.pixel.player.ui.theme.rememberDisplayFont
+import com.pixel.player.ui.theme.withTitleFont
 import kotlin.math.roundToInt
 
 private const val DefaultTitleWidthAxis = 100f
@@ -60,6 +62,15 @@ internal fun topBarTitleWidthAxis(naturalWidthPx: Float, availableWidthPx: Float
             .coerceIn(NarrowestTitleWidthAxis, DefaultTitleWidthAxis)
             .roundToInt()
             .toFloat()
+    }
+
+/** The same for a title font the user chose, which has one width: the title gets smaller instead. */
+internal fun topBarTitleScale(naturalWidthPx: Float, availableWidthPx: Float): Float =
+    if (naturalWidthPx <= availableWidthPx) {
+        1f
+    } else {
+        // The measured text is rounded up to whole pixels.
+        ((availableWidthPx - 2f) / naturalWidthPx).coerceIn(NarrowestTitleWidthAxis / DefaultTitleWidthAxis, 1f)
     }
 
 /**
@@ -90,7 +101,8 @@ internal fun ExpressiveTopBarContent(
     val isMostlyCollapsed by remember(state) { derivedStateOf { state.collapseFraction >= 0.5f } }
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
-    val (expandedFontSize, collapsedFontSize) = titleFontSizeRange
+    val (fullExpandedFontSize, fullCollapsedFontSize) = titleFontSizeRange
+    val hasChosenFont = chosenTitleFontFace() != null
     val naturalStyle = titleStyle.forTitle(titleStyle.fontSize, DefaultTitleWidthAxis)
     val naturalWidthPx = remember(title, naturalStyle, textMeasurer) {
         textMeasurer.measure(text = title, style = naturalStyle, softWrap = false, maxLines = 1).size.width
@@ -102,8 +114,18 @@ internal fun ExpressiveTopBarContent(
 
         val expandedWidthPx = availableWidthPx(expandedTitleStartPadding, expandedTitleEndPadding)
         val collapsedWidthPx = availableWidthPx(CollapsedTitleStartPadding, collapsedTitleEndPadding)
-        val expandedNaturalWidthPx = naturalWidthPx * (expandedFontSize.value / titleStyle.fontSize.value)
-        val collapsedNaturalWidthPx = naturalWidthPx * (collapsedFontSize.value / titleStyle.fontSize.value)
+        val expandedNaturalWidthPx = naturalWidthPx * (fullExpandedFontSize.value / titleStyle.fontSize.value)
+        val collapsedNaturalWidthPx = naturalWidthPx * (fullCollapsedFontSize.value / titleStyle.fontSize.value)
+        val expandedFontSize = if (hasChosenFont) {
+            fullExpandedFontSize * topBarTitleScale(expandedNaturalWidthPx, expandedWidthPx)
+        } else {
+            fullExpandedFontSize
+        }
+        val collapsedFontSize = if (hasChosenFont) {
+            fullCollapsedFontSize * topBarTitleScale(collapsedNaturalWidthPx, collapsedWidthPx)
+        } else {
+            fullCollapsedFontSize
+        }
         val isOneText = expandedNaturalWidthPx <= expandedWidthPx && collapsedNaturalWidthPx <= collapsedWidthPx
         val collapsedScale = collapsedFontSize.value / expandedFontSize.value
 
@@ -238,7 +260,7 @@ private fun TextStyle.forTitle(fontSize: TextUnit, widthAxis: Float): TextStyle 
             fontFamily = fontFamily,
             textMotion = TextMotion.Animated
         )
-    }
+    }.withTitleFont()
 }
 
 @OptIn(ExperimentalTextApi::class)

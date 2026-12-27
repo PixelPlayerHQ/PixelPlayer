@@ -28,6 +28,5 @@
     <string name="navbar_style_settings_note">The preview is drawn at the real size of the bar, in your colors. Tap its tabs to see the selected indicator, and use Apply to keep what you see. In wide windows, such as on a tablet, a side rail replaces the bar, so the style and compact mode have no effect there.</string>
     <string name="navbar_style_settings_apply">Apply</string>
     <string name="navbar_style_settings_applied">Applied</string>
-    <string name="setcat_theme_preset_desc_app_colors">Default uses the app\'s own colors. AMOLED uses true black surfaces and always stays dark.</string>
     <string name="setcat_player_theme_app_colors">App colors</string>
 </resources>

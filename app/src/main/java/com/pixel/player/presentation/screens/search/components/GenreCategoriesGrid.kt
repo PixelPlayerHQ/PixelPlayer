@@ -1,7 +1,7 @@
 package com.pixel.player.presentation.screens.search.components
 
 import androidx.compose.foundation.text.TextAutoSize
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 
 import androidx.annotation.OptIn
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,7 +28,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -50,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
@@ -61,11 +62,13 @@ import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.data.model.Genre
 import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.getNavigationBarHeight
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import com.pixel.player.presentation.utils.GenreIconProvider
+import com.pixel.player.presentation.utils.getSegmentedGridItemShape
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.utils.formatSongCount
@@ -74,8 +77,10 @@ import com.pixel.player.R
 import com.pixel.player.utils.genreLabel
 import kotlinx.collections.immutable.ImmutableList
 
-private val GenreGridShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-private val GenreCardShape = RoundedCornerShape(20.dp)
+private val GenreGridShape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp)
+
+/** Radius of the grid's four outer corners. The corners between tiles are smaller. */
+private val GenreGridOuterCorner = 20.dp
 private val SongCountAutoSize =
     TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp, stepSize = 0.5.sp)
 
@@ -121,7 +126,6 @@ fun GenreCategoriesGrid(
     ).value
 
     val isGridView by playerViewModel.isGenreGridView.collectAsStateWithLifecycle()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val isMediumWidth = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val isExpandedWidth = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND)
@@ -142,10 +146,10 @@ fun GenreCategoriesGrid(
             .clip(GenreGridShape),
         contentPadding = LocalScreenSideMargins.current + (contentPadding ?: PaddingValues(
             top = 8.dp,
-            bottom = 28.dp + resolveNavBarOccupiedHeight(systemNavBarHeight, navBarCompactMode, isMediumWidth) + MiniPlayerHeight
+            bottom = 28.dp + resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarHeight, isMediumWidth) + MiniPlayerHeight
         )),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isGridView) 6.dp else 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         if (showHeader) item(span = { GridItemSpan(maxLineSpan) }) {
             androidx.compose.foundation.layout.Row(
@@ -157,7 +161,7 @@ fun GenreCategoriesGrid(
             ) {
                 Text(
                     text = stringResource(R.string.browse_by_genre),
-                    style = MaterialTheme.typography.titleLargeEmphasized
+                    style = MaterialTheme.typography.titleLarge
                 )
                 
                 val shape = androidx.compose.animation.core.animateFloatAsState(
@@ -180,13 +184,21 @@ fun GenreCategoriesGrid(
                 }
             }
         }
-        items(genres, key = { it.id }, contentType = { "genre_category_card" }) { genre ->
+        itemsIndexed(
+            genres,
+            key = { _, genre -> genre.id },
+            contentType = { _, _ -> "genre_category_card" }
+        ) { index, genre ->
+            val shape = remember(index, genres.size, genreColumns) {
+                getSegmentedGridItemShape(index, genres.size, genreColumns, GenreGridOuterCorner)
+            }
             GenreCard(
                 genre = genre,
                 customIcons = customGenreIcons,
                 onClick = { onGenreClick(genre) },
                 isGridView = isGridView,
                 isSelectionMode = isSelectionMode,
+                shape = shape,
                 isSelected = genre.id in selectedGenreIds,
                 selectionIndex = getSelectionIndex(genre.id),
                 onLongPress = { onGenreLongPress(genre) },
@@ -200,6 +212,7 @@ fun GenreCategoriesGrid(
 @Composable
 private fun GenreCard(
     genre: Genre,
+    shape: Shape,
     customIcons: Map<String, Int>,
     onClick: () -> Unit,
     isGridView: Boolean,
@@ -221,7 +234,6 @@ private fun GenreCard(
     val backgroundColor = themeColor.container
     val onBackgroundColor = themeColor.onContainer
 
-    val shape = GenreCardShape
     val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
         animationSpec = tween(durationMillis = 200),
@@ -281,7 +293,7 @@ private fun GenreCard(
                     isGridView = isGridView,
                 )
             }
-            val titleStyle = titlePresentation.style.withInterfaceFont()
+            val titleStyle = titlePresentation.style.withTitleFont()
 
             Box(
                 modifier = Modifier

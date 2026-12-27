@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Tüm uygulama için renkler. Açık veya koyu temaya uyar. AMOLED her zaman koyu kalır.</string>
+    <string name="theme_presets_now_playing_note">“%1$s” açık olduğu için uygulama bunun yerine çalan şarkının renklerini gösterir.</string>
+    <string name="theme_presets_ocean">Okyanus</string>
+    <string name="theme_presets_forest">Orman</string>
+    <string name="theme_presets_sunset">Gün batımı</string>
+    <string name="theme_presets_lavender">Lavanta</string>
+    <string name="theme_presets_rose">Gül</string>
+    <string name="theme_presets_mint">Nane</string>
+    <string name="theme_presets_amber">Kehribar</string>
+    <string name="theme_presets_graphite">Grafit</string>
+    <string name="theme_presets_custom">Özel</string>
+    <string name="theme_presets_change_color">Rengi değiştir</string>
+    <string name="theme_presets_preview_title">Şarkı adı</string>
+    <string name="theme_presets_preview_artist">Sanatçı</string>
+</resources>

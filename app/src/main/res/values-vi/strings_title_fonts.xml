@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Phông chữ tiêu đề</string>
+    <string name="title_fonts_description">Phông chữ của các tiêu đề lớn, ví dụ trên Trang chủ, trong thư viện và album. Những chữ mà phông không có sẽ hiển thị bằng phông chữ hệ thống.</string>
+    <string name="title_fonts_system_font_note">“%1$s” đang bật nên tiêu đề vẫn dùng phông chữ hệ thống.</string>
+    <string name="title_fonts_default">Mặc định</string>
+    <string name="title_fonts_default_description">Mỗi tiêu đề giữ phông chữ riêng</string>
+    <string name="title_fonts_rounded">Bo tròn</string>
+    <string name="title_fonts_wide">Rộng</string>
+    <string name="title_fonts_condensed">Hẹp</string>
+    <string name="title_fonts_slanted">Nghiêng</string>
+    <string name="title_fonts_light">Mảnh</string>
+    <string name="title_fonts_geometric">Hình học</string>
+    <string name="title_fonts_serif">Có chân</string>
+</resources>

@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">Навигация приложения</string>
     <string name="setcat_app_theme_desc">Светлая, тёмная тема или как в системе.</string>
     <string name="setcat_theme_preset_label">Пресет темы</string>
-    <string name="setcat_theme_preset_desc">«По умолчанию» подстраивается под цвета обоев. AMOLED использует чисто чёрный фон и всегда остаётся тёмной.</string>
     <string name="setcat_theme_preset_default">По умолчанию</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">Тема приложения</string>

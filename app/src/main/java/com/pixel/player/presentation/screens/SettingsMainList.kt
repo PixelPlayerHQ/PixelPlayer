@@ -7,7 +7,6 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.SystemUpdate
-import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -17,40 +16,38 @@ import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navigation.Screen
 
 /**
- * The accent family a settings row is tinted with. Rows name a role of the active [ColorScheme]
- * instead of a fixed colour, so they follow the now-playing, wallpaper, preset and AMOLED schemes.
+ * The colors of a settings row's icon: the circle paired with the icon on it. They are fixed, so
+ * a row is recognised by its color in every color scheme.
  */
-internal enum class SettingsIconTone { PRIMARY, SECONDARY, TERTIARY }
+internal enum class SettingsIconTone(
+    private val light: Pair<Color, Color>,
+    private val dark: Pair<Color, Color>
+) {
+    BLUE(Color(0xFFD7E3FF) to Color(0xFF005AC1), Color(0xFF004A77) to Color(0xFFC2E7FF)),
+    ROSE(Color(0xFFFFD8E4) to Color(0xFF631835), Color(0xFF7D5260) to Color(0xFFFFD8E4)),
+    PINK(Color(0xFFFFD8EC) to Color(0xFF631B4B), Color(0xFF633B48) to Color(0xFFFFD8EC)),
+    AMBER(Color(0xFFFFDEAC) to Color(0xFF281900), Color(0xFF6E4E13) to Color(0xFFFFDEAC)),
+    SLATE(Color(0xFFD7E3FF) to Color(0xFF253347), Color(0xFF3E4C63) to Color(0xFFD7E3FF)),
+    INDIGO(Color(0xFFD9E2FF) to Color(0xFF27304E), Color(0xFF3B4869) to Color(0xFFD9E2FF)),
+    GREEN(Color(0xFFCBEFD0) to Color(0xFF042106), Color(0xFF324F34) to Color(0xFFCBEFD0)),
+    TEAL(Color(0xFFACEFEE) to Color(0xFF002022), Color(0xFF004D61) to Color(0xFFACEFEE)),
+    STEEL(Color(0xFFD6EAF5) to Color(0xFF103548), Color(0xFF37474F) to Color(0xFFBBD9E8)),
+    GRAY(Color(0xFFEFF1F7) to Color(0xFF44474F), Color(0xFF3F474D) to Color(0xFFDEE3EB));
 
-/** Icon circle background paired with the icon tint for a row of the given [tone]. */
-internal fun ColorScheme.settingsIconColors(tone: SettingsIconTone): Pair<Color, Color> = when (tone) {
-    SettingsIconTone.PRIMARY -> primaryContainer to onPrimaryContainer
-    SettingsIconTone.SECONDARY -> secondaryContainer to onSecondaryContainer
-    SettingsIconTone.TERTIARY -> tertiaryContainer to onTertiaryContainer
+    fun colors(isDark: Boolean): Pair<Color, Color> = if (isDark) dark else light
 }
 
-/**
- * Accent for thin markers such as the settings search result bars. Container colours sit too
- * close to the card surface to read at that width, so markers use the accent role itself.
- */
-internal fun ColorScheme.settingsAccentColor(tone: SettingsIconTone): Color = when (tone) {
-    SettingsIconTone.PRIMARY -> primary
-    SettingsIconTone.SECONDARY -> secondary
-    SettingsIconTone.TERTIARY -> tertiary
-}
-
-/** Fixed per category, so a category keeps its tone in the main list and in search results. */
-internal val SettingsCategory.iconTone: SettingsIconTone
+private val SettingsCategory.iconTone: SettingsIconTone
     get() = when (this) {
-        SettingsCategory.LIBRARY -> SettingsIconTone.PRIMARY
-        SettingsCategory.APPEARANCE -> SettingsIconTone.TERTIARY
-        SettingsCategory.PLAYBACK -> SettingsIconTone.SECONDARY
-        SettingsCategory.BEHAVIOR -> SettingsIconTone.PRIMARY
-        SettingsCategory.BACKUP_RESTORE -> SettingsIconTone.TERTIARY
-        SettingsCategory.DEVELOPER -> SettingsIconTone.SECONDARY
-        SettingsCategory.EQUALIZER -> SettingsIconTone.TERTIARY
-        SettingsCategory.DEVICE_CAPABILITIES -> SettingsIconTone.SECONDARY
-        SettingsCategory.ABOUT -> SettingsIconTone.SECONDARY
+        SettingsCategory.LIBRARY -> SettingsIconTone.BLUE
+        SettingsCategory.APPEARANCE -> SettingsIconTone.ROSE
+        SettingsCategory.PLAYBACK -> SettingsIconTone.PINK
+        SettingsCategory.BEHAVIOR -> SettingsIconTone.SLATE
+        SettingsCategory.BACKUP_RESTORE -> SettingsIconTone.INDIGO
+        SettingsCategory.DEVELOPER -> SettingsIconTone.GREEN
+        SettingsCategory.EQUALIZER -> SettingsIconTone.AMBER
+        SettingsCategory.DEVICE_CAPABILITIES -> SettingsIconTone.TEAL
+        SettingsCategory.ABOUT -> SettingsIconTone.GRAY
     }
 
 /** A row of the main Settings list. */
@@ -80,33 +77,33 @@ internal sealed interface MainSettingsEntry {
         override val iconTone: SettingsIconTone,
         override val route: String
     ) : MainSettingsEntry {
-        // Settings search groups the lyrics options under Playback, so the row shares its tone.
+        // The lyrics options belong to Playback, so the row shares its tone.
         LYRICS(
             titleRes = R.string.setcat_lyrics_title,
             subtitleRes = R.string.setcat_lyrics_subtitle,
             icon = Icons.Rounded.Lyrics,
-            iconTone = SettingsIconTone.SECONDARY,
+            iconTone = SettingsIconTone.PINK,
             route = Screen.LyricsSettings.createRoute()
         ),
         DOWNLOADS(
             titleRes = R.string.cloud_downloads_title,
             subtitleRes = R.string.cloud_downloads_settings_subtitle,
             icon = Icons.Rounded.CloudDownload,
-            iconTone = SettingsIconTone.PRIMARY,
+            iconTone = SettingsIconTone.BLUE,
             route = Screen.CloudDownloads.route
         ),
         ACCOUNTS(
             titleRes = R.string.settings_accounts_row_title,
             subtitleRes = R.string.settings_accounts_row_subtitle,
             icon = Icons.Rounded.AccountCircle,
-            iconTone = SettingsIconTone.TERTIARY,
+            iconTone = SettingsIconTone.STEEL,
             route = Screen.Accounts.createRoute()
         ),
         UPDATES(
             titleRes = R.string.updates_title,
             subtitleRes = R.string.updates_settings_subtitle,
             icon = Icons.Rounded.SystemUpdate,
-            iconTone = SettingsIconTone.PRIMARY,
+            iconTone = SettingsIconTone.GREEN,
             route = Screen.Updates.route
         )
     }

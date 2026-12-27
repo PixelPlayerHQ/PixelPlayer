@@ -30,6 +30,7 @@ internal data class SheetActionHandlers(
     val onNavigateToArtistById: (Long) -> Unit,
     val onNavigateToGenre: (Song) -> Unit,
     val onNavigateToEqualizer: () -> Unit,
+    val onNavigateToVisualizer: () -> Unit,
     val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit
 )
 
@@ -136,6 +137,13 @@ internal fun rememberSheetActionHandlers(
         }
     }
 
+    val onNavigateToVisualizer: () -> Unit = remember(navController) {
+        {
+            leavePlayer()
+            navController.navigateSafely(Screen.Visualizer.route)
+        }
+    }
+
     // The "Playing from" header: collapse the player, then open the page the queue came from.
     val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit = remember(scope, navController) {
         { target: PlaybackQueueSource ->
@@ -178,6 +186,7 @@ internal fun rememberSheetActionHandlers(
         onNavigateToArtistById = onNavigateToArtistById,
         onNavigateToGenre = onNavigateToGenre,
         onNavigateToEqualizer = onNavigateToEqualizer,
+        onNavigateToVisualizer = onNavigateToVisualizer,
         onNavigateToQueueSource = onNavigateToQueueSource
     )
 }

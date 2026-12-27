@@ -187,8 +187,6 @@
     <string name="presentation_batch_g_artist_rescan_banner_body">As configurações de artistas mudaram. Verifique sua biblioteca novamente para aplicar.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Verificando…</string>
     <string name="presentation_batch_g_artist_rescan">Verificar novamente</string>
-    <string name="presentation_batch_g_topbar_build_stable">Estável</string>
-    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Registro de alterações</string>
     <string name="presentation_batch_g_lyrics_mode_synced">Sincronizada</string>
     <string name="presentation_batch_g_lyrics_mode_static">Estática</string>

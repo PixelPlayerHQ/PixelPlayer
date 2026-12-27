@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.media3.common.Player
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.preferences.SurroundDownmixPreferences
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.presentation.viewmodel.exts.DeckController
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -38,7 +39,8 @@ data class MashupUiState(
 @HiltViewModel
 class MashupViewModel @Inject constructor(
     private val application: Application,
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val surroundDownmix: SurroundDownmixPreferences
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(MashupUiState())
@@ -57,8 +59,8 @@ class MashupViewModel @Inject constructor(
     }
 
     private fun initializeDecks() {
-        deck1Controller = DeckController(application)
-        deck2Controller = DeckController(application)
+        deck1Controller = DeckController(application) { surroundDownmix.level.value }
+        deck2Controller = DeckController(application) { surroundDownmix.level.value }
     }
 
     private fun loadAllSongs() {

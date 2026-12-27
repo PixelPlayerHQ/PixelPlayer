@@ -10,6 +10,17 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 
 ### Added
 - Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Library › CUE sheets).
+- A full-screen visualizer with six styles moves with the music in the colors of the cover. Open it from Settings › Appearance or the player's ⋯ menu, or make it a player button. It needs no microphone permission.
+- New Expressive navigation bar: a low floating bar that shrinks to a small pill beside the mini player as you scroll down, or stays that way if you prefer.
+- The navigation bar can blur the page behind it (Android 12 or newer).
+- Choose the font, weight and an outline effect for lyrics, separately for the current line and the others, and make the current line larger. Settings › Lyrics shows a live preview.
+- Theme presets: choose from eight new color themes or pick your own color. They work in light and dark mode.
+- Choose the font of large titles: rounded, wide, condensed, slanted, light, geometric or serif.
+- Choose which sections Home shows and drag them into the order you like.
+- New Expressive player layout: the cover fills the top of the screen and fades into the player, with a large title and bigger controls. It can also show a square cover.
+- Long songs such as audiobooks, podcasts and mixes can continue where you left them, automatically or after asking.
+- 5.1 and 7.1 songs can play louder in stereo, with a soft limiter that keeps peaks from clipping.
+- Blur settings can blur the app behind bottom sheets (Android 12 or newer).
 - Songs marked as explicit show an "E" next to the artist in lists, the queue, the player and song info. The mark comes from the file's tags (`ITUNESADVISORY`, or the rating of M4A files) or from a Navidrome / OpenSubsonic server.
 - Album and artist pages show track numbers in front of the song titles.
 - Smart Mix understands moods, decades, exclusions and "similar to" requests in all 16 app languages, lengths such as "30 songs" or "two hours of rock", and "recently played" or "never played".
@@ -82,6 +93,10 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Navidrome / Subsonic: connect several servers or users at once. Each syncs, plays, scrobbles and keeps its likes, playlists and play queue on its own; the dashboard lists your servers with their sync status, and you can rename, switch off or remove one without touching the others. Song info shows which server a streamed song comes from.
 
 ### Changed
+- Settings are more compact: titles, descriptions and icons are smaller, so more settings fit on the screen. Each settings category has its own icon color.
+- Genres in Search and in the Library are closer together, artist pictures are round, and the Library tabs are in capitals.
+- Shuffle, Play and the menu on album, artist, genre and playlist pages form one group of buttons. The menu opens from the "+".
+- The "Your Mix" title on Home is larger in languages where it is long, and the button at the top shows the app's logo and name.
 - Music no longer starts by itself when you open the app after it was updated, force-stopped or crashed while playing. The queue comes back paused.
 - Cars, watches and Bluetooth devices no longer show the full queue. The playing song and previous/next work as before.
 - The app no longer requests the Wi-Fi state, Bluetooth scan and (up to Android 11) location permissions. It can be used without the notification permission, and that setup step has "Skip for now".
@@ -134,6 +149,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- The Playlists tab has a Shuffle button like the other tabs, which plays a random playlist shuffled, instead of an empty space next to the sort button.
 - Searching for lyrics online works again; in release builds it always ended with an error.
 - Editing tags or saving lyrics no longer damages songs. Opus songs keep their length, and the composer, further artists, track totals, back cover, booklet pictures and the cover of FLAC files above 96 kHz stay in the file. A full disk or a closed app during a save leaves the song intact.
 - OGG files in the Music folder, WAV files with only basic info tags, FLAC files that start with an ID3 tag and M4A files from an interrupted download can be edited. Clearing album artist, track number or lyrics removes them from the file.
@@ -142,6 +158,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Backups keep Navidrome and Jellyfin songs in your own playlists, and restoring no longer removes server playlists.
 - An encrypted backup is never saved without encryption when the app restarts behind the save dialog, and saving over a longer backup no longer makes it unreadable. Closing the app during a restore no longer leaves half of the old and half of the restored data.
 - Moving to a new phone with Android's own backup or transfer keeps likes, lyrics, playlists and statistics with the right songs.
+- Playlist cards keep the same height when a name has symbols, their covers have corners that follow the card's, and they no longer count songs in excluded folders, which the playlist's page leaves out.
 - Swiping back from the edge with a menu open no longer crashes the app.
 - Fixed crashes with the queue pane open on tablets and unfolded foldables, when saving a queue that has the same song twice as a playlist, when opening a folder from "Playing from" or a genre with % in its name, when picking a very large photo as a playlist cover, and when deleting many songs from a large library.
 - A damaged settings file or full storage no longer crashes the app at every start. Damaged settings return to their defaults and the library stays.

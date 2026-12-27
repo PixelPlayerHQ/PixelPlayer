@@ -95,7 +95,6 @@
     <string name="setcat_global_now_playing_theme_title">Použít barvy přehrávané skladby v celé aplikaci</string>
     <string name="setcat_global_now_playing_theme_subtitle">Celá aplikace převezme barvy obalu aktuální skladby. Světlý nebo tmavý režim zůstane zachován.</string>
     <string name="setcat_theme_preset_label">Předvolba motivu</string>
-    <string name="setcat_theme_preset_desc">Výchozí předvolba přebírá barvy tapety. AMOLED používá čistě černé plochy a je vždy tmavý.</string>
     <string name="setcat_theme_preset_default">Výchozí</string>
     <string name="setcat_system_font_title">Použít systémové písmo</string>
     <string name="setcat_system_font_subtitle">Místo zaobleného písma PixelPlayeru použije výchozí písmo Androidu.</string>

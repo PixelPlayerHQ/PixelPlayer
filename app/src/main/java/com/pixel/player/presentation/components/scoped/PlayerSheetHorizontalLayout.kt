@@ -13,6 +13,14 @@ package com.pixel.player.presentation.components.scoped
 /** Converts a padding provider value exactly like the card's outer layout does. */
 internal fun sheetHorizontalPaddingPx(paddingPx: Float): Int = paddingPx.toInt().coerceAtLeast(0)
 
+/**
+ * The expansion fraction to lay out the player content for. A card on its way beside the collapsed
+ * navigation bar changes its width in every frame, so the content is laid out as in an opening card:
+ * the full player keeps its width and is not measured again.
+ */
+internal fun playerContentLayoutFraction(expansionFraction: Float, dockProgress: Float): Float =
+    if (dockProgress != 0f) 1f else expansionFraction
+
 internal fun measuresPlayerContentAtFullWidth(expansionFraction: Float): Boolean =
     expansionFraction > 0f
 

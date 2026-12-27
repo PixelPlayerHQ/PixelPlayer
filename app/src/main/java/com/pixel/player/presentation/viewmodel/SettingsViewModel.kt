@@ -776,6 +776,14 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { themePreferencesRepository.setPlayerCoverBackground(enabled) }
     }
 
+    fun setBottomSheetBlur(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setBottomSheetBlur(enabled) }
+    }
+
+    fun setNavBarBlur(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setNavBarBlur(enabled) }
+    }
+
     fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) {
         viewModelScope.launch {
             themePreferencesRepository.setAlbumArtPaletteStyle(style)

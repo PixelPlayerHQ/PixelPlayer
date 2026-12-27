@@ -363,6 +363,7 @@ internal class CrossfadeTestRig(
             cloudOfflineRepositoryProvider = mockk(),
             equalizerManager = equalizer,
             okHttpClientProvider = mockk(),
+            surroundDownmix = mockk(relaxed = true),
         )
         setField("playerA", outgoing.player)
         setField("playerB", incoming.player)

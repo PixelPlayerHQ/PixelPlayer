@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Etkileyici</string>
+    <string name="nav_expressive_description">Alçak, yüzen bir çubuk. Açık sekme adıyla birlikte geniş bir hap, diğerleri simgedir</string>
+    <string name="nav_expressive_collapse_title">Kaydırınca daralt</string>
+    <string name="nav_expressive_collapse_subtitle">Aşağı kaydırınca çubuk, mini oynatıcının yanında küçük bir hapa dönüşür. Geri getirmek için yukarı kaydırın veya hapa dokunun.</string>
+    <string name="nav_expressive_always_title">Her zaman daraltılmış</string>
+    <string name="nav_expressive_always_subtitle">Çubuk küçük bir hap olarak kalır. Başka bir sekme seçmek için ona dokunun.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Tüm sekmeleri göster</string>
+</resources>

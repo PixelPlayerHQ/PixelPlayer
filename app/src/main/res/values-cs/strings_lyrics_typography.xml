@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Nadcházející řádky</string>
+    <string name="lyrics_typography_current_section">Aktuální řádek</string>
+    <string name="lyrics_typography_search_subtitle">Písmo, tloušťka a obrys</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Pro všechny řádky, které se právě nezpívají</string>
+    <string name="lyrics_typography_current_font_subtitle">Pro právě zpívaný řádek</string>
+    <string name="lyrics_typography_font_title">Písmo</string>
+    <string name="lyrics_typography_font_app">Písmo aplikace</string>
+    <string name="lyrics_typography_font_system">Systémové písmo</string>
+    <string name="lyrics_typography_font_clean">Čisté</string>
+    <string name="lyrics_typography_font_wide">Široké</string>
+    <string name="lyrics_typography_font_narrow">Úzké</string>
+    <string name="lyrics_typography_font_slanted">Skloněné</string>
+    <string name="lyrics_typography_font_poster">Plakátové</string>
+    <string name="lyrics_typography_font_tall">Vysoké</string>
+    <string name="lyrics_typography_weight_title">Tloušťka</string>
+    <string name="lyrics_typography_weight_subtitle">Jak silná jsou písmena</string>
+    <string name="lyrics_typography_weight_auto">Automaticky</string>
+    <string name="lyrics_typography_weight_light">Tenké</string>
+    <string name="lyrics_typography_weight_regular">Normální</string>
+    <string name="lyrics_typography_weight_medium">Střední</string>
+    <string name="lyrics_typography_weight_semibold">Polotučné</string>
+    <string name="lyrics_typography_weight_bold">Tučné</string>
+    <string name="lyrics_typography_weight_extrabold">Extra tučné</string>
+    <string name="lyrics_typography_weight_black">Nejtučnější</string>
+    <string name="lyrics_typography_effect_title">Efekt</string>
+    <string name="lyrics_typography_effect_subtitle">Vyplnit písmena, nebo zobrazit jen jejich obrys</string>
+    <string name="lyrics_typography_effect_filled">Výplň</string>
+    <string name="lyrics_typography_effect_outline">Obrys</string>
+    <string name="lyrics_typography_outline_strength">Síla obrysu</string>
+    <string name="lyrics_typography_extra_size_title">Zvětšení aktuálního řádku</string>
+    <string name="lyrics_typography_extra_size_subtitle">Zobrazit zpívaný řádek větší než ostatní</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Obnovit písma textů</string>
+    <string name="lyrics_typography_reset_subtitle">Vrátit výchozí vzhled všech řádků</string>
+</resources>

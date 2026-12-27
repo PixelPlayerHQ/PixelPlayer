@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Titelschrift</string>
+    <string name="title_fonts_description">Die Schrift großer Titel, zum Beispiel auf der Startseite, in der Bibliothek und bei Alben. Zeichen, die einer Schrift fehlen, erscheinen in der Systemschrift.</string>
+    <string name="title_fonts_system_font_note">„%1$s“ ist aktiviert, daher behalten Titel die Systemschrift.</string>
+    <string name="title_fonts_default">Standard</string>
+    <string name="title_fonts_default_description">Jeder Titel behält seine eigene Schrift</string>
+    <string name="title_fonts_rounded">Abgerundet</string>
+    <string name="title_fonts_wide">Breit</string>
+    <string name="title_fonts_condensed">Schmal</string>
+    <string name="title_fonts_slanted">Schräg</string>
+    <string name="title_fonts_light">Leicht</string>
+    <string name="title_fonts_geometric">Geometrisch</string>
+    <string name="title_fonts_serif">Serifen</string>
+</resources>

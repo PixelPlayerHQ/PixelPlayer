@@ -10,13 +10,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.PlaybackSpeedControls
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedSwitchItem
@@ -41,7 +41,7 @@ fun PlaybackSpeedBottomSheet(
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {

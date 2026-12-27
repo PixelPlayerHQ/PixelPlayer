@@ -16,11 +16,14 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -29,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.pixel.player.data.preferences.ThemePreset
+import com.pixel.player.data.preferences.TitleFont
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import androidx.core.graphics.ColorUtils
 
@@ -36,6 +40,17 @@ val LocalPixelPlayerDarkTheme = staticCompositionLocalOf { false }
 val LocalPixelPlayerAmoledTheme = staticCompositionLocalOf { false }
 val LocalShowScrollbar = staticCompositionLocalOf { true }
 internal val LocalUseSystemFont = staticCompositionLocalOf { false }
+
+/**
+ * Lets something that covers every screen, such as the player with a cover under the status bar,
+ * ask for light icons there. What the screens below chose applies again once it is gone.
+ */
+@Stable
+internal class StatusBarOverlay {
+    var needsLightIcons by mutableStateOf(false)
+}
+
+internal val LocalStatusBarOverlay = staticCompositionLocalOf { StatusBarOverlay() }
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -75,6 +90,7 @@ fun PixelPlayerStatusBarStyle(
     if (view.isInEditMode) return
 
     val updateNavigationBar = navigationColor != null
+    val showDarkIcons = useDarkIcons && !LocalStatusBarOverlay.current.needsLightIcons
     // enableEdgeToEdge re-applies its system-theme bar style on every configuration change the
     // activity handles itself (rotation, fold), which leaves dark icons on a dark app theme.
     // Keying on the configuration re-asserts this style after it.
@@ -87,7 +103,7 @@ fun PixelPlayerStatusBarStyle(
             }
 
             WindowCompat.getInsetsController(window, view).run {
-                isAppearanceLightStatusBars = useDarkIcons
+                isAppearanceLightStatusBars = showDarkIcons
 
                 if (updateNavigationBar) {
                     window.navigationBarColor = android.graphics.Color.TRANSPARENT
@@ -157,15 +173,19 @@ fun getAmoledColorScheme(
     context: Context,
     colorSchemePairOverride: ColorSchemePair? = null,
 ): ColorScheme = resolveAmoledColorScheme(colorSchemePairOverride) {
+    getDefaultColorScheme(context, darkTheme = true)
+}
+
+/** The wallpaper's colors, or the app's own where Android has none. */
+internal fun getDefaultColorScheme(context: Context, darkTheme: Boolean): ColorScheme {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         try {
-            dynamicDarkColorScheme(context)
+            return if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         } catch (e: Exception) {
-            DarkColorScheme
+            // Some devices lack the system palette.
         }
-    } else {
-        DarkColorScheme
     }
+    return if (darkTheme) DarkColorScheme else LightColorScheme
 }
 
 @Composable
@@ -174,26 +194,19 @@ fun PixelPlayerTheme(
     colorSchemePairOverride: ColorSchemePair? = null,
     themePreset: String = ThemePreset.DEFAULT,
     useSystemFont: Boolean = false,
+    titleFont: TitleFont = TitleFont.DEFAULT,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val isAmoled = isAmoledThemePreset(themePreset)
+    // The colors of the playing song win over those of the preset.
+    val schemePair = colorSchemePairOverride ?: remember(themePreset) { themePresetSchemePair(themePreset) }
     val finalColorScheme = when {
         isAmoled -> remember(context, colorSchemePairOverride) {
             getAmoledColorScheme(context, colorSchemePairOverride)
         }
-        colorSchemePairOverride == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            try {
-                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-            } catch (e: Exception) {
-                if (darkTheme) DarkColorScheme else LightColorScheme
-            }
-        }
-        colorSchemePairOverride != null -> {
-            if (darkTheme) colorSchemePairOverride.dark else colorSchemePairOverride.light
-        }
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+        schemePair != null -> if (darkTheme) schemePair.dark else schemePair.light
+        else -> getDefaultColorScheme(context, darkTheme)
     }
 
     PixelPlayerStatusBarStyle(
@@ -203,6 +216,7 @@ fun PixelPlayerTheme(
 
     CompositionLocalProvider(
         LocalUseSystemFont provides useSystemFont,
+        LocalTitleFont provides titleFont,
         LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled),
         LocalPixelPlayerAmoledTheme provides isAmoled
     ) {

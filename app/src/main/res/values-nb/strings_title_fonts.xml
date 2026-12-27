@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Tittelskrift</string>
+    <string name="title_fonts_description">Skriften i store titler, for eksempel på Hjem, i biblioteket og på album. Bokstaver som mangler i en skrift, vises med systemskriften.</string>
+    <string name="title_fonts_system_font_note">«%1$s» er på, så titlene beholder systemskriften.</string>
+    <string name="title_fonts_default">Standard</string>
+    <string name="title_fonts_default_description">Hver tittel beholder sin egen skrift</string>
+    <string name="title_fonts_rounded">Avrundet</string>
+    <string name="title_fonts_wide">Bred</string>
+    <string name="title_fonts_condensed">Smal</string>
+    <string name="title_fonts_slanted">Skrå</string>
+    <string name="title_fonts_light">Lett</string>
+    <string name="title_fonts_geometric">Geometrisk</string>
+    <string name="title_fonts_serif">Med seriffer</string>
+</resources>

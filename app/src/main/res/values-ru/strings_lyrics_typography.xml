@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Следующие строки</string>
+    <string name="lyrics_typography_current_section">Текущая строка</string>
+    <string name="lyrics_typography_search_subtitle">Шрифт, толщина и контур</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Для всех строк, которые сейчас не поются</string>
+    <string name="lyrics_typography_current_font_subtitle">Для строки, которая сейчас поётся</string>
+    <string name="lyrics_typography_font_title">Шрифт</string>
+    <string name="lyrics_typography_font_app">Шрифт приложения</string>
+    <string name="lyrics_typography_font_system">Системный шрифт</string>
+    <string name="lyrics_typography_font_clean">Простой</string>
+    <string name="lyrics_typography_font_wide">Широкий</string>
+    <string name="lyrics_typography_font_narrow">Узкий</string>
+    <string name="lyrics_typography_font_slanted">Наклонный</string>
+    <string name="lyrics_typography_font_poster">Плакатный</string>
+    <string name="lyrics_typography_font_tall">Высокий</string>
+    <string name="lyrics_typography_weight_title">Толщина</string>
+    <string name="lyrics_typography_weight_subtitle">Насколько толстые буквы</string>
+    <string name="lyrics_typography_weight_auto">Автоматически</string>
+    <string name="lyrics_typography_weight_light">Тонкий</string>
+    <string name="lyrics_typography_weight_regular">Обычный</string>
+    <string name="lyrics_typography_weight_medium">Средний</string>
+    <string name="lyrics_typography_weight_semibold">Полужирный</string>
+    <string name="lyrics_typography_weight_bold">Жирный</string>
+    <string name="lyrics_typography_weight_extrabold">Очень жирный</string>
+    <string name="lyrics_typography_weight_black">Самый жирный</string>
+    <string name="lyrics_typography_effect_title">Эффект</string>
+    <string name="lyrics_typography_effect_subtitle">Заливать буквы или показывать только контур</string>
+    <string name="lyrics_typography_effect_filled">Заливка</string>
+    <string name="lyrics_typography_effect_outline">Контур</string>
+    <string name="lyrics_typography_outline_strength">Толщина контура</string>
+    <string name="lyrics_typography_extra_size_title">Увеличение текущей строки</string>
+    <string name="lyrics_typography_extra_size_subtitle">Показывать исполняемую строку крупнее остальных</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Сбросить шрифты текста</string>
+    <string name="lyrics_typography_reset_subtitle">Вернуть обычный вид всех строк</string>
+</resources>

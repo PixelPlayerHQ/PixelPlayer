@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">خط العناوين</string>
+    <string name="title_fonts_description">خط العناوين الكبيرة، مثل عناوين الرئيسية والمكتبة والألبومات. تظهر الأحرف غير المتوفرة في الخط بخط النظام.</string>
+    <string name="title_fonts_system_font_note">خيار «%1$s» مفعّل، لذلك تبقى العناوين بخط النظام.</string>
+    <string name="title_fonts_default">افتراضي</string>
+    <string name="title_fonts_default_description">يحتفظ كل عنوان بخطه الخاص</string>
+    <string name="title_fonts_rounded">مستدير</string>
+    <string name="title_fonts_wide">عريض</string>
+    <string name="title_fonts_condensed">مضغوط</string>
+    <string name="title_fonts_slanted">مائل</string>
+    <string name="title_fonts_light">رفيع</string>
+    <string name="title_fonts_geometric">هندسي</string>
+    <string name="title_fonts_serif">مذيّل</string>
+</resources>

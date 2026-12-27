@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Nasledujúce riadky</string>
+    <string name="lyrics_typography_current_section">Aktuálny riadok</string>
+    <string name="lyrics_typography_search_subtitle">Písmo, hrúbka a obrys</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">Pre všetky riadky, ktoré sa práve nespievajú</string>
+    <string name="lyrics_typography_current_font_subtitle">Pre práve spievaný riadok</string>
+    <string name="lyrics_typography_font_title">Písmo</string>
+    <string name="lyrics_typography_font_app">Písmo aplikácie</string>
+    <string name="lyrics_typography_font_system">Systémové písmo</string>
+    <string name="lyrics_typography_font_clean">Čisté</string>
+    <string name="lyrics_typography_font_wide">Široké</string>
+    <string name="lyrics_typography_font_narrow">Úzke</string>
+    <string name="lyrics_typography_font_slanted">Naklonené</string>
+    <string name="lyrics_typography_font_poster">Plagátové</string>
+    <string name="lyrics_typography_font_tall">Vysoké</string>
+    <string name="lyrics_typography_weight_title">Hrúbka</string>
+    <string name="lyrics_typography_weight_subtitle">Aké hrubé sú písmená</string>
+    <string name="lyrics_typography_weight_auto">Automaticky</string>
+    <string name="lyrics_typography_weight_light">Tenké</string>
+    <string name="lyrics_typography_weight_regular">Normálne</string>
+    <string name="lyrics_typography_weight_medium">Stredné</string>
+    <string name="lyrics_typography_weight_semibold">Polotučné</string>
+    <string name="lyrics_typography_weight_bold">Tučné</string>
+    <string name="lyrics_typography_weight_extrabold">Extra tučné</string>
+    <string name="lyrics_typography_weight_black">Najtučnejšie</string>
+    <string name="lyrics_typography_effect_title">Efekt</string>
+    <string name="lyrics_typography_effect_subtitle">Vyplniť písmená alebo zobraziť iba ich obrys</string>
+    <string name="lyrics_typography_effect_filled">Výplň</string>
+    <string name="lyrics_typography_effect_outline">Obrys</string>
+    <string name="lyrics_typography_outline_strength">Hrúbka obrysu</string>
+    <string name="lyrics_typography_extra_size_title">Zväčšenie aktuálneho riadka</string>
+    <string name="lyrics_typography_extra_size_subtitle">Zobraziť spievaný riadok väčší ako ostatné</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Obnoviť písma textov</string>
+    <string name="lyrics_typography_reset_subtitle">Vrátiť predvolený vzhľad všetkých riadkov</string>
+</resources>

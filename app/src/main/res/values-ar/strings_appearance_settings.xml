@@ -23,6 +23,5 @@
     <string name="navbar_style_settings_note">تُعرض المعاينة بالحجم الفعلي للشريط وبألوانك. انقر على علامات تبويبه لرؤية مؤشر التحديد، ثم استخدم زر تطبيق للاحتفاظ بما تراه. في النوافذ العريضة، كما في الأجهزة اللوحية، يحل شريط جانبي محل هذا الشريط، فلا يكون للنمط والوضع المدمج أي تأثير.</string>
     <string name="navbar_style_settings_apply">تطبيق</string>
     <string name="navbar_style_settings_applied">تم التطبيق</string>
-    <string name="setcat_theme_preset_desc_app_colors">يستخدم الافتراضي ألوان التطبيق. يستخدم AMOLED أسطحاً سوداء بالكامل ويبقى داكناً دائماً.</string>
     <string name="setcat_player_theme_app_colors">ألوان التطبيق</string>
 </resources>

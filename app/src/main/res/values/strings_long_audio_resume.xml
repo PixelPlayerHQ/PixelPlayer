@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Resume long audio</string>
+    <string name="long_audio_resume_desc">Continue audiobooks, podcasts and mixes where you left them.</string>
+    <string name="long_audio_resume_mode_off">Off</string>
+    <string name="long_audio_resume_mode_off_desc">Songs always start from the beginning.</string>
+    <string name="long_audio_resume_mode_ask">Ask</string>
+    <string name="long_audio_resume_mode_ask_desc">Starts from the beginning and offers to continue.</string>
+    <string name="long_audio_resume_mode_automatic">Automatic</string>
+    <string name="long_audio_resume_mode_automatic_desc">Continues without asking.</string>
+    <string name="long_audio_resume_min_length">Minimum length</string>
+    <string name="long_audio_resume_minutes">%1$d min</string>
+    <string name="long_audio_resume_rewind">Rewind on resume</string>
+    <string name="long_audio_resume_rewind_desc">Go back a little to pick up the thread.</string>
+    <string name="long_audio_resume_rewind_none">No rewind</string>
+    <string name="long_audio_resume_prompt">Continue from %1$s?</string>
+    <string name="long_audio_resume_continue">Continue</string>
+    <string name="long_audio_resume_start_over">Start over</string>
+</resources>

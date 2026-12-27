@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Sections de l\'accueil</string>
+    <string name="home_sections_subtitle">Choisissez ce que l\'accueil affiche et dans quel ordre</string>
+    <string name="home_sections_note">Une section sans contenu n\'apparaît que lorsqu\'elle en a.</string>
+    <string name="home_sections_recap">Récap</string>
+    <string name="home_sections_reset_title">Réinitialiser l\'accueil</string>
+    <string name="home_sections_reset_body">Afficher à nouveau toutes les sections dans l\'ordre par défaut ?</string>
+    <string name="home_sections_empty_title">L\'accueil est vide</string>
+    <string name="home_sections_empty_subtitle">Vous avez masqué toutes les sections.</string>
+    <string name="home_sections_empty_action">Choisir les sections</string>
+</resources>

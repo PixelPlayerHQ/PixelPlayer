@@ -76,7 +76,6 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -151,6 +150,7 @@ import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.FullPlayerLoadingTweaks
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.data.preferences.PlayerLayout
 import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.presentation.components.AlbumCarouselSection
 import com.pixel.player.presentation.components.AutoScrollingTextOnDemand
@@ -280,6 +280,7 @@ fun FullPlayerContent(
     onFavoriteToggle: () -> Unit,
     onSongInfoClick: (song: Song, queueIndex: Int) -> Unit = { _, _ -> },
     onEqualizerClick: () -> Unit = {},
+    onVisualizerClick: () -> Unit = {},
     onQueueSourceClick: (PlaybackQueueSource) -> Unit = {},
     panels: PlayerPanelState = rememberPlayerPanelState()
 ) {
@@ -437,6 +438,22 @@ fun FullPlayerContent(
         LocalWindowInfo.current.containerDpSize.height < 400.dp + 80.dp * LocalDensity.current.fontScale
     val controlsScroll = rememberScrollState()
     val sectionGates = remember { SectionGates() }
+
+    val playerLayoutViewModel: PlayerLayoutViewModel = hiltViewModel()
+    val playerLayout by playerLayoutViewModel.preferences.collectAsStateWithLifecycle()
+    val isExpressive = playerLayout?.layout == PlayerLayout.EXPRESSIVE &&
+        fitsExpressivePlayer(LocalWindowInfo.current.containerDpSize, LocalDensity.current.fontScale)
+    val isSquareCover = playerLayout?.squareCover == true
+    // The top bar is on a darkened part of the cover then, whatever the theme.
+    val isCoverUnderTopBar = isExpressive && !isSquareCover
+    val topBarContentColor = if (isCoverUnderTopBar) Color.White else playerOnBaseColor
+    val topBarSecondaryColor = if (isCoverUnderTopBar) {
+        Color.White.copy(alpha = SecondaryOnPrimaryContainerAlpha)
+    } else {
+        playerSecondaryColor
+    }
+    val topBarButtonColor = playerOnAccentColor.copy(alpha = if (isCoverUnderTopBar) 0.9f else 0.7f)
+    LightStatusBarIcons(active = isCoverUnderTopBar && allowRealtimeUpdates && !showLyricsSheet)
 
     val onLyricsClick = {
         if (isFoldableTwoPane) {
@@ -655,6 +672,21 @@ fun FullPlayerContent(
         Unit
     }
 
+    val onCoverAlbumClick: (Song) -> Unit = { albumSong ->
+        playerViewModel.triggerAlbumNavigationFromPlayer(albumSong.albumId, albumSong.id)
+    }
+    val onCoverSeek: ((Boolean) -> Unit)? =
+        if (nowPlayingControls.coverDoubleTapSeek && !RadioStationMedia.isStation(song.id)) {
+            { forward ->
+                val duration = totalDurationProvider().coerceAtLeast(0L)
+                val delta = if (forward) COVER_SEEK_STEP_MS else -COVER_SEEK_STEP_MS
+                val target = (currentPositionProvider() + delta).coerceIn(0L, duration)
+                onSeek(target)
+            }
+        } else {
+            null
+        }
+
     val albumCoverSection: AlbumCoverSection = { modifier, room ->
         FullPlayerAlbumCoverSection(
             gate = sectionGates.cover,
@@ -677,19 +709,8 @@ fun FullPlayerContent(
             coverHeightFraction = if (isFoldableTwoPane || isCompactLandscape) COVER_HEIGHT_FRACTION else 1f,
             requestedScrollIndex = pendingCarouselIndex,
             onSongSelected = onAlbumSongSelected,
-            onAlbumClick = { albumSong ->
-                playerViewModel.triggerAlbumNavigationFromPlayer(albumSong.albumId, albumSong.id)
-            },
-            onCoverSeek = if (nowPlayingControls.coverDoubleTapSeek && !RadioStationMedia.isStation(song.id)) {
-                { forward ->
-                    val duration = totalDurationProvider().coerceAtLeast(0L)
-                    val delta = if (forward) COVER_SEEK_STEP_MS else -COVER_SEEK_STEP_MS
-                    val target = (currentPositionProvider() + delta).coerceIn(0L, duration)
-                    onSeek(target)
-                }
-            } else {
-                null
-            },
+            onAlbumClick = onCoverAlbumClick,
+            onCoverSeek = onCoverSeek,
             modifier = modifier
         )
     }
@@ -748,12 +769,21 @@ fun FullPlayerContent(
             onTimerClick = { showTimerSheet = true },
             isTimerActive = isTimerActive || isEndOfTrackTimerActive,
             onEqualizerClick = onEqualizerClick,
-            isLiveStation = RadioStationMedia.isStation(song.id)
+            onVisualizerClick = onVisualizerClick,
+            isLiveStation = RadioStationMedia.isStation(song.id),
+            isExpressive = isExpressive
         )
     }
 
     val portraitSongMetadataSection: @Composable () -> Unit = {
         FullPlayerSongMetadataSection(
+            isLarge = isExpressive,
+            // A live station cannot be a favorite of the library.
+            trailingContent = if (isExpressive && !RadioStationMedia.isStation(song.id)) {
+                { PlayerFavoriteButton(isFavoriteProvider = isFavoriteProvider, onToggle = onFavoriteToggle) }
+            } else {
+                null
+            },
             gate = sectionGates.metadata,
             song = song,
             currentSongArtists = currentSongArtists,
@@ -868,7 +898,7 @@ fun FullPlayerContent(
                 TopAppBar(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
-                        titleContentColor = LocalMaterialTheme.current.onPrimaryContainer,
+                        titleContentColor = topBarContentColor,
                     ),
                     title = {
                         if (!isOutputConnecting) {
@@ -878,8 +908,8 @@ fun FullPlayerContent(
                                     PlayingFromHeader(
                                         source = queueSource,
                                         fallbackTitle = stringResource(R.string.setcat_now_playing),
-                                        contentColor = LocalMaterialTheme.current.onPrimaryContainer,
-                                        secondaryContentColor = playerSecondaryColor,
+                                        contentColor = topBarContentColor,
+                                        secondaryContentColor = topBarSecondaryColor,
                                         onClick = if (sourceTarget != null) {
                                             { onQueueSourceClick(sourceTarget) }
                                         } else {
@@ -894,7 +924,7 @@ fun FullPlayerContent(
                                         Icon(
                                             imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
                                             contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
-                                            tint = playerSecondaryColor,
+                                            tint = topBarSecondaryColor,
                                             modifier = Modifier.padding(start = 8.dp).size(16.dp)
                                         )
                                     }
@@ -913,7 +943,7 @@ fun FullPlayerContent(
                                 modifier = Modifier
                                     .size(42.dp)
                                     .clip(CircleShape)
-                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                    .background(topBarButtonColor)
                                     .clickable(onClick = onCollapse),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -936,7 +966,7 @@ fun FullPlayerContent(
                         ) {
                             OutputDeviceChip(
                                 watching = currentSheetState == PlayerSheetState.EXPANDED && allowRealtimeUpdates,
-                                containerColor = playerOnAccentColor.copy(alpha = 0.7f),
+                                containerColor = topBarButtonColor,
                                 contentColor = playerAccentColor,
                                 onClick = { showAudioOutputSheet = true },
                                 maxNameWidth = when {
@@ -953,7 +983,7 @@ fun FullPlayerContent(
                                     modifier = Modifier
                                         .size(actionSize)
                                         .clip(CircleShape)
-                                        .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                        .background(topBarButtonColor)
                                         .clickable {
                                             val positionMs = currentPositionProvider()
                                             bookmarkDraft = BookmarkDraft.of(
@@ -1072,6 +1102,38 @@ fun FullPlayerContent(
                     songMetadataSection = landscapeSongMetadataSection,
                     playerProgressSection = playerProgressSection,
                     controlsSection = controlsSection
+                )
+            } else if (isExpressive) {
+                ExpressivePlayerContent(
+                    isSquareCover = isSquareCover,
+                    paddingValues = paddingValues,
+                    backgroundColor = playerBackground,
+                    isOnCoverBackdrop = isOnCoverBackdrop,
+                    cover = { squareness ->
+                        ExpressiveCoverSection(
+                            gate = sectionGates.cover,
+                            squareness = squareness,
+                            song = song,
+                            currentPlaybackQueue = currentPlaybackQueue,
+                            currentMediaItemIndex = currentQueueIndex ?: currentMediaItemIndex,
+                            loadingTweaks = loadingTweaks,
+                            isSheetDragGestureActive = isSheetDragGestureActive,
+                            expansionFractionProvider = expansionFractionProvider,
+                            currentSheetState = currentSheetState,
+                            isPlayingProvider = isPlayingProvider,
+                            playWhenReadyProvider = playWhenReadyProvider,
+                            placeholderColor = placeholderColor,
+                            placeholderOnColor = placeholderOnColor,
+                            albumArtQuality = albumArtQuality,
+                            requestedScrollIndex = pendingCarouselIndex,
+                            onSongSelected = onAlbumSongSelected,
+                            onAlbumClick = onCoverAlbumClick,
+                            onCoverSeek = onCoverSeek
+                        )
+                    },
+                    songMetadata = portraitSongMetadataSection,
+                    playerProgress = playerProgressSection,
+                    controls = controlsSection
                 )
             } else {
                 FullPlayerPortraitContent(
@@ -1208,40 +1270,8 @@ private fun FullPlayerAlbumCoverSection(
     modifier: Modifier = Modifier
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayAlbumCarousel
-    val hapticFeedback = LocalHapticFeedback.current
-    var coverSeekEvent by remember { mutableStateOf<CoverSeekEvent?>(null) }
-    var lastCoverSeekAtMs by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(currentSheetState) {
-        // The overlay plays its event whenever it is composed, which a reopened player does again.
-        if (currentSheetState != PlayerSheetState.EXPANDED) coverSeekEvent = null
-    }
-    val latestOnCoverSeek by rememberUpdatedState(onCoverSeek)
-    val coverSeekEnabled = onCoverSeek != null
-    val onCoverDoubleTap: ((Boolean) -> Unit)? = remember(coverSeekEnabled) {
-        if (!coverSeekEnabled) return@remember null
-        { forward: Boolean ->
-            val now = android.os.SystemClock.uptimeMillis()
-            val previous = coverSeekEvent
-            // Repeated taps the same way add up in the label, like a video player.
-            val streak = previous != null && previous.forward == forward &&
-                now - lastCoverSeekAtMs <= COVER_SEEK_STREAK_WINDOW_MS
-            val stepSeconds = (COVER_SEEK_STEP_MS / 1000L).toInt()
-            coverSeekEvent = CoverSeekEvent(
-                forward = forward,
-                seconds = if (streak) previous!!.seconds + stepSeconds else stepSeconds,
-                id = (previous?.id ?: 0L) + 1L
-            )
-            lastCoverSeekAtMs = now
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            latestOnCoverSeek?.invoke(forward)
-        }
-    }
-    val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
-    val albumArtScaleState = animateFloatAsState(
-        targetValue = if (shouldApplyPausedScale) 0.95f else 1f,
-        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
-        label = "AlbumArtScale"
-    )
+    val coverSeek = rememberCoverSeekGesture(onCoverSeek, currentSheetState)
+    val albumArtScaleState = pausedCoverScaleAsState(isPlayingProvider, playWhenReadyProvider)
 
     BoxWithConstraints(
         modifier = modifier
@@ -1339,11 +1369,11 @@ private fun FullPlayerAlbumCoverSection(
                         },
                     albumArtQuality = albumArtQuality,
                     carouselWidthOverride = carouselWidth,
-                    onCoverDoubleTap = onCoverDoubleTap
+                    onCoverDoubleTap = coverSeek.onDoubleTap
                 )
                 // Sized to the focused cover (square, centred in the pager).
                 CoverSeekFeedbackOverlay(
-                    event = coverSeekEvent,
+                    event = coverSeek.event,
                     cornerRadius = 24.dp,
                     modifier = Modifier
                         .size(minOf(carouselHeight, carouselWidth))
@@ -1395,8 +1425,13 @@ private fun FullPlayerControlsSection(
     onTimerClick: () -> Unit,
     isTimerActive: Boolean,
     onEqualizerClick: () -> Unit,
-    isLiveStation: Boolean
+    onVisualizerClick: () -> Unit,
+    isLiveStation: Boolean,
+    /** Larger transport buttons, and no favorite button in the toolbar: it is beside the title. */
+    isExpressive: Boolean
 ) {
+    val transportHeight = if (isExpressive) ExpressiveTransportHeight else 80.dp
+    val sectionHeight = transportHeight + 102.dp
     val pressAnimationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayControls
 
@@ -1407,16 +1442,16 @@ private fun FullPlayerControlsSection(
         applyPlaceholderDelayOnClose = loadingTweaks.applyPlaceholdersOnClose,
         switchOnDragRelease = loadingTweaks.switchOnDragRelease,
         isSheetDragGestureActive = isSheetDragGestureActive,
-        sharedBoundsModifier = Modifier.fillMaxWidth().height(182.dp),
+        sharedBoundsModifier = Modifier.fillMaxWidth().height(sectionHeight),
         expansionFractionProvider = expansionFractionProvider,
         isExpandedOverride = currentSheetState == PlayerSheetState.EXPANDED,
         delayAppearThreshold = loadingTweaks.contentAppearThresholdPercent / 100f,
         delayCloseThreshold = 1f - (loadingTweaks.contentCloseThresholdPercent / 100f),
         placeholder = {
             if (loadingTweaks.transparentPlaceholders) {
-                Box(Modifier.fillMaxWidth().height(182.dp))
+                Box(Modifier.fillMaxWidth().height(sectionHeight))
             } else {
-                ControlsPlaceholder(placeholderColor, placeholderOnColor)
+                ControlsPlaceholder(placeholderColor, placeholderOnColor, transportHeight)
             }
         }
     ) {
@@ -1430,7 +1465,9 @@ private fun FullPlayerControlsSection(
                 onPrevious = onPrevious,
                 onPlayPause = onPlayPause,
                 onNext = onNext,
-                height = 80.dp,
+                height = transportHeight,
+                playPauseWeight = if (isExpressive) EXPRESSIVE_PLAY_PAUSE_WEIGHT else 1.25f,
+                playPauseIconSize = if (isExpressive) 44.dp else 36.dp,
                 pressAnimationSpec = pressAnimationSpec,
                 releaseDelay = 220L,
                 playPauseShapeStyle = playPauseShapeStyle,
@@ -1521,11 +1558,29 @@ private fun FullPlayerControlsSection(
                         checkedContentColor = colors.primary.content,
                         onClick = onEqualizerClick
                     )
+                    PlayerToolbarButton.VISUALIZER -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        isToggle = false,
+                        checked = false,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
+                        onClick = onVisualizerClick
+                    )
                 }
             }
-            val shownButtons = if (isLiveStation) LiveStationToolbarButtons else toolbarButtons
-            val menuButtons = remember(toolbarButtons, isLiveStation) {
-                if (isLiveStation) emptyList() else PlayerToolbarButton.entries - toolbarButtons.toSet()
+            val shownButtons = when {
+                isLiveStation -> LiveStationToolbarButtons
+                isExpressive -> toolbarButtons - PlayerToolbarButton.FAVORITE
+                else -> toolbarButtons
+            }
+            val menuButtons = remember(toolbarButtons, isLiveStation, isExpressive) {
+                when {
+                    isLiveStation -> emptyList()
+                    isExpressive ->
+                        PlayerToolbarButton.entries - toolbarButtons.toSet() - PlayerToolbarButton.FAVORITE
+                    else -> PlayerToolbarButton.entries - toolbarButtons.toSet()
+                }
             }
             PlayerControlsToolbar(
                 actions = shownButtons.map { toolbarAction(it) }.toImmutableList(),
@@ -1666,7 +1721,9 @@ private fun FullPlayerSongMetadataSection(
     chipColor: Color,
     chipContentColor: Color,
     onArtistClick: () -> Unit,
-    isPlayingProvider: () -> Boolean = { true }
+    isPlayingProvider: () -> Boolean = { true },
+    isLarge: Boolean = false,
+    trailingContent: (@Composable () -> Unit)? = null
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delaySongMetadata
 
@@ -1707,7 +1764,9 @@ private fun FullPlayerSongMetadataSection(
             chipColor = chipColor,
             chipContentColor = chipContentColor,
             onClickArtist = onArtistClick,
-            isPlayingProvider = isPlayingProvider
+            isPlayingProvider = isPlayingProvider,
+            isLarge = isLarge,
+            trailingContent = trailingContent
         )
     }
 }
@@ -2065,7 +2124,9 @@ private fun SongMetadataDisplaySection(
     chipContentColor: Color,
     onClickArtist: () -> Unit,
     modifier: Modifier = Modifier,
-    isPlayingProvider: () -> Boolean = { true }
+    isPlayingProvider: () -> Boolean = { true },
+    isLarge: Boolean = false,
+    trailingContent: (@Composable () -> Unit)? = null
 ) {
     Row(
         modifier
@@ -2089,7 +2150,8 @@ private fun SongMetadataDisplaySection(
                 modifier = Modifier
                     .weight(1f)
                     .align(Alignment.CenterVertically),
-                isPlayingProvider = isPlayingProvider
+                isPlayingProvider = isPlayingProvider,
+                isLarge = isLarge
             )
         }
         
@@ -2150,6 +2212,7 @@ private fun SongMetadataDisplaySection(
             }
         }
 
+        trailingContent?.invoke()
     }
 }
 
@@ -2440,7 +2503,7 @@ private fun TimeLabel(text: String, color: Color) {
  * player opens all of them, and building them together takes longer than a frame.
  */
 @Stable
-private class SectionGate(private val openingFrame: Int) {
+internal class SectionGate(private val openingFrame: Int) {
     var isOpen by mutableStateOf(false)
         private set
 
@@ -2465,7 +2528,7 @@ private class SectionGates {
 }
 
 @Composable
-private fun DelayedContent(
+internal fun DelayedContent(
     gate: SectionGate,
     shouldDelay: Boolean,
     showPlaceholders: Boolean,
@@ -2638,20 +2701,22 @@ private fun PlayerSongInfo(
     playerViewModel: PlayerViewModel,
     onClickArtist: () -> Unit,
     modifier: Modifier = Modifier,
-    isPlayingProvider: () -> Boolean = { true }
+    isPlayingProvider: () -> Boolean = { true },
+    isLarge: Boolean = false
 ) {
     val coroutineScope = rememberCoroutineScope()
     var isNavigatingToArtist by remember { mutableStateOf(false) }
     val resolvedArtistId by remember(artists, artistId) {
         derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: artistId }
     }
-    val titleStyle = MaterialTheme.typography.headlineSmall.copy(
+    val typography = MaterialTheme.typography
+    val titleStyle = (if (isLarge) typography.headlineLarge else typography.headlineSmall).copy(
         fontWeight = FontWeight.Bold,
         fontFamily = RoundedSans,
         color = textColor
     )
 
-    val artistStyle = MaterialTheme.typography.titleMedium.copy(
+    val artistStyle = (if (isLarge) typography.titleLarge else typography.titleMedium).copy(
         letterSpacing = 0.sp,
         color = artistTextColor
     )
@@ -2894,7 +2959,7 @@ private fun ProgressPlaceholder(
 }
 
 @Composable
-private fun ControlsPlaceholder(color: Color, onColor: Color) {
+private fun ControlsPlaceholder(color: Color, onColor: Color, transportHeight: Dp) {
     val rowCorners = 60.dp
 
     Column(
@@ -2905,7 +2970,7 @@ private fun ControlsPlaceholder(color: Color, onColor: Color) {
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 8.dp)
                 .fillMaxWidth()
-                .height(80.dp)
+                .height(transportHeight)
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),

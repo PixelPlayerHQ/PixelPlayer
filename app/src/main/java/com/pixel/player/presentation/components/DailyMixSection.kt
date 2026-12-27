@@ -1,6 +1,6 @@
 package com.pixel.player.presentation.components
 
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.withTitleFont
 import com.pixel.player.ui.theme.appCornerShape
 
 import androidx.compose.foundation.background
@@ -339,5 +339,5 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
             lineHeight = 22.sp,
             letterSpacing = (-0.35).sp
         )
-    }.withInterfaceFont()
+    }.withTitleFont()
 }

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Expressive</string>
+    <string name="nav_expressive_description">A low floating bar. The open tab is a wide pill with its name, the others are icons</string>
+    <string name="nav_expressive_collapse_title">Collapse on scroll</string>
+    <string name="nav_expressive_collapse_subtitle">Scrolling down shrinks the bar to a small pill beside the mini player. Scroll up or tap the pill to bring it back.</string>
+    <string name="nav_expressive_always_title">Always collapsed</string>
+    <string name="nav_expressive_always_subtitle">Keep the bar as a small pill. Tap it to choose another tab.</string>
+    <!-- Read out by TalkBack for the collapsed bar. %1$s is the open tab. -->
+    <string name="nav_expressive_show_tabs">%1$s. Show all tabs</string>
+</resources>

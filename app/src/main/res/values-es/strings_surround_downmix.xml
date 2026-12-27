@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Volumen del sonido envolvente en estéreo</string>
+    <string name="surround_downmix_desc">El volumen de las canciones 5.1 y 7.1 en altavoces y auriculares estéreo.</string>
+    <string name="surround_downmix_clip_safe">Sin saturación</string>
+    <string name="surround_downmix_clip_safe_desc">El más bajo. Los picos siempre caben sin cambios.</string>
+    <string name="surround_downmix_balanced">Equilibrado</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB más alto. Se suavizan los picos más fuertes.</string>
+    <string name="surround_downmix_full">Completo</string>
+    <string name="surround_downmix_full_desc">7,7 dB más alto. Los picos se suavizan más a menudo.</string>
+</resources>

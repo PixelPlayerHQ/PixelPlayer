@@ -3,32 +3,37 @@ package com.pixel.player.presentation.components.expressive
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SplitButtonDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.AlignmentLine
@@ -45,8 +51,10 @@ import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.text
 import androidx.compose.ui.text.AnnotatedString
@@ -68,13 +76,13 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 /**
- * Material 3 Expressive split button for a collection header: the leading half plays (or
- * pauses/resumes when the collection is the one playing), the trailing chevron opens
- * [menuActions]. The two halves are the M3 split-button buttons, so pressing squishes their
- * inner corners and an open menu rounds the chevron into a circle.
+ * Connected buttons of a collection header: shuffle, play (or pause/resume when the collection is
+ * the one playing) and a plus that opens [menuActions]. The corners between the buttons are small
+ * and give way when a button is pressed; the play button is round while the collection plays.
  */
 @Composable
-fun CollectionPlaySplitButton(
+fun CollectionPlayActions(
+    onShuffle: () -> Unit,
     playState: HeroPlayState,
     onPlay: () -> Unit,
     menuActions: ImmutableList<DetailHeroMenuAction>,
@@ -86,33 +94,44 @@ fun CollectionPlaySplitButton(
     val motionScheme = MaterialTheme.motionScheme
     var menuOpen by rememberSaveable { mutableStateOf(false) }
     val isActive = playState == HeroPlayState.Playing
+    val round = height / 2
     // Playing trades the neutral inverse surface for the primary colour, so "this collection
     // is playing" reads at a glance.
     val container by animateColorAsState(
         targetValue = if (isActive) colors.primary else colors.inverseSurface,
         animationSpec = motionScheme.defaultEffectsSpec(),
-        label = "playSplitContainer"
+        label = "playActionsContainer"
     )
     val content by animateColorAsState(
         targetValue = if (isActive) colors.onPrimary else colors.inverseOnSurface,
         animationSpec = motionScheme.defaultEffectsSpec(),
-        label = "playSplitContent"
+        label = "playActionsContent"
     )
-    val buttonColors = ButtonDefaults.buttonColors(containerColor = container, contentColor = content)
-    val menuDescription = stringResource(R.string.library_m3e_play_options)
 
-    // A Row rather than SplitButtonLayout: the layout sizes the leading button to its content,
-    // while headers want it to take every bit of width the chevron leaves.
-    Row(modifier = modifier.height(height), verticalAlignment = Alignment.CenterVertically) {
-        SplitButtonDefaults.LeadingButton(
+    Row(
+        modifier = modifier.height(height),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+    ) {
+        ConnectedAction(
+            onClick = onShuffle,
+            enabled = enabled,
+            startCorner = round,
+            endCorner = ConnectedCorner,
+            container = colors.surfaceContainerHighest,
+            content = colors.onSurface,
+            description = stringResource(R.string.detail_hero_shuffle),
+            modifier = Modifier.weight(1f)
+        ) {
+            Icon(Icons.Rounded.Shuffle, contentDescription = null)
+        }
+        ConnectedAction(
             onClick = onPlay,
             enabled = enabled,
-            shapes = SplitButtonDefaults.leadingButtonShapesFor(height),
-            colors = buttonColors,
-            contentPadding = SplitButtonDefaults.leadingButtonContentPaddingFor(height),
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
+            startCorner = if (isActive) round else ConnectedCorner,
+            endCorner = if (isActive) round else ConnectedCorner,
+            container = container,
+            content = content,
+            modifier = Modifier.weight(2f)
         ) {
             AnimatedContent(
                 targetState = playState,
@@ -125,7 +144,7 @@ fun CollectionPlaySplitButton(
                         // "Play" and "Pause" differ in width; nothing needs clipping.
                         .using(SizeTransform(clip = false))
                 },
-                label = "playSplitLabel"
+                label = "playActionsLabel"
             ) { state ->
                 val isPause = state == HeroPlayState.Playing
                 PlayLabel(
@@ -141,30 +160,26 @@ fun CollectionPlaySplitButton(
                 )
             }
         }
-        Spacer(Modifier.width(SplitButtonDefaults.Spacing))
-        Box {
-            SplitButtonDefaults.TrailingButton(
-                checked = menuOpen,
-                onCheckedChange = { menuOpen = it },
+        Box(modifier = Modifier.weight(1f)) {
+            ConnectedAction(
+                onClick = { menuOpen = true },
                 enabled = enabled && menuActions.isNotEmpty(),
-                shapes = SplitButtonDefaults.trailingButtonShapesFor(height),
-                colors = buttonColors,
-                contentPadding = SplitButtonDefaults.trailingButtonContentPaddingFor(height),
-                modifier = Modifier
-                    .height(height)
-                    .semantics { contentDescription = menuDescription }
+                startCorner = ConnectedCorner,
+                endCorner = round,
+                container = colors.surfaceContainerHighest,
+                content = colors.onSurface,
+                description = stringResource(R.string.library_m3e_play_options),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 val rotationState = animateFloatAsState(
-                    targetValue = if (menuOpen) 180f else 0f,
+                    targetValue = if (menuOpen) 45f else 0f,
                     animationSpec = motionScheme.fastSpatialSpec(),
-                    label = "playSplitChevron"
+                    label = "playActionsPlus"
                 )
                 Icon(
-                    imageVector = Icons.Rounded.KeyboardArrowDown,
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = null,
-                    modifier = Modifier
-                        .size(SplitButtonDefaults.trailingButtonIconSizeFor(height))
-                        .graphicsLayer { rotationZ = rotationState.value }
+                    modifier = Modifier.graphicsLayer { rotationZ = rotationState.value }
                 )
             }
             ExpressiveDropdownMenu(
@@ -177,8 +192,48 @@ fun CollectionPlaySplitButton(
     }
 }
 
+private val ConnectedCorner = 8.dp
+private val PressedCorner = 16.dp
+
+/** One button of [CollectionPlayActions]. All of its corners move to [PressedCorner] while pressed. */
+@Composable
+private fun ConnectedAction(
+    onClick: () -> Unit,
+    enabled: Boolean,
+    startCorner: Dp,
+    endCorner: Dp,
+    container: Color,
+    content: Color,
+    modifier: Modifier = Modifier,
+    description: String? = null,
+    label: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    // The effects spec does not overshoot, so a corner never gets a negative size.
+    val cornerSpec = MaterialTheme.motionScheme.fastEffectsSpec<Dp>()
+    val start by animateDpAsState(if (pressed) PressedCorner else startCorner, cornerSpec, label = "actionStart")
+    val end by animateDpAsState(if (pressed) PressedCorner else endCorner, cornerSpec, label = "actionEnd")
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(topStart = start, topEnd = end, bottomEnd = end, bottomStart = start),
+        color = if (enabled) container else container.copy(alpha = 0.38f),
+        contentColor = if (enabled) content else content.copy(alpha = 0.38f),
+        interactionSource = interactionSource,
+        modifier = modifier
+            .fillMaxHeight()
+            .semantics {
+                role = Role.Button
+                if (description != null) contentDescription = description
+            }
+    ) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 8.dp)) { label() }
+    }
+}
+
 /**
- * The split button's menu for a list of songs: play next, add to queue, start radio, add to
+ * The menu of [CollectionPlayActions] for a list of songs: play next, add to queue, start radio, add to
  * playlist, then any screen-specific [extra] actions.
  */
 @Composable

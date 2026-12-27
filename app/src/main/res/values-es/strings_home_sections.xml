@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_sections_title">Secciones de inicio</string>
+    <string name="home_sections_subtitle">Elige qué muestra Inicio y en qué orden</string>
+    <string name="home_sections_note">Una sección sin contenido no aparece hasta que lo tenga.</string>
+    <string name="home_sections_recap">Resumen</string>
+    <string name="home_sections_reset_title">Restablecer Inicio</string>
+    <string name="home_sections_reset_body">¿Mostrar de nuevo todas las secciones en el orden predeterminado?</string>
+    <string name="home_sections_empty_title">Inicio está vacío</string>
+    <string name="home_sections_empty_subtitle">Has ocultado todas las secciones.</string>
+    <string name="home_sections_empty_action">Elegir secciones</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">Sıradaki satırlar</string>
+    <string name="lyrics_typography_current_section">Geçerli satır</string>
+    <string name="lyrics_typography_search_subtitle">Yazı tipi, kalınlık ve kontur</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">O anda söylenmeyen tüm satırlar için</string>
+    <string name="lyrics_typography_current_font_subtitle">O anda söylenen satır için</string>
+    <string name="lyrics_typography_font_title">Yazı tipi</string>
+    <string name="lyrics_typography_font_app">Uygulama yazı tipi</string>
+    <string name="lyrics_typography_font_system">Sistem yazı tipi</string>
+    <string name="lyrics_typography_font_clean">Sade</string>
+    <string name="lyrics_typography_font_wide">Geniş</string>
+    <string name="lyrics_typography_font_narrow">Dar</string>
+    <string name="lyrics_typography_font_slanted">Eğik</string>
+    <string name="lyrics_typography_font_poster">Afiş</string>
+    <string name="lyrics_typography_font_tall">Uzun</string>
+    <string name="lyrics_typography_weight_title">Kalınlık</string>
+    <string name="lyrics_typography_weight_subtitle">Harflerin ne kadar kalın olduğu</string>
+    <string name="lyrics_typography_weight_auto">Otomatik</string>
+    <string name="lyrics_typography_weight_light">İnce</string>
+    <string name="lyrics_typography_weight_regular">Normal</string>
+    <string name="lyrics_typography_weight_medium">Orta</string>
+    <string name="lyrics_typography_weight_semibold">Yarı kalın</string>
+    <string name="lyrics_typography_weight_bold">Kalın</string>
+    <string name="lyrics_typography_weight_extrabold">Çok kalın</string>
+    <string name="lyrics_typography_weight_black">En kalın</string>
+    <string name="lyrics_typography_effect_title">Efekt</string>
+    <string name="lyrics_typography_effect_subtitle">Harfleri doldur veya yalnızca konturlarını göster</string>
+    <string name="lyrics_typography_effect_filled">Dolu</string>
+    <string name="lyrics_typography_effect_outline">Kontur</string>
+    <string name="lyrics_typography_outline_strength">Kontur kalınlığı</string>
+    <string name="lyrics_typography_extra_size_title">Geçerli satırın ek boyutu</string>
+    <string name="lyrics_typography_extra_size_subtitle">Söylenen satırı diğerlerinden büyük göster</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">Şarkı sözü yazı tiplerini sıfırla</string>
+    <string name="lyrics_typography_reset_subtitle">Tüm satırların varsayılan görünümüne dön</string>
+</resources>

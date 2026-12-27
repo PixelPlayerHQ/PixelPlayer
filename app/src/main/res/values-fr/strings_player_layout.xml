@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_layout_title">Disposition du lecteur</string>
+    <string name="player_layout_subtitle">L\'organisation du lecteur plein écran</string>
+    <string name="player_layout_default">Par défaut</string>
+    <string name="player_layout_expressive">Expressive</string>
+    <string name="player_layout_note">La disposition expressive est utilisée sur les téléphones tenus à la verticale. Les fenêtres larges ou très basses gardent la disposition par défaut.</string>
+    <string name="player_layout_square_cover_title">Pochette carrée</string>
+    <string name="player_layout_square_cover_subtitle">Affiche la pochette en retrait avec des coins arrondis au lieu d\'aller d\'un bord à l\'autre</string>
+</resources>

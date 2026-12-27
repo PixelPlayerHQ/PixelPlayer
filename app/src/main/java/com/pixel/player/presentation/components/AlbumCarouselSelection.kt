@@ -56,7 +56,10 @@ fun AlbumCarouselSection(
     albumArtQuality: AlbumArtQuality = AlbumArtQuality.HIGH,
     carouselWidthOverride: Dp? = null,
     /** Double-tap on the start or end third of the current cover; `true` means forward. */
-    onCoverDoubleTap: ((forward: Boolean) -> Unit)? = null
+    onCoverDoubleTap: ((forward: Boolean) -> Unit)? = null,
+    coverCornerRadius: Dp = 24.dp,
+    /** Crops the cover to the whole page instead of showing it as a square. */
+    coverFillsPage: Boolean = false
 ) {
     if (queue.isEmpty()) return
     val latestOnAlbumClick by rememberUpdatedState(onAlbumClick)
@@ -184,7 +187,6 @@ fun AlbumCarouselSection(
             }
     }
 
-    val corner = 24.dp
     val density = LocalDensity.current
     var measuredWidthDp by remember { mutableStateOf(carouselWidthOverride ?: 0.dp) }
     val availableWidth = carouselWidthOverride ?: measuredWidthDp
@@ -204,7 +206,7 @@ fun AlbumCarouselSection(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
             itemSpacing = itemSpacing,
-            itemCornerRadius = corner,
+            itemCornerRadius = coverCornerRadius,
             carouselStyle = if (pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,
             carouselWidth = availableWidth,
             itemKey = { index -> carouselItemKeys.getOrNull(index) ?: index },
@@ -225,8 +227,8 @@ fun AlbumCarouselSection(
                     val canOpenAlbum = isFocusedItem && song.albumId != -1L
                     Box(
                         Modifier
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(corner))
+                            .then(if (coverFillsPage) Modifier.fillMaxSize() else Modifier.aspectRatio(1f))
+                            .clip(RoundedCornerShape(coverCornerRadius))
                             .then(
                                 if (coverDoubleTapEnabled && isFocusedItem) {
                                     // A double tap on the outer thirds seeks; a single tap

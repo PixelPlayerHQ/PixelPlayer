@@ -284,6 +284,8 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var abLoopController: com.pixel.player.data.abloop.AbLoopController
     @Inject
+    lateinit var longAudioResumeController: com.pixel.player.data.resume.LongAudioResumeController
+    @Inject
     lateinit var rhythmHapticsController: com.pixel.player.data.haptics.RhythmHapticsController
     @Inject
     @AppScope
@@ -697,6 +699,7 @@ class MusicService : MediaLibraryService() {
                 schedulePlaybackSnapshotPersist()
             }
         )
+        longAudioResumeController.attach(serviceScope)
         rhythmHapticsController.attach(serviceScope)
         registerHeadsetReconnectMonitor()
 
@@ -1246,8 +1249,15 @@ class MusicService : MediaLibraryService() {
                     }
                     queueStateHolder.awaitRestoredQueue()
                     val liveResumption = buildLivePlaybackResumption()
-                    liveResumption ?: buildPlaybackResumption()
+                    val resumption = liveResumption ?: buildPlaybackResumption()
                         ?: throw UnsupportedOperationException("No saved queue to resume")
+                    if (isForPlayback) {
+                        withContext(Dispatchers.Main) {
+                            engine.songWithOwnPosition =
+                                resumption.mediaItems.getOrNull(resumption.startIndex)?.mediaId
+                        }
+                    }
+                    resumption
                 }
             }
 
@@ -1638,6 +1648,7 @@ class MusicService : MediaLibraryService() {
             runDestroyStep("remove sleep timer notification") { sleepTimerNotifier.release() }
             runDestroyStep("release lyrics widget updater") { lyricsWidgetUpdater.release() }
             runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
+            runDestroyStep("detach long audio resume") { longAudioResumeController.detach() }
             runDestroyStep("detach A-B loop") { abLoopController.detach() }
             runDestroyStep("release rhythm haptics") { rhythmHapticsController.detach() }
             runDestroyStep("detach song start monitor") { songStartMonitor.detach() }
@@ -2849,6 +2860,7 @@ class MusicService : MediaLibraryService() {
         queueRestore.addFirstSongs {
             val player = engine.masterPlayer
             try {
+                engine.songWithOwnPosition = queue.items.getOrNull(queue.startIndex)?.value?.mediaId
                 player.setMediaItems(queue.items.map { it.value }, queue.startIndex, queue.positionMs)
                 if (snapshot.items.size <= PAUSED_RESTORE_PREPARE_QUEUE_LIMIT) player.prepare()
                 player.repeatMode = snapshot.repeatMode

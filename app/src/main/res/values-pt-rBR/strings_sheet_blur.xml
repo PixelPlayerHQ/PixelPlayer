@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Desfoque atrás dos painéis inferiores</string>
+    <string name="sheet_blur_subtitle">Desfoca o app atrás dos menus e painéis que abrem de baixo.</string>
+    <string name="sheet_blur_needs_android_12">O desfoque atrás de menus e painéis precisa do Android 12 ou mais recente.</string>
+    <string name="sheet_blur_nav_bar_title">Desfoque da barra de navegação</string>
+    <string name="sheet_blur_nav_bar_subtitle">Desfoca o que rola atrás da barra de navegação.</string>
+</resources>

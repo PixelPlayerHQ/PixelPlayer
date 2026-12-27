@@ -41,7 +41,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
@@ -71,6 +70,7 @@ import com.pixel.player.R
 import com.pixel.player.data.radio.RadioCountry
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.countryName
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.ButtonLabel
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SheetTitle
@@ -105,7 +105,7 @@ fun RadioStationSheet(
     val context = LocalContext.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -253,7 +253,7 @@ fun RadioCountrySheet(
     val locale = LocalConfiguration.current.locales[0]
     val sheetState = rememberModalSheetState()
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
             SheetTitle(
                 text = stringResource(R.string.radio_choose_country),

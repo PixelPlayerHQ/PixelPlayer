@@ -33,7 +33,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -57,6 +56,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.SmartImage
@@ -162,7 +162,7 @@ fun MashupScreen(
             mashupUiState.showSongPickerForDeck?.let { deck ->
                 val sheetState = rememberModalSheetState()
                 val sheetCloser = rememberSheetCloser(sheetState, mashupViewModel::closeSongPicker)
-                ModalBottomSheet(
+                AppModalBottomSheet(
                     onDismissRequest = { mashupViewModel.closeSongPicker() },
                     sheetState = sheetState
                 ) {

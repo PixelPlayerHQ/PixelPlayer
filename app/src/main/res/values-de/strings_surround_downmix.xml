@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="surround_downmix_title">Surround-Lautstärke in Stereo</string>
+    <string name="surround_downmix_desc">Wie laut Titel in 5.1 und 7.1 über Stereo-Lautsprecher und Kopfhörer klingen.</string>
+    <string name="surround_downmix_clip_safe">Ohne Übersteuern</string>
+    <string name="surround_downmix_clip_safe_desc">Am leisesten. Spitzen passen immer unverändert.</string>
+    <string name="surround_downmix_balanced">Ausgewogen</string>
+    <string name="surround_downmix_balanced_desc">4,6 dB lauter. Die lautesten Spitzen werden abgemildert.</string>
+    <string name="surround_downmix_full">Voll</string>
+    <string name="surround_downmix_full_desc">7,7 dB lauter. Spitzen werden öfter abgemildert.</string>
+</resources>

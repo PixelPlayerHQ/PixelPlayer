@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_typography_upcoming_section">后续歌词</string>
+    <string name="lyrics_typography_current_section">当前句</string>
+    <string name="lyrics_typography_search_subtitle">字体、字重和描边</string>
+    <string name="lyrics_typography_upcoming_font_subtitle">用于所有未在演唱的歌词</string>
+    <string name="lyrics_typography_current_font_subtitle">用于正在演唱的歌词</string>
+    <string name="lyrics_typography_font_title">字体</string>
+    <string name="lyrics_typography_font_app">应用字体</string>
+    <string name="lyrics_typography_font_system">系统字体</string>
+    <string name="lyrics_typography_font_clean">简洁</string>
+    <string name="lyrics_typography_font_wide">宽体</string>
+    <string name="lyrics_typography_font_narrow">窄体</string>
+    <string name="lyrics_typography_font_slanted">倾斜</string>
+    <string name="lyrics_typography_font_poster">海报</string>
+    <string name="lyrics_typography_font_tall">高瘦</string>
+    <string name="lyrics_typography_weight_title">字重</string>
+    <string name="lyrics_typography_weight_subtitle">字母的粗细</string>
+    <string name="lyrics_typography_weight_auto">自动</string>
+    <string name="lyrics_typography_weight_light">细体</string>
+    <string name="lyrics_typography_weight_regular">常规</string>
+    <string name="lyrics_typography_weight_medium">中等</string>
+    <string name="lyrics_typography_weight_semibold">半粗</string>
+    <string name="lyrics_typography_weight_bold">粗体</string>
+    <string name="lyrics_typography_weight_extrabold">特粗</string>
+    <string name="lyrics_typography_weight_black">最粗</string>
+    <string name="lyrics_typography_effect_title">效果</string>
+    <string name="lyrics_typography_effect_subtitle">填充文字或仅显示描边</string>
+    <string name="lyrics_typography_effect_filled">填充</string>
+    <string name="lyrics_typography_effect_outline">描边</string>
+    <string name="lyrics_typography_outline_strength">描边粗细</string>
+    <string name="lyrics_typography_extra_size_title">当前句额外字号</string>
+    <string name="lyrics_typography_extra_size_subtitle">让正在演唱的歌词比其他歌词更大</string>
+    <string name="lyrics_typography_extra_size_value">+%1$d sp</string>
+    <string name="lyrics_typography_reset_title">重置歌词字体</string>
+    <string name="lyrics_typography_reset_subtitle">恢复所有歌词的默认外观</string>
+</resources>

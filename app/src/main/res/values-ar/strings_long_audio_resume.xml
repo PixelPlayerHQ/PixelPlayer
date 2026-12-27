@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">استئناف المقاطع الطويلة</string>
+    <string name="long_audio_resume_desc">تابِع الكتب الصوتية والبودكاست والميكسات من حيث توقفت.</string>
+    <string name="long_audio_resume_mode_off">إيقاف</string>
+    <string name="long_audio_resume_mode_off_desc">تبدأ الأغاني دائمًا من البداية.</string>
+    <string name="long_audio_resume_mode_ask">السؤال</string>
+    <string name="long_audio_resume_mode_ask_desc">يبدأ من البداية ويعرض عليك المتابعة.</string>
+    <string name="long_audio_resume_mode_automatic">تلقائي</string>
+    <string name="long_audio_resume_mode_automatic_desc">يتابع دون سؤال.</string>
+    <string name="long_audio_resume_min_length">الحد الأدنى للمدة</string>
+    <string name="long_audio_resume_minutes">%1$d د</string>
+    <string name="long_audio_resume_rewind">الرجوع عند الاستئناف</string>
+    <string name="long_audio_resume_rewind_desc">الرجوع قليلًا لتذكّر ما سبق.</string>
+    <string name="long_audio_resume_rewind_none">بدون رجوع</string>
+    <string name="long_audio_resume_prompt">المتابعة من %1$s؟</string>
+    <string name="long_audio_resume_continue">متابعة</string>
+    <string name="long_audio_resume_start_over">البدء من جديد</string>
+</resources>

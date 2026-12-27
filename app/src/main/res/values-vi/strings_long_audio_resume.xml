@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Phát tiếp âm thanh dài</string>
+    <string name="long_audio_resume_desc">Tiếp tục sách nói, podcast và bản mix từ chỗ bạn đã dừng.</string>
+    <string name="long_audio_resume_mode_off">Tắt</string>
+    <string name="long_audio_resume_mode_off_desc">Bài hát luôn bắt đầu từ đầu.</string>
+    <string name="long_audio_resume_mode_ask">Hỏi</string>
+    <string name="long_audio_resume_mode_ask_desc">Phát từ đầu và đề nghị phát tiếp.</string>
+    <string name="long_audio_resume_mode_automatic">Tự động</string>
+    <string name="long_audio_resume_mode_automatic_desc">Phát tiếp mà không hỏi.</string>
+    <string name="long_audio_resume_min_length">Thời lượng tối thiểu</string>
+    <string name="long_audio_resume_minutes">%1$d phút</string>
+    <string name="long_audio_resume_rewind">Tua lại khi phát tiếp</string>
+    <string name="long_audio_resume_rewind_desc">Lùi lại một chút để bạn dễ theo dõi.</string>
+    <string name="long_audio_resume_rewind_none">Không tua lại</string>
+    <string name="long_audio_resume_prompt">Phát tiếp từ %1$s?</string>
+    <string name="long_audio_resume_continue">Phát tiếp</string>
+    <string name="long_audio_resume_start_over">Phát từ đầu</string>
+</resources>

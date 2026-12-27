@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Expresivo</string>
+    <string name="nav_expressive_description">Una barra flotante baja. La pestaña abierta es una píldora ancha con su nombre y las demás son iconos</string>
+    <string name="nav_expressive_collapse_title">Contraer al desplazarse</string>
+    <string name="nav_expressive_collapse_subtitle">Al desplazarte hacia abajo, la barra se reduce a una pequeña píldora junto al minirreproductor. Desplázate hacia arriba o toca la píldora para recuperarla.</string>
+    <string name="nav_expressive_always_title">Siempre contraída</string>
+    <string name="nav_expressive_always_subtitle">Mantiene la barra como una pequeña píldora. Tócala para elegir otra pestaña.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Mostrar todas las pestañas</string>
+</resources>

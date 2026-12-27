@@ -361,8 +361,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Wie sich die Hörzeit auf die Top-Titel verteilt.</string>
     <string name="presentation_batch_g_streaming_subtitle">Musik aus deinen Cloud-Accounts streamen</string>
     <string name="presentation_batch_g_streaming_title">Cloud-Streaming</string>
-    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
-    <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Ja</string>
     <string name="presentation_batch_g_artist_info_body">PixelPlayer teilt Künstler-Tags anhand von Zeichen-Trennzeichen (;, ,, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.\n\n„Künstler aus Titel extrahieren“ erkennt Muster wie (feat. Künstler) in Songtiteln.\n\nMit einem Backslash (\\) lassen sich Zeichen-Trennzeichen maskieren.</string>

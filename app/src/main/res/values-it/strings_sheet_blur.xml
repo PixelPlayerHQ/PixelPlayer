@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">Sfocatura dietro i pannelli inferiori</string>
+    <string name="sheet_blur_subtitle">Sfoca l\'app dietro i menu e i pannelli che si aprono dal basso.</string>
+    <string name="sheet_blur_needs_android_12">La sfocatura dietro menu e pannelli richiede Android 12 o versioni successive.</string>
+    <string name="sheet_blur_nav_bar_title">Sfocatura barra di navigazione</string>
+    <string name="sheet_blur_nav_bar_subtitle">Sfoca ciò che scorre dietro la barra di navigazione.</string>
+</resources>

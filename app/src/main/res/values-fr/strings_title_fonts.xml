@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="title_fonts_title">Police des titres</string>
+    <string name="title_fonts_description">La police des grands titres, par exemple sur l’accueil, dans la bibliothèque et sur les albums. Les lettres absentes d’une police s’affichent avec la police du système.</string>
+    <string name="title_fonts_system_font_note">« %1$s » est activé, les titres gardent donc la police du système.</string>
+    <string name="title_fonts_default">Par défaut</string>
+    <string name="title_fonts_default_description">Chaque titre garde sa propre police</string>
+    <string name="title_fonts_rounded">Arrondie</string>
+    <string name="title_fonts_wide">Large</string>
+    <string name="title_fonts_condensed">Étroite</string>
+    <string name="title_fonts_slanted">Inclinée</string>
+    <string name="title_fonts_light">Fine</string>
+    <string name="title_fonts_geometric">Géométrique</string>
+    <string name="title_fonts_serif">Avec empattements</string>
+</resources>

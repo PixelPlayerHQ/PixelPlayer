@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="theme_presets_description">Màu cho toàn bộ ứng dụng. Màu thay đổi theo chủ đề sáng hoặc tối. AMOLED luôn ở chế độ tối.</string>
+    <string name="theme_presets_now_playing_note">“%1$s” đang bật nên ứng dụng hiển thị màu của bài hát đang phát.</string>
+    <string name="theme_presets_ocean">Đại dương</string>
+    <string name="theme_presets_forest">Rừng</string>
+    <string name="theme_presets_sunset">Hoàng hôn</string>
+    <string name="theme_presets_lavender">Oải hương</string>
+    <string name="theme_presets_rose">Hoa hồng</string>
+    <string name="theme_presets_mint">Bạc hà</string>
+    <string name="theme_presets_amber">Hổ phách</string>
+    <string name="theme_presets_graphite">Than chì</string>
+    <string name="theme_presets_custom">Tùy chỉnh</string>
+    <string name="theme_presets_change_color">Đổi màu</string>
+    <string name="theme_presets_preview_title">Tên bài hát</string>
+    <string name="theme_presets_preview_artist">Nghệ sĩ</string>
+</resources>

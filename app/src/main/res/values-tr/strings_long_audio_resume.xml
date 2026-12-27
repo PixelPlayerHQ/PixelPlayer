@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="long_audio_resume_title">Uzun sesleri sürdür</string>
+    <string name="long_audio_resume_desc">Sesli kitaplar, podcast\'ler ve miksler kaldığınız yerden devam eder.</string>
+    <string name="long_audio_resume_mode_off">Kapalı</string>
+    <string name="long_audio_resume_mode_off_desc">Şarkılar her zaman baştan başlar.</string>
+    <string name="long_audio_resume_mode_ask">Sor</string>
+    <string name="long_audio_resume_mode_ask_desc">Baştan başlar ve devam etmeyi önerir.</string>
+    <string name="long_audio_resume_mode_automatic">Otomatik</string>
+    <string name="long_audio_resume_mode_automatic_desc">Sormadan devam eder.</string>
+    <string name="long_audio_resume_min_length">En kısa süre</string>
+    <string name="long_audio_resume_minutes">%1$d dk</string>
+    <string name="long_audio_resume_rewind">Sürdürürken geri sar</string>
+    <string name="long_audio_resume_rewind_desc">Konuyu hatırlamanız için biraz geriye gider.</string>
+    <string name="long_audio_resume_rewind_none">Geri sarma</string>
+    <string name="long_audio_resume_prompt">%1$s konumundan devam edilsin mi?</string>
+    <string name="long_audio_resume_continue">Devam et</string>
+    <string name="long_audio_resume_start_over">Baştan başla</string>
+</resources>

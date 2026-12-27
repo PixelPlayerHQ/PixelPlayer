@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.screens
 
 import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SwipeToQueueBox
 import com.pixel.player.presentation.components.horizontalEdgeFades
 import com.pixel.player.presentation.components.rememberSwipeToQueue
@@ -57,7 +58,6 @@ import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -91,7 +91,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.TwoRowsTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -141,6 +140,7 @@ import com.pixel.player.presentation.components.AutoScrollingText
 import com.pixel.player.presentation.components.DetailSongSelectionControls
 import com.pixel.player.presentation.components.DetailSongSelectionControlsHeight
 import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.CloudDownloadToasts
@@ -149,9 +149,8 @@ import com.pixel.player.presentation.components.DelayedLoadingIndicator
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.components.SheetTitle
-import com.pixel.player.presentation.components.CollectionShuffleButton
 import com.pixel.player.presentation.components.HeroPlayState
-import com.pixel.player.presentation.components.expressive.CollectionPlaySplitButton
+import com.pixel.player.presentation.components.expressive.CollectionPlayActions
 import com.pixel.player.presentation.components.expressive.LocateCurrentSongButton
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
 import com.pixel.player.presentation.components.expressive.rememberCollectionRadioStarter
@@ -314,10 +313,9 @@ fun PlaylistDetailScreen(
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listBottomPadding = MiniPlayerHeight + systemNavBarInset + 16.dp
     val selectionBottomPadding = if (hasCurrentSong) listBottomPadding else systemNavBarInset + 16.dp
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(LocalNavBarLayout.current, systemNavBarInset, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     // "Add to playlist" from the play split button: the whole playlist, not one song.
     var showCollectionPlaylistSheet by remember { mutableStateOf(false) }
@@ -605,12 +603,11 @@ fun PlaylistDetailScreen(
                         .padding(LocalScreenSideMargins.current)
                         .padding(horizontal = 20.dp)
                         .padding(bottom = playbackControlBottomPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val playbackEnabled = !isSelectionMode && songsInPlaylist.isNotEmpty()
-                    CollectionShuffleButton(
-                        onClick = {
+                    CollectionPlayActions(
+                        onShuffle = {
                             if (songsInPlaylist.isNotEmpty()) {
                                 playerViewModel.playSongsShuffled(
                                     songsToPlay = songsInPlaylist,
@@ -620,12 +617,6 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         },
-                        enabled = playbackEnabled,
-                        modifier = Modifier
-                            .width(76.dp)
-                            .fillMaxHeight()
-                    )
-                    CollectionPlaySplitButton(
                         playState = playlistPlayState,
                         onPlay = {
                             if (playlistPlayState != HeroPlayState.Idle) {
@@ -1173,7 +1164,7 @@ fun PlaylistDetailScreen(
         val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
         val sheetCloser = rememberSheetCloser(sheetState, onDismiss = { showPlaylistOptionsSheet = false })
 
-        ModalBottomSheet(
+        AppModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },
             sheetState = sheetState
         ) {

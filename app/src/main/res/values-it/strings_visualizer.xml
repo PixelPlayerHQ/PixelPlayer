@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visualizer_title">Visualizzatore</string>
+    <string name="visualizer_settings_subtitle">Forme a schermo intero che si muovono con la musica</string>
+    <string name="visualizer_open">Apri visualizzatore</string>
+    <string name="visualizer_open_subtitle">Tocca lo schermo per mostrare i controlli</string>
+    <string name="visualizer_style">Stile</string>
+    <string name="visualizer_style_bars">Barre</string>
+    <string name="visualizer_style_wave">Onda</string>
+    <string name="visualizer_style_ring">Anello</string>
+    <string name="visualizer_style_aurora">Aurora</string>
+    <string name="visualizer_style_particles">Particelle</string>
+    <string name="visualizer_style_shapes">Forme</string>
+    <string name="visualizer_options">Opzioni</string>
+    <string name="visualizer_reactivity">Reattività</string>
+    <string name="visualizer_percent">%1$d%%</string>
+    <string name="visualizer_react_to_beat">Reagisci al ritmo</string>
+    <string name="visualizer_react_to_beat_subtitle">Le forme si gonfiano con i bassi</string>
+    <string name="visualizer_show_cover">Mostra copertina</string>
+    <string name="visualizer_show_cover_subtitle">Al centro dello schermo</string>
+    <string name="visualizer_show_title">Mostra titolo del brano</string>
+    <string name="visualizer_show_title_subtitle">Anche quando i controlli sono nascosti</string>
+    <string name="visualizer_change_style">Cambia stile</string>
+    <string name="visualizer_show_controls">Mostra controlli</string>
+    <string name="visualizer_hide_controls">Nascondi controlli</string>
+</resources>

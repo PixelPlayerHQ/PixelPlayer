@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="visualizer_title">Vizualizér</string>
+    <string name="visualizer_settings_subtitle">Tvary na celú obrazovku, ktoré sa hýbu s hudbou</string>
+    <string name="visualizer_open">Otvoriť vizualizér</string>
+    <string name="visualizer_open_subtitle">Ťuknutím na obrazovku zobrazíte ovládanie</string>
+    <string name="visualizer_style">Štýl</string>
+    <string name="visualizer_style_bars">Stĺpce</string>
+    <string name="visualizer_style_wave">Vlna</string>
+    <string name="visualizer_style_ring">Prstenec</string>
+    <string name="visualizer_style_aurora">Polárna žiara</string>
+    <string name="visualizer_style_particles">Častice</string>
+    <string name="visualizer_style_shapes">Tvary</string>
+    <string name="visualizer_options">Možnosti</string>
+    <string name="visualizer_reactivity">Citlivosť</string>
+    <string name="visualizer_percent">%1$d %%</string>
+    <string name="visualizer_react_to_beat">Reagovať na rytmus</string>
+    <string name="visualizer_react_to_beat_subtitle">Tvary sa zväčšujú s basmi</string>
+    <string name="visualizer_show_cover">Zobraziť obal</string>
+    <string name="visualizer_show_cover_subtitle">V strede obrazovky</string>
+    <string name="visualizer_show_title">Zobraziť názov skladby</string>
+    <string name="visualizer_show_title_subtitle">Aj keď je ovládanie skryté</string>
+    <string name="visualizer_change_style">Zmeniť štýl</string>
+    <string name="visualizer_show_controls">Zobraziť ovládanie</string>
+    <string name="visualizer_hide_controls">Skryť ovládanie</string>
+</resources>

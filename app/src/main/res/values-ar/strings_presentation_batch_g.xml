@@ -369,8 +369,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">كيفية توزيع وقت استماعك على أكثر مساراتك استماعاً.</string>
     <string name="presentation_batch_g_streaming_subtitle">بث الموسيقى مباشرة من حساباتك السحابية</string>
     <string name="presentation_batch_g_streaming_title">البث السحابي</string>
-    <string name="presentation_batch_g_topbar_build_debug">تصحيح</string>
-    <string name="presentation_batch_g_topbar_build_stable">مستقر</string>
     <string name="presentation_batch_g_topbar_cd_changelog">سجل التغييرات</string>
     <string name="presentation_batch_g_yes">نعم</string>
     <string name="presentation_batch_g_artist_info_body">يقسّم PixelPlayer وسوم الفنانين باستخدام محددات الأحرف (;، ,، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.\n\n\"استخراج الفنانين من العنوان\" يكتشف أنماطاً مثل (feat. Artist) في عناوين الأغاني.\n\nيمكن استخدام الشرطة المائلة العكسية (\\) لتعطيل مفعول محددات الأحرف.</string>

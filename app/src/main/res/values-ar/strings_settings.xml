@@ -76,7 +76,6 @@
     <string name="setcat_app_navigation_section">التنقل داخل التطبيق</string>
     <string name="setcat_app_theme_desc">التبديل بين المظهر الفاتح أو الداكن أو اتباع مظهر النظام.</string>
     <string name="setcat_theme_preset_label">إعداد المظهر المسبق</string>
-    <string name="setcat_theme_preset_desc">الافتراضي يتبع ألوان خلفية الشاشة. AMOLED يستخدم أسطحاً سوداء بالكامل ويبقى داكناً دائماً.</string>
     <string name="setcat_theme_preset_default">الافتراضي</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_app_theme_label">مظهر التطبيق</string>

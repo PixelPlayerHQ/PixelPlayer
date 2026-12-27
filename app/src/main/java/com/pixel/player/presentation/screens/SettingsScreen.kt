@@ -1,11 +1,13 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.painter.Painter
 import com.pixel.player.presentation.navigation.navigateSafely
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,7 +77,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -83,7 +84,6 @@ import androidx.compose.ui.zIndex
 import com.pixel.player.R
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.settings.search.SettingsSearchIdleContent
 import com.pixel.player.presentation.settings.search.SettingsSearchIndex
 import com.pixel.player.presentation.settings.search.SettingsSearchResultsContent
@@ -209,23 +209,26 @@ fun SettingsScreen(
                 }
 
                 item {
-                    val colorScheme = MaterialTheme.colorScheme
+                    val isDark = LocalPixelPlayerDarkTheme.current
                     ExpressiveSettingsGroup {
                         mainSettingsEntries.forEachIndexed { index, entry ->
                             val shape = settingsGroupItemShape(index, mainSettingsEntries.size)
-                            val colors = colorScheme.settingsIconColors(entry.iconTone)
+                            val colors = entry.iconTone.colors(isDark)
 
                             when (entry) {
-                                is MainSettingsEntry.Category -> ExpressiveCategoryItem(
-                                    category = entry.category,
-                                    customColors = colors,
+                                is MainSettingsEntry.Category -> ExpressiveNavigationItem(
+                                    title = stringResource(entry.category.titleRes),
+                                    subtitle = stringResource(entry.category.subtitleRes),
+                                    icon = entry.category.icon?.let { rememberVectorPainter(it) }
+                                        ?: painterResource(checkNotNull(entry.category.iconRes)),
+                                    colors = colors,
                                     onClick = { navController.navigateSafely(entry.route) },
                                     shape = shape
                                 )
                                 is MainSettingsEntry.Destination -> ExpressiveNavigationItem(
                                     title = stringResource(entry.titleRes),
                                     subtitle = stringResource(entry.subtitleRes),
-                                    icon = entry.icon,
+                                    icon = rememberVectorPainter(entry.icon),
                                     colors = colors,
                                     onClick = { navController.navigateSafely(entry.route) },
                                     shape = shape
@@ -392,7 +395,7 @@ fun SettingsScreen(
 fun ExpressiveNavigationItem(
     title: String,
     subtitle: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: Painter,
     colors: Pair<Color, Color>,
     onClick: () -> Unit,
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp)
@@ -401,7 +404,7 @@ fun ExpressiveNavigationItem(
         onClick = onClick,
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp)
+        modifier = Modifier.fillMaxWidth().heightIn(min = 78.dp)
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -410,104 +413,39 @@ fun ExpressiveNavigationItem(
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(56.dp)
+                    .size(46.dp)
                     .clip(CircleShape)
                     .background(colors.first)
             ) {
                 Icon(
-                    imageVector = icon,
+                    painter = icon,
                     contentDescription = null,
                     tint = colors.second,
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(SettingsTextSpacing)
+            ) {
                 Text(
                     text = title,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = settingsTitleStyle(),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1
                 )
                 Text(
                     text = subtitle,
                     overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = settingsSubtitleStyle(),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
                     maxLines = 2
                 )
             }
-        }
-    }
-}
-
-@Composable
-fun ExpressiveCategoryItem(
-    category: SettingsCategory,
-    onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(24.dp),
-    customColors: Pair<Color, Color>? = null
-) {
-    Surface(
-        onClick = onClick,
-        shape = shape,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp) 
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(16.dp).fillMaxWidth()
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(customColors?.first ?: MaterialTheme.colorScheme.primaryContainer)
-            ) {
-                if (category.icon != null) {
-                    Icon(
-                        imageVector = category.icon,
-                        contentDescription = null,
-                        tint = customColors?.second ?: MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                } else if (category.iconRes != null) {
-                    Icon(
-                        painter = painterResource(id = category.iconRes),
-                        contentDescription = null,
-                        tint = customColors?.second ?: MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-            
-            Spacer(modifier = Modifier.width(16.dp))
-            
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(category.titleRes),
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
-                Text(
-                    text = stringResource(category.subtitleRes),
-                    overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
-            }
-            
-            Spacer(modifier = Modifier.width(8.dp))
-            
         }
     }
 }

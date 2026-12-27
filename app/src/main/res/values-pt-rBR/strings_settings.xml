@@ -110,7 +110,6 @@
     <string name="setcat_global_now_playing_theme_title">Usar as cores da reprodução atual em todo o aplicativo</string>
     <string name="setcat_global_now_playing_theme_subtitle">Colore todo o aplicativo com a capa da música atual. Os modos claro e escuro continuam sendo respeitados.</string>
     <string name="setcat_theme_preset_label">Tema predefinido</string>
-    <string name="setcat_theme_preset_desc">O padrão segue as cores do papel de parede. O AMOLED usa superfícies em preto puro e permanece sempre escuro.</string>
     <string name="setcat_theme_preset_default">Padrão</string>
     <string name="setcat_theme_preset_amoled">AMOLED</string>
     <string name="setcat_system_font_title">Usar fonte do sistema</string>

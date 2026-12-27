@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_expressive_name">Выразительный</string>
+    <string name="nav_expressive_description">Низкая плавающая панель. Открытая вкладка — широкая капсула с названием, остальные — значки</string>
+    <string name="nav_expressive_collapse_title">Сворачивать при прокрутке</string>
+    <string name="nav_expressive_collapse_subtitle">При прокрутке вниз панель сжимается до маленькой капсулы рядом с мини-плеером. Чтобы вернуть её, прокрутите вверх или нажмите на капсулу.</string>
+    <string name="nav_expressive_always_title">Всегда свёрнута</string>
+    <string name="nav_expressive_always_subtitle">Панель остаётся маленькой капсулой. Нажмите на неё, чтобы выбрать другую вкладку.</string>
+    <string name="nav_expressive_show_tabs">%1$s. Показать все вкладки</string>
+</resources>

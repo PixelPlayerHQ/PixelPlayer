@@ -2,8 +2,10 @@
 
 package com.pixel.player.presentation.screens
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.text.TextAutoSize
-import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.chosenTitleFontFace
+import com.pixel.player.ui.theme.withTitleFont
 
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
@@ -14,12 +16,10 @@ import android.text.format.Formatter
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -71,6 +71,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material.icons.rounded.ViewModule
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.ToggleSegmentButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -164,9 +165,11 @@ import com.pixel.player.data.model.FolderSource
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.player.SecondaryOnPrimaryContainerAlpha
 import com.pixel.player.presentation.components.SmartImage
+import com.pixel.player.presentation.components.mainScreenBottomGradientLayer
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import androidx.compose.foundation.layout.WindowInsets
@@ -209,6 +212,7 @@ import com.pixel.player.presentation.utils.clipCardCornersFallback
 import com.pixel.player.presentation.utils.endHalfShape
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.presentation.utils.seamlessSelectionScale
+import com.pixel.player.presentation.utils.steadyLineHeight
 import com.pixel.player.presentation.utils.startHalfShape
 import com.pixel.player.presentation.viewmodel.LibraryViewModel
 import com.pixel.player.presentation.selection.LibraryCategorySelection
@@ -252,7 +256,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -888,31 +891,14 @@ fun LibraryScreen(
         showGenreMultiSelectionSheet = false
     }
 
-    val transition = updateTransition(
-        targetState = currentTabIndex,
-        label = "Action Button Icon Transition"
-    )
-
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
+    val navBarLayout = LocalNavBarLayout.current
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
-    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(navBarLayout, systemNavBarInset, useNavigationRail)
+    val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarLayout, useNavigationRail)
 
     val dm = LocalPixelPlayerDarkTheme.current
-
-    val iconRotation = transition.animateFloat(
-        label = "Action Button Icon Rotation",
-        transitionSpec = {
-            tween(durationMillis = 300, easing = FastOutSlowInEasing)
-        }
-    ) { page ->
-        when (tabTitles.getOrNull(page)?.toLibraryTabIdOrNull()) {
-            LibraryTabId.PLAYLISTS -> 0f
-            else -> 360f
-        }
-    }
 
     val primaryContainer = MaterialTheme.colorScheme.primaryContainer
     val onPrimaryContainer = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1051,7 +1037,8 @@ fun LibraryScreen(
                                 }
                             ) {
                                 Text(
-                                    text = stringResource(tabId.titleRes),
+                                    text = stringResource(tabId.titleRes)
+                                        .uppercase(LocalConfiguration.current.locales[0]),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (currentTabIndex == index) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -1139,6 +1126,9 @@ fun LibraryScreen(
 
                         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
                         val visiblePlaylists = playlistUiState.playlists
+                        val playablePlaylistIds = remember(visiblePlaylists, playlistUiState.previews) {
+                            visiblePlaylists.filter { playlistUiState.previewOf(it).songCount > 0 }.map { it.id }
+                        }
                         val hasCurrentSong by remember(playerViewModel) {
                             playerViewModel.stablePlayerState
                                 .map { state -> state.currentSong != null && state.currentSong != Song.emptySong() }
@@ -1325,17 +1315,19 @@ fun LibraryScreen(
                                             LibraryTabId.ALBUMS -> playerViewModel.playRandomAlbum()
                                             LibraryTabId.ARTISTS -> playerViewModel.shuffleRandomArtist()
                                             LibraryTabId.GENRES -> playerViewModel.shuffleRandomGenre()
+                                            LibraryTabId.PLAYLISTS ->
+                                                playerViewModel.shuffleRandomPlaylist(playablePlaylistIds)
                                             else -> playerViewModel.shuffleAllSongs()
                                         }
                                     },
-                                    iconRotation = { iconRotation.value },
                                     showSortButton = sanitizedSortOptions.isNotEmpty(),
                                     showLocateButton = showLocateButton,
                                     onSortClick = { playerViewModel.showSortingSheet() },
                                     onLocateClick = { locateAction?.invoke() },
-                                    isPlaylistTab = visibleCurrentTabId == LibraryTabId.PLAYLISTS,
                                     // The Playlists FAB menu creates and imports playlists.
-                                    showMainActionButton = visibleCurrentTabId != LibraryTabId.PLAYLISTS,
+                                    isPlaylistTab = false,
+                                    showMainActionButton = visibleCurrentTabId != LibraryTabId.PLAYLISTS ||
+                                        playablePlaylistIds.isNotEmpty(),
                                     isFoldersTab = visibleCurrentTabId == LibraryTabId.FOLDERS && (!playerUiState.isFoldersPlaylistView || playerUiState.currentFolder != null),
                                     currentFolder = playerUiState.currentFolder,
                                     folderRootPath = playerUiState.folderSourceRootPath.ifBlank {
@@ -1865,6 +1857,7 @@ fun LibraryScreen(
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
                         .height(bottomGradientHeight)
+                        .mainScreenBottomGradientLayer(navBarLayout)
                         .background(
                             brush = Brush.verticalGradient(
                                 colorStops = arrayOf(
@@ -2426,7 +2419,7 @@ private fun LibraryNavigationCompactTitle(
                     trim = LineHeightStyle.Trim.None
                 )
             )
-        }.withInterfaceFont()
+        }.withTitleFont()
 
         val idealTextWidth = remember(displayedTitle, baseTextStyle) {
             with(density) {
@@ -2468,8 +2461,17 @@ private fun LibraryNavigationCompactTitle(
             }
         }
 
-        val targetFontSize = remember(conservativeRatio) {
-            if (conservativeRatio < 0.4f) {
+        // A chosen title font has one width, so a long name gets smaller instead of narrower.
+        val chosenFontScale = if (chosenTitleFontFace() != null && idealTextWidth > 0.dp) {
+            ((availableWidth - LibraryCompactTitlePadding) / idealTextWidth).coerceIn(0.35f, 1f)
+        } else {
+            null
+        }
+
+        val targetFontSize = remember(conservativeRatio, chosenFontScale) {
+            if (chosenFontScale != null) {
+                (40f * chosenFontScale).sp
+            } else if (conservativeRatio < 0.4f) {
                 val ratio = (conservativeRatio / 0.4f).coerceIn(0f, 1f)
                 (14f + (26f * ratio)).sp
             } else {
@@ -2477,15 +2479,17 @@ private fun LibraryNavigationCompactTitle(
             }
         }
 
-        val targetScaleX = remember(conservativeRatio) {
-            if (conservativeRatio < 0.3f) {
+        val targetScaleX = remember(conservativeRatio, chosenFontScale) {
+            if (chosenFontScale == null && conservativeRatio < 0.3f) {
                 0.5f + 0.5f * (conservativeRatio / 0.3f)
             } else {
                 1f
             }
         }
-        val targetLetterSpacing = remember(conservativeRatio) {
-            if (conservativeRatio < 1f) {
+        val targetLetterSpacing = remember(conservativeRatio, chosenFontScale) {
+            if (chosenFontScale != null) {
+                (-0.2f * chosenFontScale).sp
+            } else if (conservativeRatio < 1f) {
                 (-0.2 - (1.3 * (1f - conservativeRatio))).sp
             } else {
                 (-0.2).sp
@@ -2529,7 +2533,7 @@ private fun LibraryNavigationCompactTitle(
                     trim = LineHeightStyle.Trim.None
                 )
             )
-        }.withInterfaceFont()
+        }.withTitleFont()
 
         Surface(
             color = MaterialTheme.colorScheme.primaryContainer,
@@ -2587,6 +2591,9 @@ private data class LibraryCompactTitle(
 private const val LibraryCompactTitleWidthMin = 1f
 private const val LibraryCompactTitleWidthMax = 100f
 
+/** What surrounds the header title in its pill, and a little for rounding. */
+private val LibraryCompactTitlePadding = 30.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LibraryTabSwitcherSheet(
@@ -2599,7 +2606,7 @@ private fun LibraryTabSwitcherSheet(
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
-    ModalBottomSheet(
+    AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
@@ -3310,6 +3317,7 @@ private fun FolderPlaylistGrid(
 @Composable
 private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
     val previewSongs = remember(folder) { folder.allSongs().take(9).toImmutableList() }
+    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans)
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -3329,11 +3337,13 @@ private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 folder.name,
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
+                style = nameStyle,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 4.dp)
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .steadyLineHeight(nameStyle)
             )
             Text(
                 formatSongCount(folder.totalSongCount),
@@ -3671,7 +3681,7 @@ fun ArtistListItem(
                     Box(
                         modifier = Modifier
                             .size(48.dp)
-                            .clip(ShapeCache.expressiveAvatar)
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
@@ -3892,7 +3902,7 @@ fun AlbumListItem(
                             val variableTextStyle = remember(album.id, album.title) {
                                 GenreTypography.getGenreStyle(album.id.toString(), album.title)
                                     .copy(fontSize = 22.sp)
-                            }.withInterfaceFont()
+                            }.withTitleFont()
 
                             Text(
                                 albumLabel(album.title),

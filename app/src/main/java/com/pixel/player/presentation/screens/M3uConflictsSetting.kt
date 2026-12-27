@@ -20,7 +20,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -43,6 +42,7 @@ import com.pixel.player.data.playlist.M3uConflictChoice
 import com.pixel.player.data.playlist.M3uConflictReason
 import com.pixel.player.data.playlist.M3uSyncConflict
 import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.utils.getSegmentedItemShape
@@ -100,7 +100,7 @@ private fun M3uConflictsSheet(
             onDismiss()
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    AppModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp),

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sheet_blur_title">底部面板模糊</string>
+    <string name="sheet_blur_subtitle">模糊从底部打开的菜单和面板后方的应用界面。</string>
+    <string name="sheet_blur_needs_android_12">菜单和面板后方的模糊需要 Android 12 或更高版本。</string>
+    <string name="sheet_blur_nav_bar_title">导航栏模糊</string>
+    <string name="sheet_blur_nav_bar_subtitle">模糊在导航栏后方滚动的内容。</string>
+</resources>

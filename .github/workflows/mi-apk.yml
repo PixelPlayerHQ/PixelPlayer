@@ -16,11 +16,18 @@ jobs:
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: "21" }
       - uses: gradle/actions/setup-gradle@v6.5.0
-      - run: |
+      - id: apk
+        uses: actions/cache@v4
+        with:
+          path: app.apk
+          key: apk-${{ hashFiles('app/src/main/**') }}
+      - if: steps.apk.outputs.cache-hit != 'true'
+        run: |
           keytool -genkey -keystore t.jks -alias t -keyalg RSA -keysize 2048 -validity 100 -storepass prueba1 -keypass prueba1 -dname "CN=T"
           printf 'storeFile=t.jks\nstorePassword=prueba1\nkeyAlias=t\nkeyPassword=prueba1\n' > keystore.properties
           chmod +x gradlew && ./gradlew :app:assembleRelease -Ppixelplayer.enableAbiSplits=false
           cp $(find app/build/outputs/apk/release -name '*.apk' | head -1) app.apk; unzip -l app.apk | grep '\.so' | head -30
+      - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
           pip install --break-system-packages -q uiautomator2
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -32,4 +39,4 @@ jobs:
           target: google_apis
           profile: pixel_6
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 .github/prueba/prueba.py
+          script: timeout 1500 python3 -u .github/prueba/prueba.py

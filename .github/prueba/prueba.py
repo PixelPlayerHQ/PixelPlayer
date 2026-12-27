@@ -1,7 +1,9 @@
 import subprocess,time,re,traceback,xml.etree.ElementTree as E
 import uiautomator2 as u2
 P='com.breiner1412.pista'
-def sh(c): return subprocess.run(c,shell=True,capture_output=True,text=True).stdout
+def sh(c):
+    try: return subprocess.run(c,shell=True,capture_output=True,text=True,timeout=60).stdout
+    except subprocess.TimeoutExpired: print('TIEMPO AGOTADO',c[:80]); return ''
 def adb(c): return sh('adb shell '+repr(c))
 def ff(a): subprocess.run('ffmpeg -loglevel error -y '+a,shell=True,check=True)
 colors=['red','blue','green','orange','purple','teal','navy','maroon']

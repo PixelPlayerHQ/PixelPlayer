@@ -371,4 +371,10 @@
     <string name="setcat_interface_scale_subtitle">Thay đổi kích thước giao diện ứng dụng mà không cần chỉnh cài đặt hiển thị của Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">Đây là bản sao lưu kiểu cũ (v%1$d). Một số mô-đun mới có thể không khả dụng.</string>
+    <string name="setcat_cue_sheets_title">Trang CUE</string>
+    <string name="setcat_cue_sheets_subtitle">Phát album được rip thành một ảnh âm thanh kèm tệp .cue dưới dạng các bài riêng. Chọn thư mục chứa tệp .cue; Android ẩn chúng khỏi quét thông thường.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d thư mục đã liên kết. Chạm để liên kết thêm thư mục.</string>
+    <string name="setcat_cue_sheets_clear_title">Hủy liên kết thư mục CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Ảnh album sẽ được lập chỉ mục lại thành một bài dài.</string>
+    <string name="setcat_cue_sheets_folder_error">Không thể mở thư mục đó. Chọn thư mục trên thiết bị, chẳng hạn Music hoặc gốc thẻ SD.</string>
 </resources>

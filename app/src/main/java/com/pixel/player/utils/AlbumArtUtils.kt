@@ -10,16 +10,22 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.core.content.ContextCompat
+import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.data.image.RemoteArtworkCache
 import com.pixel.player.data.media.AudioMetadataArtwork
 import com.pixel.player.data.media.AudioMetadataReader
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import dagger.hilt.EntryPoint
+import dagger.hilt.InstallIn
+import dagger.hilt.android.EntryPointAccessors
+import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.updateAndGet
@@ -31,6 +37,12 @@ import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
+
+@EntryPoint
+@InstallIn(SingletonComponent::class)
+interface AlbumArtLibraryEntryPoint {
+    fun musicDao(): MusicDao
+}
 
 object AlbumArtUtils {
     // Part of every cache file name. Bump it when covers cached by older versions must not be
@@ -624,7 +636,7 @@ object AlbumArtUtils {
     }
 
     private fun resolveSongPath(appContext: Context, songId: Long): String? = runCatching {
-        appContext.contentResolver.query(
+        val mediaStorePath = appContext.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.Audio.Media.DATA),
             "${MediaStore.Audio.Media._ID} = ?",
@@ -633,6 +645,14 @@ object AlbumArtUtils {
         )?.use { cursor ->
             if (cursor.moveToFirst()) cursor.getString(0) else null
         }
+        if (!mediaStorePath.isNullOrBlank()) return@runCatching mediaStorePath
+
+        // CUE tracks have synthetic ids and play from their album image, which MediaStore does
+        // not know by that id. Their row in the library still points at the image path.
+        val musicDao = EntryPointAccessors
+            .fromApplication(appContext, AlbumArtLibraryEntryPoint::class.java)
+            .musicDao()
+        runBlocking { musicDao.getSongFilePathOnce(songId) }
     }.getOrNull()
 
     private fun extractEmbeddedAlbumArtBytes(filePath: String): ByteArray? {

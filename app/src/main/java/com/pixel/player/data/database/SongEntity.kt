@@ -104,7 +104,11 @@ data class SongEntity(
     @ColumnInfo(name = "genre_user_edited", defaultValue = "0") val genreUserEdited: Boolean = false,
     @ColumnInfo(name = "mb_recording_id") val mbRecordingId: String? = null,
     @ColumnInfo(name = "mb_release_id") val mbReleaseId: String? = null,
-    @ColumnInfo(name = "mb_artist_id") val mbArtistId: String? = null
+    @ColumnInfo(name = "mb_artist_id") val mbArtistId: String? = null,
+    /** Start of this CUE track inside the image at [filePath]; null for ordinary songs. */
+    @ColumnInfo(name = "cue_start_ms", defaultValue = "null") val cueStartMs: Long? = null,
+    /** End of this CUE track inside the image at [filePath]; null for ordinary songs. */
+    @ColumnInfo(name = "cue_end_ms", defaultValue = "null") val cueEndMs: Long? = null
 ) {
     /**
      * [foldText] of the name in the column without the suffix. Lists are sorted and searched by
@@ -183,7 +187,9 @@ private fun SongEntity.toSongInternal(artists: List<ArtistRef>): Song {
         } else null,
         mimeType = this.mimeType,
         bitrate = this.bitrate,
-        sampleRate = this.sampleRate
+        sampleRate = this.sampleRate,
+        cueStartMs = this.cueStartMs,
+        cueEndMs = this.cueEndMs
     )
 }
 
@@ -279,7 +285,9 @@ fun Song.toEntity(filePathFromMediaStore: String, parentDirFromMediaStore: Strin
         mimeType = this.mimeType,
         bitrate = this.bitrate,
         sampleRate = this.sampleRate,
-        sourceType = SourceType.fromContentUri(this.contentUriString)
+        sourceType = SourceType.fromContentUri(this.contentUriString),
+        cueStartMs = this.cueStartMs,
+        cueEndMs = this.cueEndMs
     )
 }
 
@@ -318,6 +326,8 @@ fun Song.toEntityWithoutPaths(): SongEntity {
         mimeType = this.mimeType,
         bitrate = this.bitrate,
         sampleRate = this.sampleRate,
-        sourceType = SourceType.fromContentUri(this.contentUriString)
+        sourceType = SourceType.fromContentUri(this.contentUriString),
+        cueStartMs = this.cueStartMs,
+        cueEndMs = this.cueEndMs
     )
 }

@@ -371,4 +371,10 @@
     <string name="setcat_interface_scale_subtitle">Ridimensiona l\'interfaccia dell\'app senza modificare le impostazioni di visualizzazione di Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">Questo è un backup legacy (v%1$d). Alcuni nuovi moduli potrebbero non essere disponibili.</string>
+    <string name="setcat_cue_sheets_title">File CUE</string>
+    <string name="setcat_cue_sheets_subtitle">Riproduci gli album salvati come un\'unica immagine audio più un file .cue come tracce separate. Scegli la cartella con i file .cue; Android li nasconde dalla scansione normale.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d cartelle collegate. Tocca per collegarne un\'altra.</string>
+    <string name="setcat_cue_sheets_clear_title">Scollega cartelle CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Le immagini dell\'album torneranno a essere indicizzate come un\'unica traccia lunga.</string>
+    <string name="setcat_cue_sheets_folder_error">Impossibile aprire quella cartella. Scegli una cartella sul dispositivo, come Music o la radice della scheda SD.</string>
 </resources>

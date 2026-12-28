@@ -1,7 +1,9 @@
 package com.pixel.player.presentation.viewmodel
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -18,6 +20,7 @@ import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.model.AudioOutputMode
 import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.BlurPreferences
+import com.pixel.player.data.preferences.CueFoldersPreferences
 import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
@@ -66,6 +69,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import timber.log.Timber
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -248,6 +252,7 @@ class SettingsViewModel @Inject constructor(
     private val navidromeAccountsLoader: NavidromeAccountsLoader,
     private val backupManager: BackupManager,
     private val folderArtworkSettingsCoordinator: FolderArtworkSettingsCoordinator,
+    private val cueFoldersPreferences: CueFoldersPreferences,
     @ApplicationContext private val context: Context,
     @AppScope private val appScope: CoroutineScope,
     savedStateHandle: SavedStateHandle
@@ -1321,6 +1326,44 @@ class SettingsViewModel @Inject constructor(
     fun setUseFolderAlbumArt(enabled: Boolean) {
         viewModelScope.launch {
             folderArtworkSettingsCoordinator.setEnabled(enabled)
+        }
+    }
+
+    val cueFolders: StateFlow<List<String>> = cueFoldersPreferences.foldersFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _cueFolderMessages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val cueFolderMessages: SharedFlow<Int> = _cueFolderMessages
+
+    fun addCueFolder(uri: Uri) {
+        appScope.launch {
+            try {
+                require(DocumentsContract.isTreeUri(uri))
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                cueFoldersPreferences.addFolder(uri.toString())
+                syncManager.forceRefresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not link CUE folder")
+                _cueFolderMessages.tryEmit(R.string.setcat_cue_sheets_folder_error)
+            }
+        }
+    }
+
+    fun removeCueFolders() {
+        appScope.launch {
+            val folders = cueFoldersPreferences.folders()
+            folders.forEach { value ->
+                runCatching {
+                    context.contentResolver.releasePersistableUriPermission(
+                        Uri.parse(value),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    )
+                }
+            }
+            cueFoldersPreferences.clear()
+            syncManager.forceRefresh()
         }
     }
 

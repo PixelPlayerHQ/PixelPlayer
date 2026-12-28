@@ -94,7 +94,9 @@ class SyncWorkerTest {
                     ),
                     mixPreferences = { mockk(relaxed = true) },
                     colorSchemeProcessor = { mockk(relaxed = true) },
-                    transferredLibrary = { mockk(relaxed = true) }
+                    transferredLibrary = { mockk(relaxed = true) },
+                    cueFoldersPreferences = mockk(relaxed = true),
+                    cueLibraryScanner = com.pixel.player.data.cue.CueLibraryScanner(appContext)
                 )
             } else {
                 null

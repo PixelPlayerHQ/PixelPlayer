@@ -371,4 +371,10 @@
     <string name="setcat_interface_scale_subtitle">Endre størrelsen på appens grensesnitt uten å endre Androids skjerminnstillinger.</string>
     <string name="setcat_interface_scale_percent">%1$d %%</string>
     <string name="backup_warning_legacy_schema">Dette er en eldre sikkerhetskopi (v%1$d). Noen nye moduler er kanskje ikke tilgjengelige.</string>
+    <string name="setcat_cue_sheets_title">CUE-ark</string>
+    <string name="setcat_cue_sheets_subtitle">Spill av album rippet som ett lydbilde pluss en .cue-fil som egne spor. Velg mappen som inneholder .cue-filene; Android skjuler dem fra vanlig skanning.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d mapper er knyttet. Trykk for å knytte til en annen mappe.</string>
+    <string name="setcat_cue_sheets_clear_title">Koble fra CUE-mapper</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Albumlister blir indeksert som ett langt spor igjen.</string>
+    <string name="setcat_cue_sheets_folder_error">Kunne ikke åpne mappen. Velg en mappe på enheten, for eksempel Music eller roten av SD-kortet.</string>
 </resources>

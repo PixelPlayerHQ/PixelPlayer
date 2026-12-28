@@ -371,4 +371,10 @@
     <string name="setcat_interface_scale_subtitle">Redimensionner l\'interface de l\'application sans modifier les paramètres d\'affichage d\'Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">Il s\'agit d\'une ancienne sauvegarde (v%1$d). Certains nouveaux modules peuvent ne pas être disponibles.</string>
+    <string name="setcat_cue_sheets_title">Feuilles CUE</string>
+    <string name="setcat_cue_sheets_subtitle">Lire les albums ripés en une image audio + un fichier .cue comme des pistes séparées. Choisissez le dossier contenant les fichiers .cue ; Android les masque au scan normal.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d dossier(s) lié(s). Touchez pour lier un autre dossier.</string>
+    <string name="setcat_cue_sheets_clear_title">Dissocier les dossiers CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Les images d’album seront de nouveau indexées comme une seule longue piste.</string>
+    <string name="setcat_cue_sheets_folder_error">Impossible d’ouvrir ce dossier. Choisissez un dossier de l’appareil, comme Music ou la racine de la carte SD.</string>
 </resources>

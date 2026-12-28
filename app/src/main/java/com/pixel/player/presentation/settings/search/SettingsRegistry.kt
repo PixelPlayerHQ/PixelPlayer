@@ -239,6 +239,19 @@ object SettingsRegistry {
                 )
             ),
             SettingSpec(
+                id = "library_cue_sheets",
+                itemKey = "item_library_cue_sheets",
+                titleRes = R.string.setcat_cue_sheets_title,
+                subtitleRes = R.string.setcat_cue_sheets_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.SettingsCategory.createRoute("library"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "cue", "cue sheet", "album image", "single file", "split tracks", "folder",
+                    "flac", "wav", "tracks"
+                )
+            ),
+            SettingSpec(
                 id = "library_find_duplicates",
                 itemKey = "item_library_find_duplicates",
                 titleRes = R.string.setcat_find_duplicates_title,

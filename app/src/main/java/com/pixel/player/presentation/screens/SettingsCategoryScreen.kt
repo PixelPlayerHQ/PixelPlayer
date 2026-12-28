@@ -261,6 +261,7 @@ fun SettingsCategoryScreen(
     }
 
     val useFolderAlbumArt by settingsViewModel.useFolderAlbumArt.collectAsStateWithLifecycle()
+    val cueFolders by settingsViewModel.cueFolders.collectAsStateWithLifecycle()
 
     // Reading a cover image next to an audio file needs READ_MEDIA_IMAGES on API 33+;
     // READ_MEDIA_AUDIO covers audio files only. Older Android versions use the storage
@@ -317,6 +318,12 @@ fun SettingsCategoryScreen(
         if (uri != null) resolvedM3uSyncViewModel?.selectFolder(uri)
     }
 
+    val cueFolderPicker = rememberPickerLauncher(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) settingsViewModel.addCueFolder(uri)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(settingsViewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -332,6 +339,14 @@ fun SettingsCategoryScreen(
                 resolvedM3uSyncViewModel.messages.collectLatest { message ->
                     Toast.makeText(context, message.resolve(context), Toast.LENGTH_LONG).show()
                 }
+            }
+        }
+    }
+
+    LaunchedEffect(settingsViewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            settingsViewModel.cueFolderMessages.collectLatest { message ->
+                Toast.makeText(context, context.getString(message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -506,6 +521,27 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_library_folder_album_art", highlightKey)
                                 )
+                                SettingsItem(
+                                    title = stringResource(R.string.setcat_cue_sheets_title),
+                                    subtitle = if (cueFolders.isEmpty()) {
+                                        stringResource(R.string.setcat_cue_sheets_subtitle)
+                                    } else {
+                                        stringResource(R.string.setcat_cue_sheets_selected_subtitle, cueFolders.size)
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Album, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    modifier = Modifier.settingHighlight("item_library_cue_sheets", highlightKey),
+                                    onClick = { cueFolderPicker.launch(null) }
+                                )
+                                if (cueFolders.isNotEmpty()) {
+                                    SettingsItem(
+                                        title = stringResource(R.string.setcat_cue_sheets_clear_title),
+                                        subtitle = stringResource(R.string.setcat_cue_sheets_clear_subtitle),
+                                        leadingIcon = { Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary) },
+                                        modifier = Modifier.settingHighlight("item_library_cue_sheets_clear", highlightKey),
+                                        onClick = { settingsViewModel.removeCueFolders() }
+                                    )
+                                }
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_find_duplicates_title),
                                     subtitle = stringResource(R.string.setcat_find_duplicates_subtitle),

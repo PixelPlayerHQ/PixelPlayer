@@ -37,9 +37,11 @@ class M3uSongIndex(songs: List<Song>) {
 
     private val idsByLocation = HashMap<String, MutableList<String>>()
     private val locationsByFileName = HashMap<String, MutableList<Location>>()
+    private val knownSongIds = HashSet<String>()
 
     init {
         for (song in songs) {
+            knownSongIds += song.id
             for (location in arrayOf(song.path, song.contentUriString)) {
                 if (location.isBlank()) continue
                 val path = normalizeEntry(location)
@@ -68,6 +70,8 @@ class M3uSongIndex(songs: List<Song>) {
             else -> closestByFileName(written) ?: closestByFileName(decoded).orEmpty()
         }
     }
+
+    fun hasSong(songId: String): Boolean = songId in knownSongIds
 
     private fun closestByFileName(path: String): List<String>? {
         val locations = locationsByFileName[path.substringAfterLast('/')] ?: return null
@@ -125,9 +129,11 @@ class M3uManager @Inject constructor(
 
     companion object {
         private const val PLAYLIST_ID_MARKER = "#PIXELPLAYER-PLAYLIST-ID:"
+        private const val SONG_ID_MARKER = "#PIXELPLAYER-SONG-ID:"
 
         fun parseContent(content: String, songs: M3uSongIndex, exactOnly: Boolean = false): M3uParseResult {
             var playlistId: String? = null
+            var pendingSongId: String? = null
             val resolvedIds = mutableListOf<String>()
             val unresolved = mutableListOf<String>()
             val ambiguous = mutableListOf<String>()
@@ -141,9 +147,19 @@ class M3uManager @Inject constructor(
                         .takeIf { it.isNotBlank() && it.length <= 200 }
                     return@forEach
                 }
+                if (line.startsWith(SONG_ID_MARKER)) {
+                    pendingSongId = line.removePrefix(SONG_ID_MARKER)
+                        .trim()
+                        .takeIf { it.isNotBlank() && it.length <= 200 }
+                    return@forEach
+                }
                 if (line.startsWith('#')) return@forEach
 
-                val candidates = songs.songIdsFor(line, exactOnly)
+                // Several CUE tracks share one file path, so their marker picks the exact song
+                // before the path fallback, which would see them as ambiguous.
+                val markedId = pendingSongId?.takeIf(songs::hasSong)
+                pendingSongId = null
+                val candidates = markedId?.let(::listOf) ?: songs.songIdsFor(line, exactOnly)
                 when (candidates.size) {
                     1 -> resolvedIds += candidates.single()
                     0 -> unresolved += line
@@ -166,7 +182,10 @@ class M3uManager @Inject constructor(
             for (song in songs) {
                 sb.append("#EXTINF:${song.duration / 1000},${song.artist} - ${song.title}\n")
                 val location = song.path.takeIf { it.isNotBlank() } ?: song.contentUriString
-                if (location.isNotBlank()) sb.append(location).append('\n')
+                if (location.isNotBlank()) {
+                    if (song.isCueTrack) sb.append(SONG_ID_MARKER).append(song.id).append('\n')
+                    sb.append(location).append('\n')
+                }
             }
             return sb.toString()
         }

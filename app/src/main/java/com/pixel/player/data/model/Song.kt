@@ -39,7 +39,17 @@ data class Song(
     val sampleRate: Int?,
     val navidromeId: String? = null,
     val jellyfinId: String? = null,
+    /**
+     * Window of a CUE sheet track inside [path]: playback starts at [cueStartMs] and ends at
+     * [cueEndMs]. Both null for every ordinary song.
+     */
+    val cueStartMs: Long? = null,
+    val cueEndMs: Long? = null,
 ) : Parcelable {
+    /** Whether this song is one track of a CUE sheet mapped onto a single album image. */
+    val isCueTrack: Boolean
+        get() = cueStartMs != null && cueEndMs != null
+
     /**
      * Returns the display string for artists.
      * Preserves the original credit and adds guests extracted during sync.

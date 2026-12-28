@@ -9,6 +9,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
 
 ### Added
+- Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Library › CUE sheets).
 - A full-screen visualizer with six styles moves with the music in the colors of the cover. Open it from Settings › Appearance or the player's ⋯ menu, or make it a player button. It needs no microphone permission.
 - New Expressive navigation bar: a low floating bar that shrinks to a small pill beside the mini player as you scroll down, or stays that way if you prefer.
 - The navigation bar can blur the page behind it (Android 12 or newer).

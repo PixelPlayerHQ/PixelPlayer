@@ -283,6 +283,8 @@ private class MarqueeNode(
     override fun onAttach() = startOver()
 
     override fun onDetach() {
+        motion?.cancel()
+        motion = null
         val graphics = requireGraphicsContext()
         textLayer?.let(graphics::releaseGraphicsLayer)
         fadedLayer?.let(graphics::releaseGraphicsLayer)
@@ -307,8 +309,9 @@ private class MarqueeNode(
         if (!isAttached) return
         motion?.cancel()
         motion = coroutineScope.launch(UnscaledMotion) {
-            snapshotFlow { if (isRunning && !currentValueOf(LocalCoveredByPlayer).value) loopPx else 0 }
-                .collectLatest { loopPx -> if (loopPx > 0) scroll(loopPx) }
+            snapshotFlow {
+                if (!isAttached || !isRunning || currentValueOf(LocalCoveredByPlayer).value) 0 else loopPx
+            }.collectLatest { loopPx -> if (loopPx > 0) scroll(loopPx) }
         }
     }
 

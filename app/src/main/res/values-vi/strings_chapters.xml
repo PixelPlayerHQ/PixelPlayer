@@ -5,7 +5,4 @@
     <string name="chapter_numbered">Chương %1$d</string>
     <string name="settings_chapter_skip_title">Chuyển theo chương</string>
     <string name="settings_chapter_skip_subtitle">Với bài hát có chương, nút Bài tiếp theo và Bài trước sẽ chuyển giữa các chương</string>
-    <plurals name="cue_tracks_left_out_of_zip">
-        <item quantity="other">Đã bỏ qua %d bài trong trang CUE vì không có tệp riêng.</item>
-    </plurals>
 </resources>

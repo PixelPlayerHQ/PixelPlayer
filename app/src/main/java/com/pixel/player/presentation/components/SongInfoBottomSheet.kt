@@ -2,6 +2,7 @@ package com.pixel.player.presentation.components
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -275,11 +276,12 @@ fun SongInfoBottomSheet(
     )
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
-    val audioMetaLabel = remember(audioMeta) {
+    val audioMetaLabel = remember(audioMeta, song.isCueTrack) {
         val meta = audioMeta ?: return@remember null
         val formatLabel = AudioMetaUtils.mimeTypeToFormat(meta.mimeType)
             .takeIf { it != "-" }
             ?.uppercase(java.util.Locale.getDefault())
+            ?.let { if (song.isCueTrack) "$it CUE" else it }
         val parts = buildList {
             meta.sampleRate?.takeIf { it > 0 }
                 ?.let { add(String.format(java.util.Locale.US, "%.1f kHz", it / 1000.0)) }
@@ -1259,6 +1261,12 @@ private fun shareSong(context: Context, shareable: ShareableSong) {
         is ShareableSong.AudioFile -> {
             shareIntent.type = "audio/*"
             shareIntent.putExtra(Intent.EXTRA_STREAM, shareable.uri)
+            shareIntent.putExtra(Intent.EXTRA_TITLE, shareable.fileName)
+            shareIntent.clipData = ClipData.newUri(
+                context.contentResolver,
+                shareable.fileName,
+                shareable.uri
+            )
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             R.string.song_info_share_chooser_title
         }

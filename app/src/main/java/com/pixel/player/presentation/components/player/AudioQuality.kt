@@ -18,14 +18,17 @@ data class AudioQualityInfo(
     val sampleRate: Int?,
     val bitDepth: Int?,
     val channelCount: Int?,
-    val filePath: String?
+    val filePath: String?,
+    val isCueTrack: Boolean = false
 ) {
-    /** Short codec name ("FLAC", "AAC", "MP3"), or null when the MIME type is unknown. */
-    val codecLabel: String? = codecLabelFor(mimeType)
+    private val baseCodecLabel: String? = codecLabelFor(mimeType)
+
+    /** Short codec name ("FLAC", "AAC", "MP3"), with " CUE" after it for a CUE sheet track. */
+    val codecLabel: String? = baseCodecLabel?.let { if (isCueTrack) "$it CUE" else it }
 
     val tier: AudioQualityTier = when {
-        codecLabel == null -> AudioQualityTier.UNKNOWN
-        codecLabel !in LOSSLESS_CODECS -> AudioQualityTier.LOSSY
+        baseCodecLabel == null -> AudioQualityTier.UNKNOWN
+        baseCodecLabel !in LOSSLESS_CODECS -> AudioQualityTier.LOSSY
         (bitDepth ?: 0) > CD_BIT_DEPTH || (sampleRate ?: 0) > HI_RES_MIN_SAMPLE_RATE_EXCLUSIVE ->
             AudioQualityTier.HI_RES_LOSSLESS
         else -> AudioQualityTier.LOSSLESS
@@ -52,8 +55,8 @@ data class AudioQualityInfo(
     private fun buildChipParts(): ChipParts {
         val rate = sampleRate?.takeIf { it > 0 }
         val depth = bitDepth?.takeIf { it > 0 }
-        if (codecLabel != null && codecLabel in LOSSLESS_CODECS && depth != null && rate != null) {
-            return ChipParts(codecLabel, " $depth/${formatKiloHertzNumber(rate)}", "")
+        if (baseCodecLabel != null && baseCodecLabel in LOSSLESS_CODECS && depth != null && rate != null) {
+            return ChipParts(codecLabel.orEmpty(), " $depth/${formatKiloHertzNumber(rate)}", "")
         }
         val codec = codecLabel.orEmpty()
         val detail = bitrate?.takeIf { it > 0 }?.let(::formatBitrate).orEmpty()

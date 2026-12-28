@@ -9,14 +9,16 @@ class AudioQualityInfoTest {
         mimeType: String? = null,
         bitrate: Int? = null,
         sampleRate: Int? = null,
-        bitDepth: Int? = null
+        bitDepth: Int? = null,
+        isCueTrack: Boolean = false
     ) = AudioQualityInfo(
         mimeType = mimeType,
         bitrate = bitrate,
         sampleRate = sampleRate,
         bitDepth = bitDepth,
         channelCount = null,
-        filePath = null
+        filePath = null,
+        isCueTrack = isCueTrack
     )
 
     @Test
@@ -33,6 +35,20 @@ class AudioQualityInfoTest {
 
         assertThat(flac.tier).isEqualTo(AudioQualityTier.LOSSLESS)
         assertThat(flac.chipLabel()).isEqualTo("FLAC 16/44.1")
+    }
+
+    @Test
+    fun `a CUE track keeps its codec label and says CUE`() {
+        val flac = info(
+            "audio/flac",
+            sampleRate = 96_000,
+            bitDepth = 24,
+            isCueTrack = true
+        )
+
+        assertThat(flac.codecLabel).isEqualTo("FLAC CUE")
+        assertThat(flac.tier).isEqualTo(AudioQualityTier.HI_RES_LOSSLESS)
+        assertThat(flac.chipLabel()).isEqualTo("FLAC CUE 24/96")
     }
 
     @Test

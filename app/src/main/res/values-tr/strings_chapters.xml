@@ -5,8 +5,4 @@
     <string name="chapter_numbered">Bölüm %1$d</string>
     <string name="settings_chapter_skip_title">Bölümler arasında atla</string>
     <string name="settings_chapter_skip_subtitle">Bölümlere ayrılmış şarkılarda “Sonraki parça” ve “Önceki parça” düğmeleri bölümler arasında geçer</string>
-    <plurals name="cue_tracks_left_out_of_zip">
-        <item quantity="one">CUE sayfasındaki %d parça dışarıda bırakıldı. Kendine ait bir dosyası yok.</item>
-        <item quantity="other">CUE sayfalarındaki %d parça dışarıda bırakıldı. Kendilerine ait dosyaları yok.</item>
-    </plurals>
 </resources>

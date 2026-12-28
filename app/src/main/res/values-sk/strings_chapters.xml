@@ -5,10 +5,4 @@
     <string name="chapter_numbered">Kapitola %1$d</string>
     <string name="settings_chapter_skip_title">Preskakovať po kapitolách</string>
     <string name="settings_chapter_skip_subtitle">Pri skladbách s kapitolami prechádzajú tlačidlá Nasledujúca skladba a Predchádzajúca skladba medzi kapitolami</string>
-    <plurals name="cue_tracks_left_out_of_zip">
-        <item quantity="one">%d skladba z CUE listu bola vynechaná. Nemá vlastný súbor.</item>
-        <item quantity="few">%d skladby z CUE listov boli vynechané. Nemajú vlastné súbory.</item>
-        <item quantity="many">%d skladby z CUE listov bolo vynechaných. Nemajú vlastné súbory.</item>
-        <item quantity="other">%d skladieb z CUE listov bolo vynechaných. Nemajú vlastné súbory.</item>
-    </plurals>
 </resources>

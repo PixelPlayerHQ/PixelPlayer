@@ -5053,6 +5053,32 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    val isPlaylistsGridCompact: StateFlow<Boolean> = userPreferencesRepository.isPlaylistsGridCompactFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    fun setPlaylistsGridCompact(isCompact: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlaylistsGridCompact(isCompact)
+        }
+    }
+
+    val isPlaylistPickerGridView: StateFlow<Boolean> = userPreferencesRepository.isPlaylistPickerGridViewFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false
+        )
+
+    fun setPlaylistPickerGridView(isGrid: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlaylistPickerGridView(isGrid)
+        }
+    }
+
     fun updateSearchFilter(filterType: SearchFilterType) {
         searchStateHolder.updateSearchFilter(filterType)
     }

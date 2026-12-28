@@ -37,7 +37,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
@@ -79,7 +78,7 @@ fun PlaylistBottomSheet(
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     var searchQuery by remember { mutableStateOf("") }
-    var isGridView by rememberSaveable { mutableStateOf(false) }
+    val isGridView by playerViewModel.isPlaylistPickerGridView.collectAsStateWithLifecycle()
     val readOnlyServerPlaylistIds by playlistViewModel.readOnlyServerPlaylistIds.collectAsStateWithLifecycle()
     val editablePlaylists = remember(playlistUiState.playlists, readOnlyServerPlaylistIds) {
         playlistUiState.playlists
@@ -181,7 +180,7 @@ fun PlaylistBottomSheet(
                         else R.string.presentation_batch_d_view_list
                     )
                     FilledTonalIconButton(
-                        onClick = { isGridView = !isGridView },
+                        onClick = { playerViewModel.setPlaylistPickerGridView(!isGridView) },
                         shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.semantics { stateDescription = layoutDescription }
                     ) {

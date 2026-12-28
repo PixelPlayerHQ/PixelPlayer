@@ -22,6 +22,7 @@ import com.pixel.player.presentation.components.DetailHeroMenuAction
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
 import com.pixel.player.presentation.components.expressive.rememberCollectionRadioStarter
 import com.pixel.player.presentation.screens.search.components.GenreTypography
+import com.pixel.player.ui.theme.LocalVariedAlbumTitles
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 
 import androidx.compose.foundation.background
@@ -273,8 +274,9 @@ fun AlbumDetailScreen(
                 val listTopPadding = minTopBarHeight + 8.dp
                 val listTopPaddingPx = with(density) { listTopPadding.toPx() }
                 // Same per-album variable-font title as the album cards in the Library.
-                val heroTitleStyle = remember(album.id, album.title) {
-                    GenreTypography.getGenreStyle(album.id.toString(), album.title)
+                val variedTitles = LocalVariedAlbumTitles.current
+                val heroTitleStyle = remember(album.id, album.title, variedTitles) {
+                    GenreTypography.getGenreStyle(album.id.toString(), album.title, isVaried = variedTitles)
                 }.withTitleFont()
                 val heroMetaLine = listOfNotNull(
                     albumGenre,

@@ -52,7 +52,8 @@ enum class PlayerToolbarButton(val storageKey: String) {
     QUEUE("queue"),
     SLEEP_TIMER("sleep_timer"),
     EQUALIZER("equalizer"),
-    VISUALIZER("visualizer");
+    VISUALIZER("visualizer"),
+    ADD_TO_PLAYLIST("add_to_playlist");
 
     companion object {
         /** The buttons in the toolbar until the user picks others. */
@@ -72,6 +73,8 @@ enum class PlayerToolbarButton(val storageKey: String) {
 data class NowPlayingControlsPreferences(
     val miniPlayerProgressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.DEFAULT,
     val playPauseShapeStyle: PlayPauseShapeStyle = PlayPauseShapeStyle.DEFAULT,
+    /** Whether the play button has the colors of Previous and Next instead of its own. */
+    val playPauseMatchesSkip: Boolean = false,
     val coverDoubleTapSeek: Boolean = true,
     val toolbarButtons: ImmutableList<PlayerToolbarButton> = PlayerToolbarButton.DEFAULT
 )

@@ -150,6 +150,7 @@ data class SettingsUiState(
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
+    val lyricsAlwaysKeepScreenOn: Boolean = false,
     val backupInfoDismissed: Boolean = false,
     val isDataTransferInProgress: Boolean = false,
     val restorePlan: RestorePlan? = null,
@@ -511,6 +512,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.useAnimatedLyricsFlow.collect { enabled ->
                 _uiState.update { it.copy(useAnimatedLyrics = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.lyricsAlwaysKeepScreenOnFlow.collect { enabled ->
+                _uiState.update { it.copy(lyricsAlwaysKeepScreenOn = enabled) }
             }
         }
 
@@ -1158,6 +1165,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setLyricsAlwaysKeepScreenOn(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLyricsAlwaysKeepScreenOn(enabled)
+        }
+    }
+
     fun setShowLyricsBackgroundVocals(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setShowLyricsBackgroundVocals(enabled)
@@ -1332,6 +1345,12 @@ class SettingsViewModel @Inject constructor(
     fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
         viewModelScope.launch {
             userPreferencesRepository.setPlayPauseShapeStyle(style)
+        }
+    }
+
+    fun setPlayPauseMatchesSkip(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayPauseMatchesSkip(enabled)
         }
     }
 

@@ -94,7 +94,7 @@ class PlayerControlsToolbarTest {
 
     @Test
     fun thereIsNoMenuWhenEveryButtonShows() {
-        showToolbar(PlayerToolbarButton.entries, width = 410.dp)
+        showToolbar(PlayerToolbarButton.entries, width = 460.dp)
 
         PlayerToolbarButton.entries.forEach { composeRule.onNodeWithContentDescription(it.name).assertIsDisplayed() }
         composeRule.onNodeWithContentDescription(menuLabel).assertDoesNotExist()

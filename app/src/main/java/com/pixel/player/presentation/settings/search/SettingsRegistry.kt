@@ -359,6 +359,18 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setShowLyricsBackgroundVocals(checked) }
             ),
             SettingSpec(
+                id = "lyrics_keep_screen_on",
+                itemKey = "item_lyrics_keep_screen_on",
+                titleRes = R.string.setting_lyrics_keep_screen_on_title,
+                subtitleRes = R.string.setting_lyrics_keep_screen_on_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("screen", "awake", "sleep", "timeout", "display on"),
+                getValue = { it.lyricsAlwaysKeepScreenOn },
+                onToggle = { viewModel, checked -> viewModel.setLyricsAlwaysKeepScreenOn(checked) }
+            ),
+            SettingSpec(
                 id = "lyrics_animated_blur",
                 itemKey = "item_lyrics_animated_blur",
                 titleRes = R.string.presentation_batch_f_exp_lyric_blur_title,
@@ -752,6 +764,18 @@ object SettingsRegistry {
                 subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("play button", "pause button", "shape", "cookie", "spin", "morph")
+            ),
+            SettingSpec(
+                id = "now_playing_play_pause_color",
+                itemKey = "item_now_playing_play_pause_color",
+                titleRes = R.string.setting_play_pause_matches_skip_title,
+                subtitleRes = R.string.setting_play_pause_matches_skip_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("play button", "pause button", "color", "colour"),
+                getValue = { it.nowPlayingControls.playPauseMatchesSkip },
+                onToggle = { viewModel, checked -> viewModel.setPlayPauseMatchesSkip(checked) }
             ),
             SettingSpec(
                 id = "now_playing_player_layout",

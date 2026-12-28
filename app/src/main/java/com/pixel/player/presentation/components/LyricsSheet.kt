@@ -155,6 +155,7 @@ import com.pixel.player.data.preferences.LYRICS_FONT_SIZE_SP_KEY
 import com.pixel.player.data.preferences.LYRICS_WORD_HIGHLIGHT_STYLE_KEY
 import com.pixel.player.data.preferences.LyricsTypography
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
+import com.pixel.player.data.preferences.LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY
 import com.pixel.player.data.preferences.SHOW_LYRICS_BACKGROUND_VOCALS_KEY
 import com.pixel.player.data.preferences.sanitizeLyricsFontSize
 
@@ -188,7 +189,9 @@ internal data class LyricsDisplayPrefs(
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
     val typography: LyricsTypography = LyricsTypography(),
-    val keepScreenOn: Boolean = false
+    /** Asked for in the lyrics menu, until the lyrics or the app are closed. */
+    val keepScreenOn: Boolean = false,
+    val alwaysKeepScreenOn: Boolean = false
 )
 
 /**
@@ -214,7 +217,8 @@ internal fun androidx.datastore.preferences.core.Preferences.toLyricsDisplayPref
         showLyricsBackgroundVocals = this[SHOW_LYRICS_BACKGROUND_VOCALS_KEY] ?: DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
         lyricsFontSizeSp = sanitizeLyricsFontSize(this[LYRICS_FONT_SIZE_SP_KEY] ?: DEFAULT_LYRICS_FONT_SIZE_SP),
         typography = LyricsTypography.from(this),
-        keepScreenOn = this[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false
+        keepScreenOn = this[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false,
+        alwaysKeepScreenOn = this[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] ?: false
     )
 
 private data class LyricsPlayerSlice(
@@ -486,8 +490,14 @@ fun LyricsSheet(
     val view = LocalView.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
-    DisposableEffect(keepScreenOn, lifecycleOwner) {
+    val shouldKeepAwake = keepScreenOn || lyricsPrefs.alwaysKeepScreenOn
+
+    DisposableEffect(shouldKeepAwake, lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            // Turning the screen off by hand withdraws every request.
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                ScreenAwakeCoordinator.request("LyricsSheet", shouldKeepAwake, view)
+            }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && keepScreenOn) {
                 keepScreenOn = false
                 coroutineScope.launch {
@@ -498,7 +508,7 @@ fun LyricsSheet(
             }
         }
 
-        ScreenAwakeCoordinator.request("LyricsSheet", keepScreenOn, view)
+        ScreenAwakeCoordinator.request("LyricsSheet", shouldKeepAwake, view)
 
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
@@ -1226,7 +1236,8 @@ fun LyricsSheet(
                         resetImmersiveTimer()
                         onSetImmersiveTemporarilyDisabled(it)
                     },
-                    keepScreenOn = keepScreenOn,
+                    keepScreenOn = shouldKeepAwake,
+                    isKeepScreenOnFixed = lyricsPrefs.alwaysKeepScreenOn,
                     onKeepScreenOnChange = { enabled ->
                         keepScreenOn = enabled
                         coroutineScope.launch {

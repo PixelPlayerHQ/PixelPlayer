@@ -340,6 +340,7 @@ class UserPreferencesRepository(
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
         val MINI_PLAYER_PROGRESS_STYLE = stringPreferencesKey("mini_player_progress_style")
         val PLAY_PAUSE_SHAPE_STYLE = stringPreferencesKey("play_pause_shape_style")
+        val PLAY_PAUSE_MATCHES_SKIP = booleanPreferencesKey("play_pause_matches_skip")
         val COVER_DOUBLE_TAP_SEEK = booleanPreferencesKey("cover_double_tap_seek")
         /** Comma-separated [PlayerToolbarButton.storageKey]s in display order. */
         val PLAYER_TOOLBAR_BUTTONS = stringPreferencesKey("player_toolbar_buttons")
@@ -367,6 +368,8 @@ class UserPreferencesRepository(
 
         val IS_ALBUMS_LIST_VIEW = booleanPreferencesKey("is_albums_list_view")
         val IS_PLAYLISTS_GRID_VIEW = booleanPreferencesKey("is_playlists_grid_view")
+        val IS_PLAYLISTS_GRID_COMPACT = booleanPreferencesKey("is_playlists_grid_compact")
+        val IS_PLAYLIST_PICKER_GRID_VIEW = booleanPreferencesKey("is_playlist_picker_grid_view")
         val SHOW_SCROLLBAR = booleanPreferencesKey("show_scrollbar")
 
         val COLLAGE_PATTERN = stringPreferencesKey("collage_pattern")
@@ -1164,6 +1167,30 @@ class UserPreferencesRepository(
     suspend fun setPlaylistsGridView(isGrid: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.IS_PLAYLISTS_GRID_VIEW] = isGrid
+        }
+    }
+
+    /** Smaller cards, more of them in a row, wherever playlists are shown as a grid. */
+    val isPlaylistsGridCompactFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLISTS_GRID_COMPACT] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setPlaylistsGridCompact(isCompact: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLISTS_GRID_COMPACT] = isCompact
+        }
+    }
+
+    /** Grid layout for the sheet that adds songs to playlists. */
+    val isPlaylistPickerGridViewFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLIST_PICKER_GRID_VIEW] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setPlaylistPickerGridView(isGrid: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLIST_PICKER_GRID_VIEW] = isGrid
         }
     }
 
@@ -2269,6 +2296,16 @@ class UserPreferencesRepository(
         }
     }
 
+    val lyricsAlwaysKeepScreenOnFlow: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] ?: false }
+        .distinctUntilChanged()
+
+    suspend fun setLyricsAlwaysKeepScreenOn(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] = enabled
+        }
+    }
+
     val libraryTabsOrderFlow: Flow<String?> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.LIBRARY_TABS_ORDER]
@@ -2579,6 +2616,7 @@ class UserPreferencesRepository(
                 playPauseShapeStyle = PlayPauseShapeStyle.fromStorageKey(
                     preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE]
                 ),
+                playPauseMatchesSkip = preferences[PreferencesKeys.PLAY_PAUSE_MATCHES_SKIP] ?: false,
                 coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true,
                 toolbarButtons = PlayerToolbarButton.fromStorageKeys(
                     preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS].orEmpty().split(',')
@@ -2605,6 +2643,12 @@ class UserPreferencesRepository(
     suspend fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE] = style.storageKey
+        }
+    }
+
+    suspend fun setPlayPauseMatchesSkip(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAY_PAUSE_MATCHES_SKIP] = enabled
         }
     }
 

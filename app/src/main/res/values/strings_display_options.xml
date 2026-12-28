@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Compact grid</string>
+    <string name="setting_play_pause_matches_skip_title">Matching play button color</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Give the play button the same color as Previous and Next</string>
+    <string name="title_fonts_varied_albums_title">Varied album titles</string>
+    <string name="title_fonts_varied_albums_subtitle">Album titles differ in width, weight and slant. Applies to the default font.</string>
+    <string name="edit_song_view_cover_art">View full screen</string>
+    <string name="setting_lyrics_keep_screen_on_title">Keep screen on with lyrics</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">The screen stays on whenever lyrics are open. To do this only once, use the lyrics menu.</string>
+</resources>

@@ -203,10 +203,14 @@ import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.pixel.player.presentation.viewmodel.SmartMixTarget
 import com.pixel.player.presentation.viewmodel.SmartMixViewModel
+import com.pixel.player.presentation.components.CompactPlaylistGridCardPadding
+import com.pixel.player.presentation.components.CompactPlaylistGridMinSize
+import com.pixel.player.presentation.components.PlaylistGridCardPadding
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.toLibraryTabIdOrNull
 import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.presentation.screens.search.components.GenreTypography
+import com.pixel.player.ui.theme.LocalVariedAlbumTitles
 import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
 import com.pixel.player.presentation.utils.clipCardCornersFallback
 import com.pixel.player.presentation.utils.endHalfShape
@@ -1588,6 +1592,21 @@ fun LibraryScreen(
                                                 imageVector = Icons.Rounded.ViewModule
                                             )
                                         }
+                                        if (playerUiState.isPlaylistsGridView) {
+                                            val isCompact by playerViewModel.isPlaylistsGridCompact.collectAsStateWithLifecycle()
+                                            Spacer(modifier = Modifier.height(8.dp))
+                                            com.pixel.player.presentation.components.LibrarySheetToggleCard(
+                                                label = stringResource(R.string.playlist_grid_compact),
+                                                checked = isCompact,
+                                                boxBackgroundColor = if (isCompact) {
+                                                    MaterialTheme.colorScheme.tertiary
+                                                } else {
+                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                },
+                                                boxCornerRadius = if (isCompact) 18.dp else 50.dp,
+                                                onCheckedChange = playerViewModel::setPlaylistsGridCompact
+                                            )
+                                        }
                                     }
                                     // Genres span every source, so "cloud only" would not change that tab.
                                     if (!isFoldersTab && !isGenresTab) {
@@ -1796,6 +1815,8 @@ fun LibraryScreen(
                                                 onMoreOptionsClick = stableOnMoreOptionsClick,
                                                 isPlaylistView = playerUiState.isFoldersPlaylistView,
                                                 isPlaylistGridView = playerUiState.isPlaylistsGridView,
+                                                isPlaylistGridCompact = playerViewModel.isPlaylistsGridCompact
+                                                    .collectAsStateWithLifecycle().value,
                                                 currentSortOption = playerUiState.currentFolderSortOption,
                                                 songSortOption = playerUiState.currentFolderSongSortOption,
                                                 isRefreshing = isRefreshing,
@@ -2868,6 +2889,7 @@ fun LibraryFoldersTab(
     onMoreOptionsClick: (Song) -> Unit,
     isPlaylistView: Boolean = false,
     isPlaylistGridView: Boolean = false,
+    isPlaylistGridCompact: Boolean = false,
     currentSortOption: SortOption = SortOption.FolderNameAZ,
     songSortOption: SortOption = SortOption.FolderSongTitleAZ,
     isRefreshing: Boolean,
@@ -3110,6 +3132,7 @@ fun LibraryFoldersTab(
                             ),
                             hasCurrentSong = hasCurrentSong,
                             bottomBarHeight = bottomBarHeight,
+                            isCompact = isPlaylistGridCompact,
                             onFolderClick = onFolderAsPlaylistClick
                         )
                     }
@@ -3274,11 +3297,12 @@ private fun FolderPlaylistGrid(
     gridState: LazyGridState,
     hasCurrentSong: Boolean,
     bottomBarHeight: Dp,
+    isCompact: Boolean,
     onFolderClick: (MusicFolder) -> Unit
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 150.dp),
+            columns = GridCells.Adaptive(minSize = if (isCompact) CompactPlaylistGridMinSize else 150.dp),
             state = gridState,
             modifier = Modifier
                 .padding(start = 12.dp)
@@ -3297,7 +3321,7 @@ private fun FolderPlaylistGrid(
             contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
         ) {
             items(folders, key = { it.path }, contentType = { "folder_grid_card" }) { folder ->
-                FolderPlaylistGridItem(folder = folder, onClick = { onFolderClick(folder) })
+                FolderPlaylistGridItem(folder = folder, isCompact = isCompact, onClick = { onFolderClick(folder) })
             }
         }
         val bottomPadding = if (hasCurrentSong) {
@@ -3315,9 +3339,11 @@ private fun FolderPlaylistGrid(
 }
 
 @Composable
-private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
+private fun FolderPlaylistGridItem(folder: MusicFolder, isCompact: Boolean, onClick: () -> Unit) {
     val previewSongs = remember(folder) { folder.allSongs().take(9).toImmutableList() }
-    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans)
+    val nameStyle = (if (isCompact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium)
+        .copy(fontFamily = RoundedSans)
+    val cardPadding = if (isCompact) CompactPlaylistGridCardPadding else PlaylistGridCardPadding
     Card(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -3326,7 +3352,7 @@ private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+        Column(modifier = Modifier.padding(cardPadding)) {
             PlaylistArtCollage(
                 songs = previewSongs,
                 size = 160.dp,
@@ -3334,7 +3360,7 @@ private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
                     .fillMaxWidth()
                     .aspectRatio(1f)
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(cardPadding))
             Text(
                 folder.name,
                 style = nameStyle,
@@ -3345,13 +3371,15 @@ private fun FolderPlaylistGridItem(folder: MusicFolder, onClick: () -> Unit) {
                     .padding(horizontal = 4.dp)
                     .steadyLineHeight(nameStyle)
             )
-            Text(
-                formatSongCount(folder.totalSongCount),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-            )
+            if (!isCompact) {
+                Text(
+                    formatSongCount(folder.totalSongCount),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                )
+            }
         }
     }
 }
@@ -3899,8 +3927,9 @@ fun AlbumListItem(
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalArrangement = Arrangement.Center
                         ) {
-                            val variableTextStyle = remember(album.id, album.title) {
-                                GenreTypography.getGenreStyle(album.id.toString(), album.title)
+                            val variedTitles = LocalVariedAlbumTitles.current
+                            val variableTextStyle = remember(album.id, album.title, variedTitles) {
+                                GenreTypography.getGenreStyle(album.id.toString(), album.title, isVaried = variedTitles)
                                     .copy(fontSize = 22.sp)
                             }.withTitleFont()
 

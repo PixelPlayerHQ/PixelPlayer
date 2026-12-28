@@ -76,6 +76,8 @@ fun LyricsMoreBottomSheet(
     isImmersiveTemporarilyDisabled: Boolean,
     onSetImmersiveTemporarilyDisabled: (Boolean) -> Unit,
     keepScreenOn: Boolean,
+    /** Whether the settings keep the screen on, which this menu can't change. */
+    isKeepScreenOnFixed: Boolean,
     onKeepScreenOnChange: (Boolean) -> Unit,
     lyricsAlignment: String,
     onLyricsAlignmentChange: (String) -> Unit,
@@ -330,6 +332,7 @@ fun LyricsMoreBottomSheet(
                         label = stringResource(R.string.lyrics_more_keep_screen_on),
                         icon = rememberVectorPainter(Icons.Rounded.BrightnessHigh),
                         checked = keepScreenOn,
+                        enabled = !isKeepScreenOnFixed,
                         onCheckedChange = onKeepScreenOnChange,
                         containerColor = itemBackgroundColor,
                         contentColor = contentColor,

@@ -94,7 +94,7 @@ class GenreTypographyFastTest {
 
     @Test
     fun `album styles keep their fixed line height`() {
-        val style = GenreTypography.getGenreStyle(genreId = "42", genreName = "Double Disc")
+        val style = GenreTypography.getGenreStyle(genreId = "42", genreName = "Double Disc", isVaried = true)
 
         assertThat(style.lineHeight.type).isEqualTo(TextUnitType.Sp)
     }

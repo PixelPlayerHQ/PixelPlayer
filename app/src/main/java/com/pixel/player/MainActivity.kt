@@ -450,7 +450,8 @@ class MainActivity : ComponentActivity() {
                 colorSchemePairOverride = appWideNowPlayingScheme,
                 themePreset = appTheme.preset,
                 useSystemFont = appTheme.interfaceAppearance.useSystemFont,
-                titleFont = appTheme.titleFont
+                titleFont = appTheme.titleFont,
+                variedAlbumTitles = appTheme.variedAlbumTitles
             ) {
                 var showAnimatedSplash by remember { mutableStateOf(playAnimatedSplash) }
                 var openedFromSetup by remember { mutableStateOf(false) }

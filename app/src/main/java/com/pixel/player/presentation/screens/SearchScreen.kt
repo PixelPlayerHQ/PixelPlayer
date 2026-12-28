@@ -147,6 +147,7 @@ import com.pixel.player.presentation.components.PlaylistCover
 import com.pixel.player.presentation.components.playlistCoverSongs
 import com.pixel.player.presentation.components.DeferredPaddingValues
 import com.pixel.player.presentation.components.rememberLastShown
+import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.components.mainScreenBottomGradientLayer
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
@@ -1296,6 +1297,7 @@ fun SearchResultsList(
 ) {
     val localDensity = LocalDensity.current
     val continuousPlayback by playerViewModel.searchContinuousPlayback.collectAsStateWithLifecycle()
+    val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
 
     val groupedResults = remember(results) {
@@ -1456,7 +1458,8 @@ fun SearchResultsList(
                                     onLongPress = {
                                         onSongLongPress(item.song)
                                         dragSelectState.onItemLongPressed(item.song)
-                                    }
+                                    },
+                                    onSwipeToQueue = swipeToQueue?.let { { it(item.song) } }
                                 )
                             }
 

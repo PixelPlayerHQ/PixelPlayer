@@ -17,4 +17,8 @@ class TitleFontViewModel @Inject constructor(
     fun setTitleFont(font: TitleFont) {
         viewModelScope.launch { titleFontPreferencesRepository.setTitleFont(font) }
     }
+
+    fun setVariedAlbumTitles(enabled: Boolean) {
+        viewModelScope.launch { titleFontPreferencesRepository.setVariedAlbumTitles(enabled) }
+    }
 }

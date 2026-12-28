@@ -8,6 +8,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
 import androidx.compose.foundation.layout.*
@@ -243,6 +245,7 @@ private fun EditSongContent(
     var editedCoverArt by draft::editedCoverArt
     var isCoverArtDeleted by draft::isCoverArtDeleted
     var showCoverArtCropper by remember { mutableStateOf(false) }
+    var showCoverArtViewer by remember { mutableStateOf(false) }
     var pendingCoverArtUri by remember { mutableStateOf<Uri?>(null) }
 
     var showInfoDialog by remember { mutableStateOf(false) }
@@ -310,6 +313,17 @@ private fun EditSongContent(
         original = withLyrics
     }
 
+    if (showCoverArtViewer) {
+        CoverArtViewer(
+            loadCover = {
+                coverArtPreview ?: withContext(Dispatchers.IO) {
+                    AlbumArtUtils.readOriginalAlbumArt(context, song.path)?.let { decodeCoverForViewer(it.bytes) }
+                }
+            },
+            onSave = ::exportCoverArt,
+            onDismiss = { showCoverArtViewer = false }
+        )
+    }
     if (showCoverArtCropper && pendingCoverArtUri != null) {
         CoverArtCropperDialog(
             sourceUri = pendingCoverArtUri!!,
@@ -429,6 +443,7 @@ private fun EditSongContent(
                         editedCoverArt = null
                         isCoverArtDeleted = false
                     },
+                    onView = { showCoverArtViewer = true },
                     onExport = ::exportCoverArt
                 )
             }
@@ -913,6 +928,7 @@ private fun CoverArtEditorCard(
     onPickNewArt: () -> Unit,
     onDelete: () -> Unit,
     onReset: () -> Unit,
+    onView: () -> Unit,
     onExport: () -> Unit,
 ) {
     Surface(
@@ -943,7 +959,13 @@ private fun CoverArtEditorCard(
                     modifier = Modifier
                         .size(cropSize)
                         .clip(RoundedCornerShape(22.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                        .clickable(
+                            enabled = !isDeleted && (preview != null || albumArtUri != null),
+                            onClickLabel = stringResource(R.string.edit_song_view_cover_art),
+                            role = Role.Button,
+                            onClick = onView
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     when {

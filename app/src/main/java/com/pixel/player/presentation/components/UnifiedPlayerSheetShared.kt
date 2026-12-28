@@ -60,6 +60,7 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.presentation.components.player.currentChapterName
 import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.artistLabel
@@ -215,7 +216,7 @@ internal fun MiniPlayerContentInternal(
                 text = if (isPreparingPlayback) {
                     stringResource(R.string.mini_player_loading_audio)
                 } else {
-                    artistLabel(song.displayArtist)
+                    currentChapterName(song.id) ?: artistLabel(song.displayArtist)
                 },
                 style = artistStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,

@@ -96,13 +96,20 @@ internal object ShuffleQueuePlayerOps {
 
     /**
      * Puts the entries of [queue] in [order], given as their indices in it, while the playing one
-     * plays on. Returns as [replaceAroundCurrent] does.
+     * plays on. [items] are the entries to put there, by their index in [queue], when some of them
+     * were built again. Returns as [replaceAroundCurrent] does.
      */
-    suspend fun arrange(queue: QueueEntries, order: List<Int>, currentPlayer: () -> Player): Boolean {
+    suspend fun arrange(
+        queue: QueueEntries,
+        order: List<Int>,
+        items: List<MediaItem> = queue.items,
+        currentPlayer: () -> Player
+    ): Boolean {
         val targetIndex = order.indexOf(queue.currentIndex)
         if (targetIndex < 0) return false
-        if (order.indices.all { order[it] == it }) return queue.isStillIn(currentPlayer())
-        val entries = order.map(queue.items::get)
+        val isUnchanged = order.indices.all { order[it] == it && items[it] === queue.items[it] }
+        if (isUnchanged) return queue.isStillIn(currentPlayer())
+        val entries = order.map(items::get)
         return replaceAroundCurrent(
             queue = queue,
             before = entries.subList(0, targetIndex),

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Карточки альбомов</string>
+    <string name="album_card_style_subtitle">Как альбомы выглядят в сетке медиатеки.</string>
+    <string name="album_card_style_fade">Плавный переход</string>
+    <string name="album_card_style_fade_desc">Обложка плавно переходит в цвет карточки.</string>
+    <string name="album_card_style_clean">Вся обложка</string>
+    <string name="album_card_style_clean_desc">Обложка целиком, название под ней.</string>
+    <string name="album_card_style_cover_only">Только обложка</string>
+    <string name="album_card_style_cover_only_desc">Одна обложка, без текста.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Своя иконка</string>
+    <string name="playlist_icon_custom_hint">Чтобы использовать свою иконку, выберите изображение с прозрачным фоном.</string>
+    <string name="playlist_icon_needs_transparency">У этого изображения нет прозрачного фона, поэтому вместо иконки был бы виден закрашенный квадрат. Выберите другое, например PNG с прозрачностью.</string>
+    <string name="playlist_icon_unusable">Не удалось использовать это изображение. Выберите другое.</string>
+</resources>

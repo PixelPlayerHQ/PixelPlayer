@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Riproduci subito</string>
     <string name="setcat_song_tap_action_play_now_description">Sostituisce la coda e riproduce subito il brano.</string>
     <string name="setcat_song_tap_action_ask">Chiedimi</string>
-    <string name="setcat_song_tap_action_ask_description">Mostra le tre scelte ogni volta che tocchi un brano.</string>
     <string name="mix_exclude_song">Escludi dal mix</string>
     <string name="mix_include_song">Includi nel mix</string>
     <string name="mix_exclude_album">Escludi album dal mix</string>

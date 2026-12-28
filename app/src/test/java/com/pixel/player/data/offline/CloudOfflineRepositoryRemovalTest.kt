@@ -7,6 +7,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.google.common.truth.Truth.assertThat
 import com.google.common.util.concurrent.Futures
+import com.pixel.player.data.database.OfflineFileOwner
 import com.pixel.player.data.database.OfflineTrackDao
 import com.pixel.player.data.database.OfflineTrackEntity
 import com.pixel.player.data.model.Song
@@ -36,7 +37,9 @@ class CloudOfflineRepositoryRemovalTest {
     private val rows = LinkedHashMap<String, OfflineTrackEntity>()
     private val dao = mockk<OfflineTrackDao> {
         every { observeAll() } answers { flow { emit(rows.values.toList()) } }
-        coEvery { getAllDownloadIds() } coAnswers { rows.values.map { it.downloadId } }
+        coEvery { getFileOwners() } coAnswers {
+            rows.values.map { OfflineFileOwner(it.downloadId, it.attemptId, it.state, it.localPath) }
+        }
         coEvery { getBySourceUris(any()) } coAnswers { firstArg<List<String>>().mapNotNull(rows::get) }
         coEvery { getDownloading() } returns emptyList()
         coEvery { getQueuedWithError(any()) } returns emptyList()
@@ -60,15 +63,17 @@ class CloudOfflineRepositoryRemovalTest {
         }
     }
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val device = DownloadTestStorage { filesDir }
     private val repository by lazy {
         CloudOfflineRepository(
             context = mockk<Context> {
-                every { filesDir } returns this@CloudOfflineRepositoryRemovalTest.filesDir
                 every { getSystemService(NotificationManager::class.java) } returns mockk(relaxed = true)
             },
             dao = dao,
             workManager = { workManager },
             navidromeAccountStore = { error("not needed") },
+            preferences = device.preferences,
+            locations = device.locations,
             storage = DownloadStorage { Long.MAX_VALUE },
             appScope = appScope
         )

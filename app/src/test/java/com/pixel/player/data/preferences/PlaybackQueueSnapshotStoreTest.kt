@@ -53,6 +53,7 @@ class PlaybackQueueSnapshotStoreTest {
         assertEquals(listOf("11", "12"), snapshot.items.map { it.mediaId })
         assertEquals("playlist-1", snapshot.items[1].playlistId)
         assertEquals(listOf(null, null), snapshot.items.map { it.originalPosition })
+        assertEquals(listOf(null, null), snapshot.items.map { it.queuedByHandAtMs })
         assertEquals("12", snapshot.currentMediaId)
         assertEquals(1, snapshot.currentIndex)
         assertEquals(61_500L, snapshot.currentPositionMs)
@@ -99,6 +100,26 @@ class PlaybackQueueSnapshotStoreTest {
 
         store.save(later)
         assertEquals(later.content(), openStore().load().content())
+    }
+
+    @Test
+    fun `a restart brings back which songs were queued by hand`() = runTest {
+        val snapshot = PlaybackQueueSnapshot(
+            items = listOf(
+                item("a"),
+                item("x").copy(queuedByHandAtMs = 1_750_000_000_000L),
+                item("y").copy(queuedByHandAtMs = 1_750_000_000_001L),
+                item("b")
+            ),
+            currentMediaId = "a"
+        )
+
+        openStore().save(snapshot)
+
+        assertEquals(
+            listOf(null, 1_750_000_000_000L, 1_750_000_000_001L, null),
+            openStore().load()?.items?.map { it.queuedByHandAtMs }
+        )
     }
 
     @Test

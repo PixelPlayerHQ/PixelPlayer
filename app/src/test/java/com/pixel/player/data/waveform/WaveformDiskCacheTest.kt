@@ -1,6 +1,7 @@
 package com.pixel.player.data.waveform
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.media.AudioWindow
 import java.io.File
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -45,6 +46,9 @@ class WaveformDiskCacheTest {
         assertThat(key.fileName).isNotEqualTo(WaveformCacheKey("42", 1_001, 5).fileName)
         assertThat(key.fileName).isNotEqualTo(WaveformCacheKey("42", 1_000, 6).fileName)
         assertThat(key.fileName).isNotEqualTo(WaveformCacheKey("43", 1_000, 5).fileName)
+        val track = key.copy(window = AudioWindow(0, 1_000))
+        assertThat(track.fileName).isNotEqualTo(key.fileName)
+        assertThat(track.fileName).isNotEqualTo(key.copy(window = AudioWindow(0, 2_000)).fileName)
     }
 
     @Test

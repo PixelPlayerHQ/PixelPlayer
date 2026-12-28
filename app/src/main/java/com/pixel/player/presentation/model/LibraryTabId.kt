@@ -63,7 +63,8 @@ enum class LibraryTabId(
             SortOption.PlaylistNameAZ,
             SortOption.PlaylistNameZA,
             SortOption.PlaylistDateCreated,
-            SortOption.PlaylistDateCreatedAsc
+            SortOption.PlaylistDateCreatedAsc,
+            SortOption.PlaylistCustomOrder
         )
     ),
     Folders(
@@ -89,7 +90,8 @@ enum class LibraryTabId(
             SortOption.LikedSongAlbum,
             SortOption.LikedSongAlbumDesc,
             SortOption.LikedSongDateLiked,
-            SortOption.LikedSongDateLikedAsc
+            SortOption.LikedSongDateLikedAsc,
+            SortOption.LikedSongCustomOrder
         )
     ),
     Genres(

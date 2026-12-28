@@ -120,7 +120,7 @@ class LibraryStateHolder @Inject constructor(
 
     /**
      * Effective storage filter that accounts for the "hide local media" preference.
-     * When hideLocalMedia is true, forces ONLINE filter (excludes source_type = 0).
+     * When hideLocalMedia is true, only server songs are left (excludes source_type = 0).
      */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val effectiveStorageFilter: kotlinx.coroutines.flow.Flow<com.pixel.player.data.model.StorageFilter> =
@@ -128,7 +128,7 @@ class LibraryStateHolder @Inject constructor(
             _currentStorageFilter,
             userPreferencesRepository.hideLocalMediaFlow
         ) { filter, hideLocal ->
-            if (hideLocal) com.pixel.player.data.model.StorageFilter.ONLINE else filter
+            if (hideLocal) filter.withoutLocalMedia() else filter
         }.distinctUntilChanged()
 
     private fun effectiveFoldersStorageFilter(

@@ -50,12 +50,17 @@ class AutoMediaBrowseTreeTest {
     }
     private val musicRepository = mockk<MusicRepository>()
     private val playlistOrderModes = MutableStateFlow(emptyMap<String, String>())
+    private val playlistsSort = MutableStateFlow(SortOption.PlaylistNameAZ.storageKey)
+    private val likedSort = MutableStateFlow(SortOption.LikedSongDateLiked.storageKey)
     private val playlistRepository = mockk<PlaylistPreferencesRepository> {
         every { playlistSongOrderModesFlow } returns playlistOrderModes
+        every { playlistsSortOptionFlow } returns playlistsSort
+        every { playlistsCustomOrderFlow } returns flowOf(listOf("b", "a"))
     }
     private val hideLocalMedia = MutableStateFlow(false)
     private val userPreferences = mockk<UserPreferencesRepository> {
         every { hideLocalMediaFlow } returns hideLocalMedia
+        every { likedSongsSortOptionFlow } returns likedSort
         every { minTracksPerAlbumFlow } returns flowOf(1)
         every { minTracksPerArtistFlow } returns flowOf(1)
     }
@@ -325,6 +330,35 @@ class AutoMediaBrowseTreeTest {
         val children = tree.children(AutoMediaIds.idOf(AutoNode.Category(AutoCategory.PLAYLISTS)), AutoPage.of(0, 50))!!
 
         assertThat(children.map { it.mediaMetadata.title.toString() }).containsExactly("Shown")
+    }
+
+    @Test
+    fun `playlists are listed in the custom order only while the app shows them so`() = runTest {
+        coEvery { playlistRepository.getPlaylistRowsOnce() } returns
+            listOf("a", "b", "new").map { PlaylistEntity(id = it, name = it) }
+        suspend fun titles() = tree.children("auto/playlists", AutoPage.of(0, 50))!!.map { it.mediaMetadata.title.toString() }
+
+        assertThat(titles()).containsExactly("a", "b", "new").inOrder()
+
+        playlistsSort.value = SortOption.PlaylistCustomOrder.storageKey
+        assertThat(titles()).containsExactly("new", "b", "a").inOrder()
+    }
+
+    @Test
+    fun `liked songs are listed and played in the custom order while the app shows them so`() = runTest {
+        coEvery { musicRepository.getFavoriteSongsPage(any(), any(), SortOption.LikedSongTitleAZ, any()) } returns
+            listOf(song("1"), song("2"))
+        coEvery { musicRepository.getFavoriteSongsPage(any(), any(), SortOption.LikedSongCustomOrder, any()) } returns
+            listOf(song("2"), song("1"))
+        coEvery { musicRepository.getFavoriteSongIdsSorted(SortOption.LikedSongCustomOrder, any()) } returns listOf(2L, 1L)
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns listOf(song("1"), song("2"))
+        suspend fun ids() = tree.children("auto/favorites", AutoPage.of(0, 50))!!.map { it.mediaId }
+
+        assertThat(ids()).containsExactly("auto/favorites#1", "auto/favorites#2").inOrder()
+
+        likedSort.value = SortOption.LikedSongCustomOrder.storageKey
+        assertThat(ids()).containsExactly("auto/favorites#2", "auto/favorites#1").inOrder()
+        assertThat(tree.queueFor("auto/favorites#1")!!.songs.map { it.id }).containsExactly("2", "1").inOrder()
     }
 
     @Test

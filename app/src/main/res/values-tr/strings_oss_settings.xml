@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Şimdi oynat</string>
     <string name="setcat_song_tap_action_play_now_description">Kuyruğun yerine geçer ve şarkıyı hemen oynatır.</string>
     <string name="setcat_song_tap_action_ask">Bana sor</string>
-    <string name="setcat_song_tap_action_ask_description">Bir şarkıya her dokunduğunuzda üç seçeneği gösterir.</string>
     <string name="mix_exclude_song">Miksten hariç tut</string>
     <string name="mix_include_song">Mikse dahil et</string>
     <string name="mix_exclude_album">Albümü Miks\'ten hariç tut</string>

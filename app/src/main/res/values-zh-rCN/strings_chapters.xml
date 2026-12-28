@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">章节</string>
+    <string name="chapters_show">显示章节</string>
+    <string name="chapter_numbered">第 %1$d 章</string>
+    <string name="settings_chapter_skip_title">按章节跳转</string>
+    <string name="settings_chapter_skip_subtitle">在包含章节的歌曲中，下一曲和上一曲按钮会在章节之间切换</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="other">已略过 CUE 表中的 %d 首曲目，因为它们没有单独的文件。</item>
+    </plurals>
+</resources>

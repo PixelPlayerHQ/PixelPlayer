@@ -593,6 +593,9 @@ fun PlaylistDetailScreen(
                     onAddToQueue = {
                         if (songsInPlaylist.isNotEmpty()) playerViewModel.addSelectedToQueue(songsInPlaylist)
                     },
+                    onPlayLast = {
+                        if (songsInPlaylist.isNotEmpty()) playerViewModel.addSelectedLast(songsInPlaylist)
+                    },
                     onStartRadio = { startCollectionRadio(songsInPlaylist, currentPlaylist.name) },
                     onAddToPlaylist = { showCollectionPlaylistSheet = true }
                 )

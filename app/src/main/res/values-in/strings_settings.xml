@@ -371,4 +371,10 @@
     <string name="setcat_interface_scale_subtitle">Ubah ukuran antarmuka aplikasi tanpa mengubah pengaturan tampilan Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">Ini adalah cadangan versi lama (v%1$d). Beberapa modul baru mungkin tidak tersedia.</string>
+    <string name="setcat_cue_sheets_title">Lembar CUE</string>
+    <string name="setcat_cue_sheets_subtitle">Putar album yang di-rip sebagai satu gambar audio ditambah file .cue sebagai trek terpisah. Pilih folder yang berisi file .cue; Android menyembunyikannya dari pemindaian biasa.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d folder tertaut. Ketuk untuk menautkan folder lain.</string>
+    <string name="setcat_cue_sheets_clear_title">Lepas tautan folder CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Gambar album akan kembali diindeks sebagai satu trek panjang.</string>
+    <string name="setcat_cue_sheets_folder_error">Tidak dapat membuka folder itu. Pilih folder di perangkat, seperti Music atau akar kartu SD.</string>
 </resources>

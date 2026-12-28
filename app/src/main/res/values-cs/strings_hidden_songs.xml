@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Skrýt z knihovny</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Skrýt %1$d skladbu?</item>
+        <item quantity="few">Skrýt %1$d skladby?</item>
+        <item quantity="many">Skrýt %1$d skladby?</item>
+        <item quantity="other">Skrýt %1$d skladeb?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Skryté skladby se nezobrazují v knihovně, hledání, playlistech ani mixech. Jejich soubory, označení jako oblíbené i počty přehrání zůstanou zachované. Vrátit je můžete v Nastavení → Správa hudby → Skryté skladby.</string>
+    <string name="hide_songs_dialog_confirm">Skrýt</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">Z knihovny byla skryta %1$d skladba</item>
+        <item quantity="few">Z knihovny byly skryty %1$d skladby</item>
+        <item quantity="many">Z knihovny bylo skryto %1$d skladby</item>
+        <item quantity="other">Z knihovny bylo skryto %1$d skladeb</item>
+    </plurals>
+    <string name="hidden_songs_title">Skryté skladby</string>
+    <string name="hidden_songs_subtitle">Zobrazte si skladby, které jste skryli, a vraťte je zpět</string>
+    <string name="hidden_songs_description">Tyto skladby se v knihovně nezobrazují. Když je znovu zobrazíte, vrátí se i s označením jako oblíbené, počtem přehrání a místem v playlistech.</string>
+    <string name="hidden_songs_show">Znovu zobrazit</string>
+    <string name="hidden_songs_show_all">Znovu zobrazit vše</string>
+    <string name="cd_hidden_songs_show">Znovu zobrazit %1$s</string>
+    <string name="hidden_songs_empty_title">Žádné skryté skladby</string>
+    <string name="hidden_songs_empty_body">Pokud chcete skladbu skrýt, otevřete její nabídku a vyberte „Skrýt z knihovny“.</string>
+    <string name="backup_section_hidden_songs">Skryté skladby</string>
+    <string name="backup_section_hidden_songs_desc">Skladby, které jste skryli z knihovny.</string>
+</resources>

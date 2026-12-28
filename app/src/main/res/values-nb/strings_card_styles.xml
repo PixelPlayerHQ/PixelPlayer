@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Albumkort</string>
+    <string name="album_card_style_subtitle">Hvordan album ser ut i rutenettet i biblioteket.</string>
+    <string name="album_card_style_fade">Toning</string>
+    <string name="album_card_style_fade_desc">Coveret toner over i fargen på kortet.</string>
+    <string name="album_card_style_clean">Helt cover</string>
+    <string name="album_card_style_clean_desc">Hele coveret, med tittelen under.</string>
+    <string name="album_card_style_cover_only">Bare cover</string>
+    <string name="album_card_style_cover_only_desc">Bare coveret, uten tekst.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Egendefinert ikon</string>
+    <string name="playlist_icon_custom_hint">Velg et bilde med gjennomsiktig bakgrunn for å bruke ditt eget ikon.</string>
+    <string name="playlist_icon_needs_transparency">Dette bildet har ikke gjennomsiktig bakgrunn og ville bare blitt vist som en fylt firkant. Velg et annet, for eksempel en PNG med gjennomsiktighet.</string>
+    <string name="playlist_icon_unusable">Kunne ikke bruke dette bildet. Velg et annet.</string>
+</resources>

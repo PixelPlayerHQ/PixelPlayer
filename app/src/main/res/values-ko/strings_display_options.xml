@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">컴팩트 그리드</string>
+    <string name="setting_play_pause_matches_skip_title">재생 버튼 색상 맞추기</string>
+    <string name="setting_play_pause_matches_skip_subtitle">재생 버튼을 이전 및 다음 버튼과 같은 색상으로 표시합니다</string>
+    <string name="title_fonts_varied_albums_title">다양한 앨범 제목</string>
+    <string name="title_fonts_varied_albums_subtitle">앨범 제목마다 너비, 굵기, 기울기가 달라집니다. 기본 글꼴에 적용됩니다.</string>
+    <string name="edit_song_view_cover_art">전체 화면으로 보기</string>
+    <string name="setting_lyrics_keep_screen_on_title">가사 표시 중 화면 켜짐 유지</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">가사가 열려 있는 동안 화면이 항상 켜져 있습니다. 한 번만 켜 두려면 가사 메뉴를 사용하세요.</string>
+</resources>

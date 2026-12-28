@@ -73,7 +73,7 @@ class ReplayGainManager @Inject constructor(
     fun cachedReplayGain(mediaItem: MediaItem): ReplayGainValues? {
         mediaItem.cloudUri()?.let { return cached(it) }
         val path = mediaItem.filePath() ?: return NO_GAIN
-        return cached(path)?.let { withMeasuredFallback(path, it) }
+        return cached(path)?.let { withMeasuredFallback(path, mediaItem.cueSongId(), it) }
     }
 
     /** The gain of [mediaItem]; empty values when it has none. */
@@ -86,7 +86,7 @@ class ReplayGainManager @Inject constructor(
                 .also { remember(cloudUri, it) }
             path != null -> {
                 if (useMeasuredLoudness) loudnessStore.load()
-                withMeasuredFallback(path, tagged)
+                withMeasuredFallback(path, mediaItem.cueSongId(), tagged)
             }
             else -> NO_GAIN
         }
@@ -152,9 +152,13 @@ class ReplayGainManager @Inject constructor(
             else ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain)
         }
 
-    private fun withMeasuredFallback(filePath: String, tagged: ReplayGainValues): ReplayGainValues {
+    private fun withMeasuredFallback(
+        filePath: String,
+        cueSongId: String?,
+        tagged: ReplayGainValues,
+    ): ReplayGainValues {
         if (!useMeasuredLoudness || tagged.trackGainDb != null) return tagged
-        val measured = loudnessStore.gainFor(filePath) ?: return tagged
+        val measured = loudnessStore.gainFor(filePath, cueSongId) ?: return tagged
         return ReplayGainValues(
             trackGainDb = measured.trackGainDb,
             albumGainDb = tagged.albumGainDb ?: measured.albumGainDb,

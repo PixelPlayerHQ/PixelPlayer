@@ -3,6 +3,7 @@ package com.pixel.player.data.worker
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.SourceType
 import com.pixel.player.utils.repairUtf8Mojibake
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /** Raw data extracted from a MediaStore cursor row - lightweight class for fast iteration */
@@ -23,7 +24,13 @@ internal data class RawSongData(
     val year: Int,
     val dateAdded: Long,
     val dateModified: Long,
-    val genre: String?
+    val genre: String?,
+    /** Start of a CUE track inside the image at [filePath]; null for ordinary files. */
+    val cueStartMs: Long? = null,
+    /** End of a CUE track inside the image at [filePath]; null for ordinary files. */
+    val cueEndMs: Long? = null,
+    /** The MediaStore id of the image file a CUE track plays from. */
+    val cueImageId: Long? = null
 )
 
 /**
@@ -87,7 +94,9 @@ internal fun RawSongData.toSongEntity(
     mimeType = mimeType,
     sourceType = SourceType.LOCAL,
     mediaStoreDateAdded = dateAdded,
-    mediaStoreDateModified = dateModified
+    mediaStoreDateModified = dateModified,
+    cueStartMs = cueStartMs,
+    cueEndMs = cueEndMs
 )
 
 /**
@@ -98,6 +107,9 @@ internal fun RawSongData.toSongEntity(
  * albums, track numbers and years come from the embedded tags or the user, and artist and album
  * ids are the app's own, so all of those differ from [raw] for files that never changed. A row
  * without stored MediaStore dates doesn't match and is processed once, which fills them in.
+ *
+ * A track of a CUE sheet has no tags of its own, so what its sheet says is compared as well: the
+ * date alone doesn't tell when a sheet is replaced by one that is older than the album image.
  */
 internal fun isSongUnchanged(
     raw: RawSongData,
@@ -108,7 +120,33 @@ internal fun isSongUnchanged(
     stored.duration == raw.duration &&
     stored.mediaStoreDateAdded == raw.dateAdded &&
     stored.mediaStoreDateModified == raw.dateModified &&
+    (raw.cueStartMs == null || isSameCueTrack(raw, stored)) &&
     !(metadataCharsetRepairPending && mayHaveDamagedText(raw, stored))
+
+/**
+ * Whether [stored] has what the sheet says about [raw]. Leaves out what a scan would not replace
+ * either: what the user edited, and numbers the sheet doesn't give. A MusicBrainz match fills in
+ * what is unknown without a mark, so that doesn't count for a matched track.
+ */
+private fun isSameCueTrack(raw: RawSongData, stored: SongEntity): Boolean {
+    val isMatched = stored.mbRecordingId != null
+    fun isSameName(stored: String, raw: String) =
+        stored == raw || (isMatched && raw.trim().lowercase(Locale.ROOT) in UNKNOWN_NAMES)
+    return stored.cueStartMs == raw.cueStartMs &&
+        stored.cueEndMs == raw.cueEndMs &&
+        (stored.titleUserEdited || isSameName(stored.title, raw.title)) &&
+        (stored.artistUserEdited || isSameName(stored.artistName, raw.artist)) &&
+        (stored.albumUserEdited || isSameName(stored.albumName, raw.album)) &&
+        (stored.genreUserEdited || stored.genre == raw.genre) &&
+        (raw.trackNumber == 0 || stored.trackNumber == raw.trackNumber) &&
+        (raw.discNumber == null || stored.discNumber == raw.discNumber) &&
+        (stored.year == raw.year || (isMatched && raw.year <= 0)) &&
+        stored.albumArtist == resolveAlbumArtist(raw.albumArtist, metadataAlbumArtist = null)
+}
+
+/** The names that MusicDao.applyMusicBrainzMatch replaces. */
+private val UNKNOWN_NAMES =
+    setOf("", "<unknown>", "unknown", "unknown title", "unknown artist", "unknown album")
 
 /**
  * The one-time charset repair looks for text an older version damaged in files that didn't change.

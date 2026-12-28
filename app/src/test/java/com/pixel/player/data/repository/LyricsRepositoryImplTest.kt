@@ -307,6 +307,23 @@ class LyricsRepositoryImplTest {
     }
 
     @Test
+    fun aCueTrackTakesItsOwnFileAndNeverTheLyricsOfTheWholeAlbum() = runTest {
+        val musicDir = Files.createTempDirectory("pixelplayer-cue").toFile()
+        File(musicDir, "Album.lrc").writeText("[00:01.00]Every song in a row")
+        File(musicDir, "02 - Who_.lrc").writeText("[00:01.00]Only the second song")
+        val repository = lyricsRepository(
+            isOnline = false,
+            tagFields = mapOf("LYRICS" to arrayOf("[00:01.00]Every song in a row, in the tag"))
+        )
+        fun track(number: Int, title: String) =
+            lyricsSong("${1_000 + number}", title, "Band", path = File(musicDir, "Album.flac").path)
+                .copy(trackNumber = number, cueStartMs = number * 180_000L, cueEndMs = (number + 1) * 180_000L)
+
+        assertThat(repository.lyricsFor(track(1, "First")).firstLine()).isNull()
+        assertThat(repository.lyricsFor(track(2, "Who?")).firstLine()).isEqualTo("Only the second song")
+    }
+
+    @Test
     fun damagedLyricsTheUserChoseAreNeverSearchedForOnline() = runTest {
         val dao = FakeLyricsDao()
         dao.rows[133L] = LyricsEntity(133L, "[00:01.00]Anh v�n nh� em", isSynced = true, source = LyricsOrigin.MANUAL)

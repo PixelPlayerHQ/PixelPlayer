@@ -18,11 +18,15 @@ import com.pixel.player.data.navidrome.NavidromeAccountSummary
 import com.pixel.player.data.navidrome.NavidromeAccountsLoader
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.pixel.player.data.jellyfin.playlist.JellyfinPlaylistWriteBack
+import com.pixel.player.data.playlist.DEFAULT_PLAYLIST_ICON
 import com.pixel.player.data.playlist.M3uFile
 import com.pixel.player.data.playlist.M3uManager
 import com.pixel.player.data.playlist.PLAYLIST_MANUAL_ORDER
 import com.pixel.player.data.playlist.PlaylistContents
+import com.pixel.player.data.playlist.isPickedPlaylistIcon
+import com.pixel.player.data.playlist.inCustomOrder
 import com.pixel.player.data.playlist.playlistSortOption
+import com.pixel.player.data.playlist.savePlaylistIcon
 import com.pixel.player.data.playlist.sortedForPlaylist
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
@@ -263,6 +267,9 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
+    /** The order [SortOption.PlaylistCustomOrder] sorts by. */
+    private var playlistsCustomOrder: List<String> = emptyList()
+
     private fun loadPlaylistsAndInitialSortOption() {
         viewModelScope.launch {
             val initialSortOptionName = playlistPreferencesRepository.playlistsSortOptionFlow.first()
@@ -272,10 +279,12 @@ class PlaylistViewModel @Inject constructor(
             combine(
                 playlistPreferencesRepository.userPlaylistsFlow,
                 navidromeAccountsLoader.observeSwitchedOffPlaylists(),
-                playlistPreferencesRepository.playlistPreviewsFlow
-            ) { playlists, isSwitchedOff, previews ->
-                playlists.filterNot { isSwitchedOff(it.id) } to previews
-            }.collect { (playlists, previews) ->
+                playlistPreferencesRepository.playlistPreviewsFlow,
+                playlistPreferencesRepository.playlistsCustomOrderFlow
+            ) { playlists, isSwitchedOff, previews, customOrder ->
+                Triple(playlists.filterNot { isSwitchedOff(it.id) }, previews, customOrder)
+            }.collect { (playlists, previews, customOrder) ->
+                playlistsCustomOrder = customOrder
                 val currentSortOption =
                     _uiState.value.currentPlaylistSortOption
                 val sortedPlaylists = sortPlaylistsList(playlists, currentSortOption)
@@ -439,6 +448,7 @@ class PlaylistViewModel @Inject constructor(
                     cropPanY
                 )
             }
+            val savedIcon = coverIcon?.let { savedIconName(it) ?: DEFAULT_PLAYLIST_ICON }
 
             val resolvedSmartRule = SmartPlaylistRule.fromStorageKey(smartRuleKey)
             val resolvedSongIds = if (resolvedSmartRule != null) {
@@ -479,7 +489,7 @@ class PlaylistViewModel @Inject constructor(
                 isQueueGenerated = isQueueGenerated,
                 coverImageUri = savedCoverPath,
                 coverColorArgb = coverColor,
-                coverIconName = coverIcon,
+                coverIconName = savedIcon,
                 coverShapeType = coverShapeType,
                 coverShapeDetail1 = coverShapeDetail1,
                 coverShapeDetail2 = coverShapeDetail2,
@@ -541,6 +551,10 @@ class PlaylistViewModel @Inject constructor(
         }
         Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
     }
+
+    /** The name to store for [icon], with a picked image saved first; null when it can't be used. */
+    private suspend fun savedIconName(icon: String): String? =
+        if (isPickedPlaylistIcon(icon)) savePlaylistIcon(context, icon) else icon
 
     suspend fun saveCoverImageToInternalStorage(
         uri: Uri,
@@ -721,6 +735,7 @@ class PlaylistViewModel @Inject constructor(
         if (isFolderPlaylistId(playlistId)) return
 
         launchSave {
+            val savedIcon = coverIcon?.let { savedIconName(it) }
             // Everything but a new cover first: a large photo takes a while to prepare.
             val previous = editStoredPlaylist(playlistId) { stored ->
                 stored.copy(
@@ -728,14 +743,20 @@ class PlaylistViewModel @Inject constructor(
                     name = if (canEditOnServer(stored.id)) name.trim().ifEmpty { stored.name } else stored.name,
                     coverImageUri = if (coverImageUri == null) null else stored.coverImageUri,
                     coverColorArgb = coverColor,
-                    coverIconName = coverIcon,
+                    // An image that can't be used changes nothing.
+                    coverIconName = savedIcon ?: coverIcon?.let { stored.coverIconName ?: DEFAULT_PLAYLIST_ICON },
                     coverShapeType = coverShapeType,
                     coverShapeDetail1 = coverShapeDetail1,
                     coverShapeDetail2 = coverShapeDetail2,
                     coverShapeDetail3 = coverShapeDetail3,
                     coverShapeDetail4 = coverShapeDetail4
                 )
-            } ?: return@launchSave
+            }
+            if (previous == null) {
+                playlistPreferencesRepository.deleteUnusedIcon(savedIcon)
+                return@launchSave
+            }
+            playlistPreferencesRepository.deleteUnusedIcon(previous.coverIconName)
 
             if (coverImageUri != null) {
                 val isNewImage = coverImageUri != previous.coverImageUri
@@ -878,6 +899,15 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
+    /** Saves the custom order of the playlists; [playlistIds] are the ones the user sees. */
+    fun reorderPlaylists(playlistIds: List<String>) {
+        launchSave(onFailed = {
+            Toast.makeText(context, context.getString(R.string.custom_order_save_failed), Toast.LENGTH_SHORT).show()
+        }) {
+            playlistPreferencesRepository.reorderPlaylists(playlistIds)
+        }
+    }
+
     /** Sorts the open playlist by [sortOption], or puts it back in its own order. */
     fun sortPlaylistSongs(sortOption: SortOption) {
         val playlistId = _uiState.value.currentPlaylistDetails?.id ?: return
@@ -935,6 +965,8 @@ class PlaylistViewModel @Inject constructor(
                     .thenBy(nameOrder) { it.name }
                     .thenBy { it.id }
             )
+            SortOption.PlaylistCustomOrder ->
+                playlists.inCustomOrder(playlistsCustomOrder, { it.id }, { it.createdAt })
             else -> playlists.sortedWith(
                 compareBy<com.pixel.player.data.model.Playlist, String>(nameOrder) { it.name }
                     .thenByDescending { it.lastModified }

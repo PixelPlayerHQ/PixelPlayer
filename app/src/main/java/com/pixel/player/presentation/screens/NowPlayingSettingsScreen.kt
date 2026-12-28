@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Timelapse
@@ -200,6 +201,16 @@ fun NowPlayingSettingsScreen(
                                 Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary)
                             },
                             modifier = Modifier.settingHighlight("item_now_playing_play_pause_shape", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.setting_play_pause_matches_skip_title),
+                            subtitle = stringResource(R.string.setting_play_pause_matches_skip_subtitle),
+                            checked = uiState.nowPlayingControls.playPauseMatchesSkip,
+                            onCheckedChange = settingsViewModel::setPlayPauseMatchesSkip,
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Palette, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_play_pause_color", highlightKey)
                         )
                         SettingsItem(
                             title = stringResource(R.string.setting_player_buttons_title),

@@ -86,6 +86,8 @@ internal fun PlaybackQueueItemSnapshot.toSong() = Song(
     mimeType = null,
     bitrate = null,
     sampleRate = null,
+    cueStartMs = cueStartMs,
+    cueEndMs = cueEndMs,
 )
 
 /** Music that stopped longer ago than this does not start again by itself. */

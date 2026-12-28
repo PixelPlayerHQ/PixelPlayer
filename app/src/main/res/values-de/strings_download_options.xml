@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">Heruntergeladen</string>
+    <string name="lib_empty_songs_downloaded_title">Keine heruntergeladenen Songs</string>
+    <string name="lib_empty_albums_downloaded_title">Keine heruntergeladenen Alben</string>
+    <string name="lib_empty_artists_downloaded_title">Keine heruntergeladenen Künstler</string>
+    <string name="lib_empty_liked_downloaded_title">Keine heruntergeladenen Lieblingssongs</string>
+    <string name="lib_empty_downloaded_subtitle">Songs, die du von deinem Server herunterlädst, erscheinen hier.</string>
+    <string name="download_artist">Künstler herunterladen</string>
+    <string name="download_paused">Pausiert</string>
+    <string name="download_pause_all">Alle pausieren</string>
+    <string name="download_resume_all">Alle fortsetzen</string>
+    <string name="download_retry_all">Alle wiederholen</string>
+    <string name="download_cancel_queued">Wartende abbrechen</string>
+    <string name="download_cancel_queued_title">Wartende Downloads abbrechen?</string>
+    <string name="download_cancel_queued_description">Alle wartenden Titel werden aus der Warteschlange entfernt. Bereits laufende Downloads gehen weiter.</string>
+    <string name="download_cancel_queued_paused_description">Alle pausierten Titel werden aus der Warteschlange entfernt, samt dem, was davon schon heruntergeladen wurde.</string>
+    <string name="download_keep_queued">Behalten</string>
+    <string name="download_queue_paused_title">Downloads sind pausiert</string>
+    <string name="download_queue_paused_description">Neue Downloads kommen in die Warteschlange und starten, sobald du sie fortsetzt.</string>
+    <string name="download_queue_change_failed">Die Download-Warteschlange konnte nicht geändert werden. Versuche es erneut.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="one">Downloads sind pausiert. %1$d Titel wurde zur Warteschlange hinzugefügt.</item>
+        <item quantity="other">Downloads sind pausiert. %1$d Titel wurden zur Warteschlange hinzugefügt.</item>
+    </plurals>
+    <string name="download_location_title">Download-Speicherort</string>
+    <string name="download_location_search_subtitle">Downloads im internen Speicher oder auf einer SD-Karte speichern</string>
+    <string name="download_location_description">Neue Downloads werden hier gespeichert. Dateien auf einer SD-Karte oder einem USB-Speicher können von anderen Apps mit Speicherzugriff gelesen werden. Wenn du PixelPlayer deinstallierst, werden sie gelöscht.</string>
+    <string name="download_location_no_volume">Lege eine SD-Karte ein oder schließe einen USB-Speicher an, um Downloads dort zu speichern.</string>
+    <string name="download_location_free_space">%1$s frei</string>
+    <string name="download_location_other_volume">SD-Karte oder USB-Speicher</string>
+    <string name="download_volume_not_connected">Speicher nicht verbunden</string>
+    <string name="download_location_unavailable">Neue Downloads warten, bis dieser Speicher wieder verbunden ist. Bis dahin werden die darauf gespeicherten Songs gestreamt.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="one">%1$d Download ist an einem anderen Ort gespeichert.</item>
+        <item quantity="other">%1$d Downloads sind an einem anderen Ort gespeichert.</item>
+    </plurals>
+    <string name="download_location_move">Hierher verschieben</string>
+    <string name="download_location_moving">Downloads werden verschoben</string>
+    <string name="download_location_move_progress">%1$d von %2$d</string>
+    <string name="download_location_stop_moving">Stoppen</string>
+    <string name="download_location_move_no_space">Der freie Speicherplatz reichte nicht für alle Downloads.</string>
+    <string name="download_location_move_failed">Einige Downloads konnten nicht verschoben werden. Sie werden weiterhin vom bisherigen Ort abgespielt.</string>
+    <string name="download_export_folder_description">Wähle einen Ordner wie Musik, um zusätzlich eine separate Kopie neuer Downloads zu speichern.</string>
+</resources>

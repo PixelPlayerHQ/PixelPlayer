@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Capítulos</string>
+    <string name="chapters_show">Mostrar capítulos</string>
+    <string name="chapter_numbered">Capítulo %1$d</string>
+    <string name="settings_chapter_skip_title">Saltar por capítulos</string>
+    <string name="settings_chapter_skip_subtitle">En las canciones con capítulos, los botones de pista anterior y pista siguiente cambian de capítulo</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="one">Se omitió %d pista de una hoja CUE. No tiene un archivo propio.</item>
+        <item quantity="many">Se omitieron %d pistas de hojas CUE. No tienen archivos propios.</item>
+        <item quantity="other">Se omitieron %d pistas de hojas CUE. No tienen archivos propios.</item>
+    </plurals>
+</resources>

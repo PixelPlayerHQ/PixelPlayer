@@ -25,6 +25,7 @@ class SongTapActionTest {
         assertThat(SongTapAction.PLAY_NOW.storageKey).isEqualTo("play_now")
         assertThat(SongTapAction.PLAY_NEXT.storageKey).isEqualTo("play_next")
         assertThat(SongTapAction.ADD_TO_QUEUE.storageKey).isEqualTo("add_to_queue")
+        assertThat(SongTapAction.PLAY_LAST.storageKey).isEqualTo("play_last")
         assertThat(SongTapAction.ASK.storageKey).isEqualTo("ask")
     }
 

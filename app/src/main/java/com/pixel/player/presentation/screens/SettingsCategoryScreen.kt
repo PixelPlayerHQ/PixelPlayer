@@ -75,6 +75,7 @@ import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
@@ -161,6 +162,7 @@ import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupTransferProgressUpdate
 import com.pixel.player.data.backup.model.ModuleRestoreDetail
 import com.pixel.player.data.model.AudioOutputMode
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.data.preferences.AppLanguage
 import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.LaunchTab
@@ -261,6 +263,7 @@ fun SettingsCategoryScreen(
     }
 
     val useFolderAlbumArt by settingsViewModel.useFolderAlbumArt.collectAsStateWithLifecycle()
+    val cueFolders by settingsViewModel.cueFolders.collectAsStateWithLifecycle()
 
     // Reading a cover image next to an audio file needs READ_MEDIA_IMAGES on API 33+;
     // READ_MEDIA_AUDIO covers audio files only. Older Android versions use the storage
@@ -317,6 +320,12 @@ fun SettingsCategoryScreen(
         if (uri != null) resolvedM3uSyncViewModel?.selectFolder(uri)
     }
 
+    val cueFolderPicker = rememberPickerLauncher(
+        contract = ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) settingsViewModel.addCueFolder(uri)
+    }
+
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(settingsViewModel, lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -332,6 +341,14 @@ fun SettingsCategoryScreen(
                 resolvedM3uSyncViewModel.messages.collectLatest { message ->
                     Toast.makeText(context, message.resolve(context), Toast.LENGTH_LONG).show()
                 }
+            }
+        }
+    }
+
+    LaunchedEffect(settingsViewModel, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            settingsViewModel.cueFolderMessages.collectLatest { message ->
+                Toast.makeText(context, context.getString(message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -386,6 +403,14 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_library_excluded_directories", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.ExcludedDirectories.route) }
+                                )
+                                SettingsItem(
+                                    title = stringResource(R.string.hidden_songs_title),
+                                    subtitle = stringResource(R.string.hidden_songs_subtitle),
+                                    leadingIcon = { Icon(Icons.Outlined.VisibilityOff, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    modifier = Modifier.settingHighlight("item_library_hidden_songs", highlightKey),
+                                    onClick = { navController.navigateSafely(Screen.HiddenSongs.route) }
                                 )
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_artists_title),
@@ -506,6 +531,27 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(Icons.Outlined.Image, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_library_folder_album_art", highlightKey)
                                 )
+                                SettingsItem(
+                                    title = stringResource(R.string.setcat_cue_sheets_title),
+                                    subtitle = if (cueFolders.isEmpty()) {
+                                        stringResource(R.string.setcat_cue_sheets_subtitle)
+                                    } else {
+                                        stringResource(R.string.setcat_cue_sheets_selected_subtitle, cueFolders.size)
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Album, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    modifier = Modifier.settingHighlight("item_library_cue_sheets", highlightKey),
+                                    onClick = { cueFolderPicker.launch(null) }
+                                )
+                                if (cueFolders.isNotEmpty()) {
+                                    SettingsItem(
+                                        title = stringResource(R.string.setcat_cue_sheets_clear_title),
+                                        subtitle = stringResource(R.string.setcat_cue_sheets_clear_subtitle),
+                                        leadingIcon = { Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary) },
+                                        modifier = Modifier.settingHighlight("item_library_cue_sheets_clear", highlightKey),
+                                        onClick = { settingsViewModel.removeCueFolders() }
+                                    )
+                                }
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_find_duplicates_title),
                                     subtitle = stringResource(R.string.setcat_find_duplicates_subtitle),
@@ -778,6 +824,25 @@ fun SettingsCategoryScreen(
                                     onClick = { navController.navigateSafely(Screen.CollageSettings.createRoute()) },
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_view_column_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_collage_pattern", highlightKey)
+                                )
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.tab_library)) {
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.album_card_style_title),
+                                    description = stringResource(R.string.album_card_style_subtitle),
+                                    options = AlbumCardStyle.entries.associate {
+                                        it.storageKey to stringResource(it.labelRes)
+                                    },
+                                    optionDescriptions = AlbumCardStyle.entries.associate {
+                                        it.storageKey to stringResource(it.descriptionRes)
+                                    },
+                                    selectedKey = uiState.albumCardStyle.storageKey,
+                                    onSelectionChanged = {
+                                        settingsViewModel.setAlbumCardStyle(AlbumCardStyle.fromStorageKey(it))
+                                    },
+                                    leadingIcon = { Icon(Icons.Outlined.Album, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_appearance_album_card_style", highlightKey)
                                 )
                             }
 
@@ -1214,14 +1279,18 @@ fun SettingsCategoryScreen(
                                             stringResource(R.string.setcat_swipe_to_queue_add),
                                         SwipeToQueueAction.PLAY_NEXT.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_next),
+                                        SwipeToQueueAction.PLAY_LAST.storageKey to
+                                            stringResource(R.string.queue_play_last),
                                         SwipeToQueueAction.OFF.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_off)
                                     ),
                                     optionDescriptions = mapOf(
                                         SwipeToQueueAction.ADD_TO_QUEUE.storageKey to
-                                            stringResource(R.string.setcat_swipe_to_queue_add_description),
+                                            stringResource(R.string.setcat_add_to_queue_description),
                                         SwipeToQueueAction.PLAY_NEXT.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_next_description),
+                                        SwipeToQueueAction.PLAY_LAST.storageKey to
+                                            stringResource(R.string.setcat_swipe_to_queue_add_description),
                                         SwipeToQueueAction.OFF.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_off_description)
                                     ),
@@ -1244,6 +1313,8 @@ fun SettingsCategoryScreen(
                                             stringResource(R.string.setcat_swipe_to_queue_next),
                                         SongTapAction.ADD_TO_QUEUE.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_add),
+                                        SongTapAction.PLAY_LAST.storageKey to
+                                            stringResource(R.string.queue_play_last),
                                         SongTapAction.ASK.storageKey to
                                             stringResource(R.string.setcat_song_tap_action_ask)
                                     ),
@@ -1253,9 +1324,11 @@ fun SettingsCategoryScreen(
                                         SongTapAction.PLAY_NEXT.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_next_description),
                                         SongTapAction.ADD_TO_QUEUE.storageKey to
+                                            stringResource(R.string.setcat_add_to_queue_description),
+                                        SongTapAction.PLAY_LAST.storageKey to
                                             stringResource(R.string.setcat_swipe_to_queue_add_description),
                                         SongTapAction.ASK.storageKey to
-                                            stringResource(R.string.setcat_song_tap_action_ask_description)
+                                            stringResource(R.string.setcat_song_tap_ask_description)
                                     ),
                                     selectedKey = uiState.songTapAction.storageKey,
                                     onSelectionChanged = { key ->
@@ -1265,6 +1338,12 @@ fun SettingsCategoryScreen(
                                     },
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_touch_app_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_behavior_song_tap_action", highlightKey)
+                                )
+                                SongMenuSettingItem(
+                                    menu = uiState.songMenu,
+                                    onSave = settingsViewModel::setSongMenu,
+                                    onReset = settingsViewModel::resetSongMenu,
+                                    modifier = Modifier.settingHighlight("item_behavior_song_menu", highlightKey)
                                 )
                             }
                             SettingsSubsection(
@@ -1301,6 +1380,14 @@ fun SettingsCategoryScreen(
                                     },
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_skip_previous_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_behavior_previous_button", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.settings_chapter_skip_title),
+                                    subtitle = stringResource(R.string.settings_chapter_skip_subtitle),
+                                    checked = uiState.chapterSkipEnabled,
+                                    onCheckedChange = { settingsViewModel.setChapterSkipEnabled(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_skip_next_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_behavior_chapter_skip", highlightKey)
                                 )
                             }
                             SettingsSubsection(

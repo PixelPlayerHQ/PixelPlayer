@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">챕터</string>
+    <string name="chapters_show">챕터 표시</string>
+    <string name="chapter_numbered">챕터 %1$d</string>
+    <string name="settings_chapter_skip_title">챕터 단위로 건너뛰기</string>
+    <string name="settings_chapter_skip_subtitle">챕터가 있는 곡에서는 다음 및 이전 버튼으로 챕터 간에 이동합니다</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="other">CUE 시트의 트랙 %d개를 제외했습니다. 개별 파일이 없는 트랙입니다.</item>
+    </plurals>
+</resources>

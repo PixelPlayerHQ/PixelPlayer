@@ -4,6 +4,7 @@ import androidx.media3.common.MediaItem
 import com.pixel.player.data.model.PlaybackQueueItemSnapshot
 import com.pixel.player.data.model.PlaybackQueueSnapshot
 import com.pixel.player.presentation.viewmodel.originalPositions
+import com.pixel.player.utils.orderBeforeShuffle
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
@@ -68,6 +69,34 @@ class SavedQueueTest {
 
         assertEquals(listOf("a", "b", "a", "c"), original.songs.map { it.id })
         assertEquals(listOf(2, 3, 0, 1), positions)
+    }
+
+    @Test
+    fun `after a restart songs queued by hand still follow their song when shuffle goes off`() {
+        // "b" plays, "x" and a second "c" were queued by hand while the album was shuffled.
+        val snapshot = PlaybackQueueSnapshot(
+            items = listOf(
+                saved("b", 1),
+                saved("x").copy(queuedByHandAtMs = 1L),
+                saved("c").copy(queuedByHandAtMs = 2L),
+                saved("d", 3),
+                saved("c", 2),
+                saved("a", 0)
+            ),
+            shuffleEnabled = true
+        ).withOriginalPositionsAsIndices()
+        val original = snapshot.items.inOriginalOrder().toOriginalQueueOrder()
+        val queuedByHand = snapshot.items.map { it.queuedByHandAtMs != null }
+
+        val positions = originalPositions(
+            original = original.songs,
+            originalPlaylistIds = original.playlistIds,
+            queued = snapshot.items.map { it.mediaId to it.playlistId },
+            savedPositions = snapshot.items.map { it.originalPosition },
+            queuedByHand = queuedByHand
+        )
+
+        assertEquals(listOf(5, 0, 1, 2, 4, 3), orderBeforeShuffle(positions, queuedByHand))
     }
 
     @Test

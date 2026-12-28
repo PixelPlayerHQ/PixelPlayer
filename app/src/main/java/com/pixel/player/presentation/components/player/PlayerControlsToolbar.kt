@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -98,6 +99,7 @@ internal val PlayerToolbarButton.labelRes: Int
         PlayerToolbarButton.SLEEP_TIMER -> R.string.presentation_batch_e_cd_sleep_timer
         PlayerToolbarButton.EQUALIZER -> R.string.settings_category_equalizer_title
         PlayerToolbarButton.VISUALIZER -> R.string.visualizer_title
+        PlayerToolbarButton.ADD_TO_PLAYLIST -> R.string.cd_add_to_playlist
     }
 
 /** The button's icon while it is off. */
@@ -111,6 +113,7 @@ internal fun PlayerToolbarButton.icon(): Painter = when (this) {
     PlayerToolbarButton.SLEEP_TIMER -> rememberVectorPainter(Icons.Rounded.Timer)
     PlayerToolbarButton.EQUALIZER -> rememberVectorPainter(Icons.Rounded.GraphicEq)
     PlayerToolbarButton.VISUALIZER -> rememberVectorPainter(Icons.Rounded.BubbleChart)
+    PlayerToolbarButton.ADD_TO_PLAYLIST -> rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd)
 }
 
 /**

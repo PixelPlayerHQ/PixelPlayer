@@ -72,6 +72,18 @@ class QueueStateHolderTest {
     }
 
     @Test
+    fun `the queue's own copy of a song keeps its place when one was queued by hand before it`() {
+        val positions = originalPositions(
+            original = listOf(song("a"), song("b"), song("x")),
+            originalPlaylistIds = listOf(null, null, null),
+            queued = listOf("a" to null, "x" to null, "x" to null, "b" to null),
+            queuedByHand = listOf(false, true, false, false)
+        )
+
+        assertEquals(listOf(0, null, 2, 1), positions)
+    }
+
+    @Test
     fun `waiting for the whole queue includes one started meanwhile`() = runTest {
         val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
         val restore = Job()

@@ -667,4 +667,25 @@ class UserPreferencesRepositoryTest {
 
     private suspend fun UserPreferencesRepository.storedLibraryTabsOrder(): List<String>? =
         libraryTabsOrderFlow.first()?.let { Json.decodeFromString<List<String>>(it) }
+
+    @Test
+    fun `a playlist that gets another id keeps its place in the custom order`() = runTest {
+        val tempDir = Files.createTempDirectory("user-preferences-repository-test")
+        try {
+            val repository = UserPreferencesRepository(
+                dataStore = PreferenceDataStoreFactory.create(
+                    scope = backgroundScope,
+                    produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
+                ),
+                json = Json
+            )
+            repository.editPlaylistsCustomOrder { listOf("a", "pending", "b") }
+
+            repository.rekeyPlaylist("pending", "final")
+
+            assertEquals(listOf("a", "final", "b"), repository.playlistsCustomOrderFlow.first())
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
 }

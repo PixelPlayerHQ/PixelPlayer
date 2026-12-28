@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">立即播放</string>
     <string name="setcat_song_tap_action_play_now_description">替换播放队列并立即播放该歌曲。</string>
     <string name="setcat_song_tap_action_ask">询问我</string>
-    <string name="setcat_song_tap_action_ask_description">每次点击歌曲时显示三个选项。</string>
     <string name="mix_exclude_song">从“为你推荐”中排除</string>
     <string name="mix_include_song">加入“为你推荐”</string>
     <string name="mix_exclude_album">从“为你推荐”中排除专辑</string>

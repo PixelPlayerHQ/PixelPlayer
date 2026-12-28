@@ -44,6 +44,13 @@ class MediaMapper @Inject constructor(
                 ?.path
                 .orEmpty()
         val id = mediaItem.mediaId
+        val cueStart = extras?.takeIf {
+            it.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS)
+        }?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS)
+        val cueEnd = extras?.takeIf {
+            it.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS)
+        }?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS)
+            ?.takeIf { end -> cueStart != null && end > cueStart }
 
         return Song(
             id = id,
@@ -61,7 +68,9 @@ class MediaMapper @Inject constructor(
             dateAdded = dateAdded,
             mimeType = null, 
             bitrate = null,
-            sampleRate = null
+            sampleRate = null,
+            cueStartMs = cueStart?.takeIf { cueEnd != null },
+            cueEndMs = cueEnd
         )
     }
 }

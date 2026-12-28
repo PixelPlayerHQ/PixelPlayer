@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Sofort abspielen</string>
     <string name="setcat_song_tap_action_play_now_description">Ersetzt die Queue und spielt den Song sofort ab.</string>
     <string name="setcat_song_tap_action_ask">Nachfragen</string>
-    <string name="setcat_song_tap_action_ask_description">Zeigt bei jedem Antippen eines Songs die drei Auswahlmöglichkeiten.</string>
     <string name="mix_exclude_song">Aus Mix ausschließen</string>
     <string name="mix_include_song">In Mix aufnehmen</string>
     <string name="mix_exclude_album">Album vom Mix ausschließen</string>

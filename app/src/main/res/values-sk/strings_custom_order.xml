@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Vlastné poradie</string>
+    <string name="custom_order_change">Zmeniť poradie</string>
+    <string name="custom_order_move_to_top">Presunúť %1$s úplne hore</string>
+    <string name="custom_order_save_failed">Poradie sa nepodarilo uložiť</string>
+</resources>

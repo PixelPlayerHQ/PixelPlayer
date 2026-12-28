@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Ẩn khỏi thư viện</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="other">Ẩn %1$d bài hát?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Bài hát đã ẩn không xuất hiện trong thư viện, tìm kiếm, danh sách phát hay bản mix. Tệp, lượt thích và lượt phát của chúng vẫn được giữ lại. Bạn có thể hiện lại chúng trong Cài đặt &gt; Quản lý nhạc &gt; Bài hát đã ẩn.</string>
+    <string name="hide_songs_dialog_confirm">Ẩn</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="other">Đã ẩn %1$d bài hát khỏi thư viện</item>
+    </plurals>
+    <string name="hidden_songs_title">Bài hát đã ẩn</string>
+    <string name="hidden_songs_subtitle">Xem các bài hát bạn đã ẩn và hiện lại chúng</string>
+    <string name="hidden_songs_description">Các bài hát này không xuất hiện trong thư viện của bạn. Khi được hiện lại, chúng vẫn giữ nguyên lượt thích, lượt phát và vị trí trong danh sách phát.</string>
+    <string name="hidden_songs_show">Hiện lại</string>
+    <string name="hidden_songs_show_all">Hiện lại tất cả</string>
+    <string name="cd_hidden_songs_show">Hiện lại %1$s</string>
+    <string name="hidden_songs_empty_title">Không có bài hát nào bị ẩn</string>
+    <string name="hidden_songs_empty_body">Để ẩn một bài hát, hãy mở menu của bài đó và chọn “Ẩn khỏi thư viện”.</string>
+    <string name="backup_section_hidden_songs">Bài hát đã ẩn</string>
+    <string name="backup_section_hidden_songs_desc">Các bài hát bạn đã ẩn khỏi thư viện.</string>
+</resources>

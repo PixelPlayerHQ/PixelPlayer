@@ -350,6 +350,7 @@ fun GenreDetailScreen(
             val genreMenuActions = rememberCollectionPlayMenuActions(
                 onPlayNext = { if (genreSongs.isNotEmpty()) playerViewModel.addSelectedAsNext(genreSongs) },
                 onAddToQueue = { if (genreSongs.isNotEmpty()) playerViewModel.addSelectedToQueue(genreSongs) },
+                onPlayLast = { if (genreSongs.isNotEmpty()) playerViewModel.addSelectedLast(genreSongs) },
                 onStartRadio = { startCollectionRadio(genreSongs, genreDisplayName) },
                 onAddToPlaylist = {
                     if (genreSongs.isNotEmpty()) {
@@ -781,6 +782,10 @@ fun GenreDetailScreen(
                         playerViewModel.addSelectedAsNext(selectedSongs)
                         showMultiSelectionSheet = false
                     },
+                    onPlayLast = {
+                        playerViewModel.addSelectedLast(selectedSongs)
+                        showMultiSelectionSheet = false
+                    },
                     onAddToPlaylist = {
                         playlistSheetSongs = selectedSongs
                         multiSelectionState.clearSelection()
@@ -805,6 +810,7 @@ fun GenreDetailScreen(
                         showMultiSelectionSheet = false
                     },
                     onDeleteAll = { playerViewModel.deleteSelectedFromDevice(it, selectedSongs) },
+                    onHideAll = { playerViewModel.hideSongs(selectedSongs) },
                     onBatchEdit = {
                         showMultiSelectionSheet = false
                         showBatchEditSheet = true

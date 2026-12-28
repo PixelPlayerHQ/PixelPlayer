@@ -3,7 +3,6 @@ package com.pixel.player.data.repository
 import android.content.ContentUris
 import android.content.Context
 import android.provider.MediaStore
-import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
@@ -451,24 +450,24 @@ class MediaStoreSongRepository @Inject constructor(
                     secondarySortOrder = secondarySort?.storageKey
                 )
                 if (keysetSpec != null && database != null) {
-                    Pager(defaultPagingConfig) {
+                    libraryPages(defaultPagingConfig, storageFilter, musicDao) {
                         SongKeysetPagingSource(
                             database = database,
                             musicDao = musicDao,
                             spec = keysetSpec,
                             filterMode = storageFilter.value
                         )
-                    }.flow
+                    }
                 } else {
                     hasFewSongs(storageFilter).flatMapLatest { hasFewSongs ->
-                        Pager(defaultPagingConfig) {
+                        libraryPages(defaultPagingConfig, storageFilter, musicDao) {
                             musicDao.getSongsPaginated(
                                 sortOrder = sortOption.storageKey,
                                 filterMode = storageFilter.value,
                                 secondarySortOrder = secondarySort?.storageKey,
                                 hasFewSongs = hasFewSongs
                             )
-                        }.flow
+                        }
                     }
                 }
             }.map { pagingData ->
@@ -482,6 +481,7 @@ class MediaStoreSongRepository @Inject constructor(
             StorageFilter.ALL -> return flowOf(false)
             StorageFilter.OFFLINE -> musicDao.getLocalSongCount()
             StorageFilter.ONLINE -> musicDao.getCloudSongCount()
+            StorageFilter.DOWNLOADED -> musicDao.getDownloadedSongCount()
         }
         return songCount.map { it <= LibraryQueryBuilder.FEW_SONGS }.distinctUntilChanged()
     }
@@ -490,17 +490,21 @@ class MediaStoreSongRepository @Inject constructor(
         sortOption: com.pixel.player.data.model.SortOption,
         storageFilter: com.pixel.player.data.model.StorageFilter
     ): Flow<PagingData<Song>> {
-        return Pager(defaultPagingConfig) {
+        return libraryPages(defaultPagingConfig, storageFilter, musicDao) {
             musicDao.getFavoriteSongsPaginated(
                 sortOrder = sortOption.storageKey,
                 filterMode = storageFilter.value
             )
-        }.flow.map { pagingData ->
+        }.map { pagingData ->
             pagingData.map { entity -> entity.toSong().copy(isFavorite = true) }
         }
     }
 
     override fun getFavoriteSongCountFlow(
         storageFilter: com.pixel.player.data.model.StorageFilter
-    ): Flow<Int> = musicDao.getFavoriteSongCount(filterMode = storageFilter.value)
+    ): Flow<Int> = if (storageFilter == StorageFilter.DOWNLOADED) {
+        musicDao.getDownloadedFavoriteSongCount().distinctUntilChanged()
+    } else {
+        musicDao.getFavoriteSongCount(filterMode = storageFilter.value)
+    }
 }

@@ -33,14 +33,15 @@ object GenreTypography {
         val autoSize: WholeWordAutoSize
     )
 
-    fun getGenreStyle(genreId: String, genreName: String): TextStyle {
+    /** The style of a title on its own line. Unless [isVaried], all titles share one font. */
+    fun getGenreStyle(genreId: String, genreName: String, isVaried: Boolean): TextStyle {
         val profile = GenreTitleProfile.from(normalize(genreName))
         return buildStyle(
-            id = genreId,
+            id = if (isVaried) genreId else "",
             profile = profile,
             isGridView = true,
             // A title of its own line keeps a wide font, also when the name is long.
-            face = if (profile.isDense) TitleFace.MEDIUM else TitleFace.WIDE
+            face = if (profile.isDense || !isVaried) TitleFace.MEDIUM else TitleFace.WIDE
         )
     }
 

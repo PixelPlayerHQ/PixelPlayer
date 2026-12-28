@@ -118,6 +118,34 @@ object MediaItemBuilder {
             .build()
     }
 
+    /**
+     * When the user queued an item with Play next or Add to queue, in epoch ms. These play before
+     * the rest of the queue (see [QueuePlacement]); an item without it was not queued that way.
+     */
+    const val EXTRA_QUEUED_BY_HAND_AT = "queuedByHandAt"
+
+    fun queuedByHandAtOf(item: MediaItem): Long? =
+        item.mediaMetadata.extras?.takeIf { it.containsKey(EXTRA_QUEUED_BY_HAND_AT) }?.getLong(EXTRA_QUEUED_BY_HAND_AT)
+
+    fun isQueuedByHand(item: MediaItem): Boolean = queuedByHandAtOf(item) != null
+
+    /** Returns [item] marked as queued by hand at [atMs], or without that mark when null. */
+    fun withQueuedByHandAt(item: MediaItem, atMs: Long?): MediaItem {
+        if (queuedByHandAtOf(item) == atMs) return item
+        val extras = Bundle(item.mediaMetadata.extras ?: Bundle()).apply {
+            if (atMs == null) remove(EXTRA_QUEUED_BY_HAND_AT) else putLong(EXTRA_QUEUED_BY_HAND_AT, atMs)
+        }
+        return item.buildUpon()
+            .setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build())
+            .build()
+    }
+
+    /** Returns [item], built again for the queue entry [entry], with what belongs to the entry and not to the song. */
+    fun withEntryTagsOf(entry: MediaItem, item: MediaItem): MediaItem {
+        val tagged = withQueuedByHandAt(withPlaylistId(item, playlistIdOf(entry)), queuedByHandAtOf(entry))
+        return originalPositionOf(entry)?.let { withOriginalPosition(tagged, it) } ?: tagged
+    }
+
     /** Returns [item] tagged with [playlistId], keeping its other extras. */
     fun withPlaylistId(item: MediaItem, playlistId: String?): MediaItem {
         if (playlistId.isNullOrBlank() || playlistIdOf(item) == playlistId) return item
@@ -165,6 +193,8 @@ object MediaItemBuilder {
     const val EXTERNAL_EXTRA_SAMPLE_RATE = EXTERNAL_EXTRA_PREFIX + "SAMPLE_RATE"
     const val EXTERNAL_EXTRA_FILE_PATH = EXTERNAL_EXTRA_PREFIX + "FILE_PATH"
     const val EXTERNAL_EXTRA_NAVIDROME_ID = EXTERNAL_EXTRA_PREFIX + "NAVIDROME_ID"
+    const val EXTERNAL_EXTRA_CUE_START_MS = EXTERNAL_EXTRA_PREFIX + "CUE_START_MS"
+    const val EXTERNAL_EXTRA_CUE_END_MS = EXTERNAL_EXTRA_PREFIX + "CUE_END_MS"
 
     /** The stored names of an item whose placeholders [withNameLabels] replaced. */
     private const val EXTRA_STORED_TITLE = EXTERNAL_EXTRA_PREFIX + "STORED_TITLE"
@@ -223,16 +253,17 @@ object MediaItemBuilder {
     }
 
     fun build(song: Song): MediaItem {
-        return MediaItem.Builder()
+        val builder = MediaItem.Builder()
             .setMediaId(song.id)
             .setUri(playbackUri(song))
             .setMimeType(playbackMimeType(song))
             .setMediaMetadata(buildMediaMetadataForSong(song))
-            .build()
+        cueClippingConfiguration(song)?.let(builder::setClippingConfiguration)
+        return builder.build()
     }
 
     fun buildForExternalController(context: Context, song: Song): MediaItem {
-        return MediaItem.Builder()
+        val builder = MediaItem.Builder()
             .setMediaId(song.id)
             .setUri(playbackUri(song))
             .setMimeType(playbackMimeType(song))
@@ -242,6 +273,29 @@ object MediaItemBuilder {
                     exposedArtworkUri = externalControllerArtworkUri(context, song.albumArtUriString)
                 )
             )
+        cueClippingConfiguration(song)?.let(builder::setClippingConfiguration)
+        return builder.build()
+    }
+
+    /**
+     * Playback window of a CUE sheet track. ExoPlayer's default media source factory wraps the
+     * image in a ClippingMediaSource, whose duration and positions are relative to the window.
+     */
+    fun cueClippingConfiguration(song: Song): MediaItem.ClippingConfiguration? {
+        val startMs = song.cueStartMs ?: return null
+        val endMs = song.cueEndMs ?: return null
+        if (startMs < 0L || endMs <= startMs) return null
+        return MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(startMs)
+            .setEndPositionMs(endMs)
+            .build()
+    }
+
+    fun cueClippingConfiguration(startMs: Long?, endMs: Long?): MediaItem.ClippingConfiguration? {
+        if (startMs == null || endMs == null || startMs < 0L || endMs <= startMs) return null
+        return MediaItem.ClippingConfiguration.Builder()
+            .setStartPositionMs(startMs)
+            .setEndPositionMs(endMs)
             .build()
     }
 
@@ -436,6 +490,8 @@ object MediaItemBuilder {
             putInt(EXTERNAL_EXTRA_SAMPLE_RATE, song.sampleRate ?: 0)
             putString(EXTERNAL_EXTRA_FILE_PATH, song.path)
             song.navidromeId?.let { putString(EXTERNAL_EXTRA_NAVIDROME_ID, it) }
+            song.cueStartMs?.let { putLong(EXTERNAL_EXTRA_CUE_START_MS, it) }
+            song.cueEndMs?.let { putLong(EXTERNAL_EXTRA_CUE_END_MS, it) }
         }
 
         metadataBuilder.setExtras(extras)

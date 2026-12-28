@@ -96,6 +96,9 @@ internal class FakeLocalPlaylistDao(vararg playlists: Playlist) : LocalPlaylistD
     override suspend fun isCoverUsed(coverImageUri: String) =
         read().rows.values.any { it.coverImageUri == coverImageUri }
 
+    override suspend fun isCoverIconUsed(coverIconName: String) =
+        read().rows.values.any { it.coverIconName == coverIconName }
+
     override fun observePlaylistWithSongs(playlistId: String): Flow<PlaylistWithSongsEntity?> =
         committed.map { it.playlist(playlistId) }.distinctUntilChanged()
 

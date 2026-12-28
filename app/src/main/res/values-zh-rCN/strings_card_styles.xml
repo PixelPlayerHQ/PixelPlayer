@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">专辑卡片</string>
+    <string name="album_card_style_subtitle">专辑在音乐库网格中的显示方式。</string>
+    <string name="album_card_style_fade">渐隐</string>
+    <string name="album_card_style_fade_desc">封面逐渐融入卡片颜色。</string>
+    <string name="album_card_style_clean">完整封面</string>
+    <string name="album_card_style_clean_desc">显示整张封面，标题位于下方。</string>
+    <string name="album_card_style_cover_only">仅封面</string>
+    <string name="album_card_style_cover_only_desc">只显示封面，不显示文字。</string>
+    <string name="album_card_cover_description">%1$s，%2$s</string>
+    <string name="playlist_icon_custom">自定义图标</string>
+    <string name="playlist_icon_custom_hint">要使用自己的图标，请选择背景透明的图片。</string>
+    <string name="playlist_icon_needs_transparency">这张图片没有透明背景，只会显示为一个实心方块。请选择其他图片，例如带透明背景的 PNG。</string>
+    <string name="playlist_icon_unusable">无法使用这张图片，请选择其他图片。</string>
+</resources>

@@ -41,7 +41,7 @@ sealed interface ShareableSong {
     data object Missing : ShareableSong
 }
 
-/** An archive of [songCount] songs; the [skippedCount] others could not be read. */
+/** An archive of [songCount] songs; the [skippedCount] others could not be read or have no file. */
 data class SongArchive(val uri: Uri, val songCount: Int, val skippedCount: Int)
 
 /** Turns songs of every source into something other apps can open. */
@@ -50,6 +50,8 @@ class SongSharer @Inject constructor(
     private val cloudOfflineRepository: dagger.Lazy<CloudOfflineRepository>
 ) {
     suspend fun shareable(song: Song): ShareableSong = withContext(Dispatchers.IO) {
+        // Its address names the image of the whole album.
+        if (song.isCueTrack) return@withContext ShareableSong.Missing
         when (SongSource.of(song)) {
             // While a station plays, the title is the song it announces. The album stays its name.
             SongSource.RADIO -> ShareableSong.Station(name = song.album, url = song.contentUriString)

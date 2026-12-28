@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Lưới thu gọn</string>
+    <string name="setting_play_pause_matches_skip_title">Đồng bộ màu nút phát</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Dùng cùng một màu cho nút phát và các nút Bài trước, Bài tiếp theo</string>
+    <string name="title_fonts_varied_albums_title">Tiêu đề album đa dạng</string>
+    <string name="title_fonts_varied_albums_subtitle">Tiêu đề của các album khác nhau về độ rộng, độ đậm và độ nghiêng. Áp dụng cho phông chữ mặc định.</string>
+    <string name="edit_song_view_cover_art">Xem toàn màn hình</string>
+    <string name="setting_lyrics_keep_screen_on_title">Giữ màn hình sáng khi xem lời</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Màn hình luôn sáng mỗi khi mở lời bài hát. Nếu chỉ muốn dùng một lần, hãy dùng menu lời bài hát.</string>
+</resources>

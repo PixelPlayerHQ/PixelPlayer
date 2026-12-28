@@ -55,6 +55,7 @@ import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.viewmodel.TitleFontViewModel
 import com.pixel.player.ui.theme.LocalTitleFont
 import com.pixel.player.ui.theme.LocalUseSystemFont
+import com.pixel.player.ui.theme.LocalVariedAlbumTitles
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
@@ -161,6 +162,21 @@ fun TitleFontsSettingsScreen(onBackClick: () -> Unit) {
                         TitleFont.entries.lastIndex -> Modifier.clip(LastRowShape)
                         else -> Modifier
                     }
+                )
+            }
+            item(key = "varied_album_titles", contentType = "switch") {
+                SwitchSettingItem(
+                    title = stringResource(R.string.title_fonts_varied_albums_title),
+                    subtitle = stringResource(R.string.title_fonts_varied_albums_subtitle),
+                    checked = LocalVariedAlbumTitles.current,
+                    onCheckedChange = viewModel::setVariedAlbumTitles,
+                    enabled = selectedFont == TitleFont.DEFAULT,
+                    leadingIcon = {
+                        Icon(Icons.Rounded.Title, null, tint = MaterialTheme.colorScheme.secondary)
+                    },
+                    modifier = Modifier
+                        .padding(top = 14.dp)
+                        .clip(RoundedCornerShape(SegmentedGroupCorner))
                 )
             }
         }

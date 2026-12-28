@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import android.os.Process
 import android.provider.OpenableColumns
+import com.pixel.player.data.media.audioWindow
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.offline.CloudOfflineRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -63,7 +64,7 @@ class WaveformRepository @Inject constructor(
         delay(DECODE_START_DELAY_MS)
         val decoded = withContext(decodeDispatcher) {
             val startedAt = System.nanoTime()
-            decoder.decode(source.uri)?.also { waveform ->
+            decoder.decode(source.uri, source.key.window)?.also { waveform ->
                 cache.write(source.key, waveform)
                 Timber.d(
                     "Decoded waveform for song %s in %d ms",
@@ -91,9 +92,9 @@ class WaveformRepository @Inject constructor(
         }
         val file = song.path.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.isFile }
         val key = if (file != null) {
-            WaveformCacheKey(song.id, file.length(), file.lastModified())
+            WaveformCacheKey(song.id, file.length(), file.lastModified(), song.audioWindow)
         } else {
-            WaveformCacheKey(song.id, querySize(uri) ?: 0L, song.dateModified)
+            WaveformCacheKey(song.id, querySize(uri) ?: 0L, song.dateModified, song.audioWindow)
         }
         return Source(uri, key)
     }

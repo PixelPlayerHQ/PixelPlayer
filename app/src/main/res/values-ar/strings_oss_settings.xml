@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">تشغيل الآن</string>
     <string name="setcat_song_tap_action_play_now_description">يستبدل قائمة الانتظار ويشغّل الأغنية فوراً.</string>
     <string name="setcat_song_tap_action_ask">اسألني</string>
-    <string name="setcat_song_tap_action_ask_description">يعرض الخيارات الثلاث في كل مرة تنقر فيها على أغنية.</string>
     <string name="mix_exclude_song">استبعاد من المزيج</string>
     <string name="mix_include_song">تضمين في المزيج</string>
     <string name="mix_exclude_album">استبعاد الألبوم من المزيج</string>

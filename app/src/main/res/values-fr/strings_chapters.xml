@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Chapitres</string>
+    <string name="chapters_show">Afficher les chapitres</string>
+    <string name="chapter_numbered">Chapitre %1$d</string>
+    <string name="settings_chapter_skip_title">Naviguer par chapitre</string>
+    <string name="settings_chapter_skip_subtitle">Dans les titres avec chapitres, les boutons Piste précédente et Piste suivante passent d\'un chapitre à l\'autre</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="one">%d piste d’une feuille CUE a été ignorée. Elle n’a pas de fichier propre.</item>
+        <item quantity="many">%d pistes de feuilles CUE ont été ignorées. Elles n’ont pas de fichier propre.</item>
+        <item quantity="other">%d pistes de feuilles CUE ont été ignorées. Elles n’ont pas de fichier propre.</item>
+    </plurals>
+</resources>

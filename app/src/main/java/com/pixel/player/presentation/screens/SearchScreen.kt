@@ -147,6 +147,7 @@ import com.pixel.player.presentation.components.PlaylistCover
 import com.pixel.player.presentation.components.playlistCoverSongs
 import com.pixel.player.presentation.components.DeferredPaddingValues
 import com.pixel.player.presentation.components.rememberLastShown
+import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.components.mainScreenBottomGradientLayer
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
@@ -912,6 +913,10 @@ fun SearchScreen(
                 playerViewModel.addSelectedAsNext(selectedSongs)
                 showMultiSelectionSheet = false
             },
+            onPlayLast = {
+                playerViewModel.addSelectedLast(selectedSongs)
+                showMultiSelectionSheet = false
+            },
             onAddToPlaylist = {
                 playlistSheetSongs = selectedSongs
                 multiSelectionState.clearSelection()
@@ -936,6 +941,7 @@ fun SearchScreen(
                 showMultiSelectionSheet = false
             },
             onDeleteAll = { playerViewModel.deleteSelectedFromDevice(it, selectedSongs) },
+            onHideAll = { playerViewModel.hideSongs(selectedSongs) },
             onBatchEdit = {
                 showMultiSelectionSheet = false
                 showBatchEditSheet = true
@@ -969,6 +975,11 @@ fun SearchScreen(
             },
             onAddToQueue = {
                 playerViewModel.addSelectedAlbumsToQueue(selectedAlbums)
+                selectedAlbums = persistentListOf()
+                showAlbumMultiSelectionSheet = false
+            },
+            onPlayLast = {
+                playerViewModel.addSelectedAlbumsLast(selectedAlbums)
                 selectedAlbums = persistentListOf()
                 showAlbumMultiSelectionSheet = false
             },
@@ -1065,6 +1076,11 @@ fun SearchScreen(
             },
             onAddToQueue = {
                 playerViewModel.addSelectedGenresToQueue(selectedGenres)
+                selectedGenres = persistentListOf()
+                showGenreMultiSelectionSheet = false
+            },
+            onPlayLast = {
+                playerViewModel.addSelectedGenresLast(selectedGenres)
                 selectedGenres = persistentListOf()
                 showGenreMultiSelectionSheet = false
             },
@@ -1296,8 +1312,10 @@ fun SearchResultsList(
 ) {
     val localDensity = LocalDensity.current
     val continuousPlayback by playerViewModel.searchContinuousPlayback.collectAsStateWithLifecycle()
+    val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
 
+    // The kinds of results come one after the other, the one with the best match first.
     val groupedResults = remember(results) {
         results.items.groupBy { item ->
             when (item) {
@@ -1308,12 +1326,12 @@ fun SearchResultsList(
             }
         }
     }
-    // The results of another search, or with another set of sections, get a fresh scroll state and
+    val sectionOrder = remember(groupedResults) { groupedResults.keys.toList() }
+    // The results of another search, or with other sections, get a fresh scroll state and
     // open at the top, where the best match is. The old state would keep the previous first visible
     // item in place: going from Albums back to All opened at the Albums header, songs hidden above
     // it. A section can also appear while the same search stays open, above what is shown.
-    val sectionTypes = remember(groupedResults) { groupedResults.keys }
-    val listState = rememberSaveable(results.query, results.filter, sectionTypes, saver = LazyListState.Saver) {
+    val listState = rememberSaveable(results.query, results.filter, sectionOrder, saver = LazyListState.Saver) {
         LazyListState()
     }
     val songResultsQueue = remember(groupedResults) {
@@ -1342,13 +1360,6 @@ fun SearchResultsList(
             onItemSelected()
         }
     }
-
-    val sectionOrder = listOf(
-        SearchFilterType.SONGS,
-        SearchFilterType.ALBUMS,
-        SearchFilterType.ARTISTS,
-        SearchFilterType.PLAYLISTS
-    )
 
     // Says so below the songs, because playing or selecting all of them takes only the listed ones.
     val isSongListCut = groupedResults[SearchFilterType.SONGS]?.let { it.size >= results.filter.songLimit } == true
@@ -1456,7 +1467,8 @@ fun SearchResultsList(
                                     onLongPress = {
                                         onSongLongPress(item.song)
                                         dragSelectState.onItemLongPressed(item.song)
-                                    }
+                                    },
+                                    onSwipeToQueue = swipeToQueue?.let { { it(item.song) } }
                                 )
                             }
 

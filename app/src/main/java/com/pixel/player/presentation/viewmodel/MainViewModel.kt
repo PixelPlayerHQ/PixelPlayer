@@ -32,7 +32,8 @@ data class AppTheme(
     val preset: String = ThemePreset.DEFAULT,
     val interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
     val nowPlayingThemeEnabled: Boolean = false,
-    val titleFont: TitleFont = TitleFont.DEFAULT
+    val titleFont: TitleFont = TitleFont.DEFAULT,
+    val variedAlbumTitles: Boolean = true
 )
 
 @HiltViewModel
@@ -54,8 +55,9 @@ class MainViewModel @Inject constructor(
         themePreferencesRepository.interfaceAppearanceFlow,
         themePreferencesRepository.globalNowPlayingThemeEnabledFlow,
         titleFontPreferencesRepository.titleFontFlow
-    ) { mode, preset, interfaceAppearance, nowPlayingThemeEnabled, titleFont ->
-        AppTheme(mode, preset, interfaceAppearance, nowPlayingThemeEnabled, titleFont)
+            .combine(titleFontPreferencesRepository.variedAlbumTitlesFlow, ::Pair)
+    ) { mode, preset, interfaceAppearance, nowPlayingThemeEnabled, (titleFont, variedAlbumTitles) ->
+        AppTheme(mode, preset, interfaceAppearance, nowPlayingThemeEnabled, titleFont, variedAlbumTitles)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.Eagerly,

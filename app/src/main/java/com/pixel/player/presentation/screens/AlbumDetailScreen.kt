@@ -22,6 +22,7 @@ import com.pixel.player.presentation.components.DetailHeroMenuAction
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
 import com.pixel.player.presentation.components.expressive.rememberCollectionRadioStarter
 import com.pixel.player.presentation.screens.search.components.GenreTypography
+import com.pixel.player.ui.theme.LocalVariedAlbumTitles
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 
 import androidx.compose.foundation.background
@@ -43,12 +44,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CloudDownload
-import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,6 +76,7 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Album
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.presentation.components.CollapsingCoverBackdrop
+import com.pixel.player.presentation.components.CollectionDownloadButton
 import com.pixel.player.presentation.components.DetailTopBar
 import com.pixel.player.presentation.components.HeroCoverOverlap
 import com.pixel.player.presentation.components.detailScrollbarInset
@@ -241,6 +238,7 @@ fun AlbumDetailScreen(
                 val albumMenuActions = rememberCollectionPlayMenuActions(
                     onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
                     onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) },
+                    onPlayLast = { if (songs.isNotEmpty()) playerViewModel.addSelectedLast(songs) },
                     onStartRadio = { startCollectionRadio(songs, album.title) },
                     onAddToPlaylist = { showAlbumPlaylistSheet = true },
                     extra = albumExtraActions
@@ -273,8 +271,9 @@ fun AlbumDetailScreen(
                 val listTopPadding = minTopBarHeight + 8.dp
                 val listTopPaddingPx = with(density) { listTopPadding.toPx() }
                 // Same per-album variable-font title as the album cards in the Library.
-                val heroTitleStyle = remember(album.id, album.title) {
-                    GenreTypography.getGenreStyle(album.id.toString(), album.title)
+                val variedTitles = LocalVariedAlbumTitles.current
+                val heroTitleStyle = remember(album.id, album.title, variedTitles) {
+                    GenreTypography.getGenreStyle(album.id.toString(), album.title, isVaried = variedTitles)
                 }.withTitleFont()
                 val heroMetaLine = listOfNotNull(
                     albumGenre,
@@ -403,8 +402,9 @@ fun AlbumDetailScreen(
                         },
                         topEndAction = if (showDownloadAction) {
                             {
-                                AlbumDownloadButton(
+                                CollectionDownloadButton(
                                     allDownloaded = allCloudSongsDownloaded,
+                                    downloadLabel = R.string.cloud_album_download,
                                     onClick = onDownloadClick
                                 )
                             }
@@ -497,8 +497,9 @@ fun AlbumDetailScreen(
                         titleEndPadding = if (showDownloadAction) 88.dp else 24.dp
                     ) {
                         if (showDownloadAction) {
-                            AlbumDownloadButton(
+                            CollectionDownloadButton(
                                 allDownloaded = allCloudSongsDownloaded,
+                                downloadLabel = R.string.cloud_album_download,
                                 onClick = onDownloadClick,
                                 modifier = Modifier.padding(end = 12.dp, top = 4.dp)
                             )
@@ -615,27 +616,5 @@ fun AlbumDetailScreen(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun AlbumDownloadButton(
-    allDownloaded: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledIconButton(
-        onClick = onClick,
-        modifier = modifier,
-        colors = IconButtonDefaults.filledIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
-    ) {
-        Icon(
-            imageVector = if (allDownloaded) Icons.Rounded.CloudDone else Icons.Rounded.CloudDownload,
-            contentDescription = stringResource(
-                if (allDownloaded) R.string.cloud_album_remove_downloads else R.string.cloud_album_download
-            )
-        )
     }
 }

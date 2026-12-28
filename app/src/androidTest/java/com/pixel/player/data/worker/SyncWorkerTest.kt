@@ -94,7 +94,9 @@ class SyncWorkerTest {
                     ),
                     mixPreferences = { mockk(relaxed = true) },
                     colorSchemeProcessor = { mockk(relaxed = true) },
-                    transferredLibrary = { mockk(relaxed = true) }
+                    transferredLibrary = { mockk(relaxed = true) },
+                    cueFoldersPreferences = mockk(relaxed = true),
+                    cueLibraryScanner = com.pixel.player.data.cue.CueLibraryScanner(appContext)
                 )
             } else {
                 null
@@ -770,6 +772,34 @@ class SyncWorkerTest {
         assertSuccessfulSongCount(sync(), expectedCount = 2)
         assertLikedWithLyrics(9_000_001L)
         assertThat(musicDao.getArtistCustomImage(artistId)).isEqualTo("/files/artist.jpg")
+        assertThat(database.localSongDao().getRemovedSongs()).isEmpty()
+    }
+
+    @Test
+    fun aHiddenSongStaysOutThroughEveryScanUntilItIsShownAgain() = runBlocking {
+        val rows = mutableListOf(
+            soundtrackRow(id = 9_000_001L, artist = "Artist A"),
+            soundtrackRow(id = 9_000_002L, artist = "Artist B")
+        )
+        val store = LocalSongStore(database)
+        assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 2)
+        likeWithLyrics(9_000_001L)
+
+        store.hideSongs(listOf(9_000_001L))
+        val scannedBefore = songsScanned()
+        assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 1)
+        assertThat(songsScanned() - scannedBefore).isEqualTo(0)
+        assertSuccessfulSongCount(syncOver(rows, mode = SyncMode.FULL)(), expectedCount = 1)
+        assertSuccessfulSongCount(syncOver(rows, mode = SyncMode.REBUILD)(), expectedCount = 1)
+
+        // MediaStore was reset and gave the same file another id.
+        rows[0] = rows[0] + (MediaStore.Audio.Media._ID to 9_000_050L)
+        assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 1)
+        assertThat(store.hiddenSongs.first().map { it.songId }).containsExactly(9_000_050L)
+
+        store.showSongs(listOf(9_000_050L))
+        assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 2)
+        assertLikedWithLyrics(9_000_050L)
         assertThat(database.localSongDao().getRemovedSongs()).isEmpty()
     }
 

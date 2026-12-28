@@ -192,6 +192,9 @@ internal fun TextStyle.withInterfaceFont(): TextStyle =
 /** The font the user chose for the large titles. */
 internal val LocalTitleFont = staticCompositionLocalOf { TitleFont.DEFAULT }
 
+/** Whether album titles differ in width, weight and slant while no title font is chosen. */
+internal val LocalVariedAlbumTitles = staticCompositionLocalOf { true }
+
 /** A font for all large titles and the weight it is drawn in. */
 internal class TitleFontFace(val family: FontFamily, val weight: FontWeight)
 

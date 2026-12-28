@@ -79,7 +79,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.presentation.components.CollapsingCoverBackdrop
+import com.pixel.player.presentation.components.CollectionDownloadButton
 import com.pixel.player.presentation.components.DetailTopBar
 import com.pixel.player.presentation.components.HeroCoverOverlap
 import com.pixel.player.presentation.components.detailScrollbarInset
@@ -145,6 +147,7 @@ fun ArtistDetailScreen(
     val albumExpansionOverrides = viewModel.albumExpansionOverrides.collectAsStateWithLifecycle()
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
+    val completedOfflineUris by viewModel.completedOfflineUris.collectAsStateWithLifecycle()
     val selection = rememberAcrossRecreation("selection_$artistId") { DetailSongSelection<String>() }
     val isSelectionMode = selection.isActive
     val haptic = LocalHapticFeedback.current
@@ -253,6 +256,29 @@ fun ArtistDetailScreen(
                     val songs = uiState.songs
                     val artistDurationMs = remember(songs) { songs.sumOf { it.duration } }
                     val albumSections = uiState.albumSections
+                    val cloudSongs = remember(songs) { CloudOfflineRepository.downloadCandidates(songs) }
+                    val allCloudSongsDownloaded = remember(cloudSongs, completedOfflineUris) {
+                        cloudSongs.isNotEmpty() && cloudSongs.all { it.contentUriString in completedOfflineUris }
+                    }
+                    val downloadButton: (@Composable (Modifier) -> Unit)? = if (cloudSongs.isEmpty()) {
+                        null
+                    } else {
+                        { buttonModifier ->
+                            CollectionDownloadButton(
+                                allDownloaded = allCloudSongsDownloaded,
+                                downloadLabel = R.string.download_artist,
+                                onClick = {
+                                    if (allCloudSongsDownloaded) {
+                                        viewModel.removeDownloads(cloudSongs)
+                                    } else {
+                                        viewModel.downloadSongs(cloudSongs)
+                                    }
+                                },
+                                modifier = buttonModifier
+                            )
+                        }
+                    }
+                    val titleEndPadding = if (downloadButton == null) 88.dp else 136.dp
                     val heroOverlapPx = with(density) { HeroCoverOverlap.toPx() }
                     val listTopPadding = minTopBarHeight + 8.dp
                     val listTopPaddingPx = with(density) { listTopPadding.toPx() }
@@ -271,13 +297,14 @@ fun ArtistDetailScreen(
                         heroStartPadding = columnSidePadding,
                         collapsedBarBottom = minTopBarHeight,
                         hasBarSubtitle = true,
-                        // The bar keeps the image menu on the right.
-                        collapsedTitleEndPadding = 88.dp
+                        // The bar keeps the image menu on the right, beside the download action if there is one.
+                        collapsedTitleEndPadding = titleEndPadding
                     )
                     val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
                     val artistMenuActions = rememberCollectionPlayMenuActions(
                         onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
                         onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) },
+                        onPlayLast = { if (songs.isNotEmpty()) playerViewModel.addSelectedLast(songs) },
                         onStartRadio = { startCollectionRadio(songs, artist.name) },
                         onAddToPlaylist = { showArtistPlaylistSheet = true }
                     )
@@ -561,11 +588,14 @@ fun ArtistDetailScreen(
                                 )
                             },
                             topEndAction = {
-                                ArtistImageMenuButton(
-                                    hasCustomImage = !artist.customImageUri.isNullOrBlank(),
-                                    onChangeImage = { imagePickerLauncher.launch("image/*") },
-                                    onClearCustomImage = { viewModel.clearCustomImage() }
-                                )
+                                Row {
+                                    downloadButton?.invoke(Modifier)
+                                    ArtistImageMenuButton(
+                                        hasCustomImage = !artist.customImageUri.isNullOrBlank(),
+                                        onChangeImage = { imagePickerLauncher.launch("image/*") },
+                                        onClearCustomImage = { viewModel.clearCustomImage() }
+                                    )
+                                }
                             },
                             extraBottomPadding = selectionControlsPadding,
                             listContent = sectionItems
@@ -637,8 +667,9 @@ fun ArtistDetailScreen(
                             state = topBarState,
                             dock = heroDock,
                             onBackClick = onBack,
-                            titleEndPadding = 88.dp
+                            titleEndPadding = titleEndPadding
                         ) {
+                            downloadButton?.invoke(Modifier.padding(top = 4.dp))
                             ArtistImageMenuButton(
                                 hasCustomImage = !artist.customImageUri.isNullOrBlank(),
                                 onChangeImage = { imagePickerLauncher.launch("image/*") },

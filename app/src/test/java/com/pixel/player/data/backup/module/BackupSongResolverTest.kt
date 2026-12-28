@@ -1,6 +1,7 @@
 package com.pixel.player.data.backup.module
 
 import com.pixel.player.data.backup.module.BackupSongResolver.Library
+import com.pixel.player.data.cue.cueTrackId
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongSummary
 import io.mockk.coEvery
@@ -66,6 +67,21 @@ class BackupSongResolverTest {
     }
 
     @Test
+    fun `the tracks of an album image are told apart although they share its path`() {
+        val image = "/music/album.flac"
+        val library = library(
+            song(7, "One", duration = 100_000, path = image),
+            song(8, "Two", duration = 120_000, path = image),
+            song(9, "Three", duration = 120_000, path = image)
+        )
+
+        assertEquals("7", library.resolve("1", meta("One", duration = 100_000, path = image)))
+        assertEquals("8", library.resolve("2", meta("Two", duration = 120_000, path = image)))
+        assertEquals("7", library.resolve("3", meta("Renamed since", duration = 100_000, path = image)))
+        assertNull(library.resolve("4", meta("Renamed since", duration = 120_000, path = image)))
+    }
+
+    @Test
     fun `songs that left the library but keep their records are described too`() = runTest {
         val musicDao = mockk<MusicDao>()
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(song(1, "One"))
@@ -75,5 +91,24 @@ class BackupSongResolverTest {
 
         assertEquals(mapOf("1" to "One", "2" to "On the SD card"), metadata.mapValues { it.value.title })
         assertEquals("/music/One.mp3", metadata.getValue("1").path)
+    }
+
+    @Test
+    fun `a track id that a renumbered sheet gave to another track is not trusted`() {
+        val image = "/music/album.flac"
+        val first = cueTrackId("sheet|image|1")
+        val second = cueTrackId("sheet|image|2")
+        val library = library(
+            song(first, "New first", duration = 90_000, path = image),
+            song(second, "One", duration = 100_000, path = image)
+        )
+
+        assertEquals("$second", library.resolve("$first", meta("One", duration = 100_000, path = image)))
+        assertNull(library.resolve("$first", meta("Gone", duration = 150_000, path = image)))
+        // Also when it is the only track left of its image.
+        assertNull(library(song(first, "New first", duration = 90_000, path = image))
+            .resolve("$first", meta("One", duration = 100_000, path = image)))
+        // Its title was edited since, its length is the same.
+        assertEquals("$first", library.resolve("$first", meta("Old name", duration = 90_000, path = image)))
     }
 }

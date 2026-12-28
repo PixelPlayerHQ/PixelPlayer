@@ -26,14 +26,17 @@ interface OfflineTrackDao {
     @Query("SELECT * FROM offline_tracks WHERE download_id = :downloadId LIMIT 1")
     suspend fun getByDownloadId(downloadId: String): OfflineTrackEntity?
 
-    @Query("SELECT download_id FROM offline_tracks")
-    suspend fun getAllDownloadIds(): List<String>
+    @Query("SELECT download_id, attempt_id, state, local_path FROM offline_tracks")
+    suspend fun getFileOwners(): List<OfflineFileOwner>
 
     @Query("SELECT source_uri FROM offline_tracks WHERE state = 'complete' AND source_uri IN (:sourceUris)")
     fun observeCompletedUris(sourceUris: List<String>): Flow<List<String>>
 
-    @Query("SELECT source_uri FROM offline_tracks WHERE state = 'complete'")
-    suspend fun getCompletedUris(): List<String>
+    @Query("SELECT * FROM offline_tracks WHERE state = 'complete'")
+    suspend fun getComplete(): List<OfflineTrackEntity>
+
+    @Query("SELECT * FROM offline_tracks WHERE state = 'failed'")
+    suspend fun getFailed(): List<OfflineTrackEntity>
 
     /**
      * Running downloads, then waiting ones in the order they start in, then finished and failed
@@ -92,6 +95,20 @@ interface OfflineTrackDao {
         updatedAt: Long
     ): Int
 
+    /** Puts a download that no longer runs back into the queue, unless it ended meanwhile. */
+    @Query(
+        "UPDATE offline_tracks SET state = 'queued', error_code = NULL, updated_at = :updatedAt " +
+            "WHERE download_id = :downloadId AND attempt_id = :attemptId AND state = 'downloading'"
+    )
+    suspend fun requeueDownloading(downloadId: String, attemptId: String, updatedAt: Long)
+
+    /** Names the new place of a finished file. Returns 0 when the download changed meanwhile. */
+    @Query(
+        "UPDATE offline_tracks SET local_path = :newPath " +
+            "WHERE download_id = :downloadId AND state = 'complete' AND local_path = :oldPath"
+    )
+    suspend fun updateLocalPath(downloadId: String, oldPath: String, newPath: String): Int
+
     @Query("UPDATE offline_tracks SET export_uri = :exportUri WHERE download_id = :downloadId")
     suspend fun setExportUri(downloadId: String, exportUri: String?)
 
@@ -101,8 +118,19 @@ interface OfflineTrackDao {
     )
     suspend fun isCurrentAttempt(downloadId: String, attemptId: String): Boolean
 
-    @Query("DELETE FROM offline_tracks WHERE source_uri = :sourceUri")
-    suspend fun deleteBySourceUri(sourceUri: String)
+    /**
+     * Drops a finished download whose file is gone. Returns 0 when it was moved or started again
+     * since [localPath] was read: nothing is known about its file then.
+     */
+    @Query(
+        "DELETE FROM offline_tracks WHERE download_id = :downloadId AND attempt_id = :attemptId " +
+            "AND state = 'complete' AND local_path IS :localPath"
+    )
+    suspend fun deleteMissing(downloadId: String, attemptId: String, localPath: String?): Int
+
+    /** Drops those of [sourceUris] that still wait in the queue. */
+    @Query("DELETE FROM offline_tracks WHERE state = 'queued' AND source_uri IN (:sourceUris)")
+    suspend fun deleteQueued(sourceUris: List<String>)
 
     @Query("DELETE FROM offline_tracks WHERE source_uri IN (:sourceUris)")
     suspend fun deleteBySourceUris(sourceUris: List<String>)

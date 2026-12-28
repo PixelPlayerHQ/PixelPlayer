@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">Stažené</string>
+    <string name="lib_empty_songs_downloaded_title">Žádné stažené skladby</string>
+    <string name="lib_empty_albums_downloaded_title">Žádná stažená alba</string>
+    <string name="lib_empty_artists_downloaded_title">Žádní stažení interpreti</string>
+    <string name="lib_empty_liked_downloaded_title">Žádné stažené oblíbené skladby</string>
+    <string name="lib_empty_downloaded_subtitle">Skladby stažené z vašeho serveru se zobrazí tady.</string>
+    <string name="download_artist">Stáhnout interpreta</string>
+    <string name="download_paused">Pozastaveno</string>
+    <string name="download_pause_all">Pozastavit vše</string>
+    <string name="download_resume_all">Pokračovat</string>
+    <string name="download_retry_all">Zkusit vše znovu</string>
+    <string name="download_cancel_queued">Zrušit čekající</string>
+    <string name="download_cancel_queued_title">Zrušit čekající stahování?</string>
+    <string name="download_cancel_queued_description">Všechny čekající skladby se odeberou z fronty. Stahování, která už probíhají, budou pokračovat.</string>
+    <string name="download_cancel_queued_paused_description">Všechny pozastavené skladby se odeberou z fronty i s tím, co se z nich už stáhlo.</string>
+    <string name="download_keep_queued">Ponechat</string>
+    <string name="download_queue_paused_title">Stahování je pozastaveno</string>
+    <string name="download_queue_paused_description">Nová stahování se přidají do fronty a spustí se, až budete ve stahování pokračovat.</string>
+    <string name="download_queue_change_failed">Frontu stahování se nepodařilo změnit. Zkuste to znovu.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="one">Stahování je pozastaveno. Do fronty byla přidána %1$d skladba.</item>
+        <item quantity="few">Stahování je pozastaveno. Do fronty byly přidány %1$d skladby.</item>
+        <item quantity="many">Stahování je pozastaveno. Do fronty bylo přidáno %1$d skladby.</item>
+        <item quantity="other">Stahování je pozastaveno. Do fronty bylo přidáno %1$d skladeb.</item>
+    </plurals>
+    <string name="download_location_title">Umístění stažených souborů</string>
+    <string name="download_location_search_subtitle">Ukládání stažených souborů do interního úložiště nebo na kartu SD</string>
+    <string name="download_location_description">Nově stažené soubory se ukládají sem. Soubory na kartě SD nebo úložišti USB mohou číst i jiné aplikace s přístupem k úložišti. Odinstalováním PixelPlayeru se smažou.</string>
+    <string name="download_location_no_volume">Pokud chcete stažené soubory ukládat jinam, vložte kartu SD nebo připojte úložiště USB.</string>
+    <string name="download_location_free_space">Volné místo: %1$s</string>
+    <string name="download_location_other_volume">Karta SD nebo úložiště USB</string>
+    <string name="download_volume_not_connected">Úložiště není připojené</string>
+    <string name="download_location_unavailable">Nová stahování počkají, dokud toto úložiště znovu nepřipojíte. Skladby na něm uložené se do té doby budou streamovat.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="one">%1$d stažená skladba je uložená v jiném umístění.</item>
+        <item quantity="few">%1$d stažené skladby jsou uložené v jiném umístění.</item>
+        <item quantity="many">%1$d stažené skladby je uloženo v jiném umístění.</item>
+        <item quantity="other">%1$d stažených skladeb je uloženo v jiném umístění.</item>
+    </plurals>
+    <string name="download_location_move">Přesunout sem</string>
+    <string name="download_location_moving">Přesouvání stažených souborů</string>
+    <string name="download_location_move_progress">%1$d z %2$d</string>
+    <string name="download_location_stop_moving">Zastavit</string>
+    <string name="download_location_move_no_space">Pro všechny stažené soubory nebylo dost volného místa.</string>
+    <string name="download_location_move_failed">Některé stažené soubory se nepodařilo přesunout. Dál se přehrávají z původního místa.</string>
+    <string name="download_export_folder_description">Vyberte složku, například Hudba, pokud chcete ukládat i samostatné kopie nově stažených skladeb.</string>
+</resources>

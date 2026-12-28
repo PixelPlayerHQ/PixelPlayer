@@ -319,7 +319,7 @@ class LyricsStateHolder @Inject constructor(
                         _searchUiState.value = LyricsSearchUiState.PickResult(query, results.toImmutableList())
                     }
                     .onFailure { error ->
-                        handleError(error)
+                        handleError(error, song)
                     }
             } else {
                 musicRepository.getLyricsFromRemote(song, replaced)
@@ -331,14 +331,14 @@ class LyricsStateHolder @Inject constructor(
                         persistLyricsToFileMetadataIfPossible(song, rawLyrics)
                     }
                     .onFailure { error ->
-                        if (error is NoLyricsFoundException) {
+                        if (error is NoLyricsFoundException && error.hasRejectedMatches) {
                             musicRepository.searchRemoteLyrics(song)
                                 .onSuccess { (query, results) ->
                                     _searchUiState.value = LyricsSearchUiState.PickResult(query, results.toImmutableList())
                                 }
-                                .onFailure { searchError -> handleError(searchError) }
+                                .onFailure { searchError -> handleError(searchError, song) }
                         } else {
-                            handleError(error)
+                            handleError(error, song)
                         }
                     }
             }
@@ -350,6 +350,7 @@ class LyricsStateHolder @Inject constructor(
      */
     fun searchLyricsManually(title: String, artist: String?) {
         if (title.isBlank()) return
+        val song = playerState?.value?.currentSong
         cancelForSearch()
         loadingScope = scope
         loadingJob = scope?.launch {
@@ -358,7 +359,7 @@ class LyricsStateHolder @Inject constructor(
                 .onSuccess { (q, results) ->
                     _searchUiState.value = LyricsSearchUiState.PickResult(q, results.toImmutableList())
                 }
-                .onFailure { error -> handleError(error) }
+                .onFailure { error -> handleError(error, song) }
         }
     }
 
@@ -429,9 +430,12 @@ class LyricsStateHolder @Inject constructor(
             ?.let { (song, preference) -> loadLyricsForSong(song, preference) }
     }
 
-    private fun handleError(error: Throwable) {
+    private suspend fun handleError(error: Throwable, song: Song?) {
         _searchUiState.value = if (error is NoLyricsFoundException) {
-            LyricsSearchUiState.NotFound(context.getString(R.string.lyrics_not_found))
+            LyricsSearchUiState.NotFound(
+                message = context.getString(R.string.lyrics_not_found),
+                composers = song?.let { musicRepository.composersOf(it) }.orEmpty().toImmutableList()
+            )
         } else {
             LyricsSearchUiState.Error(error.message ?: context.getString(R.string.error_unknown))
         }

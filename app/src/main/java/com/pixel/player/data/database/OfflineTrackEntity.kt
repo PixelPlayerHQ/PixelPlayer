@@ -6,7 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
- * Persistent state for an app-private copy of a cloud track.
+ * Persistent state for the app's own copy of a cloud track.
  *
  * [sourceUri] remains the canonical identity (for example `navidrome://abc`). The player can
  * therefore resolve an existing queue item to [localPath] without rewriting the library row.
@@ -42,4 +42,12 @@ data class OfflineTrackEntity(
     @ColumnInfo(name = "error_code") val errorCode: String? = null,
     /** The copy the app wrote to the export folder; exporting again replaces that file. */
     @ColumnInfo(name = "export_uri") val exportUri: String? = null
+)
+
+/** What tells whether a file belongs to a download. */
+data class OfflineFileOwner(
+    @ColumnInfo(name = "download_id") val downloadId: String,
+    @ColumnInfo(name = "attempt_id") val attemptId: String,
+    val state: String,
+    @ColumnInfo(name = "local_path") val localPath: String?
 )

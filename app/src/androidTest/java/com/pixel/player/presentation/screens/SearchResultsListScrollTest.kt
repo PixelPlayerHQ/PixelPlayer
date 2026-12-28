@@ -25,6 +25,7 @@ import com.pixel.player.presentation.viewmodel.PlaybackHighlightState
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.SearchResults
 import com.pixel.player.presentation.viewmodel.StablePlayerState
+import com.pixel.player.data.preferences.SwipeToQueueAction
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.toImmutableList
@@ -52,6 +53,7 @@ class SearchResultsListScrollTest {
         every { stablePlayerState } returns MutableStateFlow(StablePlayerState())
         every { searchContinuousPlayback } returns MutableStateFlow(false)
         every { hasCurrentSongState } returns MutableStateFlow(false)
+        every { swipeToQueueAction } returns MutableStateFlow(SwipeToQueueAction.DEFAULT)
     }
 
     private val songItems: List<SearchResultItem> = (1..SONG_COUNT).map(::songItem)

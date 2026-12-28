@@ -386,4 +386,10 @@
     <string name="setcat_interface_scale_subtitle">调整应用界面大小，不更改 Android 显示设置。</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">这是旧版备份（v%1$d），部分新模块可能不可用。</string>
+    <string name="setcat_cue_sheets_title">CUE 表</string>
+    <string name="setcat_cue_sheets_subtitle">将以单个音频镜像加 .cue 文件保存的专辑按曲目播放。选择存放 .cue 文件的文件夹；Android 会在普通扫描中隐藏这些文件。</string>
+    <string name="setcat_cue_sheets_selected_subtitle">已关联 %1$d 个文件夹。点按以关联其他文件夹。</string>
+    <string name="setcat_cue_sheets_clear_title">取消关联 CUE 文件夹</string>
+    <string name="setcat_cue_sheets_clear_subtitle">专辑镜像将恢复为作为一首长曲目建立索引。</string>
+    <string name="setcat_cue_sheets_folder_error">无法打开该文件夹。请选择设备上的文件夹，例如 Music 或 SD 卡根目录。</string>
 </resources>

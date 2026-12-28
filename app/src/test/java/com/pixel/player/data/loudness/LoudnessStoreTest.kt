@@ -111,6 +111,50 @@ class LoudnessStoreTest {
     }
 
     @Test
+    fun `tracks of one album image keep their own gain`() {
+        val image = "/music/album.flac"
+        fun track(id: String, startMs: Long, lufs: Double) =
+            entry(id, albumId = 1, lufs = lufs).copy(path = image, windowStartMs = startMs, windowEndMs = startMs + 1_000)
+        val file = File(dir, "cache.json")
+        LoudnessStore(file).apply {
+            load()
+            put(track("a", startMs = 0, lufs = -10.0))
+            put(track("b", startMs = 1_000, lufs = -20.0))
+            markSkipped(SkippedSong("c", sizeBytes = 5, lastModified = 6))
+            save()
+        }
+
+        val store = LoudnessStore(file).apply { load() }
+
+        assertThat(store.gainFor(image, cueSongId = "a")!!.trackGainDb).isWithin(1e-6f).of(-8f)
+        assertThat(store.gainFor(image, cueSongId = "b")!!.trackGainDb).isWithin(1e-6f).of(2f)
+        assertThat(store.gainFor(image, cueSongId = "c")).isNull()
+        // The image itself, opened from a file manager, was never measured as a whole.
+        assertThat(store.gainFor(image)).isNull()
+    }
+
+    @Test
+    fun `a track is measured again when its sheet gives it another part of the image`() {
+        val track = song("a", 1).copy(path = "/music/album.flac", cueStartMs = 0, cueEndMs = 1_000)
+        val measured = entry("a", albumId = 1, lufs = -10.0)
+            .copy(path = "/music/album.flac", windowStartMs = 0, windowEndMs = 1_000)
+
+        assertThat(measured.isOf(track)).isTrue()
+        assertThat(measured.isOf(track.copy(cueEndMs = 2_000))).isFalse()
+        assertThat(measured.isOf(track.copy(cueStartMs = null, cueEndMs = null))).isFalse()
+    }
+
+    @Test
+    fun `an album image is decoded once for all its tracks`() {
+        val image = "/music/album.flac"
+        val tracks = List(3) { song("t$it", 1).copy(path = image, cueStartMs = it * 1_000L, cueEndMs = it * 1_000L + 1_000) }
+        val songs = listOf(song("x", 2), tracks[0], song("y", 2), tracks[1], tracks[2])
+
+        assertThat(groupByDecodedFile(songs).map { group -> group.map { it.id } })
+            .containsExactly(listOf("x"), listOf("t0", "t1", "t2"), listOf("y")).inOrder()
+    }
+
+    @Test
     fun `concurrent saves serialize cleanly without corrupting the cache file`() {
         val file = File(dir, "concurrent_cache.json")
         val store = LoudnessStore(file)
@@ -156,4 +200,20 @@ class LoudnessStoreTest {
         bitrate = null,
         sampleRate = null,
     )
+
+    @Test
+    fun `a skipped track is tried again when its sheet gives it another part of the image`() {
+        val track = song("a", 1).copy(path = "/music/album.flac", cueStartMs = 0, cueEndMs = 1_000)
+        val file = File(dir, "cache.json")
+        LoudnessStore(file).apply {
+            load()
+            markSkipped(skipOf(track, sizeBytes = 5, lastModified = 6))
+            save()
+        }
+
+        val skipped = LoudnessStore(file).apply { load() }.skippedSong("a")!!
+
+        assertThat(skipped.isOf(track)).isTrue()
+        assertThat(skipped.isOf(track.copy(cueEndMs = 2_000))).isFalse()
+    }
 }

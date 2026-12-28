@@ -93,6 +93,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.presentation.screens.ExcludedDirectoriesScreen
+import com.pixel.player.presentation.screens.HiddenSongsScreen
 import com.pixel.player.presentation.components.ScreenWrapper
 import com.pixel.player.presentation.components.SettingsContentMaxWidth
 import com.pixel.player.presentation.components.SongListMaxWidth
@@ -585,6 +586,11 @@ fun AppNavigation(
                     WordDelimiterConfigScreen(navController = navController)
                 }
             }
+            composable(Screen.HiddenSongs.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    HiddenSongsScreen(navController = navController)
+                }
+            }
             composable(Screen.ExcludedDirectories.route) { entry ->
                 val initialMiniplayerVisible = remember(playerViewModel) {
                     playerViewModel.stablePlayerState.value.currentSong != null
@@ -692,9 +698,18 @@ fun AppNavigation(
                     )
                 }
             }
-            composable(Screen.CloudDownloads.route) { entry ->
+            composable(
+                Screen.CloudDownloads.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { entry ->
+                val highlightKey = entry.arguments?.getString("highlightKey")
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
-                    CloudDownloadsScreen(onBack = { navController.popBackStackFrom(entry) })
+                    ProvideSettingsHighlight(highlightKey) {
+                        CloudDownloadsScreen(
+                            onBack = { navController.popBackStackFrom(entry) },
+                            highlightKey = highlightKey
+                        )
+                    }
                 }
             }
             composable(Screen.Updates.route) { entry ->

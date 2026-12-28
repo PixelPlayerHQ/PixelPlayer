@@ -29,6 +29,10 @@ internal fun MediaItem.cloudUri(): String? = selectCanonicalCloudPlaybackUri(
     originalContentUri = mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI),
 )?.takeIf(::isCanonicalCloudPlaybackUri)
 
+/** The song id of a CUE sheet's track, which shares its file with the other tracks; null for any other item. */
+internal fun MediaItem.cueSongId(): String? =
+    mediaId.takeIf { mediaMetadata.extras?.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS) == true }
+
 /** The path the item was queued with. For a server song that is not a file on this device. */
 internal fun MediaItem.filePath(): String? =
     mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH)?.takeIf { it.isNotBlank() }

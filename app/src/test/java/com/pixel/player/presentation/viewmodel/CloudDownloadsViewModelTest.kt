@@ -6,7 +6,13 @@ import com.pixel.player.MainCoroutineExtension
 import com.pixel.player.R
 import com.pixel.player.data.offline.CloudDownloadExports
 import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.offline.DownloadLocation
+import com.pixel.player.data.offline.DownloadLocations
+import com.pixel.player.data.offline.DownloadMoveState
+import com.pixel.player.data.offline.DownloadMover
+import com.pixel.player.data.offline.DownloadVolume
 import com.pixel.player.data.offline.OfflineDownload
+import com.pixel.player.data.offline.OfflineDownloadError
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.repository.MusicRepository
@@ -15,11 +21,13 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import java.io.File
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -48,6 +56,59 @@ class CloudDownloadsViewModelTest {
         assertThat(state.failed.map { it.downloadId }).containsExactly("failed")
         assertThat(state.usedBytes).isEqualTo(24_000L)
         assertThat(state.totalCount).isEqualTo(4)
+    }
+
+    @Test
+    fun `a paused queue doesn't ask for free storage`() {
+        val waiting = download("waiting", OfflineDownloadStatus.QUEUED).copy(error = OfflineDownloadError.NO_SPACE)
+
+        val state = listOf(waiting).toCloudDownloadsUiState(isPaused = true)
+
+        assertThat(state.isPaused).isTrue()
+        assertThat(state.hasQueued).isTrue()
+        assertThat(state.waitsForSpace).isFalse()
+    }
+
+    @Test
+    fun `new downloads are reported as waiting while the queue is paused`() = runTest {
+        val repository = mockk<CloudOfflineRepository>(relaxed = true)
+        every { repository.observeAll() } returns flowOf(emptyList())
+        coEvery { repository.enqueueAll(any()) } returns 2
+        val viewModel = viewModel(repository, isPaused = true)
+
+        viewModel.feedback.test {
+            viewModel.downloadSelected(listOf(song("one", "navidrome://one"), song("two", "navidrome://two")))
+            assertThat(awaitItem()).isEqualTo(CloudDownloadFeedback.Queued(2, isPaused = true))
+        }
+    }
+
+    @Test
+    fun `only readable downloads outside the chosen volume are offered to be moved`() {
+        val internal = File("internal")
+        val card = DownloadVolume("CARD", "SD card", File("card"))
+        fun finished(directory: File, isAvailable: Boolean = true) = download("$directory", OfflineDownloadStatus.COMPLETE)
+            .copy(localPath = File(directory, "song.flac").path, isAvailable = isAvailable)
+        val downloads = listOf(finished(internal), finished(card.directory), finished(File("usb"), isAvailable = false))
+
+        val state = DownloadLocation(internal, listOf(card), "CARD")
+            .toUiState(downloads, DownloadMoveState.Idle(null)) { 5L }
+
+        assertThat(state.elsewhereCount).isEqualTo(1)
+        assertThat(state.options.map { it.volumeId to it.isChosen }).containsExactly(null to false, "CARD" to true).inOrder()
+        assertThat(state.isUnavailable).isFalse()
+    }
+
+    @Test
+    fun `a chosen volume that is missing stays listed and nothing is offered to be moved`() {
+        val internal = File("internal")
+        val finished = download("song", OfflineDownloadStatus.COMPLETE).copy(localPath = File(internal, "song.flac").path)
+
+        val state = DownloadLocation(internal, emptyList(), "CARD")
+            .toUiState(listOf(finished), DownloadMoveState.Idle(null)) { 5L }
+
+        assertThat(state.isUnavailable).isTrue()
+        assertThat(state.elsewhereCount).isEqualTo(0)
+        assertThat(state.options.single { it.isChosen }.freeBytes).isNull()
     }
 
     @Test
@@ -167,12 +228,16 @@ class CloudDownloadsViewModelTest {
 
     private fun viewModel(
         repository: CloudOfflineRepository,
-        music: MusicRepository = mockk()
+        music: MusicRepository = mockk(),
+        isPaused: Boolean = false
     ): CloudDownloadsViewModel {
         val exports = mockk<CloudDownloadExports>()
         every { exports.folder } returns flowOf(null)
         coEvery { repository.resumePendingDownloads() } returns false
-        return CloudDownloadsViewModel(repository, music, exports, CoroutineScope(Dispatchers.Main))
+        every { repository.isPaused } returns flowOf(isPaused)
+        val locations = mockk<DownloadLocations> { every { location } returns emptyFlow() }
+        val mover = mockk<DownloadMover> { every { state } returns emptyFlow() }
+        return CloudDownloadsViewModel(repository, music, exports, locations, mover, CoroutineScope(Dispatchers.Main))
     }
 
     private fun download(

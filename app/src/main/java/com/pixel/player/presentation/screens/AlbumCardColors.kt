@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
@@ -25,6 +26,8 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pixel.player.R
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import kotlin.math.ceil
@@ -87,6 +90,26 @@ internal fun Modifier.albumArtworkFade(colors: AlbumCardColors, shape: Shape, do
         }
         onDrawBehind { drawOutline(outline, brush) }
     }
+
+@get:StringRes
+internal val AlbumCardStyle.labelRes: Int
+    get() = when (this) {
+        AlbumCardStyle.FADE -> R.string.album_card_style_fade
+        AlbumCardStyle.CLEAN -> R.string.album_card_style_clean
+        AlbumCardStyle.COVER_ONLY -> R.string.album_card_style_cover_only
+    }
+
+@get:StringRes
+internal val AlbumCardStyle.descriptionRes: Int
+    get() = when (this) {
+        AlbumCardStyle.FADE -> R.string.album_card_style_fade_desc
+        AlbumCardStyle.CLEAN -> R.string.album_card_style_clean_desc
+        AlbumCardStyle.COVER_ONLY -> R.string.album_card_style_cover_only_desc
+    }
+
+/** Width to height of the cover on an album card in the grid, loaded or not. */
+internal val AlbumCardStyle.coverAspectRatio: Float
+    get() = if (this == AlbumCardStyle.FADE) 3f / 2f else 1f
 
 /** Height of an album row, loaded or not: its paddings, the title and two lines under it. */
 @Composable

@@ -230,10 +230,14 @@ fun EmbeddedLyricsPane(
     val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val shouldKeepAwake = keepScreenOn && isPlayerExpanded
+    val shouldKeepAwake = (keepScreenOn || lyricsPrefs.alwaysKeepScreenOn) && isPlayerExpanded
 
     DisposableEffect(shouldKeepAwake, lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
+            // Turning the screen off by hand withdraws every request.
+            if (event == Lifecycle.Event.ON_START) {
+                ScreenAwakeCoordinator.request("EmbeddedLyricsPane", shouldKeepAwake, view)
+            }
             if (event == Lifecycle.Event.ON_STOP && keepScreenOn) {
                 keepScreenOn = false
                 coroutineScope.launch {
@@ -752,7 +756,8 @@ fun EmbeddedLyricsPane(
                 },
                 isImmersiveTemporarilyDisabled = false,
                 onSetImmersiveTemporarilyDisabled = {},
-                keepScreenOn = keepScreenOn,
+                keepScreenOn = keepScreenOn || lyricsPrefs.alwaysKeepScreenOn,
+                isKeepScreenOnFixed = lyricsPrefs.alwaysKeepScreenOn,
                 onKeepScreenOnChange = { enabled ->
                     keepScreenOn = enabled
                     coroutineScope.launch {

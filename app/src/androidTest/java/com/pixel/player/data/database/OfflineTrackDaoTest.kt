@@ -70,6 +70,38 @@ class OfflineTrackDaoTest {
     }
 
     @Test
+    fun aMovedFileIsOnlyNamedByTheDownloadItBelongsTo() = runBlocking {
+        dao.upsert(track("moved", "complete", createdAt = 1).copy(localPath = "/old/song.flac"))
+
+        assertThat(dao.updateLocalPath("moved", "/other/song.flac", "/new/song.flac")).isEqualTo(0)
+        assertThat(dao.updateLocalPath("moved", "/old/song.flac", "/new/song.flac")).isEqualTo(1)
+
+        assertThat(dao.getComplete().single().localPath).isEqualTo("/new/song.flac")
+    }
+
+    @Test
+    fun aMissingFileOnlyDropsTheDownloadThatStillNamesIt() = runBlocking {
+        dao.upsert(track("moved", "complete", createdAt = 1).copy(localPath = "/card/song.flac"))
+
+        assertThat(dao.deleteMissing("moved", "attempt", "/internal/song.flac")).isEqualTo(0)
+        assertThat(dao.deleteMissing("moved", "older attempt", "/card/song.flac")).isEqualTo(0)
+        assertThat(dao.getComplete()).hasSize(1)
+
+        assertThat(dao.deleteMissing("moved", "attempt", "/card/song.flac")).isEqualTo(1)
+        assertThat(dao.getComplete()).isEmpty()
+    }
+
+    @Test
+    fun cancellingTheQueueOnlyDropsWhatStillWaits() = runBlocking {
+        dao.upsertAll(listOf(track("waiting", "queued", createdAt = 1), track("running", "downloading", createdAt = 2)))
+
+        dao.deleteQueued(listOf("navidrome://waiting", "navidrome://running"))
+
+        assertThat(dao.observeAll().first().map { it.downloadId }).containsExactly("running")
+        Unit
+    }
+
+    @Test
     fun onlyWaitingTracksAreFoundByTheirErrorInQueueOrder() = runBlocking {
         dao.upsertAll(
             listOf(

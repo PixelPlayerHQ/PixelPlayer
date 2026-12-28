@@ -6,7 +6,7 @@ import com.pixel.player.data.model.StorageFilter
 internal fun effectiveLibraryStorageFilter(
     selected: StorageFilter,
     hideLocalMedia: Boolean,
-): StorageFilter = if (hideLocalMedia) StorageFilter.ONLINE else selected
+): StorageFilter = if (hideLocalMedia) selected.withoutLocalMedia() else selected
 
 /** Toggles one item while preserving the order in which categories were selected. */
 internal fun <T, K> toggleOrderedSelection(

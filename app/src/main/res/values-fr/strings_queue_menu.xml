@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Lire en dernier</string>
+    <string name="toast_playing_last">Passera en dernier</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d titre sera lu en dernier</item>
+        <item quantity="many">%d titres seront lus en dernier</item>
+        <item quantity="other">%d titres seront lus en dernier</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Seuls les %1$d premiers albums seront lus en dernier</string>
+    <string name="player_albums_will_play_last_format">Albums lus en dernier : %1$d</string>
+    <string name="setcat_add_to_queue_description">Ajoute le titre après ceux que vous avez déjà mis en file d\'attente, avant le reste.</string>
+    <string name="setcat_song_tap_ask_description">Affiche les choix à chaque appui sur un titre.</string>
+    <string name="song_menu_title">Menu du titre</string>
+    <string name="song_menu_subtitle">Choisissez les actions du menu à trois points d\'un titre et leur ordre.</string>
+    <string name="song_menu_visible_title">Actions visibles</string>
+    <string name="song_menu_hidden_title">Actions masquées</string>
+    <string name="song_menu_show_action">Afficher l\'action</string>
+    <string name="song_menu_hide_action">Masquer l\'action</string>
+    <string name="song_menu_reset_title">Réinitialiser le menu du titre</string>
+    <string name="song_menu_reset_body">Afficher toutes les actions dans l\'ordre par défaut ?</string>
+</resources>

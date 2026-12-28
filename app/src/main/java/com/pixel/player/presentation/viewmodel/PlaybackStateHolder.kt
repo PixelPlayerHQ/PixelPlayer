@@ -8,11 +8,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.util.Util
+import com.pixel.player.data.chapters.ChapterController
 import com.pixel.player.data.service.player.DualPlayerEngine
 import com.pixel.player.R
 import com.pixel.player.data.preferences.PreviousButtonBehavior
 import com.pixel.player.data.preferences.ShuffleMode
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.preferences.restartsAtPosition
 import com.pixel.player.data.preferences.shouldRestartCurrentTrack
 import com.pixel.player.data.radio.RadioStationMedia
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -41,6 +43,8 @@ import com.pixel.player.utils.QueueUtils
 import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.QueueEntries
 import com.pixel.player.utils.ShuffleQueuePlayerOps
+import com.pixel.player.utils.queuedByHandNext
+import com.pixel.player.utils.withNextBehind
 import com.pixel.player.utils.readQueue
 import kotlin.math.abs
 
@@ -49,6 +53,7 @@ class PlaybackStateHolder @Inject constructor(
     private val dualPlayerEngine: DualPlayerEngine,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val queueStateHolder: QueueStateHolder,
+    private val chapterController: ChapterController,
     @param:ApplicationContext private val appContext: Context
 ) {
     companion object {
@@ -453,10 +458,30 @@ class PlaybackStateHolder @Inject constructor(
     /** The "Previous button" preference as last read, for event-time decisions in the UI. */
     fun currentPreviousButtonBehavior(): PreviousButtonBehavior = previousButtonBehavior
 
+    /** Where [nextSong] goes inside the song [songId], or null when it leaves the song. */
+    fun nextChapterStartMs(songId: String?, positionMs: Long): Long? =
+        chapterController.chaptersOf(songId)?.nextStartMs(positionMs)
+
+    /** Where [previousSong] goes because of the chapters of [songId], or null when it treats the song as a whole. */
+    fun previousChapterStartMs(songId: String?, positionMs: Long): Long? =
+        chapterController.chaptersOf(songId)?.previousStartMs(positionMs, previousButtonBehavior::restartsAtPosition)
+
+    /** To the previous chapter of the song, if it has one, else to the previous song. */
     fun previousSong() {
         val controller = activeLocalPlayer()
         val behavior = previousButtonBehavior
         val positionMs = controller.currentPosition
+        val songId = controller.currentMediaItem?.mediaId
+        val chapterStartMs = previousChapterStartMs(songId, positionMs)
+        if (chapterStartMs != null) {
+            val restartsChapter =
+                chapterController.chaptersOf(songId)?.chapterAt(positionMs)?.startMs == chapterStartMs
+            val wasPaused = !controller.playWhenReady
+            seekTo(chapterStartMs)
+            // As for whole songs, starting the same one over is no skip.
+            if (!restartsChapter) resumeAfterSkip(controller, wasPaused)
+            return
+        }
         val hasPrevious = controller.hasPreviousMediaItem()
         if (behavior.shouldRestartCurrentTrack(positionMs, hasPrevious)) {
             Timber.tag(TAG).d("Previous restarts the track (behavior=%s, position=%d ms)", behavior, positionMs)
@@ -482,7 +507,22 @@ class PlaybackStateHolder @Inject constructor(
         if (hadPrevious) resumeAfterSkip(player, wasPaused)
     }
 
+    /** To the next chapter of the song, if it has any left, else to the next song. */
     fun nextSong() {
+        val player = activeLocalPlayer()
+        // Not seekToNext(): the controller would show the next song until the session answers.
+        val chapterStartMs = nextChapterStartMs(player.currentMediaItem?.mediaId, player.currentPosition)
+        if (chapterStartMs == null) {
+            forceNextSong()
+            return
+        }
+        val wasPaused = !player.playWhenReady
+        seekTo(chapterStartMs)
+        resumeAfterSkip(player, wasPaused)
+    }
+
+    /** Always moves to the next queue item, whatever chapters are left in the current one. */
+    fun forceNextSong() {
         val player = activeLocalPlayer()
         val wasPaused = !player.playWhenReady
         // On the last item with repeat off the seek is a no-op; resuming there would only
@@ -494,7 +534,12 @@ class PlaybackStateHolder @Inject constructor(
             resumeAfterSkip(player, wasPaused)
             return
         }
-        player.seekToNext()
+        if (chapterController.chaptersOf(player.currentMediaItem?.mediaId) == null) {
+            player.seekToNext()
+        } else {
+            // The session takes seekToNext() for the next chapter.
+            player.seekToNextMediaItem()
+        }
         if (hadNext) resumeAfterSkip(player, wasPaused)
     }
 
@@ -691,9 +736,11 @@ class PlaybackStateHolder @Inject constructor(
     private suspend fun arrangeQueue(
         queue: QueueWithSongs,
         order: List<Int>,
+        items: List<MediaItem> = queue.entries.items,
         updateQueueCallback: (List<Song>) -> Unit
     ): Boolean {
-        val applied = ShuffleQueuePlayerOps.arrange(queue.entries, order) { dualPlayerEngine.presentedPlayer }
+        val applied =
+            ShuffleQueuePlayerOps.arrange(queue.entries, order, items) { dualPlayerEngine.presentedPlayer }
         if (applied) {
             updateQueueCallback(order.map(queue.songs::get))
         } else {
@@ -760,7 +807,7 @@ class PlaybackStateHolder @Inject constructor(
                         wasShuffled -> restoreOriginalQueue(queue, updateQueueCallback)
                         userPreferencesRepository.shuffleModeFlow.first() == ShuffleMode.WHOLE_LIBRARY ->
                             shuffleLibrary(queue, libraryFilter, updateQueueNameCallback, updateQueueCallback)
-                        else -> shuffleQueue(queue, updateQueueCallback)
+                        else -> shuffleQueue(queue, updateQueueCallback = updateQueueCallback)
                     }
                     awaitControllerSync()
                 }
@@ -783,7 +830,7 @@ class PlaybackStateHolder @Inject constructor(
     ) {
         if (queueStateHolder.hasOriginalQueue()) {
             val order = queueStateHolder.unshuffledOrder(queue.entries.items)
-            if (!arrangeQueue(queue, order, updateQueueCallback)) return
+            if (!arrangeQueue(queue, order, updateQueueCallback = updateQueueCallback)) return
         }
         finishTurningShuffleOff()
     }
@@ -807,33 +854,56 @@ class PlaybackStateHolder @Inject constructor(
     }
 
     /**
-     * Shuffles [queue] with the playing song first. The order from before shuffle was turned on is
-     * saved so shuffle off can restore it.
+     * The places of the songs queued by hand that play after the current one of [queue], without
+     * those queued before [sinceMs].
+     */
+    private fun handQueueOf(queue: QueueEntries, sinceMs: Long = Long.MIN_VALUE): List<Int> =
+        queuedByHandNext(queue.currentIndex, queue.items.size) { MediaItemBuilder.isQueuedByHand(queue.items[it]) }
+            .filter { (MediaItemBuilder.queuedByHandAtOf(queue.items[it]) ?: sinceMs) >= sinceMs }
+
+    /**
+     * Shuffles [queue] with the playing song first, then the songs queued by hand that come next,
+     * in their order. Those queued before [queuedSinceMs] are mixed with the rest. The order from
+     * before shuffle was turned on is saved so shuffle off can restore it.
      */
     private suspend fun shuffleQueue(
         queue: QueueWithSongs,
+        queuedSinceMs: Long = Long.MIN_VALUE,
         updateQueueCallback: (List<Song>) -> Unit
     ) {
         // Like other players, the playing song leads the shuffled order, so no song is left
         // behind it until the queue repeats.
         val rules = queueStateHolder.shuffleRules()
-        val order = withContext(Dispatchers.Default) {
-            QueueUtils.anchoredShuffleOrder(
-                queue.songs,
-                queue.entries.currentIndex,
+        val current = queue.entries.currentIndex
+        val (next, order, items) = withContext(Dispatchers.Default) {
+            val next = handQueueOf(queue.entries, queuedSinceMs)
+            val isNext = BooleanArray(queue.songs.size).also { places -> next.forEach { places[it] = true } }
+            val mixed = queue.songs.indices.filterNot(isNext::get)
+            val order = QueueUtils.anchoredShuffleOrder(
+                mixed.map(queue.songs::get),
+                mixed.indexOf(current),
                 startAtZero = true,
                 rules = rules
-            )
+            ).map(mixed::get).withNextBehind(current, next)
+            // A song that is mixed again plays like any other one.
+            val items = queue.entries.items.mapIndexed { index, item ->
+                if (index == current || isNext[index]) item else MediaItemBuilder.withQueuedByHandAt(item, null)
+            }
+            Triple(next, order, items)
         }
-        if (!arrangeQueue(queue, order, updateQueueCallback)) return
+        if (!arrangeQueue(queue, order, items, updateQueueCallback)) return
 
         // Shuffling again while shuffle is on keeps the order from before it was turned on.
         // Otherwise the queue may have been edited since it started, and only the player knows
         // which playlist each entry came from.
         if (!_stablePlayerState.value.isShuffleEnabled || !queueStateHolder.hasOriginalQueue()) {
+            // The songs queued by hand follow the playing one wherever it goes, so they have no
+            // place of their own. With one, a copy of theirs further down could not go back to its.
+            val skipped = next.toSet()
+            val kept = if (skipped.isEmpty()) queue.songs.indices else queue.songs.indices.filterNot(skipped::contains)
             queueStateHolder.setOriginalQueueOrder(
-                queue.songs,
-                queue.entries.items.map(MediaItemBuilder::playlistIdOf)
+                if (skipped.isEmpty()) queue.songs else kept.map(queue.songs::get),
+                kept.map { MediaItemBuilder.playlistIdOf(queue.entries.items[it]) }
             )
         }
         finishTurningShuffleOn()
@@ -841,8 +911,9 @@ class PlaybackStateHolder @Inject constructor(
 
     /**
      * Replaces the queue with the whole library in random order after the playing song, which
-     * keeps playing. Library songs are not part of the playlist being left, so none of them
-     * carries a playlist tag; shuffle off restores the library order.
+     * keeps playing, and the songs queued by hand that come next. Library songs are not part of
+     * the playlist being left, so none of them carries a playlist tag; shuffle off restores the
+     * library order.
      */
     private suspend fun shuffleLibrary(
         queue: QueueWithSongs,
@@ -860,6 +931,7 @@ class PlaybackStateHolder @Inject constructor(
             return
         }
         val rules = queueStateHolder.shuffleRules()
+        val next = handQueueOf(queue.entries)
         val (shuffled, following) = withContext(Dispatchers.Default) {
             val songs = QueueUtils.buildAnchoredShuffleQueueSuspending(
                 source,
@@ -867,7 +939,9 @@ class PlaybackStateHolder @Inject constructor(
                 startAtZero = true,
                 rules = rules
             )
-            songs to songs.drop(1).map(MediaItemBuilder::build)
+            val mixed = songs.drop(1)
+            (songs.take(1) + next.map(queue.songs::get) + mixed) to
+                (next.map(queue.entries.items::get) + mixed.map(MediaItemBuilder::build))
         }
         val applied = ShuffleQueuePlayerOps.replaceAroundCurrent(
             queue = queue.entries,
@@ -887,11 +961,13 @@ class PlaybackStateHolder @Inject constructor(
 
     /**
      * Draws a new shuffled order once a repeat-all queue starts over, so every pass plays in a
-     * fresh order instead of looping the same one.
+     * fresh order instead of looping the same one. Songs queued by hand before the pass started,
+     * at [passStartedAtMs], have had their turn and are mixed too.
      */
     fun reshuffleForRepeat(
         currentSongs: List<Song>,
         resolveSong: (MediaItem) -> Song? = { null },
+        passStartedAtMs: Long = System.currentTimeMillis(),
         updateQueueCallback: (List<Song>) -> Unit
     ) {
         if (shuffleToggleJob?.isActive == true || currentSongs.size < 2) return
@@ -901,7 +977,7 @@ class PlaybackStateHolder @Inject constructor(
             _stablePlayerState.update { it.copy(isShuffleTransitionInProgress = true) }
             try {
                 val queue = readQueueWithSongs(currentSongs, resolveSong) ?: return@launch
-                shuffleQueue(queue, updateQueueCallback)
+                shuffleQueue(queue, passStartedAtMs, updateQueueCallback)
                 awaitControllerSync()
             } finally {
                 _stablePlayerState.update { it.copy(isShuffleTransitionInProgress = false) }

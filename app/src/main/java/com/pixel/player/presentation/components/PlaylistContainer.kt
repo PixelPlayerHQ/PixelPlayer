@@ -366,6 +366,7 @@ private fun PlaylistGridItems(
     onPlaylistSelectionToggle: (Playlist) -> Unit
 ) {
     val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
+    val isCompact by playerViewModel.isPlaylistsGridCompact.collectAsStateWithLifecycle()
     val gridState = rememberTabGridState()
     val selectionIndexById = remember(isSelectionMode, selectedPlaylistIds) {
         if (!isSelectionMode || selectedPlaylistIds.isEmpty()) {
@@ -387,7 +388,13 @@ private fun PlaylistGridItems(
 
     Box(modifier = Modifier.fillMaxSize()) {
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = if (isAddingToPlaylist) 130.dp else 150.dp),
+            columns = GridCells.Adaptive(
+                minSize = when {
+                    isCompact -> CompactPlaylistGridMinSize
+                    isAddingToPlaylist -> 130.dp
+                    else -> 150.dp
+                }
+            ),
             state = gridState,
             modifier = Modifier
                 .padding(start = 12.dp, bottom = 6.dp)
@@ -420,6 +427,7 @@ private fun PlaylistGridItems(
                     isSelectionMode = isSelectionMode,
                     isSelected = selectedPlaylistIds.contains(playlist.id),
                     selectionIndex = selectionIndex,
+                    isCompact = isCompact,
                     onClick = {
                         if (isAddingToPlaylist || isSelectionMode) {
                             onPlaylistSelectionToggle(playlist)
@@ -446,7 +454,10 @@ private fun PlaylistGridItems(
     }
 }
 
-private val PlaylistGridCardPadding = 10.dp
+/** Three cards in a row on most phones, four on wide ones. */
+internal val CompactPlaylistGridMinSize = 96.dp
+internal val PlaylistGridCardPadding = 10.dp
+internal val CompactPlaylistGridCardPadding = 6.dp
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -458,6 +469,7 @@ private fun PlaylistGridItem(
     isSelectionMode: Boolean,
     isSelected: Boolean,
     selectionIndex: Int,
+    isCompact: Boolean,
     onClick: () -> Unit,
     onLongPress: () -> Unit
 ) {
@@ -485,7 +497,9 @@ private fun PlaylistGridItem(
         }
     }
     val cardShape = SegmentedItemShapeDefaults.LibraryContainerShape
-    val nameStyle = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans)
+    val nameStyle = (if (isCompact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.titleMedium)
+        .copy(fontFamily = RoundedSans)
+    val cardPadding = if (isCompact) CompactPlaylistGridCardPadding else PlaylistGridCardPadding
 
     Card(
         modifier = Modifier
@@ -510,7 +524,7 @@ private fun PlaylistGridItem(
         colors = CardDefaults.cardColors(containerColor = containerColor)
     ) {
         Box {
-            Column(modifier = Modifier.padding(PlaylistGridCardPadding)) {
+            Column(modifier = Modifier.padding(cardPadding)) {
                 PlaylistCover(
                     playlist = playlist,
                     playlistSongs = playlistCoverSongs(preview, playerViewModel),
@@ -519,9 +533,9 @@ private fun PlaylistGridItem(
                         .aspectRatio(1f),
                     size = 160.dp,
                     fillParent = true,
-                    defaultCornerRadius = SegmentedItemShapeDefaults.LibraryOuterCornerRadius - PlaylistGridCardPadding
+                    defaultCornerRadius = SegmentedItemShapeDefaults.LibraryOuterCornerRadius - cardPadding
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(cardPadding))
                 Text(
                     text = playlist.name,
                     style = nameStyle,
@@ -532,13 +546,15 @@ private fun PlaylistGridItem(
                         .padding(horizontal = 4.dp)
                         .steadyLineHeight(nameStyle)
                 )
-                Text(
-                    text = formatSongCount(preview.songCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                )
+                if (!isCompact) {
+                    Text(
+                        text = formatSongCount(preview.songCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
             }
             if (isSelected && (isAddingToPlaylist || isSelectionMode)) {
                 Box(

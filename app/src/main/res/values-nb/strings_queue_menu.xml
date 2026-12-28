@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Spill sist</string>
+    <string name="toast_playing_last">Spilles sist</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d sang spilles sist</item>
+        <item quantity="other">%d sanger spilles sist</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Bare de første %1$d albumene spilles sist</string>
+    <string name="player_albums_will_play_last_format">Album som spilles sist: %1$d</string>
+    <string name="setcat_add_to_queue_description">Legger sangen etter dem du har lagt i køen tidligere, men foran resten.</string>
+    <string name="setcat_song_tap_ask_description">Viser valgene hver gang du trykker på en sang.</string>
+    <string name="song_menu_title">Sangmeny</string>
+    <string name="song_menu_subtitle">Velg handlingene i trepunktsmenyen til en sang og rekkefølgen deres.</string>
+    <string name="song_menu_visible_title">Synlige handlinger</string>
+    <string name="song_menu_hidden_title">Skjulte handlinger</string>
+    <string name="song_menu_show_action">Vis handling</string>
+    <string name="song_menu_hide_action">Skjul handling</string>
+    <string name="song_menu_reset_title">Tilbakestill sangmenyen</string>
+    <string name="song_menu_reset_body">Vise alle handlinger i standardrekkefølgen?</string>
+</resources>

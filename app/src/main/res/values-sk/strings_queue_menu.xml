@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Prehrať ako poslednú</string>
+    <string name="toast_playing_last">Prehrá sa ako posledné</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">Ako posledná sa prehrá %d skladba</item>
+        <item quantity="few">Ako posledné sa prehrajú %d skladby</item>
+        <item quantity="many">Ako posledné sa prehrá %d skladby</item>
+        <item quantity="other">Ako posledné sa prehrá %d skladieb</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Ako posledné sa prehrá len prvých %1$d albumov</string>
+    <string name="player_albums_will_play_last_format">Albumy, ktoré sa prehrajú ako posledné: %1$d</string>
+    <string name="setcat_add_to_queue_description">Pridá skladbu za tie, ktoré ste do frontu pridali skôr, ale pred všetky ostatné.</string>
+    <string name="setcat_song_tap_ask_description">Pri každom klepnutí na skladbu zobrazí možnosti.</string>
+    <string name="song_menu_title">Ponuka skladby</string>
+    <string name="song_menu_subtitle">Vyberte akcie v ponuke s tromi bodkami pri skladbe a ich poradie.</string>
+    <string name="song_menu_visible_title">Viditeľné akcie</string>
+    <string name="song_menu_hidden_title">Skryté akcie</string>
+    <string name="song_menu_show_action">Zobraziť akciu</string>
+    <string name="song_menu_hide_action">Skryť akciu</string>
+    <string name="song_menu_reset_title">Obnoviť ponuku skladby</string>
+    <string name="song_menu_reset_body">Zobraziť všetky akcie v predvolenom poradí?</string>
+</resources>

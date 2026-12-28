@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Ordre personnalisé</string>
+    <string name="custom_order_change">Modifier l\'ordre</string>
+    <string name="custom_order_move_to_top">Placer « %1$s » en premier</string>
+    <string name="custom_order_save_failed">Impossible d\'enregistrer l\'ordre</string>
+</resources>

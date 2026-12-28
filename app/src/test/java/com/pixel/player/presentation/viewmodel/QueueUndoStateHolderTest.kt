@@ -3,6 +3,7 @@ package com.pixel.player.presentation.viewmodel
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
 import com.pixel.player.data.model.Song
+import com.pixel.player.utils.HandQueueMarks
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.collections.immutable.toImmutableList
@@ -93,6 +94,53 @@ class QueueUndoStateHolderTest {
 
         remove("x", queueIndex = 1)
         assertEquals(listOf("x", "a", "b", "c"), items.map { it.mediaId })
+    }
+
+    @Test
+    fun `a song that comes back does not split the songs queued by hand meanwhile`() = runTest {
+        val marks = HandQueueMarks()
+        marks.use {
+            remove("b")
+            items.addAll(1, listOf("x", "y").map { marks.mark(MediaItem.Builder().setMediaId(it).build()) })
+
+            undo()
+
+            assertEquals(listOf("a", "x", "y", "b", "c", "d", "e", "f"), items.map { it.mediaId })
+        }
+    }
+
+    @Test
+    fun `a song queued by hand comes back next to the others although fewer are left`() = runTest {
+        val marks = HandQueueMarks()
+        marks.use {
+            queueOf("a", "x", "y", "z", "b", "c")
+            (1..3).forEach { marks.mark(items[it]) }
+            remove("z")
+            // Another one was removed since, for example with its file.
+            items.removeAt(2)
+
+            undo()
+
+            assertEquals(listOf("a", "x", "z", "b", "c"), items.map { it.mediaId })
+        }
+    }
+
+    @Test
+    fun `a song queued by hand comes back to its old place after a jump to an earlier song`() = runTest {
+        for (jumpsBeforeRemoval in listOf(true, false)) {
+            val marks = HandQueueMarks()
+            marks.use {
+                queueOf("a", "b", "h", "c")
+                marks.mark(items[2])
+                currentIndex = if (jumpsBeforeRemoval) 0 else 1
+                remove("h")
+                currentIndex = 0
+
+                undo()
+
+                assertEquals(listOf("a", "b", "h", "c"), items.map { it.mediaId })
+            }
+        }
     }
 
     @Test

@@ -33,6 +33,7 @@ class BackupSectionTest {
         assertEquals(BackupSection.ARTIST_IMAGES, BackupSection.fromKey("artist_images"))
         assertEquals(BackupSection.EQUALIZER, BackupSection.fromKey("equalizer"))
         assertEquals(BackupSection.AUDIO_BOOKMARKS, BackupSection.fromKey("audio_bookmarks"))
+        assertEquals(BackupSection.HIDDEN_SONGS, BackupSection.fromKey("hidden_songs"))
     }
 
     @Test
@@ -47,13 +48,14 @@ class BackupSectionTest {
     }
 
     @Test
-    fun `there are exactly 12 backup sections`() {
-        assertEquals(12, BackupSection.entries.size)
+    fun `there are exactly 13 backup sections`() {
+        assertEquals(13, BackupSection.entries.size)
     }
 
     @Test
     fun `v4 sections have sinceVersion 4`() {
         assertEquals(4, BackupSection.AUDIO_BOOKMARKS.sinceVersion)
+        assertEquals(4, BackupSection.HIDDEN_SONGS.sinceVersion)
     }
 
     @Test

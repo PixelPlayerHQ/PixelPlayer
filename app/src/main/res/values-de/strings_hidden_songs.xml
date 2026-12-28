@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Aus Bibliothek ausblenden</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">%1$d Song ausblenden?</item>
+        <item quantity="other">%1$d Songs ausblenden?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Ausgeblendete Songs erscheinen nicht in Bibliothek, Suche, Playlists und Mixes. Dateien, Likes und Wiedergaben bleiben erhalten. Unter Einstellungen &gt; Musikverwaltung &gt; Ausgeblendete Songs kannst du sie zurückholen.</string>
+    <string name="hide_songs_dialog_confirm">Ausblenden</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d Song aus der Bibliothek ausgeblendet</item>
+        <item quantity="other">%1$d Songs aus der Bibliothek ausgeblendet</item>
+    </plurals>
+    <string name="hidden_songs_title">Ausgeblendete Songs</string>
+    <string name="hidden_songs_subtitle">Ausgeblendete Songs ansehen und zurückholen</string>
+    <string name="hidden_songs_description">Diese Songs bleiben aus deiner Bibliothek heraus. Sobald du sie wieder anzeigst, sind sie mit Likes, Wiedergaben und ihren Plätzen in Playlists zurück.</string>
+    <string name="hidden_songs_show">Wieder anzeigen</string>
+    <string name="hidden_songs_show_all">Alle wieder anzeigen</string>
+    <string name="cd_hidden_songs_show">%1$s wieder anzeigen</string>
+    <string name="hidden_songs_empty_title">Keine ausgeblendeten Songs</string>
+    <string name="hidden_songs_empty_body">Öffne das Menü eines Songs und wähle „Aus Bibliothek ausblenden“, um ihn auszublenden.</string>
+    <string name="backup_section_hidden_songs">Ausgeblendete Songs</string>
+    <string name="backup_section_hidden_songs_desc">Songs, die du aus der Bibliothek ausgeblendet hast.</string>
+</resources>

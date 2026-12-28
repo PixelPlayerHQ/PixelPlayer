@@ -3,6 +3,7 @@ package com.pixel.player.data.worker
 import android.content.Context
 import android.provider.MediaStore
 import coil.imageLoader
+import com.pixel.player.data.cue.isCueSongId
 import com.pixel.player.data.database.PixelPlayerDatabase
 import com.pixel.player.data.database.toSong
 import com.pixel.player.data.model.Song
@@ -128,8 +129,12 @@ class SongIdMoves @Inject constructor(
 internal fun Song.withNewId(newId: String, library: Map<String, Song>): Song =
     library[newId] ?: copy(id = newId, contentUriString = withMediaId(contentUriString, newId))
 
-/** A MediaStore [uri] for [songId]. A file URI names its file whatever the song's id, and stays. */
+/**
+ * A MediaStore [uri] for [songId]. A file URI names its file whatever the song's id, and stays. So
+ * does the one of a CUE track, which names the album image.
+ */
 internal fun withMediaId(uri: String, songId: String): String {
+    if (songId.toLongOrNull()?.let(::isCueSongId) == true) return uri
     val mediaUri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.toString()
     return if (uri.startsWith("$mediaUri/")) "$mediaUri/$songId" else uri
 }

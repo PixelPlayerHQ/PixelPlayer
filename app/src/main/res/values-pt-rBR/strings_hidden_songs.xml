@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Ocultar da biblioteca</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Ocultar %1$d música?</item>
+        <item quantity="many">Ocultar %1$d músicas?</item>
+        <item quantity="other">Ocultar %1$d músicas?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">As músicas ocultas não aparecem na biblioteca, na pesquisa, nas playlists nem nos mixes. Os arquivos, as curtidas e as reproduções são mantidos. Você pode trazê-las de volta em Configurações &gt; Gerenciamento de músicas &gt; Músicas ocultas.</string>
+    <string name="hide_songs_dialog_confirm">Ocultar</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d música ocultada da biblioteca</item>
+        <item quantity="many">%1$d músicas ocultadas da biblioteca</item>
+        <item quantity="other">%1$d músicas ocultadas da biblioteca</item>
+    </plurals>
+    <string name="hidden_songs_title">Músicas ocultas</string>
+    <string name="hidden_songs_subtitle">Veja as músicas que você ocultou e traga-as de volta</string>
+    <string name="hidden_songs_description">Estas músicas ficam fora da sua biblioteca. Quando você as mostrar de novo, elas voltarão com as curtidas, as reproduções e os lugares nas playlists.</string>
+    <string name="hidden_songs_show">Mostrar de novo</string>
+    <string name="hidden_songs_show_all">Mostrar todas de novo</string>
+    <string name="cd_hidden_songs_show">Mostrar “%1$s” de novo</string>
+    <string name="hidden_songs_empty_title">Nenhuma música oculta</string>
+    <string name="hidden_songs_empty_body">Para ocultar uma música, abra o menu dela e escolha “Ocultar da biblioteca”.</string>
+    <string name="backup_section_hidden_songs">Músicas ocultas</string>
+    <string name="backup_section_hidden_songs_desc">Músicas que você ocultou da biblioteca.</string>
+</resources>

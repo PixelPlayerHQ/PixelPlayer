@@ -2,6 +2,7 @@ package com.pixel.player.data.keepplaying
 
 import com.pixel.player.data.DailyMixManager
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.navidrome.NavidromeSongUri
@@ -69,15 +70,26 @@ class KeepPlayingEngine @Inject constructor(
         for (song in library) if (song.id in tailSet) tailById[song.id] = song
         val anchor = tailById[tailIds.last()] ?: return@withContext emptyList()
         val source = KeepPlayingSource.of(anchor)
-        if (!source.isShownBy(currentStorageFilter())) return@withContext emptyList()
+        val storageFilter = currentStorageFilter()
+        if (!source.isShownBy(storageFilter)) return@withContext emptyList()
 
         val engagements = loadEngagements()
         val recentlyPlayed = KeepPlayingPolicy.recentlyPlayedIds(engagements, System.currentTimeMillis())
         val mixExclusions = mixPreferences.mixExclusions()
-        val blockedIds = if (mixExclusions.isEmpty) {
+        val downloadedIds = if (storageFilter == StorageFilter.DOWNLOADED) {
+            musicRepository.getSongIdsSorted(SortOption.SongDefaultOrder, storageFilter)
+                .mapTo(HashSet()) { it.toString() }
+        } else {
+            null
+        }
+        val blockedIds = if (mixExclusions.isEmpty && downloadedIds == null) {
             excludedIds
         } else {
-            HashSet(excludedIds).apply { for (song in library) if (mixExclusions.excludes(song)) add(song.id) }
+            HashSet(excludedIds).apply {
+                for (song in library) {
+                    if (mixExclusions.excludes(song) || downloadedIds?.contains(song.id) == false) add(song.id)
+                }
+            }
         }
         val result = AppendableSongs(count, blockedIds, playedSongs = library.filter { it.id in excludedIds })
         val seedIds = tailIds.filter { it in tailById }
@@ -160,12 +172,10 @@ class KeepPlayingEngine @Inject constructor(
         count = result.missing,
     ) { song -> KeepPlayingSource.of(song) == source && idFilter(song.id) && result.accepts(song) }
 
-    private suspend fun currentStorageFilter(): StorageFilter =
-        if (userPreferencesRepository.hideLocalMediaFlow.first()) {
-            StorageFilter.ONLINE
-        } else {
-            userPreferencesRepository.lastStorageFilterFlow.first()
-        }
+    private suspend fun currentStorageFilter(): StorageFilter {
+        val selected = userPreferencesRepository.lastStorageFilterFlow.first()
+        return if (userPreferencesRepository.hideLocalMediaFlow.first()) selected.withoutLocalMedia() else selected
+    }
 
     private suspend fun loadEngagements(): Map<String, DailyMixManager.SongEngagementStats> = try {
         dailyMixManager.getAllEngagementStats()

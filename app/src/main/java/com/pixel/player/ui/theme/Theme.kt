@@ -195,6 +195,7 @@ fun PixelPlayerTheme(
     themePreset: String = ThemePreset.DEFAULT,
     useSystemFont: Boolean = false,
     titleFont: TitleFont = TitleFont.DEFAULT,
+    variedAlbumTitles: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -217,6 +218,7 @@ fun PixelPlayerTheme(
     CompositionLocalProvider(
         LocalUseSystemFont provides useSystemFont,
         LocalTitleFont provides titleFont,
+        LocalVariedAlbumTitles provides variedAlbumTitles,
         LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled),
         LocalPixelPlayerAmoledTheme provides isAmoled
     ) {

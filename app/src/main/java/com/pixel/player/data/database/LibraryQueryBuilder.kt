@@ -23,6 +23,11 @@ internal object LibraryQueryBuilder {
     /** About where sorting the songs a filter leaves costs as much as finding a page of them in sort order. */
     const val FEW_SONGS = 1_000
 
+    /** Every server type by its number, so that an index on it can also look up the address. */
+    private const val IS_DOWNLOADED =
+        "songs.source_type IN (${SourceType.NAVIDROME}, ${SourceType.JELLYFIN}) AND songs.content_uri_string IN " +
+            "(SELECT source_uri FROM offline_tracks WHERE state = 'complete')"
+
     private const val SONG_LIST_PROJECTION = """
         id, title, artist_name, artist_id, album_artist, album_artist_id, album_name, album_id,
         content_uri_string, album_art_uri_string, duration, genre, file_path,
@@ -30,7 +35,8 @@ internal object LibraryQueryBuilder {
         year, date_added, mime_type, bitrate, sample_rate, artists_json, source_type,
         media_store_date_added, media_store_date_modified, title_user_edited,
         artist_user_edited, album_user_edited, genre_user_edited,
-        mb_recording_id, mb_release_id, mb_artist_id, is_explicit, title_folded
+        mb_recording_id, mb_release_id, mb_artist_id, is_explicit, title_folded,
+        cue_start_ms, cue_end_ms
     """
 
     private const val SONG_LIST_PROJECTION_QUALIFIED = """
@@ -48,7 +54,8 @@ internal object LibraryQueryBuilder {
         songs.title_user_edited AS title_user_edited, songs.artist_user_edited AS artist_user_edited,
         songs.album_user_edited AS album_user_edited, songs.genre_user_edited AS genre_user_edited,
         songs.mb_recording_id AS mb_recording_id, songs.mb_release_id AS mb_release_id,
-        songs.mb_artist_id AS mb_artist_id, songs.is_explicit AS is_explicit
+        songs.mb_artist_id AS mb_artist_id, songs.is_explicit AS is_explicit,
+        songs.cue_start_ms AS cue_start_ms, songs.cue_end_ms AS cue_end_ms
     """
 
     private const val ALBUM_COLUMNS = """
@@ -290,6 +297,7 @@ internal object LibraryQueryBuilder {
         1 -> "$IN_INCLUDED_FOLDER AND songs.source_type = 0"
         // Every server type is positive; an index can look up a range but not "!= 0".
         2 -> "$IN_INCLUDED_FOLDER AND songs.source_type > 0"
+        3 -> "$IN_INCLUDED_FOLDER AND $IS_DOWNLOADED"
         else -> IN_INCLUDED_FOLDER
     }
 
@@ -311,7 +319,12 @@ internal object LibraryQueryBuilder {
 
     /** The index a list of songs is read from. [hasFewSongs] says that [filterMode] leaves at most [FEW_SONGS]. */
     private fun songListIndex(sortOrder: String, filterMode: Int, hasFewSongs: Boolean): String? =
-        if (hasFewSongs && filterMode != 0) "index_songs_source_type_album_id" else songSortIndex(sortOrder)
+        when {
+            !hasFewSongs || filterMode == 0 -> songSortIndex(sortOrder)
+            // Finds each download by its address instead of going through all songs of the servers.
+            filterMode == 3 -> "index_songs_source_type_content_uri_string"
+            else -> "index_songs_source_type_album_id"
+        }
 
     /** The index that starts with the column [sortOrder] sorts by, null when there is none. */
     private fun songSortIndex(sortOrder: String): String? = when (sortOrder) {
@@ -418,6 +431,7 @@ internal object LibraryQueryBuilder {
                 "songs.title_folded ASC, songs.id ASC"
         "liked_date_liked" -> "favorites.timestamp DESC, favorites.songId DESC"
         "liked_date_liked_asc" -> "favorites.timestamp ASC, favorites.songId ASC"
+        "liked_custom_order" -> "favorites.customPosition ASC, favorites.timestamp DESC, favorites.songId DESC"
         else -> "songs.title_folded ASC, songs.id ASC"
     }
 

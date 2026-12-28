@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Sembunyikan dari pustaka</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="other">Sembunyikan %1$d lagu?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Lagu tersembunyi tidak muncul di pustaka, pencarian, playlist, atau mix. File, tanda suka, dan jumlah pemutarannya tetap tersimpan. Anda dapat menampilkannya lagi di Pengaturan &gt; Manajemen Musik &gt; Lagu tersembunyi.</string>
+    <string name="hide_songs_dialog_confirm">Sembunyikan</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="other">%1$d lagu disembunyikan dari pustaka</item>
+    </plurals>
+    <string name="hidden_songs_title">Lagu tersembunyi</string>
+    <string name="hidden_songs_subtitle">Lihat lagu yang Anda sembunyikan dan tampilkan lagi</string>
+    <string name="hidden_songs_description">Lagu-lagu ini tidak muncul di pustaka Anda. Setelah ditampilkan lagi, lagu kembali beserta tanda suka, jumlah pemutaran, dan posisinya di playlist.</string>
+    <string name="hidden_songs_show">Tampilkan lagi</string>
+    <string name="hidden_songs_show_all">Tampilkan semua lagi</string>
+    <string name="cd_hidden_songs_show">Tampilkan %1$s lagi</string>
+    <string name="hidden_songs_empty_title">Tidak ada lagu tersembunyi</string>
+    <string name="hidden_songs_empty_body">Untuk menyembunyikan lagu, buka menunya dan pilih “Sembunyikan dari pustaka”.</string>
+    <string name="backup_section_hidden_songs">Lagu tersembunyi</string>
+    <string name="backup_section_hidden_songs_desc">Lagu yang Anda sembunyikan dari pustaka.</string>
+</resources>

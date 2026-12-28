@@ -155,6 +155,7 @@ import com.pixel.player.data.preferences.LYRICS_FONT_SIZE_SP_KEY
 import com.pixel.player.data.preferences.LYRICS_WORD_HIGHLIGHT_STYLE_KEY
 import com.pixel.player.data.preferences.LyricsTypography
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
+import com.pixel.player.data.preferences.LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY
 import com.pixel.player.data.preferences.SHOW_LYRICS_BACKGROUND_VOCALS_KEY
 import com.pixel.player.data.preferences.sanitizeLyricsFontSize
 
@@ -188,7 +189,9 @@ internal data class LyricsDisplayPrefs(
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
     val typography: LyricsTypography = LyricsTypography(),
-    val keepScreenOn: Boolean = false
+    /** Asked for in the lyrics menu, until the lyrics or the app are closed. */
+    val keepScreenOn: Boolean = false,
+    val alwaysKeepScreenOn: Boolean = false
 )
 
 /**
@@ -214,7 +217,8 @@ internal fun androidx.datastore.preferences.core.Preferences.toLyricsDisplayPref
         showLyricsBackgroundVocals = this[SHOW_LYRICS_BACKGROUND_VOCALS_KEY] ?: DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
         lyricsFontSizeSp = sanitizeLyricsFontSize(this[LYRICS_FONT_SIZE_SP_KEY] ?: DEFAULT_LYRICS_FONT_SIZE_SP),
         typography = LyricsTypography.from(this),
-        keepScreenOn = this[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false
+        keepScreenOn = this[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false,
+        alwaysKeepScreenOn = this[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] ?: false
     )
 
 private data class LyricsPlayerSlice(
@@ -486,8 +490,14 @@ fun LyricsSheet(
     val view = LocalView.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
 
-    DisposableEffect(keepScreenOn, lifecycleOwner) {
+    val shouldKeepAwake = keepScreenOn || lyricsPrefs.alwaysKeepScreenOn
+
+    DisposableEffect(shouldKeepAwake, lifecycleOwner) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            // Turning the screen off by hand withdraws every request.
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_START) {
+                ScreenAwakeCoordinator.request("LyricsSheet", shouldKeepAwake, view)
+            }
             if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP && keepScreenOn) {
                 keepScreenOn = false
                 coroutineScope.launch {
@@ -498,7 +508,7 @@ fun LyricsSheet(
             }
         }
 
-        ScreenAwakeCoordinator.request("LyricsSheet", keepScreenOn, view)
+        ScreenAwakeCoordinator.request("LyricsSheet", shouldKeepAwake, view)
 
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
@@ -1226,7 +1236,8 @@ fun LyricsSheet(
                         resetImmersiveTimer()
                         onSetImmersiveTemporarilyDisabled(it)
                     },
-                    keepScreenOn = keepScreenOn,
+                    keepScreenOn = shouldKeepAwake,
+                    isKeepScreenOnFixed = lyricsPrefs.alwaysKeepScreenOn,
                     onKeepScreenOnChange = { enabled ->
                         keepScreenOn = enabled
                         coroutineScope.launch {
@@ -1382,6 +1393,9 @@ private fun LyricsPlaybackSeekBar(
 /** Room inside a synced line's bounds for the glow of its words, which are clipped to them. */
 internal val SyncedLineInset = 12.dp
 
+/** Extra space below a line when the singing pauses after it. */
+private val PauseGap = 24.dp
+
 /** How far a line may trail the scroll, so a long jump does not tear the list apart. */
 private val MaxCascadeOffset = 96.dp
 
@@ -1451,6 +1465,9 @@ fun SyncedLyricsList(
             resolveLitLines(lines = lines, lineEndTimesMs = lineEndTimesMs, position = positionProvider())
         }
     }
+    val pauseGaps by rememberUpdatedState(
+        remember(lines, showBackgroundVocals) { resolvePauseGaps(lines, showBackgroundVocals) }
+    )
     val linesHaveMultipleVoices = remember(lines) { hasMultipleVoices(lines) }
     val useDuetLayout = duetLayoutEnabled && linesHaveMultipleVoices
     val looks = remember(textStyle, typography, useAnimatedLyrics, density) {
@@ -1474,11 +1491,14 @@ fun SyncedLyricsList(
     val latestLineIndex by rememberUpdatedState(currentLineIndex)
     val latestIsPlaying by rememberUpdatedState(isPlaying)
     val highlightOffsetPx = with(density) { highlightOffsetDp.toPx() }
+    val pauseGapPx = with(density) { PauseGap.roundToPx() }
     val snapperLayoutInfo = rememberLazyListSnapperLayoutInfo(
         lazyListState = listState,
         snapOffsetForItem = { layoutInfo, item ->
             val viewportHeight = layoutInfo.endScrollOffset - layoutInfo.startScrollOffset
-            highlightSnapOffsetPx(viewportHeight, item.size, highlightOffsetPx)
+            // The line itself rests at the highlight, however much space is below it.
+            val gapPx = if (pauseGaps.getOrElse(item.index) { false }) pauseGapPx else 0
+            highlightSnapOffsetPx(viewportHeight, item.size - gapPx, highlightOffsetPx)
         }
     )
     val flingBehavior = rememberSnapperFlingBehavior(layoutInfo = snapperLayoutInfo)
@@ -1571,18 +1591,11 @@ fun SyncedLyricsList(
             items = lines,
             key = { index, item -> "${item.time}_$index" },
             contentType = { _, item ->
-                if (item.line.isNotBlank() || (showBackgroundVocals && item.background?.text?.isNotBlank() == true)) {
-                    "lyric_line"
-                } else {
-                    "bubbles"
-                }
+                if (item.isInstrumentalBreak(showBackgroundVocals)) "bubbles" else "lyric_line"
             }
         ) { index, line ->
             val lineEndTimeMs = lineEndTimesMs.getOrElse(index) { line.time + 1L }
             val distanceFromCurrent = litLines.distanceTo(index)
-            val showsBackgroundOnly = line.line.isBlank() &&
-                showBackgroundVocals &&
-                line.background?.text?.isNotBlank() == true
 
             val cascadeModifier = if (cascadeEnabled) {
                 Modifier.graphicsLayer { translationY = cascade.offsetPx(index, maxCascadeOffsetPx) }
@@ -1592,7 +1605,7 @@ fun SyncedLyricsList(
 
             // A line that only holds backing vocals (after an instrumental marker, or a TTML
             // paragraph sung entirely in the background) shows them instead of the bubbles.
-            if (line.line.isNotBlank() || showsBackgroundOnly) {
+            if (!line.isInstrumentalBreak(showBackgroundVocals)) {
                 LyricLineRow(
                     line = line,
                     lineEndTimeMs = lineEndTimeMs,
@@ -1615,6 +1628,7 @@ fun SyncedLyricsList(
                     style = textStyle,
                     looks = looks,
                     modifier = cascadeModifier
+                        .padding(bottom = if (pauseGaps.getOrElse(index) { false }) PauseGap else 0.dp)
                         .then(lineModifier(index))
                         .fillMaxWidth()
                         .testTag("synced_line_${line.time}"),

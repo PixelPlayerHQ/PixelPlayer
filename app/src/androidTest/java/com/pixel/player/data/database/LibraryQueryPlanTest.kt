@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.model.SortOption
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,6 +62,13 @@ class LibraryQueryPlanTest {
                 )
                 assertThat(explainPlan(db, query.sql)).containsMatch("SEARCH .*index_songs_source_type_album_id")
             }
+            val downloaded = LibraryQueryBuilder.buildSongsQuery(
+                sortOrder = "song_title_az",
+                filterMode = 3,
+                hasFewSongs = true
+            )
+            assertThat(explainPlan(db, downloaded.sql))
+                .containsMatch("SEARCH .*index_songs_source_type_content_uri_string \\(source_type=\\? AND content_uri_string=\\?\\)")
         }
     }
 
@@ -71,6 +79,21 @@ class LibraryQueryPlanTest {
             val plan = explainPlan(db, query.sql)
             assertThat(plan).contains("index_favorites_isFavorite_timestamp_songId")
             assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+        }
+    }
+
+    @Test
+    fun favoritesInCustomOrderReadTheirIndexWithEveryStorageFilter() {
+        migrationHelper.createDatabase(DATABASE_NAME_CUSTOM_ORDER, 1).use { db ->
+            for (filterMode in FILTER_MODES) {
+                val query = LibraryQueryBuilder.buildFavoriteSongsQuery(
+                    sortOrder = SortOption.LikedSongCustomOrder.storageKey,
+                    filterMode = filterMode
+                )
+                val plan = explainPlan(db, query.sql)
+                assertThat(plan).contains("index_favorites_isFavorite_customPosition_timestamp_songId")
+                assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+            }
         }
     }
 
@@ -150,10 +173,11 @@ class LibraryQueryPlanTest {
 
     private companion object {
         /** All songs, songs on the device and songs from servers. */
-        val FILTER_MODES = listOf(0, 1, 2)
+        val FILTER_MODES = listOf(0, 1, 2, 3)
         const val DATABASE_NAME = "library-query-plan-test"
         const val DATABASE_NAME_FEW = "library-query-plan-few-test"
         const val DATABASE_NAME_FAVORITES = "library-query-plan-favorites-test"
+        const val DATABASE_NAME_CUSTOM_ORDER = "library-query-plan-custom-order-test"
         const val DATABASE_NAME_KEYSET = "library-query-plan-keyset-test"
         const val DATABASE_NAME_ARTISTS = "library-query-plan-artists-test"
     }

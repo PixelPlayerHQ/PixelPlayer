@@ -373,4 +373,10 @@
     <string name="setcat_interface_scale_subtitle">Android\'in ekran ayarlarını değiştirmeden uygulamanın arayüzünü yeniden boyutlandırın.</string>
     <string name="setcat_interface_scale_percent">%%%1$d</string>
     <string name="backup_warning_legacy_schema">Bu eski bir yedek (v%1$d). Bazı yeni modüller kullanılamayabilir.</string>
+    <string name="setcat_cue_sheets_title">CUE sayfaları</string>
+    <string name="setcat_cue_sheets_subtitle">Tek ses görüntüsü ve .cue dosyası olarak rip edilmiş albümleri ayrı parçalar olarak çal. .cue dosyalarını içeren klasörü seçin; Android bunları normal taramadan gizler.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d klasör bağlı. Başka bir klasör bağlamak için dokunun.</string>
+    <string name="setcat_cue_sheets_clear_title">CUE klasörlerinin bağlantısını kaldır</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Albüm görüntüleri yeniden tek uzun parça olarak dizinlenecek.</string>
+    <string name="setcat_cue_sheets_folder_error">Bu klasör açılamadı. Cihazda Music veya SD kart kökü gibi bir klasör seçin.</string>
 </resources>

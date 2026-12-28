@@ -371,4 +371,10 @@
     <string name="setcat_interface_scale_subtitle">Cambia el tamaño de la interfaz de la app sin modificar los ajustes de pantalla de Android.</string>
     <string name="setcat_interface_scale_percent">%1$d%%</string>
     <string name="backup_warning_legacy_schema">Esta es una copia de seguridad heredada (v%1$d). Es posible que algunos módulos nuevos no estén disponibles.</string>
+    <string name="setcat_cue_sheets_title">Hojas CUE</string>
+    <string name="setcat_cue_sheets_subtitle">Reproduce álbumes extraídos como una imagen de audio más un archivo .cue como pistas separadas. Elige la carpeta que contiene los archivos .cue; Android los oculta del escaneo normal.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d carpeta(s) vinculada(s). Toca para vincular otra carpeta.</string>
+    <string name="setcat_cue_sheets_clear_title">Desvincular carpetas CUE</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Las imágenes de álbum volverán a indexarse como una sola pista larga.</string>
+    <string name="setcat_cue_sheets_folder_error">No se pudo abrir esa carpeta. Elige una carpeta del dispositivo, como Music o la raíz de la tarjeta SD.</string>
 </resources>

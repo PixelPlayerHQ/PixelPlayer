@@ -1,7 +1,9 @@
 package com.pixel.player.presentation.viewmodel
 
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.net.toUri
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -16,8 +18,12 @@ import com.pixel.player.data.backup.model.BackupHistoryEntry
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.model.AudioOutputMode
+import com.pixel.player.data.model.SongMenu
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.BlurPreferences
+import com.pixel.player.data.preferences.CueFoldersPreferences
+import com.pixel.player.data.preferences.FolderGrants
 import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
@@ -66,6 +72,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
+import timber.log.Timber
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +105,7 @@ data class SettingsUiState(
     val navBarCompactMode: Boolean = false,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val libraryNavigationMode: String = LibraryNavigationMode.TAB_ROW,
+    val albumCardStyle: AlbumCardStyle = AlbumCardStyle.FADE,
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
     val keepScreenAwakeWhilePlaying: Boolean = false,
@@ -138,8 +146,10 @@ data class SettingsUiState(
     val circularQueuePlayback: Boolean = false,
     val keepPlayingSimilarSongs: Boolean = false,
     val previousButtonBehavior: PreviousButtonBehavior = PreviousButtonBehavior.DEFAULT,
+    val chapterSkipEnabled: Boolean = true,
     val swipeToQueueAction: SwipeToQueueAction = SwipeToQueueAction.DEFAULT,
     val songTapAction: SongTapAction = SongTapAction.DEFAULT,
+    val songMenu: SongMenu = SongMenu.DEFAULT,
     val hapticsEnabled: Boolean = true,
     val immersiveLyricsEnabled: Boolean = false,
     val immersiveLyricsTimeout: Long = 4000L,
@@ -150,6 +160,7 @@ data class SettingsUiState(
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
+    val lyricsAlwaysKeepScreenOn: Boolean = false,
     val backupInfoDismissed: Boolean = false,
     val isDataTransferInProgress: Boolean = false,
     val restorePlan: RestorePlan? = null,
@@ -247,6 +258,8 @@ class SettingsViewModel @Inject constructor(
     private val navidromeAccountsLoader: NavidromeAccountsLoader,
     private val backupManager: BackupManager,
     private val folderArtworkSettingsCoordinator: FolderArtworkSettingsCoordinator,
+    private val cueFoldersPreferences: CueFoldersPreferences,
+    private val folderGrants: FolderGrants,
     @ApplicationContext private val context: Context,
     @AppScope private val appScope: CoroutineScope,
     savedStateHandle: SavedStateHandle
@@ -359,6 +372,12 @@ class SettingsViewModel @Inject constructor(
             }
             userPreferencesRepository.audioOutputModeFlow.collect { mode ->
                 _uiState.update { it.copy(audioOutputMode = it.supportedOrDefault(mode)) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.albumCardStyleFlow.collect { style ->
+                _uiState.update { it.copy(albumCardStyle = style) }
             }
         }
 
@@ -515,6 +534,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.lyricsAlwaysKeepScreenOnFlow.collect { enabled ->
+                _uiState.update { it.copy(lyricsAlwaysKeepScreenOn = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.lyricsFontSizeFlow.collect { fontSizeSp ->
                 _uiState.update { it.copy(lyricsFontSizeSp = fontSizeSp) }
             }
@@ -611,6 +636,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.chapterSkipEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(chapterSkipEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.swipeToQueueActionFlow.collect { action ->
                 _uiState.update { it.copy(swipeToQueueAction = action) }
             }
@@ -619,6 +650,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.songTapActionFlow.collect { action ->
                 _uiState.update { it.copy(songTapAction = action) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.songMenuFlow.collect { menu ->
+                _uiState.update { it.copy(songMenu = menu) }
             }
         }
 
@@ -857,6 +894,12 @@ class SettingsViewModel @Inject constructor(
     fun setLibraryNavigationMode(mode: String) {
         viewModelScope.launch {
             userPreferencesRepository.setLibraryNavigationMode(mode)
+        }
+    }
+
+    fun setAlbumCardStyle(style: AlbumCardStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAlbumCardStyle(style)
         }
     }
 
@@ -1158,6 +1201,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setLyricsAlwaysKeepScreenOn(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLyricsAlwaysKeepScreenOn(enabled)
+        }
+    }
+
     fun setShowLyricsBackgroundVocals(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setShowLyricsBackgroundVocals(enabled)
@@ -1311,6 +1360,38 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    val cueFolders: StateFlow<List<String>> = cueFoldersPreferences.foldersFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    private val _cueFolderMessages = MutableSharedFlow<Int>(extraBufferCapacity = 1)
+    val cueFolderMessages: SharedFlow<Int> = _cueFolderMessages
+
+    fun addCueFolder(uri: Uri) {
+        appScope.launch {
+            try {
+                require(DocumentsContract.isTreeUri(uri))
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                cueFoldersPreferences.addFolder(uri.toString())
+                syncManager.forceRefresh()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "Could not link CUE folder")
+                folderGrants.releaseUnused(uri)
+                _cueFolderMessages.tryEmit(R.string.setcat_cue_sheets_folder_error)
+            }
+        }
+    }
+
+    fun removeCueFolders() {
+        appScope.launch {
+            val folders = cueFoldersPreferences.folders()
+            cueFoldersPreferences.clear()
+            folders.forEach { folderGrants.releaseUnused(it.toUri()) }
+            syncManager.forceRefresh()
+        }
+    }
+
     fun setUseSmoothCorners(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setUseSmoothCorners(enabled)
@@ -1332,6 +1413,12 @@ class SettingsViewModel @Inject constructor(
     fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
         viewModelScope.launch {
             userPreferencesRepository.setPlayPauseShapeStyle(style)
+        }
+    }
+
+    fun setPlayPauseMatchesSkip(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayPauseMatchesSkip(enabled)
         }
     }
 
@@ -1377,6 +1464,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setChapterSkipEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setChapterSkipEnabled(enabled)
+        }
+    }
+
     fun setSwipeToQueueAction(action: SwipeToQueueAction) {
         viewModelScope.launch {
             userPreferencesRepository.setSwipeToQueueAction(action)
@@ -1386,6 +1479,18 @@ class SettingsViewModel @Inject constructor(
     fun setSongTapAction(action: SongTapAction) {
         viewModelScope.launch {
             userPreferencesRepository.setSongTapAction(action)
+        }
+    }
+
+    fun setSongMenu(menu: SongMenu) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSongMenu(menu)
+        }
+    }
+
+    fun resetSongMenu() {
+        viewModelScope.launch {
+            userPreferencesRepository.resetSongMenu()
         }
     }
 

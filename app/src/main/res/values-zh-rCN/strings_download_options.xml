@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">已下载</string>
+    <string name="lib_empty_songs_downloaded_title">暂无已下载的歌曲</string>
+    <string name="lib_empty_albums_downloaded_title">暂无已下载的专辑</string>
+    <string name="lib_empty_artists_downloaded_title">暂无已下载的艺术家</string>
+    <string name="lib_empty_liked_downloaded_title">喜欢的歌曲均未下载</string>
+    <string name="lib_empty_downloaded_subtitle">你从服务器下载的歌曲会显示在这里。</string>
+    <string name="download_artist">下载艺术家的歌曲</string>
+    <string name="download_paused">已暂停</string>
+    <string name="download_pause_all">全部暂停</string>
+    <string name="download_resume_all">全部继续</string>
+    <string name="download_retry_all">全部重试</string>
+    <string name="download_cancel_queued">取消排队</string>
+    <string name="download_cancel_queued_title">取消排队中的下载？</string>
+    <string name="download_cancel_queued_description">所有等待中的曲目都会移出队列。正在进行的下载会继续。</string>
+    <string name="download_cancel_queued_paused_description">所有已暂停的曲目都会移出队列，已下载的部分也会一并删除。</string>
+    <string name="download_keep_queued">保留</string>
+    <string name="download_queue_paused_title">下载已暂停</string>
+    <string name="download_queue_paused_description">新的下载会加入队列，并在你继续下载后开始。</string>
+    <string name="download_queue_change_failed">无法更改下载队列。请重试。</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="other">下载已暂停。已将 %1$d 首曲目加入队列。</item>
+    </plurals>
+    <string name="download_location_title">下载位置</string>
+    <string name="download_location_search_subtitle">将下载保存到内部存储或 SD 卡</string>
+    <string name="download_location_description">新的下载会保存在这里。拥有存储访问权限的其他应用可以读取 SD 卡或 USB 存储上的文件。卸载 PixelPlayer 会删除这些文件。</string>
+    <string name="download_location_no_volume">插入 SD 卡或连接 USB 存储，即可将下载保存到其中。</string>
+    <string name="download_location_free_space">可用 %1$s</string>
+    <string name="download_location_other_volume">SD 卡或 USB 存储</string>
+    <string name="download_volume_not_connected">存储设备未连接</string>
+    <string name="download_location_unavailable">新的下载会等到此存储设备重新连接后再开始。在此之前，保存在其中的歌曲将以流媒体方式播放。</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="other">有 %1$d 个下载保存在其他位置。</item>
+    </plurals>
+    <string name="download_location_move">移到此处</string>
+    <string name="download_location_moving">正在移动下载</string>
+    <string name="download_location_move_progress">%1$d / %2$d</string>
+    <string name="download_location_stop_moving">停止</string>
+    <string name="download_location_move_no_space">可用空间不足，无法容纳所有下载。</string>
+    <string name="download_location_move_failed">部分下载无法移动，但仍可从当前位置播放。</string>
+    <string name="download_export_folder_description">选择一个文件夹（例如 Music），以便同时为新的下载另存一份副本。</string>
+</resources>

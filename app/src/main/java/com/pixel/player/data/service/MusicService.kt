@@ -37,7 +37,9 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
@@ -95,6 +97,7 @@ import com.pixel.player.data.service.player.AudioDecoderPolicy
 import com.pixel.player.data.service.player.DualPlayerEngine
 import com.pixel.player.data.service.player.FadingPlayer
 import com.pixel.player.data.service.player.MappingPlayer
+import com.pixel.player.data.service.player.ChapterPlayer
 import com.pixel.player.data.service.player.CircularQueuePlayer
 import com.pixel.player.data.service.player.CurrentCoverUpdater
 import com.pixel.player.data.service.player.PreviousButtonPlayer
@@ -142,6 +145,7 @@ import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.PlaybackSpeedUtils
 import com.pixel.player.utils.QueueEntries
 import com.pixel.player.utils.ShuffleQueuePlayerOps
+import com.pixel.player.utils.queuedByHandNext
 import com.pixel.player.utils.readQueue
 import com.pixel.player.utils.shouldUseNativeShuffle
 import com.pixel.player.utils.shuffledPlayOrder
@@ -155,6 +159,7 @@ import com.pixel.player.presentation.viewmodel.QueueOrigin
 import com.pixel.player.presentation.viewmodel.QueueStateHolder
 import com.pixel.player.presentation.viewmodel.originalPositions
 import com.pixel.player.utils.titleLabel
+import com.pixel.player.utils.withNextBehind
 import kotlin.coroutines.resume
 import kotlin.math.abs
 import java.util.UUID
@@ -285,6 +290,8 @@ class MusicService : MediaLibraryService() {
     lateinit var abLoopController: com.pixel.player.data.abloop.AbLoopController
     @Inject
     lateinit var longAudioResumeController: com.pixel.player.data.resume.LongAudioResumeController
+    @Inject
+    lateinit var chapterController: com.pixel.player.data.chapters.ChapterController
     @Inject
     lateinit var rhythmHapticsController: com.pixel.player.data.haptics.RhythmHapticsController
     @Inject
@@ -539,6 +546,10 @@ class MusicService : MediaLibraryService() {
         schedulePlaybackSnapshotPersist()
     }
 
+    private fun Player.unwrapChapterPlayer(): Player {
+        return (this as? ChapterPlayer)?.innerPlayer ?: this
+    }
+
     private fun Player.unwrapCircularQueuePlayer(): Player {
         return (this as? CircularQueuePlayer)?.innerPlayer ?: this
     }
@@ -559,7 +570,7 @@ class MusicService : MediaLibraryService() {
      * Wraps an engine player for the session, in place of [replacedPlayer] when it presents
      * another one; [unwrapSessionPlayer] is its inverse.
      */
-    private fun wrapSessionPlayer(player: Player, replacedPlayer: Player? = null): Player {
+    private fun wrapSessionPlayer(player: Player, replacedPlayer: Player? = null): ChapterPlayer {
         val fadingPlayer = FadingPlayer(
             innerPlayer = player,
             scope = serviceScope,
@@ -575,20 +586,28 @@ class MusicService : MediaLibraryService() {
         val mappingPlayer = MappingPlayer(
             innerPlayer = fadingPlayer,
             context = this,
-            previous = replacedPlayer?.unwrapCircularQueuePlayer()?.unwrapPreviousButtonPlayer() as? MappingPlayer
+            previous = replacedPlayer?.unwrapChapterPlayer()?.unwrapCircularQueuePlayer()
+                ?.unwrapPreviousButtonPlayer() as? MappingPlayer
         )
         val previousButtonPlayer = PreviousButtonPlayer(
             innerPlayer = mappingPlayer,
             behaviorProvider = { previousButtonBehavior }
         )
-        return CircularQueuePlayer(
+        val circularQueuePlayer = CircularQueuePlayer(
             innerPlayer = previousButtonPlayer,
             enabledProvider = { circularQueuePlayback }
+        )
+        // Outermost: the last song of a circular queue goes through its chapters before it wraps.
+        return ChapterPlayer(
+            innerPlayer = circularQueuePlayer,
+            chapterController = chapterController,
+            previousBehaviorProvider = { previousButtonBehavior },
+            untitledName = { index -> getString(R.string.chapter_numbered, index + 1) }
         )
     }
 
     private fun Player.unwrapToFadingPlayer(): Player =
-        unwrapCircularQueuePlayer().unwrapPreviousButtonPlayer().unwrapMappingPlayer()
+        unwrapChapterPlayer().unwrapCircularQueuePlayer().unwrapPreviousButtonPlayer().unwrapMappingPlayer()
 
     private fun Player.unwrapSessionPlayer(): Player = unwrapToFadingPlayer().unwrapFadingPlayer()
 
@@ -603,6 +622,7 @@ class MusicService : MediaLibraryService() {
             session.player = wrappedPlayer
             wrappedPlayer.addListener(playerListener)
             (oldPlayer.unwrapToFadingPlayer() as? FadingPlayer)?.abandonFade()
+            wrappedPlayer.onChaptersChanged()
         }
 
         Timber.tag("MusicService").d(logMessage)
@@ -700,6 +720,10 @@ class MusicService : MediaLibraryService() {
             }
         )
         longAudioResumeController.attach(serviceScope)
+        chapterController.attach(serviceScope)
+        serviceScope.launch {
+            chapterController.chapters.collect { (mediaSession?.player as? ChapterPlayer)?.onChaptersChanged() }
+        }
         rhythmHapticsController.attach(serviceScope)
         registerHeadsetReconnectMonitor()
 
@@ -1649,6 +1673,7 @@ class MusicService : MediaLibraryService() {
             runDestroyStep("release lyrics widget updater") { lyricsWidgetUpdater.release() }
             runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
             runDestroyStep("detach long audio resume") { longAudioResumeController.detach() }
+            runDestroyStep("detach chapters") { chapterController.detach() }
             runDestroyStep("detach A-B loop") { abLoopController.detach() }
             runDestroyStep("release rhythm haptics") { rhythmHapticsController.detach() }
             runDestroyStep("detach song start monitor") { songStartMonitor.detach() }
@@ -1831,6 +1856,8 @@ class MusicService : MediaLibraryService() {
             // the queue metadata persisted here. Rebuilding hundreds of items for those updates
             // puts the same work back on the next/previous transition hot path.
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                // Songs that join a queue ExoPlayer shuffles get random places in its order.
+                if (isNativeShuffleOn) shuffleBehindHandQueue()
                 queueRestore.onQueueChanged(isEmpty = timeline.isEmpty)
                 playbackSnapshotItemCache.invalidate()
                 keepPlayingController.onPlaybackChanged()
@@ -2759,7 +2786,8 @@ class MusicService : MediaLibraryService() {
         original = original,
         originalPlaylistIds = originalPlaylistIds,
         queued = entries.map { it.mediaId to MediaItemBuilder.playlistIdOf(it) },
-        savedPositions = entries.map(MediaItemBuilder::originalPositionOf)
+        savedPositions = entries.map(MediaItemBuilder::originalPositionOf),
+        queuedByHand = entries.map(MediaItemBuilder::isQueuedByHand)
     )
 
     private fun snapshotItemOf(mediaItem: MediaItem, originalPosition: Int?): PlaybackQueueItemSnapshot? {
@@ -2787,6 +2815,13 @@ class MusicService : MediaLibraryService() {
             filePath = metadata.extras
                 ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH)
                 ?.takeIf { it.isNotBlank() },
+            cueStartMs = metadata.extras
+                ?.takeIf { it.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS) }
+                ?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS),
+            cueEndMs = metadata.extras
+                ?.takeIf { it.containsKey(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS) }
+                ?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS),
+            queuedByHandAtMs = MediaItemBuilder.queuedByHandAtOf(mediaItem),
         )
     }
 
@@ -3038,7 +3073,12 @@ class MusicService : MediaLibraryService() {
         // A station comes back as the station (name, stream type), not the last song it announced.
         RadioStationMedia.stationUuid(snapshotItem.mediaId)
             ?.let(radioStations::get)
-            ?.let { station -> return MediaItemBuilder.build(RadioStationMedia.toSong(station)) }
+            ?.let { station ->
+                return MediaItemBuilder.withQueuedByHandAt(
+                    MediaItemBuilder.build(RadioStationMedia.toSong(station)),
+                    snapshotItem.queuedByHandAtMs
+                )
+            }
 
         val metadataBuilder = MediaMetadata.Builder()
         snapshotItem.title?.takeIf { it.isNotBlank() }?.let { metadataBuilder.setTitle(it) }
@@ -3072,14 +3112,19 @@ class MusicService : MediaLibraryService() {
             }
             snapshotItem.filePath?.let { putString(MediaItemBuilder.EXTERNAL_EXTRA_FILE_PATH, it) }
             snapshotItem.originalPosition?.let { putInt(MediaItemBuilder.EXTRA_ORIGINAL_POSITION, it) }
+            snapshotItem.cueStartMs?.let { putLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_START_MS, it) }
+            snapshotItem.cueEndMs?.let { putLong(MediaItemBuilder.EXTERNAL_EXTRA_CUE_END_MS, it) }
+            snapshotItem.queuedByHandAtMs?.let { putLong(MediaItemBuilder.EXTRA_QUEUED_BY_HAND_AT, it) }
         }
         metadataBuilder.setExtras(extras)
 
-        return MediaItem.Builder()
+        val itemBuilder = MediaItem.Builder()
             .setMediaId(snapshotItem.mediaId)
             .setUri(MediaItemBuilder.playbackUri(snapshotItem.uri))
             .setMediaMetadata(metadataBuilder.build())
-            .build()
+        MediaItemBuilder.cueClippingConfiguration(snapshotItem.cueStartMs, snapshotItem.cueEndMs)
+            ?.let(itemBuilder::setClippingConfiguration)
+        return itemBuilder.build()
     }
 
     private fun getOpenAppPendingIntent(): PendingIntent {
@@ -3330,8 +3375,21 @@ class MusicService : MediaLibraryService() {
     }
 
     private fun setNativeShuffle(player: Player, enabled: Boolean) {
+        if (enabled && !isNativeShuffleOn) shuffleBehindHandQueue()
         isNativeShuffleOn = enabled
         if (player.shuffleModeEnabled != enabled) player.shuffleModeEnabled = enabled
+    }
+
+    /** Makes ExoPlayer's shuffle play the songs queued by hand that come next before the others. */
+    private fun shuffleBehindHandQueue() {
+        val player = engine.presentedPlayer as? ExoPlayer ?: return
+        val next = player.queuedByHandNext()
+        if (next.isEmpty()) return
+        val playOrder = player.currentTimeline.shuffledPlayOrder()
+        val order = playOrder.withNextBehind(player.currentMediaItemIndex, next.toList())
+        if (order != playOrder) {
+            player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), System.nanoTime()))
+        }
     }
 
     /** [isApplied] tells the app that the queue already is as [enabled] says and stays as it is. */
@@ -3517,9 +3575,9 @@ class MusicService : MediaLibraryService() {
 
     /**
      * @param exposeInternalArtwork the request comes from this app's own controller. Its items
-     *   also keep their playlist tag: the rebuilt items come from the library and would
-     *   otherwise drop it, turning off the playlist's transitions. Only the app itself is
-     *   trusted to set it.
+     *   also keep what belongs to their queue entry, such as the playlist tag: the rebuilt items
+     *   come from the library and would otherwise drop it, turning off the playlist's
+     *   transitions. Only the app itself is trusted to set it.
      */
     private suspend fun resolveMediaItemsByIds(
         requestedItems: List<MediaItem>,
@@ -3544,7 +3602,7 @@ class MusicService : MediaLibraryService() {
             when {
                 song == null -> requested
                 exposeInternalArtwork ->
-                    MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), MediaItemBuilder.playlistIdOf(requested))
+                    MediaItemBuilder.withEntryTagsOf(entry = requested, item = MediaItemBuilder.build(song))
                 else -> MediaItemBuilder.buildForExternalController(this, song)
             }
         }

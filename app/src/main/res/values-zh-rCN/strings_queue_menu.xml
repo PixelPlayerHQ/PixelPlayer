@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">最后播放</string>
+    <string name="toast_playing_last">将在最后播放</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="other">%d 首歌曲将在最后播放</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">仅前 %1$d 个专辑将在最后播放</string>
+    <string name="player_albums_will_play_last_format">%1$d 个专辑将在最后播放</string>
+    <string name="setcat_add_to_queue_description">将歌曲添加到你之前加入队列的歌曲之后、其余歌曲之前。</string>
+    <string name="setcat_song_tap_ask_description">每次点击歌曲时显示选项。</string>
+    <string name="song_menu_title">歌曲菜单</string>
+    <string name="song_menu_subtitle">选择歌曲三点菜单中的操作及其顺序。</string>
+    <string name="song_menu_visible_title">已显示的操作</string>
+    <string name="song_menu_hidden_title">已隐藏的操作</string>
+    <string name="song_menu_show_action">显示操作</string>
+    <string name="song_menu_hide_action">隐藏操作</string>
+    <string name="song_menu_reset_title">重置歌曲菜单</string>
+    <string name="song_menu_reset_body">要按默认顺序显示所有操作吗？</string>
+</resources>

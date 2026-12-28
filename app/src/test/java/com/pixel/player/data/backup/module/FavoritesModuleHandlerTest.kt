@@ -210,4 +210,47 @@ class FavoritesModuleHandlerTest {
             )
         }
     }
+
+    @Test
+    fun `the order of the liked songs comes back on another device`() = runTest {
+        coEvery { favoritesDao.getAllFavoritesOnce() } returns listOf(
+            favorite(1L).copy(customPosition = 2),
+            favorite(2L).copy(customPosition = 1),
+            favorite(3L).copy(isFavorite = false, customPosition = 3)
+        )
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(1L, "One"), summary(2L, "Two"), summary(3L, "Three"))
+        val payload = handler.export()
+
+        coEvery { favoritesDao.getAllFavoritesOnce() } returns emptyList()
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41L, "One"), summary(42L, "Two"), summary(43L, "Three"))
+        handler.restore(payload)
+
+        coVerify(exactly = 1) {
+            favoritesDao.replaceAll(
+                listOf(favorite(41L).copy(customPosition = 2), favorite(42L).copy(customPosition = 1))
+            )
+        }
+    }
+
+    @Test
+    fun `a backup from before the custom order leaves liked songs in their place`() = runTest {
+        coEvery { favoritesDao.getAllFavoritesOnce() } returns listOf(favorite(123L).copy(customPosition = 7))
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(123L, "Song"))
+
+        handler.restore(songPayload)
+
+        coVerify(exactly = 1) { favoritesDao.replaceAll(listOf(favorite(123L).copy(customPosition = 7))) }
+    }
+
+    @Test
+    fun `a favorite found later takes its place, also when it was unliked before`() = runTest {
+        handler.restore(songPayload.replace("\"isFavorite\": true", "\"isFavorite\": true, \"customPosition\": 4"))
+        coEvery { favoritesDao.getAllFavoritesOnce() } returns
+            listOf(favorite(999L).copy(isFavorite = false, customPosition = 9))
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(999L, "Song"))
+
+        handler.applyPending(pendingStore)
+
+        coVerify(exactly = 1) { favoritesDao.insertAll(listOf(favorite(999L).copy(customPosition = 4))) }
+    }
 }

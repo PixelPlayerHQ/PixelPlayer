@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Album cards in the Library grid (Settings > Appearance and the Library's sort sheet) -->
+    <string name="album_card_style_title">Album cards</string>
+    <string name="album_card_style_subtitle">How albums look in the Library grid.</string>
+    <string name="album_card_style_fade">Fade</string>
+    <string name="album_card_style_fade_desc">The cover fades into the color of the card.</string>
+    <string name="album_card_style_clean">Full cover</string>
+    <string name="album_card_style_clean_desc">The whole cover, with the title below it.</string>
+    <string name="album_card_style_cover_only">Cover only</string>
+    <string name="album_card_style_cover_only_desc">Only the cover, without text.</string>
+    <!-- Read by screen readers for a card without text. 1: album title, 2: artist -->
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+
+    <!-- Custom icon of a playlist cover -->
+    <string name="playlist_icon_custom">Custom icon</string>
+    <string name="playlist_icon_custom_hint">To use your own icon, pick an image with a transparent background.</string>
+    <string name="playlist_icon_needs_transparency">This image has no transparent background, so it would only show as a filled square. Pick another one, such as a PNG with transparency.</string>
+    <string name="playlist_icon_unusable">Couldn\'t use this image. Pick another one.</string>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Albumkarten</string>
+    <string name="album_card_style_subtitle">Wie Alben im Raster der Bibliothek aussehen.</string>
+    <string name="album_card_style_fade">Verlauf</string>
+    <string name="album_card_style_fade_desc">Das Cover geht sanft in die Farbe der Karte über.</string>
+    <string name="album_card_style_clean">Ganzes Cover</string>
+    <string name="album_card_style_clean_desc">Das ganze Cover, darunter der Titel.</string>
+    <string name="album_card_style_cover_only">Nur Cover</string>
+    <string name="album_card_style_cover_only_desc">Nur das Cover, ohne Text.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Eigenes Icon</string>
+    <string name="playlist_icon_custom_hint">Wähle für ein eigenes Icon ein Bild mit transparentem Hintergrund.</string>
+    <string name="playlist_icon_needs_transparency">Dieses Bild hat keinen transparenten Hintergrund und wäre nur als ausgefülltes Quadrat zu sehen. Wähle ein anderes, zum Beispiel ein PNG mit Transparenz.</string>
+    <string name="playlist_icon_unusable">Dieses Bild konnte nicht verwendet werden. Wähle ein anderes.</string>
+</resources>

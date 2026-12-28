@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Thẻ album</string>
+    <string name="album_card_style_subtitle">Cách album hiển thị trong lưới Thư viện.</string>
+    <string name="album_card_style_fade">Mờ dần</string>
+    <string name="album_card_style_fade_desc">Ảnh bìa mờ dần vào màu của thẻ.</string>
+    <string name="album_card_style_clean">Ảnh bìa đầy đủ</string>
+    <string name="album_card_style_clean_desc">Toàn bộ ảnh bìa, tiêu đề nằm bên dưới.</string>
+    <string name="album_card_style_cover_only">Chỉ ảnh bìa</string>
+    <string name="album_card_style_cover_only_desc">Chỉ có ảnh bìa, không có chữ.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Biểu tượng tùy chỉnh</string>
+    <string name="playlist_icon_custom_hint">Để dùng biểu tượng của riêng bạn, hãy chọn ảnh có nền trong suốt.</string>
+    <string name="playlist_icon_needs_transparency">Ảnh này không có nền trong suốt nên sẽ chỉ hiện thành một ô vuông đặc. Hãy chọn ảnh khác, chẳng hạn ảnh PNG có nền trong suốt.</string>
+    <string name="playlist_icon_unusable">Không thể dùng ảnh này. Hãy chọn ảnh khác.</string>
+</resources>

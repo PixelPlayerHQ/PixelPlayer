@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Karty albumov</string>
+    <string name="album_card_style_subtitle">Ako vyzerajú albumy v mriežke knižnice.</string>
+    <string name="album_card_style_fade">Prechod</string>
+    <string name="album_card_style_fade_desc">Obal plynulo prechádza do farby karty.</string>
+    <string name="album_card_style_clean">Celý obal</string>
+    <string name="album_card_style_clean_desc">Celý obal s názvom pod ním.</string>
+    <string name="album_card_style_cover_only">Iba obal</string>
+    <string name="album_card_style_cover_only_desc">Iba obal, bez textu.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Vlastná ikona</string>
+    <string name="playlist_icon_custom_hint">Ak chcete použiť vlastnú ikonu, vyberte obrázok s priehľadným pozadím.</string>
+    <string name="playlist_icon_needs_transparency">Tento obrázok nemá priehľadné pozadie, takže by sa zobrazil iba ako vyplnený štvorec. Vyberte iný, napríklad PNG s priehľadnosťou.</string>
+    <string name="playlist_icon_unusable">Tento obrázok sa nedá použiť. Vyberte iný.</string>
+</resources>

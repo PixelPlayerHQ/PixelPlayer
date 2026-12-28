@@ -450,7 +450,8 @@ class MainActivity : ComponentActivity() {
                 colorSchemePairOverride = appWideNowPlayingScheme,
                 themePreset = appTheme.preset,
                 useSystemFont = appTheme.interfaceAppearance.useSystemFont,
-                titleFont = appTheme.titleFont
+                titleFont = appTheme.titleFont,
+                variedAlbumTitles = appTheme.variedAlbumTitles
             ) {
                 var showAnimatedSplash by remember { mutableStateOf(playAnimatedSplash) }
                 var openedFromSetup by remember { mutableStateOf(false) }
@@ -621,7 +622,7 @@ class MainActivity : ComponentActivity() {
             }
 
             intent.action == MainActivityIntentContract.ACTION_OPEN_DOWNLOADS -> {
-                pendingRoute.request(Screen.CloudDownloads.route)
+                pendingRoute.request(Screen.CloudDownloads.createRoute())
                 intent.action = null
             }
 
@@ -901,6 +902,7 @@ class MainActivity : ComponentActivity() {
                 Screen.EasterEgg.route,
                 Screen.WordDelimiterConfig.route,
                 Screen.ExcludedDirectories.route,
+                Screen.HiddenSongs.route,
                 Screen.AudioBookmarks.route,
                 Screen.AudioBookmarkFolder.route,
                 Screen.CloudDownloads.route,

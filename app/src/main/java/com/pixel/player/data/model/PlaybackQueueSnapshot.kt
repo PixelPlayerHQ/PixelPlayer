@@ -21,6 +21,11 @@ data class PlaybackQueueItemSnapshot(
     val originalPosition: Int? = null,
     /** The song's file, whose tags ReplayGain and smart crossfade read. */
     val filePath: String? = null,
+    /** CUE sheet track window inside [uri]; null for ordinary songs. */
+    val cueStartMs: Long? = null,
+    val cueEndMs: Long? = null,
+    /** When the user queued the item with Play next or Add to queue; null for the other ones. */
+    val queuedByHandAtMs: Long? = null,
 )
 
 @Immutable

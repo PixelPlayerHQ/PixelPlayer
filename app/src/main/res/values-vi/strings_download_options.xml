@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">Đã tải xuống</string>
+    <string name="lib_empty_songs_downloaded_title">Chưa có bài hát nào được tải xuống</string>
+    <string name="lib_empty_albums_downloaded_title">Chưa có album nào được tải xuống</string>
+    <string name="lib_empty_artists_downloaded_title">Chưa có nghệ sĩ nào được tải xuống</string>
+    <string name="lib_empty_liked_downloaded_title">Chưa có bài hát đã thích nào được tải xuống</string>
+    <string name="lib_empty_downloaded_subtitle">Các bài hát bạn tải xuống từ máy chủ sẽ xuất hiện tại đây.</string>
+    <string name="download_artist">Tải xuống nghệ sĩ</string>
+    <string name="download_paused">Đã tạm dừng</string>
+    <string name="download_pause_all">Dừng tất cả</string>
+    <string name="download_resume_all">Tiếp tục tất cả</string>
+    <string name="download_retry_all">Thử lại tất cả</string>
+    <string name="download_cancel_queued">Hủy mục đang chờ</string>
+    <string name="download_cancel_queued_title">Hủy các bản tải xuống đang chờ?</string>
+    <string name="download_cancel_queued_description">Tất cả bài hát đang chờ sẽ bị xóa khỏi hàng đợi. Các bản tải xuống đang chạy vẫn tiếp tục.</string>
+    <string name="download_cancel_queued_paused_description">Tất cả bài hát đang tạm dừng sẽ bị xóa khỏi hàng đợi, cùng với phần đã tải xuống.</string>
+    <string name="download_keep_queued">Giữ lại</string>
+    <string name="download_queue_paused_title">Đã tạm dừng tải xuống</string>
+    <string name="download_queue_paused_description">Các bản tải xuống mới được thêm vào hàng đợi và bắt đầu khi bạn tiếp tục.</string>
+    <string name="download_queue_change_failed">Không thể thay đổi hàng đợi tải xuống. Hãy thử lại.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="other">Đang tạm dừng tải xuống. Đã thêm %1$d bài hát vào hàng đợi.</item>
+    </plurals>
+    <string name="download_location_title">Vị trí tải xuống</string>
+    <string name="download_location_search_subtitle">Lưu bản tải xuống vào bộ nhớ trong hoặc thẻ SD</string>
+    <string name="download_location_description">Các bản tải xuống mới được lưu tại đây. Ứng dụng khác có quyền truy cập bộ nhớ có thể đọc các tệp trên thẻ SD hoặc bộ nhớ USB. Gỡ cài đặt PixelPlayer sẽ xóa các tệp này.</string>
+    <string name="download_location_no_volume">Lắp thẻ SD hoặc kết nối bộ nhớ USB để lưu bản tải xuống vào đó.</string>
+    <string name="download_location_free_space">Còn trống %1$s</string>
+    <string name="download_location_other_volume">Thẻ SD hoặc bộ nhớ USB</string>
+    <string name="download_volume_not_connected">Bộ nhớ chưa được kết nối</string>
+    <string name="download_location_unavailable">Các bản tải xuống mới sẽ chờ đến khi bộ nhớ này được kết nối lại. Cho đến lúc đó, bài hát lưu trên đó sẽ được phát trực tuyến.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="other">%1$d bản tải xuống được lưu ở vị trí khác.</item>
+    </plurals>
+    <string name="download_location_move">Chuyển vào đây</string>
+    <string name="download_location_moving">Đang chuyển các bản tải xuống</string>
+    <string name="download_location_move_progress">%1$d / %2$d</string>
+    <string name="download_location_stop_moving">Dừng</string>
+    <string name="download_location_move_no_space">Không đủ dung lượng trống cho tất cả các bản tải xuống.</string>
+    <string name="download_location_move_failed">Không thể chuyển một số bản tải xuống. Chúng vẫn phát được từ vị trí hiện tại.</string>
+    <string name="download_export_folder_description">Chọn một thư mục, chẳng hạn Music, để cũng lưu bản sao riêng cho các bài tải xuống mới.</string>
+</resources>

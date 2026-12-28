@@ -130,6 +130,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.presentation.components.isOverflowing
 import com.pixel.player.presentation.components.verticalScrollIfNeeded
+import com.pixel.player.data.model.actionsIn
+import com.pixel.player.presentation.components.PlaylistBottomSheet
+import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.AudioBookmarksViewModel
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -294,6 +297,7 @@ fun FullPlayerContent(
     val song = currentSong ?: retainedSong ?: return
     var foldableRightPane by panels::sidePane
     var showSongInfoBottomSheet by rememberSaveable { mutableStateOf(false) }
+    var showAddToPlaylistSheet by remember { mutableStateOf(false) }
     var showLyricsSheet by panels::isLyricsSheetOpen
     val lyricsSheetVisibility = remember { MutableTransitionState(showLyricsSheet) }
     lyricsSheetVisibility.targetState = showLyricsSheet
@@ -631,6 +635,8 @@ fun FullPlayerContent(
     }
 
     fun predictSkipCarouselIndex(direction: SkipDirection): Int? {
+        val positionMs = latestCurrentPositionProvider()
+        if (direction == SkipDirection.NEXT && playerViewModel.nextStaysInSong(latestSongId, positionMs)) return null
         val queueSnapshot = latestQueue
         val baseIndex = pendingCarouselIndex
             ?: latestCurrentQueueIndex
@@ -646,9 +652,7 @@ fun FullPlayerContent(
             SkipDirection.PREVIOUS -> predictSkipPreviousCarouselIndex(
                 currentIndex = baseIndex,
                 queue = queueSnapshot,
-                restartsCurrentTrack = playerViewModel.previousButtonRestartsAt(
-                    latestCurrentPositionProvider()
-                ),
+                restartsCurrentTrack = playerViewModel.previousStaysInSong(latestSongId, positionMs),
                 repeatMode = latestRepeatMode,
                 isExternalOutputActive = latestIsExternalOutputActive
             )
@@ -750,7 +754,11 @@ fun FullPlayerContent(
             onPrevious = onPreviousWithOptimisticCarousel,
             onPlayPause = onPlayPause,
             onNext = onNextWithOptimisticCarousel,
-            transportPlayPauseColors = transportPlayPauseColors,
+            transportPlayPauseColors = if (nowPlayingControls.playPauseMatchesSkip) {
+                transportSkipButtonColors
+            } else {
+                transportPlayPauseColors
+            },
             transportSkipColors = transportSkipButtonColors,
             isShuffleEnabledProvider = isShuffleEnabledProvider,
             repeatModeProvider = repeatModeProvider,
@@ -770,6 +778,10 @@ fun FullPlayerContent(
             isTimerActive = isTimerActive || isEndOfTrackTimerActive,
             onEqualizerClick = onEqualizerClick,
             onVisualizerClick = onVisualizerClick,
+            canAddToPlaylist = remember(song.id, song.contentUriString, song.path) {
+                SongAction.ADD_TO_PLAYLIST in song.actionsIn(context.dataDir)
+            },
+            onAddToPlaylistClick = { showAddToPlaylistSheet = true },
             isLiveStation = RadioStationMedia.isStation(song.id),
             isExpressive = isExpressive
         )
@@ -1240,6 +1252,29 @@ fun FullPlayerContent(
             onDismiss = { showTimerSheet = false }
         )
     }
+    if (showAddToPlaylistSheet) {
+        PlayerAddToPlaylistSheet(
+            song = song,
+            playerViewModel = playerViewModel,
+            onDismiss = { showAddToPlaylistSheet = false }
+        )
+    }
+}
+
+/** Keeps the song it was opened for, also when the next one starts meanwhile. */
+@Composable
+private fun PlayerAddToPlaylistSheet(song: Song, playerViewModel: PlayerViewModel, onDismiss: () -> Unit) {
+    val songs = remember { persistentListOf(song) }
+    val playlistViewModel: PlaylistViewModel = hiltViewModel()
+    val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+    PlaylistBottomSheet(
+        playlistUiState = playlistUiState,
+        songs = songs,
+        onDismiss = onDismiss,
+        bottomBarHeight = 0.dp,
+        playerViewModel = playerViewModel,
+        playlistViewModel = playlistViewModel
+    )
 }
 
 
@@ -1426,6 +1461,8 @@ private fun FullPlayerControlsSection(
     isTimerActive: Boolean,
     onEqualizerClick: () -> Unit,
     onVisualizerClick: () -> Unit,
+    canAddToPlaylist: Boolean,
+    onAddToPlaylistClick: () -> Unit,
     isLiveStation: Boolean,
     /** Larger transport buttons, and no favorite button in the toolbar: it is beside the title. */
     isExpressive: Boolean
@@ -1567,19 +1604,31 @@ private fun FullPlayerControlsSection(
                         checkedContentColor = colors.primary.content,
                         onClick = onVisualizerClick
                     )
+                    PlayerToolbarButton.ADD_TO_PLAYLIST -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        isToggle = false,
+                        checked = false,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
+                        onClick = onAddToPlaylistClick
+                    )
                 }
             }
-            val shownButtons = when {
-                isLiveStation -> LiveStationToolbarButtons
-                isExpressive -> toolbarButtons - PlayerToolbarButton.FAVORITE
-                else -> toolbarButtons
+            // The expressive layout has the favorite button beside the title, and a file opened from
+            // another app can't be in a playlist.
+            val unavailableButtons = remember(isExpressive, canAddToPlaylist) {
+                buildSet {
+                    if (isExpressive) add(PlayerToolbarButton.FAVORITE)
+                    if (!canAddToPlaylist) add(PlayerToolbarButton.ADD_TO_PLAYLIST)
+                }
             }
-            val menuButtons = remember(toolbarButtons, isLiveStation, isExpressive) {
-                when {
-                    isLiveStation -> emptyList()
-                    isExpressive ->
-                        PlayerToolbarButton.entries - toolbarButtons.toSet() - PlayerToolbarButton.FAVORITE
-                    else -> PlayerToolbarButton.entries - toolbarButtons.toSet()
+            val shownButtons = if (isLiveStation) LiveStationToolbarButtons else toolbarButtons - unavailableButtons
+            val menuButtons = remember(toolbarButtons, isLiveStation, unavailableButtons) {
+                if (isLiveStation) {
+                    emptyList()
+                } else {
+                    PlayerToolbarButton.entries - toolbarButtons.toSet() - unavailableButtons
                 }
             }
             PlayerControlsToolbar(
@@ -2136,6 +2185,7 @@ private fun SongMetadataDisplaySection(
     ) {
         song?.let { currentSong ->
             PlayerSongInfo(
+                songId = currentSong.id,
                 title = titleLabel(currentSong.title),
                 artist = artistLabel(currentSong.displayArtist),
                 isExplicit = currentSong.isExplicit,
@@ -2689,6 +2739,7 @@ private data class DelayedContentFrame(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlayerSongInfo(
+    songId: String,
     title: String,
     artist: String,
     isExplicit: Boolean,
@@ -2782,6 +2833,14 @@ private fun PlayerSongInfo(
                 canScroll = isPlayingProvider()
             )
         }
+        PlayerChapterLine(
+            songId = songId,
+            style = artistStyle,
+            gradientEdgeColor = gradientEdgeColor,
+            expansionFractionProvider = expansionFractionProvider,
+            isPlayingProvider = isPlayingProvider,
+            onSeek = playerViewModel::seekTo
+        )
     }
 }
 

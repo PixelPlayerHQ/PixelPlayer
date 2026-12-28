@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Urutan Kustom</string>
+    <string name="custom_order_change">Ubah urutan</string>
+    <string name="custom_order_move_to_top">Pindahkan %1$s ke paling atas</string>
+    <string name="custom_order_save_failed">Tidak dapat menyimpan urutan</string>
+</resources>

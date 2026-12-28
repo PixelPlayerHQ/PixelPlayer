@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Hide from library</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Hide %1$d song?</item>
+        <item quantity="other">Hide %1$d songs?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Hidden songs don\'t show up in the library, search, playlists or mixes. Their files, likes and plays are kept. You can bring them back in Settings &gt; Music Management &gt; Hidden songs.</string>
+    <string name="hide_songs_dialog_confirm">Hide</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d song hidden from the library</item>
+        <item quantity="other">%1$d songs hidden from the library</item>
+    </plurals>
+    <string name="hidden_songs_title">Hidden songs</string>
+    <string name="hidden_songs_subtitle">See the songs you hid and bring them back</string>
+    <string name="hidden_songs_description">These songs stay out of your library. Once shown again, they are back with their likes, plays and places in playlists.</string>
+    <string name="hidden_songs_show">Show again</string>
+    <string name="hidden_songs_show_all">Show all again</string>
+    <string name="cd_hidden_songs_show">Show %1$s again</string>
+    <string name="hidden_songs_empty_title">No hidden songs</string>
+    <string name="hidden_songs_empty_body">To hide a song, open its menu and choose Hide from library.</string>
+    <string name="backup_section_hidden_songs">Hidden songs</string>
+    <string name="backup_section_hidden_songs_desc">Songs you hid from the library.</string>
+</resources>

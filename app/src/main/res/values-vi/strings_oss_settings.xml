@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Phát ngay</string>
     <string name="setcat_song_tap_action_play_now_description">Thay thế hàng đợi và phát bài hát ngay lập tức.</string>
     <string name="setcat_song_tap_action_ask">Hỏi tôi</string>
-    <string name="setcat_song_tap_action_ask_description">Hiển thị ba lựa chọn mỗi lần bạn nhấn vào bài hát.</string>
     <string name="mix_exclude_song">Loại khỏi Mix</string>
     <string name="mix_include_song">Thêm vào Mix</string>
     <string name="mix_exclude_album">Loại album khỏi Mix</string>

@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Reproduzir agora</string>
     <string name="setcat_song_tap_action_play_now_description">Substitui a fila e reproduz a música imediatamente.</string>
     <string name="setcat_song_tap_action_ask">Perguntar</string>
-    <string name="setcat_song_tap_action_ask_description">Mostra as três opções sempre que você tocar em uma música.</string>
     <string name="mix_exclude_song">Excluir do Mix</string>
     <string name="mix_include_song">Incluir no Mix</string>
     <string name="mix_exclude_album">Excluir álbum do Mix</string>

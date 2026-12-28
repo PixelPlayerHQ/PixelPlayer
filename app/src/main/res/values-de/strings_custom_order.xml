@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Eigene Reihenfolge</string>
+    <string name="custom_order_change">Reihenfolge ändern</string>
+    <string name="custom_order_move_to_top">%1$s ganz nach oben verschieben</string>
+    <string name="custom_order_save_failed">Die Reihenfolge konnte nicht gespeichert werden</string>
+</resources>

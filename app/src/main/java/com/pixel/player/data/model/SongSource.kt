@@ -62,7 +62,10 @@ enum class SongAction {
     /** Start a radio from the song, or keep it out of mixes. */
     MIX,
     FIND_ON_MUSICBRAINZ,
-    OPEN_LIBRARY_PAGES
+    OPEN_LIBRARY_PAGES,
+
+    /** Take the song out of the library while its file stays. */
+    HIDE
 }
 
 private val LIBRARY_ACTIONS: Set<SongAction> = EnumSet.of(
@@ -83,11 +86,16 @@ fun Song.actionsIn(appStorage: File): Set<SongAction> {
     when (SongSource.of(this)) {
         SongSource.LOCAL -> {
             actions += LIBRARY_ACTIONS
-            actions += SongAction.SHARE_FILE
-            actions += SongAction.EDIT_TAGS
-            actions += SongAction.DELETE_FILE
-            actions += SongAction.SET_AS_TONE
-            if (isUserFile(path, appStorage)) actions += SongAction.SAVE_LYRICS_NEXT_TO_FILE
+            actions += SongAction.HIDE
+            if (!isCueTrack) {
+                // File actions target the song's own file. A CUE track has no file of its own:
+                // editing, deleting or ringtoning would hit the whole album image.
+                actions += SongAction.SHARE_FILE
+                actions += SongAction.EDIT_TAGS
+                actions += SongAction.DELETE_FILE
+                actions += SongAction.SET_AS_TONE
+                if (isUserFile(path, appStorage)) actions += SongAction.SAVE_LYRICS_NEXT_TO_FILE
+            }
         }
 
         SongSource.SERVER -> {

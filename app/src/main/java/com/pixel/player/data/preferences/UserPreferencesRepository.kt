@@ -25,7 +25,9 @@ import com.pixel.player.data.model.AudioOutputMode
 import com.pixel.player.data.model.TransitionSettings
 import com.pixel.player.data.service.SleepTimerRequest
 import com.pixel.player.data.equalizer.EqualizerPreset
+import com.pixel.player.data.model.SongMenu
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.playlist.moveInCustomOrder
 import com.pixel.player.data.update.UpdateChannel
 import com.pixel.player.utils.PlaybackSpeedUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -174,6 +176,9 @@ class UserPreferencesRepository(
         PreferencesKeys.LAST_SYNC_TIMESTAMP.name,
         "cloud_download_export_tree_uri",
         "cloud_download_export_tree_name",
+        // The queue and the volumes of this device.
+        DownloadPreferencesRepository.PAUSED.name,
+        DownloadPreferencesRepository.VOLUME_ID.name,
         "listenbrainz_token",
         "lastfm_session_key",
         PreferencesKeys.UPDATE_CHANNEL.name,
@@ -213,6 +218,7 @@ class UserPreferencesRepository(
         val FAVORITE_SONG_IDS = stringSetPreferencesKey("favorite_song_ids")
         val USER_PLAYLISTS = stringPreferencesKey("user_playlists_json_v1")
         val PLAYLIST_SONG_ORDER_MODES = stringPreferencesKey("playlist_song_order_modes")
+        val PLAYLISTS_CUSTOM_ORDER = stringPreferencesKey("playlists_custom_order")
 
         val SONGS_SORT_OPTION = stringPreferencesKey("songs_sort_option")
         val SONGS_SECONDARY_SORT_OPTION = stringPreferencesKey("songs_secondary_sort_option")
@@ -340,6 +346,7 @@ class UserPreferencesRepository(
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
         val MINI_PLAYER_PROGRESS_STYLE = stringPreferencesKey("mini_player_progress_style")
         val PLAY_PAUSE_SHAPE_STYLE = stringPreferencesKey("play_pause_shape_style")
+        val PLAY_PAUSE_MATCHES_SKIP = booleanPreferencesKey("play_pause_matches_skip")
         val COVER_DOUBLE_TAP_SEEK = booleanPreferencesKey("cover_double_tap_seek")
         /** Comma-separated [PlayerToolbarButton.storageKey]s in display order. */
         val PLAYER_TOOLBAR_BUTTONS = stringPreferencesKey("player_toolbar_buttons")
@@ -348,8 +355,10 @@ class UserPreferencesRepository(
         val KEEP_PLAYING_SIMILAR_SONGS = booleanPreferencesKey("keep_playing_similar_songs")
         val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
+        val CHAPTER_SKIP_ENABLED = booleanPreferencesKey("chapter_skip_enabled")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
         val SONG_TAP_ACTION = stringPreferencesKey("song_tap_action")
+        val SONG_MENU = stringPreferencesKey("song_menu")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val ADVANCED_PERFORMANCE_DIAGNOSTICS_ENABLED =
             booleanPreferencesKey("advanced_performance_diagnostics_enabled")
@@ -366,7 +375,10 @@ class UserPreferencesRepository(
         val IS_GENRE_GRID_VIEW = booleanPreferencesKey("is_genre_grid_view")
 
         val IS_ALBUMS_LIST_VIEW = booleanPreferencesKey("is_albums_list_view")
+        val ALBUM_CARD_STYLE = stringPreferencesKey("album_card_style")
         val IS_PLAYLISTS_GRID_VIEW = booleanPreferencesKey("is_playlists_grid_view")
+        val IS_PLAYLISTS_GRID_COMPACT = booleanPreferencesKey("is_playlists_grid_compact")
+        val IS_PLAYLIST_PICKER_GRID_VIEW = booleanPreferencesKey("is_playlist_picker_grid_view")
         val SHOW_SCROLLBAR = booleanPreferencesKey("show_scrollbar")
 
         val COLLAGE_PATTERN = stringPreferencesKey("collage_pattern")
@@ -1155,6 +1167,17 @@ class UserPreferencesRepository(
         }
     }
 
+    val albumCardStyleFlow: Flow<AlbumCardStyle> =
+        dataStore.data.map { preferences ->
+            AlbumCardStyle.fromStorageKey(preferences[PreferencesKeys.ALBUM_CARD_STYLE])
+        }.distinctUntilChanged()
+
+    suspend fun setAlbumCardStyle(style: AlbumCardStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.ALBUM_CARD_STYLE] = style.storageKey
+        }
+    }
+
     /** Grid layout for the Playlists tab and the Folders tab's playlist view. */
     val isPlaylistsGridViewFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
@@ -1164,6 +1187,30 @@ class UserPreferencesRepository(
     suspend fun setPlaylistsGridView(isGrid: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.IS_PLAYLISTS_GRID_VIEW] = isGrid
+        }
+    }
+
+    /** Smaller cards, more of them in a row, wherever playlists are shown as a grid. */
+    val isPlaylistsGridCompactFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLISTS_GRID_COMPACT] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setPlaylistsGridCompact(isCompact: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLISTS_GRID_COMPACT] = isCompact
+        }
+    }
+
+    /** Grid layout for the sheet that adds songs to playlists. */
+    val isPlaylistPickerGridViewFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLIST_PICKER_GRID_VIEW] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setPlaylistPickerGridView(isGrid: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.IS_PLAYLIST_PICKER_GRID_VIEW] = isGrid
         }
     }
 
@@ -1492,6 +1539,28 @@ class UserPreferencesRepository(
         }
     }
 
+    /**
+     * Ids of the playlists in the order the user dragged them into. It can lack playlists added
+     * since and name some that aren't here now, which are back in their place when they return.
+     */
+    val playlistsCustomOrderFlow: Flow<List<String>> =
+            jsonPrefFlow(PreferencesKeys.PLAYLISTS_CUSTOM_ORDER, ::decodePlaylistsCustomOrder)
+
+    private fun decodePlaylistsCustomOrder(raw: String?): List<String> =
+        raw?.let { runCatching { json.decodeFromString<List<String>>(it) }.getOrNull() }.orEmpty()
+
+    suspend fun editPlaylistsCustomOrder(change: (List<String>) -> List<String>) {
+        dataStore.edit { preferences ->
+            val stored = decodePlaylistsCustomOrder(preferences[PreferencesKeys.PLAYLISTS_CUSTOM_ORDER])
+            val changed = change(stored)
+            when {
+                changed == stored -> Unit
+                changed.isEmpty() -> preferences.remove(PreferencesKeys.PLAYLISTS_CUSTOM_ORDER)
+                else -> preferences[PreferencesKeys.PLAYLISTS_CUSTOM_ORDER] = json.encodeToString(changed)
+            }
+        }
+    }
+
     /** Old id to new id of every playlist that got another id and still exists. */
     val movedPlaylistIdsFlow: Flow<Map<String, String>> =
             jsonPrefFlow(PreferencesKeys.MOVED_PLAYLIST_IDS, ::decodeMovedPlaylistIds)
@@ -1513,8 +1582,8 @@ class UserPreferencesRepository(
     }
 
     /**
-     * Remembers that playlist [oldId] is [newId] now, and moves its song order and its place as the
-     * last played one.
+     * Remembers that playlist [oldId] is [newId] now, and moves its song order, its place among the
+     * playlists and its place as the last played one.
      */
     suspend fun rekeyPlaylist(oldId: String, newId: String) {
         dataStore.edit { preferences ->
@@ -1528,6 +1597,11 @@ class UserPreferencesRepository(
             modes[oldId]?.let { mode ->
                 preferences[PreferencesKeys.PLAYLIST_SONG_ORDER_MODES] =
                     json.encodeToString(modes - oldId + (newId to mode))
+            }
+            val customOrder = decodePlaylistsCustomOrder(preferences[PreferencesKeys.PLAYLISTS_CUSTOM_ORDER])
+            if (oldId in customOrder) {
+                preferences[PreferencesKeys.PLAYLISTS_CUSTOM_ORDER] =
+                    json.encodeToString(moveInCustomOrder(customOrder, oldId, newId))
             }
             if (preferences[PreferencesKeys.LAST_PLAYLIST_ID] == oldId) {
                 preferences[PreferencesKeys.LAST_PLAYLIST_ID] = newId
@@ -1898,6 +1972,7 @@ class UserPreferencesRepository(
             when (preferences[PreferencesKeys.LAST_STORAGE_FILTER]) {
                 "ONLINE"  -> StorageFilter.ONLINE
                 "OFFLINE" -> StorageFilter.OFFLINE
+                "DOWNLOADED" -> StorageFilter.DOWNLOADED
                 else      -> StorageFilter.ALL
             }
         }.distinctUntilChanged()
@@ -2269,6 +2344,16 @@ class UserPreferencesRepository(
         }
     }
 
+    val lyricsAlwaysKeepScreenOnFlow: Flow<Boolean> = dataStore.data
+        .map { preferences -> preferences[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] ?: false }
+        .distinctUntilChanged()
+
+    suspend fun setLyricsAlwaysKeepScreenOn(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] = enabled
+        }
+    }
+
     val libraryTabsOrderFlow: Flow<String?> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.LIBRARY_TABS_ORDER]
@@ -2579,6 +2664,7 @@ class UserPreferencesRepository(
                 playPauseShapeStyle = PlayPauseShapeStyle.fromStorageKey(
                     preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE]
                 ),
+                playPauseMatchesSkip = preferences[PreferencesKeys.PLAY_PAUSE_MATCHES_SKIP] ?: false,
                 coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true,
                 toolbarButtons = PlayerToolbarButton.fromStorageKeys(
                     preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS].orEmpty().split(',')
@@ -2605,6 +2691,12 @@ class UserPreferencesRepository(
     suspend fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE] = style.storageKey
+        }
+    }
+
+    suspend fun setPlayPauseMatchesSkip(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAY_PAUSE_MATCHES_SKIP] = enabled
         }
     }
 
@@ -2673,6 +2765,18 @@ class UserPreferencesRepository(
         }
     }
 
+    /** Whether next and previous move between the chapters of a song that has some. On by default. */
+    val chapterSkipEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.CHAPTER_SKIP_ENABLED] ?: true
+        }.distinctUntilChanged()
+
+    suspend fun setChapterSkipEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CHAPTER_SKIP_ENABLED] = enabled
+        }
+    }
+
     val swipeToQueueActionFlow: Flow<SwipeToQueueAction> =
         dataStore.data.map { preferences ->
             SwipeToQueueAction.fromStorageKey(preferences[PreferencesKeys.SWIPE_TO_QUEUE_ACTION])
@@ -2693,6 +2797,21 @@ class UserPreferencesRepository(
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.SONG_TAP_ACTION] = action.storageKey
         }
+    }
+
+    val songMenuFlow: Flow<SongMenu> =
+        dataStore.data.map { preferences -> preferences[PreferencesKeys.SONG_MENU] }
+            .distinctUntilChanged()
+            .map(SongMenu::decode)
+
+    suspend fun setSongMenu(menu: SongMenu) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SONG_MENU] = menu.encode()
+        }
+    }
+
+    suspend fun resetSongMenu() {
+        dataStore.edit { preferences -> preferences.remove(PreferencesKeys.SONG_MENU) }
     }
 
     val hapticsEnabledFlow: Flow<Boolean> =

@@ -18,7 +18,6 @@
     <string name="setcat_song_tap_action_play_now">Reproducir ahora</string>
     <string name="setcat_song_tap_action_play_now_description">Sustituye la cola y reproduce la canción de inmediato.</string>
     <string name="setcat_song_tap_action_ask">Pregúntame</string>
-    <string name="setcat_song_tap_action_ask_description">Muestra las tres opciones cada vez que tocas una canción.</string>
     <string name="mix_exclude_song">Excluir del Mix</string>
     <string name="mix_include_song">Incluir en el Mix</string>
     <string name="mix_exclude_album">Excluir álbum del Mix</string>

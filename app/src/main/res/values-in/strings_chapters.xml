@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Bab</string>
+    <string name="chapters_show">Tampilkan bab</string>
+    <string name="chapter_numbered">Bab %1$d</string>
+    <string name="settings_chapter_skip_title">Lewati per bab</string>
+    <string name="settings_chapter_skip_subtitle">Pada lagu yang memiliki bab, tombol Berikutnya dan Sebelumnya berpindah antar bab</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="other">%d trek dari lembar CUE dilewati karena tidak memiliki file sendiri.</item>
+    </plurals>
+</resources>

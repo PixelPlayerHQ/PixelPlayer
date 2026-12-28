@@ -30,6 +30,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -233,26 +234,32 @@ private fun ConnectedAction(
 }
 
 /**
- * The menu of [CollectionPlayActions] for a list of songs: play next, add to queue, start radio, add to
- * playlist, then any screen-specific [extra] actions.
+ * The menu of [CollectionPlayActions] for a list of songs: play next, add to queue, play last, start
+ * radio, add to playlist, then any screen-specific [extra] actions.
  */
 @Composable
 fun rememberCollectionPlayMenuActions(
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
+    onPlayLast: () -> Unit,
     onStartRadio: () -> Unit,
     onAddToPlaylist: () -> Unit,
     extra: List<DetailHeroMenuAction> = emptyList(),
 ): ImmutableList<DetailHeroMenuAction> {
     val playNext = stringResource(R.string.detail_hero_play_next)
     val addToQueue = stringResource(R.string.detail_hero_add_to_queue)
+    val playLast = stringResource(R.string.queue_play_last)
     val startRadio = stringResource(R.string.keep_playing_start_radio)
     val addToPlaylist = stringResource(R.string.detail_hero_add_to_playlist)
-    return remember(playNext, addToQueue, startRadio, addToPlaylist, onPlayNext, onAddToQueue, onStartRadio, onAddToPlaylist, extra) {
+    return remember(
+        playNext, addToQueue, playLast, startRadio, addToPlaylist,
+        onPlayNext, onAddToQueue, onPlayLast, onStartRadio, onAddToPlaylist, extra
+    ) {
         (
             listOf(
                 DetailHeroMenuAction(playNext, Icons.Rounded.SkipNext, onPlayNext),
                 DetailHeroMenuAction(addToQueue, Icons.AutoMirrored.Rounded.QueueMusic, onAddToQueue),
+                DetailHeroMenuAction(playLast, Icons.Rounded.VerticalAlignBottom, onPlayLast),
                 DetailHeroMenuAction(startRadio, Icons.Rounded.Radio, onStartRadio),
                 DetailHeroMenuAction(addToPlaylist, Icons.AutoMirrored.Rounded.PlaylistAdd, onAddToPlaylist),
             ) + extra

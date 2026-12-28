@@ -52,14 +52,18 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -80,14 +84,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.SongMenuBlockStyle
+import com.pixel.player.data.model.SongMenuItem
+import com.pixel.player.data.model.isOfferedFor
 import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.actionsIn
+import com.pixel.player.data.model.songMenuBlocks
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.utils.formatDuration
 import com.pixel.player.presentation.utils.openLink
@@ -141,6 +150,7 @@ fun SongInfoBottomSheet(
     // Set when the editor opens from the cleanup suggestion; the plain edit button clears it.
     var editSuggestion by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
     var pendingCleanup by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
+    var asksToHide by remember(song.id) { mutableStateOf(false) }
     // Resolving editability can touch the file system, so it stays off the main thread.
     val isEditable by androidx.compose.runtime.produceState(initialValue = false, key1 = song) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -167,6 +177,19 @@ fun SongInfoBottomSheet(
     }
     LaunchedEffect(song.id, song.path, song.contentUriString, offlineFilePath) {
         sourceUrl = songInfoViewModel.readSourceUrl(song, offlineFilePath)
+    }
+    val songMenu by playerViewModel.songMenu.collectAsStateWithLifecycle()
+    val hasSource = sourceUrl != null
+    val menuBlocks = remember(songMenu, actions, isEditable, hasSource) {
+        songMenuBlocks(
+            songMenu.visible.filter { item ->
+                when (item) {
+                    SongMenuItem.OPEN_SOURCE -> hasSource
+                    SongMenuItem.CLEAN_UP_TAGS -> isEditable
+                    else -> item.isOfferedFor(actions)
+                }
+            }
+        )
     }
     val ringtonePermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.StartActivityForResult()
@@ -408,174 +431,223 @@ fun SongInfoBottomSheet(
                     ) { page ->
                         when (page) {
                             0 -> {
+                                val isLiked = if (isStation) isFavoriteStation else isFavorite
+                                val favoriteIcon = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder
+                                val favoriteDescription = stringResource(
+                                    when {
+                                        isStation && isLiked -> R.string.radio_action_unfavorite
+                                        isStation -> R.string.radio_action_favorite
+                                        isLiked -> R.string.cd_remove_from_favorites
+                                        else -> R.string.cd_add_to_favorites
+                                    }
+                                )
+                                val toggleFavorite: () -> Unit = {
+                                    if (isStation) songInfoViewModel.toggleFavoriteStation(song) else onToggleFavorite()
+                                }
+                                val shareDescription = stringResource(
+                                    if (SongAction.SHARE_LINK in actions) {
+                                        R.string.song_share_station
+                                    } else {
+                                        R.string.cd_share_song_file
+                                    }
+                                )
+                                val share: () -> Unit = {
+                                    songInfoViewModel.prepareShare(song) { shareSong(context, it) }
+                                }
+
                                 LazyColumn(
                                     modifier = Modifier.fillMaxWidth(),
                                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp),
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
-                                    item(key = "hero", contentType = "hero") {
-                                        val isLiked = if (isStation) isFavoriteStation else isFavorite
-                                        SongSheetHeroRow(
-                                            onPlay = { sheetCloser.close(onPlaySong) },
-                                            playDescription = stringResource(R.string.cd_play_song_action),
-                                            isFavorite = isLiked,
-                                            favoriteIcon = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                                            favoriteDescription = stringResource(
-                                                when {
-                                                    isStation && isLiked -> R.string.radio_action_unfavorite
-                                                    isStation -> R.string.radio_action_favorite
-                                                    isLiked -> R.string.cd_remove_from_favorites
-                                                    else -> R.string.cd_add_to_favorites
-                                                }
-                                            ),
-                                            onToggleFavorite = when {
-                                                SongAction.LIKE !in actions -> null
-                                                isStation -> {
-                                                    { songInfoViewModel.toggleFavoriteStation(song) }
-                                                }
-                                                else -> onToggleFavorite
-                                            },
-                                            onShare = {
-                                                songInfoViewModel.prepareShare(song) { shareSong(context, it) }
-                                            },
-                                            shareDescription = stringResource(
-                                                if (SongAction.SHARE_LINK in actions) {
-                                                    R.string.song_share_station
-                                                } else {
-                                                    R.string.cd_share_song_file
-                                                }
-                                            )
-                                        )
-                                    }
-
-                                    item(key = "queue", contentType = "queue") {
-                                        QueueActionPair(
-                                            onPlayNext = { sheetCloser.close(onAddNextToQueue) },
-                                            onAddToQueue = { sheetCloser.close(onAddToQueue) },
-                                            playNextDescription = stringResource(R.string.cd_play_next_in_queue),
-                                            addToQueueDescription = stringResource(R.string.cd_add_to_queue)
-                                        )
-                                    }
-
-                                    if (ListenActions.any(actions::contains)) {
-                                        item(key = "listen", contentType = "actions") {
-                                            val radioQueueName = stringResource(R.string.keep_playing_radio_queue_name, song.title)
-                                            SegmentedActionGroup {
-                                                if (SongAction.ADD_TO_PLAYLIST in actions) {
-                                                    SegmentedActionItem(
-                                                        label = stringResource(R.string.cd_add_to_playlist),
-                                                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
-                                                        onClick = onAddToPlayList
-                                                    )
-                                                }
-                                                if (SongAction.MIX in actions) {
-                                                    SegmentedActionItem(
-                                                        label = stringResource(R.string.keep_playing_start_radio),
-                                                        icon = rememberVectorPainter(Icons.Rounded.Radio),
-                                                        onClick = {
-                                                            sheetCloser.close {
-                                                                keepPlayingViewModel.beginRadio(song)
-                                                                playerViewModel.playSongs(
-                                                                    listOf(song),
-                                                                    song,
-                                                                    queueName = radioQueueName,
-                                                                    mixWithLibrary = false
-                                                                )
-                                                            }
-                                                        }
-                                                    )
-                                                    SegmentedActionItem(
-                                                        label = stringResource(
-                                                            if (isExcludedFromMix) R.string.mix_include_song else R.string.mix_exclude_song
-                                                        ),
-                                                        icon = rememberVectorPainter(Icons.Rounded.Block),
-                                                        onClick = { songInfoViewModel.toggleSongMixExclusion(song) },
-                                                        containerColor = if (isExcludedFromMix) {
-                                                            MaterialTheme.colorScheme.secondaryContainer
-                                                        } else {
-                                                            MaterialTheme.colorScheme.surfaceContainerHigh
-                                                        },
-                                                        contentColor = if (isExcludedFromMix) {
-                                                            MaterialTheme.colorScheme.onSecondaryContainer
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurface
-                                                        },
-                                                        iconTint = if (isExcludedFromMix) {
-                                                            MaterialTheme.colorScheme.onSecondaryContainer
-                                                        } else {
-                                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                                        }
-                                                    )
-                                                }
-                                                if (SongAction.DOWNLOAD in actions) {
-                                                    CloudDownloadActionItem(
-                                                        status = offlineDownload?.status,
-                                                        progress = offlineDownload?.progress,
-                                                        onClick = {
-                                                            when (offlineDownload?.status) {
-                                                                OfflineDownloadStatus.FAILED ->
-                                                                    songInfoViewModel.retryOfflineDownload(song)
-                                                                else -> songInfoViewModel.toggleOfflineDownload(song)
-                                                            }
-                                                        }
-                                                    )
-                                                }
+                                    items(
+                                        menuBlocks,
+                                        key = { block ->
+                                            if (block.style == SongMenuBlockStyle.HEADER) {
+                                                "header"
+                                            } else {
+                                                "menu_${block.items.first().storageKey}"
                                             }
-                                        }
-                                    }
-
-                                    item(key = "file", contentType = "actions") {
-                                        SegmentedActionGroup {
-                                            SongShareCardButton(
-                                                song = song,
-                                                isCurrentSong = {
-                                                    playerViewModel.stablePlayerState.value.currentSong?.id == song.id
-                                                }
-                                            )
-                                            sourceUrl?.let { url ->
-                                                SegmentedActionItem(
-                                                    label = stringResource(R.string.song_info_open_source),
-                                                    icon = rememberVectorPainter(Icons.Rounded.Link),
-                                                    onClick = { context.openLink(url) }
-                                                )
-                                            }
-                                            if (SongAction.SET_AS_TONE in actions) {
-                                                val toneDescription = stringResource(R.string.cd_choose_song_tone)
-                                                SegmentedActionItem(
-                                                    label = stringResource(R.string.song_info_choose_tone),
-                                                    icon = painterResource(R.drawable.rounded_notifications_active_24),
-                                                    onClick = { showTonePickerDialog = true },
-                                                    modifier = Modifier.semantics { contentDescription = toneDescription }
-                                                )
-                                            }
-                                            if (SongAction.FIND_ON_MUSICBRAINZ in actions) {
-                                                SegmentedActionItem(
-                                                    label = stringResource(R.string.musicbrainz_lookup),
-                                                    icon = rememberVectorPainter(Icons.Rounded.TravelExplore),
-                                                    onClick = { songInfoViewModel.searchMusicBrainz(song) }
-                                                )
-                                            }
-                                            if (isEditable) {
-                                                SegmentedActionItem(
-                                                    label = stringResource(R.string.metadata_cleanup_action),
-                                                    icon = rememberVectorPainter(Icons.Rounded.AutoFixHigh),
-                                                    onClick = {
-                                                        val suggestion = MetadataCleanupSuggestion.of(
-                                                            title = song.title,
-                                                            artist = song.displayArtist,
-                                                            album = song.album,
+                                        },
+                                        contentType = { it.style }
+                                    ) { block ->
+                                        when (block.style) {
+                                            SongMenuBlockStyle.HEADER -> SongSheetHeroRow(
+                                                onPlay = { sheetCloser.close(onPlaySong) },
+                                                playDescription = stringResource(R.string.cd_play_song_action)
+                                            ) {
+                                                block.items.forEach { item ->
+                                                    if (item == SongMenuItem.LIKE) {
+                                                        SheetFavoriteButton(
+                                                            isFavorite = isLiked,
+                                                            icon = favoriteIcon,
+                                                            contentDescription = favoriteDescription,
+                                                            onToggle = toggleFavorite
                                                         )
-                                                        if (suggestion == null) {
-                                                            Toast.makeText(
-                                                                context,
-                                                                R.string.metadata_cleanup_nothing,
-                                                                Toast.LENGTH_SHORT
-                                                            ).show()
-                                                        } else {
-                                                            pendingCleanup = suggestion
+                                                    } else {
+                                                        SheetShareButton(onClick = share, contentDescription = shareDescription)
+                                                    }
+                                                }
+                                            }
+
+                                            SongMenuBlockStyle.QUEUE -> QueueActionRow(
+                                                block.items.map { item ->
+                                                    when (item) {
+                                                        SongMenuItem.PLAY_NEXT -> playNextAction(
+                                                            stringResource(R.string.cd_play_next_in_queue)
+                                                        ) { sheetCloser.close(onAddNextToQueue) }
+                                                        SongMenuItem.ADD_TO_QUEUE -> addToQueueAction(
+                                                            stringResource(R.string.cd_add_to_queue)
+                                                        ) { sheetCloser.close(onAddToQueue) }
+                                                        else -> playLastAction {
+                                                            sheetCloser.close { playerViewModel.playSongLast(song) }
                                                         }
                                                     }
-                                                )
+                                                }
+                                            )
+
+                                            SongMenuBlockStyle.ROWS -> SegmentedActionGroup {
+                                                block.items.forEach { item ->
+                                                    key(item) {
+                                                        when (item) {
+                                                            SongMenuItem.LIKE -> SegmentedActionItem(
+                                                                label = favoriteDescription,
+                                                                icon = rememberVectorPainter(favoriteIcon),
+                                                                onClick = toggleFavorite
+                                                            )
+
+                                                            SongMenuItem.SHARE -> SegmentedActionItem(
+                                                                label = shareDescription,
+                                                                icon = rememberVectorPainter(Icons.Rounded.Share),
+                                                                onClick = share
+                                                            )
+
+                                                            // Always in a block of their own.
+                                                            SongMenuItem.PLAY_NEXT,
+                                                            SongMenuItem.ADD_TO_QUEUE,
+                                                            SongMenuItem.PLAY_LAST -> Unit
+
+                                                            SongMenuItem.ADD_TO_PLAYLIST -> SegmentedActionItem(
+                                                                label = stringResource(R.string.cd_add_to_playlist),
+                                                                icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
+                                                                onClick = onAddToPlayList
+                                                            )
+
+                                                            SongMenuItem.START_RADIO -> {
+                                                                val radioQueueName =
+                                                                    stringResource(R.string.keep_playing_radio_queue_name, song.title)
+                                                                SegmentedActionItem(
+                                                                    label = stringResource(R.string.keep_playing_start_radio),
+                                                                    icon = rememberVectorPainter(Icons.Rounded.Radio),
+                                                                    onClick = {
+                                                                        sheetCloser.close {
+                                                                            keepPlayingViewModel.beginRadio(song)
+                                                                            playerViewModel.playSongs(
+                                                                                listOf(song),
+                                                                                song,
+                                                                                queueName = radioQueueName,
+                                                                                mixWithLibrary = false
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                )
+                                                            }
+
+                                                            SongMenuItem.EXCLUDE_FROM_MIX -> SegmentedActionItem(
+                                                                label = stringResource(
+                                                                    if (isExcludedFromMix) R.string.mix_include_song else R.string.mix_exclude_song
+                                                                ),
+                                                                icon = rememberVectorPainter(Icons.Rounded.Block),
+                                                                onClick = { songInfoViewModel.toggleSongMixExclusion(song) },
+                                                                containerColor = if (isExcludedFromMix) {
+                                                                    MaterialTheme.colorScheme.secondaryContainer
+                                                                } else {
+                                                                    MaterialTheme.colorScheme.surfaceContainerHigh
+                                                                },
+                                                                contentColor = if (isExcludedFromMix) {
+                                                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                                                } else {
+                                                                    MaterialTheme.colorScheme.onSurface
+                                                                },
+                                                                iconTint = if (isExcludedFromMix) {
+                                                                    MaterialTheme.colorScheme.onSecondaryContainer
+                                                                } else {
+                                                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                                                }
+                                                            )
+
+                                                            SongMenuItem.DOWNLOAD -> CloudDownloadActionItem(
+                                                                status = offlineDownload?.status,
+                                                                progress = offlineDownload?.progress,
+                                                                isPaused = offlineDownload?.isPaused == true,
+                                                                isAvailable = offlineDownload?.isAvailable != false,
+                                                                onClick = {
+                                                                    when (offlineDownload?.status) {
+                                                                        OfflineDownloadStatus.FAILED ->
+                                                                            songInfoViewModel.retryOfflineDownload(song)
+                                                                        else -> songInfoViewModel.toggleOfflineDownload(song)
+                                                                    }
+                                                                }
+                                                            )
+
+                                                            SongMenuItem.SHARE_CARD -> SongShareCardButton(
+                                                                song = song,
+                                                                isCurrentSong = {
+                                                                    playerViewModel.stablePlayerState.value.currentSong?.id == song.id
+                                                                }
+                                                            )
+
+                                                            SongMenuItem.OPEN_SOURCE -> SegmentedActionItem(
+                                                                label = stringResource(R.string.song_info_open_source),
+                                                                icon = rememberVectorPainter(Icons.Rounded.Link),
+                                                                onClick = { sourceUrl?.let { context.openLink(it) } }
+                                                            )
+
+                                                            SongMenuItem.SET_AS_TONE -> {
+                                                                val toneDescription = stringResource(R.string.cd_choose_song_tone)
+                                                                SegmentedActionItem(
+                                                                    label = stringResource(R.string.song_info_choose_tone),
+                                                                    icon = painterResource(R.drawable.rounded_notifications_active_24),
+                                                                    onClick = { showTonePickerDialog = true },
+                                                                    modifier = Modifier.semantics { contentDescription = toneDescription }
+                                                                )
+                                                            }
+
+                                                            SongMenuItem.FIND_ON_MUSICBRAINZ -> SegmentedActionItem(
+                                                                label = stringResource(R.string.musicbrainz_lookup),
+                                                                icon = rememberVectorPainter(Icons.Rounded.TravelExplore),
+                                                                onClick = { songInfoViewModel.searchMusicBrainz(song) }
+                                                            )
+
+                                                            SongMenuItem.CLEAN_UP_TAGS -> SegmentedActionItem(
+                                                                label = stringResource(R.string.metadata_cleanup_action),
+                                                                icon = rememberVectorPainter(Icons.Rounded.AutoFixHigh),
+                                                                onClick = {
+                                                                    val suggestion = MetadataCleanupSuggestion.of(
+                                                                        title = song.title,
+                                                                        artist = song.displayArtist,
+                                                                        album = song.album,
+                                                                    )
+                                                                    if (suggestion == null) {
+                                                                        Toast.makeText(
+                                                                            context,
+                                                                            R.string.metadata_cleanup_nothing,
+                                                                            Toast.LENGTH_SHORT
+                                                                        ).show()
+                                                                    } else {
+                                                                        pendingCleanup = suggestion
+                                                                    }
+                                                                }
+                                                            )
+
+                                                            SongMenuItem.HIDE_FROM_LIBRARY -> SegmentedActionItem(
+                                                                label = stringResource(R.string.song_hide_from_library),
+                                                                icon = rememberVectorPainter(Icons.Rounded.VisibilityOff),
+                                                                onClick = { asksToHide = true }
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -717,6 +789,18 @@ fun SongInfoBottomSheet(
         },
         suggestion = editSuggestion,
     )
+
+    if (asksToHide) {
+        HideSongsDialog(
+            songCount = 1,
+            onConfirm = {
+                asksToHide = false
+                // The song stays selected or not as it was; only this one is hidden.
+                sheetCloser.close { playerViewModel.hideSongs(listOf(song), onSelectionFinished = {}) }
+            },
+            onDismiss = { asksToHide = false }
+        )
+    }
 
     pendingCleanup?.let { cleanup ->
         AppAlertDialog(
@@ -896,12 +980,12 @@ private fun SongInfoPageSwitch(pagerState: PagerState, modifier: Modifier = Modi
     )
 }
 
-private val ListenActions = listOf(SongAction.ADD_TO_PLAYLIST, SongAction.MIX, SongAction.DOWNLOAD)
-
 @Composable
 private fun CloudDownloadActionItem(
     status: OfflineDownloadStatus?,
     progress: Float?,
+    isPaused: Boolean,
+    isAvailable: Boolean,
     onClick: () -> Unit,
 ) {
     val (label, icon) = when (status) {
@@ -915,12 +999,15 @@ private fun CloudDownloadActionItem(
         icon = rememberVectorPainter(icon),
         onClick = onClick,
         supportingText = when (status) {
-            OfflineDownloadStatus.QUEUED -> stringResource(R.string.cloud_download_queued)
+            OfflineDownloadStatus.QUEUED ->
+                stringResource(if (isPaused) R.string.download_paused else R.string.cloud_download_queued)
             OfflineDownloadStatus.DOWNLOADING -> progress
                 ?.let { stringResource(R.string.cloud_download_progress, (it * 100).toInt()) }
                 ?: stringResource(R.string.cloud_downloading)
             OfflineDownloadStatus.FAILED -> stringResource(R.string.cloud_download_retry)
-            OfflineDownloadStatus.COMPLETE, null -> null
+            OfflineDownloadStatus.COMPLETE ->
+                if (isAvailable) null else stringResource(R.string.download_volume_not_connected)
+            null -> null
         }
     )
 }
@@ -934,7 +1021,9 @@ private val SongSheetFavoriteShapes = IconToggleButtonShapes(
     pressedShape = SongSheetPressedShape,
     checkedShape = RoundedCornerShape(20.dp)
 )
-private val QueuePairLeadingShapes = ButtonShapes(
+private val QueueSingleShapes = ButtonShapes(shape = CircleShape, pressedShape = SongSheetPressedShape)
+private val QueueMiddleShapes = ButtonShapes(shape = RoundedCornerShape(8.dp), pressedShape = SongSheetPressedShape)
+private val QueueLeadingShapes = ButtonShapes(
     shape = RoundedCornerShape(
         topStart = CornerSize(50),
         topEnd = CornerSize(8.dp),
@@ -943,7 +1032,7 @@ private val QueuePairLeadingShapes = ButtonShapes(
     ),
     pressedShape = SongSheetPressedShape
 )
-private val QueuePairTrailingShapes = ButtonShapes(
+private val QueueTrailingShapes = ButtonShapes(
     shape = RoundedCornerShape(
         topStart = CornerSize(8.dp),
         topEnd = CornerSize(50),
@@ -979,22 +1068,14 @@ internal fun SheetPlayButton(
     }
 }
 
-/**
- * First row of the song sheets: a wide play button, the favorite toggle and share. Without
- * [onToggleFavorite] there is no toggle.
- */
+/** First row of the song sheets: a wide play button and the [actions] beside it. */
 @Composable
 internal fun SongSheetHeroRow(
     onPlay: () -> Unit,
     playDescription: String?,
-    isFavorite: Boolean,
-    favoriteIcon: ImageVector,
-    favoriteDescription: String,
-    onToggleFavorite: (() -> Unit)?,
-    onShare: () -> Unit,
-    shareDescription: String,
     modifier: Modifier = Modifier,
     playLabel: String? = null,
+    actions: @Composable RowScope.() -> Unit,
 ) {
     Row(
         modifier = modifier
@@ -1010,99 +1091,165 @@ internal fun SongSheetHeroRow(
                 .weight(2f)
                 .fillMaxHeight()
         )
-        if (onToggleFavorite != null) {
-            FilledTonalIconToggleButton(
-                checked = isFavorite,
-                onCheckedChange = { onToggleFavorite() },
-                shapes = SongSheetFavoriteShapes,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-            ) {
-                Icon(
-                    imageVector = favoriteIcon,
-                    contentDescription = favoriteDescription,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
-        }
-        FilledTonalIconButton(
-            onClick = onShare,
-            shapes = SongSheetShareShapes,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Share,
-                contentDescription = shareDescription,
-                modifier = Modifier.size(28.dp)
-            )
-        }
+        actions()
     }
 }
 
-/** Play next and Add to queue as one connected pair. Long translations wrap instead of being cut. */
+/** The favorite toggle of a [SongSheetHeroRow]. */
 @Composable
-internal fun QueueActionPair(
+internal fun RowScope.SheetFavoriteButton(
+    isFavorite: Boolean,
+    icon: ImageVector,
+    contentDescription: String,
+    onToggle: () -> Unit,
+) {
+    FilledTonalIconToggleButton(
+        checked = isFavorite,
+        onCheckedChange = { onToggle() },
+        shapes = SongSheetFavoriteShapes,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+    ) {
+        Icon(imageVector = icon, contentDescription = contentDescription, modifier = Modifier.size(28.dp))
+    }
+}
+
+/** The share button of a [SongSheetHeroRow]. */
+@Composable
+internal fun RowScope.SheetShareButton(onClick: () -> Unit, contentDescription: String) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        shapes = SongSheetShareShapes,
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Share,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(28.dp)
+        )
+    }
+}
+
+/** One button of a [QueueActionRow]. [description] is read out where it says more than the [label]. */
+@Immutable
+internal class QueueAction(
+    val label: String,
+    val icon: ImageVector,
+    val description: String?,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun playNextAction(description: String, onClick: () -> Unit) = QueueAction(
+    label = stringResource(R.string.detail_hero_play_next),
+    icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
+    description = description,
+    onClick = onClick
+)
+
+@Composable
+private fun addToQueueAction(description: String, onClick: () -> Unit) = QueueAction(
+    label = stringResource(R.string.action_add_to_queue),
+    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+    description = description,
+    onClick = onClick
+)
+
+@Composable
+private fun playLastAction(onClick: () -> Unit) = QueueAction(
+    label = stringResource(R.string.queue_play_last),
+    icon = Icons.Rounded.VerticalAlignBottom,
+    description = null,
+    onClick = onClick
+)
+
+/** Play next, Add to queue and Play last for a selection. */
+@Composable
+internal fun QueueActionButtons(
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
+    onPlayLast: () -> Unit,
     playNextDescription: String,
     addToQueueDescription: String,
     modifier: Modifier = Modifier,
-) {
+) = QueueActionRow(
+    actions = listOf(
+        playNextAction(playNextDescription, onPlayNext),
+        addToQueueAction(addToQueueDescription, onAddToQueue),
+        playLastAction(onPlayLast)
+    ),
+    modifier = modifier
+)
+
+/**
+ * [actions] as one row of connected buttons. Long translations wrap instead of being cut; three
+ * buttons have their label below the icon, which leaves it more room.
+ */
+@Composable
+private fun QueueActionRow(actions: List<QueueAction>, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
     ) {
-        QueueActionButton(
-            label = stringResource(R.string.detail_hero_play_next),
-            icon = Icons.AutoMirrored.Rounded.PlaylistPlay,
-            description = playNextDescription,
-            shapes = QueuePairLeadingShapes,
-            onClick = onPlayNext,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
-        QueueActionButton(
-            label = stringResource(R.string.action_add_to_queue),
-            icon = Icons.AutoMirrored.Rounded.QueueMusic,
-            description = addToQueueDescription,
-            shapes = QueuePairTrailingShapes,
-            onClick = onAddToQueue,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        )
+        actions.forEachIndexed { index, action ->
+            QueueActionButton(
+                action = action,
+                shapes = when {
+                    actions.size == 1 -> QueueSingleShapes
+                    index == 0 -> QueueLeadingShapes
+                    index == actions.lastIndex -> QueueTrailingShapes
+                    else -> QueueMiddleShapes
+                },
+                isStacked = actions.size > 2,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            )
+        }
     }
 }
 
 @Composable
 private fun QueueActionButton(
-    label: String,
-    icon: ImageVector,
-    description: String,
+    action: QueueAction,
     shapes: ButtonShapes,
-    onClick: () -> Unit,
+    isStacked: Boolean,
     modifier: Modifier = Modifier,
 ) {
     FilledTonalButton(
-        onClick = onClick,
+        onClick = action.onClick,
         shapes = shapes,
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = if (isStacked) 8.dp else 14.dp, vertical = 8.dp),
         modifier = modifier.heightIn(min = 56.dp)
     ) {
-        Icon(
-            imageVector = icon,
-            // Read out only where it says more than the visible label.
-            contentDescription = description.takeIf { it != label },
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(text = label, style = MaterialTheme.typography.labelMedium)
+        val icon = @Composable {
+            Icon(
+                imageVector = action.icon,
+                // Read out only where it says more than the visible label.
+                contentDescription = action.description?.takeIf { it != action.label },
+                modifier = Modifier.size(24.dp)
+            )
+        }
+        if (isStacked) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                icon()
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = action.label,
+                    style = MaterialTheme.typography.labelMedium,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            icon()
+            Spacer(Modifier.width(8.dp))
+            Text(text = action.label, style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

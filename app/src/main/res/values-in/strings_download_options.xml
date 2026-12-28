@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">Diunduh</string>
+    <string name="lib_empty_songs_downloaded_title">Tidak ada lagu yang diunduh</string>
+    <string name="lib_empty_albums_downloaded_title">Tidak ada album yang diunduh</string>
+    <string name="lib_empty_artists_downloaded_title">Tidak ada artis yang diunduh</string>
+    <string name="lib_empty_liked_downloaded_title">Tidak ada lagu disukai yang diunduh</string>
+    <string name="lib_empty_downloaded_subtitle">Lagu yang Anda unduh dari server akan muncul di sini.</string>
+    <string name="download_artist">Unduh artis</string>
+    <string name="download_paused">Dijeda</string>
+    <string name="download_pause_all">Jeda semua</string>
+    <string name="download_resume_all">Lanjutkan semua</string>
+    <string name="download_retry_all">Coba lagi semua</string>
+    <string name="download_cancel_queued">Batalkan antrean</string>
+    <string name="download_cancel_queued_title">Batalkan unduhan dalam antrean?</string>
+    <string name="download_cancel_queued_description">Semua trek yang menunggu akan dihapus dari antrean. Unduhan yang sudah berjalan tetap dilanjutkan.</string>
+    <string name="download_cancel_queued_paused_description">Semua trek yang dijeda akan dihapus dari antrean, beserta bagian yang sudah diunduh.</string>
+    <string name="download_keep_queued">Pertahankan</string>
+    <string name="download_queue_paused_title">Unduhan dijeda</string>
+    <string name="download_queue_paused_description">Unduhan baru ditambahkan ke antrean dan dimulai saat Anda melanjutkannya.</string>
+    <string name="download_queue_change_failed">Tidak dapat mengubah antrean unduhan. Coba lagi.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="other">Unduhan dijeda. %1$d trek ditambahkan ke antrean.</item>
+    </plurals>
+    <string name="download_location_title">Lokasi unduhan</string>
+    <string name="download_location_search_subtitle">Simpan unduhan ke penyimpanan internal atau kartu SD</string>
+    <string name="download_location_description">Unduhan baru disimpan di sini. File di kartu SD atau penyimpanan USB dapat dibaca aplikasi lain yang memiliki akses penyimpanan. Menghapus instalasi PixelPlayer akan menghapus file tersebut.</string>
+    <string name="download_location_no_volume">Masukkan kartu SD atau hubungkan penyimpanan USB untuk menyimpan unduhan di sana.</string>
+    <string name="download_location_free_space">%1$s tersedia</string>
+    <string name="download_location_other_volume">Kartu SD atau penyimpanan USB</string>
+    <string name="download_volume_not_connected">Penyimpanan tidak terhubung</string>
+    <string name="download_location_unavailable">Unduhan baru menunggu hingga penyimpanan ini terhubung kembali. Sampai saat itu, lagu yang tersimpan di sana diputar secara streaming.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="other">%1$d unduhan disimpan di lokasi lain.</item>
+    </plurals>
+    <string name="download_location_move">Pindahkan ke sini</string>
+    <string name="download_location_moving">Memindahkan unduhan</string>
+    <string name="download_location_move_progress">%1$d dari %2$d</string>
+    <string name="download_location_stop_moving">Hentikan</string>
+    <string name="download_location_move_no_space">Ruang kosong tidak cukup untuk semua unduhan.</string>
+    <string name="download_location_move_failed">Beberapa unduhan tidak dapat dipindahkan. Unduhan tersebut tetap dapat diputar dari lokasinya saat ini.</string>
+    <string name="download_export_folder_description">Pilih folder, misalnya Music, untuk juga menyimpan salinan terpisah dari unduhan baru.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Egendefinert rekkefølge</string>
+    <string name="custom_order_change">Endre rekkefølge</string>
+    <string name="custom_order_move_to_top">Flytt %1$s øverst</string>
+    <string name="custom_order_save_failed">Kunne ikke lagre rekkefølgen</string>
+</resources>

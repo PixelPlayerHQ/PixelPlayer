@@ -20,7 +20,11 @@ fun CloudDownloadToasts(viewModel: CloudDownloadsViewModel) {
             val text = when (feedback) {
                 is CloudDownloadFeedback.Message -> context.getString(feedback.text)
                 is CloudDownloadFeedback.Queued -> context.resources.getQuantityString(
-                    R.plurals.cloud_download_selected_started,
+                    if (feedback.isPaused) {
+                        R.plurals.download_queued_while_paused
+                    } else {
+                        R.plurals.cloud_download_selected_started
+                    },
                     feedback.count,
                     feedback.count
                 )

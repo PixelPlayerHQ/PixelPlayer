@@ -1,8 +1,10 @@
 package com.pixel.player.data.worker
 
+import com.pixel.player.data.database.LocalCueTrack
 import com.pixel.player.data.database.LocalSongFile
 import com.pixel.player.data.database.LocalSongTags
 import com.pixel.player.data.database.RemovedSongEntity
+import com.pixel.player.data.model.mediaStoreAudioId
 import java.io.File
 import java.nio.file.Files
 import java.util.Locale
@@ -121,23 +123,104 @@ private fun MediaStoreFile.isFileOf(song: StoredSong, filesByPath: Map<String, M
 private fun MediaStoreFile.hasLengthOf(song: StoredSong): Boolean =
     abs(duration - song.duration) <= SAME_RECORDING_TOLERANCE_MS
 
+private data class CueWindow(val imagePath: String, val startMs: Long, val endMs: Long)
+
 /**
- * Finds the library song that each of the [deleted] songs turned into: its file was moved to
- * another volume, or deleted and copied back, and got a new id. Only a song that is the single one
- * with the same tags and length counts, and only for one deleted song, because a wrong match hands
- * one song's likes and plays to another. Returns the new ids by old id.
+ * Compares the stored tracks of CUE sheets with those [scanned] now. The id of a track comes from
+ * the path of its sheet and its number, so a sheet that was renamed, moved or numbered anew gives
+ * the same music other ids, or the id of one track to another. What stays is the part of the album
+ * image: a track that has exactly the same one, and is the only one that does, is the same track.
+ * [removed] are the tracks out of the library, those the user hid among them.
+ *
+ * Library tracks that no sheet has any more are hidden. A track whose id now belongs to another
+ * known one, and that is nowhere else, is deleted. A track that only got other times keeps its id.
+ */
+internal fun findCueTrackChanges(
+    library: List<LocalCueTrack>,
+    removed: List<RemovedSongEntity>,
+    scanned: List<RawSongData>
+): LocalSongChanges {
+    if (library.isEmpty() && removed.isEmpty()) return LocalSongChanges()
+    val scannedIds = scanned.mapTo(HashSet()) { it.id }
+    val scannedByWindow = scanned.groupBy { CueWindow(it.filePath, it.cueStartMs ?: -1L, it.cueEndMs ?: -1L) }
+    val scannedPaths = scanned.mapTo(HashSet()) { it.filePath }
+    val pathsByImageId = scanned.associate { it.cueImageId to it.filePath }
+
+    // A moved image keeps its id in MediaStore.
+    fun windowOf(path: String, imageId: Long?, startMs: Long?, endMs: Long?): CueWindow {
+        val movedPath = if (path in scannedPaths || imageId == null) null else pathsByImageId[imageId]
+        return CueWindow(movedPath ?: path, startMs ?: -1L, endMs ?: -1L)
+    }
+
+    val libraryByWindow = library.groupBy(
+        { windowOf(it.filePath, mediaStoreAudioId(it.contentUriString), it.startMs, it.endMs) }, { it.id }
+    )
+    val removedByWindow = removed.groupBy(
+        { windowOf(it.filePath, it.cueImageId, it.cueStartMs, it.cueEndMs) }, { it.songId }
+    )
+
+    val newIds = HashMap<Long, Long>()
+    for ((window, tracks) in scannedByWindow) {
+        val newId = tracks.singleOrNull()?.id ?: continue
+        val inLibrary = libraryByWindow[window].orEmpty()
+        val outside = removedByWindow[window].orEmpty()
+        if (newId in inLibrary || newId in outside) continue
+        val oldId = inLibrary.ifEmpty { outside }.singleOrNull() ?: continue
+        newIds[oldId] = newId
+    }
+
+    val libraryIds = library.mapTo(HashSet()) { it.id }
+    val takenIds = newIds.values.toHashSet()
+    val reused = (libraryIds + removed.map { it.songId }).filterTo(HashSet()) { it in takenIds && it !in newIds }
+    return LocalSongChanges(
+        hiddenIds = libraryIds.filterTo(HashSet()) { it !in reused && (it in newIds || it !in scannedIds) },
+        deletedIds = reused,
+        newIds = newIds,
+        reusedIds = reused
+    )
+}
+
+/**
+ * Finds the library song that each of the [deleted] songs turned into. Its file was converted to
+ * another format in the same place, moved to another volume, or deleted and copied back, and got a
+ * new id. A converted file is known by its folder, name and length whatever its tags say, any other
+ * by its tags and length. Only the single song that fits counts, and only for one deleted song,
+ * because a wrong match hands one song's likes and plays to another. Returns the new ids by old id.
  */
 internal fun matchDeletedSongs(deleted: List<RemovedSongEntity>, library: List<LocalSongTags>): Map<Long, Long> {
     if (deleted.isEmpty()) return emptyMap()
-    val wantedKeys = deleted.mapTo(HashSet()) { tagKey(it.title, it.artistName, it.albumName) }
-    val candidates = library
-        .groupBy { tagKey(it.title, it.artistName, it.albumName) }
-        .filterKeys { it in wantedKeys }
-    val matches = HashMap<Long, List<Long>>()
-    for (song in deleted) {
-        matches[song.songId] = candidates[tagKey(song.title, song.artistName, song.albumName)].orEmpty()
-            .filter { it.isSameRecordingAs(song) }
-            .map { it.id }
+    val converted = findOnlyMatches(
+        deleted = deleted,
+        library = library,
+        deletedKey = { pathWithoutExtension(it.filePath) },
+        libraryKey = { pathWithoutExtension(it.filePath) },
+        isMatch = { song, old -> song.isConversionOf(old) }
+    )
+    val convertedIds = converted.values.toHashSet()
+    val moved = findOnlyMatches(
+        deleted = deleted.filter { it.songId !in converted },
+        library = library,
+        deletedKey = { tagKey(it.title, it.artistName, it.albumName) },
+        libraryKey = { tagKey(it.title, it.artistName, it.albumName) },
+        isMatch = { song, old -> song.isSameRecordingAs(old) }
+    ).filterValues { it !in convertedIds }
+    return converted + moved
+}
+
+/** The matches among songs with the same key where neither side has another one to choose. */
+private fun <K : Any> findOnlyMatches(
+    deleted: List<RemovedSongEntity>,
+    library: List<LocalSongTags>,
+    deletedKey: (RemovedSongEntity) -> K,
+    libraryKey: (LocalSongTags) -> K,
+    isMatch: (song: LocalSongTags, deleted: RemovedSongEntity) -> Boolean
+): Map<Long, Long> {
+    if (deleted.isEmpty()) return emptyMap()
+    val candidates = HashMap<K, MutableList<LocalSongTags>>()
+    for (old in deleted) candidates.getOrPut(deletedKey(old)) { ArrayList(1) }
+    for (song in library) candidates[libraryKey(song)]?.add(song)
+    val matches = deleted.associate { old ->
+        old.songId to candidates.getValue(deletedKey(old)).filter { isMatch(it, old) }.map { it.id }
     }
     val claims = matches.values.flatten().groupingBy { it }.eachCount()
     return buildMap {
@@ -146,6 +229,19 @@ internal fun matchDeletedSongs(deleted: List<RemovedSongEntity>, library: List<L
             if (match != null && claims[match] == 1) put(songId, match)
         }
     }
+}
+
+/**
+ * For two files whose paths differ in the extension at most. With the same extension this is
+ * another file that was given the name of the deleted one.
+ */
+private fun LocalSongTags.isConversionOf(song: RemovedSongEntity): Boolean =
+    !filePath.equals(song.filePath, ignoreCase = true) &&
+        abs(duration - song.duration) <= SAME_RECORDING_TOLERANCE_MS
+
+private fun pathWithoutExtension(path: String): String {
+    val dot = path.lastIndexOf('.')
+    return if (dot > path.lastIndexOf('/')) path.substring(0, dot) else path
 }
 
 private fun LocalSongTags.isSameRecordingAs(song: RemovedSongEntity): Boolean {

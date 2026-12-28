@@ -12,13 +12,13 @@ package com.pixel.player.data.playlist
  *
  * Playlists may contain the same id more than once, so ids are matched copy by copy.
  */
-internal fun mergeVisiblePlaylistOrder(
-    storedIds: List<String>,
-    newVisibleOrder: List<String>
-): List<String> {
-    val storedCopies = HashMap<String, Int>()
+internal fun <T : Any> mergeVisiblePlaylistOrder(
+    storedIds: List<T>,
+    newVisibleOrder: List<T>
+): List<T> {
+    val storedCopies = HashMap<T, Int>()
     storedIds.forEach { storedCopies.merge(it, 1, Int::plus) }
-    val shownCopies = HashMap<String, Int>()
+    val shownCopies = HashMap<T, Int>()
     val order = newVisibleOrder.filter { id ->
         val copy = shownCopies[id] ?: 0
         (copy < (storedCopies[id] ?: 0)).also { isStored -> if (isStored) shownCopies[id] = copy + 1 }

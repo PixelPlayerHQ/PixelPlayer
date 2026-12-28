@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Schede degli album</string>
+    <string name="album_card_style_subtitle">Come appaiono gli album nella griglia della libreria.</string>
+    <string name="album_card_style_fade">Dissolvenza</string>
+    <string name="album_card_style_fade_desc">La copertina sfuma nel colore della scheda.</string>
+    <string name="album_card_style_clean">Copertina intera</string>
+    <string name="album_card_style_clean_desc">Tutta la copertina, con il titolo sotto.</string>
+    <string name="album_card_style_cover_only">Solo copertina</string>
+    <string name="album_card_style_cover_only_desc">Soltanto la copertina, senza testo.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Icona personalizzata</string>
+    <string name="playlist_icon_custom_hint">Per usare la tua icona, scegli un\'immagine con sfondo trasparente.</string>
+    <string name="playlist_icon_needs_transparency">Questa immagine non ha uno sfondo trasparente, quindi si vedrebbe solo un quadrato pieno. Scegline un\'altra, ad esempio un PNG con trasparenza.</string>
+    <string name="playlist_icon_unusable">Impossibile usare questa immagine. Scegline un\'altra.</string>
+</resources>

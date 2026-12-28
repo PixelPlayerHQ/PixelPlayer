@@ -67,6 +67,12 @@
     <string name="setcat_folder_album_art_subtitle">Use cover.jpg, folder.jpg or a similar image from a song\'s own folder as its album art, in preference to embedded artwork. Shared folders such as Music, Downloads, DCIM and Pictures are ignored. Artist folders are also checked for artist.jpg, band.jpg and PNG variants. Manually chosen artist photos take priority.</string>
     <string name="setcat_folder_album_art_permission_required">Full photo access is required to read album and artist images from your music folders.</string>
     <string name="setcat_folder_album_art_refreshing">Refreshing artwork…</string>
+    <string name="setcat_cue_sheets_title">CUE sheets</string>
+    <string name="setcat_cue_sheets_subtitle">Play albums ripped as one audio image plus a .cue file as separate tracks. Pick the folder that holds the .cue files; Android hides them from the normal scan.</string>
+    <string name="setcat_cue_sheets_selected_subtitle">%1$d folder(s) linked. Tap to link another folder.</string>
+    <string name="setcat_cue_sheets_clear_title">Unlink CUE folders</string>
+    <string name="setcat_cue_sheets_clear_subtitle">Album images go back to being indexed as one long track.</string>
+    <string name="setcat_cue_sheets_folder_error">Could not open that folder. Pick a folder on the device, such as Music or your SD card root.</string>
     <string name="setcat_online_services">Optional online services</string>
     <string name="setcat_external_lyrics_title">Online lyrics from LRCLIB</string>
     <string name="setcat_external_lyrics_subtitle">Allow searches and manual fetches from lrclib.net when lyrics are missing locally.</string>

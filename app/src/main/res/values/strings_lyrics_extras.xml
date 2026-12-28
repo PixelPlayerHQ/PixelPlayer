@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A button that puts the name of the composer into the artist field of the lyrics search -->
+    <string name="lyrics_search_use_composer">Use composer: %1$s</string>
+</resources>

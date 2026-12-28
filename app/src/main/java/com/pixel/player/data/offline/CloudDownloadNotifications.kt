@@ -23,6 +23,7 @@ internal object CloudDownloadNotifications {
     private const val SUCCESS_ID = 0x5560
     private const val FAILURE_ID = 0x5561
     private const val WAITING_ID = 0x5562
+    private const val MOVE_ID = 0x5563
 
     /** Long downloads run at the same time, so each has its own progress notification. */
     private const val PROGRESS_ID_BASE = 0x5580_0000
@@ -73,6 +74,22 @@ internal object CloudDownloadNotifications {
             notification,
             ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
         )
+    }
+
+    /** Lets a long move of downloads to another location run in the foreground. */
+    fun moving(context: Context, progress: DownloadMoveProgress): ForegroundInfo {
+        createChannel(context, context.getSystemService(NotificationManager::class.java))
+        val percent = progress.fraction?.let { (it * 100).toInt() }
+        val notification = builder(context)
+            .setContentTitle(context.getString(R.string.download_location_moving))
+            .setContentText(
+                context.getString(R.string.download_location_move_progress, progress.movedFiles, progress.totalFiles)
+            )
+            .setProgress(100, percent ?: 0, percent == null)
+            .setOngoing(true)
+            .setSilent(true)
+            .build()
+        return ForegroundInfo(MOVE_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
     private fun post(context: Context, id: Int, title: String, text: String) {

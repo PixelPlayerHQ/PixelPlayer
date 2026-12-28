@@ -9,6 +9,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchHistoryItem
+import com.pixel.player.data.preferences.AlbumCardStyle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
@@ -44,6 +45,7 @@ data class PlayerUiState(
     val preparingSongId: String? = null,
     val isLoadingLibraryCategories: Boolean = false,
     val isAlbumsListView: Boolean = false,
+    val albumCardStyle: AlbumCardStyle = AlbumCardStyle.FADE,
     val isPlaylistsGridView: Boolean = false,
     val currentFavoriteSortOption: SortOption = SortOption.LikedSongDateLiked,
     val currentAlbumSortOption: SortOption = SortOption.AlbumTitleAZ,

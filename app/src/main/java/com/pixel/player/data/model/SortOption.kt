@@ -260,6 +260,13 @@ sealed class SortOption(
         direction = SortDirection.Ascending
     )
 
+    /** The order the user dragged the playlists into. */
+    object PlaylistCustomOrder : SortOption(
+        storageKey = "playlist_custom_order",
+        displayName = "Custom Order",
+        methodLabelRes = R.string.sort_method_custom_order
+    )
+
     object LikedSongTitleAZ : SortOption(
         storageKey = "liked_title_az",
         displayName = "Title (A-Z)",
@@ -323,6 +330,13 @@ sealed class SortOption(
         methodLabelRes = R.string.sort_method_date_liked,
         methodKey = "liked_date_liked",
         direction = SortDirection.Ascending
+    )
+
+    /** The order the user dragged the liked songs into. */
+    object LikedSongCustomOrder : SortOption(
+        storageKey = "liked_custom_order",
+        displayName = "Custom Order",
+        methodLabelRes = R.string.sort_method_custom_order
     )
 
     object FolderNameAZ : SortOption(
@@ -552,6 +566,9 @@ sealed class SortOption(
         direction = SortDirection.Ascending
     )
 
+    val isCustomOrder: Boolean
+        get() = this == PlaylistCustomOrder || this == LikedSongCustomOrder
+
     val canFlipDirection: Boolean
         get() = direction != null && flipDirection().storageKey != storageKey
 
@@ -629,7 +646,8 @@ sealed class SortOption(
                 PlaylistNameAZ,
                 PlaylistNameZA,
                 PlaylistDateCreated,
-                PlaylistDateCreatedAsc
+                PlaylistDateCreatedAsc,
+                PlaylistCustomOrder
             )
         }
 
@@ -676,7 +694,8 @@ sealed class SortOption(
                 LikedSongAlbum,
                 LikedSongAlbumDesc,
                 LikedSongDateLiked,
-                LikedSongDateLikedAsc
+                LikedSongDateLikedAsc,
+                LikedSongCustomOrder
             )
         }
 

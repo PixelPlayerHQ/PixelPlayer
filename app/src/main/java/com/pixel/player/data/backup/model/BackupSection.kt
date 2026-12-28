@@ -85,6 +85,13 @@ enum class BackupSection(
         descriptionRes = R.string.backup_section_bookmarks_desc,
         iconRes = R.drawable.round_bookmark_24,
         sinceVersion = 4
+    ),
+    HIDDEN_SONGS(
+        key = "hidden_songs",
+        labelRes = R.string.backup_section_hidden_songs,
+        descriptionRes = R.string.backup_section_hidden_songs_desc,
+        iconRes = R.drawable.rounded_music_off_24,
+        sinceVersion = 4
     );
 
     companion object {

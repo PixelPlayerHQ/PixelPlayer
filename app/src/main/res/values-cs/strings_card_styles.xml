@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Karty alb</string>
+    <string name="album_card_style_subtitle">Jak vypadají alba v mřížce knihovny.</string>
+    <string name="album_card_style_fade">Přechod</string>
+    <string name="album_card_style_fade_desc">Obal plynule přechází do barvy karty.</string>
+    <string name="album_card_style_clean">Celý obal</string>
+    <string name="album_card_style_clean_desc">Celý obal s názvem pod ním.</string>
+    <string name="album_card_style_cover_only">Jen obal</string>
+    <string name="album_card_style_cover_only_desc">Jen obal, bez textu.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Vlastní ikona</string>
+    <string name="playlist_icon_custom_hint">Pokud chcete použít vlastní ikonu, vyberte obrázek s průhledným pozadím.</string>
+    <string name="playlist_icon_needs_transparency">Tento obrázek nemá průhledné pozadí, takže by byl vidět jen jako vyplněný čtverec. Vyberte jiný, například PNG s průhledností.</string>
+    <string name="playlist_icon_unusable">Tento obrázek nelze použít. Vyberte jiný.</string>
+</resources>

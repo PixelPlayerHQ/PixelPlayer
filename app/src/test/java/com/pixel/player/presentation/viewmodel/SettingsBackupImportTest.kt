@@ -53,6 +53,8 @@ class SettingsBackupImportTest {
         navidromeAccountsLoader = mockk(relaxed = true),
         backupManager = backups,
         folderArtworkSettingsCoordinator = mockk(relaxed = true),
+        cueFoldersPreferences = mockk(relaxed = true),
+        folderGrants = mockk(relaxed = true),
         context = mockk(relaxed = true),
         appScope = TestScope(),
         savedStateHandle = SavedStateHandle()

@@ -52,7 +52,13 @@ class PlaylistsModuleHandlerTest {
     /** The song orders the last restore or rollback saved. */
     private var storedModes = emptyMap<String, String>()
 
+    /** The order of the playlists the last restore or rollback saved. */
+    private var storedCustomOrder = emptyList<String>()
+
     init {
+        every { playlists.playlistsCustomOrderFlow } answers { flowOf(storedCustomOrder) }
+        coEvery { playlists.setPlaylistsCustomOrder(any()) } answers { storedCustomOrder = firstArg() }
+        coEvery { playlists.restorePlaylistsCustomOrder(any()) } answers { storedCustomOrder = firstArg() }
         every { playlists.playlistSongOrderModesFlow } answers { flowOf(storedModes) }
         every { playlists.playlistsSortOptionFlow } returns flowOf("name_az")
         coEvery { playlists.setPlaylistSongOrderModes(any()) } answers { storedModes = firstArg() }
@@ -492,6 +498,37 @@ class PlaylistsModuleHandlerTest {
     }
 
     @Test
+    fun `the order of the playlists comes back, and a rollback puts the replaced one back`() = runTest {
+        val handler = handler()
+        storePlaylistsInMemory()
+        val server = Playlist("navidrome_playlist:1", "Server", listOf("-5"), source = "NAVIDROME")
+        stored = listOf(Playlist("a", "A", listOf("-5")), Playlist("b", "B", listOf("-5")))
+        storedCustomOrder = listOf("b", "a")
+        val payload = handler.export()
+
+        stored = stored + server
+        storedCustomOrder = listOf(server.id, "a", "gone", "b")
+        val snapshot = handler.snapshot()
+        handler.restore(payload)
+        assertEquals(listOf("b", "a"), storedCustomOrder)
+
+        handler.rollback(snapshot)
+        assertEquals(listOf(server.id, "a", "gone", "b"), storedCustomOrder)
+    }
+
+    @Test
+    fun `a backup from before the custom order leaves it alone`() = runTest {
+        val handler = handler()
+        storePlaylistsInMemory()
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"))
+        storedCustomOrder = listOf("road", "other")
+
+        handler.restore(roadTripBackup("One"))
+
+        assertEquals(listOf("road", "other"), storedCustomOrder)
+    }
+
+    @Test
     fun `a cover is restored without touching the file of the current one`() = runTest {
         val handler = handler()
         storePlaylistsInMemory()
@@ -505,6 +542,44 @@ class PlaylistsModuleHandlerTest {
         val restored = File(stored.single().coverImageUri!!)
         assertEquals("backed up", restored.readText())
         assertEquals("changed since", cover.readText())
+    }
+
+    @Test
+    fun `a custom icon is restored from the backup and a built-in one by its name`() = runTest {
+        val handler = handler()
+        storePlaylistsInMemory()
+        val icon = File(tempDir.toFile(), "playlist_icon_1.png").apply { writeText("silhouette") }
+        stored = listOf(
+            Playlist("road", "Road trip", listOf("-5"), coverIconName = icon.absolutePath),
+            Playlist("home", "Home", listOf("-5"), coverIconName = "Piano"),
+        )
+        val payload = handler.export()
+
+        icon.delete()
+        handler.restore(payload)
+
+        val restored = stored.associate { it.id to it.coverIconName }
+        assertEquals("silhouette", File(restored.getValue("road")!!).readText())
+        assertEquals("Piano", restored["home"])
+    }
+
+    @Test
+    fun `a restore deletes old images no playlist uses and keeps the others`() = runTest {
+        val handler = handler()
+        storePlaylistsInMemory()
+        fun oldFile(name: String) = File(tempDir.toFile(), name).apply {
+            writeText("image")
+            setLastModified(BACKUP_TIME)
+        }
+        val used = oldFile("playlist_icon_used.png")
+        val unused = oldFile("playlist_icon_unused.png")
+        val unusedCover = oldFile("playlist_cover_unused.jpg")
+        val other = oldFile("other.png")
+        stored = listOf(Playlist("road", "Road trip", listOf("-5"), coverIconName = used.absolutePath))
+
+        handler.restore(handler.export())
+
+        assertEquals(listOf(true, false, false, true), listOf(used, unused, unusedCover, other).map { it.exists() })
     }
 
     @Test

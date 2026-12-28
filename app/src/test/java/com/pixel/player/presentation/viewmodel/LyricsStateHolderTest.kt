@@ -109,6 +109,20 @@ class LyricsStateHolderTest {
         assertThat(holder.searchUiState.value).isInstanceOf(LyricsSearchUiState.NotFound::class.java)
     }
 
+    @Test
+    fun aManualSearchWithoutResults_offersTheComposersOfTheCurrentSong() = runTest {
+        val song = testSong(albumArtUriString = null)
+        coEvery { musicRepository.searchRemoteLyricsByQuery(any(), any()) } returns
+            Result.failure(NoLyricsFoundException())
+        coEvery { musicRepository.composersOf(song) } returns listOf("First Poet", "Second Poet")
+        holder.initialize(backgroundScope, callback, MutableStateFlow(StablePlayerState(currentSong = song)))
+
+        holder.searchLyricsManually("Indian Summer", artist = null)
+
+        val state = holder.searchUiState.first { it is LyricsSearchUiState.NotFound } as LyricsSearchUiState.NotFound
+        assertThat(state.composers).containsExactly("First Poet", "Second Poet").inOrder()
+    }
+
     /** The lyrics screen opens on success or right after an import, and searches if there are none yet. */
     @Test
     fun pickedAndImportedLyrics_reachThePlayerBeforeTheyAreSaved() = runTest {

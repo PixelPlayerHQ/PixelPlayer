@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Phát cuối cùng</string>
+    <string name="toast_playing_last">Sẽ phát cuối cùng</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="other">%d bài hát sẽ phát cuối cùng</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Chỉ %1$d album đầu tiên sẽ phát cuối cùng</string>
+    <string name="player_albums_will_play_last_format">%1$d album sẽ phát cuối cùng</string>
+    <string name="setcat_add_to_queue_description">Thêm bài hát vào sau những bài bạn đã thêm trước đó, trước các bài còn lại.</string>
+    <string name="setcat_song_tap_ask_description">Hiện các lựa chọn mỗi khi bạn nhấn vào bài hát.</string>
+    <string name="song_menu_title">Menu bài hát</string>
+    <string name="song_menu_subtitle">Chọn các thao tác trong menu ba chấm của bài hát và thứ tự của chúng.</string>
+    <string name="song_menu_visible_title">Thao tác hiển thị</string>
+    <string name="song_menu_hidden_title">Thao tác đã ẩn</string>
+    <string name="song_menu_show_action">Hiện thao tác</string>
+    <string name="song_menu_hide_action">Ẩn thao tác</string>
+    <string name="song_menu_reset_title">Đặt lại menu bài hát</string>
+    <string name="song_menu_reset_body">Hiện tất cả thao tác theo thứ tự mặc định?</string>
+</resources>

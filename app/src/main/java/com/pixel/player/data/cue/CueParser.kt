@@ -1,5 +1,6 @@
 package com.pixel.player.data.cue
 
+import com.pixel.player.utils.LegacyTextDecoder
 import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
@@ -20,7 +21,7 @@ object CueParser {
     private val UTF_16_BE: Charset = Charsets.UTF_16BE
     private val FILE_TYPES = setOf("WAVE", "MP3", "BINARY", "AIFF", "MOTOROLA")
 
-    /** Parses the raw bytes of a `.cue` file, detecting UTF-8, UTF-16 with BOM, or Windows-1251. */
+    /** Parses the raw bytes of a `.cue` file, detecting UTF-8, UTF-16 with BOM, or an older encoding. */
     fun parse(bytes: ByteArray): CueSheet? {
         if (bytes.isEmpty()) return null
         return parse(decode(bytes))
@@ -153,7 +154,11 @@ object CueParser {
         )
     }
 
-    /** Decodes CUE bytes: BOM-marked UTF-8/UTF-16, strict UTF-8, then Windows-1251 (common in RU rips). */
+    /**
+     * Decodes CUE bytes: BOM-marked UTF-8/UTF-16, strict UTF-8, then the encoding [LegacyTextDecoder]
+     * recognizes, because rippers write sheets in the encoding of the computer's language. What it
+     * does not recognize is read as Windows-1251 (common in RU rips).
+     */
     internal fun decode(bytes: ByteArray): String {
         if (bytes.size >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()) {
             return String(bytes, 3, bytes.size - 3, UTF_8)
@@ -173,7 +178,7 @@ object CueParser {
         } catch (e: CharacterCodingException) {
             null
         }
-        return decoded ?: String(bytes, WINDOWS_1251)
+        return decoded ?: LegacyTextDecoder.decode(bytes) ?: String(bytes, WINDOWS_1251)
     }
 
     /** Parses `MM:SS:FF` (75 frames per second) into milliseconds. Minutes may exceed 59. */

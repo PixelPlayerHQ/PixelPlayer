@@ -70,4 +70,18 @@ class SongActionsTest {
             .filter(SongSource::canBeStoredInPlaylist))
             .containsExactly("42", "-7", "navidrome_account:7")
     }
+
+    @Test
+    fun `a CUE track offers nothing that would act on the image of its whole album`() {
+        val actions = local.copy(cueStartMs = 0L, cueEndMs = 1_000L).actionsIn(appStorage)
+
+        assertThat(actions).containsNoneOf(
+            SongAction.SHARE_FILE, SongAction.EDIT_TAGS, SongAction.DELETE_FILE, SongAction.SET_AS_TONE
+        )
+        assertThat(SongMenuItem.SHARE.isOfferedFor(actions)).isFalse()
+        assertThat(SongMenuItem.SHARE_CARD.isOfferedFor(actions)).isTrue()
+        listOf(local, server, station).forEach { song ->
+            assertWithMessage(song.id).that(SongMenuItem.SHARE.isOfferedFor(song.actionsIn(appStorage))).isTrue()
+        }
+    }
 }

@@ -414,6 +414,34 @@ class LocalSongStoreTest {
     }
 
     @Test
+    fun aHiddenCueAlbumStaysHiddenWhenItsFolderMoves(): Unit = runBlocking {
+        val oldId = cueTrackId("/storage/emulated/0/Music/Old/album.cue|album.flac|1")
+        val newId = cueTrackId("/storage/emulated/0/Music/New/album.cue|album.flac|1")
+        addSongs(
+            song(oldId, "Track").copy(
+                contentUriString = "content://media/external/audio/media/77",
+                filePath = "/storage/emulated/0/Music/Old/album.flac",
+                duration = 1_000L, cueStartMs = 0L, cueEndMs = 1_000L
+            )
+        )
+        playlist("list", oldId.toString())
+        store.hideSongs(listOf(oldId), nowMs = 5L)
+        val moved = RawSongData(
+            id = newId, albumId = 10L, artistId = ARTIST_ID, filePath = "/storage/emulated/0/Music/New/album.flac",
+            parentDir = "/storage/emulated/0/Music/New", mimeType = null, title = "Track", artist = "Artist",
+            album = "Album", albumArtist = null, duration = 1_000L, trackNumber = 1, discNumber = null,
+            year = 0, dateAdded = 1L, dateModified = 1L, genre = null,
+            cueStartMs = 0L, cueEndMs = 1_000L, cueImageId = 77L
+        )
+
+        assertThat(store.reconcileCueTracks(listOf(moved))).isTrue()
+
+        assertThat(store.getAllHiddenSongs().map { it.songId to it.hiddenAt }).containsExactly(newId to 5L)
+        assertThat(playlistSongs("list")).containsExactly(newId.toString())
+        assertThat(store.reconcileCueTracks(listOf(moved))).isFalse()
+    }
+
+    @Test
     fun songsWithoutACoverAndTheirAlbumGetOneToLoadAgain() = runBlocking {
         val shownCover = LocalArtworkUri.buildSongUri(2L)
         val coverless = song(1L, "Song")

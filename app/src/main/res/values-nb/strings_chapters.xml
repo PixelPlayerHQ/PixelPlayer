@@ -5,4 +5,8 @@
     <string name="chapter_numbered">Kapittel %1$d</string>
     <string name="settings_chapter_skip_title">Hopp mellom kapitler</string>
     <string name="settings_chapter_skip_subtitle">I sanger med kapitler går «Neste spor» og «Forrige spor» mellom kapitlene</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="one">%d spor fra et CUE-ark ble utelatt. Det har ingen egen fil.</item>
+        <item quantity="other">%d spor fra CUE-ark ble utelatt. De har ingen egne filer.</item>
+    </plurals>
 </resources>

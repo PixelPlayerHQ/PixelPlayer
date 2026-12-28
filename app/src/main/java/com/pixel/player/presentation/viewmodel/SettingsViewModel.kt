@@ -23,6 +23,7 @@ import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.BlurPreferences
 import com.pixel.player.data.preferences.CueFoldersPreferences
+import com.pixel.player.data.preferences.FolderGrants
 import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
@@ -258,6 +259,7 @@ class SettingsViewModel @Inject constructor(
     private val backupManager: BackupManager,
     private val folderArtworkSettingsCoordinator: FolderArtworkSettingsCoordinator,
     private val cueFoldersPreferences: CueFoldersPreferences,
+    private val folderGrants: FolderGrants,
     @ApplicationContext private val context: Context,
     @AppScope private val appScope: CoroutineScope,
     savedStateHandle: SavedStateHandle
@@ -1375,6 +1377,7 @@ class SettingsViewModel @Inject constructor(
                 throw e
             } catch (e: Exception) {
                 Timber.w(e, "Could not link CUE folder")
+                folderGrants.releaseUnused(uri)
                 _cueFolderMessages.tryEmit(R.string.setcat_cue_sheets_folder_error)
             }
         }
@@ -1383,15 +1386,8 @@ class SettingsViewModel @Inject constructor(
     fun removeCueFolders() {
         appScope.launch {
             val folders = cueFoldersPreferences.folders()
-            folders.forEach { value ->
-                runCatching {
-                    context.contentResolver.releasePersistableUriPermission(
-                        Uri.parse(value),
-                        Intent.FLAG_GRANT_READ_URI_PERMISSION
-                    )
-                }
-            }
             cueFoldersPreferences.clear()
+            folders.forEach { folderGrants.releaseUnused(it.toUri()) }
             syncManager.forceRefresh()
         }
     }

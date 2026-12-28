@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
-import com.pixel.player.data.offline.CloudDownloadExports
+import com.pixel.player.data.preferences.FolderGrants
 import com.pixel.player.data.preferences.M3uSyncPreferences
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
@@ -21,7 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,7 +66,7 @@ class M3uSyncRepository @Inject constructor(
     private val musicRepository: MusicRepository,
     private val preferences: M3uSyncPreferences,
     private val userPreferences: UserPreferencesRepository,
-    private val cloudDownloadExports: CloudDownloadExports,
+    private val folderGrants: FolderGrants,
     private val dispatchers: DispatcherProvider,
     @AppScope appScope: CoroutineScope,
 ) {
@@ -106,10 +105,10 @@ class M3uSyncRepository @Inject constructor(
         } finally {
             when {
                 selectionPersisted && previousTree != null && previousTree != treeUri -> {
-                    releaseTreePermission(previousTree)
+                    folderGrants.releaseUnused(previousTree)
                 }
                 !selectionPersisted && grantTaken && previousTree?.toString() != selectedTree -> {
-                    releaseTreePermission(treeUri)
+                    folderGrants.releaseUnused(treeUri)
                 }
             }
         }
@@ -119,7 +118,7 @@ class M3uSyncRepository @Inject constructor(
         val oldTree = preferences.snapshot().treeUri?.let(Uri::parse)
         preferences.disable()
         runtimeState.value = RuntimeState()
-        oldTree?.let { releaseTreePermission(it) }
+        oldTree?.let { folderGrants.releaseUnused(it) }
     }
 
     suspend fun syncNow(): M3uSyncReport = syncMutex.withLock {
@@ -162,15 +161,6 @@ class M3uSyncRepository @Inject constructor(
                 syncFailed = true,
             )
             throw error
-        }
-    }
-
-    private suspend fun releaseTreePermission(treeUri: Uri) {
-        if (cloudDownloadExports.folder.first()?.uri == treeUri) return
-        runCatching {
-            resolver.releasePersistableUriPermission(treeUri, TREE_PERMISSION_FLAGS)
-        }.onFailure { error ->
-            Timber.w(error, "Unable to release M3U tree permission %s", treeUri)
         }
     }
 

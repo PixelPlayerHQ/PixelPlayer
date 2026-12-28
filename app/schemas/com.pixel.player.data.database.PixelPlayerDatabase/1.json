@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "3a35823819f5e81b2939ed09f3d32f67",
+    "identityHash": "4597d39c1b861512cdbd533931ef6f80",
     "entities": [
       {
         "tableName": "album_art_themes",
@@ -2630,7 +2630,7 @@
       },
       {
         "tableName": "removed_songs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist_name` TEXT NOT NULL, `album_name` TEXT NOT NULL, `track_number` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `file_path` TEXT NOT NULL, `media_store_date_added` INTEGER NOT NULL, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, `deleted_at` INTEGER, `hidden_at` INTEGER, `cue_start_ms` INTEGER, `cue_end_ms` INTEGER, PRIMARY KEY(`song_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist_name` TEXT NOT NULL, `album_name` TEXT NOT NULL, `track_number` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `file_path` TEXT NOT NULL, `media_store_date_added` INTEGER NOT NULL, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, `deleted_at` INTEGER, `hidden_at` INTEGER, `cue_start_ms` INTEGER, `cue_end_ms` INTEGER, `cue_image_id` INTEGER, PRIMARY KEY(`song_id`))",
         "fields": [
           {
             "fieldPath": "songId",
@@ -2713,6 +2713,11 @@
           {
             "fieldPath": "cueEndMs",
             "columnName": "cue_end_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cueImageId",
+            "columnName": "cue_image_id",
             "affinity": "INTEGER"
           }
         ],
@@ -2863,7 +2868,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3a35823819f5e81b2939ed09f3d32f67')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4597d39c1b861512cdbd533931ef6f80')"
     ]
   }
 }

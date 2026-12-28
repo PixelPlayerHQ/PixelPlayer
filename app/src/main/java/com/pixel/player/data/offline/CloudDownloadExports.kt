@@ -11,7 +11,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.pixel.player.data.database.OfflineTrackDao
 import com.pixel.player.data.database.OfflineTrackEntity
-import com.pixel.player.data.preferences.M3uSyncPreferences
+import com.pixel.player.data.preferences.DOWNLOAD_EXPORT_FOLDER_URI
+import com.pixel.player.data.preferences.FolderGrants
 import com.pixel.player.data.preferences.orThrow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -40,7 +41,7 @@ enum class CloudExportResult { DISABLED, EXPORTED, FAILED }
 class CloudDownloadExports @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferences: DataStore<Preferences>,
-    private val m3uPreferences: M3uSyncPreferences,
+    private val folderGrants: FolderGrants,
     private val dao: OfflineTrackDao
 ) {
     private val resolver get() = context.contentResolver
@@ -50,7 +51,7 @@ class CloudDownloadExports @Inject constructor(
     private val exportMutex = Mutex()
 
     val folder: Flow<CloudExportFolder?> = preferences.data.map { saved ->
-        val uri = saved[FOLDER_URI] ?: return@map null
+        val uri = saved[DOWNLOAD_EXPORT_FOLDER_URI] ?: return@map null
         CloudExportFolder(Uri.parse(uri), saved[FOLDER_NAME].orEmpty())
     }.distinctUntilChanged()
 
@@ -75,13 +76,13 @@ class CloudDownloadExports @Inject constructor(
                     ) null else cursor.getString(0)
                 } ?: throw IOException()
                 preferences.orThrow.edit {
-                    it[FOLDER_URI] = uri.toString()
+                    it[DOWNLOAD_EXPORT_FOLDER_URI] = uri.toString()
                     it[FOLDER_NAME] = name
                 }
                 saved = true
             } finally {
-                if (saved && previous != null && previous != uri) releaseFolder(previous)
-                if (!saved && previous != uri) releaseFolder(uri)
+                if (saved && previous != null && previous != uri) folderGrants.releaseUnused(previous)
+                if (!saved && previous != uri) folderGrants.releaseUnused(uri)
             }
         }
     }
@@ -90,10 +91,10 @@ class CloudDownloadExports @Inject constructor(
         configurationMutex.withLock {
             val previous = folder.first()?.uri
             preferences.orThrow.edit {
-                it.remove(FOLDER_URI)
+                it.remove(DOWNLOAD_EXPORT_FOLDER_URI)
                 it.remove(FOLDER_NAME)
             }
-            previous?.let { releaseFolder(it) }
+            previous?.let { folderGrants.releaseUnused(it) }
         }
     }
 
@@ -178,16 +179,10 @@ class CloudDownloadExports @Inject constructor(
         runCatching { DocumentsContract.deleteDocument(resolver, document) }
     }
 
-    private suspend fun releaseFolder(uri: Uri) {
-        if (m3uPreferences.snapshot().treeUri == uri.toString()) return
-        runCatching { resolver.releasePersistableUriPermission(uri, TREE_FLAGS) }
-    }
-
     private fun rootDocument(uri: Uri): Uri =
         DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
 
     private companion object {
-        val FOLDER_URI = stringPreferencesKey("cloud_download_export_tree_uri")
         val FOLDER_NAME = stringPreferencesKey("cloud_download_export_tree_name")
         const val TREE_FLAGS =
             Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION

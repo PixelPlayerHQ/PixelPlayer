@@ -20,7 +20,8 @@ import com.pixel.player.utils.LocalArtworkUri
  * such a song out for as long as it is set, also when its file is deleted and returns.
  *
  * [cueStartMs] and [cueEndMs] are the part of the file that a track of a CUE sheet is, by which it
- * is found again when its sheet was renamed or numbered anew.
+ * is found again when its sheet was renamed or numbered anew. [cueImageId] is the MediaStore id of
+ * that file, which stays the same when its folder is moved.
  */
 @Entity(tableName = "removed_songs")
 data class RemovedSongEntity(
@@ -38,7 +39,8 @@ data class RemovedSongEntity(
     @ColumnInfo(name = "deleted_at") val deletedAt: Long? = null,
     @ColumnInfo(name = "hidden_at") val hiddenAt: Long? = null,
     @ColumnInfo(name = "cue_start_ms") val cueStartMs: Long? = null,
-    @ColumnInfo(name = "cue_end_ms") val cueEndMs: Long? = null
+    @ColumnInfo(name = "cue_end_ms") val cueEndMs: Long? = null,
+    @ColumnInfo(name = "cue_image_id") val cueImageId: Long? = null
 )
 
 /** The song as far as it can be listed: it has no library row to play or open. Reads the disk. */

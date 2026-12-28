@@ -4,6 +4,7 @@ import com.pixel.player.data.database.LocalCueTrack
 import com.pixel.player.data.database.LocalSongFile
 import com.pixel.player.data.database.LocalSongTags
 import com.pixel.player.data.database.RemovedSongEntity
+import com.pixel.player.data.model.mediaStoreAudioId
 import java.io.File
 import java.nio.file.Files
 import java.util.Locale
@@ -145,18 +146,18 @@ internal fun findCueTrackChanges(
     val scannedPaths = scanned.mapTo(HashSet()) { it.filePath }
     val pathsByImageId = scanned.associate { it.cueImageId to it.filePath }
 
-    // A moved image keeps its row in MediaStore, which the content URI of its tracks names.
-    val movedPaths = HashMap<String, String>()
-    for (track in library) {
-        if (track.filePath in scannedPaths) continue
-        val imageId = track.contentUriString.substringAfterLast('/').toLongOrNull() ?: continue
-        pathsByImageId[imageId]?.let { movedPaths[track.filePath] = it }
+    // A moved image keeps its id in MediaStore.
+    fun windowOf(path: String, imageId: Long?, startMs: Long?, endMs: Long?): CueWindow {
+        val movedPath = if (path in scannedPaths || imageId == null) null else pathsByImageId[imageId]
+        return CueWindow(movedPath ?: path, startMs ?: -1L, endMs ?: -1L)
     }
-    fun windowOf(path: String, startMs: Long?, endMs: Long?) =
-        CueWindow(movedPaths[path] ?: path, startMs ?: -1L, endMs ?: -1L)
 
-    val libraryByWindow = library.groupBy({ windowOf(it.filePath, it.startMs, it.endMs) }, { it.id })
-    val removedByWindow = removed.groupBy({ windowOf(it.filePath, it.cueStartMs, it.cueEndMs) }, { it.songId })
+    val libraryByWindow = library.groupBy(
+        { windowOf(it.filePath, mediaStoreAudioId(it.contentUriString), it.startMs, it.endMs) }, { it.id }
+    )
+    val removedByWindow = removed.groupBy(
+        { windowOf(it.filePath, it.cueImageId, it.cueStartMs, it.cueEndMs) }, { it.songId }
+    )
 
     val newIds = HashMap<Long, Long>()
     for ((window, tracks) in scannedByWindow) {

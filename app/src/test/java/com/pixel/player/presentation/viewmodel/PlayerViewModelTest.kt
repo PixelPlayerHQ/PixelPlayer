@@ -2345,6 +2345,28 @@ class PlayerViewModelTest {
         }
 
         @Test
+        fun `songs left out of a shared archive are counted by what keeps them out`() = runTest {
+            every { mockContext.resources.getQuantityString(any(), any(), *anyVararg()) } answers {
+                "${firstArg<Int>()} ${secondArg<Int>()}"
+            }
+            coEvery { mockSongSharer.archive(any()) } returns null
+            collectMessages()
+            val onServer = Song.emptySong().copy(id = "-7", contentUriString = "navidrome://account/7")
+            val cueTracks = List(2) { Song.emptySong().copy(id = "4$it", cueStartMs = it * 1_000L, cueEndMs = it * 1_000L + 1_000L) }
+
+            playerViewModel.shareSelectedAsZip(cueTracks + onServer)
+            advanceUntilIdle()
+            playerViewModel.shareSelectedAsZip(cueTracks)
+            advanceUntilIdle()
+
+            val cueMessage = "${R.plurals.cue_tracks_left_out_of_zip} 2"
+            assertEquals(
+                listOf("${R.plurals.songs_left_out_of_zip} 1\n$cueMessage", cueMessage),
+                messages.filter { it != "${R.string.player_creating_zip}" }
+            )
+        }
+
+        @Test
         fun `a refusal in the middle of a bulk edit edits the songs granted before and says how many`() = runTest {
             collectMessages()
             val started = mutableListOf<Unit>()

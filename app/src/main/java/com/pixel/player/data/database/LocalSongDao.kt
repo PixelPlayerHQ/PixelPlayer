@@ -162,15 +162,19 @@ interface LocalSongDao {
     @Query("DELETE FROM song_id_moves WHERE id <= :lastId")
     suspend fun deleteSongIdMovesUpTo(lastId: Long)
 
+    /** Notes [songIds]. The id of a CUE track's image is the number its content URI ends with. */
     @Query("""
         INSERT OR REPLACE INTO removed_songs (
             song_id, title, artist_name, album_name, track_number, duration, file_path,
             media_store_date_added, mb_recording_id, mb_release_id, mb_artist_id, deleted_at, hidden_at,
-            cue_start_ms, cue_end_ms
+            cue_start_ms, cue_end_ms, cue_image_id
         )
         SELECT id, title, artist_name, album_name, track_number, duration, file_path,
             media_store_date_added, mb_recording_id, mb_release_id, mb_artist_id, :deletedAt, :hiddenAt,
-            cue_start_ms, cue_end_ms
+            cue_start_ms, cue_end_ms,
+            CASE WHEN cue_start_ms IS NOT NULL THEN
+                CAST(substr(content_uri_string, length(rtrim(content_uri_string, '0123456789')) + 1) AS INTEGER)
+            END
         FROM songs WHERE id IN (:songIds)
     """)
     suspend fun recordRemovedSongs(songIds: List<Long>, deletedAt: Long?, hiddenAt: Long? = null)

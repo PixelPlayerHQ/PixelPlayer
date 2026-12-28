@@ -37,6 +37,12 @@ enum class SongMenuItem(
     }
 }
 
+/** Whether a song with these [actions] has something to do for this entry. */
+fun SongMenuItem.isOfferedFor(actions: Set<SongAction>): Boolean = when (this) {
+    SongMenuItem.SHARE -> SongAction.SHARE_FILE in actions || SongAction.SHARE_LINK in actions
+    else -> action == null || action in actions
+}
+
 /** The user's song menu: the [visible] actions from top to bottom. The others are hidden. */
 @Immutable
 data class SongMenu(val visible: ImmutableList<SongMenuItem>) {

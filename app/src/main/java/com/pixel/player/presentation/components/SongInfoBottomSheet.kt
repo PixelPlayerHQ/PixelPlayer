@@ -93,6 +93,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongAction
 import com.pixel.player.data.model.SongMenuBlockStyle
 import com.pixel.player.data.model.SongMenuItem
+import com.pixel.player.data.model.isOfferedFor
 import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.model.songMenuBlocks
@@ -185,7 +186,7 @@ fun SongInfoBottomSheet(
                 when (item) {
                     SongMenuItem.OPEN_SOURCE -> hasSource
                     SongMenuItem.CLEAN_UP_TAGS -> isEditable
-                    else -> item.action == null || item.action in actions
+                    else -> item.isOfferedFor(actions)
                 }
             }
         )

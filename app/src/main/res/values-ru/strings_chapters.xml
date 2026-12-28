@@ -5,4 +5,10 @@
     <string name="chapter_numbered">Глава %1$d</string>
     <string name="settings_chapter_skip_title">Переключение по главам</string>
     <string name="settings_chapter_skip_subtitle">В треках с главами кнопки «Предыдущий трек» и «Следующий трек» переключают главы</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="one">Пропущен %d трек из CUE-листа: у него нет отдельного файла.</item>
+        <item quantity="few">Пропущено %d трека из CUE-листов: у них нет отдельных файлов.</item>
+        <item quantity="many">Пропущено %d треков из CUE-листов: у них нет отдельных файлов.</item>
+        <item quantity="other">Пропущено %d трека из CUE-листов: у них нет отдельных файлов.</item>
+    </plurals>
 </resources>

@@ -5,4 +5,12 @@
     <string name="chapter_numbered">الفصل %1$d</string>
     <string name="settings_chapter_skip_title">التخطي حسب الفصل</string>
     <string name="settings_chapter_skip_subtitle">في الأغاني المقسّمة إلى فصول، ينتقل زرا التالي والسابق بين الفصول</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="zero">لم يُستبعد أي مقطع (%d) من أوراق CUE.</item>
+        <item quantity="one">استُبعد مقطع واحد (%d) من ورقة CUE لأنه ليس له ملف خاص به.</item>
+        <item quantity="two">استُبعد مقطعان (%d) من أوراق CUE لأنه ليس لهما ملفات خاصة بهما.</item>
+        <item quantity="few">استُبعدت %d مقاطع من أوراق CUE لأنه ليس لها ملفات خاصة بها.</item>
+        <item quantity="many">استُبعد %d مقطعًا من أوراق CUE لأنه ليس لها ملفات خاصة بها.</item>
+        <item quantity="other">استُبعد %d مقطع من أوراق CUE لأنه ليس لها ملفات خاصة بها.</item>
+    </plurals>
 </resources>

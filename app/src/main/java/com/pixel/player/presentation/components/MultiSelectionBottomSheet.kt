@@ -107,6 +107,9 @@ fun MultiSelectionBottomSheet(
     val hideableCount = remember(selectedSongs) {
         selectedSongs.count { SongAction.HIDE in it.actionsIn(context.dataDir) }
     }
+    val canShare = remember(selectedSongs) {
+        selectedSongs.any { SongAction.SHARE_FILE in it.actionsIn(context.dataDir) }
+    }
     var asksToHide by remember { mutableStateOf(false) }
     val canDelete = remember(selectedSongs) {
         selectedSongs.any { SongAction.DELETE_FILE in it.actionsIn(context.dataDir) }
@@ -210,10 +213,12 @@ fun MultiSelectionBottomSheet(
                                 ),
                                 onToggle = { sheetCloser.close { onToggleLikeAll(!allAreLiked) } }
                             )
-                            SheetShareButton(
-                                onClick = { sheetCloser.close(onShareAll) },
-                                contentDescription = stringResource(R.string.cd_share_all_as_zip)
-                            )
+                            if (canShare) {
+                                SheetShareButton(
+                                    onClick = { sheetCloser.close(onShareAll) },
+                                    contentDescription = stringResource(R.string.cd_share_all_as_zip)
+                                )
+                            }
                         }
                     }
 

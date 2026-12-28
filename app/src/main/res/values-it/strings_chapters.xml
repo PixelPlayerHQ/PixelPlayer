@@ -5,4 +5,9 @@
     <string name="chapter_numbered">Capitolo %1$d</string>
     <string name="settings_chapter_skip_title">Salta per capitoli</string>
     <string name="settings_chapter_skip_subtitle">Nei brani con capitoli, Traccia precedente e Traccia successiva passano da un capitolo all\'altro</string>
+    <plurals name="cue_tracks_left_out_of_zip">
+        <item quantity="one">%d traccia di un file CUE è stata esclusa. Non ha un file proprio.</item>
+        <item quantity="many">%d tracce di file CUE sono state escluse. Non hanno file propri.</item>
+        <item quantity="other">%d tracce di file CUE sono state escluse. Non hanno file propri.</item>
+    </plurals>
 </resources>

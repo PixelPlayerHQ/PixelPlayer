@@ -213,8 +213,8 @@ class LocalSongReconciliationTest {
         id, path, "content://media/external/audio/media/$imageId", startMs, startMs + 1_000L
     )
 
-    private fun removedCueTrack(id: Long, startMs: Long) =
-        removed(id, path = image).copy(hiddenAt = 5L, cueStartMs = startMs, cueEndMs = startMs + 1_000L)
+    private fun removedCueTrack(id: Long, startMs: Long, imageId: Long = 77L) = removed(id, path = image)
+        .copy(hiddenAt = 5L, cueStartMs = startMs, cueEndMs = startMs + 1_000L, cueImageId = imageId)
 
     private fun scannedCueTrack(id: Long, startMs: Long, path: String = image) = RawSongData(
         id = id, albumId = 1L, artistId = 1L, filePath = path, parentDir = path.substringBeforeLast('/'),
@@ -295,6 +295,17 @@ class LocalSongReconciliationTest {
             findCueTrackChanges(listOf(cueTrack(1L, 0L)), hidden, moved).newIds
         )
         assertTrue(findCueTrackChanges(listOf(cueTrack(1L, 0L, imageId = 78L)), emptyList(), moved).newIds.isEmpty())
+    }
+
+    @Test
+    fun `an album that moved is known although the user hid every track of it`() {
+        val moved = listOf(scannedCueTrack(11L, 0L, path = "/storage/emulated/0/Music/New/album.flac"))
+
+        assertEquals(
+            LocalSongChanges(newIds = mapOf(1L to 11L)),
+            findCueTrackChanges(emptyList(), listOf(removedCueTrack(1L, 0L)), moved)
+        )
+        assertTrue(findCueTrackChanges(emptyList(), listOf(removedCueTrack(1L, 0L, imageId = 78L)), moved).isEmpty)
     }
 
     @Test

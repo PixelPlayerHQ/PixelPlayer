@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "8fe02e77322f5fd06a3186847f85ded0",
+    "identityHash": "3a35823819f5e81b2939ed09f3d32f67",
     "entities": [
       {
         "tableName": "album_art_themes",
@@ -1537,7 +1537,7 @@
       },
       {
         "tableName": "favorites",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`songId` INTEGER NOT NULL, `isFavorite` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, PRIMARY KEY(`songId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`songId` INTEGER NOT NULL, `isFavorite` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL, `customPosition` INTEGER NOT NULL, PRIMARY KEY(`songId`))",
         "fields": [
           {
             "fieldPath": "songId",
@@ -1554,6 +1554,12 @@
           {
             "fieldPath": "timestamp",
             "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "customPosition",
+            "columnName": "customPosition",
             "affinity": "INTEGER",
             "notNull": true
           }
@@ -1575,6 +1581,23 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_favorites_isFavorite_timestamp_songId` ON `${TABLE_NAME}` (`isFavorite`, `timestamp`, `songId`)"
+          },
+          {
+            "name": "index_favorites_isFavorite_customPosition_timestamp_songId",
+            "unique": false,
+            "columnNames": [
+              "isFavorite",
+              "customPosition",
+              "timestamp",
+              "songId"
+            ],
+            "orders": [
+              "ASC",
+              "ASC",
+              "DESC",
+              "DESC"
+            ],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_favorites_isFavorite_customPosition_timestamp_songId` ON `${TABLE_NAME}` (`isFavorite` ASC, `customPosition` ASC, `timestamp` DESC, `songId` DESC)"
           },
           {
             "name": "index_favorites_isFavorite_songId",
@@ -2607,7 +2630,7 @@
       },
       {
         "tableName": "removed_songs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist_name` TEXT NOT NULL, `album_name` TEXT NOT NULL, `track_number` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `file_path` TEXT NOT NULL, `media_store_date_added` INTEGER NOT NULL, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, `deleted_at` INTEGER, PRIMARY KEY(`song_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist_name` TEXT NOT NULL, `album_name` TEXT NOT NULL, `track_number` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `file_path` TEXT NOT NULL, `media_store_date_added` INTEGER NOT NULL, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, `deleted_at` INTEGER, `hidden_at` INTEGER, `cue_start_ms` INTEGER, `cue_end_ms` INTEGER, PRIMARY KEY(`song_id`))",
         "fields": [
           {
             "fieldPath": "songId",
@@ -2675,6 +2698,21 @@
           {
             "fieldPath": "deletedAt",
             "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hiddenAt",
+            "columnName": "hidden_at",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cueStartMs",
+            "columnName": "cue_start_ms",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "cueEndMs",
+            "columnName": "cue_end_ms",
             "affinity": "INTEGER"
           }
         ],
@@ -2825,7 +2863,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8fe02e77322f5fd06a3186847f85ded0')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3a35823819f5e81b2939ed09f3d32f67')"
     ]
   }
 }

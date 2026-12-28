@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Zobrazit na celou obrazovku</string>
     <string name="setting_lyrics_keep_screen_on_title">Nechat obrazovku zapnutou u textu skladby</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Obrazovka zůstane zapnutá, kdykoli je otevřený text skladby. Pokud to chcete jen jednou, použijte nabídku textu skladby.</string>
+    <string name="player_show_remaining_time">Zobrazit zbývající čas</string>
+    <string name="player_show_total_time">Zobrazit celkový čas</string>
 </resources>

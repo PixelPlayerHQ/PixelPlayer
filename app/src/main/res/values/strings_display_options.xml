@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">View full screen</string>
     <string name="setting_lyrics_keep_screen_on_title">Keep screen on with lyrics</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">The screen stays on whenever lyrics are open. To do this only once, use the lyrics menu.</string>
+    <string name="player_show_remaining_time">Show remaining time</string>
+    <string name="player_show_total_time">Show total time</string>
 </resources>

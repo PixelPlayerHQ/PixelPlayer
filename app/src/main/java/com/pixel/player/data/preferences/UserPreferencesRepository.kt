@@ -355,6 +355,7 @@ class UserPreferencesRepository(
         val MINI_PLAYER_PROGRESS_STYLE = stringPreferencesKey("mini_player_progress_style")
         val PLAY_PAUSE_SHAPE_STYLE = stringPreferencesKey("play_pause_shape_style")
         val PLAY_PAUSE_MATCHES_SKIP = booleanPreferencesKey("play_pause_matches_skip")
+        val SHOW_REMAINING_TIME = booleanPreferencesKey("show_remaining_time")
         val COVER_DOUBLE_TAP_SEEK = booleanPreferencesKey("cover_double_tap_seek")
         /** Comma-separated [PlayerToolbarButton.storageKey]s in display order. */
         val PLAYER_TOOLBAR_BUTTONS = stringPreferencesKey("player_toolbar_buttons")
@@ -2685,6 +2686,7 @@ class UserPreferencesRepository(
                 ),
                 playPauseMatchesSkip = preferences[PreferencesKeys.PLAY_PAUSE_MATCHES_SKIP] ?: false,
                 coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true,
+                showRemainingTime = preferences[PreferencesKeys.SHOW_REMAINING_TIME] ?: false,
                 toolbarButtons = PlayerToolbarButton.fromStorageKeys(
                     preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS].orEmpty().split(',')
                 )
@@ -2716,6 +2718,12 @@ class UserPreferencesRepository(
     suspend fun setPlayPauseMatchesSkip(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PLAY_PAUSE_MATCHES_SKIP] = enabled
+        }
+    }
+
+    suspend fun setShowRemainingTime(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SHOW_REMAINING_TIME] = enabled
         }
     }
 

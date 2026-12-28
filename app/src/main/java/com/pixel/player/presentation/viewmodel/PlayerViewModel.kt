@@ -648,6 +648,10 @@ class PlayerViewModel @Inject constructor(
                 initialValue = NowPlayingControlsPreferences()
             )
 
+    fun setShowRemainingTime(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setShowRemainingTime(enabled) }
+    }
+
     val showPlayerFileInfo: StateFlow<Boolean> = userPreferencesRepository.showPlayerFileInfoFlow
         .stateIn(
             scope = viewModelScope,

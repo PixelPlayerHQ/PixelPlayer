@@ -126,6 +126,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.presentation.components.isOverflowing
@@ -176,6 +177,7 @@ import com.pixel.player.utils.LyricsImportSecurity
 import com.pixel.player.utils.LyricsImportValidationResult
 import com.pixel.player.utils.ValidatedLyricsImport
 import com.pixel.player.utils.formatDuration
+import com.pixel.player.utils.formatRemainingTime
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -730,6 +732,8 @@ fun FullPlayerContent(
             totalDurationValue = totalDurationValue,
             showPlayerFileInfo = showPlayerFileInfo,
             onAudioInfoClick = { showAudioInfoSheet = true },
+            showRemainingTime = nowPlayingControls.showRemainingTime,
+            onShowRemainingTimeChange = playerViewModel::setShowRemainingTime,
             onSeek = onSeek,
             expansionFractionProvider = expansionFractionProvider,
             isPlayingProvider = isPlayingProvider,
@@ -1656,6 +1660,8 @@ private fun FullPlayerProgressSection(
     totalDurationValue: Long,
     showPlayerFileInfo: Boolean,
     onAudioInfoClick: () -> Unit,
+    showRemainingTime: Boolean,
+    onShowRemainingTimeChange: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
     expansionFractionProvider: () -> Float,
     isPlayingProvider: () -> Boolean,
@@ -1692,6 +1698,8 @@ private fun FullPlayerProgressSection(
         isAudioQualityFromDecoder = isAudioQualityFromDecoder,
         showAudioFileInfo = showPlayerFileInfo,
         onAudioInfoClick = onAudioInfoClick,
+        showRemainingTime = showRemainingTime,
+        onShowRemainingTimeChange = onShowRemainingTimeChange,
         onSeek = onSeek,
         expansionFractionProvider = expansionFractionProvider,
         isPlayingProvider = isPlayingProvider,
@@ -2278,6 +2286,8 @@ private fun PlayerProgressBarSection(
     isAudioQualityFromDecoder: Boolean,
     showAudioFileInfo: Boolean,
     onAudioInfoClick: () -> Unit,
+    showRemainingTime: Boolean,
+    onShowRemainingTimeChange: (Boolean) -> Unit,
     onSeek: (Long) -> Unit,
     expansionFractionProvider: () -> Float,
     isPlayingProvider: () -> Boolean,
@@ -2407,6 +2417,9 @@ private fun PlayerProgressBarSection(
                     textColor = timeTextColor,
                     audioQuality = shownAudioQuality,
                     onAudioQualityClick = onAudioInfoClick,
+                    showRemainingTime = showRemainingTime,
+                    onShowRemainingTimeChange = onShowRemainingTimeChange,
+                    onLongClick = abLoopController::cycle,
                     reserveChipTouchArea = showAudioFileInfo,
                     horizontalTrackInset = progressSectionHorizontalInset
                 )
@@ -2471,6 +2484,9 @@ private fun EfficientTimeLabels(
     textColor: Color,
     audioQuality: AudioQualityInfo?,
     onAudioQualityClick: () -> Unit,
+    showRemainingTime: Boolean,
+    onShowRemainingTimeChange: (Boolean) -> Unit,
+    onLongClick: () -> Unit,
     reserveChipTouchArea: Boolean,
     horizontalTrackInset: Dp
 ) {
@@ -2483,8 +2499,14 @@ private fun EfficientTimeLabels(
     val posStr = remember(isVisible, coarsePositionMs) {
         if (isVisible) formatDuration(coarsePositionMs) else "--:--"
     }
-    val durStr = remember(isVisible, duration) {
-        if (isVisible) formatDuration(duration.coerceAtLeast(0L)) else "--:--"
+    val durStr = if (showRemainingTime) {
+        remember(isVisible, coarsePositionMs, duration) {
+            if (isVisible) formatRemainingTime(coarsePositionMs, duration) else "--:--"
+        }
+    } else {
+        remember(isVisible, duration) {
+            if (isVisible) formatDuration(duration.coerceAtLeast(0L)) else "--:--"
+        }
     }
 
     Layout(
@@ -2492,7 +2514,23 @@ private fun EfficientTimeLabels(
             // Match the always-LTR seek bar: elapsed under its start, duration under its end.
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                 TimeLabel(posStr, textColor)
-                TimeLabel(durStr, textColor)
+                TimeLabel(
+                    text = durStr,
+                    color = textColor,
+                    // Takes the long press as well, which would not reach the A-B loop behind it.
+                    modifier = Modifier.combinedClickable(
+                        interactionSource = null,
+                        indication = null,
+                        role = Role.Button,
+                        onClickLabel = stringResource(
+                            if (showRemainingTime) R.string.player_show_total_time
+                            else R.string.player_show_remaining_time
+                        ),
+                        onLongClickLabel = stringResource(R.string.engine_ab_loop_long_press_label),
+                        onLongClick = onLongClick,
+                        onClick = { onShowRemainingTimeChange(!showRemainingTime) }
+                    )
+                )
             }
             Box {
                 AudioQualityChip(
@@ -2537,9 +2575,10 @@ private val TimeLabelGap = 8.dp
 private val AudioQualityChipMinWidth = 64.dp
 
 @Composable
-private fun TimeLabel(text: String, color: Color) {
+private fun TimeLabel(text: String, color: Color, modifier: Modifier = Modifier) {
     Text(
         text = text,
+        modifier = modifier,
         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
         fontWeight = FontWeight.SemiBold,
         color = color,

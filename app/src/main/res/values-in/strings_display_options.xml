@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Lihat layar penuh</string>
     <string name="setting_lyrics_keep_screen_on_title">Layar tetap menyala saat lirik terbuka</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Layar tetap menyala setiap kali lirik terbuka. Untuk sekali saja, gunakan menu lirik.</string>
+    <string name="player_show_remaining_time">Tampilkan sisa waktu</string>
+    <string name="player_show_total_time">Tampilkan total waktu</string>
 </resources>

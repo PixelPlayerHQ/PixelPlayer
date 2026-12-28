@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">عرض بملء الشاشة</string>
     <string name="setting_lyrics_keep_screen_on_title">إبقاء الشاشة مضاءة مع الكلمات</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">تبقى الشاشة مضاءة كلما كانت كلمات الأغاني مفتوحة. لتفعيل ذلك مرة واحدة فقط، استخدم قائمة الكلمات.</string>
+    <string name="player_show_remaining_time">عرض الوقت المتبقي</string>
+    <string name="player_show_total_time">عرض الوقت الكلي</string>
 </resources>

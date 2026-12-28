@@ -26,6 +26,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Compact grid for playlists: smaller cards, three or four in a row. The "Add to playlist" sheet remembers whether you use the list or the grid.
 - "Keep screen on with lyrics" (Settings › Lyrics) keeps the screen on whenever lyrics are open.
 - The play button can have the same color as Previous and Next (Settings › Appearance › Now Playing).
+- Tap the total time in the player to see the remaining time instead. Tap again to switch back.
 - Album titles can all use the same font instead of varying in width and slant.
 - Tap the cover in the tag editor to see it full screen, zoom in and save it.
 - The fade on play and the fade on pause each have their own length, or can be turned off (Settings › Playback).

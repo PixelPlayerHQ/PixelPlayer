@@ -12,6 +12,14 @@ import org.junit.jupiter.api.Test
 
 class FormatsTest {
 
+    @Test
+    fun `remaining time and shown position add up to the duration`() {
+        // 01:05 of 03:20, both with milliseconds that would round the sum to another second.
+        assertThat(formatRemainingTime(positionMs = 65_900, durationMs = 200_100)).isEqualTo("-02:15")
+        assertThat(formatRemainingTime(positionMs = 0, durationMs = 3_725_000)).isEqualTo("-01:02:05")
+        assertThat(formatRemainingTime(positionMs = 200_900, durationMs = 200_100)).isEqualTo("-00:00")
+    }
+
     private val strings = mapOf(
         R.string.duration_hours_minutes_long to "%1\$d h %2\$02d min",
         R.string.duration_minutes_long to "%1\$d min",

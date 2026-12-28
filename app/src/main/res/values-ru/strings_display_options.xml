@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Открыть на весь экран</string>
     <string name="setting_lyrics_keep_screen_on_title">Не выключать экран при показе текста</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Экран не гаснет, пока открыт текст песни. Чтобы включить это только один раз, используйте меню текста песни.</string>
+    <string name="player_show_remaining_time">Показать оставшееся время</string>
+    <string name="player_show_total_time">Показать общее время</string>
 </resources>

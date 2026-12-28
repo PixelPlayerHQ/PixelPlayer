@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Tam ekran görüntüle</string>
     <string name="setting_lyrics_keep_screen_on_title">Şarkı sözlerinde ekranı açık tut</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Şarkı sözleri açık olduğu sürece ekran kapanmaz. Bunu yalnızca bir kez yapmak için şarkı sözleri menüsünü kullanın.</string>
+    <string name="player_show_remaining_time">Kalan süreyi göster</string>
+    <string name="player_show_total_time">Toplam süreyi göster</string>
 </resources>

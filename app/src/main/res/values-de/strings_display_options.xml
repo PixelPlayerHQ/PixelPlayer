@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Im Vollbild ansehen</string>
     <string name="setting_lyrics_keep_screen_on_title">Bildschirm bei Lyrics an lassen</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Der Bildschirm bleibt immer an, wenn Lyrics geöffnet sind. Für ein einzelnes Mal nutzt du das Lyrics-Menü.</string>
+    <string name="player_show_remaining_time">Verbleibende Zeit anzeigen</string>
+    <string name="player_show_total_time">Gesamtdauer anzeigen</string>
 </resources>

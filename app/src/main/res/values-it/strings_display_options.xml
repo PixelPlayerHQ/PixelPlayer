@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Vedi a schermo intero</string>
     <string name="setting_lyrics_keep_screen_on_title">Mantieni lo schermo acceso con i testi</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Lo schermo resta acceso ogni volta che i testi sono aperti. Per farlo una sola volta, usa il menu dei testi.</string>
+    <string name="player_show_remaining_time">Mostra tempo rimanente</string>
+    <string name="player_show_total_time">Mostra durata totale</string>
 </resources>

@@ -25,6 +25,12 @@ fun formatDuration(milliseconds: Long): String {
     }
 }
 
+/** The time left as "-01:23". In whole seconds, so that it and the shown position add up to the duration. */
+fun formatRemainingTime(positionMs: Long, durationMs: Long): String {
+    val remainingSeconds = durationMs.coerceAtLeast(0L) / 1000 - positionMs.coerceAtLeast(0L) / 1000
+    return "-" + formatDuration(remainingSeconds * 1000)
+}
+
 // The helpers below take the caller's Resources so they follow the in-app language. Never pass
 // the Application's: it is locale-wrapped once at process start and goes stale after a switch.
 // Composables use the overloads that read LocalResources.

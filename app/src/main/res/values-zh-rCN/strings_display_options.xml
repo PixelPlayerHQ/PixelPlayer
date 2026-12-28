@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">全屏查看</string>
     <string name="setting_lyrics_keep_screen_on_title">显示歌词时保持屏幕常亮</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">只要打开歌词，屏幕就会保持常亮。如果只想开启一次，请使用歌词菜单。</string>
+    <string name="player_show_remaining_time">显示剩余时间</string>
+    <string name="player_show_total_time">显示总时长</string>
 </resources>

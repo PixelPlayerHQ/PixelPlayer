@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Ver em tela cheia</string>
     <string name="setting_lyrics_keep_screen_on_title">Manter a tela ligada com as letras</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">A tela fica ligada sempre que as letras estão abertas. Para fazer isso só uma vez, use o menu das letras.</string>
+    <string name="player_show_remaining_time">Mostrar tempo restante</string>
+    <string name="player_show_total_time">Mostrar tempo total</string>
 </resources>

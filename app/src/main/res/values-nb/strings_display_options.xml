@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Vis i fullskjerm</string>
     <string name="setting_lyrics_keep_screen_on_title">Hold skjermen på med sangtekst</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Skjermen holder seg på når sangteksten er åpen. Bruk sangtekstmenyen hvis du bare vil gjøre dette én gang.</string>
+    <string name="player_show_remaining_time">Vis gjenværende tid</string>
+    <string name="player_show_total_time">Vis total tid</string>
 </resources>

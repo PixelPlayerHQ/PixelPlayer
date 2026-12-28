@@ -76,5 +76,7 @@ data class NowPlayingControlsPreferences(
     /** Whether the play button has the colors of Previous and Next instead of its own. */
     val playPauseMatchesSkip: Boolean = false,
     val coverDoubleTapSeek: Boolean = true,
+    /** Whether the full player counts down the remaining time instead of showing the track's length. */
+    val showRemainingTime: Boolean = false,
     val toolbarButtons: ImmutableList<PlayerToolbarButton> = PlayerToolbarButton.DEFAULT
 )

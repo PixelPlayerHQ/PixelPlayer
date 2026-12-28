@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Voir en plein écran</string>
     <string name="setting_lyrics_keep_screen_on_title">Garder l\'écran allumé avec les paroles</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">L\'écran reste allumé tant que les paroles sont ouvertes. Pour ne le faire qu\'une fois, utilisez le menu des paroles.</string>
+    <string name="player_show_remaining_time">Afficher le temps restant</string>
+    <string name="player_show_total_time">Afficher la durée totale</string>
 </resources>

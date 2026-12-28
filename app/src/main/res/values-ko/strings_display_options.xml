@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">전체 화면으로 보기</string>
     <string name="setting_lyrics_keep_screen_on_title">가사 표시 중 화면 켜짐 유지</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">가사가 열려 있는 동안 화면이 항상 켜져 있습니다. 한 번만 켜 두려면 가사 메뉴를 사용하세요.</string>
+    <string name="player_show_remaining_time">남은 시간 표시</string>
+    <string name="player_show_total_time">전체 시간 표시</string>
 </resources>

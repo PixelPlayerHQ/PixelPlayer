@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Xem toàn màn hình</string>
     <string name="setting_lyrics_keep_screen_on_title">Giữ màn hình sáng khi xem lời</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">Màn hình luôn sáng mỗi khi mở lời bài hát. Nếu chỉ muốn dùng một lần, hãy dùng menu lời bài hát.</string>
+    <string name="player_show_remaining_time">Hiển thị thời gian còn lại</string>
+    <string name="player_show_total_time">Hiển thị tổng thời gian</string>
 </resources>

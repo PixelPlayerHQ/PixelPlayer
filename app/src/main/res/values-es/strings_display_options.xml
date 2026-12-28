@@ -8,4 +8,6 @@
     <string name="edit_song_view_cover_art">Ver a pantalla completa</string>
     <string name="setting_lyrics_keep_screen_on_title">Mantener la pantalla encendida con las letras</string>
     <string name="setting_lyrics_keep_screen_on_subtitle">La pantalla no se apaga mientras las letras están abiertas. Para hacerlo solo una vez, usa el menú de las letras.</string>
+    <string name="player_show_remaining_time">Mostrar tiempo restante</string>
+    <string name="player_show_total_time">Mostrar tiempo total</string>
 </resources>

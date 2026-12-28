@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Длительность затухания при воспроизведении/паузе</string>
-    <string name="setcat_play_pause_fade_duration_desc">Плавно увеличивает и уменьшает громкость при воспроизведении и паузе. Выберите «Отключено» для мгновенного переключения.</string>
+    <string name="setcat_play_fade_duration">Нарастание при воспроизведении</string>
+    <string name="setcat_play_fade_duration_desc">Плавно увеличивает громкость в начале воспроизведения. Выберите «Отключено», чтобы сразу начинать на полной громкости.</string>
+    <string name="setcat_pause_fade_duration">Затухание при паузе</string>
+    <string name="setcat_pause_fade_duration_desc">Плавно уменьшает громкость при паузе. Выберите «Отключено», чтобы останавливать сразу.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d мс</string>
 </resources>

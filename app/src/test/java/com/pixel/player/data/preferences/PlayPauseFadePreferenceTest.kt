@@ -1,6 +1,8 @@
 package com.pixel.player.data.preferences
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -11,28 +13,27 @@ import java.nio.file.Files
 class PlayPauseFadePreferenceTest {
 
     @Test
-    fun `play pause fade defaults to the previous fixed fade and persists`() = runTest {
+    fun `each fade keeps the length both had until it gets its own`() = runTest {
         val tempDir = Files.createTempDirectory("play-pause-fade-preference-test")
         try {
-            val repository = UserPreferencesRepository(
-                dataStore = PreferenceDataStoreFactory.create(
-                    scope = backgroundScope,
-                    produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
-                ),
-                json = Json
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
             )
+            val repository = UserPreferencesRepository(dataStore = dataStore, json = Json)
+            suspend fun durations() = repository.playPauseFadeDurationsFlow.first()
 
-            assertEquals(
-                DEFAULT_PLAY_PAUSE_FADE_DURATION_MS,
-                repository.playPauseFadeDurationMsFlow.first()
-            )
+            assertEquals(PlayPauseFadeDurations(playMs = 500, pauseMs = 500), durations())
+
+            dataStore.edit { it[intPreferencesKey("play_pause_fade_duration_ms")] = 800 }
+            assertEquals(PlayPauseFadeDurations(playMs = 800, pauseMs = 800), durations())
 
             // 0 is the disabled setting, not a missing value.
-            repository.setPlayPauseFadeDurationMs(0)
-            assertEquals(0, repository.playPauseFadeDurationMsFlow.first())
+            repository.setPauseFadeDurationMs(0)
+            assertEquals(PlayPauseFadeDurations(playMs = 800, pauseMs = 0), durations())
 
-            repository.setPlayPauseFadeDurationMs(300)
-            assertEquals(300, repository.playPauseFadeDurationMsFlow.first())
+            repository.setPlayFadeDurationMs(300)
+            assertEquals(PlayPauseFadeDurations(playMs = 300, pauseMs = 0), durations())
         } finally {
             tempDir.toFile().deleteRecursively()
         }

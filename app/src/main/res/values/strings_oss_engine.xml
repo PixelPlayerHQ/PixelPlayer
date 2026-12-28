@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Play/pause fade duration</string>
-    <string name="setcat_play_pause_fade_duration_desc">Fade the volume in and out when playing or pausing. Set to Disabled for an instant cut.</string>
+    <string name="setcat_play_fade_duration">Fade in when playing</string>
+    <string name="setcat_play_fade_duration_desc">Raise the volume gradually when playback starts. Set to Disabled to start at full volume.</string>
+    <string name="setcat_pause_fade_duration">Fade out when pausing</string>
+    <string name="setcat_pause_fade_duration_desc">Lower the volume gradually when you pause. Set to Disabled to stop at once.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

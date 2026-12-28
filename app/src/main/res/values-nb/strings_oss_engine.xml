@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Varighet for inn- og uttoning ved avspilling/pause</string>
-    <string name="setcat_play_pause_fade_duration_desc">Toner volumet inn og ut når du spiller av eller setter på pause. Velg Deaktivert for å kutte umiddelbart.</string>
+    <string name="setcat_play_fade_duration">Inntoning ved avspilling</string>
+    <string name="setcat_play_fade_duration_desc">Øker volumet gradvis når avspillingen starter. Velg Deaktivert for å starte med fullt volum.</string>
+    <string name="setcat_pause_fade_duration">Uttoning ved pause</string>
+    <string name="setcat_pause_fade_duration_desc">Senker volumet gradvis når du setter på pause. Velg Deaktivert for å stoppe umiddelbart.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

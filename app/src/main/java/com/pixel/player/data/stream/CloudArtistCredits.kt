@@ -4,6 +4,7 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.worker.collectArtistNames
 import com.pixel.player.data.worker.primaryAlbumArtistName
 import kotlinx.coroutines.flow.first
+import com.pixel.player.utils.isSameArtistName
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -102,7 +103,7 @@ internal fun resolveCloudSongArtists(
         settings.wordDelimiters
     )?.let { name ->
         // Reuse a track artist's spelling so both land on one artist row.
-        artistNames.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+        artistNames.firstOrNull { isSameArtistName(it, name) } ?: name
     }
     return CloudSongArtists(artistNames, albumArtistName)
 }

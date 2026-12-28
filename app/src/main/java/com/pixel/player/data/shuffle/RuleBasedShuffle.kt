@@ -2,6 +2,7 @@ package com.pixel.player.data.shuffle
 
 import com.pixel.player.data.model.Song
 import java.util.PriorityQueue
+import com.pixel.player.utils.artistNameKey
 import kotlin.math.ln
 import kotlin.random.Random
 
@@ -99,7 +100,7 @@ object RuleBasedShuffle {
     }
 
     internal fun artistKey(artist: String?): String? =
-        artist?.trim()?.lowercase()?.takeUnless { it in UNKNOWN_ARTISTS }
+        artist?.let(::artistNameKey)?.takeUnless { it in UNKNOWN_ARTISTS }
 
     private fun artistOf(song: Song): String = song.primaryArtist.name
 

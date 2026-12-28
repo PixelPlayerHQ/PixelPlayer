@@ -28,6 +28,8 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The play button can have the same color as Previous and Next (Settings › Appearance › Now Playing).
 - Album titles can all use the same font instead of varying in width and slant.
 - Tap the cover in the tag editor to see it full screen, zoom in and save it.
+- The fade on play and the fade on pause each have their own length, or can be turned off (Settings › Playback).
+- Artists whose names differ only in Arabic vowel signs (harakat) are one artist.
 - A full-screen visualizer with six styles moves with the music in the colors of the cover. Open it from Settings › Appearance or the player's ⋯ menu, or make it a player button. It needs no microphone permission.
 - New Expressive navigation bar: a low floating bar that shrinks to a small pill beside the mini player as you scroll down, or stays that way if you prefer.
 - The navigation bar can blur the page behind it (Android 12 or newer).

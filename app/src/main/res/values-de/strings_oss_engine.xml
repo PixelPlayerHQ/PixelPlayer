@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Ein-/Ausblenddauer bei Wiedergabe/Pause</string>
-    <string name="setcat_play_pause_fade_duration_desc">Blendet die Lautstärke beim Abspielen oder Pausieren ein und aus. Auf „Deaktiviert“ stellen für sofortiges Umschalten.</string>
+    <string name="setcat_play_fade_duration">Einblenden bei Wiedergabe</string>
+    <string name="setcat_play_fade_duration_desc">Erhöht die Lautstärke beim Start der Wiedergabe allmählich. Auf „Deaktiviert“ stellen, um sofort mit voller Lautstärke zu beginnen.</string>
+    <string name="setcat_pause_fade_duration">Ausblenden bei Pause</string>
+    <string name="setcat_pause_fade_duration_desc">Senkt die Lautstärke beim Pausieren allmählich. Auf „Deaktiviert“ stellen, um sofort anzuhalten.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.pixel.player.utils
 
 import java.text.Normalizer
+import java.util.Locale
 
 /**
  * [text] as search and A-Z order compare it: lowercase, without accents and in one Unicode
@@ -43,6 +44,23 @@ fun foldText(text: String): String {
     }
     return Normalizer.normalize(folded, Normalizer.Form.NFC)
 }
+
+/**
+ * What two spellings of one artist's name have in common: everything but letter case, surrounding
+ * whitespace and Arabic vowel signs, which most Arabic text leaves out. Unlike in [foldText],
+ * accents and hamzas count, because names that differ in them can belong to different artists.
+ */
+fun artistNameKey(name: String): String {
+    val normalized = name.normalizeMetadataTextOrEmpty()
+    val plain = if (normalized.any(::isArabicVowelSign)) normalized.filterNot(::isArabicVowelSign) else normalized
+    return plain.lowercase(Locale.ROOT)
+}
+
+/** Whether [a] and [b] are spellings of one artist's name; see [artistNameKey]. */
+fun isSameArtistName(a: String, b: String): Boolean = artistNameKey(a) == artistNameKey(b)
+
+/** Tanwin, the short vowels, shadda and sukun, and the superscript alef. */
+private fun isArabicVowelSign(char: Char): Boolean = char in '\u064B'..'\u0652' || char == '\u0670'
 
 /**
  * The order of names in the library's lists, for lists sorted in memory: by [foldText], as the

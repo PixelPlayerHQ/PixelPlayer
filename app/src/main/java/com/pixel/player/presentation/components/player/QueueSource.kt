@@ -7,6 +7,7 @@ import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.utils.albumLabel
 import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.genreLabel
+import com.pixel.player.utils.isSameArtistName
 
 /**
  * The "Playing from" header: [label] is null when the queue has no source worth naming;
@@ -94,7 +95,7 @@ private fun guessQueueSource(
         song.artists.forEach { if (isKnownId(it.id)) add(it.id to it.name) }
     }
     val namedArtist = artistCandidates.firstOrNull { (_, artistName) ->
-        !isPlaceholder && name.equals(artistName, ignoreCase = true)
+        !isPlaceholder && isSameArtistName(name, artistName)
     }
     val artist = namedArtist ?: artistCandidates.firstOrNull().takeIf { inferFromSongs }
     if (artist != null) {

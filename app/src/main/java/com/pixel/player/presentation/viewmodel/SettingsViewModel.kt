@@ -38,7 +38,7 @@ import com.pixel.player.data.preferences.AutoPlaySource
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.SongTapAction
 import com.pixel.player.data.preferences.SwipeToQueueAction
-import com.pixel.player.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+import com.pixel.player.data.preferences.PlayPauseFadeDurations
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_FONT_SIZE_SP
@@ -123,7 +123,7 @@ data class SettingsUiState(
     val pcmFloatOutputSupported: Boolean = true,
     val bitPerfectUsbOutputSupported: Boolean = false,
     val crossfadeDuration: Int = 2000,
-    val playPauseFadeDurationMs: Int = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS,
+    val playPauseFadeDurations: PlayPauseFadeDurations = PlayPauseFadeDurations(),
     val persistentShuffleEnabled: Boolean = false,
     val shuffleMode: ShuffleMode = ShuffleMode.CURRENT_QUEUE,
     val searchContinuousPlayback: Boolean = false,
@@ -498,8 +498,8 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            userPreferencesRepository.playPauseFadeDurationMsFlow.collect { durationMs ->
-                _uiState.update { it.copy(playPauseFadeDurationMs = durationMs) }
+            userPreferencesRepository.playPauseFadeDurationsFlow.collect { durations ->
+                _uiState.update { it.copy(playPauseFadeDurations = durations) }
             }
         }
 
@@ -999,9 +999,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setPlayPauseFadeDurationMs(durationMs: Int) {
+    fun setPlayFadeDurationMs(durationMs: Int) {
         viewModelScope.launch {
-            userPreferencesRepository.setPlayPauseFadeDurationMs(durationMs)
+            userPreferencesRepository.setPlayFadeDurationMs(durationMs)
+        }
+    }
+
+    fun setPauseFadeDurationMs(durationMs: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPauseFadeDurationMs(durationMs)
         }
     }
 

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">재생/일시정지 페이드 시간</string>
-    <string name="setcat_play_pause_fade_duration_desc">재생하거나 일시정지할 때 볼륨이 서서히 커지거나 작아집니다. 즉시 전환하려면 \'사용 안 함\'으로 설정하세요.</string>
+    <string name="setcat_play_fade_duration">재생 시 페이드 인</string>
+    <string name="setcat_play_fade_duration_desc">재생을 시작할 때 볼륨이 서서히 커집니다. 바로 원래 볼륨으로 시작하려면 \'비활성화됨\'으로 설정하세요.</string>
+    <string name="setcat_pause_fade_duration">일시정지 시 페이드 아웃</string>
+    <string name="setcat_pause_fade_duration_desc">일시정지할 때 볼륨이 서서히 작아집니다. 바로 멈추려면 \'비활성화됨\'으로 설정하세요.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

@@ -5,6 +5,8 @@ import com.pixel.player.data.database.ArtistIds
 import com.pixel.player.data.database.LocalAlbumGroupingSource
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.utils.artistNameKey
+import com.pixel.player.utils.isSameArtistName
 import com.pixel.player.utils.normalizeMetadataText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 import com.pixel.player.utils.splitArtistsByDelimiters
@@ -178,12 +180,12 @@ internal fun chooseAlbumDisplayArtist(
         // This also applies to releases with the same credit on every track.
         trackArtist != null &&
             firstNormalizedTrackArtist != null &&
-            normalizedTrackArtists.all { it != null && it.equals(firstNormalizedTrackArtist, ignoreCase = true) } ->
+            normalizedTrackArtists.all { it != null && isSameArtistName(it, firstNormalizedTrackArtist) } ->
             trackArtist
         preferAlbumArtist && albumArtist != null -> albumArtist
         // Without album tags, avoid crediting a compilation to an arbitrary track artist.
         trackArtist != null &&
-            normalizedTrackArtists.count { it != null && it.equals(trackArtist, ignoreCase = true) } * 2 <= songs.size ->
+            normalizedTrackArtists.count { it != null && isSameArtistName(it, trackArtist) } * 2 <= songs.size ->
             VARIOUS_ARTISTS
         trackArtist != null -> trackArtist
         albumArtist != null -> albumArtist
@@ -273,7 +275,7 @@ private fun buildAlbumGroupingKey(
     }
     val identity = when {
         !albumArtist.isNullOrBlank() -> {
-            "artist:${albumArtist.normalizeMetadataTextOrEmpty().lowercase()}"
+            "artist:${artistNameKey(albumArtist)}"
         }
         preferStableLocalIdentity -> {
             stableLocalIdentity

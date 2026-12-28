@@ -23,7 +23,7 @@ import com.pixel.player.presentation.recap.buildRecapSlides
 import com.pixel.player.presentation.stats.resolveStatsArtistImages
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
-import java.util.Locale
+import com.pixel.player.utils.artistNameKey
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.toImmutableList
@@ -225,11 +225,11 @@ internal suspend fun saveRecapMix(
  * Matches the way stats split multi-artist songs into their separate artists.
  */
 private fun ListeningRecap.mostPlayedCoverOf(artistName: String, songsById: Map<String, Song>): String? {
-    val key = artistName.trim().lowercase(Locale.ROOT)
+    val key = artistNameKey(artistName)
     return summary.songs.firstNotNullOfOrNull { played ->
         val cover = played.albumArtUri?.takeIf { it.isNotBlank() } ?: return@firstNotNullOfOrNull null
         val song = songsById[played.songId] ?: return@firstNotNullOfOrNull null
         val songArtists = song.artists.map { it.name }.ifEmpty { listOf(song.displayArtist) }
-        cover.takeIf { songArtists.any { it.trim().lowercase(Locale.ROOT) == key } }
+        cover.takeIf { songArtists.any { artistNameKey(it) == key } }
     }
 }

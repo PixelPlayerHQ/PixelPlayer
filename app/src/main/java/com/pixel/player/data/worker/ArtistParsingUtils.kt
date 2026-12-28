@@ -4,6 +4,7 @@ import com.pixel.player.data.database.ArtistIds
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.extractArtistsFromTitle
+import com.pixel.player.utils.isSameArtistName
 import com.pixel.player.utils.splitArtistsByDelimiters
 import kotlinx.coroutines.flow.first
 
@@ -61,7 +62,7 @@ internal fun primaryAlbumArtistName(
 }
 
 /**
- * Splits every ARTIST field before case-insensitively de-duplicating the result.
+ * Splits every ARTIST field, then keeps one spelling of each artist.
  * The physical tag order is retained, so the first value remains the primary artist.
  */
 internal fun collectArtistNames(
@@ -76,7 +77,7 @@ internal fun collectArtistNames(
         rawArtistName
             .splitArtistsByDelimiters(artistDelimiters, wordDelimiters)
             .forEach { artistName ->
-                if (splitFromArtist.none { it.equals(artistName, ignoreCase = true) }) {
+                if (splitFromArtist.none { isSameArtistName(it, artistName) }) {
                     splitFromArtist += artistName
                 }
             }
@@ -92,7 +93,7 @@ internal fun collectArtistNames(
 
     val combined = splitFromArtist.toMutableList()
     titleArtists.forEach { titleArtist ->
-        if (combined.none { it.equals(titleArtist, ignoreCase = true) }) {
+        if (combined.none { isSameArtistName(it, titleArtist) }) {
             combined.add(titleArtist)
         }
     }

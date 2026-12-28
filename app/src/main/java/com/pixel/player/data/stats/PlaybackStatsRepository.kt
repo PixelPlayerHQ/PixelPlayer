@@ -10,6 +10,7 @@ import com.pixel.player.data.database.PlaybackEventDao
 import com.pixel.player.data.database.PlaybackEventEntity
 import com.pixel.player.data.model.Song
 import com.pixel.player.utils.GenreParser
+import com.pixel.player.utils.artistNameKey
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.FileNotFoundException
@@ -406,7 +407,7 @@ class PlaybackStatsRepository private constructor(
                     .flatMap { (songId, _) ->
                         statsArtistNames(songMap[songId])
                     }
-                    .distinctBy { it.normalizedArtistKey() }
+                    .distinctBy(::artistNameKey)
                     .size
                 GenrePlaybackSummary(
                     genre = genre,
@@ -479,8 +480,10 @@ class PlaybackStatsRepository private constructor(
                     )
                 }
             }
-            .groupBy { it.artist }
-            .map { (artist, artistSongs) ->
+            .groupBy { artistNameKey(it.artist) }
+            .map { (_, artistSongs) ->
+                // The spelling most songs use, as in the library.
+                val artist = artistSongs.groupingBy { it.artist }.eachCount().maxBy { it.value }.key
                 val flattened = artistSongs.flatMap { it.segments }
                 val uniqueSongCount = artistSongs
                     .map { it.songId }
@@ -620,7 +623,7 @@ class PlaybackStatsRepository private constructor(
         val uniqueArtists = segmentsBySong.keys
             .flatMap { songId -> statsArtistNames(songMap[songId]) }
             .filter { it != UNKNOWN_ARTIST }
-            .distinctBy { it.normalizedArtistKey() }
+            .distinctBy(::artistNameKey)
             .size
         val uniqueAlbums = segmentsBySong.keys
             .mapNotNull { songMap[it] }
@@ -1102,7 +1105,7 @@ class PlaybackStatsRepository private constructor(
             .sortedByDescending { it.isPrimary }
             .map { it.name.trim() }
             .filter { it.isNotBlank() }
-            .distinctBy { it.normalizedArtistKey() }
+            .distinctBy(::artistNameKey)
         if (separatedArtists.isNotEmpty()) {
             return separatedArtists
         }
@@ -1114,8 +1117,6 @@ class PlaybackStatsRepository private constructor(
     private fun statsAlbumArtist(songs: List<Song>): String? =
         (songs.asSequence().map { it.albumArtist.orEmpty() } + songs.asSequence().map { it.displayArtist })
             .firstOrNull { !isMissingTag(it, UNKNOWN_ARTIST) }
-
-    private fun String.normalizedArtistKey(): String = trim().lowercase(Locale.ROOT)
 
     private fun sliceSpanByDay(span: PlaybackSpan, zoneId: ZoneId): List<DaySlice> {
         if (span.durationMs <= 0L) return emptyList()

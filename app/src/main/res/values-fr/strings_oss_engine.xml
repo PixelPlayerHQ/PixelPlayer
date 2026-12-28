@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Durée du fondu lecture/pause</string>
-    <string name="setcat_play_pause_fade_duration_desc">Fait varier le volume en douceur lors de la lecture ou de la pause. Choisissez Désactivé pour une coupure instantanée.</string>
+    <string name="setcat_play_fade_duration">Fondu à la lecture</string>
+    <string name="setcat_play_fade_duration_desc">Augmente progressivement le volume au début de la lecture. Choisissez Désactivé pour démarrer à plein volume.</string>
+    <string name="setcat_pause_fade_duration">Fondu à la mise en pause</string>
+    <string name="setcat_pause_fade_duration_desc">Baisse progressivement le volume lors de la mise en pause. Choisissez Désactivé pour un arrêt immédiat.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

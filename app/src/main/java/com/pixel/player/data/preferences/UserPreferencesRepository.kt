@@ -76,11 +76,16 @@ internal fun sanitizeNavBarCornerRadius(radius: Int): Int =
         radius.coerceIn(MIN_NAV_BAR_CORNER_RADIUS, MAX_NAV_BAR_CORNER_RADIUS)
 
 /**
- * Length of the volume fade on play/pause. The default keeps the fade the app has always
- * had; 0 disables it, so play and pause cut the audio instantly.
+ * Length of the volume fades on play and on pause. The default keeps the fade the app has always
+ * had; 0 disables it, so the audio starts or stops instantly.
  */
 const val DEFAULT_PLAY_PAUSE_FADE_DURATION_MS = 500
 const val MAX_PLAY_PAUSE_FADE_DURATION_MS = 2000
+
+data class PlayPauseFadeDurations(
+    val playMs: Int = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS,
+    val pauseMs: Int = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+)
 
 internal fun sanitizePlayPauseFadeDurationMs(durationMs: Int): Int =
         durationMs.coerceIn(0, MAX_PLAY_PAUSE_FADE_DURATION_MS)
@@ -273,7 +278,10 @@ class UserPreferencesRepository(
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
         val HI_FI_MODE_ENABLED = booleanPreferencesKey("hi_fi_mode_enabled")
         val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration")
+        /** The length of both fades from before they had one each; still read where those are unset. */
         val PLAY_PAUSE_FADE_DURATION = intPreferencesKey("play_pause_fade_duration_ms")
+        val PLAY_FADE_DURATION = intPreferencesKey("play_fade_duration_ms")
+        val PAUSE_FADE_DURATION = intPreferencesKey("pause_fade_duration_ms")
         val LAST_SLEEP_TIMER_MINUTES = intPreferencesKey("last_sleep_timer_minutes")
         val SLEEP_TIMER_REQUEST_MINUTES = intPreferencesKey("sleep_timer_request_minutes")
         val SLEEP_TIMER_REQUEST_EXPIRES_AT = longPreferencesKey("sleep_timer_request_expires_at")
@@ -558,18 +566,29 @@ class UserPreferencesRepository(
         }
     }
 
-    val playPauseFadeDurationMsFlow: Flow<Int> =
+    val playPauseFadeDurationsFlow: Flow<PlayPauseFadeDurations> =
             dataStore.data.map { preferences ->
-                sanitizePlayPauseFadeDurationMs(
-                    preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION]
-                        ?: DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+                val shared = preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION]
+                    ?: DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+                PlayPauseFadeDurations(
+                    playMs = sanitizePlayPauseFadeDurationMs(
+                        preferences[PreferencesKeys.PLAY_FADE_DURATION] ?: shared
+                    ),
+                    pauseMs = sanitizePlayPauseFadeDurationMs(
+                        preferences[PreferencesKeys.PAUSE_FADE_DURATION] ?: shared
+                    )
                 )
             }.distinctUntilChanged()
 
-    suspend fun setPlayPauseFadeDurationMs(durationMs: Int) {
+    suspend fun setPlayFadeDurationMs(durationMs: Int) {
         dataStore.edit { preferences ->
-            preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION] =
-                sanitizePlayPauseFadeDurationMs(durationMs)
+            preferences[PreferencesKeys.PLAY_FADE_DURATION] = sanitizePlayPauseFadeDurationMs(durationMs)
+        }
+    }
+
+    suspend fun setPauseFadeDurationMs(durationMs: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PAUSE_FADE_DURATION] = sanitizePlayPauseFadeDurationMs(durationMs)
         }
     }
 

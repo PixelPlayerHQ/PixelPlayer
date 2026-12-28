@@ -44,14 +44,27 @@ sealed interface ShareableSong {
 /** An archive of [songCount] songs; the [skippedCount] others could not be read or have no file. */
 data class SongArchive(val uri: Uri, val songCount: Int, val skippedCount: Int)
 
+/** Songs that carry the same audio file share one key, so an album image is archived once. */
+internal fun archiveKey(song: Song): String =
+    if (song.isCueTrack) "cue:${song.contentUriString.ifBlank { song.path }}" else "song:${song.id}"
+
+/**
+ * A CUE track shares its whole album image under the image's own name, not under one track's
+ * title. Other songs are named after their title.
+ */
+internal fun sharedAudioFileName(song: Song, extension: String): String =
+    if (song.isCueTrack) {
+        File(song.path).name.ifBlank { shareFileName(song.album, extension) }
+    } else {
+        shareFileName(song.title, extension)
+    }
+
 /** Turns songs of every source into something other apps can open. */
 class SongSharer @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val cloudOfflineRepository: dagger.Lazy<CloudOfflineRepository>
 ) {
     suspend fun shareable(song: Song): ShareableSong = withContext(Dispatchers.IO) {
-        // Its address names the image of the whole album.
-        if (song.isCueTrack) return@withContext ShareableSong.Missing
         when (SongSource.of(song)) {
             // While a station plays, the title is the song it announces. The album stays its name.
             SongSource.RADIO -> ShareableSong.Station(name = song.album, url = song.contentUriString)
@@ -67,17 +80,28 @@ class SongSharer @Inject constructor(
         val directory = File(context.cacheDir, ARCHIVE_DIRECTORY).apply { mkdirs() }
         val timestamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(Date())
         val archive = File(directory, "PixelPlayer_Songs_$timestamp.zip")
-        val songCount = writeSongArchive(archive, songs) { song ->
+        // CUE tracks of one album image share a single file, so the image goes into the archive once.
+        val uniqueSongs = songs.distinctBy(::archiveKey)
+        val includedKeys = HashSet<String>()
+        val songCount = writeSongArchive(archive, uniqueSongs) { song ->
             val file = shareable(song) as? ShareableSong.AudioFile ?: return@writeSongArchive null
-            context.contentResolver.openInputStream(file.uri)?.let { file.fileName to it }
+            context.contentResolver.openInputStream(file.uri)?.let {
+                includedKeys += archiveKey(song)
+                file.fileName to it
+            }
         }
-        if (songCount == 0) null else SongArchive(contentUriOf(archive), songCount, songs.size - songCount)
+        if (songCount == 0) {
+            null
+        } else {
+            val skipped = songs.count { archiveKey(it) !in includedKeys }
+            SongArchive(contentUriOf(archive), songCount, skipped)
+        }
     }
 
     private fun deviceFile(song: Song): ShareableSong.AudioFile? {
         val address = song.contentUriString
         if (address.startsWith("content://", ignoreCase = true)) {
-            return ShareableSong.AudioFile(address.toUri(), shareFileName(song.title, song.path.extension()))
+            return ShareableSong.AudioFile(address.toUri(), sharedAudioFileName(song, song.path.extension()))
         }
         val path = if (address.startsWith("file://", ignoreCase = true)) address.toUri().path else song.path
         if (path.isNullOrBlank()) return null
@@ -85,12 +109,12 @@ class SongSharer @Inject constructor(
         // The app's own copy of a file opened from another app.
         if (!isUserFile(path, context.dataDir)) return if (file.isFile) ownCopy(song, file) else null
         return MediaStorePermissionHelper.getMediaStoreUri(context, path)
-            ?.let { ShareableSong.AudioFile(it, shareFileName(song.title, path.extension())) }
+            ?.let { ShareableSong.AudioFile(it, sharedAudioFileName(song, path.extension())) }
     }
 
     /** Copies in the app's storage are named after ids, so they get the song's name. */
     private fun ownCopy(song: Song, file: File): ShareableSong.AudioFile {
-        val fileName = shareFileName(song.title, file.path.extension())
+        val fileName = sharedAudioFileName(song, file.path.extension())
         return ShareableSong.AudioFile(contentUriOf(file, fileName), fileName)
     }
 

@@ -335,7 +335,8 @@ fun FullPlayerContent(
             sampleRate = decoded?.sampleRate ?: song.sampleRate,
             bitDepth = decoded?.bitDepth,
             channelCount = decoded?.channelCount,
-            filePath = song.path.takeIf { !song.contentUriString.startsWith("http") }
+            filePath = song.path.takeIf { !song.contentUriString.startsWith("http") },
+            isCueTrack = song.isCueTrack
         )
     }
     val isAudioQualityFromDecoder =

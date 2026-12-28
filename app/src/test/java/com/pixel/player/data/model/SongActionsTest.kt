@@ -72,13 +72,14 @@ class SongActionsTest {
     }
 
     @Test
-    fun `a CUE track offers nothing that would act on the image of its whole album`() {
+    fun `a CUE track shares its album image but offers no action that would edit or delete it`() {
         val actions = local.copy(cueStartMs = 0L, cueEndMs = 1_000L).actionsIn(appStorage)
 
+        assertThat(actions).contains(SongAction.SHARE_FILE)
         assertThat(actions).containsNoneOf(
-            SongAction.SHARE_FILE, SongAction.EDIT_TAGS, SongAction.DELETE_FILE, SongAction.SET_AS_TONE
+            SongAction.EDIT_TAGS, SongAction.DELETE_FILE, SongAction.SET_AS_TONE
         )
-        assertThat(SongMenuItem.SHARE.isOfferedFor(actions)).isFalse()
+        assertThat(SongMenuItem.SHARE.isOfferedFor(actions)).isTrue()
         assertThat(SongMenuItem.SHARE_CARD.isOfferedFor(actions)).isTrue()
         listOf(local, server, station).forEach { song ->
             assertWithMessage(song.id).that(SongMenuItem.SHARE.isOfferedFor(song.actionsIn(appStorage))).isTrue()

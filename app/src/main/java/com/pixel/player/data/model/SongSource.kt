@@ -87,10 +87,11 @@ fun Song.actionsIn(appStorage: File): Set<SongAction> {
         SongSource.LOCAL -> {
             actions += LIBRARY_ACTIONS
             actions += SongAction.HIDE
+            // Sharing a CUE track shares its whole album image under the image's name, which is
+            // deliberate. Other file actions target a file of the song's own, so a CUE track
+            // must not offer them: editing, deleting or ringtoning would hit the whole image.
+            actions += SongAction.SHARE_FILE
             if (!isCueTrack) {
-                // File actions target the song's own file. A CUE track has no file of its own:
-                // editing, deleting or ringtoning would hit the whole album image.
-                actions += SongAction.SHARE_FILE
                 actions += SongAction.EDIT_TAGS
                 actions += SongAction.DELETE_FILE
                 actions += SongAction.SET_AS_TONE

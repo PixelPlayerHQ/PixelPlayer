@@ -5,8 +5,4 @@
     <string name="chapter_numbered">Kapitel %1$d</string>
     <string name="settings_chapter_skip_title">Kapitelweise springen</string>
     <string name="settings_chapter_skip_subtitle">In Songs mit Kapiteln wechseln „Nächster Titel“ und „Vorheriger Titel“ zwischen den Kapiteln</string>
-    <plurals name="cue_tracks_left_out_of_zip">
-        <item quantity="one">%d Titel aus einem CUE-Sheet wurde ausgelassen. Er hat keine eigene Datei.</item>
-        <item quantity="other">%d Titel aus CUE-Sheets wurden ausgelassen. Sie haben keine eigenen Dateien.</item>
-    </plurals>
 </resources>

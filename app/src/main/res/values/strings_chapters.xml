@@ -6,8 +6,4 @@
     <string name="chapter_numbered">Chapter %1$d</string>
     <string name="settings_chapter_skip_title">Skip by chapter</string>
     <string name="settings_chapter_skip_subtitle">In songs with chapters, next and previous move between them</string>
-    <plurals name="cue_tracks_left_out_of_zip">
-        <item quantity="one">%d track of a CUE sheet was left out. It has no file of its own.</item>
-        <item quantity="other">%d tracks of CUE sheets were left out. They have no files of their own.</item>
-    </plurals>
 </resources>

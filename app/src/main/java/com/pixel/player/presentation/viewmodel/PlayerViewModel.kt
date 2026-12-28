@@ -4631,14 +4631,11 @@ class PlayerViewModel @Inject constructor(
             }
             if (archive != null) onSelectionFinished()
             val skippedCount = archive?.skippedCount ?: songs.size
-            // Downloading, which the other message asks for, would not help these.
-            val cueTrackCount = songs.count { it.isCueTrack }
-            val message = listOf(
-                R.plurals.songs_left_out_of_zip to skippedCount - cueTrackCount,
-                R.plurals.cue_tracks_left_out_of_zip to cueTrackCount
-            ).filter { (_, count) -> count > 0 }
-                .joinToString("\n") { (text, count) -> context.resources.getQuantityString(text, count, count) }
-            if (message.isNotEmpty()) _toastEvents.emit(message)
+            if (skippedCount > 0) {
+                _toastEvents.emit(
+                    context.resources.getQuantityString(R.plurals.songs_left_out_of_zip, skippedCount, skippedCount)
+                )
+            }
         }
     }
 

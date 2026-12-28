@@ -182,6 +182,33 @@ class CueParserTest {
     }
 
     @Test
+    fun `decodes sheets written in the encoding of other languages`() {
+        assertDecodes("windows-1252", "Stromae", "Racine carrée", "Ta fête", "Bâtard", "Moules frites")
+        assertDecodes("windows-1252", "Die Ärzte", "Geräusch", "Als ich den Punk erfand", "Dinge von denen")
+        assertDecodes("windows-1250", "Myslovitz", "Miłość w czasach popkultury", "Dla Ciebie", "Kraków", "Mieć czy być")
+        assertDecodes("Shift_JIS", "スピッツ", "ハチミツ", "涙がキラリ☆", "歩き出せ、クローバー", "ロビンソン")
+        assertDecodes("GB18030", "万能青年旅店", "冀西南林路行", "早", "泥河", "平等云雾", "采石", "山雀")
+        assertDecodes("windows-1251", "ДДТ", "Metel", "Gorod", "Kapitan", "Vremya")
+    }
+
+    private fun assertDecodes(charset: String, performer: String, album: String, vararg titles: String) {
+        val text = buildString {
+            append("PERFORMER \"$performer\"\nTITLE \"$album\"\nFILE \"$performer - $album.flac\" WAVE\n")
+            titles.forEachIndexed { index, title ->
+                append("  TRACK 0${index + 1} AUDIO\n    TITLE \"$title\"\n    INDEX 01 0$index:00:00\n")
+            }
+        }
+
+        val sheet = CueParser.parse(text.toByteArray(Charset.forName(charset)))!!
+
+        assertEquals(performer, sheet.performer)
+        assertEquals(album, sheet.title)
+        // The album image is only found when its name is read correctly.
+        assertEquals("$performer - $album.flac", sheet.files.single().fileName)
+        assertEquals(titles.toList(), sheet.files.single().tracks.map { it.title })
+    }
+
+    @Test
     fun `decodes UTF-8 with BOM and keeps Cyrillic titles`() {
         val text = """
             PERFORMER "Сплин"

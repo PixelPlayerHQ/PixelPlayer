@@ -169,6 +169,7 @@ import com.pixel.player.data.preferences.LaunchTab
 import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.data.preferences.PreviousButtonBehavior
 import com.pixel.player.data.preferences.SongTapAction
+import com.pixel.player.data.preferences.MAX_PLAY_PAUSE_FADE_DURATION_MS
 import com.pixel.player.data.preferences.SwipeToQueueAction
 import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.utils.AppLocaleManager
@@ -1064,38 +1065,17 @@ fun SettingsCategoryScreen(
                                         modifier = Modifier.settingHighlight("item_playback_smart_crossfade", highlightKey)
                                     )
                                 }
-                                val playPauseFadeDisabledLabel =
-                                    stringResource(R.string.label_disabled)
-                                val playPauseFadeResources = LocalResources.current
-                                var playPauseFadeDraft by remember(uiState.playPauseFadeDurationMs) {
-                                    mutableIntStateOf(uiState.playPauseFadeDurationMs)
-                                }
-                                SliderSettingsItem(
-                                    label = stringResource(R.string.setcat_play_pause_fade_duration),
-                                    value = playPauseFadeDraft.toFloat(),
-                                    valueRange = 0f..2000f,
-                                    steps = 19,
-                                    onValueChange = {
-                                        playPauseFadeDraft = ((it / 100f).roundToInt() * 100).coerceIn(0, 2000)
-                                    },
-                                    onValueChangeFinished = {
-                                        settingsViewModel.setPlayPauseFadeDurationMs(playPauseFadeDraft)
-                                    },
-                                    valueText = { value ->
-                                        val roundedMs = value.roundToInt()
-                                        if (roundedMs <= 0) {
-                                            playPauseFadeDisabledLabel
-                                        } else {
-                                            playPauseFadeResources.getString(
-                                                R.string.setcat_play_pause_fade_duration_value,
-                                                roundedMs
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.settingHighlight(
-                                        "item_playback_play_pause_fade_duration",
-                                        highlightKey
-                                    )
+                                FadeDurationSetting(
+                                    label = stringResource(R.string.setcat_play_fade_duration),
+                                    durationMs = uiState.playPauseFadeDurations.playMs,
+                                    onDurationChange = settingsViewModel::setPlayFadeDurationMs,
+                                    modifier = Modifier.settingHighlight("item_playback_play_fade_duration", highlightKey)
+                                )
+                                FadeDurationSetting(
+                                    label = stringResource(R.string.setcat_pause_fade_duration),
+                                    durationMs = uiState.playPauseFadeDurations.pauseMs,
+                                    onDurationChange = settingsViewModel::setPauseFadeDurationMs,
+                                    modifier = Modifier.settingHighlight("item_playback_pause_fade_duration", highlightKey)
                                 )
                                 Surface(
                                     color = MaterialTheme.colorScheme.surfaceContainer,
@@ -2735,6 +2715,36 @@ private fun BackupEncryptionDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) }
         }
+    )
+}
+
+/** Length of the fade on play or on pause, where 0 means none. */
+@Composable
+private fun FadeDurationSetting(
+    label: String,
+    durationMs: Int,
+    onDurationChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val disabledLabel = stringResource(R.string.label_disabled)
+    val resources = LocalResources.current
+    var draft by remember(durationMs) { mutableIntStateOf(durationMs) }
+    SliderSettingsItem(
+        label = label,
+        value = draft.toFloat(),
+        valueRange = 0f..MAX_PLAY_PAUSE_FADE_DURATION_MS.toFloat(),
+        steps = MAX_PLAY_PAUSE_FADE_DURATION_MS / 100 - 1,
+        onValueChange = { draft = (it / 100f).roundToInt() * 100 },
+        onValueChangeFinished = { onDurationChange(draft) },
+        valueText = { value ->
+            val roundedMs = value.roundToInt()
+            if (roundedMs <= 0) {
+                disabledLabel
+            } else {
+                resources.getString(R.string.setcat_play_pause_fade_duration_value, roundedMs)
+            }
+        },
+        modifier = modifier
     )
 }
 

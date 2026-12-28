@@ -71,7 +71,7 @@ import com.pixel.player.data.model.PlaybackQueueSnapshot
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongIdMoveBatch
 import com.pixel.player.data.model.newIdOf
-import com.pixel.player.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+import com.pixel.player.data.preferences.PlayPauseFadeDurations
 import com.pixel.player.data.preferences.AutoPlaySource
 import com.pixel.player.data.preferences.PreviousButtonBehavior
 import com.pixel.player.data.preferences.ThemePreferencesRepository
@@ -343,7 +343,7 @@ class MusicService : MediaLibraryService() {
     private var isManualShuffleEnabled = false
     private var persistentShuffleEnabled = false
     private var previousButtonBehavior = PreviousButtonBehavior.DEFAULT
-    private var playPauseFadeDurationMs = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+    private var playPauseFadeDurations = PlayPauseFadeDurations()
     @Volatile
     private var circularQueuePlayback = false
     private val sleepTimerController by lazy {
@@ -574,7 +574,9 @@ class MusicService : MediaLibraryService() {
         val fadingPlayer = FadingPlayer(
             innerPlayer = player,
             scope = serviceScope,
-            fadeDurationMsProvider = { playPauseFadeDurationMs },
+            fadeDurationMsProvider = { toPause ->
+                if (toPause) playPauseFadeDurations.pauseMs else playPauseFadeDurations.playMs
+            },
             onFadeChanged = engine::onSessionFadeChanged,
             onPlaybackParametersRequested = engine::onPlaybackParametersRequested,
             // The session presents only one of the engine's players during a crossfade;
@@ -795,8 +797,8 @@ class MusicService : MediaLibraryService() {
         }
 
         serviceScope.launch {
-            userPreferencesRepository.playPauseFadeDurationMsFlow.collect { durationMs ->
-                playPauseFadeDurationMs = durationMs
+            userPreferencesRepository.playPauseFadeDurationsFlow.collect { durations ->
+                playPauseFadeDurations = durations
             }
         }
 

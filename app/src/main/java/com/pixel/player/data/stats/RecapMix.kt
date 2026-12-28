@@ -2,7 +2,7 @@ package com.pixel.player.data.stats
 
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.stats.PlaybackStatsRepository.SongPlaybackSummary
-import java.util.Locale
+import com.pixel.player.utils.artistNameKey
 
 /**
  * The recap mix: a queue made from a period's own listening. Its songs are the period's most
@@ -79,5 +79,5 @@ internal object RecapMix {
 
     /** Songs without an artist tag never count as the same artist. */
     private fun artistKey(song: Song): String =
-        song.displayArtist.trim().lowercase(Locale.ROOT).ifEmpty { "\u0000${song.id}" }
+        artistNameKey(song.displayArtist).ifEmpty { "\u0000${song.id}" }
 }

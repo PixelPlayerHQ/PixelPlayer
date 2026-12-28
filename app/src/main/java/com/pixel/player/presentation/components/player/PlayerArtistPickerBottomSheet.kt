@@ -46,6 +46,7 @@ import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.isSameArtistName
 import kotlinx.collections.immutable.ImmutableList
 
 private data class PlayerArtistShortcutItem(
@@ -66,7 +67,7 @@ internal fun PlayerArtistPickerBottomSheet(
         val computedItems = artists.mapIndexed { index, artist ->
             val isPrimary = when {
                 primaryArtist.id != 0L && primaryArtist.id != -1L -> artist.id == primaryArtist.id
-                primaryArtist.name.isNotBlank() -> artist.name.equals(primaryArtist.name, ignoreCase = true)
+                primaryArtist.name.isNotBlank() -> isSameArtistName(artist.name, primaryArtist.name)
                 else -> index == 0
             }
             PlayerArtistShortcutItem(

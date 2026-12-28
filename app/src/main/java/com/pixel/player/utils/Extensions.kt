@@ -245,7 +245,7 @@ fun String.splitArtistsByDelimiters(
             restored.trim()
         }
         .filter { it.isNotEmpty() }
-        .distinctBy { it.lowercase(Locale.ROOT) }
+        .distinctBy(::artistNameKey)
         .ifEmpty { if (this.trim().isNotEmpty()) listOf(this.trim()) else emptyList() }
 }
 
@@ -255,7 +255,7 @@ fun String.splitArtistsByDelimiters(
  * the title). A missing or unknown credit gives way to the parsed names.
  */
 fun formatArtistCredit(rawCredit: String, artistNames: List<String>): String {
-    val names = artistNames.filter { it.isNotBlank() }.distinctBy { it.lowercase(Locale.ROOT) }
+    val names = artistNames.filter { it.isNotBlank() }.distinctBy(::artistNameKey)
     val raw = rawCredit.trim().replace(EscapeBeforePunctuation, "")
     if (names.isEmpty()) return raw
     if (raw.isBlank() || raw.equals("Unknown Artist", ignoreCase = true) || raw == "<unknown>") {
@@ -311,7 +311,7 @@ fun String.extractArtistsFromTitle(
         cleanedTitle = cleanedTitle.removeRange(trailingFeature.range)
     }
 
-    return cleanedTitle.trim() to extractedArtists.distinctBy { it.lowercase(Locale.ROOT) }
+    return cleanedTitle.trim() to extractedArtists.distinctBy(::artistNameKey)
 }
 
 private const val MAX_CACHED_SPLIT_REGEXES = 32

@@ -74,6 +74,11 @@ class ArtistParsingUtilsTest {
     }
 
     @Test
+    fun `a credit repeated with Arabic vowel signs creates one artist`() {
+        assertEquals(listOf("محمد"), collectArtistNames("محمد; مُحَمَّد", "Track (feat. مُحمد)", listOf(";")))
+    }
+
+    @Test
     fun `literal plus signs in artist names survive while spaced plus separates artists`() {
         val result = collectArtistNames(
             rawArtistNames = listOf("t+pazolite + Camellia", "+44", "C++"),

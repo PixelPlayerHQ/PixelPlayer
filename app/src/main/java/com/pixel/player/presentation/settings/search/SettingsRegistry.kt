@@ -1254,15 +1254,28 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setSmartCrossfadeEnabled(checked) }
             ),
             SettingSpec(
-                id = "playback_play_pause_fade_duration",
-                itemKey = "item_playback_play_pause_fade_duration",
-                titleRes = R.string.setcat_play_pause_fade_duration,
-                subtitleRes = R.string.setcat_play_pause_fade_duration_desc,
+                id = "playback_play_fade_duration",
+                itemKey = "item_playback_play_fade_duration",
+                titleRes = R.string.setcat_play_fade_duration,
+                subtitleRes = R.string.setcat_play_fade_duration_desc,
                 category = SettingsCategory.PLAYBACK,
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf(
-                    "fade", "fade in", "fade out", "play", "pause", "volume",
+                    "fade", "fade in", "play", "resume", "volume",
+                    "disable fade", "instant", "duration"
+                )
+            ),
+            SettingSpec(
+                id = "playback_pause_fade_duration",
+                itemKey = "item_playback_pause_fade_duration",
+                titleRes = R.string.setcat_pause_fade_duration,
+                subtitleRes = R.string.setcat_pause_fade_duration_desc,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "fade", "fade out", "pause", "volume",
                     "disable fade", "instant", "duration"
                 )
             ),

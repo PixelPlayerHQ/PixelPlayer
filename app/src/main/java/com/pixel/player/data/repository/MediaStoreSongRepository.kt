@@ -21,6 +21,7 @@ import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.DirectoryRuleResolver
 import com.pixel.player.utils.LogUtils
 import com.pixel.player.utils.buildLocalAudioSelection
+import com.pixel.player.utils.isSameArtistName
 import com.pixel.player.utils.normalizeMetadataText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 import com.pixel.player.utils.extractArtistsFromTitle
@@ -215,7 +216,7 @@ class MediaStoreSongRepository @Inject constructor(
                         val (cleanedTitle, titleArtists) = rawTitle.extractArtistsFromTitle(artistDelimiters, wordDelimiters)
                         displayTitle = cleanedTitle
                         titleArtists.forEach { ta ->
-                            if (allArtistNames.none { it.equals(ta, ignoreCase = true) }) {
+                            if (allArtistNames.none { isSameArtistName(it, ta) }) {
                                 allArtistNames.add(ta)
                             }
                         }

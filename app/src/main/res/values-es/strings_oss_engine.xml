@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Duración del fundido al reproducir o pausar</string>
-    <string name="setcat_play_pause_fade_duration_desc">Aplica un fundido de volumen al reproducir o pausar. Elige Desactivado para un corte instantáneo.</string>
+    <string name="setcat_play_fade_duration">Fundido de entrada al reproducir</string>
+    <string name="setcat_play_fade_duration_desc">Sube el volumen poco a poco al empezar la reproducción. Elige Deshabilitado para empezar a todo volumen.</string>
+    <string name="setcat_pause_fade_duration">Fundido de salida al pausar</string>
+    <string name="setcat_pause_fade_duration_desc">Baja el volumen poco a poco al pausar. Elige Deshabilitado para parar al instante.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

@@ -157,6 +157,24 @@ class PlaybackStatsRepositoryTest {
     }
 
     @Test
+    fun `spellings of one artist share a place in top artists`() = runTest {
+        val start = millis(LocalDateTime.of(2026, 4, 10, 14, 0))
+        val spellings = listOf("مُحَمَّد عَبْدُه", "محمد عبده", "محمد عبده")
+
+        val summary = createRepository().buildSummaryFromEvents(
+            range = StatsTimeRange.DAY,
+            songs = spellings.mapIndexed { index, name -> song(songId = "song-$index", artist = name) },
+            allEvents = spellings.indices.map { event("song-$it", start + it * 60_000L, 60_000L) },
+            nowMillis = start + 10 * 60_000L
+        )
+
+        val artist = summary.topArtists.single()
+        assertThat(artist.artist).isEqualTo("محمد عبده")
+        assertThat(artist.uniqueSongs).isEqualTo(3)
+        assertThat(artist.totalDurationMs).isEqualTo(180_000L)
+    }
+
+    @Test
     fun `loadSummary separates multi artist playback in top artists`() = runTest {
         val repository = createRepository()
         val zoneId = ZoneId.systemDefault()

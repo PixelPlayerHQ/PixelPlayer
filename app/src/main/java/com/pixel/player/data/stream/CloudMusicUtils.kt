@@ -2,6 +2,7 @@ package com.pixel.player.data.stream
 
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.worker.primaryAlbumArtistName
+import com.pixel.player.utils.isSameArtistName
 import com.pixel.player.utils.splitArtistsByDelimiters
 
 /**
@@ -63,7 +64,7 @@ object CloudMusicUtils {
         }
         return primaryAlbumArtistName(rawAlbumArtist, effectiveDelimiters, wordDelimiters)
             ?.let { name ->
-                trackArtists.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+                trackArtists.firstOrNull { isSameArtistName(it, name) } ?: name
             }
             ?: primaryArtistName
     }

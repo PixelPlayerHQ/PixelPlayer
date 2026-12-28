@@ -367,6 +367,27 @@ class FadingPlayerTest {
     }
 
     @Test
+    fun `play fades in while a pause without a fade cuts at once`() = runTest(dispatcher) {
+        val state = InnerState(volume = 0.8f, isPlaying = false)
+        val player = FadingPlayer(
+            innerPlayer(state),
+            TestScope(dispatcher),
+            fadeDurationMsProvider = { toPause -> if (toPause) 0 else 500 }
+        )
+
+        player.play()
+        advanceTimeBy(250)
+        state.isPlaying = true
+        assertTrue(state.volume > 0f && state.volume < 0.8f)
+
+        player.pause()
+        assertFalse(state.isPlaying)
+        assertEquals(0.8f, state.volume)
+        advanceUntilIdle()
+        assertEquals(0.8f, state.volume)
+    }
+
+    @Test
     fun `play fade runs for the configured duration`() = runTest(dispatcher) {
         val state = InnerState(volume = 1f, isPlaying = false)
         val player = FadingPlayer(

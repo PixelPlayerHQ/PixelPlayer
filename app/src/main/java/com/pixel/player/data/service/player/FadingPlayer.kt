@@ -35,10 +35,10 @@ data class PlayPauseFade(val toPause: Boolean, val settledVolume: Float)
  * "playing" for the length of the fade overwrote that, so the pause button answered half a
  * second late and a second tap inside the fade paused again instead of resuming.
  *
- * [fadeDurationMsProvider] supplies the fade length from the user's preference; it is read
- * on every play/pause so a change applies without rebuilding the session player. A duration
- * of 0 disables the fade: play and pause go straight to the engine player at the settled
- * volume, with no ramp and no synthetic state reporting. [stop] never fades, whatever the
+ * [fadeDurationMsProvider] supplies the length of the fade to a pause or to play from the user's
+ * preferences; it is read on every play/pause so a change applies without rebuilding the session
+ * player. A duration of 0 disables that fade: the call goes straight to the engine player at the
+ * settled volume, with no ramp and no synthetic state reporting. [stop] never fades, whatever the
  * duration: callers clear the media items right after it, so it has to take effect at once,
  * and it cuts short any play/pause fade still running.
  *
@@ -61,7 +61,7 @@ data class PlayPauseFade(val toPause: Boolean, val settledVolume: Float)
 class FadingPlayer(
     val innerPlayer: Player,
     private val scope: CoroutineScope,
-    private val fadeDurationMsProvider: () -> Int = { DEFAULT_PLAY_PAUSE_FADE_DURATION_MS },
+    private val fadeDurationMsProvider: (toPause: Boolean) -> Int = { DEFAULT_PLAY_PAUSE_FADE_DURATION_MS },
     private val onFadeChanged: (PlayPauseFade?) -> Unit = {},
     private val onPlaybackParametersRequested: (PlaybackParameters) -> Unit = {},
     private val onPauseOrStopRequested: () -> Unit = {},
@@ -151,7 +151,7 @@ class FadingPlayer(
             return
         }
         onPlayRequested()
-        val fadeDurationMs = fadeDurationMsProvider().coerceAtLeast(0)
+        val fadeDurationMs = fadeDurationMsProvider(false).coerceAtLeast(0)
         val settledVolume = volume
         fadeJob?.cancel()
         if (innerPlayer.isPlaying || fadeDurationMs == 0) {
@@ -180,7 +180,7 @@ class FadingPlayer(
 
     override fun pause() {
         onPauseOrStopRequested()
-        val fadeDurationMs = fadeDurationMsProvider().coerceAtLeast(0)
+        val fadeDurationMs = fadeDurationMsProvider(true).coerceAtLeast(0)
         val settledVolume = volume
         fadeJob?.cancel()
         if (!innerPlayer.isPlaying || fadeDurationMs == 0) {

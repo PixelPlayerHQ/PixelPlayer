@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Durata dissolvenza play/pausa</string>
-    <string name="setcat_play_pause_fade_duration_desc">Dissolvenza del volume in entrata e in uscita durante riproduzione o pausa. Imposta su Disattivata per un taglio istantaneo.</string>
+    <string name="setcat_play_fade_duration">Dissolvenza in entrata alla riproduzione</string>
+    <string name="setcat_play_fade_duration_desc">Alza gradualmente il volume all\'avvio della riproduzione. Imposta su Disabilitato per partire a volume pieno.</string>
+    <string name="setcat_pause_fade_duration">Dissolvenza in uscita alla pausa</string>
+    <string name="setcat_pause_fade_duration_desc">Abbassa gradualmente il volume quando metti in pausa. Imposta su Disabilitato per fermare subito.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

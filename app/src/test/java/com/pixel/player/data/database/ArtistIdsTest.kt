@@ -17,6 +17,17 @@ class ArtistIdsTest {
     }
 
     @Test
+    fun `Arabic vowel signs do not make another artist, but other letters do`() {
+        val id = ArtistIds.forName("محمد عبده")
+
+        assertThat(ArtistIds.forName("مُحَمَّد عَبْدُه")).isEqualTo(id)
+        assertThat(ArtistIds.forName("أَحْمَد")).isEqualTo(ArtistIds.forName("أحمد"))
+        assertThat(ArtistIds.forName("هٰذا")).isEqualTo(ArtistIds.forName("هذا"))
+        assertThat(ArtistIds.forName("أحمد")).isNotEqualTo(ArtistIds.forName("احمد"))
+        assertThat(ArtistIds.forName("آدم")).isNotEqualTo(ArtistIds.forName("ادم"))
+    }
+
+    @Test
     fun `the device language does not change an id`() {
         val id = ArtistIds.forName("IRON MAIDEN")
         val deviceLocale = Locale.getDefault()

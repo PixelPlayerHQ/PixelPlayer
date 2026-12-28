@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="setcat_play_pause_fade_duration">Trvanie prechodu hlasitosti pri prehrávaní a pauze</string>
-    <string name="setcat_play_pause_fade_duration_desc">Pri prehrávaní alebo pauze hlasitosť plynule zosilní alebo stlmí. Pre okamžitú zmenu hlasitosti nastavte Vypnuté.</string>
+    <string name="setcat_play_fade_duration">Zosilnenie pri prehrávaní</string>
+    <string name="setcat_play_fade_duration_desc">Pri spustení prehrávania hlasitosť postupne zosilnie. Nastavte Zakázané, ak má hudba začať hneď plnou hlasitosťou.</string>
+    <string name="setcat_pause_fade_duration">Stlmenie pri pauze</string>
+    <string name="setcat_pause_fade_duration_desc">Pri pauze sa hlasitosť postupne stlmí. Nastavte Zakázané, ak sa má hudba zastaviť okamžite.</string>
     <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
 </resources>

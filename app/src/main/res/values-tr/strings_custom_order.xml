@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Özel Sıralama</string>
+    <string name="custom_order_change">Sırayı değiştir</string>
+    <string name="custom_order_move_to_top">%1$s öğesini en üste taşı</string>
+    <string name="custom_order_save_failed">Sıra kaydedilemedi</string>
+</resources>

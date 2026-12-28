@@ -77,6 +77,7 @@ import com.pixel.player.data.stream.CloudAccountCleanup
 import com.pixel.player.data.worker.SyncManager
 import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.utils.AppShortcutManager
+import com.pixel.player.utils.HandQueueMarks
 import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.MediaStorePermissionHelper
 import com.pixel.player.presentation.viewmodel.*
@@ -213,6 +214,7 @@ class PlayerViewModelTest {
         every { mockMusicRepository.getHomeMixPreviewSongs(any()) } returns flowOf(emptyList())
         every { mockMusicRepository.getSongCountFlow() } returns flowOf(0)
         every { mockMusicRepository.hiddenFolders } returns flowOf(emptyList())
+        every { mockMusicRepository.hiddenSongs } returns flowOf(emptyList())
         every { mockMusicRepository.getCloudSongCountFlow() } returns flowOf(0)
         every { mockMusicRepository.searchSongs(any()) } returns flowOf(emptyList())
         every { mockMusicRepository.getMusicByGenre(any()) } returns flowOf(emptyList())
@@ -563,6 +565,7 @@ class PlayerViewModelTest {
             viewModel.playSongs(songs(1..6), songs(3..3).single(), "Album")
             settle()
 
+            viewModel.addSelectedLast(songs(10..11))
             viewModel.addSelectedToQueue(songs(8..9))
             viewModel.addSongNextToQueue(songs(7..7).single())
             settle()
@@ -571,7 +574,56 @@ class PlayerViewModelTest {
             backgroundWork.release()
             advanceUntilIdle()
 
-            assertEquals(listOf("1", "2", "3", "7", "4", "5", "6", "8", "9"), queue.ids)
+            assertEquals(listOf("1", "2", "3", "7", "8", "9", "4", "5", "6", "10", "11"), queue.ids)
+        }
+
+        @Test
+        fun `songs added to the queue play in the order they were added, before the rest of the album`() = runTest {
+            HandQueueMarks().use {
+                val queue = FakeQueue()
+                val viewModel = createQueueViewModel()
+                viewModel.playSongs(songs(1..4), songs(2..2).single(), "Album")
+                advanceUntilIdle()
+
+                viewModel.addSongToQueue(songs(10..10).single())
+                viewModel.addSelectedToQueue(songs(11..12))
+                viewModel.addSongNextToQueue(songs(13..13).single())
+                viewModel.playSongLast(songs(14..14).single())
+                viewModel.addSongToQueue(songs(15..15).single())
+                advanceUntilIdle()
+
+                assertEquals(listOf("1", "2", "13", "10", "11", "12", "15", "3", "4", "14"), queue.ids)
+
+                // Those that have played no longer count.
+                queue.currentIndex = 7
+                viewModel.addSongToQueue(songs(16..16).single())
+                advanceUntilIdle()
+
+                assertEquals(listOf("3", "16", "4", "14"), queue.ids.drop(7))
+            }
+        }
+
+        @Test
+        fun `undoing a dismissal remembers which songs were queued by hand`() = runTest {
+            HandQueueMarks().use {
+                val queue = FakeQueue()
+                val viewModel = createQueueViewModel()
+                viewModel.playSongs(songs(1..3), songs(1..1).single(), "Album")
+                advanceUntilIdle()
+                viewModel.addSongToQueue(songs(10..10).single())
+                advanceUntilIdle()
+                stablePlayerStateFlow.value = StablePlayerState(currentSong = songs(1..1).single())
+                every { mockMusicRepository.getSongsByIds(any()) } returns flowOf(songs(1..10))
+
+                viewModel.dismissPlaylistAndShowUndo()
+                runCurrent()
+                viewModel.undoDismissPlaylist()
+                advanceUntilIdle()
+                viewModel.addSongToQueue(songs(11..11).single())
+                advanceUntilIdle()
+
+                assertEquals(listOf("1", "10", "11", "2", "3"), queue.ids)
+            }
         }
 
         @Test
@@ -739,7 +791,7 @@ class PlayerViewModelTest {
             nextSongIsReady.complete(Unit)
             advanceUntilIdle()
 
-            assertEquals(listOf("20", "21", "8", "9"), queue.ids)
+            assertEquals(listOf("20", "8", "9", "21"), queue.ids)
         }
 
         @Test
@@ -1051,7 +1103,7 @@ class PlayerViewModelTest {
             settle()
 
             verify(exactly = 0) { mockPlaybackStateHolder.onPlaybackOccurrenceTransition(any()) }
-            verify(exactly = 0) { mockPlaybackStateHolder.reshuffleForRepeat(any(), any(), any()) }
+            verify(exactly = 0) { mockPlaybackStateHolder.reshuffleForRepeat(any(), any(), any(), any()) }
 
             // The same song starting over jumps back to its beginning.
             val position = Player.PositionInfo(null, 0, null, null, 0, 0L, 0L, -1, -1)
@@ -1229,11 +1281,11 @@ class PlayerViewModelTest {
                 Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
             )
             settle()
-            verify(exactly = 0) { mockPlaybackStateHolder.reshuffleForRepeat(any(), any(), any()) }
+            verify(exactly = 0) { mockPlaybackStateHolder.reshuffleForRepeat(any(), any(), any(), any()) }
 
             every { mockDualPlayerEngine.isTransitionRunning() } returns false
             settle()
-            verify(exactly = 1) { mockPlaybackStateHolder.reshuffleForRepeat(any(), any(), any()) }
+            verify(exactly = 1) { mockPlaybackStateHolder.reshuffleForRepeat(any(), any(), any(), any()) }
         }
     }
 
@@ -2105,6 +2157,20 @@ class PlayerViewModelTest {
             clearMocks(mockDailyMixStateHolder, answers = false)
 
             hiddenFolders.value = listOf("/music/calls")
+            advanceUntilIdle()
+
+            verify(exactly = 1) { mockDailyMixStateHolder.checkAndUpdateIfNeeded() }
+        }
+
+        @Test
+        fun `hiding a song checks the mixes without waiting for a sync`() = runTest {
+            val hiddenSongs = MutableStateFlow(emptyList<Song>())
+            every { mockMusicRepository.hiddenSongs } returns hiddenSongs
+            createViewModel(testDispatchers)
+            advanceUntilIdle()
+            clearMocks(mockDailyMixStateHolder, answers = false)
+
+            hiddenSongs.value = listOf(Song.emptySong().copy(id = "7"))
             advanceUntilIdle()
 
             verify(exactly = 1) { mockDailyMixStateHolder.checkAndUpdateIfNeeded() }

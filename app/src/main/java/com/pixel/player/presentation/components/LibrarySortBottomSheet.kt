@@ -32,7 +32,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -74,7 +77,7 @@ import kotlinx.collections.immutable.persistentListOf
  * the sheet shows, labelled [primaryTargetLabel] and [secondaryTargetLabel]; it opens on the
  * secondary set when [initiallyShowSecondary] is true.
  */
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LibrarySortBottomSheet(
     title: String,
@@ -99,7 +102,9 @@ fun LibrarySortBottomSheet(
     onViewToggleChange: (Boolean) -> Unit = {},
     viewToggleContent: (@Composable () -> Unit)? = null,
     sourceToggleContent: (@Composable () -> Unit)? = null,
-    extraContent: (@Composable () -> Unit)? = null
+    extraContent: (@Composable () -> Unit)? = null,
+    /** Opens the sheet that changes the custom order, for lists that have one. */
+    onChangeCustomOrder: () -> Unit = {}
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
@@ -179,6 +184,18 @@ fun LibrarySortBottomSheet(
                         onOptionSelected = { sheetCloser.close { onOptionSelected(it) } },
                         onDirectionToggle = onDirectionToggle
                     )
+                }
+            }
+
+            if (selectedOption?.isCustomOrder == true) {
+                FilledTonalButton(
+                    onClick = { sheetCloser.close(onChangeCustomOrder) },
+                    shapes = ButtonDefaults.shapes(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp)
+                ) {
+                    Text(stringResource(R.string.custom_order_change))
                 }
             }
 
@@ -311,7 +328,10 @@ private fun LibrarySheetSortSection(
             val directionLabel = when (selectedDirection) {
                 SortDirection.Descending -> stringResource(R.string.presentation_batch_g_sort_descending)
                 SortDirection.Ascending -> stringResource(R.string.presentation_batch_g_sort_ascending)
-                null -> stringResource(R.string.presentation_batch_g_sort_original_order)
+                null -> stringResource(
+                    if (resolvedSelectedOption.isCustomOrder) resolvedSelectedOption.methodLabelRes
+                    else R.string.presentation_batch_g_sort_original_order
+                )
             }
             val isDescending = selectedDirection == SortDirection.Descending
 

@@ -15,6 +15,8 @@ import com.pixel.player.data.model.fromPlaylistSource
 import com.pixel.player.data.model.isAppPlaylistSource
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.restore.PendingRestoreStore
+import com.pixel.player.data.playlist.PLAYLIST_ICON_FILE_PREFIX
+import com.pixel.player.data.playlist.isCustomPlaylistIcon
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.PreferenceBackupEntry
 import com.pixel.player.data.preferences.UserPreferencesRepository
@@ -36,7 +38,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * The playlists made in the app, with their covers, and the playlist ordering preferences. The
+ * The playlists made in the app, with their images, and the playlist ordering preferences. The
  * copies of server playlists come from their server: they are neither backed up nor touched by a
  * restore.
  *
@@ -63,22 +65,24 @@ class PlaylistsModuleHandler @Inject constructor(
             out,
             playlists,
             songMetadata = songResolver.metadataFor(playlists.flatMap { it.songIds }),
-            covers = playlists.mapNotNull { playlist ->
-                val cover = File(playlist.coverImageUri ?: return@mapNotNull null)
-                if (cover.length() > 0L) playlist.id to cover else null
+            images = PlaylistImage.entries.associateWith { image ->
+                playlists.mapNotNull { playlist ->
+                    val file = File(image.pathIn(playlist) ?: return@mapNotNull null)
+                    if (file.length() > 0L) playlist.id to file else null
+                }
             }
         )
     }
 
     override suspend fun snapshot(out: Writer) = withContext(Dispatchers.IO) {
-        write(out, playlistPreferencesRepository.getPlaylistsOnce(), songMetadata = emptyMap(), covers = emptyList())
+        write(out, playlistPreferencesRepository.getPlaylistsOnce(), songMetadata = emptyMap(), images = emptyMap())
     }
 
     private suspend fun write(
         out: Writer,
         playlists: List<Playlist>,
         songMetadata: Map<String, BackupSongMetadata>,
-        covers: List<Pair<String, File>>
+        images: Map<PlaylistImage, List<Pair<String, File>>>
     ) {
         val json = gson.newJsonWriter(out)
         json.beginObject()
@@ -87,13 +91,16 @@ class PlaylistsModuleHandler @Inject constructor(
         json.name(ORDER_MODES)
         gson.toJson(playlistPreferencesRepository.playlistSongOrderModesFlow.first(), ORDER_MODES_TYPE, json)
         json.name(SORT_OPTION).value(playlistPreferencesRepository.playlistsSortOptionFlow.first())
+        json.name(CUSTOM_ORDER)
+        gson.toJson(playlistPreferencesRepository.playlistsCustomOrderFlow.first(), CUSTOM_ORDER_TYPE, json)
         if (songMetadata.isNotEmpty()) {
             json.name(SONG_METADATA)
             gson.toJson(songMetadata, SONG_METADATA_TYPE, json)
         }
-        if (covers.isNotEmpty()) {
-            json.name(COVER_IMAGES).beginObject()
-            covers.forEach { (playlistId, file) ->
+        images.forEach { (image, files) ->
+            if (files.isEmpty()) return@forEach
+            json.name(image.backupName).beginObject()
+            files.forEach { (playlistId, file) ->
                 json.name(playlistId).value(Base64.getEncoder().encodeToString(file.readBytes()))
             }
             json.endObject()
@@ -108,8 +115,8 @@ class PlaylistsModuleHandler @Inject constructor(
             val backup = if (json.peek() == JsonToken.BEGIN_ARRAY) {
                 readLegacyPreferences(json)
             } else {
-                deleteUnusedCovers()
-                readPayload(json, saveCover = ::saveCover)
+                deleteUnusedImages()
+                readPayload(json, saveImage = ::saveImage)
             }
             val songs = backup.songMetadata ?: songMetadata
             val matcher = songResolver.matcher(songs)
@@ -133,7 +140,8 @@ class PlaylistsModuleHandler @Inject constructor(
                 backup.playlists.map { playlist ->
                     playlist.copy(
                         songIds = playlist.songIds.mapNotNull(matcher::match),
-                        coverImageUri = backup.coverPaths[playlist.id] ?: playlist.coverImageUri
+                        coverImageUri = backup.imagePath(PlaylistImage.COVER, playlist.id) ?: playlist.coverImageUri,
+                        coverIconName = backup.imagePath(PlaylistImage.ICON, playlist.id) ?: playlist.coverIconName
                     )
                 },
                 backup.orderModes
@@ -141,6 +149,7 @@ class PlaylistsModuleHandler @Inject constructor(
             playlistPreferencesRepository.setPlaylistsSortOption(
                 backup.sortOption ?: SortOption.PlaylistNameAZ.storageKey
             )
+            backup.customOrder?.let { playlistPreferencesRepository.restorePlaylistsCustomOrder(it) }
             userPreferencesRepository.clearLegacyUserPlaylists()
         }
 
@@ -157,12 +166,13 @@ class PlaylistsModuleHandler @Inject constructor(
     }
 
     override suspend fun rollback(snapshot: Reader) = withContext(Dispatchers.IO) {
-        val saved = readPayload(JsonReader(snapshot), saveCover = { _, _ -> null })
+        val saved = readPayload(JsonReader(snapshot), saveImage = { _, _, _ -> null })
         playlistPreferencesRepository.replaceAllPlaylists(saved.playlists)
         playlistPreferencesRepository.setPlaylistSongOrderModes(saved.orderModes)
         playlistPreferencesRepository.setPlaylistsSortOption(
             saved.sortOption ?: SortOption.PlaylistNameAZ.storageKey
         )
+        playlistPreferencesRepository.setPlaylistsCustomOrder(saved.customOrder.orEmpty())
     }
 
     private fun writePending(pending: PendingPlaylistRestore, out: Writer): Boolean {
@@ -314,38 +324,44 @@ class PlaylistsModuleHandler @Inject constructor(
         return lastIndex
     }
 
-    /** The path of the saved cover, or null when [base64] isn't an image that can be saved. */
-    private fun saveCover(playlistId: String, base64: String): String? = try {
+    /** The path of the saved image, or null when [base64] isn't an image that can be saved. */
+    private fun saveImage(image: PlaylistImage, playlistId: String, base64: String): String? = try {
         val bytes = Base64.getDecoder().decode(base64)
-        // Named after its content: a cover the playlist has now stays whole for a rollback.
+        // Named after its content: an image the playlist has now stays whole for a rollback.
         val checksum = CRC32().apply { update(bytes) }.value.toString(16)
-        val file = File(context.filesDir, "$COVER_FILE_PREFIX${playlistId}_$checksum.jpg")
+        val file = File(context.filesDir, "${image.filePrefix}${playlistId}_$checksum.${image.extension}")
         file.writeBytes(bytes)
         file.absolutePath
     } catch (e: Exception) {
-        Timber.tag(TAG).w(e, "Failed to restore cover image for playlist $playlistId")
+        Timber.tag(TAG).w(e, "Failed to restore the $image image for playlist $playlistId")
         null
     }
 
-    /** Covers of playlists an earlier restore replaced. A new one may not be in its playlist yet. */
-    private suspend fun deleteUnusedCovers() {
-        val used = playlistPreferencesRepository.getPlaylistsOnce()
-            .mapNotNullTo(HashSet()) { playlist -> playlist.coverImageUri?.substringAfterLast('/') }
+    /** Images of playlists an earlier restore replaced. A new one may not be in its playlist yet. */
+    private suspend fun deleteUnusedImages() {
+        val playlists = playlistPreferencesRepository.getPlaylistsOnce()
+        val used = PlaylistImage.entries.flatMapTo(HashSet()) { image ->
+            playlists.mapNotNull { image.pathIn(it)?.substringAfterLast('/') }
+        }
         val newestUnused = System.currentTimeMillis() - TimeUnit.HOURS.toMillis(1)
         context.filesDir.listFiles().orEmpty()
-            .filter { it.name.startsWith(COVER_FILE_PREFIX) && it.name !in used && it.lastModified() < newestUnused }
+            .filter { file ->
+                PlaylistImage.entries.any { file.name.startsWith(it.filePrefix) } &&
+                    file.name !in used && file.lastModified() < newestUnused
+            }
             .forEach { it.delete() }
     }
 
     private fun readPayload(
         json: JsonReader,
-        saveCover: (playlistId: String, base64: String) -> String?
+        saveImage: (image: PlaylistImage, playlistId: String, base64: String) -> String?
     ): PlaylistsPayload {
         var playlists = emptyList<Playlist>()
         var orderModes = emptyMap<String, String>()
         var sortOption: String? = null
+        var customOrder: List<String>? = null
         var songMetadata: Map<String, BackupSongMetadata>? = null
-        val coverPaths = HashMap<String, String>()
+        val imagePaths = HashMap<PlaylistImage, HashMap<String, String>>()
 
         json.beginObject()
         while (json.hasNext()) {
@@ -358,20 +374,26 @@ class PlaylistsModuleHandler @Inject constructor(
                 PLAYLISTS -> playlists = decodePlaylists(JsonParser.parseReader(json))
                 ORDER_MODES -> orderModes = gson.fromJson(json, ORDER_MODES_TYPE)
                 SORT_OPTION -> sortOption = json.nextString()
+                CUSTOM_ORDER -> customOrder = gson.fromJson(json, CUSTOM_ORDER_TYPE)
                 SONG_METADATA -> songMetadata = gson.fromJson(json, SONG_METADATA_TYPE)
-                COVER_IMAGES -> {
-                    json.beginObject()
-                    while (json.hasNext()) {
-                        val playlistId = json.nextName()
-                        saveCover(playlistId, json.nextString())?.let { coverPaths[playlistId] = it }
+                else -> {
+                    val image = PlaylistImage.entries.find { it.backupName == name }
+                    if (image == null) {
+                        json.skipValue()
+                    } else {
+                        val paths = imagePaths.getOrPut(image) { HashMap() }
+                        json.beginObject()
+                        while (json.hasNext()) {
+                            val playlistId = json.nextName()
+                            saveImage(image, playlistId, json.nextString())?.let { paths[playlistId] = it }
+                        }
+                        json.endObject()
                     }
-                    json.endObject()
                 }
-                else -> json.skipValue()
             }
         }
         json.endObject()
-        return PlaylistsPayload(playlists, orderModes, sortOption, songMetadata, coverPaths)
+        return PlaylistsPayload(playlists, orderModes, sortOption, customOrder, songMetadata, imagePaths)
     }
 
     /** Playlists as v1 and v2 backups have them: the preferences they were once stored in. */
@@ -384,8 +406,9 @@ class PlaylistsModuleHandler @Inject constructor(
                 ?.let { gson.fromJson<Map<String, String>>(it, ORDER_MODES_TYPE) }
                 .orEmpty(),
             sortOption = values[LEGACY_PLAYLIST_SORT_OPTION_KEY],
+            customOrder = null,
             songMetadata = null,
-            coverPaths = emptyMap()
+            imagePaths = emptyMap()
         )
     }
 
@@ -403,11 +426,26 @@ class PlaylistsModuleHandler @Inject constructor(
         val playlists: List<Playlist>,
         val orderModes: Map<String, String>,
         val sortOption: String?,
+        /** Playlist ids in the user's own order. Null in backups from before there was one. */
+        val customOrder: List<String>?,
         /** Metadata for matching songs across devices, by backup song id. Null in older backups. */
         val songMetadata: Map<String, BackupSongMetadata>?,
-        /** Where the backup's cover images were saved, by playlist id. */
-        val coverPaths: Map<String, String>
-    )
+        /** Where the backup's images were saved, by playlist id. */
+        private val imagePaths: Map<PlaylistImage, Map<String, String>>
+    ) {
+        fun imagePath(image: PlaylistImage, playlistId: String): String? = imagePaths[image]?.get(playlistId)
+    }
+
+    /** The images of the user a playlist can have, each kind with its own object in the backup. */
+    private enum class PlaylistImage(val backupName: String, val filePrefix: String, val extension: String) {
+        COVER("coverImages", "playlist_cover_", "jpg"),
+        ICON("coverIcons", PLAYLIST_ICON_FILE_PREFIX, "png");
+
+        fun pathIn(playlist: Playlist): String? = when (this) {
+            COVER -> playlist.coverImageUri
+            ICON -> playlist.coverIconName?.takeIf(::isCustomPlaylistIcon)
+        }
+    }
 
     /** The part of a restore kept in the [PendingRestoreStore] until its songs resolve. */
     private data class PendingPlaylistRestore(
@@ -420,13 +458,12 @@ class PlaylistsModuleHandler @Inject constructor(
 
     companion object {
         private const val TAG = "PlaylistsModuleHandler"
-        private const val COVER_FILE_PREFIX = "playlist_cover_"
 
         private const val PLAYLISTS = "playlists"
         private const val ORDER_MODES = "playlistSongOrderModes"
         private const val SORT_OPTION = "playlistsSortOption"
+        private const val CUSTOM_ORDER = "playlistsCustomOrder"
         private const val SONG_METADATA = "songMetadata"
-        private const val COVER_IMAGES = "coverImages"
 
         private val PLAYLIST_JSON = Json {
             ignoreUnknownKeys = true
@@ -435,16 +472,19 @@ class PlaylistsModuleHandler @Inject constructor(
         private val PLAYLISTS_TYPE = TypeToken.getParameterized(List::class.java, Playlist::class.java).type
         private val ORDER_MODES_TYPE =
             TypeToken.getParameterized(Map::class.java, String::class.java, String::class.java).type
+        private val CUSTOM_ORDER_TYPE = TypeToken.getParameterized(List::class.java, String::class.java).type
         private val SONG_METADATA_TYPE =
             TypeToken.getParameterized(Map::class.java, String::class.java, BackupSongMetadata::class.java).type
 
         const val LEGACY_USER_PLAYLISTS_KEY = "user_playlists_json_v1"
         const val LEGACY_PLAYLIST_ORDER_MODES_KEY = "playlist_song_order_modes"
         const val LEGACY_PLAYLIST_SORT_OPTION_KEY = "playlists_sort_option"
+        private const val PLAYLISTS_CUSTOM_ORDER_KEY = "playlists_custom_order"
         val PLAYLIST_KEYS = setOf(
             LEGACY_USER_PLAYLISTS_KEY,
             LEGACY_PLAYLIST_ORDER_MODES_KEY,
-            LEGACY_PLAYLIST_SORT_OPTION_KEY
+            LEGACY_PLAYLIST_SORT_OPTION_KEY,
+            PLAYLISTS_CUSTOM_ORDER_KEY
         )
     }
 }

@@ -1,6 +1,7 @@
 package com.pixel.player.data.worker
 
 import androidx.room.withTransaction
+import com.pixel.player.data.cue.isCueSongId
 import com.pixel.player.data.database.LocalSongFile
 import com.pixel.player.data.database.LyricsOrigin
 import com.pixel.player.data.database.PixelPlayerDatabase
@@ -10,10 +11,12 @@ import com.pixel.player.data.database.SongCover
 import com.pixel.player.data.database.SongEngagementEntity
 import com.pixel.player.data.database.SongIdMoveEntity
 import com.pixel.player.data.database.withRejectionsOf
+import com.pixel.player.data.database.mergeFavorites
 import com.pixel.player.utils.LocalArtworkUri
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlin.random.Random
 
 /**
@@ -26,7 +29,44 @@ class LocalSongStore @Inject constructor(private val database: PixelPlayerDataba
 
     suspend fun getLibraryFiles(): List<LocalSongFile> = dao.getLibraryFiles()
 
-    suspend fun getRemovedSongs(): List<RemovedSongEntity> = dao.getRemovedSongs()
+    /**
+     * Songs out of the library that MediaStore may still list. Hidden tracks of a CUE sheet are not
+     * among them: their ids are the app's own, and their file is the image of the whole album.
+     */
+    suspend fun getRemovedSongs(): List<RemovedSongEntity> = dao.getRemovedSongs().filterNot { isCueSongId(it.songId) }
+
+    /** The songs the user hid, the last hidden first, without those whose file is gone. */
+    val hiddenSongs: Flow<List<RemovedSongEntity>> get() = dao.observeHiddenSongs()
+
+    /** Every song the user hid, also those whose file is gone: they stay hidden if it returns. */
+    suspend fun getAllHiddenSongs(): List<RemovedSongEntity> = dao.getAllHiddenSongs()
+
+    suspend fun getHiddenSongIds(): Set<Long> = musicDao.getHiddenSongIds().toHashSet()
+
+    /**
+     * Takes the local songs among [songIds] out of the library until [showSongs]. Everything the
+     * user did with them is kept, as for songs in excluded folders.
+     */
+    suspend fun hideSongs(songIds: Collection<Long>, nowMs: Long = System.currentTimeMillis()) {
+        val localIds = songIds.filter { it > 0L }.distinct()
+        if (localIds.isEmpty()) return
+        database.withTransaction {
+            localIds.inChunks {
+                // Songs that already are out of the library, like those of a folder excluded since.
+                dao.setHiddenAt(it, hiddenAt = nowMs)
+                dao.recordRemovedSongs(it, deletedAt = null, hiddenAt = nowMs)
+            }
+            musicDao.hideSongsKeepingUserData(localIds)
+        }
+    }
+
+    /** Lets the next scan bring hidden songs back, with everything they had. */
+    suspend fun showSongs(songIds: Collection<Long>) {
+        if (songIds.isEmpty()) return
+        database.withTransaction {
+            songIds.inChunks { dao.setHiddenAt(it, hiddenAt = null) }
+        }
+    }
 
     /**
      * Applies [changes]. The rows for songs with a new id are added by the scan that follows, and
@@ -58,9 +98,21 @@ class LocalSongStore @Inject constructor(private val database: PixelPlayerDataba
     }
 
     /**
+     * Makes the stored tracks of CUE sheets agree with those just [scanned], see
+     * [findCueTrackChanges]. Runs before the scan stores them. Returns whether anything changed.
+     */
+    internal suspend fun reconcileCueTracks(scanned: List<RawSongData>): Boolean {
+        val library = dao.getCueTracks()
+        val removed = if (scanned.isEmpty()) emptyList() else dao.getRemovedCueTracks()
+        val changes = findCueTrackChanges(library, removed.filter { isCueSongId(it.songId) }, scanned)
+        applyChanges(changes)
+        return !changes.isEmpty
+    }
+
+    /**
      * Gives the data of deleted songs to the library songs they turned into, see
      * [matchDeletedSongs]. Returns the new ids by old id. What is stored outside the database
-     * follows with [SongIdMoves].
+     * follows with [SongIdMoves]. A song that the user had hidden is hidden again.
      */
     suspend fun relinkDeletedSongs(): Map<Long, Long> = database.withTransaction {
         val deleted = dao.getDeletedSongs()
@@ -76,6 +128,9 @@ class LocalSongStore @Inject constructor(private val database: PixelPlayerDataba
         recordMoves(deleted.filter { it.songId in newIds }, newIds)
         newIds.keys.inChunks { musicDao.deleteRemovedSongs(it) }
         musicDao.releaseHiddenSongs(newIds.keys)
+        deleted.filter { it.hiddenAt != null && it.songId in newIds }
+            .groupBy({ checkNotNull(it.hiddenAt) }, { newIds.getValue(it.songId) })
+            .forEach { (hiddenAt, songIds) -> hideSongs(songIds, hiddenAt) }
         newIds
     }
 
@@ -135,8 +190,9 @@ class LocalSongStore @Inject constructor(private val database: PixelPlayerDataba
     /**
      * Moves everything stored under the keys of [newIds] to the matching values. All rows are read
      * before any is written, because the ids can overlap: song 5 becomes 7 while 7 becomes 9. A
-     * song that already has data under the new id keeps its own like time, and its lyrics unless
-     * only the moved ones were chosen by the user. Rejected lyrics and plays are added up.
+     * song that already has data under the new id keeps its own like time, its place in the user's
+     * order of the liked songs if it has one, and its lyrics unless only the moved ones were chosen
+     * by the user. Rejected lyrics and plays are added up.
      */
     private suspend fun moveSongData(newIds: Map<Long, Long>) {
         if (newIds.isEmpty()) return
@@ -154,8 +210,10 @@ class LocalSongStore @Inject constructor(private val database: PixelPlayerDataba
             musicDao.deleteLyricsBySongIds(it)
             musicDao.deleteLyricsLookupsBySongIds(it)
         }
-        val likedTargets = readAll(targetIds, dao::getFavorites).filter { it.isFavorite }.mapTo(HashSet()) { it.songId }
-        dao.insertFavorites(favorites.filter { it.songId !in likedTargets })
+        val targetFavorites = readAll(targetIds, dao::getFavorites).associateBy { it.songId }
+        dao.insertFavorites(
+            favorites.groupBy { it.songId }.map { (songId, moved) -> mergeFavorites(targetFavorites[songId], moved) }
+        )
         val targetLyrics = readAll(targetIds, dao::getLyrics).associateBy { it.songId }
         dao.insertLyrics(
             lyrics.filter { moved ->

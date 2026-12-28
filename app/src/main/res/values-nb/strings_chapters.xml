@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Kapitler</string>
+    <string name="chapters_show">Vis kapitler</string>
+    <string name="chapter_numbered">Kapittel %1$d</string>
+    <string name="settings_chapter_skip_title">Hopp mellom kapitler</string>
+    <string name="settings_chapter_skip_subtitle">I sanger med kapitler går «Neste spor» og «Forrige spor» mellom kapitlene</string>
+</resources>

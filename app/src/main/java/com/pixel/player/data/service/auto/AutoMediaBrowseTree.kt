@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import com.pixel.player.R
 import com.pixel.player.data.database.EngagementDao
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.keepplaying.KeepPlayingSource
 import com.pixel.player.data.model.Album
 import com.pixel.player.data.model.Artist
@@ -21,6 +22,7 @@ import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.navidrome.NavidromeAccountsLoader
 import com.pixel.player.data.playlist.PlaylistContents
+import com.pixel.player.data.playlist.inCustomOrder
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.provider.PictureKind
@@ -321,12 +323,17 @@ class AutoMediaBrowseTree @Inject constructor(
             combine(
                 playlistPreferencesRepository.userPlaylistsFlow,
                 playlistPreferencesRepository.playlistSongOrderModesFlow,
-                navidromeAccountsLoader.observeSwitchedOffPlaylists()
-            ) { playlists, orderModes, isSwitchedOff ->
+                navidromeAccountsLoader.observeSwitchedOffPlaylists(),
+                playlistPreferencesRepository.playlistsSortOptionFlow,
+                playlistPreferencesRepository.playlistsCustomOrderFlow
+            ) { playlists, orderModes, isSwitchedOff, sortOption, customOrder ->
                 // The check itself stays equal when an account is switched; what it hides doesn't.
-                playlists.filterNot { isSwitchedOff(it.id) } to orderModes
+                listOf(playlists.filterNot { isSwitchedOff(it.id) }, orderModes, sortOption, customOrder)
             }.signal(AutoChange.PLAYLISTS),
-            musicRepository.getFavoriteSongIdsFlow().signal(AutoChange.FAVORITES),
+            combine(
+                musicRepository.getFavoriteSongOrderFlow(),
+                userPreferencesRepository.likedSongsSortOptionFlow
+            ) { songIds, sortOption -> songIds to sortOption }.signal(AutoChange.FAVORITES),
             engagementDao.observeLastPlayedTimestamp().signal(AutoChange.HISTORY),
             radioLibraryStore.favorites.signal(AutoChange.RADIO),
         )
@@ -398,14 +405,18 @@ class AutoMediaBrowseTree @Inject constructor(
         val storageFilter = storageFilter()
         return when (folder.category) {
             AutoCategory.RECENT, AutoCategory.RADIO -> songsReader(songsIn(folder), folder)
-            AutoCategory.FAVORITES -> FolderReader { page ->
-                musicRepository
-                    .getFavoriteSongsPage(limit = page.limit, offset = page.offset, storageFilter = storageFilter)
-                    .map { songItem(it, parent = folder) }
+            AutoCategory.FAVORITES -> {
+                val sortOption = favoritesSortOption()
+                FolderReader { page ->
+                    musicRepository
+                        .getFavoriteSongsPage(page.limit, page.offset, sortOption, storageFilter)
+                        .map { songItem(it, parent = folder) }
+                }
             }
             AutoCategory.PLAYLISTS -> {
                 val isSwitchedOff = navidromeAccountsLoader.observeSwitchedOffPlaylists().first()
                 val rows = playlistPreferencesRepository.getPlaylistRowsOnce().filterNot { isSwitchedOff(it.id) }
+                    .inOrderOfApp()
                 FolderReader { page -> page.slice(rows).map { playlistItem(it.id, it.name, it.coverImageUri) } }
             }
             AutoCategory.ALBUMS -> {
@@ -430,6 +441,20 @@ class AutoMediaBrowseTree @Inject constructor(
                     .map { songItem(it, parent = folder) }
             }
         }
+    }
+
+    /** Playlists are listed by their last change, or in the user's own order when the app shows them so. */
+    private suspend fun List<PlaylistEntity>.inOrderOfApp(): List<PlaylistEntity> {
+        val sortKey = playlistPreferencesRepository.playlistsSortOptionFlow.first()
+        if (sortKey != SortOption.PlaylistCustomOrder.storageKey) return this
+        return inCustomOrder(playlistPreferencesRepository.playlistsCustomOrderFlow.first(), { it.id }, { it.createdAt })
+    }
+
+    /** Liked songs are listed by title, or in the user's own order when the app shows them so. */
+    private suspend fun favoritesSortOption(): SortOption {
+        val sortKey = userPreferencesRepository.likedSongsSortOptionFlow.first()
+        return if (sortKey == SortOption.LikedSongCustomOrder.storageKey) SortOption.LikedSongCustomOrder
+        else SortOption.LikedSongTitleAZ
     }
 
     private fun songsReader(songs: List<Song>, folder: AutoNode): FolderReader {
@@ -482,7 +507,7 @@ class AutoMediaBrowseTree @Inject constructor(
         val sortedIds = when ((folder as? AutoNode.Category)?.category) {
             AutoCategory.SONGS -> musicRepository.getSongIdsSorted(SortOption.SongDefaultOrder, storageFilter())
             AutoCategory.FAVORITES ->
-                musicRepository.getFavoriteSongIdsSorted(SortOption.LikedSongTitleAZ, storageFilter())
+                musicRepository.getFavoriteSongIdsSorted(favoritesSortOption(), storageFilter())
             else -> null
         }
         if (sortedIds != null) {

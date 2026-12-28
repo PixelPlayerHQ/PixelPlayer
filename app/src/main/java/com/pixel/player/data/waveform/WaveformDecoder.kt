@@ -6,6 +6,7 @@ import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.net.Uri
+import com.pixel.player.data.media.AudioWindow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -27,7 +28,12 @@ import timber.log.Timber
 class WaveformDecoder @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
-    suspend fun decode(uri: Uri, bucketCount: Int = Waveform.DEFAULT_BUCKET_COUNT): Waveform? {
+    /** With a [window], only that part of the file is decoded and drawn. */
+    suspend fun decode(
+        uri: Uri,
+        window: AudioWindow? = null,
+        bucketCount: Int = Waveform.DEFAULT_BUCKET_COUNT
+    ): Waveform? {
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
@@ -36,6 +42,9 @@ class WaveformDecoder @Inject constructor(
                 extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
             } ?: return null
             extractor.selectTrack(trackIndex)
+            if (window != null) {
+                extractor.seekTo(window.startMs * 1_000L, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
+            }
             val inputFormat = extractor.getTrackFormat(trackIndex)
             val mime = inputFormat.getString(MediaFormat.KEY_MIME) ?: return null
             val sampleRate = inputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE) ?: return null
@@ -48,7 +57,8 @@ class WaveformDecoder @Inject constructor(
             val accumulator = WaveformAccumulator(chunkFrames = max(1, sampleRate / 50))
             val pcm = PcmReader(
                 channelCount = inputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT) ?: 2,
-                encoding = AudioFormat.ENCODING_PCM_16BIT
+                encoding = AudioFormat.ENCODING_PCM_16BIT,
+                sampleRate = sampleRate
             )
             val info = MediaCodec.BufferInfo()
             var inputDone = false
@@ -78,17 +88,20 @@ class WaveformDecoder @Inject constructor(
                             decoder.getOutputBuffer(outputIndex)?.let { buffer ->
                                 buffer.position(info.offset)
                                 buffer.limit(info.offset + info.size)
+                                if (window != null) pcm.cut(buffer, info.presentationTimeUs, window)
                                 pcm.read(buffer, accumulator)
                             }
                         }
                         decoder.releaseOutputBuffer(outputIndex, false)
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
+                        if (window != null && info.presentationTimeUs >= window.endMs * 1_000L) break
                     }
                     outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         stalledOutputPolls = 0
                         val outputFormat = decoder.outputFormat
                         outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT)?.let { pcm.channelCount = it }
                         outputFormat.getIntegerOrNull(MediaFormat.KEY_PCM_ENCODING)?.let { pcm.encoding = it }
+                        outputFormat.getIntegerOrNull(MediaFormat.KEY_SAMPLE_RATE)?.let { pcm.sampleRate = it }
                     }
                     outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && inputDone -> {
                         stalledOutputPolls++
@@ -119,9 +132,24 @@ class WaveformDecoder @Inject constructor(
         if (containsKey(key)) getInteger(key) else null
 
     /** Turns interleaved PCM into one amplitude (loudest channel, 0..1) per frame. */
-    private class PcmReader(var channelCount: Int, var encoding: Int) {
+    private class PcmReader(var channelCount: Int, var encoding: Int, var sampleRate: Int) {
         private var shorts = ShortArray(0)
         private var floats = FloatArray(0)
+
+        /** Narrows [buffer], which starts at [startUs] of the file, to its frames inside [window]. */
+        fun cut(buffer: ByteBuffer, startUs: Long, window: AudioWindow) {
+            val sampleBytes = when (encoding) {
+                AudioFormat.ENCODING_PCM_FLOAT, AudioFormat.ENCODING_PCM_32BIT -> 4
+                AudioFormat.ENCODING_PCM_24BIT_PACKED -> 3
+                AudioFormat.ENCODING_PCM_8BIT -> 1
+                else -> 2
+            }
+            val frameBytes = sampleBytes * channelCount.coerceAtLeast(1)
+            val frames = window.framesIn(startUs, buffer.remaining() / frameBytes, sampleRate)
+            val start = buffer.position()
+            buffer.limit(start + (frames.last + 1) * frameBytes)
+            buffer.position(start + frames.first * frameBytes)
+        }
 
         fun read(buffer: ByteBuffer, accumulator: WaveformAccumulator) {
             val channels = channelCount.coerceAtLeast(1)

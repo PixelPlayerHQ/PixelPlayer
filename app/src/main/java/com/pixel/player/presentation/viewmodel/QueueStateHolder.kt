@@ -10,6 +10,7 @@ import com.pixel.player.data.shuffle.ShuffleRules
 import com.pixel.player.data.shuffle.ShuffleRulesSource
 import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.QueueUtils
+import com.pixel.player.utils.orderBeforeShuffle
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
@@ -42,16 +43,21 @@ private class UniformPlaylistIdList(
  * Where each entry [queued] now, as (media id, playlist id), was in [original], the order from
  * before shuffle was turned on; null for songs added since. A song queued more than once is
  * matched copy by copy: by [savedPositions], the position an entry was tagged with if any, then
- * by its playlist.
+ * by its playlist. Copies [queuedByHand] are matched after the others, whose place it more likely is.
  */
 internal fun originalPositions(
     original: List<Song>,
     originalPlaylistIds: List<String?>?,
     queued: List<Pair<String, String?>>,
     savedPositions: List<Int?>? = null,
+    queuedByHand: List<Boolean>? = null,
 ): List<Int?> {
     val unclaimed = HashMap<String, MutableList<Int>>(queued.size)
-    queued.forEachIndexed { index, (mediaId, _) -> unclaimed.getOrPut(mediaId) { ArrayList(1) }.add(index) }
+    fun offer(index: Int) {
+        unclaimed.getOrPut(queued[index].first) { ArrayList(1) }.add(index)
+    }
+    for (index in queued.indices) if (queuedByHand?.get(index) != true) offer(index)
+    if (queuedByHand != null) for (index in queued.indices) if (queuedByHand[index]) offer(index)
     val kept = BooleanArray(original.size)
     val positions = arrayOfNulls<Int>(queued.size)
 
@@ -165,19 +171,22 @@ class QueueStateHolder @Inject constructor(
 
     /**
      * The indices of [queued], the entries of the queue now, in the order from before shuffle was
-     * turned on. Songs added since follow at the end, and removed ones stay removed.
+     * turned on. Songs added since follow at the end, or stay behind the song they follow when
+     * they were queued by hand. Removed ones stay removed.
      */
     suspend fun unshuffledOrder(queued: List<MediaItem>): List<Int> {
         val original = _originalQueueOrder
         val originalPlaylistIds = _originalQueuePlaylistIds
         return withContext(Dispatchers.Default) {
+            val queuedByHand = queued.map(MediaItemBuilder::isQueuedByHand)
             val positions = originalPositions(
                 original = original,
                 originalPlaylistIds = originalPlaylistIds,
                 queued = queued.map { it.mediaId to MediaItemBuilder.playlistIdOf(it) },
-                savedPositions = queued.map(MediaItemBuilder::originalPositionOf)
+                savedPositions = queued.map(MediaItemBuilder::originalPositionOf),
+                queuedByHand = queuedByHand
             )
-            queued.indices.sortedBy { positions[it] ?: Int.MAX_VALUE }
+            orderBeforeShuffle(positions, queuedByHand)
         }
     }
 

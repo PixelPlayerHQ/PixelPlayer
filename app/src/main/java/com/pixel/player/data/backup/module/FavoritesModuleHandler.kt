@@ -28,13 +28,18 @@ private data class FavoriteBackupEntry(
     val isFavorite: Boolean? = null,
     @SerializedName(value = "timestamp", alternate = ["addedAt", "added_at"])
     val timestamp: Long? = null,
+    /** Null in backups from before the Liked list had an order of the user's own. */
+    @SerializedName("customPosition")
+    val customPosition: Int? = null,
     @SerializedName("metadata")
     val metadata: BackupSongMetadata? = null
 ) {
-    fun toEntity(songId: Long) = FavoritesEntity(
+    /** @param current the row [songId] has now, whose place stays when the backup knows none. */
+    fun toEntity(songId: Long, current: FavoritesEntity?) = FavoritesEntity(
         songId = songId,
         isFavorite = isFavorite ?: true,
-        timestamp = timestamp ?: System.currentTimeMillis()
+        timestamp = timestamp ?: System.currentTimeMillis(),
+        customPosition = customPosition ?: current?.customPosition ?: 0
     )
 }
 
@@ -56,7 +61,7 @@ class FavoritesModuleHandler @Inject constructor(
     )
 
     override suspend fun export(out: Writer) = withContext(Dispatchers.IO) {
-        val favorites = favoritesDao.getAllFavoritesOnce()
+        val favorites = favoritesDao.getAllFavoritesOnce().filter { it.isFavorite }
         val metadata = songResolver.metadataFor(favorites.map { it.songId.toString() })
         gson.toJson(
             favorites.map { favorite ->
@@ -64,6 +69,7 @@ class FavoritesModuleHandler @Inject constructor(
                     songId = favorite.songId,
                     isFavorite = favorite.isFavorite,
                     timestamp = favorite.timestamp,
+                    customPosition = favorite.customPosition,
                     metadata = metadata[favorite.songId.toString()]
                 )
             },
@@ -94,10 +100,11 @@ class FavoritesModuleHandler @Inject constructor(
             val songs = HashMap(songMetadata)
             localEntries.forEach { entry -> entry.metadata?.let { songs[entry.songId.toString()] = it } }
 
+            val current = favoritesDao.getAllFavoritesOnce().associateBy { it.songId }
             val restored = ArrayList<FavoritesEntity>()
             val localRows = localEntries.map { it.copy(metadata = null) }
             rows.restore(localRows.iterator(), songResolver.matcher(songs)) { matched ->
-                matched.mapTo(restored) { (songId, entry) -> entry.toEntity(songId.toLong()) }
+                matched.mapTo(restored) { (songId, entry) -> entry.toEntity(songId.toLong(), current[songId.toLong()]) }
             }
             // Before the library has been scanned no local song resolves; replacing then would wipe
             // the existing local favorites for no gain, so keep them instead.
@@ -107,8 +114,8 @@ class FavoritesModuleHandler @Inject constructor(
                 if (cloudEntries.isEmpty()) return@withContext
             }
 
-            cloudEntries.mapTo(restored) { it.toEntity(it.songId) }
-            val kept = favoritesDao.getAllFavoritesOnce().filter { keepsLocal || isCloudSongId(it.songId) }
+            cloudEntries.mapTo(restored) { it.toEntity(it.songId, current[it.songId]) }
+            val kept = current.values.filter { keepsLocal || isCloudSongId(it.songId) }
             favoritesDao.replaceAll((restored + kept).distinctBy { it.songId })
         }
 
@@ -120,10 +127,10 @@ class FavoritesModuleHandler @Inject constructor(
 
     override suspend fun applyPending(waiting: PendingRestoreStore.Records) = withContext(Dispatchers.IO) {
         rows.applyPending(waiting, songResolver) { matched ->
-            val current = favoritesDao.getAllFavoritesOnce().mapTo(HashSet()) { it.songId }
+            val current = favoritesDao.getAllFavoritesOnce().associateBy { it.songId }
             favoritesDao.insertAll(
-                matched.map { (songId, entry) -> entry.toEntity(songId.toLong()) }
-                    .filter { it.songId !in current }
+                matched.map { (songId, entry) -> entry.toEntity(songId.toLong(), current[songId.toLong()]) }
+                    .filter { current[it.songId]?.isFavorite != true }
                     .distinctBy { it.songId }
             )
         }

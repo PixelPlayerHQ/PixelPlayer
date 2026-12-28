@@ -1,5 +1,6 @@
 package com.pixel.player.data.backup.module
 
+import com.pixel.player.data.cue.isCueSongId
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongSummary
 import com.pixel.player.data.database.toSong
@@ -83,8 +84,9 @@ class BackupSongResolver @Inject constructor(private val musicDao: MusicDao) {
         private val byTitle: Map<String, List<SongSummary>> by lazy(LazyThreadSafetyMode.NONE) {
             summaries.groupBy { normalize(it.title) }
         }
-        private val byPath: Map<String, SongSummary> by lazy(LazyThreadSafetyMode.NONE) {
-            summaries.associateBy { it.filePath }
+        /** More than one song for the album image of a CUE sheet. */
+        private val byPath: Map<String, List<SongSummary>> by lazy(LazyThreadSafetyMode.NONE) {
+            summaries.groupBy { it.filePath }
         }
 
         val isEmpty: Boolean get() = byId.isEmpty()
@@ -103,7 +105,8 @@ class BackupSongResolver @Inject constructor(private val musicDao: MusicDao) {
          * match.
          *
          * 1. Direct id match, verified against metadata when there is some (same-device restore):
-         *    the same title and artist, or the same file with its tags edited since.
+         *    the same title and artist, or the same file with its tags edited since. The file alone
+         *    says nothing about a track of a CUE sheet, which shares it with the other tracks.
          * 2. A direct id that now names a different song falls through to metadata matching.
          * 3. The file at the same path, if its title or exact length confirms it.
          * 4. Title + artist (case-insensitive), narrowed down by album, then by duration, then by
@@ -113,17 +116,18 @@ class BackupSongResolver @Inject constructor(private val musicDao: MusicDao) {
         fun resolve(backupSongId: String, meta: BackupSongMetadata?): String? {
             val directMatch = byId[backupSongId]
             if (meta == null) return directMatch?.let { backupSongId }
-            if (directMatch != null && (sameTags(meta, directMatch) || samePath(meta, directMatch))) {
-                return backupSongId
+            if (directMatch != null) {
+                val isSameFile = samePath(meta, directMatch)
+                val isKnown = if (isSameFile) !sharesFile(directMatch) else sameTags(meta, directMatch)
+                if (isKnown) return backupSongId
             }
 
-            val sameFile = meta.path?.takeIf { it.isNotEmpty() }?.let { byPath[it] }
-            if (sameFile != null &&
-                (normalize(meta.title) == normalize(sameFile.title) ||
-                    (meta.duration > 0L && meta.duration == sameFile.duration))
-            ) {
-                return sameFile.id.toString()
-            }
+            val sameFile = meta.path?.takeIf { it.isNotEmpty() }?.let { byPath[it] }.orEmpty()
+            val confirmed = sameFile.filter { normalize(meta.title) == normalize(it.title) }
+                .ifEmpty { sameFile.filter { meta.duration > 0L && meta.duration == it.duration } }
+                .narrow { meta.duration == it.duration }
+            (confirmed.singleOrNull() ?: confirmed.firstOrNull { it.id == directMatch?.id })
+                ?.let { return it.id.toString() }
 
             return byTitleArtist[matchKey(meta.title, meta.artist)].orEmpty()
                 .filter { mayBeSameRecording(meta, it) }
@@ -136,6 +140,9 @@ class BackupSongResolver @Inject constructor(private val musicDao: MusicDao) {
 
         private fun sameTags(meta: BackupSongMetadata, song: SongSummary): Boolean =
             normalize(meta.title) == normalize(song.title) && normalize(meta.artist) == normalize(song.artistName)
+
+        private fun sharesFile(song: SongSummary): Boolean =
+            isCueSongId(song.id) || byPath[song.filePath].orEmpty().size > 1
 
         private fun samePath(meta: BackupSongMetadata, song: SongSummary): Boolean =
             !meta.path.isNullOrEmpty() && meta.path == song.filePath

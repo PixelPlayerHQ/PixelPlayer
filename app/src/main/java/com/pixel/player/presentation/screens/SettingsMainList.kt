@@ -90,7 +90,7 @@ internal sealed interface MainSettingsEntry {
             subtitleRes = R.string.cloud_downloads_settings_subtitle,
             icon = Icons.Rounded.CloudDownload,
             iconTone = SettingsIconTone.BLUE,
-            route = Screen.CloudDownloads.route
+            route = Screen.CloudDownloads.createRoute()
         ),
         ACCOUNTS(
             titleRes = R.string.settings_accounts_row_title,

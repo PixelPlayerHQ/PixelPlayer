@@ -9,7 +9,25 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
 
 ### Added
-- Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Library › CUE sheets).
+- Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Music Management › CUE sheets). Each track has its own waveform, loudness and lyrics.
+- Songs with embedded chapters show the current chapter and a list of all chapters. Next and Previous move between chapters, also from the notification, a headset and widgets. Turn this off with "Skip by chapter" in Settings › Behavior.
+- Hide single songs, such as voice recordings, from the library. Bring them back in Settings › Music Management › Hidden songs.
+- "Play last" adds songs to the end of the queue.
+- Choose which actions the ⋯ menu of a song shows, and in which order (Settings › Behavior › Song menu).
+- Put playlists and liked songs in your own order with the "Custom order" sort option. Liked songs also play in that order.
+- Choose how album cards look in the Library grid: with a fade, with the full cover, or as the cover only.
+- Use your own image with a transparent background as the icon of a playlist cover.
+- Download all server songs of an artist, and pause, resume, retry or cancel the download queue. A "Downloaded" filter shows only downloaded songs in the library.
+- Save downloads to an SD card or USB storage, and move existing downloads there.
+- When no lyrics are found for the artist, PixelPlayer also searches for the song's composer. The manual search can fill in the composer with one tap.
+- Synced lyrics show extra space between paragraphs where the singing pauses.
+- Swipe a song in the search results to add it to the queue, as in other lists.
+- "Add to playlist" can be a player button, and is in the player's ⋯ menu until you add it.
+- Compact grid for playlists: smaller cards, three or four in a row. The "Add to playlist" sheet remembers whether you use the list or the grid.
+- "Keep screen on with lyrics" (Settings › Lyrics) keeps the screen on whenever lyrics are open.
+- The play button can have the same color as Previous and Next (Settings › Appearance › Now Playing).
+- Album titles can all use the same font instead of varying in width and slant.
+- Tap the cover in the tag editor to see it full screen, zoom in and save it.
 - A full-screen visualizer with six styles moves with the music in the colors of the cover. Open it from Settings › Appearance or the player's ⋯ menu, or make it a player button. It needs no microphone permission.
 - New Expressive navigation bar: a low floating bar that shrinks to a small pill beside the mini player as you scroll down, or stays that way if you prefer.
 - The navigation bar can blur the page behind it (Android 12 or newer).
@@ -93,6 +111,8 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Navidrome / Subsonic: connect several servers or users at once. Each syncs, plays, scrobbles and keeps its likes, playlists and play queue on its own; the dashboard lists your servers with their sync status, and you can rename, switch off or remove one without touching the others. Song info shows which server a streamed song comes from.
 
 ### Changed
+- "Add to queue" now plays a song after the ones you queued before and ahead of the rest of the playlist or album. Use "Play last" to add it at the end, as before.
+- Search shows the best match first: an artist's name brings up the artist, an album's name the album.
 - Settings are more compact: titles, descriptions and icons are smaller, so more settings fit on the screen. Each settings category has its own icon color.
 - Genres in Search and in the Library are closer together, artist pictures are round, and the Library tabs are in capitals.
 - Shuffle, Play and the menu on album, artist, genre and playlist pages form one group of buttons. The menu opens from the "+".
@@ -149,6 +169,8 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- Songs converted to another format, such as FLAC to Opus, keep their playlists, likes and listening stats when the new file has the same name and folder, even if its tags changed.
+- Downloads from a server on your local network start even when the Wi-Fi has no internet access.
 - The Playlists tab has a Shuffle button like the other tabs, which plays a random playlist shuffled, instead of an empty space next to the sort button.
 - Searching for lyrics online works again; in release builds it always ended with an error.
 - Editing tags or saving lyrics no longer damages songs. Opus songs keep their length, and the composer, further artists, track totals, back cover, booklet pictures and the cover of FLAC files above 96 kHz stay in the file. A full disk or a closed app during a save leaves the song intact.

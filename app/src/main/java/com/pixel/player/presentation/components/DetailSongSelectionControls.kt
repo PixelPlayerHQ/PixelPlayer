@@ -107,6 +107,7 @@ internal fun <K> DetailSongSelectionControls(
                     onPlayAll = { playerViewModel.playSelectedSongs(songs, selection.completionCallback()) },
                     onAddToQueue = { playerViewModel.addSelectedToQueue(songs, selection.completionCallback()) },
                     onPlayNext = { playerViewModel.addSelectedAsNext(songs, selection.completionCallback()) },
+                    onPlayLast = { playerViewModel.addSelectedLast(songs, selection.completionCallback()) },
                     onAddToPlaylist = {
                         playlistSheetSongs = songs
                         selection.clear()
@@ -127,6 +128,7 @@ internal fun <K> DetailSongSelectionControls(
                     onDeleteAll = { activity ->
                         playerViewModel.deleteSelectedFromDevice(activity, uniqueSongs, selection.completionCallback())
                     },
+                    onHideAll = { playerViewModel.hideSongs(uniqueSongs, selection.completionCallback()) },
                     onBatchEdit = { songsToEdit = uniqueSongs },
                     onSelectBetween = range?.let { { selection.selectAll(it) } }
                 )

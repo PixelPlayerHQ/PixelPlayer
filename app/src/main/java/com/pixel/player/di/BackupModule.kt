@@ -11,6 +11,7 @@ import com.pixel.player.data.backup.module.EngagementStatsModuleHandler
 import com.pixel.player.data.backup.module.EqualizerModuleHandler
 import com.pixel.player.data.backup.module.FavoritesModuleHandler
 import com.pixel.player.data.backup.module.GlobalSettingsModuleHandler
+import com.pixel.player.data.backup.module.HiddenSongsModuleHandler
 import com.pixel.player.data.backup.module.LyricsModuleHandler
 import com.pixel.player.data.backup.module.PlaybackHistoryModuleHandler
 import com.pixel.player.data.backup.module.PlaylistsModuleHandler
@@ -59,7 +60,8 @@ object BackupModule {
         quickFillHandler: QuickFillModuleHandler,
         artistImagesHandler: ArtistImagesModuleHandler,
         equalizerHandler: EqualizerModuleHandler,
-        audioBookmarksHandler: AudioBookmarksModuleHandler
+        audioBookmarksHandler: AudioBookmarksModuleHandler,
+        hiddenSongsHandler: HiddenSongsModuleHandler
     ): Map<BackupSection, BackupModuleHandler> {
         return mapOf(
             BackupSection.PLAYLISTS to playlistsHandler,
@@ -73,7 +75,8 @@ object BackupModule {
             BackupSection.QUICK_FILL to quickFillHandler,
             BackupSection.ARTIST_IMAGES to artistImagesHandler,
             BackupSection.EQUALIZER to equalizerHandler,
-            BackupSection.AUDIO_BOOKMARKS to audioBookmarksHandler
+            BackupSection.AUDIO_BOOKMARKS to audioBookmarksHandler,
+            BackupSection.HIDDEN_SONGS to hiddenSongsHandler
         )
     }
 }

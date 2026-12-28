@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">마지막에 재생</string>
+    <string name="toast_playing_last">마지막에 재생됨</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="other">곡 %d개가 마지막에 재생됩니다</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">처음 %1$d개의 앨범만 마지막에 재생됩니다</string>
+    <string name="player_albums_will_play_last_format">앨범 %1$d개가 마지막에 재생됩니다</string>
+    <string name="setcat_add_to_queue_description">이전에 대기열에 추가한 곡 다음, 나머지 곡 앞에 추가합니다.</string>
+    <string name="setcat_song_tap_ask_description">곡을 탭할 때마다 선택 항목을 표시합니다.</string>
+    <string name="song_menu_title">곡 메뉴</string>
+    <string name="song_menu_subtitle">곡의 점 3개 메뉴에 표시할 작업과 순서를 선택하세요.</string>
+    <string name="song_menu_visible_title">표시되는 작업</string>
+    <string name="song_menu_hidden_title">숨겨진 작업</string>
+    <string name="song_menu_show_action">작업 표시</string>
+    <string name="song_menu_hide_action">작업 숨기기</string>
+    <string name="song_menu_reset_title">곡 메뉴 초기화</string>
+    <string name="song_menu_reset_body">모든 작업을 기본 순서로 표시할까요?</string>
+</resources>

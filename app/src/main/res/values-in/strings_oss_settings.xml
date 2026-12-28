@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Putar sekarang</string>
     <string name="setcat_song_tap_action_play_now_description">Mengganti antrean dan langsung memutar lagu.</string>
     <string name="setcat_song_tap_action_ask">Tanya saya</string>
-    <string name="setcat_song_tap_action_ask_description">Menampilkan tiga pilihan setiap kali Anda mengetuk lagu.</string>
     <string name="mix_exclude_song">Kecualikan dari Mix</string>
     <string name="mix_include_song">Sertakan dalam Mix</string>
     <string name="mix_exclude_album">Kecualikan album dari Mix</string>

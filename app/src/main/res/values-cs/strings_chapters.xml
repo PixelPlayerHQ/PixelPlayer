@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Kapitoly</string>
+    <string name="chapters_show">Zobrazit kapitoly</string>
+    <string name="chapter_numbered">Kapitola %1$d</string>
+    <string name="settings_chapter_skip_title">Přeskakovat po kapitolách</string>
+    <string name="settings_chapter_skip_subtitle">U skladeb s kapitolami přecházejí tlačítka Další skladba a Předchozí skladba mezi kapitolami</string>
+</resources>

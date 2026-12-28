@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Library filter -->
+    <string name="library_storage_filter_downloaded">Downloaded</string>
+    <string name="lib_empty_songs_downloaded_title">No downloaded songs</string>
+    <string name="lib_empty_albums_downloaded_title">No downloaded albums</string>
+    <string name="lib_empty_artists_downloaded_title">No downloaded artists</string>
+    <string name="lib_empty_liked_downloaded_title">No liked songs are downloaded</string>
+    <string name="lib_empty_downloaded_subtitle">Songs you download from your server appear here.</string>
+
+    <!-- Artist page -->
+    <string name="download_artist">Download artist</string>
+
+    <!-- Queue -->
+    <string name="download_paused">Paused</string>
+    <string name="download_pause_all">Pause all</string>
+    <string name="download_resume_all">Resume all</string>
+    <string name="download_retry_all">Retry all</string>
+    <string name="download_cancel_queued">Cancel queued</string>
+    <string name="download_cancel_queued_title">Cancel queued downloads?</string>
+    <string name="download_cancel_queued_description">All waiting tracks leave the queue. Downloads that are already running go on.</string>
+    <string name="download_cancel_queued_paused_description">All paused tracks leave the queue, with what was downloaded of them so far.</string>
+    <!-- Closes the question without cancelling any download -->
+    <string name="download_keep_queued">Keep them</string>
+    <string name="download_queue_paused_title">Downloads are paused</string>
+    <string name="download_queue_paused_description">New downloads are added to the queue and start when you resume it.</string>
+    <string name="download_queue_change_failed">Could not change the download queue. Try again.</string>
+    <!-- Shown when songs are added while the queue is paused -->
+    <plurals name="download_queued_while_paused">
+        <item quantity="one">Downloads are paused. %1$d track was added to the queue.</item>
+        <item quantity="other">Downloads are paused. %1$d tracks were added to the queue.</item>
+    </plurals>
+
+    <!-- Download location -->
+    <string name="download_location_title">Download location</string>
+    <string name="download_location_search_subtitle">Save downloads to the internal storage or an SD card</string>
+    <string name="download_location_description">New downloads are saved here. Files on an SD card or USB storage can be read by other apps with storage access. Uninstalling PixelPlayer deletes them.</string>
+    <string name="download_location_no_volume">Insert an SD card or connect USB storage to save downloads there.</string>
+    <!-- %1$s is a size such as 12 GB -->
+    <string name="download_location_free_space">%1$s free</string>
+    <!-- A chosen SD card or USB storage that was taken out; its name is not known -->
+    <string name="download_location_other_volume">SD card or USB storage</string>
+    <string name="download_volume_not_connected">Storage not connected</string>
+    <string name="download_location_unavailable">New downloads wait until this storage is connected again. Songs saved on it are streamed until then.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="one">%1$d download is saved in another location.</item>
+        <item quantity="other">%1$d downloads are saved in another location.</item>
+    </plurals>
+    <string name="download_location_move">Move here</string>
+    <string name="download_location_moving">Moving downloads</string>
+    <string name="download_location_move_progress">%1$d of %2$d</string>
+    <string name="download_location_stop_moving">Stop</string>
+    <string name="download_location_move_no_space">There was not enough free space for all downloads.</string>
+    <string name="download_location_move_failed">Some downloads could not be moved. They still play from where they are.</string>
+    <string name="download_export_folder_description">Choose a folder, such as Music, to also save a separate copy of new downloads.</string>
+</resources>

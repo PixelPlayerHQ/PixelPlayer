@@ -94,6 +94,18 @@ class KeepPlayingEngineTest {
     }
 
     @Test
+    fun `a library that shows downloaded songs continues with downloaded songs only`() = runTest {
+        val library = listOf("10", "11", "12").map { id -> cloud(id).copy(id = id) }
+        serverIds = listOf("11", "12")
+        coEvery { musicRepository.getSongIdsSorted(any(), StorageFilter.DOWNLOADED) } returns listOf(10L, 12L)
+
+        val result = engine(library, filter = StorageFilter.DOWNLOADED)
+            .continuationFor(listOf("10"), excludedIds = setOf("10"), count = 5)
+
+        assertThat(result.map { it.song.id }).containsExactly("12")
+    }
+
+    @Test
     fun `the server's copies of queued songs are skipped`() = runTest {
         fun Song.track(title: String) = copy(title = title, artist = "Queen", duration = 200_000L)
         val library = listOf(cloud("seed").track("Innuendo"), cloud("deluxe").track("Innuendo"), cloud("b").track("Breakthru"))

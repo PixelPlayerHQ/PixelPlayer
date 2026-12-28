@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Queueing songs -->
+    <string name="queue_play_last">Play last</string>
+    <string name="toast_playing_last">Playing last</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d song will play last</item>
+        <item quantity="other">%d songs will play last</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Only the first %1$d albums will play last</string>
+    <string name="player_albums_will_play_last_format">Albums playing last: %1$d</string>
+    <string name="setcat_add_to_queue_description">Adds the song after the ones you queued before, ahead of the rest.</string>
+    <string name="setcat_song_tap_ask_description">Shows the choices every time you tap a song.</string>
+
+    <!-- Song menu -->
+    <string name="song_menu_title">Song menu</string>
+    <string name="song_menu_subtitle">Choose the actions in the three-dot menu of a song and their order.</string>
+    <string name="song_menu_visible_title">Visible actions</string>
+    <string name="song_menu_hidden_title">Hidden actions</string>
+    <string name="song_menu_show_action">Show action</string>
+    <string name="song_menu_hide_action">Hide action</string>
+    <string name="song_menu_reset_title">Reset song menu</string>
+    <string name="song_menu_reset_body">Show all actions in the default order?</string>
+</resources>

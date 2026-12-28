@@ -32,6 +32,7 @@ import app.cash.turbine.test
 import kotlinx.coroutines.test.*
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.DisplayName
@@ -404,6 +405,23 @@ class MusicRepositoryImplTest {
                 assertEquals(listOf("p1"), awaitItem().map { (it as SearchResultItem.PlaylistItem).playlist.id })
                 playlistRows.value += PlaylistEntity(id = "p3", name = "Aurora merged")
                 assertEquals(listOf("p1", "p3"), awaitItem().map { (it as SearchResultItem.PlaylistItem).playlist.id })
+                cancelAndIgnoreRemainingEvents()
+            }
+        }
+
+        @Test
+        fun `the section with the best match leads All and stays there while the library changes`() = runTest(testDispatcher) {
+            val artist = ArtistEntity(101L, "Aurora", 8, null)
+            val artists = MutableStateFlow(listOf(artist))
+            every { mockMusicDao.searchArtists("aurora", 2, true, 0) } returns artists
+
+            musicRepository.searchAll("aurora", SearchFilterType.ALL).test {
+                assertInstanceOf(SearchResultItem.ArtistItem::class.java, awaitItem().first())
+
+                artists.value = listOf(artist.copy(name = "Neon Aurora"))
+                var results = awaitItem()
+                while ((results.first() as? SearchResultItem.ArtistItem)?.artist?.name == "Aurora") results = awaitItem()
+                assertEquals("Neon Aurora", (results.first() as SearchResultItem.ArtistItem).artist.name)
                 cancelAndIgnoreRemainingEvents()
             }
         }

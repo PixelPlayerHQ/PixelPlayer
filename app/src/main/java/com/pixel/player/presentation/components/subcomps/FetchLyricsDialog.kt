@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,6 +37,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -136,6 +138,7 @@ fun FetchLyricsDialog(
                             onTitleChange = { manualTitle = it },
                             artist = manualArtist,
                             onArtistChange = { manualArtist = it },
+                            composers = uiState.composers,
                             onManualSearch = { onManualSearch(manualTitle, manualArtist.ifBlank { null }) },
                             onCancel = onDismiss
                         )
@@ -450,6 +453,7 @@ private fun NotFoundContent(
     onTitleChange: (String) -> Unit,
     artist: String,
     onArtistChange: (String) -> Unit,
+    composers: ImmutableList<String>,
     onManualSearch: () -> Unit,
     onCancel: () -> Unit
 ) {
@@ -520,6 +524,27 @@ private fun NotFoundContent(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
+        if (composers.isNotEmpty()) {
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                composers.forEach { composer ->
+                    if (!composer.equals(artist.trim(), ignoreCase = true)) {
+                        SuggestionChip(
+                            onClick = { onArtistChange(composer) },
+                            label = {
+                                Text(
+                                    text = stringResource(R.string.lyrics_search_use_composer, composer),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 
     Spacer(Modifier.height(24.dp))

@@ -147,6 +147,21 @@ interface MusicRepository {
     val hiddenFolders: Flow<List<String>>
 
     /**
+     * The local songs the user hid from the library, the last hidden first. Emits new ones once
+     * every read of the library leaves them out.
+     */
+    val hiddenSongs: Flow<List<Song>>
+
+    /**
+     * Takes the local songs among [songIds] out of the library, whatever later scans find. Their
+     * likes, playlist entries, plays and lyrics are kept.
+     */
+    suspend fun hideSongs(songIds: Collection<String>)
+
+    /** Undoes [hideSongs]. The songs are in the library again after the next scan. */
+    suspend fun showHiddenSongs(songIds: Collection<String>)
+
+    /**
      * The songs among [songIds] that [getAllSongsOnce] would return, under the same directory
      * filter, in no particular order. Ids that are not library songs are skipped.
      */
@@ -295,6 +310,12 @@ interface MusicRepository {
      */
     fun getFavoriteSongIdsFlow(): Flow<Set<String>>
 
+    /** The liked songs in the user's own order, again whenever it or the songs change. */
+    fun getFavoriteSongOrderFlow(): Flow<List<Long>>
+
+    /** Puts the liked songs in the order of [shownSongIds]; the ones missing from it keep their place. */
+    suspend fun reorderFavoriteSongs(shownSongIds: List<Long>)
+
     /**
      * Returns a specific song by its ID.
      * @param songId The song ID.
@@ -341,6 +362,9 @@ interface MusicRepository {
      * @return The search query and the results
      */
     suspend fun searchRemoteLyrics(song: Song): Result<Pair<String, List<LyricsSearchResult>>>
+
+    /** The composers in the file of [song] that lyrics can be searched for instead of its artist. */
+    suspend fun composersOf(song: Song): List<String>
 
     /**
      * Search for lyrics remotely using query provided, and not use song metadata

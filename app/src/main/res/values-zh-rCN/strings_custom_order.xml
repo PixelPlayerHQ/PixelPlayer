@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">自定义顺序</string>
+    <string name="custom_order_change">更改顺序</string>
+    <string name="custom_order_move_to_top">将 %1$s 移到顶部</string>
+    <string name="custom_order_save_failed">无法保存顺序</string>
+</resources>

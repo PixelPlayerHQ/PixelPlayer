@@ -3,6 +3,21 @@ package com.pixel.player.data.database
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 
+/** How well a name answers a search, the best first. */
+internal enum class NameMatch {
+    /** The name is the search. */
+    EXACT,
+
+    /** The name starts with it. */
+    START,
+
+    /** One of the other words starts with it. */
+    WORD_START,
+
+    /** It is inside a word, or its words are spread over the name. */
+    ANYWHERE
+}
+
 /**
  * How the library search compares names, the same for every kind of result: a name matches when each
  * word of the search starts one of its words, in any order, or when it has the whole search in it.
@@ -30,18 +45,58 @@ internal object SearchQueryBuilder {
      */
     fun songMatchQuery(text: String): String = wordsOf(text).joinToString(separator = " ") { "$it*" }
 
-    /** The [items] whose names match [text], for lists that are not searched in the database. */
-    fun <T> filter(items: List<T>, text: String, foldedNameOf: (T) -> String): List<T> {
-        // A word holds letters and digits only, so there is nothing to escape in it.
-        val wordStarts = wordsOf(text).map { Regex("""(?<![\p{L}\p{N}])$it""") }
-        return items.filter { item ->
-            val name = foldedNameOf(item)
-            text in name || (wordStarts.isNotEmpty() && wordStarts.all { it.containsMatchIn(name) })
+    /** [songMatchQuery] for songs that have every word in their title. */
+    fun songTitleMatchQuery(text: String): String = wordsOf(text).joinToString(separator = " ") { "title:$it*" }
+
+    /** GLOB pattern for names with [text] at the start of a word that is not their first. */
+    fun wordStartPattern(text: String): String = buildString {
+        append('*').append(WORD_BOUNDARY)
+        for (char in text) {
+            if (char == '*' || char == '?' || char == '[') append('[').append(char).append(']') else append(char)
         }
+        append('*')
+    }
+
+    /** Compares names with [text], for results that are not compared in the database. */
+    class NameMatcher(private val text: String) {
+        // A word holds letters and digits only, so there is nothing to escape in it.
+        private val wordStarts = wordsOf(text).map { Regex("""(?<![\p{L}\p{N}])$it""") }
+
+        /** Null when the name doesn't match. */
+        fun match(foldedName: String): NameMatch? = when {
+            foldedName == text -> NameMatch.EXACT
+            foldedName.startsWith(text) -> NameMatch.START
+            text in foldedName ->
+                if (startsLaterWord(foldedName)) NameMatch.WORD_START else NameMatch.ANYWHERE
+            wordStarts.isNotEmpty() && wordStarts.all { it.containsMatchIn(foldedName) } -> NameMatch.ANYWHERE
+            else -> null
+        }
+
+        private fun startsLaterWord(name: String): Boolean {
+            var index = name.indexOf(text, startIndex = 1)
+            while (index > 0) {
+                if (!name[index - 1].isLetterOrDigit()) return true
+                index = name.indexOf(text, startIndex = index + 1)
+            }
+            return false
+        }
+    }
+
+    /**
+     * The [items] whose names match [text], the best matches first and otherwise in their order. For
+     * lists that are not searched in the database.
+     */
+    fun <T> filter(items: List<T>, text: String, foldedNameOf: (T) -> String): List<T> {
+        val matcher = NameMatcher(text)
+        return items
+            .mapNotNull { item -> matcher.match(foldedNameOf(item))?.let { item to it } }
+            .sortedBy { (_, match) -> match }
+            .map { (item, _) -> item }
     }
 
     fun buildAlbumsQuery(text: String, minTracks: Int, filterMode: Int): SupportSQLiteQuery {
         val nameMatch = nameMatch(text, "albums.title_folded", "albums.artist_name_folded")
+        val order = bestMatchFirst(text, "albums.title_folded")
         val sql = """
             SELECT
                 albums.id AS id,
@@ -59,9 +114,9 @@ internal object SearchQueryBuilder {
             AND ${nameMatch.sql}
             GROUP BY albums.id
             HAVING COUNT(songs.id) >= ?
-            ORDER BY ${bestMatchFirst("albums.title_folded")}, albums.id
+            ORDER BY ${order.sql}, albums.id
         """.trimIndent()
-        return SimpleSQLiteQuery(sql, arrayOf(*nameMatch.args, minTracks, text, text))
+        return SimpleSQLiteQuery(sql, arrayOf(*nameMatch.args, minTracks, *order.args))
     }
 
     fun buildArtistsQuery(
@@ -71,6 +126,7 @@ internal object SearchQueryBuilder {
         filterMode: Int
     ): SupportSQLiteQuery {
         val nameMatch = nameMatch(text, "name_folded")
+        val order = bestMatchFirst(text, "artists.name_folded")
         val matchingArtists = "SELECT id FROM artists WHERE ${nameMatch.sql}"
         val albumArtistCredits = if (groupByAlbumArtist) {
             "UNION SELECT album_artist_id, id FROM songs WHERE album_artist_id IN ($matchingArtists)"
@@ -89,10 +145,10 @@ internal object SearchQueryBuilder {
             WHERE ${LibraryQueryBuilder.songFilters(filterMode)}
             GROUP BY artists.id
             HAVING COUNT(songs.id) >= ?
-            ORDER BY ${bestMatchFirst("artists.name_folded")}, artists.id
+            ORDER BY ${order.sql}, artists.id
         """.trimIndent()
         val albumArtistArgs = if (groupByAlbumArtist) nameMatch.args else emptyArray()
-        return SimpleSQLiteQuery(sql, arrayOf(*nameMatch.args, *albumArtistArgs, minTracks, text, text))
+        return SimpleSQLiteQuery(sql, arrayOf(*nameMatch.args, *albumArtistArgs, minTracks, *order.args))
     }
 
     private class Condition(val sql: String, val args: Array<Any>)
@@ -111,7 +167,13 @@ internal object SearchQueryBuilder {
         )
     }
 
-    /** The name that is the search, then the ones that start with it, then the rest. Takes the text twice. */
-    private fun bestMatchFirst(column: String): String =
-        "CASE WHEN $column = ? THEN 0 WHEN instr($column, ?) = 1 THEN 1 ELSE 2 END, $column"
+    /** The order of [NameMatch], then the rows whose [column] doesn't match, each sorted by [column]. */
+    private fun bestMatchFirst(text: String, column: String): Condition {
+        val anywhere = nameMatch(text, column)
+        return Condition(
+            sql = "CASE WHEN $column = ? THEN 0 WHEN instr($column, ?) = 1 THEN 1 WHEN $column GLOB ? THEN 2 " +
+                "WHEN ${anywhere.sql} THEN 3 ELSE 4 END, $column",
+            args = arrayOf(text, text, wordStartPattern(text), *anywhere.args)
+        )
+    }
 }

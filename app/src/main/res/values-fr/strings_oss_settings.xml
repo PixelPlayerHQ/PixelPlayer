@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Lire maintenant</string>
     <string name="setcat_song_tap_action_play_now_description">Remplace la file d\'attente et lit le titre immédiatement.</string>
     <string name="setcat_song_tap_action_ask">Me demander</string>
-    <string name="setcat_song_tap_action_ask_description">Affiche les trois choix à chaque appui sur un titre.</string>
     <string name="mix_exclude_song">Exclure du Mix</string>
     <string name="mix_include_song">Inclure dans le Mix</string>
     <string name="mix_exclude_album">Exclure l\'album du Mix</string>

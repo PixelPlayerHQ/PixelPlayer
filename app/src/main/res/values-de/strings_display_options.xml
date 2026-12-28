@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Kompaktes Raster</string>
+    <string name="setting_play_pause_matches_skip_title">Play-Button in gleicher Farbe</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Gibt dem Play-Button dieselbe Farbe wie „Vorheriger Titel“ und „Nächster Titel“</string>
+    <string name="title_fonts_varied_albums_title">Abwechslungsreiche Albumtitel</string>
+    <string name="title_fonts_varied_albums_subtitle">Albumtitel unterscheiden sich in Breite, Schriftstärke und Neigung. Gilt für die Standardschrift.</string>
+    <string name="edit_song_view_cover_art">Im Vollbild ansehen</string>
+    <string name="setting_lyrics_keep_screen_on_title">Bildschirm bei Lyrics an lassen</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Der Bildschirm bleibt immer an, wenn Lyrics geöffnet sind. Für ein einzelnes Mal nutzt du das Lyrics-Menü.</string>
+</resources>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Скрыть из медиатеки</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Скрыть %1$d трек?</item>
+        <item quantity="few">Скрыть %1$d трека?</item>
+        <item quantity="many">Скрыть %1$d треков?</item>
+        <item quantity="other">Скрыть %1$d треков?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Скрытые треки не появляются в медиатеке, поиске, плейлистах и миксах. Файлы, отметки «Избранное» и прослушивания сохраняются. Вернуть треки можно в разделе Настройки &gt; Управление музыкой &gt; Скрытые треки.</string>
+    <string name="hide_songs_dialog_confirm">Скрыть</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d трек скрыт из медиатеки</item>
+        <item quantity="few">%1$d трека скрыто из медиатеки</item>
+        <item quantity="many">%1$d треков скрыто из медиатеки</item>
+        <item quantity="other">%1$d треков скрыто из медиатеки</item>
+    </plurals>
+    <string name="hidden_songs_title">Скрытые треки</string>
+    <string name="hidden_songs_subtitle">Посмотреть скрытые треки и вернуть их</string>
+    <string name="hidden_songs_description">Этих треков нет в вашей медиатеке. Если снова их показать, они вернутся вместе с прослушиваниями и своими местами в избранном и плейлистах.</string>
+    <string name="hidden_songs_show">Вернуть</string>
+    <string name="hidden_songs_show_all">Вернуть все</string>
+    <string name="cd_hidden_songs_show">Вернуть «%1$s»</string>
+    <string name="hidden_songs_empty_title">Нет скрытых треков</string>
+    <string name="hidden_songs_empty_body">Чтобы скрыть трек, откройте его меню и выберите «Скрыть из медиатеки».</string>
+    <string name="backup_section_hidden_songs">Скрытые треки</string>
+    <string name="backup_section_hidden_songs_desc">Треки, которые вы скрыли из медиатеки.</string>
+</resources>

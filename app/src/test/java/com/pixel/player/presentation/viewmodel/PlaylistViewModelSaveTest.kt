@@ -41,9 +41,12 @@ class PlaylistViewModelSaveTest {
 
     private val storedPlaylists = MutableStateFlow<List<Playlist>>(emptyList())
     private val orderModes = MutableStateFlow<Map<String, String>>(emptyMap())
+    private val customOrder = MutableStateFlow<List<String>>(emptyList())
     private val playlistStore = mockk<PlaylistPreferencesRepository>(relaxed = true) {
         every { userPlaylistsFlow } returns storedPlaylists
         every { playlistsSortOptionFlow } returns flowOf("")
+        every { playlistsCustomOrderFlow } returns customOrder
+        coEvery { reorderPlaylists(any()) } coAnswers { customOrder.value = firstArg() }
         every { playlistPreviewsFlow } returns flowOf(emptyMap())
         every { playlistSongOrderModesFlow } returns orderModes
         coEvery { setPlaylistSongOrderMode(any(), any()) } coAnswers { orderModes.value += firstArg<String>() to secondArg<String>() }
@@ -120,12 +123,16 @@ class PlaylistViewModelSaveTest {
         appScope = CoroutineScope(Dispatchers.Main)
     )
 
-    private fun PlaylistViewModel.saveDetails(playlistId: String, name: String) = updatePlaylistParameters(
+    private fun PlaylistViewModel.saveDetails(
+        playlistId: String,
+        name: String,
+        icon: String? = null
+    ) = updatePlaylistParameters(
         playlistId = playlistId,
         name = name,
         coverImageUri = null,
         coverColor = 7,
-        coverIcon = null,
+        coverIcon = icon,
         cropScale = 1f,
         cropPanX = 0f,
         cropPanY = 0f,
@@ -152,6 +159,17 @@ class PlaylistViewModelSaveTest {
         assertThat(saved.name).isEqualTo("New")
         assertThat(saved.coverColorArgb).isEqualTo(7)
         assertThat(saved.songIds).containsExactly("1", "2", "3").inOrder()
+    }
+
+    @Test
+    fun `a picked icon that can't be read leaves the playlist the icon it had`() = runTest {
+        storedPlaylists.value = listOf(Playlist(id = "p", name = "Old", songIds = listOf("1"), coverIconName = "Piano"))
+        editMayStart.complete(Unit)
+
+        viewModel().saveDetails("p", name = "New", icon = "content://gone/1")
+
+        val saved = storedPlaylists.first { it.single().name == "New" }.single()
+        assertThat(saved.coverIconName).isEqualTo("Piano")
     }
 
     @Test
@@ -198,6 +216,25 @@ class PlaylistViewModelSaveTest {
         val state = viewModel.awaitSongs("1", "3")
         // The song stays in the playlist: its card or server may come back.
         assertThat(state.currentPlaylistDetails?.songIds).containsExactly("1", "2", "3").inOrder()
+    }
+
+    @Test
+    fun `the playlists follow a new custom order, and a new playlist comes first`() = runTest {
+        storedPlaylists.value = listOf("a", "b", "c").mapIndexed { index, id ->
+            Playlist(id = id, name = id, songIds = emptyList(), createdAt = index.toLong())
+        }
+        suspend fun PlaylistViewModel.awaitPlaylists(vararg ids: String) =
+            uiState.first { state -> state.playlists.map { it.id } == ids.toList() }
+        val viewModel = viewModel()
+        viewModel.awaitPlaylists("a", "b", "c")
+
+        viewModel.sortPlaylists(SortOption.PlaylistCustomOrder)
+        viewModel.awaitPlaylists("c", "b", "a")
+        viewModel.reorderPlaylists(listOf("b", "c", "a"))
+        viewModel.awaitPlaylists("b", "c", "a")
+
+        storedPlaylists.value += Playlist(id = "new", name = "new", songIds = emptyList(), createdAt = 9L)
+        viewModel.awaitPlaylists("new", "b", "c", "a")
     }
 
     @Test

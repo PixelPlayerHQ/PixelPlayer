@@ -478,9 +478,9 @@ fun UnifiedPlayerSheetV2(
         translationXAnimatable = skipOffsetX,
         contentAlphaAnimatable = skipContentAlpha,
         cardWidthPxProvider = miniPlayerCardWidthPxProvider,
-        onSkipToNext = { playerViewModel.nextSong() },
-        // The card has already slid away, so restarting the current track instead of stepping
-        // back would read as the gesture having failed.
+        // The card has already slid away, so restarting the current track or moving to another
+        // chapter of it, instead of changing the song, would read as the gesture having failed.
+        onSkipToNext = { playerViewModel.forceNextSong() },
         onSkipToPrevious = { playerViewModel.forcePreviousSong() }
     )
 

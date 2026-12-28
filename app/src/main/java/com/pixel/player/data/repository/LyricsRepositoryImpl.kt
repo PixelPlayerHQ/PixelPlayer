@@ -101,14 +101,22 @@ internal fun Lyrics.isTimedLike(other: Lyrics?): Boolean {
 
 private data class RemoteSearchStrategy(
     val name: String,
-    val request: suspend () -> Array<LrcLibResponse>?
+    val query: String? = null,
+    val trackName: String? = null,
+    val artistName: String? = null
 )
+
+/** What LRCLIB answered during one search. Trying another name repeats the requests for the title alone. */
+private typealias RemoteAnswers = ConcurrentHashMap<RemoteSearchStrategy, List<LrcLibResponse>>
 
 private class RemoteSearch<T : Any>(
     val match: T?,
     /** Set when LRCLIB did not answer every request, so finding no [match] proves nothing. */
     val failure: Throwable? = null
-)
+) {
+    /** LRCLIB answered everything and has no match. */
+    val foundNothing: Boolean get() = match == null && failure == null
+}
 
 private enum class RemoteLyricsMatchMode {
     AUTOMATIC,
@@ -143,6 +151,9 @@ class LyricsRepositoryImpl @Inject constructor(
         private const val NETWORK_RETRY_ATTEMPTS = 3
         private const val NETWORK_RETRY_INITIAL_DELAY_MS = 500L
 
+        /** How many of a song's composers are tried. A pop song can credit a dozen. */
+        private const val MAX_COMPOSERS = 3
+
         /** Longest wait for LRCLIB, retries included. */
         private const val ONLINE_LOOKUP_TIMEOUT_MS = 20_000L
 
@@ -171,6 +182,7 @@ class LyricsRepositoryImpl @Inject constructor(
         private val APOSTROPHES_REGEX = Regex("""[\u2019'`]""")
         private val NON_WORD_REGEX = Regex("""[^\p{L}\p{N}]+""")
         private val NON_ALPHANUMERIC_REGEX = Regex("[^a-zA-Z0-9]")
+        private val FILE_NAME_RESERVED_REGEX = Regex("""[\\/:*?"<>|]""")
 
         /**
          * Title qualifiers that only name a release of the same recording, written the way
@@ -250,6 +262,9 @@ class LyricsRepositoryImpl @Inject constructor(
     /** The lyrics tag fields of a streamed song's downloaded copy; a seam for tests like [lyricFieldsReader]. */
     internal var offlineCopyFieldsReader: (File) -> Map<String, Array<String>>? = AudioMetadataReader::readLyricsFields
 
+    /** The composer tag of an audio file, or null when it can't be opened; a seam for tests like [lyricFieldsReader]. */
+    internal var composersReader: (File) -> List<String>? = AudioMetadataReader::readComposers
+
     /** Whether the device is on any network, so a request is worth trying; a seam for tests. */
     internal var hasNetwork: () -> Boolean = {
         context.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
@@ -264,11 +279,16 @@ class LyricsRepositoryImpl @Inject constructor(
      */
     private suspend fun <T : Any> searchLrcLib(
         strategies: List<RemoteSearchStrategy>,
+        known: RemoteAnswers,
         accept: (List<LrcLibResponse>) -> T?
     ): RemoteSearch<T> = coroutineScope {
         val answers = Channel<Result<List<LrcLibResponse>>>(capacity = strategies.size)
         val jobs = strategies.map { strategy ->
-            launch { answers.trySend(askLrcLib(strategy)) }
+            launch {
+                val answer = known[strategy]?.let { Result.success(it) }
+                    ?: askLrcLib(strategy).onSuccess { known[strategy] = it }
+                answers.trySend(answer)
+            }
         }
 
         var failure: Throwable? = null
@@ -288,7 +308,7 @@ class LyricsRepositoryImpl @Inject constructor(
 
     private suspend fun askLrcLib(strategy: RemoteSearchStrategy): Result<List<LrcLibResponse>> = try {
         val responses = withNetworkRetry(operationName = "lrclib_strategy:${strategy.name}") {
-            strategy.request()
+            lrcLibApiService.searchLyrics(strategy.query, strategy.trackName, strategy.artistName)
         }
         Result.success(responses?.distinctBy { it.id }.orEmpty())
     } catch (e: CancellationException) {
@@ -531,11 +551,23 @@ class LyricsRepositoryImpl @Inject constructor(
     /** Looks [song] up on LRCLIB and saves the match. A complete search without one is remembered. */
     private suspend fun searchAutomatically(song: Song, memory: LyricsLookupEntity?, timeoutMs: Long): Lyrics? = try {
         val search = withTimeoutOrNull(timeoutMs) {
-            awaitRateLimit()
-            searchInRounds(automaticSearchRounds(song)) { responses ->
-                rankRemoteLyricsMatches(song, responses, RemoteLyricsMatchMode.AUTOMATIC)
-                    .firstNotNullOfOrNull { it.response.toSearchResult()?.takeUnless { found -> memory.rejects(found.rawLyrics) } }
+            val answers = RemoteAnswers()
+            suspend fun searchAs(named: Song): RemoteSearch<LyricsSearchResult> {
+                awaitRateLimit()
+                return searchInRounds(automaticSearchRounds(named), answers) { responses ->
+                    rankRemoteLyricsMatches(named, responses, RemoteLyricsMatchMode.AUTOMATIC)
+                        .firstNotNullOfOrNull { it.response.toSearchResult()?.takeUnless { found -> memory.rejects(found.rawLyrics) } }
+                }
             }
+
+            var latest = searchAs(song)
+            if (latest.foundNothing) {
+                for (named in composerReadingsOf(song)) {
+                    latest = searchAs(named)
+                    if (!latest.foundNothing) break
+                }
+            }
+            latest
         }
         val match = search?.match
         when {
@@ -561,14 +593,41 @@ class LyricsRepositoryImpl @Inject constructor(
     /** Runs [rounds] until one has a match, or one fails: LRCLIB in trouble needs no further requests. */
     private suspend fun <T : Any> searchInRounds(
         rounds: List<List<RemoteSearchStrategy>>,
+        known: RemoteAnswers,
         accept: (List<LrcLibResponse>) -> T?
     ): RemoteSearch<T> {
         for (round in rounds) {
-            val search = searchLrcLib(round, accept)
-            if (search.match != null || search.failure != null) return search
+            val search = searchLrcLib(round, known, accept)
+            if (!search.foundNothing) return search
         }
         return RemoteSearch(match = null)
     }
+
+    override suspend fun composersOf(song: Song): List<String> = withContext(Dispatchers.IO) {
+        val tagValues = try {
+            if (CloudOfflineRepository.isCloudSong(song)) {
+                cloudSongLyrics.offlineCopy(song)?.let(composersReader)
+            } else {
+                composersReader(File(song.path)) ?: readTagFieldsByUri(song)?.let(AudioMetadataReader::composersIn)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Could not read the composer")
+            null
+        }
+        if (tagValues.isNullOrEmpty()) return@withContext emptyList()
+
+        val alreadySearched = (song.artists.map { it.name } + song.artist + song.displayArtist)
+            .mapTo(mutableSetOf<String>()) { normalizeForMatch(it) }
+        splitComposers(tagValues)
+            .filter { !isUnknownArtist(it) && alreadySearched.add(normalizeForMatch(it)) }
+            .take(MAX_COMPOSERS)
+    }
+
+    /** [song] as it is listed under each of its composers instead of its artist. */
+    private suspend fun composerReadingsOf(song: Song): List<Song> =
+        composersOf(song).map { song.copy(artist = it, artists = emptyList()) }
 
     /**
      * The names [song] may be known by. A file without an artist tag is often titled
@@ -622,40 +681,26 @@ class LyricsRepositoryImpl @Inject constructor(
 
         return buildList {
             if (variantTitle != cleanTitle) {
-                add(listOf(RemoteSearchStrategy("variant_track+artist") {
-                    lrcLibApiService.searchLyrics(trackName = variantTitle, artistName = cleanArtist)
-                }))
+                add(listOf(RemoteSearchStrategy("variant_track+artist", trackName = variantTitle, artistName = cleanArtist)))
             }
             add(buildList {
-                add(RemoteSearchStrategy("track+artist") {
-                    lrcLibApiService.searchLyrics(trackName = cleanTitle, artistName = cleanArtist)
-                })
-                add(RemoteSearchStrategy("combined_query") {
-                    lrcLibApiService.searchLyrics(query = listOfNotNull(cleanArtist, cleanTitle).joinToString(" "))
-                })
+                add(RemoteSearchStrategy("track+artist", trackName = cleanTitle, artistName = cleanArtist))
+                add(RemoteSearchStrategy("combined_query", query = listOfNotNull(cleanArtist, cleanTitle).joinToString(" ")))
                 if (simplifiedArtist != cleanArtist || simplifiedTitle != cleanTitle) {
-                    add(RemoteSearchStrategy("simplified_track+artist") {
-                        lrcLibApiService.searchLyrics(trackName = simplifiedTitle, artistName = simplifiedArtist)
-                    })
+                    add(RemoteSearchStrategy("simplified_track+artist", trackName = simplifiedTitle, artistName = simplifiedArtist))
                 }
                 if (MultiLangRomanizer.isScriptThatNeedsRomanization(cleanTitle)) {
                     val romanTitle = romanizeForMatch(cleanTitle)
                     if (romanTitle != cleanTitle) {
-                        add(RemoteSearchStrategy("romanized_track") {
-                            lrcLibApiService.searchLyrics(trackName = romanTitle, artistName = cleanArtist)
-                        })
+                        add(RemoteSearchStrategy("romanized_track", trackName = romanTitle, artistName = cleanArtist))
                     }
                 }
                 if (smartTitle != cleanTitle && smartTitle.isNotBlank()) {
-                    add(RemoteSearchStrategy("smart_track_only") {
-                        lrcLibApiService.searchLyrics(trackName = smartTitle)
-                    })
+                    add(RemoteSearchStrategy("smart_track_only", trackName = smartTitle))
                 }
             })
             if (shortTitle.isNotEmpty() && shortTitle != smartTitle) {
-                add(listOf(RemoteSearchStrategy("short_track_only") {
-                    lrcLibApiService.searchLyrics(trackName = shortTitle)
-                }))
+                add(listOf(RemoteSearchStrategy("short_track_only", trackName = shortTitle)))
             }
         }
     }
@@ -971,11 +1016,21 @@ class LyricsRepositoryImpl @Inject constructor(
         val directory = songFile.parentFile?.takeIf(File::exists) ?: return emptySequence()
         val cleanArtist = song.displayArtist.replace(NON_ALPHANUMERIC_REGEX, "_")
         val cleanTitle = song.title.replace(NON_ALPHANUMERIC_REGEX, "_")
-        return listOf(songFile.nameWithoutExtension, "${cleanArtist}_$cleanTitle")
+        // The file named like an album image is about the whole album, not one track of its CUE sheet.
+        val ownNames = if (song.isCueTrack) cueTrackFileNames(song) else listOf(songFile.nameWithoutExtension)
+        return (ownNames + "${cleanArtist}_$cleanTitle")
             .flatMap { name -> LyricsImportSecurity.supportedFileExtensions().map { "$name.$it" } }
             .asSequence()
             .map { File(directory, it) }
             .filter { it.exists() && it.canRead() }
+    }
+
+    /** What the file of a CUE track would be called if the album image were split. */
+    private fun cueTrackFileNames(song: Song): List<String> {
+        val title = song.title.replace(FILE_NAME_RESERVED_REGEX, "_")
+        val artist = song.displayArtist.replace(FILE_NAME_RESERVED_REGEX, "_")
+        val number = song.trackNumber.toString().padStart(2, '0')
+        return listOf("$number - $title", "$number. $title", "$number $title", "$artist - $title", title)
     }
 
     private fun readLocalLyricsFile(song: Song): Lyrics? =
@@ -993,6 +1048,8 @@ class LyricsRepositoryImpl @Inject constructor(
      * against the user's tag.
      */
     private suspend fun inspectEmbeddedLyrics(song: Song): EmbeddedLyricsInspector.Result {
+        // The tags of an album image are about the whole album, not one track of its CUE sheet.
+        if (song.isCueTrack) return EmbeddedLyricsInspector.Result.Absent
         val isCloudSong = CloudOfflineRepository.isCloudSong(song)
         val fields = try {
             if (isCloudSong) {
@@ -1030,6 +1087,10 @@ class LyricsRepositoryImpl @Inject constructor(
     /** The tag fields of the song's audio file, read in place: by path, else through its content URI. */
     private fun readEmbeddedLyricFields(song: Song): Map<String, Array<String>>? {
         AudioMetadataReader.readLyricsFields(File(song.path))?.let { return it }
+        return readTagFieldsByUri(song)
+    }
+
+    private fun readTagFieldsByUri(song: Song): Map<String, Array<String>>? {
         if (song.contentUriString.isEmpty()) return null
         return context.contentResolver.openFileDescriptor(song.contentUriString.toUri(), "r")?.use { fd ->
             TagLib.getMetadata(fd.detachFd(), readPictures = false)?.propertyMap
@@ -1061,15 +1122,19 @@ class LyricsRepositoryImpl @Inject constructor(
 
     override suspend fun fetchFromRemote(song: Song, replaced: Lyrics?): Result<Pair<Lyrics, String>> =
         remoteRequest(R.string.failed_to_fetch_lyrics_from_remote) {
-            val searched = searchRemote(song)
-            searched.exceptionOrNull()?.let { if (it !is NoLyricsFoundException) throw it }
+            val answers = RemoteAnswers()
+            var found = searchForUser(song, answers)
 
             // The app picks the best match here, so lyrics the user reset stay out of it. They are
             // still offered in the list searchRemote returns.
             val memory = store.lookup(song.id)
-            val best = searched.getOrNull()?.second?.firstOrNull { !memory.rejects(it.rawLyrics) }
-                ?: exactRemoteMatch(song)?.takeUnless { memory.rejects(it.rawLyrics) }
-                ?: throw NoLyricsFoundException()
+            fun bestFound() = found.firstOrNull { !memory.rejects(it.rawLyrics) }
+            var best = bestFound() ?: exactRemoteMatch(song)?.takeUnless { memory.rejects(it.rawLyrics) }
+            if (best == null && found.isEmpty()) {
+                found = searchByComposer(song, answers)?.second.orEmpty()
+                best = bestFound()
+            }
+            if (best == null) throw NoLyricsFoundException(hasRejectedMatches = found.isNotEmpty())
 
             saveUserChoice(song.id, best.rawLyrics, LyricsOrigin.PICKED, replaced)
             best.lyrics to best.rawLyrics
@@ -1097,15 +1162,32 @@ class LyricsRepositoryImpl @Inject constructor(
 
     override suspend fun searchRemote(song: Song): Result<Pair<String, List<LyricsSearchResult>>> =
         remoteRequest(R.string.failed_to_search_for_lyrics) {
-            val readings = readingsToRequest(song)
-            val combinedQuery = combinedQueryFor(readings.first())
-            val strategies = readings.flatMap { userSearchStrategies(it, artistIsKnown = !isUnknownArtist(song.artist)) }
-
-            combinedQuery to searchForUser(combinedQuery, strategies) { responses ->
-                rankRemoteLyricsMatches(song, responses, RemoteLyricsMatchMode.CANDIDATE)
-                    .mapNotNull { it.response.toSearchResult() }
-            }
+            val answers = RemoteAnswers()
+            val query = combinedQueryFor(readingsToRequest(song).first())
+            searchForUser(song, answers).takeIf { it.isNotEmpty() }?.let { query to it }
+                ?: searchByComposer(song, answers)
+                ?: throw NoLyricsFoundException(query)
         }
+
+    /** The results for [song] under the artist it names, if any. */
+    private suspend fun searchForUser(song: Song, known: RemoteAnswers): List<LyricsSearchResult> {
+        val strategies = readingsToRequest(song)
+            .flatMap { userSearchStrategies(it, artistIsKnown = !isUnknownArtist(song.artist)) }
+        return searchForUser(strategies, known) { responses ->
+            rankRemoteLyricsMatches(song, responses, RemoteLyricsMatchMode.CANDIDATE)
+                .mapNotNull { it.response.toSearchResult() }
+        }
+    }
+
+    /** The query and results of the first composer of [song] with any; null when none has. */
+    private suspend fun searchByComposer(song: Song, known: RemoteAnswers): Pair<String, List<LyricsSearchResult>>? {
+        for (named in composerReadingsOf(song)) {
+            awaitRateLimit()
+            val found = searchForUser(named, known)
+            if (found.isNotEmpty()) return combinedQueryFor(named) to found
+        }
+        return null
+    }
 
     private fun combinedQueryFor(reading: Song): String =
         listOfNotNull(reading.title.trim(), reading.displayArtist.trim().takeUnless(::isUnknownArtist))
@@ -1118,27 +1200,20 @@ class LyricsRepositoryImpl @Inject constructor(
         val smartTitle = cleanTitleSmart(cleanTitle, hasArtist = cleanArtist != null)
         return buildList {
             if (cleanArtist != null) {
-                add(RemoteSearchStrategy("query+artist") {
-                    lrcLibApiService.searchLyrics(
+                add(
+                    RemoteSearchStrategy(
+                        name = "query+artist",
                         query = combinedQueryFor(reading),
                         artistName = cleanArtist.takeIf { artistIsKnown }
                     )
-                })
-                add(RemoteSearchStrategy("track+artist") {
-                    lrcLibApiService.searchLyrics(trackName = cleanTitle, artistName = cleanArtist)
-                })
+                )
+                add(RemoteSearchStrategy("track+artist", trackName = cleanTitle, artistName = cleanArtist))
             }
             if (smartTitle != cleanTitle && smartTitle.isNotBlank()) {
-                add(RemoteSearchStrategy("smart_track_only") {
-                    lrcLibApiService.searchLyrics(trackName = smartTitle)
-                })
+                add(RemoteSearchStrategy("smart_track_only", trackName = smartTitle))
             }
-            add(RemoteSearchStrategy("track_only") {
-                lrcLibApiService.searchLyrics(trackName = cleanTitle)
-            })
-            add(RemoteSearchStrategy("query_title_only") {
-                lrcLibApiService.searchLyrics(query = cleanTitle)
-            })
+            add(RemoteSearchStrategy("track_only", trackName = cleanTitle))
+            add(RemoteSearchStrategy("query_title_only", query = cleanTitle))
         }
     }
 
@@ -1149,31 +1224,29 @@ class LyricsRepositoryImpl @Inject constructor(
             val query = listOfNotNull(cleanTitle.takeIf { it.isNotBlank() }, cleanArtist).joinToString(" ")
 
             val strategies = buildList {
-                add(RemoteSearchStrategy("manual_query") { lrcLibApiService.searchLyrics(query = query) })
+                add(RemoteSearchStrategy("manual_query", query = query))
                 if (cleanArtist != null) {
-                    add(RemoteSearchStrategy("manual_track+artist") {
-                        lrcLibApiService.searchLyrics(trackName = cleanTitle, artistName = cleanArtist)
-                    })
+                    add(RemoteSearchStrategy("manual_track+artist", trackName = cleanTitle, artistName = cleanArtist))
                 }
             }
 
-            query to searchForUser(query, strategies) { responses ->
+            query to searchForUser(strategies, RemoteAnswers()) { responses ->
                 responses.mapNotNull { it.toSearchResult() }
                     .sortedByDescending { it.record.hasSyncedContent }
-            }
+            }.ifEmpty { throw NoLyricsFoundException(query) }
         }
 
-    /** The results of the first answer with any, or the reason there are none. */
+    /** The results of the first answer with any. Throws when LRCLIB failed to answer. */
     private suspend fun searchForUser(
-        query: String,
         strategies: List<RemoteSearchStrategy>,
+        known: RemoteAnswers,
         results: (List<LrcLibResponse>) -> List<LyricsSearchResult>
     ): List<LyricsSearchResult> {
         val search = withTimeoutOrNull(ONLINE_LOOKUP_TIMEOUT_MS) {
-            searchLrcLib(strategies) { responses -> results(responses).takeIf { it.isNotEmpty() } }
+            searchLrcLib(strategies, known) { responses -> results(responses).takeIf { it.isNotEmpty() } }
         } ?: throw SocketTimeoutException("LRCLIB search took too long")
         search.failure?.let { throw it }
-        return search.match ?: throw NoLyricsFoundException(query)
+        return search.match.orEmpty()
     }
 
     /** Runs a request the user is waiting for; a failure carries a message that can be shown. */
@@ -1339,6 +1412,10 @@ class LyricsRepositoryImpl @Inject constructor(
 
 data class LyricsSearchResult(val record: LrcLibResponse, val lyrics: Lyrics, val rawLyrics: String)
 
-data class NoLyricsFoundException(val query: String? = null) : Exception()
+data class NoLyricsFoundException(
+    val query: String? = null,
+    /** There are matches, but only ones the user reset before. A search for a list still shows them. */
+    val hasRejectedMatches: Boolean = false
+) : Exception()
 
 class LyricsException(message: String, cause: Throwable? = null) : Exception(message, cause)

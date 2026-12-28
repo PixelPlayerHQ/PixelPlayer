@@ -18,6 +18,8 @@ import com.pixel.player.data.backup.model.BackupHistoryEntry
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.model.AudioOutputMode
+import com.pixel.player.data.model.SongMenu
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.BlurPreferences
 import com.pixel.player.data.preferences.CueFoldersPreferences
@@ -102,6 +104,7 @@ data class SettingsUiState(
     val navBarCompactMode: Boolean = false,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
     val libraryNavigationMode: String = LibraryNavigationMode.TAB_ROW,
+    val albumCardStyle: AlbumCardStyle = AlbumCardStyle.FADE,
     val launchTab: String = LaunchTab.HOME,
     val keepPlayingInBackground: Boolean = true,
     val keepScreenAwakeWhilePlaying: Boolean = false,
@@ -142,8 +145,10 @@ data class SettingsUiState(
     val circularQueuePlayback: Boolean = false,
     val keepPlayingSimilarSongs: Boolean = false,
     val previousButtonBehavior: PreviousButtonBehavior = PreviousButtonBehavior.DEFAULT,
+    val chapterSkipEnabled: Boolean = true,
     val swipeToQueueAction: SwipeToQueueAction = SwipeToQueueAction.DEFAULT,
     val songTapAction: SongTapAction = SongTapAction.DEFAULT,
+    val songMenu: SongMenu = SongMenu.DEFAULT,
     val hapticsEnabled: Boolean = true,
     val immersiveLyricsEnabled: Boolean = false,
     val immersiveLyricsTimeout: Long = 4000L,
@@ -365,6 +370,12 @@ class SettingsViewModel @Inject constructor(
             }
             userPreferencesRepository.audioOutputModeFlow.collect { mode ->
                 _uiState.update { it.copy(audioOutputMode = it.supportedOrDefault(mode)) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.albumCardStyleFlow.collect { style ->
+                _uiState.update { it.copy(albumCardStyle = style) }
             }
         }
 
@@ -623,6 +634,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.chapterSkipEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(chapterSkipEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.swipeToQueueActionFlow.collect { action ->
                 _uiState.update { it.copy(swipeToQueueAction = action) }
             }
@@ -631,6 +648,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.songTapActionFlow.collect { action ->
                 _uiState.update { it.copy(songTapAction = action) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.songMenuFlow.collect { menu ->
+                _uiState.update { it.copy(songMenu = menu) }
             }
         }
 
@@ -869,6 +892,12 @@ class SettingsViewModel @Inject constructor(
     fun setLibraryNavigationMode(mode: String) {
         viewModelScope.launch {
             userPreferencesRepository.setLibraryNavigationMode(mode)
+        }
+    }
+
+    fun setAlbumCardStyle(style: AlbumCardStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAlbumCardStyle(style)
         }
     }
 
@@ -1439,6 +1468,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setChapterSkipEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setChapterSkipEnabled(enabled)
+        }
+    }
+
     fun setSwipeToQueueAction(action: SwipeToQueueAction) {
         viewModelScope.launch {
             userPreferencesRepository.setSwipeToQueueAction(action)
@@ -1448,6 +1483,18 @@ class SettingsViewModel @Inject constructor(
     fun setSongTapAction(action: SongTapAction) {
         viewModelScope.launch {
             userPreferencesRepository.setSongTapAction(action)
+        }
+    }
+
+    fun setSongMenu(menu: SongMenu) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSongMenu(menu)
+        }
+    }
+
+    fun resetSongMenu() {
+        viewModelScope.launch {
+            userPreferencesRepository.resetSongMenu()
         }
     }
 

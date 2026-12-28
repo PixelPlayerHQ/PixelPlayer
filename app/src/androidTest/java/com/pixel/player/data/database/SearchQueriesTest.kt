@@ -47,7 +47,8 @@ class SearchQueriesTest {
         assertEquals(listOf("Bohemian Rhapsody"), songTitles("queen bohemian"))
         assertEquals(listOf("Bohemian Rhapsody"), songTitles("rhapsody bohemian"))
         assertEquals(listOf("Bohemian Rhapsody"), songTitles("Bohem Rhap QUEEN"))
-        assertEquals(listOf("Bohemian Rhapsody", "Killer Queen"), songTitles("queen"))
+        // The one with the word in its title is ahead of the one found by its artist.
+        assertEquals(listOf("Killer Queen", "Bohemian Rhapsody"), songTitles("queen"))
     }
 
     @Test
@@ -139,6 +140,27 @@ class SearchQueriesTest {
 
         assertEquals(100, titles.size)
         assertEquals(listOf("You", "Your Song", "A you 001", "A you 002"), titles.take(4))
+    }
+
+    @Test
+    fun betterMatchesComeFirstInEveryKindOfResult() = runTest {
+        val names = listOf("Midsummer", "The Last Summer", "Summer Nights", "Summer")
+        insert(*names.map { track(it, "Band $it", album = "$it") }.toTypedArray(), track("A Song", "Summer Band", album = "A"))
+
+        val best = listOf("Summer", "Summer Nights", "The Last Summer", "Midsummer")
+        assertEquals(best + "A Song", songTitles("summer"))
+        assertEquals(best + "A", albumTitles("summer"))
+        assertEquals(
+            listOf("Summer Band", "Band Summer", "Band Summer Nights", "Band The Last Summer", "Band Midsummer"),
+            artistNames("summer")
+        )
+    }
+
+    @Test
+    fun wildcardsAreOrdinaryCharactersWhenRanking() = runTest {
+        insert(track("Dance Party", "Someone"), track("Big D*nce", "Someone"), track("Bad*nce", "Someone"))
+
+        assertEquals(listOf("Big D*nce", "Bad*nce"), songTitles("d*nce"))
     }
 
     @Test

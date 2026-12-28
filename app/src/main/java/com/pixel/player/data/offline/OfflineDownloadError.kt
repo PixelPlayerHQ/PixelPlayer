@@ -4,6 +4,9 @@ package com.pixel.player.data.offline
 enum class OfflineDownloadError(val code: String) {
     /** The queue waits until enough storage is free. */
     NO_SPACE("no_space"),
+
+    /** The queue waits until the volume that downloads are saved to is connected. */
+    LOCATION_UNAVAILABLE("location_unavailable"),
     CONNECTION("connection"),
     ACCESS_DENIED("access_denied"),
     NOT_FOUND("not_found"),

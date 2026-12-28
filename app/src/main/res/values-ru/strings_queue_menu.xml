@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Воспроизвести последним</string>
+    <string name="toast_playing_last">Будет воспроизведено последним</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d трек будет воспроизведён последним</item>
+        <item quantity="few">%d трека будут воспроизведены последними</item>
+        <item quantity="many">%d треков будут воспроизведены последними</item>
+        <item quantity="other">%d треков будут воспроизведены последними</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Последними будут воспроизведены только первые %1$d альбомов</string>
+    <string name="player_albums_will_play_last_format">Последними будут воспроизведены альбомы: %1$d</string>
+    <string name="setcat_add_to_queue_description">Добавляет трек после тех, что вы уже поставили в очередь, но перед остальными.</string>
+    <string name="setcat_song_tap_ask_description">Показывает варианты при каждом нажатии на трек.</string>
+    <string name="song_menu_title">Меню трека</string>
+    <string name="song_menu_subtitle">Выберите действия в меню трека (три точки) и их порядок.</string>
+    <string name="song_menu_visible_title">Видимые действия</string>
+    <string name="song_menu_hidden_title">Скрытые действия</string>
+    <string name="song_menu_show_action">Показать действие</string>
+    <string name="song_menu_hide_action">Скрыть действие</string>
+    <string name="song_menu_reset_title">Сбросить меню трека</string>
+    <string name="song_menu_reset_body">Показать все действия в порядке по умолчанию?</string>
+</resources>

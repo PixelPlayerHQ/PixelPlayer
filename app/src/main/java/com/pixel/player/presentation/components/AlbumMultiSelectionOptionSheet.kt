@@ -46,6 +46,7 @@ fun AlbumMultiSelectionOptionSheet(
     onPlay: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
+    onPlayLast: () -> Unit,
     onAddToPlaylist: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
@@ -102,9 +103,10 @@ fun AlbumMultiSelectionOptionSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            QueueActionPair(
+            QueueActionButtons(
                 onPlayNext = { sheetCloser.close(onPlayNext) },
                 onAddToQueue = { sheetCloser.close(onAddToQueue) },
+                onPlayLast = { sheetCloser.close(onPlayLast) },
                 playNextDescription = stringResource(R.string.cd_play_selected_albums_next),
                 addToQueueDescription = stringResource(R.string.cd_add_selected_albums_to_queue)
             )

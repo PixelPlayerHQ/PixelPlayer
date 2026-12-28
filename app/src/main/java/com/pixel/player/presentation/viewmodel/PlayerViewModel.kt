@@ -53,6 +53,7 @@ import com.pixel.player.data.model.LyricsSourcePreference
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.SongMenu
 import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
@@ -63,6 +64,7 @@ import com.pixel.player.data.model.withEditableTags
 import com.pixel.player.data.provider.SharedArtworkContentProvider
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.playlist.PlaylistContents
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.CollagePattern
 import com.pixel.player.data.preferences.BlurPreferences
@@ -96,7 +98,9 @@ import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.utils.AppShortcutManager
 import com.pixel.player.utils.ValidatedLyricsImport
 import com.pixel.player.utils.QueueUtils
+import com.pixel.player.utils.QueuePlacement
 import com.pixel.player.utils.addMediaItemsInBatches
+import com.pixel.player.utils.insertionIndexFor
 import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.LocalArtworkUri
 import com.pixel.player.utils.LyricsFile
@@ -266,7 +270,8 @@ private class PreparedPlaybackQueueSegments(
 
 /**
  * Songs in the order they play in, with the name and the page of the queue. [playlistIds] holds
- * the playlist of each entry when they do not all come from [playlistId].
+ * the playlist of each entry when they do not all come from [playlistId], and [queuedByHandAt] when
+ * each one was queued by hand, if any was.
  */
 private class PlaybackQueue(
     val songs: List<Song>,
@@ -275,9 +280,14 @@ private class PlaybackQueue(
     val source: PlaybackQueueSource? = null,
     /** Where the song to start with is, for a queue that can hold it more than once. */
     val startIndex: Int? = null,
-    private val playlistIds: List<String?>? = null
+    private val playlistIds: List<String?>? = null,
+    private val queuedByHandAt: List<Long?>? = null
 ) {
-    fun playlistIdAt(index: Int): String? = if (playlistIds != null) playlistIds[index] else playlistId
+    fun itemAt(index: Int): MediaItem {
+        val playlistId = if (playlistIds != null) playlistIds[index] else playlistId
+        val item = MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(songs[index]), playlistId)
+        return MediaItemBuilder.withQueuedByHandAt(item, queuedByHandAt?.get(index))
+    }
 }
 
 /** A [queue] to attach around its first song. While [load] is set, it holds only that song yet. */
@@ -553,7 +563,15 @@ class PlayerViewModel @Inject constructor(
             initialValue = SongTapAction.DEFAULT
         )
 
-    /** A list tap waiting for the user to pick Play now / Play next / Add to queue (ASK setting). */
+    // Eagerly: the song menu would otherwise open in its default order and then change.
+    val songMenu: StateFlow<SongMenu> = userPreferencesRepository.songMenuFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = SongMenu.DEFAULT
+        )
+
+    /** A list tap waiting for the user to pick how to queue or play the song (ASK setting). */
     data class PendingSongTap(val song: Song, val playNow: () -> Unit)
 
     private val _pendingSongTap = MutableStateFlow<PendingSongTap?>(null)
@@ -922,6 +940,28 @@ class PlayerViewModel @Inject constructor(
             currentEffectiveLibraryStorageFilter(state),
         )
         return resolvePlaybackQueueFromSortedIds(sortedIds)
+    }
+
+    /** The liked songs the Liked list shows, in the user's own order, whatever it is sorted by. */
+    suspend fun getFavoriteSongsInCustomOrder(): List<Song> = resolvePlaybackQueueFromSortedIds(
+        musicRepository.getFavoriteSongIdsSorted(
+            SortOption.LikedSongCustomOrder,
+            currentEffectiveLibraryStorageFilter(),
+        )
+    )
+
+    /** Saves the custom order of the liked songs; [songIds] are the ones the user sees. */
+    fun reorderFavoriteSongs(songIds: List<String>) {
+        viewModelScope.launch {
+            try {
+                musicRepository.reorderFavoriteSongs(songIds.mapNotNull(String::toLongOrNull))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to save the order of the liked songs")
+                sendToast(context.getString(R.string.custom_order_save_failed))
+            }
+        }
     }
 
     private fun currentEffectiveLibraryStorageFilter(
@@ -2083,6 +2123,12 @@ class PlayerViewModel @Inject constructor(
             }
 
             viewModelScope.launch {
+                userPreferencesRepository.albumCardStyleFlow.collect { style ->
+                    _playerUiState.update { it.copy(albumCardStyle = style) }
+                }
+            }
+
+            viewModelScope.launch {
                 combine(libraryTabsFlow, lastLibraryTabIndexFlow) { tabs, index ->
                     // Wrap a saved index that outlived a shorter tab list, as LibraryScreen does.
                     tabs.getOrNull(index.mod(tabs.size.coerceAtLeast(1)))?.toLibraryTabIdOrNull()
@@ -2111,6 +2157,12 @@ class PlayerViewModel @Inject constructor(
             // The library follows the excluded folders at once; the mixes must not wait for the
             // sync that comes later, which may also fail.
             musicRepository.hiddenFolders
+                .drop(1)
+                .onEach { checkAndUpdateDailyMixIfNeeded() }
+                .launchIn(viewModelScope)
+
+            // Hiding a song takes it out of the library without a sync.
+            musicRepository.hiddenSongs
                 .drop(1)
                 .onEach { checkAndUpdateDailyMixIfNeeded() }
                 .launchIn(viewModelScope)
@@ -2461,13 +2513,8 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun toggleStorageFilter() {
-        val current = _playerUiState.value.currentStorageFilter
-        val next = when (current) {
-            com.pixel.player.data.model.StorageFilter.ALL -> com.pixel.player.data.model.StorageFilter.ONLINE
-            com.pixel.player.data.model.StorageFilter.ONLINE -> com.pixel.player.data.model.StorageFilter.OFFLINE
-            com.pixel.player.data.model.StorageFilter.OFFLINE -> com.pixel.player.data.model.StorageFilter.ALL
-        }
-        setStorageFilter(next)
+        val state = _playerUiState.value
+        setStorageFilter(state.currentStorageFilter.next(state.hideLocalMedia))
     }
 
     fun showAndPlaySong(
@@ -3787,11 +3834,9 @@ class PlayerViewModel @Inject constructor(
         startSongId: String
     ): PreparedPlaybackQueueSegments = withContext(dispatchers.default) {
         val currentIndex = resolvePlaybackStartIndex(queue.songs, startSongId, queue.startIndex)
-        val itemAt = { index: Int -> buildPlaybackMediaItem(queue.songs[index], queue.playlistIdAt(index)) }
-
         PreparedPlaybackQueueSegments(
-            beforeCurrent = List(currentIndex) { itemAt(it) },
-            afterCurrent = List((queue.songs.size - currentIndex - 1).coerceAtLeast(0)) { itemAt(currentIndex + 1 + it) }
+            beforeCurrent = List(currentIndex) { queue.itemAt(it) },
+            afterCurrent = List((queue.songs.size - currentIndex - 1).coerceAtLeast(0)) { queue.itemAt(currentIndex + 1 + it) }
         )
     }
 
@@ -3897,8 +3942,7 @@ class PlayerViewModel @Inject constructor(
         if (isOtherSong || positionMs > 0L) playbackStateHolder.setCurrentPosition(positionMs)
         startsOnceResolved = playWhenReady
 
-        val startMediaItem =
-            buildResolvedPlaybackMediaItem(effectiveStartSong, queue.playlistIdAt(resolvedStartIndex))
+        val startMediaItem = dualPlayerEngine.resolveMediaItem(queue.itemAt(resolvedStartIndex))
 
         val playSongsAction = {
             val starts = startsOnceResolved ?: playWhenReady
@@ -3963,14 +4007,6 @@ class PlayerViewModel @Inject constructor(
         _playerUiState.update { it.copy(currentPlaybackQueue = queue.songs.toPlaybackQueue()) }
     }
 
-    private suspend fun buildResolvedPlaybackMediaItem(
-        song: Song,
-        playlistId: String?,
-    ): MediaItem {
-        val mediaItem = buildPlaybackMediaItem(song, playlistId)
-        return dualPlayerEngine.resolveMediaItem(mediaItem)
-    }
-
     private fun syncShuffleStateWithSession(enabled: Boolean) {
         val controller = mediaController ?: return
         sessionShuffleEnabled = enabled
@@ -3988,12 +4024,14 @@ class PlayerViewModel @Inject constructor(
      * A crossfade into that song ends first: until then two players hold the queue.
      */
     private fun reshuffleForRepeat(firstSongId: String?) {
+        val passStartedAtMs = System.currentTimeMillis()
         viewModelScope.launch {
             while (dualPlayerEngine.isTransitionRunning()) delay(TRANSITION_END_POLL_MS)
             if (mediaController?.currentMediaItem?.mediaId != firstSongId) return@launch
             playbackStateHolder.reshuffleForRepeat(
                 currentSongs = _playerUiState.value.currentPlaybackQueue.toList(),
                 resolveSong = { mediaItem -> resolveSongFromMediaItem(mediaItem) },
+                passStartedAtMs = passStartedAtMs,
                 updateQueueCallback = { newQueue ->
                     _playerUiState.update { it.copy(currentPlaybackQueue = newQueue.toPlaybackQueue()) }
                 }
@@ -4145,8 +4183,9 @@ class PlayerViewModel @Inject constructor(
     private fun performSongTapAction(action: SongTapAction, song: Song, playNow: () -> Unit) {
         when (action) {
             SongTapAction.PLAY_NOW -> playNow()
-            SongTapAction.PLAY_NEXT -> queueSongWithToast(song, playNext = true)
-            SongTapAction.ADD_TO_QUEUE -> queueSongWithToast(song, playNext = false)
+            SongTapAction.PLAY_NEXT -> queueSongWithToast(song, QueuePlacement.NEXT)
+            SongTapAction.ADD_TO_QUEUE -> queueSongWithToast(song, QueuePlacement.AFTER_ADDED)
+            SongTapAction.PLAY_LAST -> queueSongWithToast(song, QueuePlacement.LAST)
             SongTapAction.ASK -> _pendingSongTap.value = PendingSongTap(song, playNow)
         }
     }
@@ -4221,46 +4260,61 @@ class PlayerViewModel @Inject constructor(
     fun queueSongFromSwipe(song: Song) {
         when (swipeToQueueAction.value) {
             SwipeToQueueAction.OFF -> return
-            SwipeToQueueAction.ADD_TO_QUEUE -> queueSongWithToast(song, playNext = false)
-            SwipeToQueueAction.PLAY_NEXT -> queueSongWithToast(song, playNext = true)
+            SwipeToQueueAction.ADD_TO_QUEUE -> queueSongWithToast(song, QueuePlacement.AFTER_ADDED)
+            SwipeToQueueAction.PLAY_NEXT -> queueSongWithToast(song, QueuePlacement.NEXT)
+            SwipeToQueueAction.PLAY_LAST -> queueSongWithToast(song, QueuePlacement.LAST)
         }
     }
 
-    private fun queueSongWithToast(song: Song, playNext: Boolean) = addSongsToQueue(listOf(song), playNext) {
-        sendToast(context.getString(if (playNext) R.string.toast_playing_next else R.string.toast_added_to_queue))
+    private fun queueSongWithToast(song: Song, placement: QueuePlacement) = addSongsToQueue(listOf(song), placement) {
+        sendToast(
+            context.getString(
+                when (placement) {
+                    QueuePlacement.NEXT -> R.string.toast_playing_next
+                    QueuePlacement.AFTER_ADDED -> R.string.toast_added_to_queue
+                    QueuePlacement.LAST -> R.string.toast_playing_last
+                }
+            )
+        )
     }
 
-    fun addSongToQueue(song: Song) = addSongsToQueue(listOf(song), playNext = false)
+    /** Queues [song] behind the songs queued by hand before it, ahead of the rest of the queue. */
+    fun addSongToQueue(song: Song) = addSongsToQueue(listOf(song), QueuePlacement.AFTER_ADDED)
 
-    fun addSongNextToQueue(song: Song) = addSongsToQueue(listOf(song), playNext = true)
+    fun addSongNextToQueue(song: Song) = addSongsToQueue(listOf(song), QueuePlacement.NEXT)
 
-    private fun addSongsToQueue(songs: List<Song>, playNext: Boolean, onAdded: () -> Unit = {}) =
-        loadSongsIntoQueue(playNext, onAdded) { songs }
+    /** Queues [song] at the end and confirms it with a toast. */
+    fun playSongLast(song: Song) = queueSongWithToast(song, QueuePlacement.LAST)
+
+    private fun addSongsToQueue(songs: List<Song>, placement: QueuePlacement, onAdded: () -> Unit = {}) =
+        loadSongsIntoQueue(placement, onAdded) { songs }
 
     /**
-     * Queues the songs [loadSongs] returns, in their order, right behind the playing one or at the
-     * end of the queue, and calls [onAdded] once they are in. When another queue starts meanwhile
-     * they go to that one; a player dismissed after this call doesn't get them.
+     * Queues the songs [loadSongs] returns, in their order, at their [placement], and calls
+     * [onAdded] once they are in. When another queue starts meanwhile they go to that one; a
+     * player dismissed after this call doesn't get them.
      */
-    private fun loadSongsIntoQueue(playNext: Boolean, onAdded: () -> Unit, loadSongs: suspend () -> List<Song>) {
+    private fun loadSongsIntoQueue(
+        placement: QueuePlacement,
+        onAdded: () -> Unit,
+        loadSongs: suspend () -> List<Song>
+    ) {
         val dismissCountBefore = dismissCount
         viewModelScope.launch {
             queueEditMutex.withLock {
                 val songs = loadSongs()
                 if (songs.isEmpty()) return@withLock
-                val mediaItems = withContext(dispatchers.default) { songs.map { buildPlaybackMediaItem(it) } }
+                val queuedAtMs = if (placement == QueuePlacement.LAST) null else System.currentTimeMillis()
+                val mediaItems = withContext(dispatchers.default) {
+                    songs.map { MediaItemBuilder.withQueuedByHandAt(MediaItemBuilder.build(it), queuedAtMs) }
+                }
                 do {
                     // Nothing may suspend between this and the insertion, or the place read here
                     // could belong to a queue that is just being replaced.
                     awaitWholeQueue()
                     val controller = mediaController
                     if (controller == null || dismissCount != dismissCountBefore) return@withLock
-                    val currentIndex = controller.currentMediaItemIndex
-                    val insertionIndex = if (playNext && currentIndex != C.INDEX_UNSET) {
-                        (currentIndex + 1).coerceAtMost(controller.mediaItemCount)
-                    } else {
-                        controller.mediaItemCount
-                    }
+                    val insertionIndex = controller.insertionIndexFor(placement)
                     val generation = queueGeneration
                     val isComplete =
                         controller.addMediaItemsInBatches(insertionIndex, mediaItems) { queueGeneration == generation }
@@ -4275,13 +4329,13 @@ class PlayerViewModel @Inject constructor(
      * that confirms them.
      */
     private fun addSelectionToQueue(
-        playNext: Boolean,
+        placement: QueuePlacement,
         @androidx.annotation.StringRes emptyMessage: Int,
         @androidx.annotation.StringRes failureMessage: Int,
         load: suspend () -> Pair<List<Song>, String>
     ) {
         var confirmation = ""
-        loadSongsIntoQueue(playNext, onAdded = { sendToast(confirmation) }) {
+        loadSongsIntoQueue(placement, onAdded = { sendToast(confirmation) }) {
             try {
                 val (songs, message) = load()
                 if (songs.isEmpty()) sendToast(context.getString(emptyMessage))
@@ -4297,9 +4351,6 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
-    private fun buildPlaybackMediaItem(song: Song, playlistId: String? = null): MediaItem =
-        MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), playlistId)
-
     /**
      * Plays all selected songs, preserving their selection order.
      * Clears selection after starting playback.
@@ -4314,15 +4365,29 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Adds all selected songs to the end of the queue.
+     * Adds all selected songs behind those queued by hand before, ahead of the rest of the queue.
      * Clears selection after adding.
      */
     fun addSelectedToQueue(
         songs: List<Song>,
         onSelectionFinished: () -> Unit = multiSelectionStateHolder::clearSelection
     ) {
-        addSongsToQueue(songs, playNext = false) {
+        addSongsToQueue(songs, QueuePlacement.AFTER_ADDED) {
             sendToast(context.resources.getQuantityString(R.plurals.n_songs_added_to_queue, songs.size, songs.size))
+        }
+        onSelectionFinished()
+    }
+
+    /**
+     * Adds all selected songs to the end of the queue.
+     * Clears selection after adding.
+     */
+    fun addSelectedLast(
+        songs: List<Song>,
+        onSelectionFinished: () -> Unit = multiSelectionStateHolder::clearSelection
+    ) {
+        addSongsToQueue(songs, QueuePlacement.LAST) {
+            sendToast(context.resources.getQuantityString(R.plurals.n_songs_will_play_last, songs.size, songs.size))
         }
         onSelectionFinished()
     }
@@ -4335,7 +4400,7 @@ class PlayerViewModel @Inject constructor(
         songs: List<Song>,
         onSelectionFinished: () -> Unit = multiSelectionStateHolder::clearSelection
     ) {
-        addSongsToQueue(songs, playNext = true) {
+        addSongsToQueue(songs, QueuePlacement.NEXT) {
             sendToast(context.resources.getQuantityString(R.plurals.n_songs_will_play_next, songs.size, songs.size))
         }
         onSelectionFinished()
@@ -4380,7 +4445,7 @@ class PlayerViewModel @Inject constructor(
     fun addSelectedAlbumsAsNext(albums: List<Album>) {
         if (albums.isEmpty()) return
         addSelectionToQueue(
-            playNext = true,
+            placement = QueuePlacement.NEXT,
             emptyMessage = R.string.player_no_playable_songs_in_albums,
             failureMessage = R.string.player_could_not_add_albums_next
         ) {
@@ -4393,10 +4458,26 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    fun addSelectedAlbumsLast(albums: List<Album>) {
+        if (albums.isEmpty()) return
+        addSelectionToQueue(
+            placement = QueuePlacement.LAST,
+            emptyMessage = R.string.player_no_playable_songs_in_albums,
+            failureMessage = R.string.player_could_not_add_albums_queue
+        ) {
+            val selection = resolveSelectedAlbumSongs(albums)
+            selection.songs to if (selection.wasTrimmed) {
+                context.getString(R.string.player_only_first_n_albums_last, MAX_ALBUM_BATCH_SELECTION)
+            } else {
+                context.getString(R.string.player_albums_will_play_last_format, selection.albums.size)
+            }
+        }
+    }
+
     fun addSelectedAlbumsToQueue(albums: List<Album>) {
         if (albums.isEmpty()) return
         addSelectionToQueue(
-            playNext = false,
+            placement = QueuePlacement.AFTER_ADDED,
             emptyMessage = R.string.player_no_playable_songs_in_albums,
             failureMessage = R.string.player_could_not_add_albums_queue
         ) {
@@ -4439,10 +4520,22 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    fun addSelectedGenresLast(genres: List<Genre>) {
+        if (genres.isEmpty()) return
+        addSelectionToQueue(
+            placement = QueuePlacement.LAST,
+            emptyMessage = R.string.player_no_playable_songs_in_genres,
+            failureMessage = R.string.player_could_not_queue_genres
+        ) {
+            val songs = getSongsForGenres(genres)
+            songs to context.resources.getQuantityString(R.plurals.n_songs_will_play_last, songs.size, songs.size)
+        }
+    }
+
     fun addSelectedGenresToQueue(genres: List<Genre>) {
         if (genres.isEmpty()) return
         addSelectionToQueue(
-            playNext = false,
+            placement = QueuePlacement.AFTER_ADDED,
             emptyMessage = R.string.player_no_playable_songs_in_genres,
             failureMessage = R.string.player_could_not_queue_genres
         ) {
@@ -4454,7 +4547,7 @@ class PlayerViewModel @Inject constructor(
     fun addSelectedGenresAsNext(genres: List<Genre>) {
         if (genres.isEmpty()) return
         addSelectionToQueue(
-            playNext = true,
+            placement = QueuePlacement.NEXT,
             emptyMessage = R.string.player_no_playable_songs_in_genres,
             failureMessage = R.string.player_could_not_queue_genres
         ) {
@@ -4726,6 +4819,25 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /** Hides the local ones of [songs] from the library. What plays now goes on. */
+    fun hideSongs(
+        songs: List<Song>,
+        onSelectionFinished: () -> Unit = multiSelectionStateHolder::clearSelection
+    ) {
+        viewModelScope.launch {
+            val hideable = songs.filter { SongAction.HIDE in it.actionsIn(context.dataDir) }
+                .mapTo(LinkedHashSet()) { it.id }
+            if (hideable.isEmpty()) return@launch
+            musicRepository.hideSongs(hideable)
+            onSelectionFinished()
+            _toastEvents.emit(
+                context.resources.getQuantityString(
+                    R.plurals.n_songs_hidden_from_library, hideable.size, hideable.size
+                )
+            )
+        }
+    }
+
     private fun deletionMessage(deletion: FileDeletion, requestedCount: Int, skippedCount: Int): String {
         val deletedCount = deletion.deletedCount
         return when {
@@ -4896,11 +5008,27 @@ class PlayerViewModel @Inject constructor(
     }
 
     /**
-     * Whether [previousSong] at [positionMs] restarts the current track under the "Previous
-     * button" preference, ignoring queue bounds. Read at event time, so it adds no UI state.
+     * Whether [previousSong] at [positionMs] stays in the song [songId]: it restarts it under the
+     * "Previous button" preference, ignoring queue bounds, or moves inside its chapters. Read at
+     * event time, so it adds no UI state.
      */
-    fun previousButtonRestartsAt(positionMs: Long): Boolean =
-        playbackStateHolder.currentPreviousButtonBehavior().restartsAtPosition(positionMs)
+    fun previousStaysInSong(songId: String, positionMs: Long): Boolean =
+        playbackStateHolder.previousChapterStartMs(songId, positionMs) != null ||
+            playbackStateHolder.currentPreviousButtonBehavior().restartsAtPosition(positionMs)
+
+    /** Whether [nextSong] at [positionMs] only moves to another chapter of the song [songId]. */
+    fun nextStaysInSong(songId: String, positionMs: Long): Boolean =
+        playbackStateHolder.nextChapterStartMs(songId, positionMs) != null
+
+    /** Moves on to the next song even when the current one has more chapters. */
+    fun forceNextSong() {
+        AdvancedPerformanceDiagnostics.recordEventIfEnabled(
+            type = AdvancedPerformanceDiagnostics.EventTypes.PLAYBACK,
+            name = "next_requested",
+        )
+        songPickCount++
+        playbackStateHolder.forceNextSong()
+    }
 
     /** Steps back to the previous track even past the restart threshold of [previousSong]. */
     fun forcePreviousSong() {
@@ -5044,6 +5172,12 @@ class PlayerViewModel @Inject constructor(
     fun setAlbumsListView(isList: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setAlbumsListView(isList)
+        }
+    }
+
+    fun setAlbumCardStyle(style: AlbumCardStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAlbumCardStyle(style)
         }
     }
 
@@ -5272,7 +5406,8 @@ class PlayerViewModel @Inject constructor(
                     name = name,
                     source = source,
                     startIndex = currentIndex,
-                    playlistIds = items.map(MediaItemBuilder::playlistIdOf)
+                    playlistIds = items.map(MediaItemBuilder::playlistIdOf),
+                    queuedByHandAt = items.map(MediaItemBuilder::queuedByHandAtOf)
                 )
             )
         }
@@ -5281,7 +5416,8 @@ class PlayerViewModel @Inject constructor(
                 songs = listOf(currentSong),
                 name = name,
                 source = source,
-                playlistIds = listOf(MediaItemBuilder.playlistIdOf(currentItem))
+                playlistIds = listOf(MediaItemBuilder.playlistIdOf(currentItem)),
+                queuedByHandAt = listOf(MediaItemBuilder.queuedByHandAtOf(currentItem))
             ),
             load = {
                 val wholeQueue = completeQueue?.invoke(items) ?: items
@@ -5296,7 +5432,8 @@ class PlayerViewModel @Inject constructor(
                         name = name,
                         source = source,
                         startIndex = entries.indexOfFirst { (item, _) -> item === currentItem },
-                        playlistIds = entries.map { (item, _) -> MediaItemBuilder.playlistIdOf(item) }
+                        playlistIds = entries.map { (item, _) -> MediaItemBuilder.playlistIdOf(item) },
+                        queuedByHandAt = entries.map { (item, _) -> MediaItemBuilder.queuedByHandAtOf(item) }
                     )
                 }
             }

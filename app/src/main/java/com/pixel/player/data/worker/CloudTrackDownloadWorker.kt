@@ -1,6 +1,8 @@
 package com.pixel.player.data.worker
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -19,6 +21,7 @@ import com.pixel.player.data.offline.CloudDownloadExports
 import com.pixel.player.data.offline.CloudDownloadNotifications
 import com.pixel.player.data.offline.CloudExportResult
 import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.offline.DownloadLocations
 import com.pixel.player.data.offline.DownloadStorage
 import com.pixel.player.data.offline.OfflineDownloadError
 import com.pixel.player.data.offline.OfflineDownloadException
@@ -36,6 +39,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -47,7 +51,7 @@ import timber.log.Timber
 /**
  * Downloads one track of the queue in [CloudOfflineRepository], then starts the next ones. A run
  * that ends early keeps what it has, and the next one asks the server for the rest. Without a
- * track in its input it only checks whether a queue waiting for free storage can go on.
+ * track in its input it only checks whether a queue waiting for its storage can go on.
  */
 @HiltWorker
 class CloudTrackDownloadWorker @AssistedInject constructor(
@@ -60,6 +64,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private val jellyfinRepository: JellyfinRepository,
     private val exports: CloudDownloadExports,
     private val cloudOfflineRepository: CloudOfflineRepository,
+    private val locations: DownloadLocations,
     private val storage: DownloadStorage,
     baseOkHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, workerParams) {
@@ -78,6 +83,9 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     /** Where this run took over an earlier one, null while it starts from the beginning. */
     private var resumedFrom: Long? = null
 
+    /** Runs of this download so far, without those that only waited for a connection. */
+    private val spentRuns get() = inputData.getInt(KEY_SPENT_RUNS, 0) + runAttemptCount
+
     private val startedAtNanos = System.nanoTime()
     private var publishedAtNanos: Long? = null
     private var inForeground = false
@@ -87,13 +95,13 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val downloadId = inputData.getString(KEY_DOWNLOAD_ID)
             ?: return if (startQueuedDownloads()) Result.retry() else Result.success()
-        val result = download(downloadId)
+        val result = storage.withTrack(downloadId) { download(downloadId) }
         // Retry reschedules the same track; filling its slot now would over-subscribe the queue.
         if (result != Result.retry()) startQueuedDownloads()
         return result
     }
 
-    /** Returns true while the queue has to wait for free storage. */
+    /** Returns true while the queue has to wait for free storage or for the chosen volume. */
     private suspend fun startQueuedDownloads(): Boolean = try {
         cloudOfflineRepository.schedulePendingDownloads(excludeWorkId = id)
     } catch (cancelled: CancellationException) {
@@ -119,7 +127,12 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             return@withContext Result.success()
         }
 
-        val partial = CloudOfflineRepository.partialDownload(applicationContext, downloadId, attemptId)
+        // Android starts running work again after the process ended, also if the user paused it since.
+        if (cloudOfflineRepository.isPaused.first()) return@withContext Result.success()
+        // The queue waits for the volume; a download of its own would only fail.
+        val directory = locations.target() ?: return@withContext Result.success()
+
+        val partial = CloudOfflineRepository.partialDownload(directory, downloadId, attemptId)
         val origin = partial.origin()
         if (!update(
                 entity,
@@ -131,13 +144,13 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
 
         var completedFile: File? = null
         val result = try {
-            if (runAttemptCount > MAX_RESTARTS && origin == null) {
-                throw OfflineDownloadException(OfflineDownloadError.INTERRUPTED, "Stopped $runAttemptCount times")
+            if (spentRuns > MAX_RESTARTS && origin == null) {
+                throw OfflineDownloadException(OfflineDownloadError.INTERRUPTED, "Stopped $spentRuns times")
             }
-            val audio = fetchAudio(entity, resolveSource(sourceUri), partial)
+            val audio = fetchAudio(entity, resolveSource(sourceUri), partial, directory)
             ensureActive()
             withContext(NonCancellable) {
-                val file = CloudOfflineRepository.downloadDirectory(applicationContext).resolve(
+                val file = directory.resolve(
                     "${CloudOfflineRepository.attemptFileStem(downloadId, attemptId)}." +
                         extensionFor(audio.contentType, entity.mimeType)
                 )
@@ -167,7 +180,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 throw error
             }
             Timber.tag(TAG).w(error, "Cloud track download failed for %s", sourceUri)
-            endFailedRun(entity, partial, failureOf(error))
+            val failure = failureOf(error, directory)
+            endFailedRun(entity, partial, if (isAnsweredByLoginPage(failure)) connectionLost() else failure)
         } finally {
             storage.release(downloadId)
         }
@@ -196,6 +210,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         entity: OfflineTrackEntity,
         source: DownloadSource,
         partial: PartialDownload,
+        directory: File,
         origin: PartialDownload.Origin? = partial.origin()?.takeIf { it.variant == source.variant }
     ): DownloadedAudio {
         val length = partial.length
@@ -216,15 +231,16 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             if (origin != null && !continues && (response.code == 206 || response.code == 416)) {
                 null
             } else {
-                receive(entity, partial, response, continued = origin.takeIf { continues }, source.variant)
+                receive(entity, partial, directory, response, continued = origin.takeIf { continues }, source.variant)
             }
         }
-        return audio ?: fetchAudio(entity, source, partial, origin = null)
+        return audio ?: fetchAudio(entity, source, partial, directory, origin = null)
     }
 
     private suspend fun receive(
         entity: OfflineTrackEntity,
         partial: PartialDownload,
+        directory: File,
         response: Response,
         continued: PartialDownload.Origin?,
         variant: String
@@ -244,7 +260,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         val start = resumedFrom ?: 0L
         // Before the claim: the old part makes room, and its size says nothing about this file.
         if (continued == null) partial.startOver(PartialDownload.Origin.of(response, variant))
-        claimSpace(entity, total, start)
+        claimSpace(entity, directory, total, start)
 
         var copied = start
         var claimedAt = start
@@ -259,7 +275,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     copied += count
                     if (copied > CloudStreamSecurity.MAX_STREAM_CONTENT_LENGTH_BYTES) throw tooLarge()
                     if (copied - claimedAt >= SPACE_CHECK_BYTES) {
-                        claimSpace(entity, total, copied)
+                        claimSpace(entity, directory, total, copied)
                         claimedAt = copied
                     }
                     publishProgress(entity, copied, total, received = copied - start)
@@ -273,12 +289,22 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         return DownloadedAudio(copied, contentType)
     }
 
-    private fun claimSpace(entity: OfflineTrackEntity, total: Long?, copied: Long) {
+    private fun claimSpace(entity: OfflineTrackEntity, directory: File, total: Long?, copied: Long) {
         val expected = total ?: neededBefore(entity)
-        if (!storage.claim(entity.downloadId, (expected - copied).coerceAtLeast(0L))) {
-            throw OfflineDownloadException(OfflineDownloadError.NO_SPACE, "Not enough free storage")
+        if (!storage.claim(entity.downloadId, (expected - copied).coerceAtLeast(0L), directory)) {
+            throw storageFailure(directory)
         }
     }
+
+    /** A volume that was taken out has no free space either. */
+    private fun storageFailure(directory: File): OfflineDownloadException =
+        if (isConnected(directory)) {
+            OfflineDownloadException(OfflineDownloadError.NO_SPACE, "Not enough free storage")
+        } else {
+            OfflineDownloadException(OfflineDownloadError.LOCATION_UNAVAILABLE, "The volume is not connected")
+        }
+
+    private fun isConnected(directory: File): Boolean = directory in locations.connectedNow().directories
 
     /** The room that a track of unknown size turned out to need when it last didn't fit. */
     private fun neededBefore(entity: OfflineTrackEntity): Long =
@@ -323,16 +349,30 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         }
     }
 
-    private fun failureOf(error: Throwable): OfflineDownloadException = when (error) {
+    private fun failureOf(error: Throwable, directory: File): OfflineDownloadException = when (error) {
         is OfflineDownloadException -> error
         is UnsafeStreamException -> OfflineDownloadException(error = null, "Unsafe redirect")
         is IOException ->
-            if (storage.isFull) {
-                OfflineDownloadException(OfflineDownloadError.NO_SPACE, "Not enough free storage")
+            if (storage.isFull(directory) || !isConnected(directory)) {
+                storageFailure(directory)
             } else {
-                OfflineDownloadException(OfflineDownloadError.CONNECTION, "Connection lost", canRetry = true)
+                connectionLost()
             }
         else -> OfflineDownloadException(error = null, error.toString())
+    }
+
+    private fun connectionLost() =
+        OfflineDownloadException(OfflineDownloadError.CONNECTION, "Connection lost", canRetry = true)
+
+    /** In a Wi-Fi with a login page, that page answers for the server until the user has signed in. */
+    private fun isAnsweredByLoginPage(failure: OfflineDownloadException): Boolean =
+        failure.error != OfflineDownloadError.NO_SPACE &&
+            failure.error != OfflineDownloadError.LOCATION_UNAVAILABLE &&
+            networkCapabilities()?.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL) == true
+
+    private fun networkCapabilities(): NetworkCapabilities? {
+        val connectivityManager = applicationContext.getSystemService(ConnectivityManager::class.java)
+        return connectivityManager.getNetworkCapabilities(connectivityManager.activeNetwork)
     }
 
     private suspend fun endFailedRun(
@@ -341,16 +381,21 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         failure: OfflineDownloadException
     ): Result {
         val waitsForSpace = failure.error == OfflineDownloadError.NO_SPACE
+        val waitsForStorage = waitsForSpace || failure.error == OfflineDownloadError.LOCATION_UNAVAILABLE
         // A shaky connection may need many runs. Each one that gets further is followed by new work,
         // which starts at once and counts its retries from zero.
         val gotFurther = resumedFrom?.let { partial.length - it >= MIN_PROGRESS_BYTES } == true
-        val goesOn = failure.canRetry && (gotFurther || runAttemptCount < MAX_RETRIES)
-        if (!failure.canRetry && !waitsForSpace) partial.delete()
+        // Without internet access a server elsewhere can't be reached yet, so the queue waits
+        // instead of failing track by track.
+        val waitsForServer = failure.error == OfflineDownloadError.CONNECTION &&
+            networkCapabilities()?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) != true
+        val goesOn = failure.canRetry && (gotFurther || waitsForServer || spentRuns < MAX_RETRIES)
+        if (!failure.canRetry && !waitsForStorage) partial.delete()
 
         val isCurrent = leaveUnfinished(
             entity,
             partial,
-            if (waitsForSpace || goesOn) OfflineDownloadStatus.QUEUED else OfflineDownloadStatus.FAILED,
+            if (waitsForStorage || goesOn) OfflineDownloadStatus.QUEUED else OfflineDownloadStatus.FAILED,
             failure.error
         )
         return when {
@@ -359,11 +404,34 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 CloudDownloadNotifications.showWaitingForSpace(applicationContext)
                 Result.success()
             }
-            goesOn -> if (gotFurther) Result.success() else Result.retry()
+            waitsForStorage -> Result.success()
+            gotFurther && goesOn -> Result.success()
+            waitsForServer -> {
+                tryAgainLater(entity)
+                Result.success()
+            }
+            goesOn -> Result.retry()
             else -> {
                 CloudDownloadNotifications.showFailed(applicationContext, entity.title, dao.countFailed())
                 Result.failure()
             }
+        }
+    }
+
+    private suspend fun tryAgainLater(entity: OfflineTrackEntity) {
+        try {
+            cloudOfflineRepository.scheduleAfterWait(
+                downloadId = entity.downloadId,
+                attemptId = entity.attemptId,
+                sourceUri = entity.sourceUri,
+                spentRuns = spentRuns,
+                waits = inputData.getInt(KEY_WAITS, 0) + 1
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            // The track is still in the queue, which starts it again.
+            Timber.tag(TAG).w(error, "Could not schedule a download for later")
         }
     }
 
@@ -396,8 +464,11 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         return isCurrent
     }
 
-    private fun deleteFiles(entity: OfflineTrackEntity) =
-        CloudOfflineRepository.deleteAttemptFiles(applicationContext, entity.downloadId, entity.attemptId)
+    private fun deleteFiles(entity: OfflineTrackEntity) = CloudOfflineRepository.deleteAttemptFiles(
+        locations.connectedNow().directories,
+        entity.downloadId,
+        entity.attemptId
+    )
 
     /** Returns false when the download was removed or started again meanwhile. */
     private suspend fun update(
@@ -501,6 +572,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         const val KEY_DOWNLOAD_ID = "download_id"
         const val KEY_ATTEMPT_ID = "attempt_id"
         const val KEY_SOURCE_URI = "source_uri"
+        const val KEY_SPENT_RUNS = "spent_runs"
+        const val KEY_WAITS = "waits"
         private const val PROGRESS_INTERVAL_NANOS = 500_000_000L
         private const val SPACE_CHECK_BYTES = 4L * 1024L * 1024L
         private const val MIN_PROGRESS_BYTES = 1024L * 1024L

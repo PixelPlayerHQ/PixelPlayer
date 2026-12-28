@@ -635,6 +635,8 @@ fun FullPlayerContent(
     }
 
     fun predictSkipCarouselIndex(direction: SkipDirection): Int? {
+        val positionMs = latestCurrentPositionProvider()
+        if (direction == SkipDirection.NEXT && playerViewModel.nextStaysInSong(latestSongId, positionMs)) return null
         val queueSnapshot = latestQueue
         val baseIndex = pendingCarouselIndex
             ?: latestCurrentQueueIndex
@@ -650,9 +652,7 @@ fun FullPlayerContent(
             SkipDirection.PREVIOUS -> predictSkipPreviousCarouselIndex(
                 currentIndex = baseIndex,
                 queue = queueSnapshot,
-                restartsCurrentTrack = playerViewModel.previousButtonRestartsAt(
-                    latestCurrentPositionProvider()
-                ),
+                restartsCurrentTrack = playerViewModel.previousStaysInSong(latestSongId, positionMs),
                 repeatMode = latestRepeatMode,
                 isExternalOutputActive = latestIsExternalOutputActive
             )
@@ -2185,6 +2185,7 @@ private fun SongMetadataDisplaySection(
     ) {
         song?.let { currentSong ->
             PlayerSongInfo(
+                songId = currentSong.id,
                 title = titleLabel(currentSong.title),
                 artist = artistLabel(currentSong.displayArtist),
                 isExplicit = currentSong.isExplicit,
@@ -2738,6 +2739,7 @@ private data class DelayedContentFrame(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlayerSongInfo(
+    songId: String,
     title: String,
     artist: String,
     isExplicit: Boolean,
@@ -2831,6 +2833,14 @@ private fun PlayerSongInfo(
                 canScroll = isPlayingProvider()
             )
         }
+        PlayerChapterLine(
+            songId = songId,
+            style = artistStyle,
+            gradientEdgeColor = gradientEdgeColor,
+            expansionFractionProvider = expansionFractionProvider,
+            isPlayingProvider = isPlayingProvider,
+            onSeek = playerViewModel::seekTo
+        )
     }
 }
 

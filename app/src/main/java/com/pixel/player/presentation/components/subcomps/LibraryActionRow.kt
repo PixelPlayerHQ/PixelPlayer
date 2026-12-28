@@ -46,6 +46,7 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Dataset
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.ButtonDefaults
@@ -353,11 +354,13 @@ private fun LibraryActionRowContent(
                          StorageFilter.ALL -> Icons.Rounded.Dataset
                          StorageFilter.ONLINE -> Icons.Rounded.Cloud
                          StorageFilter.OFFLINE -> Icons.Rounded.PhoneAndroid
+                         StorageFilter.DOWNLOADED -> Icons.Rounded.CloudDone
                      }
                      val tooltipText = when(currentStorageFilter) {
                          StorageFilter.ALL -> stringResource(R.string.library_storage_filter_all_songs)
                          StorageFilter.ONLINE -> stringResource(R.string.library_storage_filter_online)
                          StorageFilter.OFFLINE -> stringResource(R.string.library_storage_filter_offline)
+                         StorageFilter.DOWNLOADED -> stringResource(R.string.library_storage_filter_downloaded)
                      }
                      val tooltipState = rememberTooltipState()
 

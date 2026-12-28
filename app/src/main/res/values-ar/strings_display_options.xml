@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">شبكة مدمجة</string>
+    <string name="setting_play_pause_matches_skip_title">لون موحّد لزر التشغيل</string>
+    <string name="setting_play_pause_matches_skip_subtitle">استخدام لون زري السابق والتالي نفسه لزر التشغيل</string>
+    <string name="title_fonts_varied_albums_title">عناوين ألبومات متنوعة</string>
+    <string name="title_fonts_varied_albums_subtitle">تختلف عناوين الألبومات في العرض والسُمك والميل. ينطبق ذلك على الخط الافتراضي.</string>
+    <string name="edit_song_view_cover_art">عرض بملء الشاشة</string>
+    <string name="setting_lyrics_keep_screen_on_title">إبقاء الشاشة مضاءة مع الكلمات</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">تبقى الشاشة مضاءة كلما كانت كلمات الأغاني مفتوحة. لتفعيل ذلك مرة واحدة فقط، استخدم قائمة الكلمات.</string>
+</resources>

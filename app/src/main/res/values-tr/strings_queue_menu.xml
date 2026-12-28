@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">En son oynat</string>
+    <string name="toast_playing_last">En son oynatılacak</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d şarkı en son oynatılacak</item>
+        <item quantity="other">%d şarkı en son oynatılacak</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Yalnızca ilk %1$d albüm en son oynatılacak</string>
+    <string name="player_albums_will_play_last_format">En son oynatılacak albümler: %1$d</string>
+    <string name="setcat_add_to_queue_description">Şarkıyı daha önce kuyruğa eklediklerinizin arkasına, geri kalanların önüne ekler.</string>
+    <string name="setcat_song_tap_ask_description">Bir şarkıya her dokunduğunuzda seçenekleri gösterir.</string>
+    <string name="song_menu_title">Şarkı menüsü</string>
+    <string name="song_menu_subtitle">Bir şarkının üç nokta menüsündeki işlemleri ve sıralarını seçin.</string>
+    <string name="song_menu_visible_title">Görünür işlemler</string>
+    <string name="song_menu_hidden_title">Gizli işlemler</string>
+    <string name="song_menu_show_action">İşlemi göster</string>
+    <string name="song_menu_hide_action">İşlemi gizle</string>
+    <string name="song_menu_reset_title">Şarkı menüsünü sıfırla</string>
+    <string name="song_menu_reset_body">Tüm işlemler varsayılan sırayla gösterilsin mi?</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Riproduci per ultimo</string>
+    <string name="toast_playing_last">Verrà riprodotto per ultimo</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d brano sarà riprodotto per ultimo</item>
+        <item quantity="many">%d brani saranno riprodotti per ultimi</item>
+        <item quantity="other">%d brani saranno riprodotti per ultimi</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Solo i primi %1$d album saranno riprodotti per ultimi</string>
+    <string name="player_albums_will_play_last_format">Album riprodotti per ultimi: %1$d</string>
+    <string name="setcat_add_to_queue_description">Aggiunge il brano dopo quelli che hai già messo in coda, prima degli altri.</string>
+    <string name="setcat_song_tap_ask_description">Mostra le opzioni ogni volta che tocchi un brano.</string>
+    <string name="song_menu_title">Menu del brano</string>
+    <string name="song_menu_subtitle">Scegli le azioni nel menu a tre puntini di un brano e il loro ordine.</string>
+    <string name="song_menu_visible_title">Azioni visibili</string>
+    <string name="song_menu_hidden_title">Azioni nascoste</string>
+    <string name="song_menu_show_action">Mostra azione</string>
+    <string name="song_menu_hide_action">Nascondi azione</string>
+    <string name="song_menu_reset_title">Reimposta menu del brano</string>
+    <string name="song_menu_reset_body">Mostrare tutte le azioni nell\'ordine predefinito?</string>
+</resources>

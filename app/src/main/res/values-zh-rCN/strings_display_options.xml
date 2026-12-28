@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">紧凑网格</string>
+    <string name="setting_play_pause_matches_skip_title">统一播放按钮颜色</string>
+    <string name="setting_play_pause_matches_skip_subtitle">让播放按钮与上一曲、下一曲按钮颜色相同</string>
+    <string name="title_fonts_varied_albums_title">多样的专辑标题</string>
+    <string name="title_fonts_varied_albums_subtitle">各专辑标题的宽度、字重和倾斜度各不相同。适用于默认字体。</string>
+    <string name="edit_song_view_cover_art">全屏查看</string>
+    <string name="setting_lyrics_keep_screen_on_title">显示歌词时保持屏幕常亮</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">只要打开歌词，屏幕就会保持常亮。如果只想开启一次，请使用歌词菜单。</string>
+</resources>

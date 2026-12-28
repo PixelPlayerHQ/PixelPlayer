@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">앨범 카드</string>
+    <string name="album_card_style_subtitle">라이브러리 그리드에 앨범이 표시되는 방식입니다.</string>
+    <string name="album_card_style_fade">페이드</string>
+    <string name="album_card_style_fade_desc">커버가 카드 색상으로 서서히 사라집니다.</string>
+    <string name="album_card_style_clean">전체 커버</string>
+    <string name="album_card_style_clean_desc">커버 전체를 표시하고 그 아래에 제목을 표시합니다.</string>
+    <string name="album_card_style_cover_only">커버만</string>
+    <string name="album_card_style_cover_only_desc">텍스트 없이 커버만 표시합니다.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">사용자 지정 아이콘</string>
+    <string name="playlist_icon_custom_hint">나만의 아이콘을 사용하려면 배경이 투명한 이미지를 선택하세요.</string>
+    <string name="playlist_icon_needs_transparency">이 이미지는 배경이 투명하지 않아 색이 채워진 사각형으로만 표시됩니다. 투명한 배경의 PNG 등 다른 이미지를 선택하세요.</string>
+    <string name="playlist_icon_unusable">이 이미지를 사용할 수 없습니다. 다른 이미지를 선택하세요.</string>
+</resources>

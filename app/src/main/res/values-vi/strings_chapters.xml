@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Chương</string>
+    <string name="chapters_show">Hiện các chương</string>
+    <string name="chapter_numbered">Chương %1$d</string>
+    <string name="settings_chapter_skip_title">Chuyển theo chương</string>
+    <string name="settings_chapter_skip_subtitle">Với bài hát có chương, nút Bài tiếp theo và Bài trước sẽ chuyển giữa các chương</string>
+</resources>

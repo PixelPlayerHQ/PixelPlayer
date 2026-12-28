@@ -177,6 +177,8 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.presentation.components.PlaylistArtCollage
+import com.pixel.player.presentation.components.LikedSongsCustomOrderSheet
+import com.pixel.player.presentation.components.PlaylistsCustomOrderSheet
 import com.pixel.player.presentation.components.ReorderTabsSheet
 import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
 import com.pixel.player.presentation.components.CloudDownloadToasts
@@ -208,6 +210,7 @@ import com.pixel.player.presentation.components.CompactPlaylistGridMinSize
 import com.pixel.player.presentation.components.PlaylistGridCardPadding
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.toLibraryTabIdOrNull
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.presentation.screens.search.components.GenreTypography
 import com.pixel.player.ui.theme.LocalVariedAlbumTitles
@@ -315,7 +318,7 @@ val PlayerSheetCollapsedCornerRadius = 32.dp
 private const val ENABLE_FOLDERS_SOURCE_TOGGLE = true
 private const val ENABLE_FOLDERS_STORAGE_FILTER = false
 
-/** Tabs whose header shows the quick source filter (all / cloud / on-device). */
+/** Tabs whose header shows the quick source filter (all / cloud / downloaded / on-device). */
 private fun LibraryTabId.hasStorageFilterButton(): Boolean = when (this) {
     LibraryTabId.SONGS, LibraryTabId.ALBUMS, LibraryTabId.ARTISTS, LibraryTabId.LIKED -> true
     LibraryTabId.FOLDERS -> ENABLE_FOLDERS_STORAGE_FILTER
@@ -350,6 +353,7 @@ private data class LibraryScreenPlayerProjection(
     val currentFolderSortOption: SortOption = SortOption.FolderNameAZ,
     val currentFolderSongSortOption: SortOption = SortOption.FolderSongTitleAZ,
     val isAlbumsListView: Boolean = false,
+    val albumCardStyle: AlbumCardStyle = AlbumCardStyle.FADE,
     val isPlaylistsGridView: Boolean = false,
     val isSdCardAvailable: Boolean = false,
     val musicFolders: ImmutableList<MusicFolder> = persistentListOf(),
@@ -375,6 +379,7 @@ private fun PlayerUiState.toLibraryScreenProjection(): LibraryScreenPlayerProjec
         currentFolderSortOption = currentFolderSortOption,
         currentFolderSongSortOption = currentFolderSongSortOption,
         isAlbumsListView = isAlbumsListView,
+        albumCardStyle = albumCardStyle,
         isPlaylistsGridView = isPlaylistsGridView,
         isSdCardAvailable = isSdCardAvailable,
         musicFolders = musicFolders,
@@ -482,6 +487,8 @@ fun LibraryScreen(
 
     val scrollPositions = rememberSaveable(saver = LibraryScrollPositions.Saver) { LibraryScrollPositions() }
     var showReorderTabsSheet by remember { mutableStateOf(false) }
+    /** The tab whose custom order is being changed. */
+    var customOrderTab by remember { mutableStateOf<LibraryTabId?>(null) }
     var showTabSwitcherSheet by remember { mutableStateOf(false) }
 
     val multiSelectionState = playerViewModel.multiSelectionStateHolder
@@ -1342,10 +1349,9 @@ fun LibraryScreen(
                                     onFolderRootClick = { playerViewModel.navigateToFolderRoot() },
                                     onNavigateBack = { playerViewModel.navigateBackFolder() },
                                     isShuffleEnabled = isShuffleEnabled,
-                                    // "Cloud only" leaves nothing to choose.
-                                    showStorageFilterButton = visibleCurrentTabId.hasStorageFilterButton() &&
-                                        !playerUiState.hideLocalMedia,
-                                    currentStorageFilter = playerUiState.currentStorageFilter,
+                                    // "Cloud only" leaves all server songs or the downloaded ones.
+                                    showStorageFilterButton = visibleCurrentTabId.hasStorageFilterButton(),
+                                    currentStorageFilter = playerUiState.effectiveStorageFilter,
                                     onStorageFilterClick = { playerViewModel.toggleStorageFilter() },
                                     showFolderPlayAllButton = visibleCurrentTabId == LibraryTabId.FOLDERS &&
                                         (playerUiState.currentFolder?.totalSongCount ?: 0) > 0,
@@ -1396,7 +1402,9 @@ fun LibraryScreen(
                                 onDismiss = { playerViewModel.hideSortingSheet() },
                                 onOptionSelected = { option ->
                                     onSortOptionChanged(option)
+                                    if (option.isCustomOrder) customOrderTab = currentTabId
                                 },
+                                onChangeCustomOrder = { customOrderTab = currentTabId },
                                 onDirectionToggle = { option ->
                                     onSortOptionChanged(option)
                                 },
@@ -1471,6 +1479,18 @@ fun LibraryScreen(
                                                 onClick = { playerViewModel.setAlbumsListView(true) },
                                                 text = stringResource(R.string.presentation_batch_d_view_list),
                                                 imageVector = Icons.AutoMirrored.Rounded.ViewList
+                                            )
+                                        }
+                                        if (!playerUiState.isAlbumsListView) {
+                                            Spacer(modifier = Modifier.height(12.dp))
+                                            com.pixel.player.presentation.components.SheetSectionLabel(
+                                                stringResource(R.string.album_card_style_title)
+                                            )
+                                            com.pixel.player.presentation.components.ConnectedToggleButtonRow(
+                                                labels = AlbumCardStyle.entries.map { stringResource(it.labelRes) }.toImmutableList(),
+                                                selectedIndex = playerUiState.albumCardStyle.ordinal,
+                                                onSelect = { playerViewModel.setAlbumCardStyle(AlbumCardStyle.entries[it]) },
+                                                modifier = Modifier.fillMaxWidth()
                                             )
                                         }
                                     }
@@ -1694,6 +1714,7 @@ fun LibraryScreen(
                                                 playerViewModel = playerViewModel,
                                                 bottomBarHeight = bottomBarHeightDp,
                                                 isListView = playerUiState.isAlbumsListView,
+                                                cardStyle = playerUiState.albumCardStyle,
                                                 currentAlbumSortOption = playerUiState.currentAlbumSortOption,
                                                 onAlbumClick = stableOnAlbumClick,
                                                 isRefreshing = isRefreshing,
@@ -2114,6 +2135,10 @@ fun LibraryScreen(
                 playerViewModel.addSelectedGenresToQueue(selectedGenres)
                 clearGenreSelection()
             },
+            onPlayLast = {
+                playerViewModel.addSelectedGenresLast(selectedGenres)
+                clearGenreSelection()
+            },
             onAddToPlaylist = {
                 val genresToResolve = selectedGenres
                 clearGenreSelection()
@@ -2150,6 +2175,11 @@ fun LibraryScreen(
                 clearResolvedCategorySelection()
                 showMultiSelectionSheet = false
             },
+            onPlayLast = {
+                playerViewModel.addSelectedLast(selectedSongs)
+                clearResolvedCategorySelection()
+                showMultiSelectionSheet = false
+            },
             onAddToPlaylist = {
                 playlistSheetSongs = selectedSongs
                 clearResolvedCategorySelection()
@@ -2181,6 +2211,10 @@ fun LibraryScreen(
                 playerViewModel.deleteSelectedFromDevice(deleteActivity, selectedSongs) { deleted ->
                     if (deleted) clearResolvedCategorySelection()
                 }
+            },
+            onHideAll = {
+                playerViewModel.hideSongs(selectedSongs)
+                clearResolvedCategorySelection()
             },
             onBatchEdit = {
                 showMultiSelectionSheet = false
@@ -2246,6 +2280,19 @@ fun LibraryScreen(
             },
             onDismiss = { showTabSwitcherSheet = false }
         )
+    }
+
+    when (customOrderTab) {
+        LibraryTabId.PLAYLISTS -> PlaylistsCustomOrderSheet(
+            playlistViewModel = playlistViewModel,
+            playerViewModel = playerViewModel,
+            onDismiss = { customOrderTab = null }
+        )
+        LibraryTabId.LIKED -> LikedSongsCustomOrderSheet(
+            playerViewModel = playerViewModel,
+            onDismiss = { customOrderTab = null }
+        )
+        else -> Unit
     }
 
     if (showReorderTabsSheet) {
@@ -3435,6 +3482,7 @@ private val ArtistListFallbackShape = RoundedCornerShape(18.dp)
 fun AlbumGridItemRedesigned(
     album: Album,
     albumColorSchemePairFlow: StateFlow<ColorSchemePair?>,
+    cardStyle: AlbumCardStyle,
     onClick: () -> Unit,
     isLoading: Boolean = false,
     isSelectionMode: Boolean = false,
@@ -3447,6 +3495,8 @@ fun AlbumGridItemRedesigned(
 ) {
     val cardColors = rememberAlbumCardColors(albumColorSchemePairFlow)
     val textHeight = albumCardTextHeight()
+    val coverAspectRatio = cardStyle.coverAspectRatio
+    val showsText = cardStyle != AlbumCardStyle.COVER_ONLY
     val cardShape = customShape ?: AlbumGridFallbackShape
     val selectionTransition = androidx.compose.animation.core.updateTransition(
         targetState = isSelected,
@@ -3475,36 +3525,38 @@ fun AlbumGridItemRedesigned(
             ) {
                 ShimmerBox(
                     modifier = Modifier
-                        .aspectRatio(3f / 2f)
+                        .aspectRatio(coverAspectRatio)
                         .fillMaxSize()
                 )
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(textHeight)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    ShimmerBox(
+                if (showsText) {
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth(0.8f)
-                            .height(20.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.6f)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    ShimmerBox(
-                        modifier = Modifier
-                            .fillMaxWidth(0.4f)
-                            .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
-                    )
+                            .fillMaxWidth()
+                            .height(textHeight)
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.8f)
+                                .height(20.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.6f)
+                                .height(16.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        ShimmerBox(
+                            modifier = Modifier
+                                .fillMaxWidth(0.4f)
+                                .height(16.dp)
+                                .clip(RoundedCornerShape(4.dp))
+                        )
+                    }
                 }
             }
         }
@@ -3549,39 +3601,51 @@ fun AlbumGridItemRedesigned(
                     Box(contentAlignment = Alignment.BottomStart) {
                         SmartImage(
                             model = album.albumArtUriString,
-                            contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
+                            contentDescription = if (showsText) {
+                                stringResource(R.string.cd_album_art_for_title, album.title)
+                            } else {
+                                stringResource(
+                                    R.string.album_card_cover_description,
+                                    albumLabel(album.title),
+                                    artistLabel(album.artist)
+                                )
+                            },
                             contentScale = ContentScale.Crop,
                             targetSize = AlbumGridTargetSize,
                             modifier = Modifier
-                                .aspectRatio(3f / 2f)
+                                .aspectRatio(coverAspectRatio)
                                 .fillMaxSize()
                         )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .aspectRatio(3f / 2f)
-                                .albumArtworkFade(cardColors, RectangleShape, downwards = true)
-                        )
+                        if (cardStyle == AlbumCardStyle.FADE) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .aspectRatio(coverAspectRatio)
+                                    .albumArtworkFade(cardColors, RectangleShape, downwards = true)
+                            )
+                        }
                     }
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(textHeight)
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            albumLabel(album.title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = { cardColors.content },
-                            modifier = Modifier.albumTitleMarquee(album.title, animateTitle),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(artistLabel(album.artist), style = MaterialTheme.typography.bodySmall, color = { cardColors.content.copy(alpha = 0.85f) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(formatSongCount(album.songCount), style = MaterialTheme.typography.bodySmall, color = { cardColors.content.copy(alpha = SecondaryOnPrimaryContainerAlpha) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (showsText) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(textHeight)
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Text(
+                                albumLabel(album.title),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = { cardColors.content },
+                                modifier = Modifier.albumTitleMarquee(album.title, animateTitle),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(artistLabel(album.artist), style = MaterialTheme.typography.bodySmall, color = { cardColors.content.copy(alpha = 0.85f) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(formatSongCount(album.songCount), style = MaterialTheme.typography.bodySmall, color = { cardColors.content.copy(alpha = SecondaryOnPrimaryContainerAlpha) }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
 

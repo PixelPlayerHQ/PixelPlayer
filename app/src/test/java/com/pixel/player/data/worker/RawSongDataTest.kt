@@ -148,4 +148,36 @@ class RawSongDataTest {
         assertEquals(1_700_000_000_000L, entity.dateAdded)
         assertEquals(1_700_000_000L, entity.mediaStoreDateAdded)
     }
+
+    @Test
+    fun `a CUE track is read again when its sheet says something else, whatever the dates`() {
+        val track = raw.copy(
+            title = "One", albumArtist = "Main Artist", trackNumber = 1, discNumber = 1, year = 1999, genre = "Rock",
+            cueStartMs = 1_000L, cueEndMs = 181_000L, cueImageId = 7L
+        )
+        val storedTrack = scanned(track)
+
+        assertTrue(isUnchanged(track, storedTrack))
+        mapOf(
+            "window" to track.copy(cueStartMs = 2_000L, cueEndMs = 182_000L),
+            "title" to track.copy(title = "Two"),
+            "artist" to track.copy(artist = "Guest"),
+            "album" to track.copy(album = "Other"),
+            "album artist" to track.copy(albumArtist = "Other"),
+            "track number" to track.copy(trackNumber = 2),
+            "disc number" to track.copy(discNumber = 2),
+            "year" to track.copy(year = 2000),
+            "genre" to track.copy(genre = null)
+        ).forEach { (field, changed) -> assertFalse(isUnchanged(changed, storedTrack), field) }
+    }
+
+    @Test
+    fun `what a match filled in for a CUE track does not make it changed on every sync`() {
+        val track = raw.copy(artist = "<unknown>", cueStartMs = 0L, cueEndMs = 180_000L)
+        val matched = scanned(track).copy(artistName = "Main Artist", year = 1999, mbRecordingId = "recording")
+
+        assertTrue(isUnchanged(track, matched))
+        assertFalse(isUnchanged(track.copy(title = "Corrected"), matched))
+        assertFalse(isUnchanged(track, matched.copy(mbRecordingId = null)))
+    }
 }

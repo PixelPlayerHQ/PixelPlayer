@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Přehrát hned</string>
     <string name="setcat_song_tap_action_play_now_description">Nahradí frontu a skladbu okamžitě spustí.</string>
     <string name="setcat_song_tap_action_ask">Zeptat se</string>
-    <string name="setcat_song_tap_action_ask_description">Pokaždé při klepnutí na skladbu zobrazí tři možnosti.</string>
     <string name="mix_exclude_song">Vyloučit z Mixu</string>
     <string name="mix_include_song">Zahrnout do Mixu</string>
     <string name="mix_exclude_album">Vyloučit album z Mixu</string>

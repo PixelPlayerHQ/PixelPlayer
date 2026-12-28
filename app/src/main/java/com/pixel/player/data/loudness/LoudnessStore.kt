@@ -23,8 +23,13 @@ data class LoudnessEntry(
     val albumId: Long,
     val integratedLufs: Double,
     val gatedBlocks: Int,
+    /** The part of the file that was measured, for a track of a CUE sheet. */
+    val windowStartMs: Long? = null,
+    val windowEndMs: Long? = null,
 ) {
     fun matches(file: File): Boolean = file.length() == sizeBytes && file.lastModified() == lastModified
+
+    val isWholeFile: Boolean get() = windowStartMs == null
 
     val measurement: LoudnessMeasurement get() = LoudnessMeasurement(integratedLufs, gatedBlocks)
 }
@@ -40,6 +45,9 @@ data class SkippedSong(
     val lastModified: Long,
     /** How many scans failed to decode it; 0 when there is no point in trying. */
     val failedAttempts: Int = 0,
+    /** The part of the file that was tried, for a track of a CUE sheet. */
+    val windowStartMs: Long? = null,
+    val windowEndMs: Long? = null,
 ) {
     fun matches(file: File): Boolean = file.length() == sizeBytes && file.lastModified() == lastModified
 
@@ -102,10 +110,7 @@ class LoudnessStore internal constructor(private val file: File) {
             if (file.exists()) {
                 runCatching { json.decodeFromString<LoudnessCacheFile>(file.readText()) }
                     .onSuccess { cache ->
-                        cache.tracks.forEach { entry ->
-                            byId[entry.songId] = entry
-                            byPath[entry.path] = entry
-                        }
+                        cache.tracks.forEach(::index)
                         albumLufs.putAll(cache.albums)
                         if (cache.version == LoudnessCacheFile.CURRENT_VERSION) {
                             cache.skipped.forEach { skipped[it.songId] = it }
@@ -124,15 +129,19 @@ class LoudnessStore internal constructor(private val file: File) {
 
     fun markSkipped(song: SkippedSong) {
         synchronized(lock) {
-            byId.remove(song.songId)?.let { byPath.remove(it.path) }
+            byId.remove(song.songId)?.let { byPath.remove(it.path, it) }
             skipped[song.songId] = song
             _measuredCount.value = byId.size
         }
     }
 
-    /** Gain from the measured loudness of the file at [path], or null when it was not measured. */
-    fun gainFor(path: String): MeasuredGain? {
-        val entry = byPath[path] ?: return null
+    /**
+     * Gain from the measured loudness of the file at [path], or null when it was not measured.
+     * The tracks of a CUE sheet share one file, so theirs are found by [cueSongId].
+     */
+    fun gainFor(path: String, cueSongId: String? = null): MeasuredGain? {
+        val entry = (if (cueSongId == null) byPath[path] else byId[cueSongId]?.takeIf { it.path == path })
+            ?: return null
         val album = albumLufs[entry.albumId]
         return MeasuredGain(
             trackGainDb = entry.measurement.replayGainDb,
@@ -142,10 +151,8 @@ class LoudnessStore internal constructor(private val file: File) {
 
     fun put(entry: LoudnessEntry) {
         synchronized(lock) {
-            byId.put(entry.songId, entry)?.let { previous ->
-                if (previous.path != entry.path) byPath.remove(previous.path)
-            }
-            byPath[entry.path] = entry
+            byId[entry.songId]?.let { previous -> byPath.remove(previous.path, previous) }
+            index(entry)
             skipped.remove(entry.songId)
             _measuredCount.value = byId.size
         }
@@ -161,11 +168,9 @@ class LoudnessStore internal constructor(private val file: File) {
                 val albumId = albumIds[entry.songId]
                 if (albumId == null) {
                     byId.remove(entry.songId)
-                    byPath.remove(entry.path)
+                    byPath.remove(entry.path, entry)
                 } else if (albumId != entry.albumId) {
-                    val moved = entry.copy(albumId = albumId)
-                    byId[entry.songId] = moved
-                    byPath[entry.path] = moved
+                    index(entry.copy(albumId = albumId))
                 }
             }
             skipped.keys.retainAll(albumIds.keys)
@@ -178,6 +183,11 @@ class LoudnessStore internal constructor(private val file: File) {
             albumLufs.clear()
             albumLufs.putAll(albums)
         }
+    }
+
+    private fun index(entry: LoudnessEntry) {
+        byId[entry.songId] = entry
+        if (entry.isWholeFile) byPath[entry.path] = entry
     }
 
     fun entries(): Collection<LoudnessEntry> = byId.values

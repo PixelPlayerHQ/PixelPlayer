@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,8 +24,8 @@ import com.pixel.player.presentation.viewmodel.PlayerViewModel
 
 /**
  * Sheet shown when the Song tap action setting is "Ask me": tapping a song in
- * a list while another song is current offers Play now, Play next and Add to
- * queue. Hosted once at app level; driven by [PlayerViewModel.pendingSongTap].
+ * a list while another song is current offers Play now, Play next, Add to queue
+ * and Play last. Hosted once at app level; driven by [PlayerViewModel.pendingSongTap].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +61,11 @@ fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
                     label = stringResource(R.string.setcat_swipe_to_queue_add),
                     icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
                     onClick = { sheetCloser.close { playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE) } }
+                )
+                SegmentedActionItem(
+                    label = stringResource(R.string.queue_play_last),
+                    icon = rememberVectorPainter(Icons.Rounded.VerticalAlignBottom),
+                    onClick = { sheetCloser.close { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_LAST) } }
                 )
             }
         }

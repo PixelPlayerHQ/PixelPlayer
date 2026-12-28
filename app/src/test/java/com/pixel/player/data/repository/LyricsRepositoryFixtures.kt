@@ -110,14 +110,15 @@ internal fun lyricsPreferences(
     coEvery { clearLyricsSyncOffsets() } answers { syncOffsets.clear() }
 }
 
-/** A repository whose songs carry [tagFields] in their files. */
+/** A repository whose songs carry [tagFields] and the composer tag [composers] in their files. */
 internal fun lyricsRepository(
     dao: LyricsDao = FakeLyricsDao(),
     lrcLib: LrcLibApiService = FakeLrcLib(),
     preferences: UserPreferencesRepository = lyricsPreferences(),
     cloudSongLyrics: CloudSongLyricsSource = mockk(relaxed = true),
     isOnline: Boolean = true,
-    tagFields: Map<String, Array<String>>? = null
+    tagFields: Map<String, Array<String>>? = null,
+    composers: List<String> = emptyList()
 ): LyricsRepositoryImpl = LyricsRepositoryImpl(
     context = mockk<Context>(relaxed = true) {
         every { filesDir } returns File(System.getProperty("java.io.tmpdir"), "lyrics-repository-test")
@@ -129,6 +130,7 @@ internal fun lyricsRepository(
 ).apply {
     hasNetwork = { isOnline }
     lyricFieldsReader = { tagFields }
+    composersReader = { composers }
 }
 
 internal suspend fun LyricsRepositoryImpl.lyricsFor(

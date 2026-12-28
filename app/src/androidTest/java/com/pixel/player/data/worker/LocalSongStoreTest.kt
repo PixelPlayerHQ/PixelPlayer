@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.cue.cueTrackId
 import com.pixel.player.data.database.AlbumEntity
 import com.pixel.player.data.database.ArtistEntity
 import com.pixel.player.data.database.AudioBookmarkEntity
@@ -78,6 +79,83 @@ class LocalSongStoreTest {
         assertThat(database.transitionDao().getAllRulesOnce().map { it.fromTrackId to it.toTrackId })
             .containsExactly("2" to "3")
         assertThat(store.getRemovedSongs()).isEmpty()
+    }
+
+    @Test
+    fun aConvertedSongAddsItsDataToWhatTheNewFileAlreadyHas(): Unit = runBlocking {
+        addSongs(
+            song(1L, "Song").copy(filePath = "/storage/emulated/0/Music/Song.flac"),
+            song(2L, "Retagged").copy(filePath = "/storage/emulated/0/Music/Song.opus")
+        )
+        database.favoritesDao().setFavorite(FavoritesEntity(1L, timestamp = 10L))
+        database.favoritesDao().setFavorite(FavoritesEntity(2L, timestamp = 20L))
+        playlist("list", "1")
+        database.engagementDao().upsertEngagements(
+            listOf(
+                SongEngagementEntity("1", playCount = 5, totalPlayDurationMs = 500L, lastPlayedTimestamp = 50L),
+                SongEngagementEntity("2", playCount = 2, totalPlayDurationMs = 200L, lastPlayedTimestamp = 80L)
+            )
+        )
+        database.playbackEventDao().insert(event("1"))
+
+        assertThat(store.relinkDeletedSongs()).isEmpty()
+        store.applyChanges(LocalSongChanges(deletedIds = setOf(1L)))
+        assertThat(store.relinkDeletedSongs()).containsExactly(1L, 2L)
+
+        assertThat(database.favoritesDao().getAllFavoritesOnce()).containsExactly(FavoritesEntity(2L, timestamp = 20L))
+        assertThat(playlistSongs("list")).containsExactly("2")
+        assertThat(database.engagementDao().getAllEngagements())
+            .containsExactly(SongEngagementEntity("2", 7, 700L, 80L))
+        assertThat(database.playbackEventDao().getDistinctSongIds()).containsExactly("2")
+    }
+
+    @Test
+    fun aPlaylistEntryLostLongAgoIsRepairedByTheConvertedFile(): Unit = runBlocking {
+        addSongs(song(1L, "Song").copy(filePath = "/storage/emulated/0/Music/Song.flac"))
+        playlist("list", "1")
+        store.applyChanges(LocalSongChanges(deletedIds = setOf(1L)), nowMs = 0L)
+        store.forgetLongDeletedSongs(otherUsedIds = emptySet())
+
+        addSongs(song(2L, "Retagged").copy(filePath = "/storage/emulated/0/Music/Song.opus"))
+        store.relinkDeletedSongs()
+
+        assertThat(playlistSongs("list")).containsExactly("2")
+        assertThat(store.getRemovedSongs()).isEmpty()
+    }
+
+    @Test
+    fun aSongThatMovesToAnotherIdKeepsItsPlaceAmongTheLikedSongs(): Unit = runBlocking {
+        addSongs(song(1L, "Song"), song(2L, "Song"), song(3L, "Other"))
+        database.favoritesDao().setFavorite(FavoritesEntity(1L, timestamp = 10L))
+        database.favoritesDao().setFavorite(FavoritesEntity(3L, timestamp = 30L))
+        database.favoritesDao().saveCustomOrder(listOf(3L, 1L))
+        database.favoritesDao().setFavorite(FavoritesEntity(2L, timestamp = 20L))
+
+        store.applyChanges(LocalSongChanges(deletedIds = setOf(1L)))
+        assertThat(store.relinkDeletedSongs()).containsExactly(1L, 2L)
+
+        assertThat(database.favoritesDao().getAllFavoritesOnce()).containsExactly(
+            FavoritesEntity(3L, timestamp = 30L, customPosition = 1),
+            FavoritesEntity(2L, timestamp = 20L, customPosition = 2)
+        )
+    }
+
+    @Test
+    fun aLikeThatMovesToAnUnlikedSongLeavesItsPlace(): Unit = runBlocking {
+        addSongs(song(1L, "Song"), song(2L, "Song"), song(3L, "Other"))
+        val favorites = database.favoritesDao()
+        listOf(2L, 3L).forEach { favorites.setFavorite(FavoritesEntity(it, timestamp = 10L)) }
+        favorites.saveCustomOrder(listOf(3L, 2L))
+        favorites.removeFavorite(2L)
+        favorites.setFavorite(FavoritesEntity(1L, timestamp = 20L))
+
+        store.applyChanges(LocalSongChanges(deletedIds = setOf(1L)))
+        assertThat(store.relinkDeletedSongs()).containsExactly(1L, 2L)
+
+        assertThat(favorites.getAllFavoritesOnce()).containsExactly(
+            FavoritesEntity(3L, timestamp = 10L, customPosition = 1),
+            FavoritesEntity(2L, timestamp = 20L, customPosition = 2)
+        )
     }
 
     @Test
@@ -198,6 +276,141 @@ class LocalSongStoreTest {
         addSongs(song(1L, "Song"))
         database.musicDao().deleteSongsAndRelatedData(listOf(1L))
         assertThat(database.musicDao().getAllArtistsListRaw()).isEmpty()
+    }
+
+    @Test
+    fun aHiddenSongIsOutOfTheLibraryButKeepsWhatTheUserDidWithIt(): Unit = runBlocking {
+        addSongs(song(1L, "Recording"), song(2L, "Other"))
+        database.favoritesDao().setFavorite(FavoritesEntity(1L))
+        database.lyricsDao().insert(LyricsEntity(1L, "Lyrics"))
+        playlist("list", "1", "2")
+
+        store.hideSongs(listOf(1L), nowMs = 5L)
+
+        assertThat(database.musicDao().getAllSongs().first().map { it.id }).containsExactly(2L)
+        assertThat(database.musicDao().getAlbumById(10L).first()?.songCount).isEqualTo(1)
+        assertThat(store.hiddenSongs.first().map { it.songId to it.hiddenAt }).containsExactly(1L to 5L)
+        assertThat(database.favoritesDao().getFavoriteSongIdsOnce()).containsExactly(1L)
+        assertThat(database.lyricsDao().getLyrics(1L)?.content).isEqualTo("Lyrics")
+        assertThat(playlistSongs("list")).containsExactly("1", "2").inOrder()
+        assertThat(database.musicDao().getAllLocalSongSummaries().map { it.id }).containsExactly(1L, 2L)
+
+        store.showSongs(listOf(1L))
+        assertThat(store.hiddenSongs.first()).isEmpty()
+        addSongs(song(1L, "Recording"))
+        assertThat(database.musicDao().getFavoriteStatus(1L)).isTrue()
+        assertThat(store.getRemovedSongs()).isEmpty()
+    }
+
+    @Test
+    fun aScanThatListedTheSongBeforeItWasHiddenDoesNotBringItBack(): Unit = runBlocking {
+        addSongs(song(1L, "Recording"))
+        store.hideSongs(listOf(1L))
+
+        addSongs(song(1L, "Recording"), song(2L, "Other"))
+        assertThat(database.musicDao().getAllSongIds()).containsExactly(2L)
+
+        val songs = listOf(song(1L, "Recording"), song(2L, "Other"))
+        database.musicDao().rebuildLocalMusicDataWithCrossRefs(
+            songs = songs,
+            albums = listOf(AlbumEntity(10L, "Album", "Artist", ARTIST_ID, null, 2, 1L, 2020)),
+            artists = listOf(ArtistEntity(ARTIST_ID, "Artist", 2)),
+            crossRefs = songs.map { SongArtistCrossRef(it.id, ARTIST_ID, isPrimary = true) }
+        )
+        assertThat(database.musicDao().getAllSongIds()).containsExactly(2L)
+        assertThat(store.hiddenSongs.first().map { it.songId }).containsExactly(1L)
+    }
+
+    @Test
+    fun aHiddenSongStaysHiddenUnderANewId(): Unit = runBlocking {
+        addSongs(song(1L, "Recording"), song(2L, "Copied"))
+        store.hideSongs(listOf(1L, 2L), nowMs = 5L)
+
+        // One file got another id in MediaStore, the other was deleted and copied back.
+        store.applyChanges(LocalSongChanges(newIds = mapOf(1L to 11L), deletedIds = setOf(2L)))
+        addSongs(song(11L, "Recording"), song(12L, "Copied"))
+        store.relinkDeletedSongs()
+
+        assertThat(database.musicDao().getAllSongIds()).isEmpty()
+        assertThat(store.hiddenSongs.first().map { it.songId to it.hiddenAt }).containsExactly(11L to 5L, 12L to 5L)
+    }
+
+    @Test
+    fun aHiddenSongWithoutAFileIsOnlyLeftOutOfTheList(): Unit = runBlocking {
+        addSongs(song(1L, "Recording"))
+        store.hideSongs(listOf(1L), nowMs = 5L)
+        store.applyChanges(LocalSongChanges(deletedIds = setOf(1L)), nowMs = 9L)
+
+        assertThat(store.hiddenSongs.first()).isEmpty()
+        assertThat(store.getAllHiddenSongs().map { it.songId to it.hiddenAt }).containsExactly(1L to 5L)
+
+        store.hideSongs(listOf(1L), nowMs = 7L)
+        val hidden = store.getAllHiddenSongs().single()
+        assertThat(hidden.hiddenAt).isEqualTo(7L)
+        assertThat(hidden.deletedAt).isEqualTo(9L)
+
+        store.showSongs(listOf(1L))
+        assertThat(store.getAllHiddenSongs()).isEmpty()
+    }
+
+    @Test
+    fun aThousandSongsAreHiddenAndShownAtOnce(): Unit = runBlocking {
+        val ids = 1L..1_100L
+        addSongs(*ids.map { song(it, "Song $it") }.toTypedArray())
+
+        store.hideSongs(ids.toList())
+        assertThat(database.musicDao().getSongCountOnce()).isEqualTo(0)
+        assertThat(store.hiddenSongs.first()).hasSize(1_100)
+
+        store.showSongs(ids.toList())
+        assertThat(store.getHiddenSongIds()).isEmpty()
+        assertThat(store.getRemovedSongs()).hasSize(1_100)
+    }
+
+    @Test
+    fun aHiddenCueTrackIsNotComparedWithMediaStore(): Unit = runBlocking {
+        val id = cueTrackId("sheet|image|1")
+        addSongs(song(id, "Track").copy(cueStartMs = 0L, cueEndMs = 1_000L))
+
+        store.hideSongs(listOf(id))
+
+        assertThat(store.getRemovedSongs()).isEmpty()
+        assertThat(store.hiddenSongs.first().map { it.songId }).containsExactly(id)
+    }
+
+    @Test
+    fun theTracksOfARenamedSheetKeepTheirLikesPlaylistsAndHiddenMark(): Unit = runBlocking {
+        val image = "/storage/emulated/0/Music/album.flac"
+        fun track(sheet: String, number: Int) =
+            song(cueTrackId("$sheet|album.flac|$number"), "Track $number").copy(
+                contentUriString = "content://media/external/audio/media/77",
+                filePath = image,
+                duration = 1_000L,
+                cueStartMs = number * 1_000L,
+                cueEndMs = number * 1_000L + 1_000L
+            )
+        fun scanned(track: SongEntity) = RawSongData(
+            id = track.id, albumId = 10L, artistId = ARTIST_ID, filePath = image,
+            parentDir = track.parentDirectoryPath, mimeType = null, title = track.title, artist = "Artist",
+            album = "Album", albumArtist = null, duration = track.duration, trackNumber = 0, discNumber = null,
+            year = 0, dateAdded = 1L, dateModified = 1L, genre = null,
+            cueStartMs = track.cueStartMs, cueEndMs = track.cueEndMs, cueImageId = 77L
+        )
+        val old = listOf(track("old.cue", 1), track("old.cue", 2))
+        val new = listOf(track("new.cue", 1), track("new.cue", 2))
+        addSongs(*old.toTypedArray())
+        database.favoritesDao().setFavorite(FavoritesEntity(old[0].id, timestamp = 10L))
+        playlist("list", old[0].id.toString())
+        store.hideSongs(listOf(old[1].id), nowMs = 5L)
+
+        assertThat(store.reconcileCueTracks(new.map(::scanned))).isTrue()
+        addSongs(new[0])
+
+        assertThat(database.musicDao().getSongByIdOnce(old[0].id)).isNull()
+        assertThat(database.musicDao().getSongByIdOnce(new[0].id)?.isFavorite).isTrue()
+        assertThat(playlistSongs("list")).containsExactly(new[0].id.toString())
+        assertThat(store.getAllHiddenSongs().map { it.songId to it.hiddenAt }).containsExactly(new[1].id to 5L)
+        assertThat(store.reconcileCueTracks(new.map(::scanned))).isFalse()
     }
 
     @Test

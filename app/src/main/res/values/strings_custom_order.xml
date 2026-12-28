@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sort method where the user drags the playlists or liked songs into place -->
+    <string name="sort_method_custom_order">Custom order</string>
+    <!-- Button in the sort sheet, and title of the sheet it opens -->
+    <string name="custom_order_change">Change order</string>
+    <!-- Button of a row in the "Change order" sheet; %1$s is a playlist or song -->
+    <string name="custom_order_move_to_top">Move %1$s to the top</string>
+    <string name="custom_order_save_failed">Could not save the order</string>
+</resources>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Reproducir al final</string>
+    <string name="toast_playing_last">Se reproducirá al final</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d canción se reproducirá al final</item>
+        <item quantity="many">%d canciones se reproducirán al final</item>
+        <item quantity="other">%d canciones se reproducirán al final</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Solo los primeros %1$d álbumes se reproducirán al final</string>
+    <string name="player_albums_will_play_last_format">Álbumes que sonarán al final: %1$d</string>
+    <string name="setcat_add_to_queue_description">Añade la canción después de las que ya pusiste en cola y antes del resto.</string>
+    <string name="setcat_song_tap_ask_description">Muestra las opciones cada vez que tocas una canción.</string>
+    <string name="song_menu_title">Menú de la canción</string>
+    <string name="song_menu_subtitle">Elige las acciones del menú de tres puntos de una canción y su orden.</string>
+    <string name="song_menu_visible_title">Acciones visibles</string>
+    <string name="song_menu_hidden_title">Acciones ocultas</string>
+    <string name="song_menu_show_action">Mostrar acción</string>
+    <string name="song_menu_hide_action">Ocultar acción</string>
+    <string name="song_menu_reset_title">Restablecer menú de la canción</string>
+    <string name="song_menu_reset_body">¿Mostrar todas las acciones en el orden predeterminado?</string>
+</resources>

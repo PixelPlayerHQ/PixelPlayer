@@ -732,11 +732,13 @@ fun SongPickerEmptyState(
             StorageFilter.ALL -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_all_title, R.string.lib_empty_liked_all_subtitle)
             StorageFilter.OFFLINE -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_offline_title, R.string.lib_empty_liked_offline_subtitle)
             StorageFilter.ONLINE -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_online_title, R.string.lib_empty_liked_online_subtitle)
+            StorageFilter.DOWNLOADED -> Triple(R.drawable.round_favorite_24, R.string.lib_empty_liked_downloaded_title, R.string.lib_empty_downloaded_subtitle)
         }
         else -> when (storageFilter) {
             StorageFilter.ALL -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_all_title, R.string.lib_empty_songs_all_subtitle)
             StorageFilter.OFFLINE -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_offline_title, R.string.lib_empty_songs_offline_subtitle)
             StorageFilter.ONLINE -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_online_title, R.string.lib_empty_songs_online_subtitle)
+            StorageFilter.DOWNLOADED -> Triple(R.drawable.rounded_music_off_24, R.string.lib_empty_songs_downloaded_title, R.string.lib_empty_downloaded_subtitle)
         }
     }
 

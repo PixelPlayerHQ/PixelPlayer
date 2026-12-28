@@ -286,6 +286,17 @@ interface MusicDao {
     @Query("DELETE FROM removed_songs WHERE song_id IN (:songIds)")
     suspend fun deleteRemovedSongs(songIds: List<Long>)
 
+    /** The songs the user hid, see [RemovedSongEntity.hiddenAt]. */
+    @Query("SELECT song_id FROM removed_songs WHERE hidden_at IS NOT NULL")
+    suspend fun getHiddenSongIds(): List<Long>
+
+    /**
+     * The songs a scan must not store. It can have listed a file before the user hid the song. Only
+     * local songs, which have positive ids, can be hidden.
+     */
+    suspend fun hiddenSongIdsFor(songs: List<SongEntity>): Set<Long> =
+        if (songs.any { it.id > 0L }) getHiddenSongIds().toHashSet() else emptySet()
+
     @Query("DELETE FROM removed_songs")
     suspend fun deleteAllRemovedSongs()
 
@@ -574,31 +585,6 @@ interface MusicDao {
         refreshArtistTrackCounts()
     }
 
-    /** Stored tracks that come from CUE sheets, whose ids are virtual and not in MediaStore. */
-    @Query("SELECT id FROM songs WHERE source_type = 0 AND cue_start_ms IS NOT NULL")
-    suspend fun getCueSongIds(): List<Long>
-
-    /**
-     * Takes tracks of CUE sheets that are gone out of the library. Likes, lyrics and plays stay
-     * under their ids, so a sheet that comes back (same ids) gets them again, and a broken folder
-     * grant doesn't lose the user's data.
-     */
-    @Transaction
-    suspend fun removeStaleCueSongs(songIds: List<Long>) {
-        if (songIds.isEmpty()) return
-        val artistIds = LinkedHashSet<Long>()
-        songIds.chunked(HIDDEN_SONG_BATCH_SIZE).forEach { chunk ->
-            artistIds += getArtistIdsForSongs(chunk)
-            deleteCrossRefsBySongIds(chunk)
-            deleteSongsByIds(chunk)
-        }
-        deleteOrphanedAlbums()
-        deleteOrphanedArtists()
-        refreshArtistNames(artistIds.toList())
-        refreshAlbumSongCounts()
-        refreshArtistTrackCounts()
-    }
-
     @Query("SELECT id, content_uri_string AS contentUriString FROM songs WHERE source_type = 6")
     suspend fun getAllJellyfinSongUriMappings(): List<SongIdUriMapping>
 
@@ -664,6 +650,9 @@ interface MusicDao {
         crossRefs: List<SongArtistCrossRef>,
         deletedSongIds: List<Long>
     ) {
+        val hiddenIds = hiddenSongIdsFor(songs)
+        val shownSongs = if (hiddenIds.isEmpty()) songs else songs.filter { it.id !in hiddenIds }
+        val shownCrossRefs = if (hiddenIds.isEmpty()) crossRefs else crossRefs.filter { it.songId !in hiddenIds }
         val touchedArtistIds = LinkedHashSet<Long>()
         if (deletedSongIds.isNotEmpty()) {
             deletedSongIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
@@ -679,19 +668,19 @@ interface MusicDao {
         insertArtists(artists)
         insertAlbums(albums)
 
-        songs.chunked(SONG_BATCH_SIZE).forEach { chunk ->
+        shownSongs.chunked(SONG_BATCH_SIZE).forEach { chunk ->
             insertSongs(chunk)
         }
 
-        val updatedSongIds = songs.map { it.id }
+        val updatedSongIds = shownSongs.map { it.id }
         artists.mapTo(touchedArtistIds) { it.id }
-        crossRefs.mapTo(touchedArtistIds) { it.artistId }
+        shownCrossRefs.mapTo(touchedArtistIds) { it.artistId }
         updatedSongIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             // An artist these songs no longer credit needs a new count as well.
             touchedArtistIds += getArtistIdsForSongs(chunk)
             deleteCrossRefsBySongIds(chunk)
         }
-        crossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
+        shownCrossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             insertSongArtistCrossRefs(chunk)
         }
 
@@ -774,11 +763,12 @@ interface MusicDao {
     @Query("SELECT file_path FROM songs WHERE id = :songId LIMIT 1")
     suspend fun getSongFilePathOnce(songId: Long): String?
 
+    /** The song that is the file at [path]; a CUE track is only a part of its file. */
     @Query(
         "SELECT " + SONG_DETAIL_PROJECTION + """
         FROM songs
         LEFT JOIN lyrics AS song_lyrics ON song_lyrics.songId = songs.id
-        WHERE songs.file_path = :path
+        WHERE songs.file_path = :path AND songs.cue_start_ms IS NULL
         LIMIT 1
         """
     )
@@ -819,6 +809,16 @@ interface MusicDao {
 
     @Query("SELECT COUNT(*) FROM songs WHERE source_type = 0")
     fun getLocalSongCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM offline_tracks WHERE state = 'complete'")
+    fun getDownloadedSongCount(): Flow<Int>
+
+    /**
+     * Changes with every download that is finished or removed. The lists of downloaded songs follow
+     * this instead of the table, which every running download writes to twice a second.
+     */
+    @Query("SELECT COUNT(*) || ':' || COALESCE(MAX(updated_at), 0) FROM offline_tracks WHERE state = 'complete'")
+    fun observeFinishedDownloads(): Flow<String>
 
     @Query("SELECT COUNT(*) FROM songs")
     suspend fun getSongCountOnce(): Int
@@ -1101,10 +1101,20 @@ interface MusicDao {
         filterMode: Int
     ): Flow<Int>
 
+    /** [getFavoriteSongCount] for downloaded songs, on its own because it also follows the downloads. */
+    @Query("""
+        SELECT COUNT(*) FROM songs
+        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
+        WHERE """ + IN_INCLUDED_FOLDER + """
+        AND songs.content_uri_string IN (SELECT source_uri FROM offline_tracks WHERE state = 'complete')
+    """)
+    fun getDownloadedFavoriteSongCount(): Flow<Int>
+
     /**
      * Songs with every word of [text] in their title or artist, or with [text] itself inside their
      * title or one of their artists. The title [text] comes first, then titles that start with it,
-     * then the rest. [text] is folded and not empty; `instr` takes % and _ as they are.
+     * then those with a word that does, then other titles with it, and last the songs found by their
+     * artist. [text] is folded and not empty; `instr` takes % and _ as they are.
      */
     fun searchSongs(
         text: String,
@@ -1112,7 +1122,15 @@ interface MusicDao {
         favoritesOnly: Boolean,
         limit: Int
     ): Flow<List<SongEntity>> =
-        searchSongs(text, SearchQueryBuilder.songMatchQuery(text), filterMode, favoritesOnly, limit)
+        searchSongs(
+            text = text,
+            matchQuery = SearchQueryBuilder.songMatchQuery(text),
+            titleMatchQuery = SearchQueryBuilder.songTitleMatchQuery(text),
+            wordStartPattern = SearchQueryBuilder.wordStartPattern(text),
+            filterMode = filterMode,
+            favoritesOnly = favoritesOnly,
+            limit = limit
+        )
 
     @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
         FROM songs
@@ -1131,7 +1149,10 @@ interface MusicDao {
             CASE
                 WHEN songs.title_folded = :text THEN 0
                 WHEN instr(songs.title_folded, :text) = 1 THEN 1
-                ELSE 2
+                WHEN songs.title_folded GLOB :wordStartPattern THEN 2
+                WHEN instr(songs.title_folded, :text) > 0 THEN 3
+                WHEN songs.id IN (SELECT rowid FROM songs_fts WHERE songs_fts MATCH :titleMatchQuery) THEN 3
+                ELSE 4
             END,
             songs.title_folded,
             songs.id
@@ -1140,6 +1161,8 @@ interface MusicDao {
     fun searchSongs(
         text: String,
         matchQuery: String,
+        titleMatchQuery: String,
+        wordStartPattern: String,
         filterMode: Int,
         favoritesOnly: Boolean,
         limit: Int
@@ -1818,8 +1841,17 @@ interface MusicDao {
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs")
     suspend fun getAllSongsList(): List<SongEntity>
 
+    /**
+     * The local songs and those the user hid. A backup names both, and what it has for a hidden song
+     * is stored under the song's id like anything else, so the song has it when it is shown again.
+     */
     @Transaction
-    @Query("SELECT id, title, artist_name, album_name, duration, file_path FROM songs WHERE source_type = 0")
+    @Query("""
+        SELECT id, title, artist_name, album_name, duration, file_path FROM songs WHERE source_type = 0
+        UNION ALL
+        SELECT song_id, title, artist_name, album_name, duration, file_path FROM removed_songs
+        WHERE hidden_at IS NOT NULL AND deleted_at IS NULL
+    """)
     suspend fun getAllLocalSongSummaries(): List<SongSummary>
 
     /** Local songs that left the library while their likes, playlist entries and plays are kept. */
@@ -2012,6 +2044,7 @@ interface MusicDao {
         artists: List<ArtistEntity>,
         crossRefs: List<SongArtistCrossRef>
     ) {
+        val hiddenIds = hiddenSongIdsFor(songs)
         deleteLocalSongArtistCrossRefs()
         deleteLocalFavorites()
         deleteLocalLyrics()
@@ -2022,10 +2055,10 @@ interface MusicDao {
 
         insertArtists(artists)
         insertAlbums(albums)
-        songs.chunked(SONG_BATCH_SIZE).forEach { chunk ->
+        songs.filter { it.id !in hiddenIds }.chunked(SONG_BATCH_SIZE).forEach { chunk ->
             insertSongs(chunk)
         }
-        crossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
+        crossRefs.filter { it.songId !in hiddenIds }.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             insertSongArtistCrossRefs(chunk)
         }
         refreshArtistNames(getAllArtistIds())

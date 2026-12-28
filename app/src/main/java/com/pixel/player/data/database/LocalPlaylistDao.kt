@@ -56,6 +56,9 @@ interface LocalPlaylistDao {
     @Query("SELECT EXISTS(SELECT 1 FROM playlists WHERE cover_image_uri = :coverImageUri)")
     suspend fun isCoverUsed(coverImageUri: String): Boolean
 
+    @Query("SELECT EXISTS(SELECT 1 FROM playlists WHERE cover_icon_name = :coverIconName)")
+    suspend fun isCoverIconUsed(coverIconName: String): Boolean
+
     @Transaction
     @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
     fun observePlaylistWithSongs(playlistId: String): Flow<PlaylistWithSongsEntity?>

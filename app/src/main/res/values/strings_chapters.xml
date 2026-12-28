@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Chapters</string>
+    <string name="chapters_show">Show chapters</string>
+    <!-- Name of a chapter that has none in the file, such as "Chapter 3". -->
+    <string name="chapter_numbered">Chapter %1$d</string>
+    <string name="settings_chapter_skip_title">Skip by chapter</string>
+    <string name="settings_chapter_skip_subtitle">In songs with chapters, next and previous move between them</string>
+</resources>

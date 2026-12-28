@@ -292,16 +292,8 @@ object AudioMetadataReader {
     fun readLyricsFields(file: File): Map<String, Array<String>>? {
         if (!file.isFile || !file.canRead()) return null
 
-        val viaTagLib = try {
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-                TagLib.getMetadata(fd.detachFd(), readPictures = false)?.propertyMap
-            }
-        } catch (e: Exception) {
-            Timber.tag(TAG).w(e, "TagLib could not read lyrics fields: ${file.name}")
-            null
-        }
-        if (viaTagLib != null) {
-            return viaTagLib.filterKeys { EmbeddedLyricsInspector.isLyricsKey(it) }
+        readTagLibFields(file)?.let { fields ->
+            return fields.filterKeys { EmbeddedLyricsInspector.isLyricsKey(it) }
         }
 
         return try {
@@ -314,6 +306,37 @@ object AudioMetadataReader {
             null
         }
     }
+
+    private fun readTagLibFields(file: File): Map<String, Array<String>>? = try {
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            TagLib.getMetadata(fd.detachFd(), readPictures = false)?.propertyMap
+        }
+    } catch (e: Exception) {
+        Timber.tag(TAG).w(e, "TagLib could not read the tags of ${file.name}")
+        null
+    }
+
+    /**
+     * Every value of the composer tag of [file], as written. Null when no reader could open the
+     * tag, like [readLyricsFields].
+     */
+    fun readComposers(file: File): List<String>? {
+        if (!file.isFile || !file.canRead()) return null
+        readTagLibFields(file)?.let { return composersIn(it) }
+
+        return try {
+            java.util.logging.Logger.getLogger("org.jaudiotagger").level = java.util.logging.Level.OFF
+            val tag = AudioFileIO.read(file).tag ?: return emptyList()
+            tag.getAll(FieldKey.COMPOSER).filter { it.isNotBlank() }.mapNotNull(::repaired)
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "JAudioTagger could not read the composer: ${file.name}")
+            null
+        }
+    }
+
+    /** The values of the composer tag among the [fields] TagLib read. */
+    fun composersIn(fields: Map<String, Array<String>>): List<String> =
+        (fields["COMPOSER"] ?: fields["TCOM"]).orEmpty().filter { it.isNotBlank() }.mapNotNull(::repaired)
 
     /**
      * Fallback reader using JAudioTagger for files where TagLib can't map ID3 frames.

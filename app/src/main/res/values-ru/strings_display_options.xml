@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Компактная сетка</string>
+    <string name="setting_play_pause_matches_skip_title">Кнопка воспроизведения в общем цвете</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Делает кнопку воспроизведения того же цвета, что и кнопки «Предыдущий трек» и «Следующий трек»</string>
+    <string name="title_fonts_varied_albums_title">Разнообразные названия альбомов</string>
+    <string name="title_fonts_varied_albums_subtitle">Названия альбомов различаются шириной, толщиной и наклоном. Действует для шрифта «По умолчанию».</string>
+    <string name="edit_song_view_cover_art">Открыть на весь экран</string>
+    <string name="setting_lyrics_keep_screen_on_title">Не выключать экран при показе текста</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Экран не гаснет, пока открыт текст песни. Чтобы включить это только один раз, используйте меню текста песни.</string>
+</resources>

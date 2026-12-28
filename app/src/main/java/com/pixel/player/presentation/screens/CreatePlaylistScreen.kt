@@ -51,20 +51,12 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.rounded.AddPhotoAlternate
-import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.Headphones
-import androidx.compose.material.icons.rounded.MicExternalOn
-import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Piano
-import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Crop
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -111,7 +103,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -125,6 +116,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.ImageCropView
+import com.pixel.player.presentation.components.PlaylistIcon
+import com.pixel.player.presentation.components.PlaylistIconPicker
 import com.pixel.player.data.model.PlaylistShapeType
 import com.pixel.player.data.model.SmartPlaylistRule
 import com.pixel.player.presentation.components.SongPickerBottomBar
@@ -151,7 +144,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Card
@@ -1169,10 +1161,8 @@ private fun PlaylistFormContent(
                                  contentAlignment = Alignment.Center
                              ) {
                                  if (selectedIconName != null) {
-                                     val icon = getIconByName(selectedIconName) ?: Icons.Rounded.MusicNote
-                                     Icon(
-                                         imageVector = icon,
-                                         contentDescription = null,
+                                     PlaylistIcon(
+                                         name = selectedIconName,
                                          modifier = Modifier
                                              .size(80.dp)
                                              .then(iconMod),
@@ -1367,37 +1357,13 @@ private fun PlaylistFormContent(
                          color = MaterialTheme.colorScheme.onSurfaceVariant
                      )
 
-                     val icons = listOf(
-                        "MusicNote", "Headphones", "Album", "Mic", "Speaker", "Favorite", "Piano", "Queue"
+                     PlaylistIconPicker(
+                         selectedIconName = selectedIconName,
+                         onIconChange = onIconChange,
+                         modifier = Modifier
+                             .fillMaxWidth()
+                             .padding(horizontal = 18.dp)
                      )
-                     
-                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 18.dp)
-                     ) {
-                         icons.forEach { iconName ->
-                             val isSelected = selectedIconName == iconName
-                             val cornerRadius by animateDpAsState(targetValue = if (isSelected) 12.dp else 24.dp, label = "CornerRadius")
-
-                             Box(
-                                 modifier = Modifier
-                                     .size(52.dp)
-                                     .clip(RoundedCornerShape(cornerRadius))
-                                     .background(if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer)
-                                     .clickable { onIconChange(iconName) },
-                                 contentAlignment = Alignment.Center
-                             ) {
-                                 Icon(
-                                     imageVector = getIconByName(iconName) ?: Icons.Rounded.MusicNote,
-                                     contentDescription = null,
-                                     tint = if(isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
-                                 )
-                             }
-                         }
-                     }
 
                      Spacer(Modifier.height(16.dp))
 
@@ -1489,20 +1455,6 @@ private fun PlaylistFormContent(
 
 
 
-
-fun getIconByName(name: String?): ImageVector? {
-    return when (name) {
-        "MusicNote" -> Icons.Rounded.MusicNote
-        "Headphones" -> Icons.Rounded.Headphones
-        "Album" -> Icons.Rounded.Album
-        "Mic" -> Icons.Rounded.MicExternalOn 
-        "Speaker" -> Icons.Rounded.Speaker
-        "Favorite" -> Icons.Rounded.Favorite
-        "Piano" -> Icons.Rounded.Piano
-        "Queue" -> Icons.AutoMirrored.Rounded.QueueMusic
-        else -> null
-    }
-}
 
 @Composable
 fun ShapeParameterCard(

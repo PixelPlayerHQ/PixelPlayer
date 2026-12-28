@@ -4,6 +4,7 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import com.pixel.player.data.media.AudioWindow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -31,22 +32,31 @@ sealed interface LoudnessAnalysis {
 class LoudnessAnalyzer @Inject constructor() {
 
     private data class MeterConfig(
-        val meter: LoudnessMeter,
+        val meters: LoudnessWindows,
         val channels: Int,
         val encoding: Int,
     )
 
-    suspend fun analyze(path: String): LoudnessAnalysis {
+    suspend fun analyze(path: String): LoudnessAnalysis = analyze(path, listOf(null)).single()
+
+    /**
+     * Measures every one of [windows] in a single pass over the file, and returns their results in
+     * the same order. A null window is the whole file.
+     */
+    suspend fun analyze(path: String, windows: List<AudioWindow?>): List<LoudnessAnalysis> {
+        fun all(analysis: LoudnessAnalysis) = List(windows.size) { analysis }
+        if (windows.isEmpty()) return emptyList()
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
         try {
             extractor.setDataSource(path)
             val trackIndex = (0 until extractor.trackCount).firstOrNull { index ->
                 extractor.getTrackFormat(index).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: return LoudnessAnalysis.Unmeasurable
+            } ?: return all(LoudnessAnalysis.Unmeasurable)
             extractor.selectTrack(trackIndex)
+            LoudnessWindows.startUs(windows)?.let { extractor.seekTo(it, MediaExtractor.SEEK_TO_PREVIOUS_SYNC) }
             val trackFormat = extractor.getTrackFormat(trackIndex)
-            val mime = trackFormat.getString(MediaFormat.KEY_MIME) ?: return LoudnessAnalysis.Unmeasurable
+            val mime = trackFormat.getString(MediaFormat.KEY_MIME) ?: return all(LoudnessAnalysis.Unmeasurable)
             // Formats the extractor decodes itself (WAV, FLAC) only say here how their samples are stored.
             val defaultEncoding = trackFormat.pcmEncoding ?: AudioFormat.ENCODING_PCM_16BIT
 
@@ -65,7 +75,7 @@ class LoudnessAnalyzer @Inject constructor() {
                 if (!inputDone) {
                     val inIndex = decoder.dequeueInputBuffer(DEQUEUE_TIMEOUT_US)
                     if (inIndex >= 0) {
-                        val buffer = decoder.getInputBuffer(inIndex) ?: return LoudnessAnalysis.Failed
+                        val buffer = decoder.getInputBuffer(inIndex) ?: return all(LoudnessAnalysis.Failed)
                         val size = extractor.readSampleData(buffer, 0)
                         if (size < 0) {
                             decoder.queueInputBuffer(inIndex, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
@@ -81,17 +91,17 @@ class LoudnessAnalyzer @Inject constructor() {
                 when {
                     outIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
                         stalledOutputPolls = 0
-                        config = createMeterConfig(decoder.outputFormat, defaultEncoding, path)
-                            ?: return LoudnessAnalysis.Unmeasurable
+                        config = createMeterConfig(decoder.outputFormat, defaultEncoding, path, windows)
+                            ?: return all(LoudnessAnalysis.Unmeasurable)
                     }
                     outIndex >= 0 -> {
                         stalledOutputPolls = 0
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) outputDone = true
                         if (info.size > 0 && config == null) {
                             // Some decoders never announce a format change; validate and read now.
-                            config = createMeterConfig(decoder.outputFormat, defaultEncoding, path) ?: run {
+                            config = createMeterConfig(decoder.outputFormat, defaultEncoding, path, windows) ?: run {
                                 decoder.releaseOutputBuffer(outIndex, false)
-                                return LoudnessAnalysis.Unmeasurable
+                                return all(LoudnessAnalysis.Unmeasurable)
                             }
                         }
                         val active = config
@@ -113,8 +123,9 @@ class LoudnessAnalyzer @Inject constructor() {
                                     val shorts = buffer.asShortBuffer()
                                     for (i in 0 until sampleCount) scratch[i] = shorts.get(i) / 32768f
                                 }
-                                active.meter.addInterleaved(scratch, sampleCount / active.channels)
+                                active.meters.add(scratch, sampleCount / active.channels, info.presentationTimeUs)
                             }
+                            if (active.meters.isPast(info.presentationTimeUs)) outputDone = true
                         }
                         decoder.releaseOutputBuffer(outIndex, false)
                     }
@@ -122,22 +133,21 @@ class LoudnessAnalyzer @Inject constructor() {
                         stalledOutputPolls++
                         if (stalledOutputPolls >= MAX_STALLED_OUTPUT_POLLS) {
                             Timber.tag(TAG).w("Loudness decoder stalled waiting for EOS on %s", path)
-                            return LoudnessAnalysis.Failed
+                            return all(LoudnessAnalysis.Failed)
                         }
                     }
                 }
             }
             // Nothing at all came out of the decoder.
-            val meter = config?.meter ?: return LoudnessAnalysis.Failed
-            if (meter.hasInvalidSamples) {
+            val results = config?.meters?.results() ?: return all(LoudnessAnalysis.Failed)
+            if (LoudnessAnalysis.Failed in results) {
                 Timber.tag(TAG).w("Decoder returned broken samples for %s", path)
-                return LoudnessAnalysis.Failed
             }
-            return meter.result()?.let(LoudnessAnalysis::Measured) ?: LoudnessAnalysis.Unmeasurable
+            return results
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.tag(TAG).w(e, "Loudness analysis failed for %s", path)
-            return LoudnessAnalysis.Failed
+            return all(LoudnessAnalysis.Failed)
         } finally {
             codec?.let { runCatching { it.stop() }; runCatching { it.release() } }
             extractor.release()
@@ -176,7 +186,12 @@ class LoudnessAnalyzer @Inject constructor() {
     private val MediaFormat.pcmEncoding: Int?
         get() = if (containsKey(MediaFormat.KEY_PCM_ENCODING)) getInteger(MediaFormat.KEY_PCM_ENCODING) else null
 
-    private fun createMeterConfig(format: MediaFormat, defaultEncoding: Int, path: String): MeterConfig? {
+    private fun createMeterConfig(
+        format: MediaFormat,
+        defaultEncoding: Int,
+        path: String,
+        windows: List<AudioWindow?>,
+    ): MeterConfig? {
         val rate = format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
         val channels = format.getInteger(MediaFormat.KEY_CHANNEL_COUNT)
         val encoding = format.pcmEncoding ?: defaultEncoding
@@ -184,7 +199,7 @@ class LoudnessAnalyzer @Inject constructor() {
             Timber.tag(TAG).d("Unsupported PCM format (encoding=%d, rate=%d, ch=%d) for %s", encoding, rate, channels, path)
             return null
         }
-        return MeterConfig(LoudnessMeter(rate, channels), channels, encoding)
+        return MeterConfig(LoudnessWindows(windows, rate, channels), channels, encoding)
     }
 
     internal companion object {

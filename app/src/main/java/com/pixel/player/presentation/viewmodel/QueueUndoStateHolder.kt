@@ -2,7 +2,9 @@ package com.pixel.player.presentation.viewmodel
 
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.session.MediaController
+import com.pixel.player.utils.queuedByHandNext
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +20,9 @@ class QueueUndoStateHolder @Inject constructor() {
     /** The removed queue entry itself, which knows the playlist it was queued from. */
     private var removedItem: MediaItem? = null
     private var removedAfterCurrent = false
+
+    /** The song that played when one of the songs queued by hand to come next was removed, else null. */
+    private var handQueuePlayingId: String? = null
 
     /**
      * Removes the copy of [songId] at [queueIndex]. The queue may have changed since the row was
@@ -49,7 +54,9 @@ class QueueUndoStateHolder @Inject constructor() {
         val removedSong = currentQueue.find { it.id == songId } ?: return
 
         removedItem = controller.getMediaItemAt(indexToRemove)
-        removedAfterCurrent = indexToRemove > controller.currentMediaItemIndex
+        removedAfterCurrent = indexToRemove > playingIndex
+        handQueuePlayingId =
+            if (indexToRemove in controller.queuedByHandNext()) controller.mediaIdAt(playingIndex) else null
         controller.removeMediaItem(indexToRemove)
 
         updateUiState {
@@ -84,11 +91,26 @@ class QueueUndoStateHolder @Inject constructor() {
             } else {
                 0
             }
-            controller.addMediaItem(index.coerceAtLeast(earliest).coerceAtMost(controller.mediaItemCount), item)
+            val place = index.coerceAtLeast(earliest).coerceAtMost(controller.mediaItemCount)
+            controller.addMediaItem(if (removedAfterCurrent) controller.placeByHandQueue(place) else place, item)
         }
 
         hideQueueItemUndoBar(updateUiState)
     }
+
+    /**
+     * [place], unless songs queued by hand came or went meanwhile: the removed song must neither
+     * split those that come next nor, if it was one of them, end up behind other songs. After a
+     * jump to another song it goes back to its old place, as it no longer comes next.
+     */
+    private fun Player.placeByHandQueue(place: Int): Int {
+        val handQueueEnd = queuedByHandNext().last + 1
+        val stillComesNext = handQueuePlayingId != null && handQueuePlayingId == mediaIdAt(currentMediaItemIndex)
+        return if (stillComesNext) minOf(place, handQueueEnd) else maxOf(place, handQueueEnd)
+    }
+
+    private fun Player.mediaIdAt(index: Int): String? =
+        if (index in 0 until mediaItemCount) getMediaItemAt(index).mediaId else null
 
     fun hideQueueItemUndoBar(
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),

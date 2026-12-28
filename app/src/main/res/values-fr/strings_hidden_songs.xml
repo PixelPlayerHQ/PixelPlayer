@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Masquer de la bibliothèque</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Masquer %1$d titre ?</item>
+        <item quantity="many">Masquer %1$d titres ?</item>
+        <item quantity="other">Masquer %1$d titres ?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Les titres masqués n\'apparaissent plus dans la bibliothèque, la recherche, les playlists ni les mixes. Leurs fichiers, vos favoris et les écoutes sont conservés. Vous pouvez les réafficher dans Paramètres &gt; Gestion de la musique &gt; Titres masqués.</string>
+    <string name="hide_songs_dialog_confirm">Masquer</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d titre masqué de la bibliothèque</item>
+        <item quantity="many">%1$d titres masqués de la bibliothèque</item>
+        <item quantity="other">%1$d titres masqués de la bibliothèque</item>
+    </plurals>
+    <string name="hidden_songs_title">Titres masqués</string>
+    <string name="hidden_songs_subtitle">Voir les titres que vous avez masqués et les réafficher</string>
+    <string name="hidden_songs_description">Ces titres n\'apparaissent pas dans votre bibliothèque. Une fois réaffichés, ils retrouvent leur place dans les favoris et les playlists, ainsi que leurs écoutes.</string>
+    <string name="hidden_songs_show">Réafficher</string>
+    <string name="hidden_songs_show_all">Tout réafficher</string>
+    <string name="cd_hidden_songs_show">Réafficher « %1$s »</string>
+    <string name="hidden_songs_empty_title">Aucun titre masqué</string>
+    <string name="hidden_songs_empty_body">Pour masquer un titre, ouvrez son menu et choisissez « Masquer de la bibliothèque ».</string>
+    <string name="backup_section_hidden_songs">Titres masqués</string>
+    <string name="backup_section_hidden_songs_desc">Titres que vous avez masqués de la bibliothèque.</string>
+</resources>

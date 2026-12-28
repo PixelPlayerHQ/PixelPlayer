@@ -5,7 +5,6 @@
     <string name="setcat_song_tap_action_play_now">Воспроизвести сейчас</string>
     <string name="setcat_song_tap_action_play_now_description">Заменяет очередь и сразу воспроизводит трек.</string>
     <string name="setcat_song_tap_action_ask">Спрашивать</string>
-    <string name="setcat_song_tap_action_ask_description">Показывает три варианта каждый раз при нажатии на трек.</string>
     <string name="mix_exclude_song">Исключить из микса</string>
     <string name="mix_include_song">Включить в микс</string>
     <string name="mix_exclude_album">Исключить альбом из микса</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Kompakt rutenett</string>
+    <string name="setting_play_pause_matches_skip_title">Avspillingsknapp i samme farge</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Gi avspillingsknappen samme farge som «Forrige spor» og «Neste spor»</string>
+    <string name="title_fonts_varied_albums_title">Varierte albumtitler</string>
+    <string name="title_fonts_varied_albums_subtitle">Albumtitlene varierer i bredde, tykkelse og helling. Gjelder standardskriften.</string>
+    <string name="edit_song_view_cover_art">Vis i fullskjerm</string>
+    <string name="setting_lyrics_keep_screen_on_title">Hold skjermen på med sangtekst</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Skjermen holder seg på når sangteksten er åpen. Bruk sangtekstmenyen hvis du bare vil gjøre dette én gang.</string>
+</resources>

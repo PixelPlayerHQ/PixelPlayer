@@ -1,5 +1,6 @@
 package com.pixel.player.data.waveform
 
+import com.pixel.player.data.media.AudioWindow
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -9,13 +10,20 @@ import timber.log.Timber
 
 /**
  * Identifies one version of a song's audio. A changed file (size or modification time) gets a new
- * key, so stale waveforms are never shown; the old entry ages out of the LRU.
+ * key, so stale waveforms are never shown; the old entry ages out of the LRU. So does a song that
+ * plays another [window] of its file, after its CUE sheet was edited.
  */
-data class WaveformCacheKey(val songId: String, val fileSize: Long, val lastModified: Long) {
+data class WaveformCacheKey(
+    val songId: String,
+    val fileSize: Long,
+    val lastModified: Long,
+    val window: AudioWindow? = null
+) {
     val fileName: String
         get() {
+            val part = window?.let { "|${it.startMs}-${it.endMs}" }.orEmpty()
             val digest = MessageDigest.getInstance("SHA-1")
-                .digest("$songId|$fileSize|$lastModified".toByteArray(Charsets.UTF_8))
+                .digest("$songId|$fileSize|$lastModified$part".toByteArray(Charsets.UTF_8))
             return digest.joinToString(separator = "", postfix = FILE_SUFFIX) { "%02x".format(it) }
         }
 

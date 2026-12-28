@@ -2,6 +2,8 @@ package com.pixel.player.data.worker
 
 import android.app.NotificationManager
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import androidx.work.ListenableWorker.Result
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -19,6 +21,8 @@ import com.pixel.player.data.offline.CloudDownloadNotifications
 import com.pixel.player.data.offline.CloudExportResult
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.offline.DownloadStorage
+import com.pixel.player.data.offline.DownloadTestStorage
+import com.pixel.player.data.offline.DownloadVolume
 import com.pixel.player.data.offline.OfflineDownloadError
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import io.mockk.clearMocks
@@ -39,6 +43,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.runBlocking
 import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
@@ -104,11 +109,29 @@ class CloudTrackDownloadWorkerTest {
     private val exports = mockk<CloudDownloadExports> {
         coEvery { export(any()) } returns CloudExportResult.DISABLED
     }
+    private val device = DownloadTestStorage { filesDir }
+    private var isPaused = false
+
+    /** What the next work is told about the runs before it. */
+    private var spentRuns = 0
+    private var waits = 0
     private val queue = mockk<CloudOfflineRepository> {
+        every { isPaused } answers { flowOf(this@CloudTrackDownloadWorkerTest.isPaused) }
         coEvery { schedulePendingDownloads(any()) } returns false
+        coEvery { scheduleAfterWait(any(), any(), any(), any(), any()) } coAnswers {
+            this@CloudTrackDownloadWorkerTest.spentRuns = arg(3)
+            this@CloudTrackDownloadWorkerTest.waits = arg(4)
+        }
+    }
+    private var networkCapabilities = setOf(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    private val connectivityManager = mockk<ConnectivityManager> {
+        every { activeNetwork } returns mockk()
+        every { getNetworkCapabilities(any()) } returns mockk {
+            every { hasCapability(any()) } answers { firstArg<Int>() in networkCapabilities }
+        }
     }
     private val context = mockk<Context>(relaxed = true) {
-        every { filesDir } answers { this@CloudTrackDownloadWorkerTest.filesDir }
+        every { getSystemService(ConnectivityManager::class.java) } returns connectivityManager
         every { getSystemService(NotificationManager::class.java) } returns mockk(relaxed = true)
     }
     private val directory get() = File(filesDir, "cloud_downloads")
@@ -137,7 +160,9 @@ class CloudTrackDownloadWorkerTest {
                 every { inputData } returns workDataOf(
                     CloudTrackDownloadWorker.KEY_DOWNLOAD_ID to row.downloadId,
                     CloudTrackDownloadWorker.KEY_ATTEMPT_ID to row.attemptId,
-                    CloudTrackDownloadWorker.KEY_SOURCE_URI to row.sourceUri
+                    CloudTrackDownloadWorker.KEY_SOURCE_URI to row.sourceUri,
+                    CloudTrackDownloadWorker.KEY_SPENT_RUNS to spentRuns,
+                    CloudTrackDownloadWorker.KEY_WAITS to waits
                 )
             },
             dao = dao,
@@ -149,6 +174,7 @@ class CloudTrackDownloadWorkerTest {
             jellyfinRepository = mockk(),
             exports = exports,
             cloudOfflineRepository = queue,
+            locations = device.locations,
             storage = storage,
             baseOkHttpClient = client
         )
@@ -297,6 +323,65 @@ class CloudTrackDownloadWorkerTest {
     }
 
     @Test
+    fun `without internet access an unreachable server is waited for instead of failing the queue`() {
+        networkCapabilities = emptySet()
+        server = { _, _ -> throw IOException("no route to host") }
+
+        assertThat(run(runAttempt = 3)).isEqualTo(Result.success())
+
+        assertThat(row.state).isEqualTo(OfflineDownloadStatus.QUEUED.storageValue)
+        // The runs before still count, the wait does not.
+        coVerify(exactly = 1) {
+            queue.scheduleAfterWait("download", "attempt", "navidrome://track", spentRuns = 3, waits = 1)
+        }
+    }
+
+    @Test
+    fun `a track is downloaded once the connection is back, however often it waited`() {
+        networkCapabilities = emptySet()
+        server = { _, _ -> throw IOException("no route to host") }
+        repeat(12) { assertThat(run()).isEqualTo(Result.success()) }
+        assertThat(waits).isEqualTo(12)
+        assertThat(spentRuns).isEqualTo(0)
+
+        networkCapabilities = setOf(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+        server = { request, _ -> audioReply(request) }
+
+        assertThat(run()).isEqualTo(Result.success())
+        assertDownloaded()
+    }
+
+    @Test
+    fun `runs before a wait still count towards giving up`() {
+        spentRuns = 11
+
+        assertThat(run()).isEqualTo(Result.failure())
+
+        assertFailed(OfflineDownloadError.INTERRUPTED)
+    }
+
+    @Test
+    fun `a server in a network without internet access is downloaded from`() {
+        networkCapabilities = emptySet()
+
+        assertThat(run()).isEqualTo(Result.success())
+
+        assertDownloaded()
+    }
+
+    @Test
+    fun `the login page of a Wi-Fi is not taken for the answer of the server`() {
+        runCutShort()
+        networkCapabilities = setOf(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+        server = { request, _ -> reply(request, 200, "text/html", Buffer().writeUtf8("<html/>"), 7L) }
+
+        assertThat(run(runAttempt = 3)).isEqualTo(Result.success())
+
+        assertThat(row.state).isEqualTo(OfflineDownloadStatus.QUEUED.storageValue)
+        assertThat(row.bytesDownloaded).isEqualTo(MEGABYTE.toLong())
+    }
+
+    @Test
     fun `a download stopped by Android waits with its part and resumes`() {
         stopAfter(MEGABYTE)
 
@@ -392,6 +477,43 @@ class CloudTrackDownloadWorkerTest {
 
         assertThat(row.errorCode).isEqualTo(OfflineDownloadError.NO_SPACE.code)
         assertThat(row.bytesDownloaded).isEqualTo(MEGABYTE.toLong())
+    }
+
+    @Test
+    fun `work that Android starts again while the queue is paused downloads nothing`() {
+        isPaused = true
+
+        assertThat(run()).isEqualTo(Result.success())
+
+        assertThat(requests).isEmpty()
+        assertThat(row.state).isEqualTo(OfflineDownloadStatus.QUEUED.storageValue)
+    }
+
+    @Test
+    fun `a download goes to the chosen volume and waits with its part when that is taken out`() {
+        val card = DownloadVolume("CARD", "SD card", File(filesDir, "card/cloud_downloads"))
+        device.volumes += card
+        runBlocking { device.preferences.setVolumeId(card.id) }
+        server = { request, _ ->
+            audioReply(request, failAfter = MEGABYTE) {
+                device.volumes.clear()
+                throw IOException("write failed: EIO")
+            }
+        }
+
+        assertThat(run(runAttempt = 3)).isEqualTo(Result.success())
+
+        assertThat(row.state).isEqualTo(OfflineDownloadStatus.QUEUED.storageValue)
+        assertThat(row.errorCode).isEqualTo(OfflineDownloadError.LOCATION_UNAVAILABLE.code)
+
+        device.volumes += card
+        server = { request, _ -> audioReply(request) }
+        run()
+
+        assertThat(requests.last().header("Range")).isEqualTo("bytes=$MEGABYTE-")
+        assertThat(row.state).isEqualTo(OfflineDownloadStatus.COMPLETE.storageValue)
+        assertThat(File(row.localPath!!).parentFile).isEqualTo(card.directory)
+        assertThat(File(row.localPath!!).readBytes().contentEquals(audio)).isTrue()
     }
 
     @Test

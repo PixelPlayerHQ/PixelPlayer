@@ -4,15 +4,20 @@ import com.pixel.player.data.database.FakeLocalPlaylistDao
 import com.pixel.player.data.database.TransitionDao
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SMART_PLAYLIST_SOURCE_LEGACY
+import com.pixel.player.data.playlist.moveInCustomOrder
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -27,10 +32,17 @@ class PlaylistPreferencesRepositoryTest {
 
     private lateinit var playlistDao: FakeLocalPlaylistDao
     private val transitionDao = mockk<TransitionDao>(relaxed = true)
+    private var customOrder = emptyList<String>()
     private val movedIds = MutableStateFlow<Map<String, String>>(emptyMap())
     private val userPreferences = mockk<UserPreferencesRepository>(relaxed = true) {
         every { movedPlaylistIdsFlow } returns movedIds
-        coEvery { rekeyPlaylist(any(), any()) } answers { movedIds.value += firstArg<String>() to secondArg<String>() }
+        coEvery { rekeyPlaylist(any(), any()) } answers {
+            movedIds.value += firstArg<String>() to secondArg<String>()
+            customOrder = moveInCustomOrder(customOrder, firstArg(), secondArg())
+        }
+        coEvery { editPlaylistsCustomOrder(any()) } answers {
+            customOrder = firstArg<(List<String>) -> List<String>>().invoke(customOrder)
+        }
     }
     private val equalizerPreferences = mockk<EqualizerPreferencesRepository>(relaxed = true)
 
@@ -179,6 +191,71 @@ class PlaylistPreferencesRepositoryTest {
     }
 
     @Test
+    fun `a deleted playlist gives up its place, and the copy of a server playlist keeps it`() = runTest {
+        val repository = repository(
+            Playlist(id = "app", name = "App", songIds = emptyList()),
+            Playlist(id = "server", name = "Server", songIds = emptyList(), source = "NAVIDROME"),
+        )
+        customOrder = listOf("app", "server", "other")
+
+        repository.deletePlaylist("app")
+        repository.deletePlaylist("server")
+
+        assertEquals(listOf("server", "other"), customOrder)
+    }
+
+    @Test
+    fun `playlists are put in the shown order, also when one got another id meanwhile`() = runTest {
+        val repository = repository(
+            Playlist(id = "a", name = "A", songIds = emptyList(), createdAt = 1L),
+            Playlist(id = "pending", name = "B", songIds = emptyList(), createdAt = 2L),
+            Playlist(id = "c", name = "C", songIds = emptyList(), createdAt = 3L),
+        )
+        repository.rekeyPlaylist("pending", "final", "NAVIDROME")
+
+        repository.reorderPlaylists(listOf("pending", "a", "c"))
+
+        assertEquals(listOf("final", "a", "c"), customOrder)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a reorder during a move to another id waits for it`() = runTest {
+        val repository = repository(
+            Playlist(id = "a", name = "A", songIds = emptyList()),
+            Playlist(id = "pending", name = "B", songIds = emptyList()),
+        )
+        customOrder = listOf("a", "pending")
+        val restOfMove = CompletableDeferred<Unit>()
+        coEvery { equalizerPreferences.rekeyPlaylistEqPreset(any(), any()) } coAnswers { restOfMove.await() }
+
+        launch { repository.rekeyPlaylist("pending", "final", "NAVIDROME") }
+        runCurrent()
+        launch { repository.reorderPlaylists(listOf("pending", "a")) }
+        runCurrent()
+        restOfMove.complete(Unit)
+        advanceUntilIdle()
+
+        assertEquals(listOf("final", "a"), customOrder)
+    }
+
+    @Test
+    fun `a backup order names a server playlist by its final id, once`() = runTest {
+        val repository = repository(
+            Playlist(id = "a", name = "A", songIds = emptyList()),
+            Playlist(id = "b", name = "B", songIds = emptyList()),
+            Playlist(id = "final", name = "C", songIds = emptyList(), source = "NAVIDROME"),
+            Playlist(id = "later", name = "D", songIds = emptyList(), source = "NAVIDROME"),
+        )
+        movedIds.value = mapOf("pending" to "final")
+        customOrder = listOf("later", "final", "b", "a")
+
+        repository.restorePlaylistsCustomOrder(listOf("a", "pending", "b"))
+
+        assertEquals(listOf("a", "final", "b", "later"), customOrder)
+    }
+
+    @Test
     fun `deleting a playlist deletes the cover only it used`(@TempDir filesDir: File) = runTest {
         val cover = File(filesDir, "playlist_cover_1.jpg").apply { writeText("jpg") }
         val repository = repository(
@@ -191,6 +268,26 @@ class PlaylistPreferencesRepositoryTest {
 
         repository.deletePlaylist("two")
         assertFalse(cover.exists())
+    }
+
+    @Test
+    fun `deleting a playlist deletes the custom icon only it used`(@TempDir filesDir: File) = runTest {
+        val icon = File(filesDir, "playlist_icon_1.png").apply { writeText("png") }
+        val foreign = File(filesDir, "photo.png").apply { writeText("png") }
+        val repository = repository(
+            Playlist(id = "one", name = "One", songIds = emptyList(), coverIconName = icon.path),
+            Playlist(id = "two", name = "Two", songIds = emptyList(), coverIconName = icon.path),
+            Playlist(id = "three", name = "Three", songIds = emptyList(), coverIconName = foreign.path),
+        )
+
+        repository.deletePlaylist("one")
+        assertTrue(icon.exists())
+
+        repository.deletePlaylist("two")
+        assertFalse(icon.exists())
+
+        repository.deletePlaylist("three")
+        assertTrue(foreign.exists())
     }
 
     @Test

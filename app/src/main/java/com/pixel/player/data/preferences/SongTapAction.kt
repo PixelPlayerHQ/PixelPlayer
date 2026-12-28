@@ -13,10 +13,13 @@ enum class SongTapAction(val storageKey: String) {
     /** Insert the song right after the one playing. */
     PLAY_NEXT("play_next"),
 
-    /** Append the song to the end of the queue. */
+    /** Insert the song after those queued by hand before it, ahead of the rest of the queue. */
     ADD_TO_QUEUE("add_to_queue"),
 
-    /** Ask each time with a sheet offering the three actions above. */
+    /** Append the song to the end of the queue. */
+    PLAY_LAST("play_last"),
+
+    /** Ask each time with a sheet offering the actions above. */
     ASK("ask");
 
     /**

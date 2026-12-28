@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">الفصول</string>
+    <string name="chapters_show">إظهار الفصول</string>
+    <string name="chapter_numbered">الفصل %1$d</string>
+    <string name="settings_chapter_skip_title">التخطي حسب الفصل</string>
+    <string name="settings_chapter_skip_subtitle">في الأغاني المقسّمة إلى فصول، ينتقل زرا التالي والسابق بين الفصول</string>
+</resources>

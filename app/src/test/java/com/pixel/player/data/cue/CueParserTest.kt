@@ -144,6 +144,26 @@ class CueParserTest {
     }
 
     @Test
+    fun `the title of a data track does not become the album's`() {
+        val sheet = CueParser.parse(
+            """
+            TITLE "Album"
+            PERFORMER "Band"
+            FILE "mixed.bin" BINARY
+              TRACK 01 MODE1/2352
+                TITLE "Data"
+                PERFORMER "Nobody"
+                INDEX 01 00:00:00
+              TRACK 02 AUDIO
+                INDEX 01 00:04:00
+            """.trimIndent()
+        )!!
+
+        assertEquals("Album", sheet.title)
+        assertEquals("Band", sheet.performer)
+    }
+
+    @Test
     fun `decodes Windows-1251 cue sheets`() {
         val text = """
             PERFORMER "Сплин"
@@ -255,5 +275,22 @@ class CueParserTest {
         val tracks = sheet.files.single().tracks
         assertEquals("Artist A", tracks[0].performer)
         assertEquals("Artist B", tracks[1].performer)
+    }
+
+    @Test
+    fun `tabs separate a command from its values like spaces do`() {
+        val sheet = CueParser.parse(
+            "TITLE\t\"Album\"\nREM\tDATE\t1979\nREM GENRE\tRock\nFILE\timage.flac\tWAVE\n" +
+                "\tTRACK\t01\tAUDIO\n\t\tTITLE\t\"One\"\n\t\tINDEX\t01\t00:00:00\n" +
+                "\tTRACK\t02\tAUDIO\n\t\tINDEX\t01\t01:00:00\n"
+        )!!
+
+        assertEquals("Album", sheet.title)
+        assertEquals(1979, sheet.year)
+        assertEquals("Rock", sheet.genre)
+        val file = sheet.files.single()
+        assertEquals("image.flac", file.fileName)
+        assertEquals("One", file.tracks[0].title)
+        assertEquals(listOf(0L, 60_000L), file.tracks.map { it.startMs })
     }
 }

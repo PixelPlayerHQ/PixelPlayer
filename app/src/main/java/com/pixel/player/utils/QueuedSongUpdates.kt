@@ -36,9 +36,7 @@ internal suspend fun updateQueuedSongs(
 }
 
 private fun MediaItem.withMetadataOf(song: Song): MediaItem {
-    val tagged = MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), MediaItemBuilder.playlistIdOf(this))
-    val originalPosition = MediaItemBuilder.originalPositionOf(this)
-    val updated = originalPosition?.let { MediaItemBuilder.withOriginalPosition(tagged, it) } ?: tagged
+    val updated = MediaItemBuilder.withEntryTagsOf(entry = this, item = MediaItemBuilder.build(song))
     return buildUpon().setMediaMetadata(updated.mediaMetadata).build()
 }
 

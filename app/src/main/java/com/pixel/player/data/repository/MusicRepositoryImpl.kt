@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -52,6 +53,7 @@ import com.pixel.player.data.model.FolderSource
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.worker.LocalSongStore
 import com.pixel.player.ui.theme.GenreThemeUtils
 import com.pixel.player.utils.GenreParser
 import com.pixel.player.utils.LogUtils
@@ -86,7 +88,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import androidx.paging.InvalidatingPagingSourceFactory
-import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
@@ -229,16 +230,13 @@ class MusicRepositoryImpl @Inject constructor(
         storageFilter: StorageFilter,
         minTracks: Int
     ): Flow<PagingData<Album>> {
-        return Pager(
-            config = defaultLibraryPagingConfig,
-            pagingSourceFactory = {
-                musicDao.getAlbumsPaginated(
-                    filterMode = storageFilter.toFilterMode(),
-                    sortOrder = sortOption.storageKey,
-                    minTracks = minTracks
-                )
-            }
-        ).flow.map { pagingData ->
+        return libraryPages(defaultLibraryPagingConfig, storageFilter, musicDao) {
+            musicDao.getAlbumsPaginated(
+                filterMode = storageFilter.toFilterMode(),
+                sortOrder = sortOption.storageKey,
+                minTracks = minTracks
+            )
+        }.map { pagingData ->
             pagingData.map { entity -> entity.toAlbum() }
         }.flowOn(Dispatchers.IO)
     }
@@ -271,8 +269,7 @@ class MusicRepositoryImpl @Inject constructor(
                 }
                 // Reloads around the visible rows; a new Pager would load the list from its top.
                 launch { folderArtworkChanges.collect { pagingSourceFactory.invalidate() } }
-                Pager(config = defaultLibraryPagingConfig, pagingSourceFactory = pagingSourceFactory)
-                    .flow
+                libraryPages(defaultLibraryPagingConfig, storageFilter, musicDao, pagingSourceFactory)
                     .collect { send(it) }
             }
         }.map { pagingData ->
@@ -392,11 +389,7 @@ class MusicRepositoryImpl @Inject constructor(
         musicDao.getFirstPlayableSong()?.toSong()
     }
 
-    private fun StorageFilter.toFilterMode(): Int = when (this) {
-        StorageFilter.ALL -> 0
-        StorageFilter.OFFLINE -> 1
-        StorageFilter.ONLINE -> 2
-    }
+    private fun StorageFilter.toFilterMode(): Int = value
 
     override fun getAlbumById(id: Long): Flow<Album?> {
         return musicDao.getAlbumById(id).map { it?.toAlbum() }
@@ -571,7 +564,8 @@ class MusicRepositoryImpl @Inject constructor(
         val matchingIds = SearchQueryBuilder.filter(rows, text) { foldText(it.name) }
             .filterNot { isSwitchedOffServerPlaylist(it.id) }
             .map { it.id }
-        return playlistPreferencesRepository.getPlaylistsOnce(matchingIds)
+        val places = matchingIds.withIndex().associate { (place, id) -> id to place }
+        return playlistPreferencesRepository.getPlaylistsOnce(matchingIds).sortedBy { places[it.id] }
     }
 
     private fun isSwitchedOffServerPlaylist(playlistId: String): Boolean =
@@ -598,13 +592,24 @@ class MusicRepositoryImpl @Inject constructor(
         }
 
         return when (filterType) {
-            SearchFilterType.ALL -> combine(songs(), albums(), artists(), playlists()) { songs, albums, artists, playlists ->
-                buildList {
-                    addAll(songs)
-                    addAll(albums)
-                    addAll(artists)
-                    addAll(playlists)
-                }
+            SearchFilterType.ALL -> flow<List<SearchResultItem>> {
+                // Decided once: a section that moved when the library changes would take the row
+                // the user is about to tap with it.
+                var sectionOrder: List<SearchFilterType>? = null
+                emitAll(
+                    combine(songs(), albums(), artists(), playlists()) { songs, albums, artists, playlists ->
+                        val sections = mapOf<SearchFilterType, List<SearchResultItem>>(
+                            SearchFilterType.SONGS to songs,
+                            SearchFilterType.ALBUMS to albums,
+                            SearchFilterType.ARTISTS to artists,
+                            SearchFilterType.PLAYLISTS to playlists
+                        )
+                        val order = sectionOrder ?: searchSectionOrder(searchTextOf(query), sections).also { found ->
+                            if (sections.values.any { it.isNotEmpty() }) sectionOrder = found
+                        }
+                        order.flatMap { sections.getValue(it) }
+                    }
+                )
             }
             SearchFilterType.SONGS -> songs()
             SearchFilterType.ALBUMS -> albums()
@@ -704,6 +709,22 @@ class MusicRepositoryImpl @Inject constructor(
 
     override val hiddenFolders: Flow<List<String>>
         get() = database.localSongDao().observeExcludedFolders().distinctUntilChanged()
+
+    private val localSongStore by lazy { LocalSongStore(database) }
+
+    override val hiddenSongs: Flow<List<Song>>
+        get() = localSongStore.hiddenSongs
+            .distinctUntilChanged()
+            .map { songs -> songs.map { it.toSong() } }
+            .flowOn(Dispatchers.IO)
+
+    override suspend fun hideSongs(songIds: Collection<String>) = withContext(Dispatchers.IO) {
+        localSongStore.hideSongs(songIds.mapNotNull(String::toLongOrNull))
+    }
+
+    override suspend fun showHiddenSongs(songIds: Collection<String>) = withContext(Dispatchers.IO) {
+        localSongStore.showSongs(songIds.mapNotNull(String::toLongOrNull))
+    }
 
     override suspend fun getSongsByIdsOnce(songIds: Collection<String>): List<Song> = withContext(Dispatchers.IO) {
         songIds.mapNotNull { it.toLongOrNull() }
@@ -829,6 +850,13 @@ class MusicRepositoryImpl @Inject constructor(
             .distinctUntilChanged()
     }
 
+    override fun getFavoriteSongOrderFlow(): Flow<List<Long>> =
+        favoritesDao.observeCustomOrder().distinctUntilChanged()
+
+    override suspend fun reorderFavoriteSongs(shownSongIds: List<Long>) = withContext(Dispatchers.IO) {
+        favoritesDao.saveCustomOrder(shownSongIds)
+    }
+
     override suspend fun toggleFavoriteStatus(songId: String): Boolean = withContext(Dispatchers.IO) {
         val id = songId.toLongOrNull() ?: return@withContext false
         val isFav = favoritesDao.isFavorite(id) ?: false
@@ -931,6 +959,8 @@ class MusicRepositoryImpl @Inject constructor(
     override suspend fun searchRemoteLyrics(song: Song): Result<Pair<String, List<LyricsSearchResult>>> {
         return lyricsRepository.searchRemote(song)
     }
+
+    override suspend fun composersOf(song: Song): List<String> = lyricsRepository.composersOf(song)
 
     override suspend fun searchRemoteLyricsByQuery(title: String, artist: String?): Result<Pair<String, List<LyricsSearchResult>>> {
         return lyricsRepository.searchRemoteByQuery(title, artist)

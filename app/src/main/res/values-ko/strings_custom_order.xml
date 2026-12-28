@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">사용자 지정 순서</string>
+    <string name="custom_order_change">순서 변경</string>
+    <string name="custom_order_move_to_top">%1$s 맨 위로 이동</string>
+    <string name="custom_order_save_failed">순서를 저장하지 못했습니다</string>
+</resources>

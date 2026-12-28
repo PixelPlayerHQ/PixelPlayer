@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Grille compacte</string>
+    <string name="setting_play_pause_matches_skip_title">Bouton de lecture assorti</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Donne au bouton de lecture la même couleur qu\'aux boutons Piste précédente et Piste suivante</string>
+    <string name="title_fonts_varied_albums_title">Titres d\'albums variés</string>
+    <string name="title_fonts_varied_albums_subtitle">La largeur, la graisse et l\'inclinaison changent d\'un titre d\'album à l\'autre. S\'applique à la police par défaut.</string>
+    <string name="edit_song_view_cover_art">Voir en plein écran</string>
+    <string name="setting_lyrics_keep_screen_on_title">Garder l\'écran allumé avec les paroles</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">L\'écran reste allumé tant que les paroles sont ouvertes. Pour ne le faire qu\'une fois, utilisez le menu des paroles.</string>
+</resources>

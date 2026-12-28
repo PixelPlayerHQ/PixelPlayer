@@ -49,6 +49,7 @@ import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.preferences.AlbumCardStyle
 import com.pixel.player.presentation.components.ExpressiveScrollBar
 import com.pixel.player.presentation.components.rememberScrollbarInset
 import com.pixel.player.presentation.components.MiniPlayerHeight
@@ -115,6 +116,7 @@ fun LibraryAlbumsTab(
     playerViewModel: PlayerViewModel,
     bottomBarHeight: Dp,
     isListView: Boolean,
+    cardStyle: AlbumCardStyle,
     currentAlbumSortOption: SortOption,
     onAlbumClick: (Long) -> Unit,
     isRefreshing: Boolean,
@@ -296,6 +298,7 @@ fun LibraryAlbumsTab(
                         AlbumGridItemRedesigned(
                             album = Album.empty(),
                             albumColorSchemePairFlow = EmptyColorSchemePairFlow,
+                            cardStyle = cardStyle,
                             onClick = {},
                             isLoading = true,
                             customShape = itemShape
@@ -434,10 +437,15 @@ fun LibraryAlbumsTab(
                                         )
                                     }
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow = rememberAlbumCardColorScheme(
-                                            albumArtUri = album.albumArtUriString,
-                                            themeStateHolder = playerViewModel.themeStateHolder
-                                        )
+                                        // A card without text shows no color, so none is made for it.
+                                        val albumSpecificColorSchemeFlow = if (cardStyle == AlbumCardStyle.COVER_ONLY) {
+                                            EmptyColorSchemePairFlow
+                                        } else {
+                                            rememberAlbumCardColorScheme(
+                                                albumArtUri = album.albumArtUriString,
+                                                themeStateHolder = playerViewModel.themeStateHolder
+                                            )
+                                        }
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
@@ -450,6 +458,7 @@ fun LibraryAlbumsTab(
                                         AlbumGridItemRedesigned(
                                             album = album,
                                             albumColorSchemePairFlow = albumSpecificColorSchemeFlow,
+                                            cardStyle = cardStyle,
                                             onClick = rememberedOnClick,
                                             isLoading = false,
                                             isSelectionMode = isSelectionMode,
@@ -464,6 +473,7 @@ fun LibraryAlbumsTab(
                                         AlbumGridItemRedesigned(
                                             album = Album.empty(),
                                             albumColorSchemePairFlow = EmptyColorSchemePairFlow,
+                                            cardStyle = cardStyle,
                                             onClick = {},
                                             isLoading = true,
                                             customShape = itemShape

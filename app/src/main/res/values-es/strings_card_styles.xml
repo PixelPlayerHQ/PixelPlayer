@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Tarjetas de álbum</string>
+    <string name="album_card_style_subtitle">Cómo se ven los álbumes en la cuadrícula de la biblioteca.</string>
+    <string name="album_card_style_fade">Fundido</string>
+    <string name="album_card_style_fade_desc">La portada se funde con el color de la tarjeta.</string>
+    <string name="album_card_style_clean">Portada completa</string>
+    <string name="album_card_style_clean_desc">La portada entera, con el título debajo.</string>
+    <string name="album_card_style_cover_only">Solo portada</string>
+    <string name="album_card_style_cover_only_desc">Únicamente la portada, sin texto.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Icono personalizado</string>
+    <string name="playlist_icon_custom_hint">Para usar tu propio icono, elige una imagen con fondo transparente.</string>
+    <string name="playlist_icon_needs_transparency">Esta imagen no tiene fondo transparente, así que solo se vería como un cuadrado relleno. Elige otra, por ejemplo un PNG con transparencia.</string>
+    <string name="playlist_icon_unusable">No se pudo usar esta imagen. Elige otra.</string>
+</resources>

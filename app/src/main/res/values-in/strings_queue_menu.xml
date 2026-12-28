@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Putar terakhir</string>
+    <string name="toast_playing_last">Diputar terakhir</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="other">%d lagu akan diputar terakhir</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Hanya %1$d album pertama yang akan diputar terakhir</string>
+    <string name="player_albums_will_play_last_format">%1$d album akan diputar terakhir</string>
+    <string name="setcat_add_to_queue_description">Menambahkan lagu setelah lagu yang sebelumnya Anda masukkan ke antrean, sebelum lagu lainnya.</string>
+    <string name="setcat_song_tap_ask_description">Menampilkan pilihan setiap kali Anda mengetuk lagu.</string>
+    <string name="song_menu_title">Menu lagu</string>
+    <string name="song_menu_subtitle">Pilih tindakan di menu tiga titik pada lagu dan urutannya.</string>
+    <string name="song_menu_visible_title">Tindakan yang terlihat</string>
+    <string name="song_menu_hidden_title">Tindakan tersembunyi</string>
+    <string name="song_menu_show_action">Tampilkan tindakan</string>
+    <string name="song_menu_hide_action">Sembunyikan tindakan</string>
+    <string name="song_menu_reset_title">Reset menu lagu</string>
+    <string name="song_menu_reset_body">Tampilkan semua tindakan dalam urutan default?</string>
+</resources>

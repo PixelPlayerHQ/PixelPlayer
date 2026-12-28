@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Kompakt ızgara</string>
+    <string name="setting_play_pause_matches_skip_title">Oynat düğmesi aynı renkte</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Oynat düğmesi, “Önceki parça” ve “Sonraki parça” düğmeleriyle aynı renkte olur</string>
+    <string name="title_fonts_varied_albums_title">Değişken albüm başlıkları</string>
+    <string name="title_fonts_varied_albums_subtitle">Albüm başlıklarının genişliği, kalınlığı ve eğikliği birbirinden farklı olur. Varsayılan yazı tipi için geçerlidir.</string>
+    <string name="edit_song_view_cover_art">Tam ekran görüntüle</string>
+    <string name="setting_lyrics_keep_screen_on_title">Şarkı sözlerinde ekranı açık tut</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Şarkı sözleri açık olduğu sürece ekran kapanmaz. Bunu yalnızca bir kez yapmak için şarkı sözleri menüsünü kullanın.</string>
+</resources>

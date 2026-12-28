@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">Als Letztes abspielen</string>
+    <string name="toast_playing_last">Wird als Letztes gespielt</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="one">%d Song wird als Letztes gespielt</item>
+        <item quantity="other">%d Songs werden als Letztes gespielt</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">Nur die ersten %1$d Alben werden als Letztes gespielt</string>
+    <string name="player_albums_will_play_last_format">Alben, die als Letztes laufen: %1$d</string>
+    <string name="setcat_add_to_queue_description">Fügt den Titel nach den bereits von dir hinzugefügten ein, vor allen übrigen.</string>
+    <string name="setcat_song_tap_ask_description">Zeigt bei jedem Tippen auf einen Song die Auswahl an.</string>
+    <string name="song_menu_title">Song-Menü</string>
+    <string name="song_menu_subtitle">Wähle die Aktionen im Drei-Punkte-Menü eines Songs und ihre Reihenfolge.</string>
+    <string name="song_menu_visible_title">Sichtbare Aktionen</string>
+    <string name="song_menu_hidden_title">Ausgeblendete Aktionen</string>
+    <string name="song_menu_show_action">Aktion anzeigen</string>
+    <string name="song_menu_hide_action">Aktion ausblenden</string>
+    <string name="song_menu_reset_title">Song-Menü zurücksetzen</string>
+    <string name="song_menu_reset_body">Alle Aktionen in der Standardreihenfolge anzeigen?</string>
+</resources>

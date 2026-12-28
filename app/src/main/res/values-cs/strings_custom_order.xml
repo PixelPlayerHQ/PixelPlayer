@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Vlastní pořadí</string>
+    <string name="custom_order_change">Změnit pořadí</string>
+    <string name="custom_order_move_to_top">Přesunout %1$s úplně nahoru</string>
+    <string name="custom_order_save_failed">Pořadí se nepodařilo uložit</string>
+</resources>

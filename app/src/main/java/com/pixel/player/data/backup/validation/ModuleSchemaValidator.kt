@@ -119,6 +119,7 @@ class ModuleSchemaValidator @Inject constructor(
             BackupSection.ARTIST_IMAGES -> validateArtistImage(index, obj, problems)
             BackupSection.TRANSITIONS -> validateTransition(index, obj, problems)
             BackupSection.AUDIO_BOOKMARKS -> validateAudioBookmark(index, obj, problems)
+            BackupSection.HIDDEN_SONGS -> validateHiddenSong(index, obj, problems)
             // Only backups from before playlists had their own format have them as an array.
             BackupSection.PLAYLISTS,
             BackupSection.GLOBAL_SETTINGS,
@@ -259,6 +260,12 @@ class ModuleSchemaValidator @Inject constructor(
         val timestamp = readNumericField(obj, "timestampMs", "timestamp_ms")
         if (timestamp.present && (timestamp.value == null || timestamp.value < 0)) {
             problems.warn("INVALID_TIMESTAMP", "AudioBookmarks[$index]: invalid timestampMs")
+        }
+    }
+
+    private fun validateHiddenSong(index: Int, obj: JsonObject, problems: Problems) {
+        if ((readNumericField(obj, "songId").value ?: 0L) <= 0L) {
+            problems.warn("INVALID_SONG_ID", "HiddenSongs[$index]: invalid songId")
         }
     }
 

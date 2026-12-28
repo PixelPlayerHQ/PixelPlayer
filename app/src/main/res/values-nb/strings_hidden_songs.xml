@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Skjul fra biblioteket</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Skjule %1$d sang?</item>
+        <item quantity="other">Skjule %1$d sanger?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Skjulte sanger vises ikke i biblioteket, søk, spillelister eller mikser. Filene og avspillingene beholdes, og sanger du har likt, er fortsatt likt. Du kan hente dem tilbake i Innstillinger &gt; Musikkadministrasjon &gt; Skjulte sanger.</string>
+    <string name="hide_songs_dialog_confirm">Skjul</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d sang skjult fra biblioteket</item>
+        <item quantity="other">%1$d sanger skjult fra biblioteket</item>
+    </plurals>
+    <string name="hidden_songs_title">Skjulte sanger</string>
+    <string name="hidden_songs_subtitle">Se sangene du har skjult, og hent dem tilbake</string>
+    <string name="hidden_songs_description">Disse sangene holdes utenfor biblioteket ditt. Når du viser dem igjen, er de tilbake blant likte sanger og i spillelistene der de var, med avspillingene i behold.</string>
+    <string name="hidden_songs_show">Vis igjen</string>
+    <string name="hidden_songs_show_all">Vis alle igjen</string>
+    <string name="cd_hidden_songs_show">Vis %1$s igjen</string>
+    <string name="hidden_songs_empty_title">Ingen skjulte sanger</string>
+    <string name="hidden_songs_empty_body">Åpne menyen til en sang og velg «Skjul fra biblioteket» for å skjule den.</string>
+    <string name="backup_section_hidden_songs">Skjulte sanger</string>
+    <string name="backup_section_hidden_songs_desc">Sanger du har skjult fra biblioteket.</string>
+</resources>

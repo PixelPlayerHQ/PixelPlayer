@@ -16,7 +16,7 @@ enum class KeepPlayingSource {
     fun isShownBy(filter: StorageFilter): Boolean = when (filter) {
         StorageFilter.ALL -> true
         StorageFilter.OFFLINE -> this == LOCAL
-        StorageFilter.ONLINE -> this != LOCAL
+        StorageFilter.ONLINE, StorageFilter.DOWNLOADED -> this != LOCAL
     }
 
     companion object {

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">إخفاء من المكتبة</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="zero">هل تريد إخفاء الأغاني؟</item>
+        <item quantity="one">هل تريد إخفاء أغنية واحدة؟</item>
+        <item quantity="two">هل تريد إخفاء أغنيتين؟</item>
+        <item quantity="few">هل تريد إخفاء %1$d أغانٍ؟</item>
+        <item quantity="many">هل تريد إخفاء %1$d أغنية؟</item>
+        <item quantity="other">هل تريد إخفاء %1$d أغنية؟</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">لا تظهر الأغاني المخفية في المكتبة أو البحث أو قوائم التشغيل أو المزيجات. ستبقى ملفاتها وإعجاباتها ومرات تشغيلها محفوظة. يمكنك إعادتها من الإعدادات &gt; إدارة الموسيقى &gt; الأغاني المخفية.</string>
+    <string name="hide_songs_dialog_confirm">إخفاء</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="zero">لم يتم إخفاء أي أغنية من المكتبة</item>
+        <item quantity="one">تم إخفاء أغنية واحدة من المكتبة</item>
+        <item quantity="two">تم إخفاء أغنيتين من المكتبة</item>
+        <item quantity="few">تم إخفاء %1$d أغانٍ من المكتبة</item>
+        <item quantity="many">تم إخفاء %1$d أغنية من المكتبة</item>
+        <item quantity="other">تم إخفاء %1$d أغنية من المكتبة</item>
+    </plurals>
+    <string name="hidden_songs_title">الأغاني المخفية</string>
+    <string name="hidden_songs_subtitle">اعرض الأغاني التي أخفيتها وأعد إظهارها</string>
+    <string name="hidden_songs_description">لا تظهر هذه الأغاني في مكتبتك. عند إظهارها مجدداً، تعود مع إعجاباتها ومرات تشغيلها وأماكنها في قوائم التشغيل.</string>
+    <string name="hidden_songs_show">إظهار مجدداً</string>
+    <string name="hidden_songs_show_all">إظهار الكل مجدداً</string>
+    <string name="cd_hidden_songs_show">إظهار %1$s مجدداً</string>
+    <string name="hidden_songs_empty_title">لا توجد أغانٍ مخفية</string>
+    <string name="hidden_songs_empty_body">لإخفاء أغنية، افتح قائمتها واختر «إخفاء من المكتبة».</string>
+    <string name="backup_section_hidden_songs">الأغاني المخفية</string>
+    <string name="backup_section_hidden_songs_desc">الأغاني التي أخفيتها من المكتبة.</string>
+</resources>

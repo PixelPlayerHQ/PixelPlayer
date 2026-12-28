@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">从曲库中隐藏</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="other">隐藏 %1$d 首歌曲？</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">隐藏的歌曲不会出现在曲库、搜索、歌单或混音中。它们的文件、喜欢标记和播放次数都会保留。你可以在 设置＞音乐库管理＞隐藏的歌曲 中恢复显示。</string>
+    <string name="hide_songs_dialog_confirm">隐藏</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="other">已从曲库中隐藏 %1$d 首歌曲</item>
+    </plurals>
+    <string name="hidden_songs_title">隐藏的歌曲</string>
+    <string name="hidden_songs_subtitle">查看你隐藏的歌曲并恢复显示</string>
+    <string name="hidden_songs_description">这些歌曲不会出现在你的曲库中。恢复显示后，它们的喜欢标记、播放次数和在歌单中的位置都会一并恢复。</string>
+    <string name="hidden_songs_show">恢复显示</string>
+    <string name="hidden_songs_show_all">全部恢复显示</string>
+    <string name="cd_hidden_songs_show">恢复显示 %1$s</string>
+    <string name="hidden_songs_empty_title">没有隐藏的歌曲</string>
+    <string name="hidden_songs_empty_body">要隐藏歌曲，请打开其菜单并选择“从曲库中隐藏”。</string>
+    <string name="backup_section_hidden_songs">隐藏的歌曲</string>
+    <string name="backup_section_hidden_songs_desc">你从曲库中隐藏的歌曲。</string>
+</resources>

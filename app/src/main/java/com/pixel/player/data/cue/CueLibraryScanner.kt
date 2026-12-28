@@ -68,9 +68,7 @@ class CueLibraryScanner @Inject constructor(
 
             for ((dir, dirImages) in imagesByDir.toSortedMap()) {
                 if (dir in visitedFolders) continue
-                // A CUE album is one image (sometimes one per disc) in its own folder. Skipping
-                // ordinary multi-track folders keeps the tree queries rare on every sync.
-                if (dirImages.size > MAX_IMAGES_PER_CUE_FOLDER) continue
+                if (!mayHoldCueImage(dirImages.map { it.durationMs })) continue
                 val folderDocId = documentIdForFolder(dir, roots) ?: continue
                 if (!isUnderTree(folderDocId, treeRoot)) continue
                 visitedFolders += dir
@@ -102,7 +100,7 @@ class CueLibraryScanner @Inject constructor(
                     val cueModifiedSeconds = normalizeEpochSeconds(doc.lastModifiedMs)
                     for (file in sheet.files) {
                         if (!shouldClaimCueFile(file)) continue
-                        val image = resolveImage(file.fileName, dir, dirImages) ?: continue
+                        val image = resolveImage(file.fileName, dir, imagesByDir) ?: continue
                         if (image.path in claimed) continue
                         val trackSongs = buildTracks(
                             cuePath = cuePath,
@@ -128,12 +126,13 @@ class CueLibraryScanner @Inject constructor(
         image: CueImage,
         cueModifiedSeconds: Long,
     ): List<RawSongData> {
+        // Without its length the last track has no end. Leaving that track out would hide its audio,
+        // so the image stays one song.
+        if (image.durationMs <= 0L) return emptyList()
         val result = ArrayList<RawSongData>(file.tracks.size)
-        val imageDurationMs = image.durationMs.takeIf { it > 0L }
         for (track in file.tracks) {
             val start = track.startMs
-            val rawEnd = track.endMs ?: imageDurationMs ?: continue
-            val end = if (imageDurationMs != null) minOf(rawEnd, imageDurationMs) else rawEnd
+            val end = minOf(track.endMs ?: image.durationMs, image.durationMs)
             if (end <= start) continue
             val number = track.number
             val title = track.title?.trim()?.takeIf { it.isNotEmpty() }
@@ -170,9 +169,14 @@ class CueLibraryScanner @Inject constructor(
         return result
     }
 
-    private fun resolveImage(fileName: String, dir: String, dirImages: List<CueImage>): CueImage? {
-        val path = resolveCueImagePath(fileName, dir, dirImages.map { it.path }) ?: return null
-        return dirImages.firstOrNull { it.path == path }
+    private fun resolveImage(fileName: String, dir: String, imagesByDir: Map<String, List<CueImage>>): CueImage? {
+        val folder = cueImageFolder(fileName, dir)
+        // Shared storage does not tell the case of names apart.
+        val images = imagesByDir[folder]
+            ?: imagesByDir.entries.firstOrNull { it.key.equals(folder, ignoreCase = true) }?.value
+            ?: return null
+        val path = resolveCueImagePath(fileName, dir, images.map { it.path }) ?: return null
+        return images.firstOrNull { it.path == path }
     }
 
     private data class CueImage(
@@ -376,9 +380,19 @@ class CueLibraryScanner @Inject constructor(
 
     private companion object {
         const val MAX_CUE_BYTES = 512 * 1024
-        const val MAX_IMAGES_PER_CUE_FOLDER = 4
     }
 }
+
+private const val MAX_FILES_PER_CUE_FOLDER = 4
+private const val MIN_CUE_IMAGE_MS = 15 * 60_000L
+
+/**
+ * Whether a folder with audio files of these [durationsMs] is searched for sheets. An album image
+ * lies alone or with a few others, or is at least long, as in a box set with one per disc. Leaving
+ * out ordinary folders full of songs keeps the queries to the folders few on every sync.
+ */
+internal fun mayHoldCueImage(durationsMs: List<Long>): Boolean =
+    durationsMs.size <= MAX_FILES_PER_CUE_FOLDER || durationsMs.any { it >= MIN_CUE_IMAGE_MS }
 
 /**
  * A CUE file is only turned into virtual tracks when it splits its image into more than one
@@ -388,26 +402,35 @@ class CueLibraryScanner @Inject constructor(
 internal fun shouldClaimCueFile(file: CueFile): Boolean = file.tracks.size > 1
 
 /**
- * Finds the audio file a sheet's `FILE` line names among the audio files of its folder.
- * An exact name (or path) wins. Sheets often keep an old extension after the rip was converted,
- * so a single file with the same name stem fits; several candidates are too ambiguous to guess.
+ * The folder in which a sheet in [dir] expects the file of its `FILE` line. A full path comes from
+ * the computer the disc was ripped on and says nothing here, so such a file is expected next to
+ * the sheet.
+ */
+internal fun cueImageFolder(fileName: String, dir: String): String {
+    val name = cueImageName(fileName)
+    val isFullPath = name.startsWith('/') || DRIVE_LETTER.containsMatchIn(name)
+    if (isFullPath || '/' !in name) return dir
+    return File(dir, name).normalize().parent ?: dir
+}
+
+private fun cueImageName(fileName: String): String = fileName.trim().trim('"').replace('\\', '/')
+
+private val DRIVE_LETTER = Regex("^[A-Za-z]:")
+
+/**
+ * Finds the audio file a sheet's `FILE` line names among [imagePaths], and only in its
+ * [cueImageFolder]: a file of the same name in another folder is another recording. An exact name
+ * wins. Sheets often keep an old extension after the rip was converted, so a single file with the
+ * same name stem fits; several candidates are too ambiguous to guess.
  */
 internal fun resolveCueImagePath(fileName: String, dir: String, imagePaths: List<String>): String? {
-    val name = fileName.trim().trim('"')
-    if (name.isEmpty()) return null
-    val normalized = name.replace('\\', '/')
-    if (normalized.contains('/')) {
-        val wanted = File(dir, normalized).normalize().path
-        imagePaths.firstOrNull { it == wanted }?.let { return it }
-    }
-    val baseName = normalized.substringAfterLast('/')
-    imagePaths.firstOrNull { File(it).name.equals(baseName, ignoreCase = true) }?.let { return it }
+    val baseName = cueImageName(fileName).substringAfterLast('/')
+    val folder = cueImageFolder(fileName, dir)
+    val images = imagePaths.map(::File).filter { it.parent.equals(folder, ignoreCase = true) }
+    images.firstOrNull { it.name.equals(baseName, ignoreCase = true) }?.let { return it.path }
     val stem = baseName.substringBeforeLast('.')
     if (stem.isEmpty()) return null
-    return imagePaths.filter {
-        val imageName = File(it).name
-        imageName.substringBeforeLast('.').equals(stem, ignoreCase = true)
-    }.singleOrNull()
+    return images.singleOrNull { it.name.substringBeforeLast('.').equals(stem, ignoreCase = true) }?.path
 }
 
 /** Result of reading the linked CUE folders in one sync. */
@@ -427,6 +450,9 @@ internal data class CueScanResult(
  */
 internal const val CUE_SONG_ID_BASE = 1L shl 60
 internal const val CUE_SONG_ID_SPAN = 1L shl 59
+
+/** Whether [songId] is a track of a CUE sheet, whose file is known to MediaStore under another id. */
+internal fun isCueSongId(songId: Long): Boolean = songId in CUE_SONG_ID_BASE until CUE_SONG_ID_BASE + CUE_SONG_ID_SPAN
 
 /** Stable id of one CUE track, derived from the sheet path, image name and track number. */
 fun cueTrackId(key: String): Long {

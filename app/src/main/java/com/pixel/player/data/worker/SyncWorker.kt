@@ -310,9 +310,11 @@ constructor(
                     // user linked; their album images are then left to the sheets instead of
                     // being indexed as one long song each.
                     val cueScan = loadCueSheets(directoryResolver)
-                    val validCueSongIds = cueScan.songs.mapTo(HashSet()) { it.id }
 
                     val reconciliation = reconcileWithMediaStore(directoryResolver, cueScan.claimedImagePaths)
+                    val cueTracksChanged = localScanCommitMutex.withLock {
+                        localSongStore.reconcileCueTracks(cueScan.songs)
+                    }
                     songIdMoves.clearCachedCovers()
 
                     val isFreshInstall = musicDao.getSongCount().first() == 0
@@ -419,14 +421,8 @@ constructor(
                         return@withContext Result.retry()
                     }
 
-                    val staleCueSongIds = musicDao.getCueSongIds().filter { it !in validCueSongIds }
-                    if (staleCueSongIds.isNotEmpty()) {
-                        Timber.tag(TAG).i("Removing ${staleCueSongIds.size} song(s) of CUE sheets that are gone")
-                        musicDao.removeStaleCueSongs(staleCueSongIds)
-                    }
-
                     val libraryChanged = syncPlan.resetExistingLocalData ||
-                        reconciliation.removedSongs || scan.scannedCount > 0 || staleCueSongIds.isNotEmpty()
+                        reconciliation.removedSongs || scan.scannedCount > 0 || cueTracksChanged
                     // Also when this run changed nothing: an earlier one can have been stopped
                     // after it stored the song that a deleted one turned into.
                     localSongStore.relinkDeletedSongs()
@@ -642,22 +638,24 @@ constructor(
         }
         val library = localSongStore.getLibraryFiles()
         val libraryById = library.associateBy { it.id }
-        val hasNewOrMovedFiles = visible.values.any { file ->
+        fun hasNewOrMovedFiles(hiddenIds: Set<Long>) = visible.values.any { file ->
             val stored = libraryById[file.id]
-            stored == null || (file.path != null && file.path != stored.filePath)
+            if (stored == null) file.id !in hiddenIds else file.path != null && file.path != stored.filePath
         }
 
         val removed = localSongStore.getRemovedSongs()
         val everySongHasItsFile = library.all { song ->
             visible[song.id]?.let { it.path == null || it.path == song.filePath } == true
         }
-        if (everySongHasItsFile && removed.isEmpty()) return@withLock Reconciliation(false, hasNewOrMovedFiles)
+        if (everySongHasItsFile && removed.isEmpty()) {
+            return@withLock Reconciliation(false, hasNewOrMovedFiles(localSongStore.getHiddenSongIds()))
+        }
 
         // An incomplete snapshot can't tell a deleted file from a row whose ID could not be read.
         val all = if (matching.complete) readMediaStoreFiles(selection = null, selectionArgs = null) else matching
         if (!all.complete) {
             Timber.tag(TAG).w("MediaStore ID snapshot incomplete; skipping deleted-song cleanup this run")
-            return@withLock Reconciliation(false, hasNewOrMovedFiles)
+            return@withLock Reconciliation(false, hasNewOrMovedFiles(localSongStore.getHiddenSongIds()))
         }
 
         val mountedVolumes = HashMap<String, Boolean>()
@@ -672,7 +670,9 @@ constructor(
                 mountedVolumes.getOrPut(volume) { isOnMountedVolume(File(path)) } && isFileGone(path)
             }
         )
-        if (changes.isEmpty) return@withLock Reconciliation(false, hasNewOrMovedFiles)
+        if (changes.isEmpty) {
+            return@withLock Reconciliation(false, hasNewOrMovedFiles(localSongStore.getHiddenSongIds()))
+        }
 
         Timber.tag(TAG).i(
             "Local songs without their file: ${changes.hiddenIds.size} hidden, " +
@@ -686,7 +686,8 @@ constructor(
         localSongStore.applyChanges(changes)
         Reconciliation(
             removedSongs = changes.hiddenIds.isNotEmpty() || changes.deletedIds.isNotEmpty(),
-            hasNewOrMovedFiles = hasNewOrMovedFiles
+            // Read after the changes, which gave hidden songs the new ids of their files.
+            hasNewOrMovedFiles = hasNewOrMovedFiles(localSongStore.getHiddenSongIds())
         )
     }
 
@@ -1155,9 +1156,11 @@ constructor(
                     }
                 } ?: error("Unable to query MediaStore audio")
 
-        // CUE tracks are checked against the stored rows like every other file: they change when
-        // the sheet (or its image) changes, which bumps their mediaStoreDateModified.
+        // CUE tracks are checked against the stored rows like every other file, by what the sheet
+        // says about them too: see isSongUnchanged.
         rawDataList.addAll(cueScan.songs)
+        val hiddenIds = localSongStore.getHiddenSongIds()
+        if (hiddenIds.isNotEmpty()) rawDataList.removeAll { it.id in hiddenIds }
         val songs = if (forceProcessAll) {
             rawDataList
         } else {

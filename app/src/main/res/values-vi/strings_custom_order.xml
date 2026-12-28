@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">Thứ tự tùy chỉnh</string>
+    <string name="custom_order_change">Đổi thứ tự</string>
+    <string name="custom_order_move_to_top">Chuyển %1$s lên đầu</string>
+    <string name="custom_order_save_failed">Không thể lưu thứ tự</string>
+</resources>

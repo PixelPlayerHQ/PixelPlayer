@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Griglia compatta</string>
+    <string name="setting_play_pause_matches_skip_title">Pulsante di riproduzione coordinato</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Dà al pulsante di riproduzione lo stesso colore di Traccia precedente e Traccia successiva</string>
+    <string name="title_fonts_varied_albums_title">Titoli degli album sempre diversi</string>
+    <string name="title_fonts_varied_albums_subtitle">I titoli degli album variano per larghezza, spessore e inclinazione. Si applica al font predefinito.</string>
+    <string name="edit_song_view_cover_art">Vedi a schermo intero</string>
+    <string name="setting_lyrics_keep_screen_on_title">Mantieni lo schermo acceso con i testi</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Lo schermo resta acceso ogni volta che i testi sono aperti. Per farlo una sola volta, usa il menu dei testi.</string>
+</resources>

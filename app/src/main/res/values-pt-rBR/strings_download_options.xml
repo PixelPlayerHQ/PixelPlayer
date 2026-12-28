@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">Downloads</string>
+    <string name="lib_empty_songs_downloaded_title">Nenhuma música baixada</string>
+    <string name="lib_empty_albums_downloaded_title">Nenhum álbum baixado</string>
+    <string name="lib_empty_artists_downloaded_title">Nenhum artista baixado</string>
+    <string name="lib_empty_liked_downloaded_title">Nenhuma música curtida baixada</string>
+    <string name="lib_empty_downloaded_subtitle">As músicas que você baixar do seu servidor aparecerão aqui.</string>
+    <string name="download_artist">Baixar artista</string>
+    <string name="download_paused">Pausado</string>
+    <string name="download_pause_all">Pausar todos</string>
+    <string name="download_resume_all">Retomar todos</string>
+    <string name="download_retry_all">Tentar todos novamente</string>
+    <string name="download_cancel_queued">Cancelar pendentes</string>
+    <string name="download_cancel_queued_title">Cancelar os downloads pendentes?</string>
+    <string name="download_cancel_queued_description">Todas as faixas em espera sairão da fila. Os downloads em andamento continuarão.</string>
+    <string name="download_cancel_queued_paused_description">Todas as faixas pausadas sairão da fila, e o que já foi baixado delas será excluído.</string>
+    <string name="download_keep_queued">Manter</string>
+    <string name="download_queue_paused_title">Os downloads estão pausados</string>
+    <string name="download_queue_paused_description">Novos downloads são adicionados à fila e começam quando você a retomar.</string>
+    <string name="download_queue_change_failed">Não foi possível alterar a fila de downloads. Tente novamente.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="one">Os downloads estão pausados. %1$d faixa foi adicionada à fila.</item>
+        <item quantity="many">Os downloads estão pausados. %1$d faixas foram adicionadas à fila.</item>
+        <item quantity="other">Os downloads estão pausados. %1$d faixas foram adicionadas à fila.</item>
+    </plurals>
+    <string name="download_location_title">Local dos downloads</string>
+    <string name="download_location_search_subtitle">Salve os downloads no armazenamento interno ou em um cartão SD</string>
+    <string name="download_location_description">Os novos downloads são salvos aqui. Arquivos em um cartão SD ou armazenamento USB podem ser lidos por outros aplicativos com acesso ao armazenamento. Desinstalar o PixelPlayer exclui esses arquivos.</string>
+    <string name="download_location_no_volume">Insira um cartão SD ou conecte um armazenamento USB para salvar os downloads nele.</string>
+    <string name="download_location_free_space">%1$s livres</string>
+    <string name="download_location_other_volume">Cartão SD ou armazenamento USB</string>
+    <string name="download_volume_not_connected">Armazenamento não conectado</string>
+    <string name="download_location_unavailable">Os novos downloads aguardam até que este armazenamento seja conectado de novo. Até lá, as músicas salvas nele são reproduzidas em streaming.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="one">%1$d download está salvo em outro local.</item>
+        <item quantity="many">%1$d downloads estão salvos em outro local.</item>
+        <item quantity="other">%1$d downloads estão salvos em outro local.</item>
+    </plurals>
+    <string name="download_location_move">Mover para cá</string>
+    <string name="download_location_moving">Movendo downloads</string>
+    <string name="download_location_move_progress">%1$d de %2$d</string>
+    <string name="download_location_stop_moving">Parar</string>
+    <string name="download_location_move_no_space">Não havia espaço livre suficiente para todos os downloads.</string>
+    <string name="download_location_move_failed">Não foi possível mover alguns downloads. Eles continuam tocando de onde estão.</string>
+    <string name="download_export_folder_description">Escolha uma pasta, como Music, para salvar também uma cópia separada dos novos downloads.</string>
+</resources>

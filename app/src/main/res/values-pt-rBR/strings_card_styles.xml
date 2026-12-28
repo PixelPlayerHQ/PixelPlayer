@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Cartões de álbum</string>
+    <string name="album_card_style_subtitle">Como os álbuns aparecem na grade da biblioteca.</string>
+    <string name="album_card_style_fade">Esmaecer</string>
+    <string name="album_card_style_fade_desc">A capa se dissolve na cor do cartão.</string>
+    <string name="album_card_style_clean">Capa inteira</string>
+    <string name="album_card_style_clean_desc">A capa completa, com o título abaixo.</string>
+    <string name="album_card_style_cover_only">Só a capa</string>
+    <string name="album_card_style_cover_only_desc">Apenas a capa, sem texto.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Ícone personalizado</string>
+    <string name="playlist_icon_custom_hint">Para usar seu próprio ícone, escolha uma imagem com fundo transparente.</string>
+    <string name="playlist_icon_needs_transparency">Esta imagem não tem fundo transparente, então apareceria apenas como um quadrado preenchido. Escolha outra, como um PNG com transparência.</string>
+    <string name="playlist_icon_unusable">Não foi possível usar esta imagem. Escolha outra.</string>
+</resources>

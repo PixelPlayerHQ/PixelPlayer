@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Skryť z knižnice</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Skryť %1$d skladbu?</item>
+        <item quantity="few">Skryť %1$d skladby?</item>
+        <item quantity="many">Skryť %1$d skladby?</item>
+        <item quantity="other">Skryť %1$d skladieb?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Skryté skladby sa nezobrazujú v knižnici, vyhľadávaní, zoznamoch skladieb ani mixoch. Ich súbory, označenie ako obľúbené aj počty prehratí zostanú zachované. Vrátiť ich môžete v časti Nastavenia › Správa hudby › Skryté skladby.</string>
+    <string name="hide_songs_dialog_confirm">Skryť</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">Z knižnice sa skryla %1$d skladba</item>
+        <item quantity="few">Z knižnice sa skryli %1$d skladby</item>
+        <item quantity="many">Z knižnice sa skrylo %1$d skladby</item>
+        <item quantity="other">Z knižnice sa skrylo %1$d skladieb</item>
+    </plurals>
+    <string name="hidden_songs_title">Skryté skladby</string>
+    <string name="hidden_songs_subtitle">Pozrite si skladby, ktoré ste skryli, a vráťte ich späť</string>
+    <string name="hidden_songs_description">Tieto skladby sa v knižnici nezobrazujú. Keď ich znova zobrazíte, vrátia sa aj s označením ako obľúbené, počtom prehratí a miestom v zoznamoch skladieb.</string>
+    <string name="hidden_songs_show">Znova zobraziť</string>
+    <string name="hidden_songs_show_all">Znova zobraziť všetko</string>
+    <string name="cd_hidden_songs_show">Znova zobraziť %1$s</string>
+    <string name="hidden_songs_empty_title">Žiadne skryté skladby</string>
+    <string name="hidden_songs_empty_body">Ak chcete skladbu skryť, otvorte jej ponuku a vyberte „Skryť z knižnice“.</string>
+    <string name="backup_section_hidden_songs">Skryté skladby</string>
+    <string name="backup_section_hidden_songs_desc">Skladby, ktoré ste skryli z knižnice.</string>
+</resources>

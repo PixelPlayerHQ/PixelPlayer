@@ -25,8 +25,8 @@ data class CueTrack(
     /** `INDEX 01`: where the track itself begins. */
     val startMs: Long,
     /**
-     * Where the track ends: the next track's `INDEX 00` pregap when it has one, otherwise its
-     * `INDEX 01`. Null for the last track of the file; the caller fills in the file duration.
+     * Where the track ends: the next track's `INDEX 01`, so a pregap stays with the track before
+     * it. Null for the last track of the file; the caller fills in the file duration.
      */
     val endMs: Long?,
 )

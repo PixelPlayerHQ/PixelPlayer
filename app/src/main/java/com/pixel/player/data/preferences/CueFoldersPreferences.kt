@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -21,7 +22,7 @@ class CueFoldersPreferences @Inject constructor(
 ) {
     val foldersFlow: Flow<List<String>> = dataStore.data.map { preferences ->
         preferences[KEY].orEmpty().sorted()
-    }
+    }.distinctUntilChanged()
 
     suspend fun folders(): List<String> = foldersFlow.first()
 

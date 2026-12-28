@@ -1393,6 +1393,9 @@ private fun LyricsPlaybackSeekBar(
 /** Room inside a synced line's bounds for the glow of its words, which are clipped to them. */
 internal val SyncedLineInset = 12.dp
 
+/** Extra space below a line when the singing pauses after it. */
+private val PauseGap = 24.dp
+
 /** How far a line may trail the scroll, so a long jump does not tear the list apart. */
 private val MaxCascadeOffset = 96.dp
 
@@ -1462,6 +1465,9 @@ fun SyncedLyricsList(
             resolveLitLines(lines = lines, lineEndTimesMs = lineEndTimesMs, position = positionProvider())
         }
     }
+    val pauseGaps by rememberUpdatedState(
+        remember(lines, showBackgroundVocals) { resolvePauseGaps(lines, showBackgroundVocals) }
+    )
     val linesHaveMultipleVoices = remember(lines) { hasMultipleVoices(lines) }
     val useDuetLayout = duetLayoutEnabled && linesHaveMultipleVoices
     val looks = remember(textStyle, typography, useAnimatedLyrics, density) {
@@ -1485,11 +1491,14 @@ fun SyncedLyricsList(
     val latestLineIndex by rememberUpdatedState(currentLineIndex)
     val latestIsPlaying by rememberUpdatedState(isPlaying)
     val highlightOffsetPx = with(density) { highlightOffsetDp.toPx() }
+    val pauseGapPx = with(density) { PauseGap.roundToPx() }
     val snapperLayoutInfo = rememberLazyListSnapperLayoutInfo(
         lazyListState = listState,
         snapOffsetForItem = { layoutInfo, item ->
             val viewportHeight = layoutInfo.endScrollOffset - layoutInfo.startScrollOffset
-            highlightSnapOffsetPx(viewportHeight, item.size, highlightOffsetPx)
+            // The line itself rests at the highlight, however much space is below it.
+            val gapPx = if (pauseGaps.getOrElse(item.index) { false }) pauseGapPx else 0
+            highlightSnapOffsetPx(viewportHeight, item.size - gapPx, highlightOffsetPx)
         }
     )
     val flingBehavior = rememberSnapperFlingBehavior(layoutInfo = snapperLayoutInfo)
@@ -1582,18 +1591,11 @@ fun SyncedLyricsList(
             items = lines,
             key = { index, item -> "${item.time}_$index" },
             contentType = { _, item ->
-                if (item.line.isNotBlank() || (showBackgroundVocals && item.background?.text?.isNotBlank() == true)) {
-                    "lyric_line"
-                } else {
-                    "bubbles"
-                }
+                if (item.isInstrumentalBreak(showBackgroundVocals)) "bubbles" else "lyric_line"
             }
         ) { index, line ->
             val lineEndTimeMs = lineEndTimesMs.getOrElse(index) { line.time + 1L }
             val distanceFromCurrent = litLines.distanceTo(index)
-            val showsBackgroundOnly = line.line.isBlank() &&
-                showBackgroundVocals &&
-                line.background?.text?.isNotBlank() == true
 
             val cascadeModifier = if (cascadeEnabled) {
                 Modifier.graphicsLayer { translationY = cascade.offsetPx(index, maxCascadeOffsetPx) }
@@ -1603,7 +1605,7 @@ fun SyncedLyricsList(
 
             // A line that only holds backing vocals (after an instrumental marker, or a TTML
             // paragraph sung entirely in the background) shows them instead of the bubbles.
-            if (line.line.isNotBlank() || showsBackgroundOnly) {
+            if (!line.isInstrumentalBreak(showBackgroundVocals)) {
                 LyricLineRow(
                     line = line,
                     lineEndTimeMs = lineEndTimeMs,
@@ -1626,6 +1628,7 @@ fun SyncedLyricsList(
                     style = textStyle,
                     looks = looks,
                     modifier = cascadeModifier
+                        .padding(bottom = if (pauseGaps.getOrElse(index) { false }) PauseGap else 0.dp)
                         .then(lineModifier(index))
                         .fillMaxWidth()
                         .testTag("synced_line_${line.time}"),

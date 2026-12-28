@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">منزَّلة</string>
+    <string name="lib_empty_songs_downloaded_title">لا توجد أغانٍ منزَّلة</string>
+    <string name="lib_empty_albums_downloaded_title">لا توجد ألبومات منزَّلة</string>
+    <string name="lib_empty_artists_downloaded_title">لا يوجد فنانون لهم أغانٍ منزَّلة</string>
+    <string name="lib_empty_liked_downloaded_title">لا توجد أغانٍ مفضلة منزَّلة</string>
+    <string name="lib_empty_downloaded_subtitle">ستظهر هنا الأغاني التي تنزّلها من خادمك.</string>
+    <string name="download_artist">تنزيل أغاني الفنان</string>
+    <string name="download_paused">متوقف مؤقتاً</string>
+    <string name="download_pause_all">إيقاف الكل مؤقتاً</string>
+    <string name="download_resume_all">استئناف الكل</string>
+    <string name="download_retry_all">إعادة محاولة الكل</string>
+    <string name="download_cancel_queued">إلغاء المنتظرة</string>
+    <string name="download_cancel_queued_title">هل تريد إلغاء التنزيلات المنتظرة؟</string>
+    <string name="download_cancel_queued_description">ستُزال كل المسارات المنتظرة من قائمة الانتظار. تستمر التنزيلات الجارية بالفعل.</string>
+    <string name="download_cancel_queued_paused_description">ستُزال كل المسارات المتوقفة مؤقتاً من قائمة الانتظار، مع ما تم تنزيله منها حتى الآن.</string>
+    <string name="download_keep_queued">الإبقاء عليها</string>
+    <string name="download_queue_paused_title">التنزيلات متوقفة مؤقتاً</string>
+    <string name="download_queue_paused_description">تُضاف التنزيلات الجديدة إلى قائمة الانتظار وتبدأ عند استئنافها.</string>
+    <string name="download_queue_change_failed">تعذر تغيير قائمة انتظار التنزيلات. حاول مرة أخرى.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="zero">التنزيلات متوقفة مؤقتاً. لم يُضف أي مسار إلى قائمة الانتظار.</item>
+        <item quantity="one">التنزيلات متوقفة مؤقتاً. أُضيف مسار واحد إلى قائمة الانتظار.</item>
+        <item quantity="two">التنزيلات متوقفة مؤقتاً. أُضيف مساران إلى قائمة الانتظار.</item>
+        <item quantity="few">التنزيلات متوقفة مؤقتاً. أُضيفت %1$d مسارات إلى قائمة الانتظار.</item>
+        <item quantity="many">التنزيلات متوقفة مؤقتاً. أُضيف %1$d مساراً إلى قائمة الانتظار.</item>
+        <item quantity="other">التنزيلات متوقفة مؤقتاً. أُضيف %1$d مسار إلى قائمة الانتظار.</item>
+    </plurals>
+    <string name="download_location_title">موقع التنزيل</string>
+    <string name="download_location_search_subtitle">حفظ التنزيلات في وحدة التخزين الداخلية أو على بطاقة SD</string>
+    <string name="download_location_description">تُحفظ التنزيلات الجديدة هنا. يمكن للتطبيقات الأخرى التي لديها إذن الوصول إلى التخزين قراءة الملفات الموجودة على بطاقة SD أو وحدة تخزين USB. تؤدي إزالة تثبيت PixelPlayer إلى حذفها.</string>
+    <string name="download_location_no_volume">أدخل بطاقة SD أو وصّل وحدة تخزين USB لحفظ التنزيلات عليها.</string>
+    <string name="download_location_free_space">المساحة المتوفرة: %1$s</string>
+    <string name="download_location_other_volume">بطاقة SD أو وحدة تخزين USB</string>
+    <string name="download_volume_not_connected">وحدة التخزين غير متصلة</string>
+    <string name="download_location_unavailable">تنتظر التنزيلات الجديدة حتى يُعاد توصيل وحدة التخزين هذه. وحتى ذلك الحين، تُبث الأغاني المحفوظة عليها من الخادم.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="zero">لا توجد تنزيلات محفوظة في موقع آخر.</item>
+        <item quantity="one">يوجد تنزيل واحد محفوظ في موقع آخر.</item>
+        <item quantity="two">يوجد تنزيلان محفوظان في موقع آخر.</item>
+        <item quantity="few">توجد %1$d تنزيلات محفوظة في موقع آخر.</item>
+        <item quantity="many">يوجد %1$d تنزيلاً محفوظاً في موقع آخر.</item>
+        <item quantity="other">يوجد %1$d تنزيل محفوظ في موقع آخر.</item>
+    </plurals>
+    <string name="download_location_move">نقل إلى هنا</string>
+    <string name="download_location_moving">جارٍ نقل التنزيلات</string>
+    <string name="download_location_move_progress">%1$d من %2$d</string>
+    <string name="download_location_stop_moving">إيقاف</string>
+    <string name="download_location_move_no_space">لم تكن المساحة المتوفرة كافية لجميع التنزيلات.</string>
+    <string name="download_location_move_failed">تعذر نقل بعض التنزيلات. لا يزال بالإمكان تشغيلها من موقعها الحالي.</string>
+    <string name="download_export_folder_description">اختر مجلداً، مثل Music، لحفظ نسخة منفصلة من التنزيلات الجديدة أيضاً.</string>
+</resources>

@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -140,14 +141,34 @@ internal fun LazyListScope.reorderableRows(
     onDropped: () -> Unit = {},
     trailing: @Composable (key: String) -> Unit
 ) {
+    reorderableRows(
+        keys = keys,
+        label = { key -> entriesByKey[key]?.label ?: key },
+        leading = { key -> EntryIcon(entriesByKey[key]?.icon) },
+        reorderState = reorderState,
+        onDropped = onDropped,
+        trailing = { _, key -> trailing(key) }
+    )
+}
+
+/** One draggable row for each of [keys], with its [leading] picture and [trailing] control. */
+internal fun LazyListScope.reorderableRows(
+    keys: ImmutableList<String>,
+    label: (key: String) -> String,
+    leading: @Composable (key: String) -> Unit,
+    reorderState: ReorderableLazyListState,
+    supportingText: (key: String) -> String? = { null },
+    onDropped: () -> Unit = {},
+    trailing: @Composable (index: Int, key: String) -> Unit
+) {
     itemsIndexed(keys, key = { _, key -> key }, contentType = { _, _ -> "visible" }) { index, key ->
-        val entry = entriesByKey[key]
         val view = LocalView.current
         val appHapticsConfig = LocalAppHapticsConfig.current
         ReorderableItem(reorderState, key = key) { isDragging ->
             DraggableRow(
-                label = entry?.label ?: key,
-                icon = entry?.icon,
+                label = label(key),
+                supportingText = supportingText(key),
+                leading = { leading(key) },
                 shape = segmentedRowShape(index, keys.size),
                 isDragging = isDragging,
                 dragHandle = {
@@ -183,7 +204,7 @@ internal fun LazyListScope.reorderableRows(
                         )
                     }
                 },
-                trailing = { trailing(key) }
+                trailing = { trailing(index, key) }
             )
         }
     }
@@ -357,9 +378,29 @@ private fun SectionHeader(title: String, count: Int) {
 }
 
 @Composable
+private fun EntryIcon(icon: Painter?) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.primaryContainer),
+        contentAlignment = Alignment.Center
+    ) {
+        if (icon != null) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+@Composable
 private fun DraggableRow(
     label: String,
-    icon: Painter?,
+    supportingText: String?,
+    leading: @Composable () -> Unit,
     shape: Shape,
     isDragging: Boolean,
     dragHandle: @Composable () -> Unit,
@@ -382,28 +423,24 @@ private fun DraggableRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             dragHandle()
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                if (icon != null) {
-                    Icon(
-                        painter = icon,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+            leading()
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (supportingText != null) {
+                    Text(
+                        text = supportingText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
             trailing()
         }
     }

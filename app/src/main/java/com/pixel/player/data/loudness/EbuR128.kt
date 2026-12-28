@@ -95,8 +95,9 @@ class LoudnessMeter(
     var hasInvalidSamples = false
         private set
 
-    fun addInterleaved(samples: FloatArray, frameCount: Int) {
-        var index = 0
+    /** Takes [frameCount] frames of [samples], from [firstFrame] on. */
+    fun addInterleaved(samples: FloatArray, frameCount: Int, firstFrame: Int = 0) {
+        var index = firstFrame * channelCount
         for (frame in 0 until frameCount) {
             var weighted = 0.0
             for (channel in 0 until channelCount) {

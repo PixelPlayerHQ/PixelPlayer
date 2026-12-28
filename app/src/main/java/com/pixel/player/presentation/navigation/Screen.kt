@@ -109,6 +109,7 @@ sealed class Screen(val route: String) {
     object DelimiterConfig : Screen("delimiter_config")
     object WordDelimiterConfig : Screen("word_delimiter_config")
     object ExcludedDirectories : Screen("excluded_directories")
+    object HiddenSongs : Screen("hidden_songs")
     object Equalizer : Screen("equalizer?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "equalizer?highlightKey=$highlightKey" else "equalizer"
@@ -131,7 +132,10 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "navidrome_streaming_settings?highlightKey=$highlightKey" else "navidrome_streaming_settings"
     }
     object JellyfinDashboard : Screen("jellyfin_dashboard")
-    object CloudDownloads : Screen("cloud_downloads")
+    object CloudDownloads : Screen("cloud_downloads?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "cloud_downloads?highlightKey=$highlightKey" else "cloud_downloads"
+    }
     object Updates : Screen("updates")
 
     object AudioBookmarks : Screen("audio_bookmarks")

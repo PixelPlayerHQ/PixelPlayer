@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Capitoli</string>
+    <string name="chapters_show">Mostra capitoli</string>
+    <string name="chapter_numbered">Capitolo %1$d</string>
+    <string name="settings_chapter_skip_title">Salta per capitoli</string>
+    <string name="settings_chapter_skip_subtitle">Nei brani con capitoli, Traccia precedente e Traccia successiva passano da un capitolo all\'altro</string>
+</resources>

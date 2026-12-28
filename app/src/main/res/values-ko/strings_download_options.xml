@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">다운로드됨</string>
+    <string name="lib_empty_songs_downloaded_title">다운로드한 곡 없음</string>
+    <string name="lib_empty_albums_downloaded_title">다운로드한 앨범 없음</string>
+    <string name="lib_empty_artists_downloaded_title">다운로드한 아티스트 없음</string>
+    <string name="lib_empty_liked_downloaded_title">좋아요 표시한 곡 중 다운로드한 곡 없음</string>
+    <string name="lib_empty_downloaded_subtitle">서버에서 다운로드한 곡이 여기에 표시됩니다.</string>
+    <string name="download_artist">아티스트 다운로드</string>
+    <string name="download_paused">일시정지됨</string>
+    <string name="download_pause_all">모두 일시정지</string>
+    <string name="download_resume_all">모두 계속</string>
+    <string name="download_retry_all">모두 재시도</string>
+    <string name="download_cancel_queued">대기 항목 취소</string>
+    <string name="download_cancel_queued_title">대기 중인 다운로드를 취소할까요?</string>
+    <string name="download_cancel_queued_description">대기 중인 모든 트랙이 대기열에서 제거됩니다. 이미 진행 중인 다운로드는 계속됩니다.</string>
+    <string name="download_cancel_queued_paused_description">일시정지된 모든 트랙이 지금까지 다운로드된 부분과 함께 대기열에서 제거됩니다.</string>
+    <string name="download_keep_queued">유지</string>
+    <string name="download_queue_paused_title">다운로드가 일시정지됨</string>
+    <string name="download_queue_paused_description">새 다운로드는 대기열에 추가되며 대기열을 재개하면 시작됩니다.</string>
+    <string name="download_queue_change_failed">다운로드 대기열을 변경하지 못했습니다. 다시 시도하세요.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="other">다운로드가 일시정지되었습니다. 트랙 %1$d개가 대기열에 추가되었습니다.</item>
+    </plurals>
+    <string name="download_location_title">다운로드 위치</string>
+    <string name="download_location_search_subtitle">다운로드를 내부 저장공간이나 SD 카드에 저장합니다</string>
+    <string name="download_location_description">새 다운로드가 여기에 저장됩니다. SD 카드나 USB 저장공간의 파일은 저장공간 접근 권한이 있는 다른 앱에서도 읽을 수 있습니다. PixelPlayer를 제거하면 파일도 삭제됩니다.</string>
+    <string name="download_location_no_volume">SD 카드를 넣거나 USB 저장공간을 연결하면 다운로드를 그곳에 저장할 수 있습니다.</string>
+    <string name="download_location_free_space">%1$s 사용 가능</string>
+    <string name="download_location_other_volume">SD 카드 또는 USB 저장공간</string>
+    <string name="download_volume_not_connected">저장공간이 연결되지 않음</string>
+    <string name="download_location_unavailable">이 저장공간이 다시 연결될 때까지 새 다운로드는 대기합니다. 그동안 이곳에 저장된 곡은 스트리밍으로 재생됩니다.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="other">다운로드 %1$d개가 다른 위치에 저장되어 있습니다.</item>
+    </plurals>
+    <string name="download_location_move">여기로 이동</string>
+    <string name="download_location_moving">다운로드 이동 중</string>
+    <string name="download_location_move_progress">%2$d개 중 %1$d개</string>
+    <string name="download_location_stop_moving">중지</string>
+    <string name="download_location_move_no_space">모든 다운로드를 옮기기에 여유 공간이 부족했습니다.</string>
+    <string name="download_location_move_failed">일부 다운로드를 이동하지 못했습니다. 현재 위치에서 계속 재생할 수 있습니다.</string>
+    <string name="download_export_folder_description">Music 같은 폴더를 선택하면 새 다운로드의 별도 사본도 함께 저장됩니다.</string>
+</resources>

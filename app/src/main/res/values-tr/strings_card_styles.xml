@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Albüm kartları</string>
+    <string name="album_card_style_subtitle">Albümlerin Kitaplık ızgarasındaki görünümü.</string>
+    <string name="album_card_style_fade">Geçişli</string>
+    <string name="album_card_style_fade_desc">Kapak resmi yavaşça kartın rengine karışır.</string>
+    <string name="album_card_style_clean">Tam kapak</string>
+    <string name="album_card_style_clean_desc">Kapak resminin tamamı ve altında başlık.</string>
+    <string name="album_card_style_cover_only">Yalnızca kapak</string>
+    <string name="album_card_style_cover_only_desc">Yalnızca kapak resmi, yazı yok.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Özel simge</string>
+    <string name="playlist_icon_custom_hint">Kendi simgenizi kullanmak için arka planı saydam bir görsel seçin.</string>
+    <string name="playlist_icon_needs_transparency">Bu görselin arka planı saydam olmadığından yalnızca dolu bir kare olarak görünür. Saydamlık içeren bir PNG gibi başka bir görsel seçin.</string>
+    <string name="playlist_icon_unusable">Bu görsel kullanılamadı. Başka bir tane seçin.</string>
+</resources>

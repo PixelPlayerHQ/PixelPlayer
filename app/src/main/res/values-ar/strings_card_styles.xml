@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">بطاقات الألبومات</string>
+    <string name="album_card_style_subtitle">مظهر الألبومات في شبكة المكتبة.</string>
+    <string name="album_card_style_fade">تلاشٍ</string>
+    <string name="album_card_style_fade_desc">يتلاشى الغلاف في لون البطاقة.</string>
+    <string name="album_card_style_clean">غلاف كامل</string>
+    <string name="album_card_style_clean_desc">الغلاف بالكامل، والعنوان أسفله.</string>
+    <string name="album_card_style_cover_only">الغلاف فقط</string>
+    <string name="album_card_style_cover_only_desc">الغلاف فقط، بدون نص.</string>
+    <string name="album_card_cover_description">%1$s، %2$s</string>
+    <string name="playlist_icon_custom">أيقونة مخصصة</string>
+    <string name="playlist_icon_custom_hint">لاستخدام أيقونتك الخاصة، اختر صورة ذات خلفية شفافة.</string>
+    <string name="playlist_icon_needs_transparency">ليس لهذه الصورة خلفية شفافة، لذا ستظهر كمربع ممتلئ فقط. اختر صورة أخرى، مثل ملف PNG بخلفية شفافة.</string>
+    <string name="playlist_icon_unusable">تعذر استخدام هذه الصورة. اختر صورة أخرى.</string>
+</resources>

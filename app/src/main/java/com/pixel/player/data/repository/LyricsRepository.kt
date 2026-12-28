@@ -36,9 +36,16 @@ interface LyricsRepository {
     suspend fun fetchFromRemote(song: Song, replaced: Lyrics?): Result<Pair<Lyrics, String>>
 
     /**
-     * Search for lyrics on remote API and return multiple results.
+     * Search for lyrics on remote API and return multiple results. When there are none under the
+     * song's artist, its composers are tried one after another.
      */
     suspend fun searchRemote(song: Song): Result<Pair<String, List<LyricsSearchResult>>>
+
+    /**
+     * The composers to look for instead of [song]'s artist, read from its file. Empty when the
+     * song is only streamed, or its tag names nobody but the artist.
+     */
+    suspend fun composersOf(song: Song): List<String>
 
     /**
      * Search for lyrics on remote API using query title and artist, and return multiple results.

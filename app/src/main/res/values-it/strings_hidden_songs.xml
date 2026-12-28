@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Nascondi dalla libreria</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">Nascondere %1$d brano?</item>
+        <item quantity="many">Nascondere %1$d brani?</item>
+        <item quantity="other">Nascondere %1$d brani?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">I brani nascosti non compaiono nella libreria, nella ricerca, nelle playlist e nei mix. I file, i preferiti e gli ascolti vengono conservati. Puoi mostrarli di nuovo in Impostazioni &gt; Gestione musica &gt; Brani nascosti.</string>
+    <string name="hide_songs_dialog_confirm">Nascondi</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d brano nascosto dalla libreria</item>
+        <item quantity="many">%1$d brani nascosti dalla libreria</item>
+        <item quantity="other">%1$d brani nascosti dalla libreria</item>
+    </plurals>
+    <string name="hidden_songs_title">Brani nascosti</string>
+    <string name="hidden_songs_subtitle">Vedi i brani che hai nascosto e mostrali di nuovo</string>
+    <string name="hidden_songs_description">Questi brani restano fuori dalla tua libreria. Quando li mostri di nuovo, ritrovano gli ascolti e il loro posto nei preferiti e nelle playlist.</string>
+    <string name="hidden_songs_show">Mostra di nuovo</string>
+    <string name="hidden_songs_show_all">Mostra di nuovo tutti</string>
+    <string name="cd_hidden_songs_show">Mostra di nuovo “%1$s”</string>
+    <string name="hidden_songs_empty_title">Nessun brano nascosto</string>
+    <string name="hidden_songs_empty_body">Per nascondere un brano, apri il suo menu e scegli “Nascondi dalla libreria”.</string>
+    <string name="backup_section_hidden_songs">Brani nascosti</string>
+    <string name="backup_section_hidden_songs_desc">Brani che hai nascosto dalla libreria.</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Cuadrícula compacta</string>
+    <string name="setting_play_pause_matches_skip_title">Botón de reproducción del mismo color</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Da al botón de reproducción el mismo color que a los de pista anterior y pista siguiente</string>
+    <string name="title_fonts_varied_albums_title">Títulos de álbum variados</string>
+    <string name="title_fonts_varied_albums_subtitle">Los títulos de los álbumes varían en ancho, grosor e inclinación. Se aplica a la fuente predeterminada.</string>
+    <string name="edit_song_view_cover_art">Ver a pantalla completa</string>
+    <string name="setting_lyrics_keep_screen_on_title">Mantener la pantalla encendida con las letras</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">La pantalla no se apaga mientras las letras están abiertas. Para hacerlo solo una vez, usa el menú de las letras.</string>
+</resources>

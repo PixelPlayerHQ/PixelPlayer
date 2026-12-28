@@ -142,9 +142,8 @@ class TransferredLibrary @Inject constructor(
      */
     private suspend fun clearLibrary() {
         // Favorites that match nothing yet don't replace the current ones, so those go first.
-        favoritesDao.applyFavoriteChanges(
-            adds = emptyList(),
-            removes = favoritesDao.getAllFavoritesOnce().map { it.songId }.filter { isMediaStoreSongId(it.toString()) }
+        favoritesDao.replaceAll(
+            favoritesDao.getAllFavoritesOnce().filterNot { isMediaStoreSongId(it.songId.toString()) }
         )
         musicDao.deleteLocalLyricsLookups()
         musicDao.hideSongsKeepingUserData(musicDao.getAllSongIds())
@@ -186,7 +185,8 @@ class TransferredLibrary @Inject constructor(
             BackupSection.ENGAGEMENT_STATS,
             BackupSection.PLAYBACK_HISTORY,
             BackupSection.ARTIST_IMAGES,
-            BackupSection.AUDIO_BOOKMARKS
+            BackupSection.AUDIO_BOOKMARKS,
+            BackupSection.HIDDEN_SONGS
         )
     }
 }

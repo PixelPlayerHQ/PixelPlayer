@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue_play_last">التشغيل في النهاية</string>
+    <string name="toast_playing_last">سيتم التشغيل في النهاية</string>
+    <plurals name="n_songs_will_play_last">
+        <item quantity="zero">لن يتم تشغيل أي أغنية في النهاية</item>
+        <item quantity="one">سيتم تشغيل أغنية واحدة في النهاية</item>
+        <item quantity="two">سيتم تشغيل أغنيتين في النهاية</item>
+        <item quantity="few">سيتم تشغيل %d أغانٍ في النهاية</item>
+        <item quantity="many">سيتم تشغيل %d أغنية في النهاية</item>
+        <item quantity="other">سيتم تشغيل %d أغنية في النهاية</item>
+    </plurals>
+    <string name="player_only_first_n_albums_last">تم تعيين أول %1$d ألبومات فقط للتشغيل في النهاية</string>
+    <string name="player_albums_will_play_last_format">الألبومات التي ستُشغَّل في النهاية: %1$d</string>
+    <string name="setcat_add_to_queue_description">يضيف الأغنية بعد الأغاني التي أضفتها سابقاً إلى قائمة الانتظار وقبل البقية.</string>
+    <string name="setcat_song_tap_ask_description">يعرض الخيارات في كل مرة تنقر فيها على أغنية.</string>
+    <string name="song_menu_title">قائمة الأغنية</string>
+    <string name="song_menu_subtitle">اختر الإجراءات في قائمة النقاط الثلاث للأغنية وترتيبها.</string>
+    <string name="song_menu_visible_title">الإجراءات المرئية</string>
+    <string name="song_menu_hidden_title">الإجراءات المخفية</string>
+    <string name="song_menu_show_action">إظهار الإجراء</string>
+    <string name="song_menu_hide_action">إخفاء الإجراء</string>
+    <string name="song_menu_reset_title">إعادة تعيين قائمة الأغنية</string>
+    <string name="song_menu_reset_body">هل تريد إظهار جميع الإجراءات بالترتيب الافتراضي؟</string>
+</resources>

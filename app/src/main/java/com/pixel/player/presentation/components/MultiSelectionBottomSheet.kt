@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HeartBroken
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -32,7 +33,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,13 +57,15 @@ import com.pixel.player.data.offline.CloudOfflineRepository
  * @param favoriteSongIds Set of song IDs that are currently favorited
  * @param onDismiss Callback when sheet is dismissed
  * @param onPlayAll Play all selected songs
- * @param onAddToQueue Add all to end of queue
+ * @param onAddToQueue Add all after the songs queued by hand before
  * @param onPlayNext Add all to play next
+ * @param onPlayLast Add all to end of queue
  * @param onAddToPlaylist Open playlist picker for batch add
  * @param onToggleLikeAll Toggle like status - if all are liked, unlike all; otherwise like all
  * @param onShareAll Share all as ZIP file
  * @param onDownloadAll Download selected cloud songs for offline playback
  * @param onDeleteAll Delete all from device, after a confirmation that opens once the sheet is gone
+ * @param onHideAll Hide the local songs from the library; the sheet has asked before
  */
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -79,11 +84,13 @@ fun MultiSelectionBottomSheet(
     onPlayAll: () -> Unit,
     onAddToQueue: () -> Unit,
     onPlayNext: () -> Unit,
+    onPlayLast: () -> Unit,
     onAddToPlaylist: () -> Unit,
     onToggleLikeAll: (shouldLike: Boolean) -> Unit,
     onShareAll: () -> Unit,
     onDownloadAll: () -> Unit,
     onDeleteAll: (activity: Activity) -> Unit,
+    onHideAll: () -> Unit,
     onBatchEdit: () -> Unit,
     onSelectBetween: (() -> Unit)? = null
 ) {
@@ -97,6 +104,10 @@ fun MultiSelectionBottomSheet(
     val canEdit = remember(selectedSongs) {
         selectedSongs.any { SongAction.EDIT_TAGS in it.actionsIn(context.dataDir) }
     }
+    val hideableCount = remember(selectedSongs) {
+        selectedSongs.count { SongAction.HIDE in it.actionsIn(context.dataDir) }
+    }
+    var asksToHide by remember { mutableStateOf(false) }
     val canDelete = remember(selectedSongs) {
         selectedSongs.any { SongAction.DELETE_FILE in it.actionsIn(context.dataDir) }
     }
@@ -107,6 +118,17 @@ fun MultiSelectionBottomSheet(
         }
     }
     
+    if (asksToHide) {
+        HideSongsDialog(
+            songCount = hideableCount,
+            onConfirm = {
+                asksToHide = false
+                sheetCloser.close(onHideAll)
+            },
+            onDismiss = { asksToHide = false }
+        )
+    }
+
     AppModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -178,22 +200,28 @@ fun MultiSelectionBottomSheet(
                         SongSheetHeroRow(
                             onPlay = { sheetCloser.close(onPlayAll) },
                             playDescription = null,
-                            playLabel = stringResource(R.string.action_play_all),
-                            isFavorite = allAreLiked,
-                            favoriteIcon = if (allAreLiked) Icons.Rounded.HeartBroken else Icons.Rounded.FavoriteBorder,
-                            favoriteDescription = stringResource(
-                                if (allAreLiked) R.string.cd_unlike_all else R.string.cd_like_all
-                            ),
-                            onToggleFavorite = { sheetCloser.close { onToggleLikeAll(!allAreLiked) } },
-                            onShare = { sheetCloser.close(onShareAll) },
-                            shareDescription = stringResource(R.string.cd_share_all_as_zip)
-                        )
+                            playLabel = stringResource(R.string.action_play_all)
+                        ) {
+                            SheetFavoriteButton(
+                                isFavorite = allAreLiked,
+                                icon = if (allAreLiked) Icons.Rounded.HeartBroken else Icons.Rounded.FavoriteBorder,
+                                contentDescription = stringResource(
+                                    if (allAreLiked) R.string.cd_unlike_all else R.string.cd_like_all
+                                ),
+                                onToggle = { sheetCloser.close { onToggleLikeAll(!allAreLiked) } }
+                            )
+                            SheetShareButton(
+                                onClick = { sheetCloser.close(onShareAll) },
+                                contentDescription = stringResource(R.string.cd_share_all_as_zip)
+                            )
+                        }
                     }
 
                     item(key = "queue", contentType = "queue") {
-                        QueueActionPair(
+                        QueueActionButtons(
                             onPlayNext = { sheetCloser.close(onPlayNext) },
                             onAddToQueue = { sheetCloser.close(onAddToQueue) },
+                            onPlayLast = { sheetCloser.close(onPlayLast) },
                             playNextDescription = stringResource(R.string.cd_play_next_in_queue),
                             addToQueueDescription = stringResource(R.string.cd_add_all_to_queue)
                         )
@@ -218,6 +246,13 @@ fun MultiSelectionBottomSheet(
                                     label = stringResource(R.string.cloud_download_selected_count, cloudSongCount),
                                     icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
                                     onClick = { sheetCloser.close(onDownloadAll) }
+                                )
+                            }
+                            if (hideableCount > 0) {
+                                SegmentedActionItem(
+                                    label = stringResource(R.string.song_hide_from_library),
+                                    icon = rememberVectorPainter(Icons.Rounded.VisibilityOff),
+                                    onClick = { asksToHide = true }
                                 )
                             }
                         }

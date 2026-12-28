@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Grid ringkas</string>
+    <string name="setting_play_pause_matches_skip_title">Warna tombol putar seragam</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Samakan warna tombol putar dengan tombol Sebelumnya dan Berikutnya</string>
+    <string name="title_fonts_varied_albums_title">Judul album bervariasi</string>
+    <string name="title_fonts_varied_albums_subtitle">Lebar, ketebalan, dan kemiringan judul tiap album berbeda. Berlaku untuk font bawaan.</string>
+    <string name="edit_song_view_cover_art">Lihat layar penuh</string>
+    <string name="setting_lyrics_keep_screen_on_title">Layar tetap menyala saat lirik terbuka</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Layar tetap menyala setiap kali lirik terbuka. Untuk sekali saja, gunakan menu lirik.</string>
+</resources>

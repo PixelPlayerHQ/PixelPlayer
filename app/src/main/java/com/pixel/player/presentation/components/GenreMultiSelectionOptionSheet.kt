@@ -48,6 +48,7 @@ fun GenreMultiSelectionOptionSheet(
     onPlay: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToQueue: () -> Unit,
+    onPlayLast: () -> Unit,
     onAddToPlaylist: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
@@ -99,9 +100,10 @@ fun GenreMultiSelectionOptionSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            QueueActionPair(
+            QueueActionButtons(
                 onPlayNext = { sheetCloser.close(onPlayNext) },
                 onAddToQueue = { sheetCloser.close(onAddToQueue) },
+                onPlayLast = { sheetCloser.close(onPlayLast) },
                 playNextDescription = stringResource(R.string.cd_play_next_in_queue),
                 addToQueueDescription = stringResource(R.string.cd_add_all_to_queue)
             )

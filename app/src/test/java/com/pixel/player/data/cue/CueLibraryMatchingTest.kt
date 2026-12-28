@@ -40,6 +40,17 @@ class CueLibraryMatchingTest {
     }
 
     @Test
+    fun `folders full of songs are not searched, but box sets with an image per disc are`() {
+        val song = 4 * 60_000L
+        val image = 50 * 60_000L
+
+        assertTrue(mayHoldCueImage(listOf(image)))
+        assertTrue(mayHoldCueImage(List(4) { song }))
+        assertFalse(mayHoldCueImage(List(12) { song }))
+        assertTrue(mayHoldCueImage(List(10) { image }))
+    }
+
+    @Test
     fun `only files split into several tracks are claimed`() {
         val single = CueParser.parse(
             """
@@ -60,5 +71,25 @@ class CueLibraryMatchingTest {
 
         assertFalse(shouldClaimCueFile(single.files.single()))
         assertTrue(shouldClaimCueFile(multi.files.single()))
+    }
+
+    @Test
+    fun `a file named in another folder is only looked for there`() {
+        val own = "/Music/Album/image.flac"
+        val named = "/Music/Album/Disc2/image.flac"
+
+        assertEquals(named, resolveCueImagePath("Disc2/image.flac", "/Music/Album", listOf(own, named)))
+        assertEquals(named, resolveCueImagePath("disc2\\image.wav", "/Music/Album", listOf(own, named)))
+        assertNull(resolveCueImagePath("Disc2/image.flac", "/Music/Album", listOf(own)))
+        assertNull(resolveCueImagePath("Disc2/image.wav", "/Music/Album", listOf(own)))
+        assertNull(resolveCueImagePath("image.flac", "/Music/Album", listOf(named)))
+    }
+
+    @Test
+    fun `a full path from another computer names the file next to the sheet`() {
+        val paths = listOf("/Music/Album/Album.flac")
+
+        assertEquals(paths.single(), resolveCueImagePath("C:\\Rips\\Album.wav", "/Music/Album", paths))
+        assertEquals(paths.single(), resolveCueImagePath("/home/me/Album.flac", "/Music/Album", paths))
     }
 }

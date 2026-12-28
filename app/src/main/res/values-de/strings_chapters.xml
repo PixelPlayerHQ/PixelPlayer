@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Kapitel</string>
+    <string name="chapters_show">Kapitel anzeigen</string>
+    <string name="chapter_numbered">Kapitel %1$d</string>
+    <string name="settings_chapter_skip_title">Kapitelweise springen</string>
+    <string name="settings_chapter_skip_subtitle">In Songs mit Kapiteln wechseln „Nächster Titel“ und „Vorheriger Titel“ zwischen den Kapiteln</string>
+</resources>

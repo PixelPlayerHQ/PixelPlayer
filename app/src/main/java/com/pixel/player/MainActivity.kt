@@ -622,7 +622,7 @@ class MainActivity : ComponentActivity() {
             }
 
             intent.action == MainActivityIntentContract.ACTION_OPEN_DOWNLOADS -> {
-                pendingRoute.request(Screen.CloudDownloads.route)
+                pendingRoute.request(Screen.CloudDownloads.createRoute())
                 intent.action = null
             }
 
@@ -902,6 +902,7 @@ class MainActivity : ComponentActivity() {
                 Screen.EasterEgg.route,
                 Screen.WordDelimiterConfig.route,
                 Screen.ExcludedDirectories.route,
+                Screen.HiddenSongs.route,
                 Screen.AudioBookmarks.route,
                 Screen.AudioBookmarkFolder.route,
                 Screen.CloudDownloads.route,

@@ -30,6 +30,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("folder", "ignore", "exclude", "blacklist", "directories", "hidden")
             ),
             SettingSpec(
+                id = "library_hidden_songs",
+                itemKey = "item_library_hidden_songs",
+                titleRes = R.string.hidden_songs_title,
+                subtitleRes = R.string.hidden_songs_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.HiddenSongs.route,
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("hide", "unhide", "exclude", "ignore", "recordings", "blacklist")
+            ),
+            SettingSpec(
                 id = "library_artists",
                 itemKey = "item_library_artists",
                 titleRes = R.string.setcat_artists_title,
@@ -499,9 +509,21 @@ object SettingsRegistry {
                 titleRes = R.string.cloud_downloads_title,
                 subtitleRes = R.string.cloud_downloads_settings_subtitle,
                 category = SettingsCategory.LIBRARY,
-                subscreenRoute = Screen.CloudDownloads.route,
+                subscreenRoute = Screen.CloudDownloads.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("downloads", "offline", "cloud", "storage", "navidrome", "jellyfin")
+            ),
+            SettingSpec(
+                id = "cloud_downloads_location",
+                itemKey = "item_cloud_downloads_location",
+                titleRes = R.string.download_location_title,
+                subtitleRes = R.string.download_location_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.CloudDownloads.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "sd card", "memory card", "usb", "external storage", "internal storage", "move downloads", "offline"
+                )
             ),
             SettingSpec(
                 id = "accounts_listenbrainz",
@@ -917,6 +939,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("rotate", "collage", "cycle", "shuffle patterns"),
                 getValue = { it.collageAutoRotate },
                 onToggle = { viewModel, checked -> viewModel.setCollageAutoRotate(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_album_card_style",
+                itemKey = "item_appearance_album_card_style",
+                titleRes = R.string.album_card_style_title,
+                subtitleRes = R.string.album_card_style_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("album cards", "album grid", "cover", "gradient", "fade", "square")
             ),
             SettingSpec(
                 id = "appearance_navbar_style",
@@ -1428,6 +1460,20 @@ object SettingsRegistry {
                 )
             ),
             SettingSpec(
+                id = "behavior_chapter_skip",
+                itemKey = "item_behavior_chapter_skip",
+                titleRes = R.string.settings_chapter_skip_title,
+                subtitleRes = R.string.settings_chapter_skip_subtitle,
+                category = SettingsCategory.BEHAVIOR,
+                subscreenRoute = Screen.SettingsCategory.createRoute("behavior"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf(
+                    "chapter", "chapters", "audiobook", "podcast", "skip", "next", "previous", "button"
+                ),
+                getValue = { it.chapterSkipEnabled },
+                onToggle = { viewModel, checked -> viewModel.setChapterSkipEnabled(checked) }
+            ),
+            SettingSpec(
                 id = "behavior_swipe_to_queue",
                 itemKey = "item_behavior_swipe_to_queue",
                 titleRes = R.string.setcat_swipe_to_queue_title,
@@ -1436,7 +1482,7 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("behavior"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf(
-                    "swipe", "gesture", "queue", "add to queue", "play next", "song list", "playlist"
+                    "swipe", "gesture", "queue", "add to queue", "play next", "play last", "song list", "playlist"
                 )
             ),
             SettingSpec(
@@ -1448,8 +1494,21 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("behavior"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf(
-                    "tap", "song tap", "play now", "play next", "add to queue", "ask",
+                    "tap", "song tap", "play now", "play next", "add to queue", "play last", "ask",
                     "queue", "song list", "playlist"
+                )
+            ),
+            SettingSpec(
+                id = "behavior_song_menu",
+                itemKey = "item_behavior_song_menu",
+                titleRes = R.string.song_menu_title,
+                subtitleRes = R.string.song_menu_subtitle,
+                category = SettingsCategory.BEHAVIOR,
+                subscreenRoute = Screen.SettingsCategory.createRoute("behavior"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "song options", "three dots", "context menu", "actions", "reorder", "hide",
+                    "play next", "add to queue", "play last"
                 )
             ),
             SettingSpec(

@@ -30,6 +30,7 @@ import com.pixel.player.data.navidrome.sync.NavidromeSyncStateStore
 import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.preferences.DownloadPreferencesRepository
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.presentation.navidrome.favorites.FavoriteLinkPreviewUi
@@ -118,6 +119,8 @@ class NavidromeMultiAccountRegressionTest {
                 dao = dao,
                 workManager = { mockk(relaxed = true) },
                 navidromeAccountStore = { store },
+                preferences = mockk<DownloadPreferencesRepository> { every { isPaused } returns flowOf(false) },
+                locations = mockk(),
                 storage = mockk(),
                 appScope = backgroundScope
             )

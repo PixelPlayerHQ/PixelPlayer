@@ -9,6 +9,7 @@ import com.pixel.player.MainCoroutineExtension
 import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.repository.CustomArtistImageResult
@@ -17,6 +18,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,6 +58,8 @@ class ArtistDetailViewModelTest {
     private val artistImageRepository = mockk<ArtistImageRepository> {
         coEvery { getEffectiveArtistImageUrl(any(), any()) } returns null
     }
+
+    private val cloudOfflineRepository = mockk<CloudOfflineRepository>(relaxed = true)
 
     private val userPreferencesRepository = mockk<UserPreferencesRepository> {
         every { artistAlbumsCollapsedByDefaultFlow } returns collapsedByDefault
@@ -240,11 +244,26 @@ class ArtistDetailViewModelTest {
         assertThat(viewModel.uiState.value.isRemoved).isTrue()
     }
 
+    @Test
+    fun `removing the artist's downloads leaves those of others alone`() {
+        val matches = slot<(String) -> Boolean>()
+        coEvery { cloudOfflineRepository.removeAll(capture(matches)) } returns Unit
+        val local = artistSongs.value.first()
+        val server = local.copy(id = "server", contentUriString = "navidrome://account/1")
+
+        createViewModel().removeDownloads(listOf(local, server))
+
+        assertThat(matches.captured("navidrome://account/1")).isTrue()
+        assertThat(matches.captured("navidrome://account/2")).isFalse()
+        assertThat(matches.captured(local.contentUriString)).isFalse()
+    }
+
     private fun createViewModel() = ArtistDetailViewModel(
         context = mockk(relaxed = true),
         musicRepository = musicRepository,
         artistImageRepository = artistImageRepository,
         userPreferencesRepository = userPreferencesRepository,
+        cloudOfflineRepository = cloudOfflineRepository,
         themeStateHolder = themeStateHolder,
         dispatchers = object : DispatcherProvider {
             override val main = Dispatchers.Unconfined

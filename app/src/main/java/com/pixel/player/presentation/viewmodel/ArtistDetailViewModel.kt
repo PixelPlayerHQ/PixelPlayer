@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.pixel.player.R
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.repository.CustomArtistImageResult
@@ -19,10 +20,12 @@ import com.pixel.player.utils.foldedNameOrder
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -31,10 +34,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import com.pixel.player.di.DispatcherProvider
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.flow.updateAndGet
 import kotlinx.coroutines.launch
@@ -83,6 +88,7 @@ class ArtistDetailViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val artistImageRepository: ArtistImageRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val cloudOfflineRepository: CloudOfflineRepository,
     val themeStateHolder: ThemeStateHolder,
     private val dispatchers: DispatcherProvider,
     private val savedStateHandle: SavedStateHandle
@@ -90,6 +96,16 @@ class ArtistDetailViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ArtistDetailUiState())
     val uiState: StateFlow<ArtistDetailUiState> = _uiState.asStateFlow()
+
+    /** The artist's songs that are downloaded; an artist without server songs watches nothing. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val completedOfflineUris: StateFlow<Set<String>> = uiState
+        .map { it.songs }
+        .distinctUntilChanged()
+        .map { songs -> CloudOfflineRepository.downloadCandidates(songs).map(Song::contentUriString) }
+        .distinctUntilChanged()
+        .flatMapLatest(cloudOfflineRepository::observeDownloaded)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     /**
      * Color scheme for the current artist image. If it was made before, it is set before [uiState]
@@ -271,6 +287,23 @@ class ArtistDetailViewModel @Inject constructor(
     fun clearCustomImage() {
         val artistId = _uiState.value.artist?.id ?: return
         viewModelScope.launch { artistImageRepository.clearCustomArtistImage(artistId) }
+    }
+
+    /** Downloads those of [songs] that aren't yet. While the queue is paused, they wait in it. */
+    fun downloadSongs(songs: List<Song>) {
+        viewModelScope.launch {
+            val count = cloudOfflineRepository.enqueueAll(songs)
+            if (count > 0 && cloudOfflineRepository.isPaused.first()) {
+                _messages.send(
+                    context.resources.getQuantityString(R.plurals.download_queued_while_paused, count, count)
+                )
+            }
+        }
+    }
+
+    fun removeDownloads(songs: List<Song>) {
+        val sourceUris = songs.filter(CloudOfflineRepository::isCloudSong).mapTo(HashSet()) { it.contentUriString }
+        viewModelScope.launch { cloudOfflineRepository.removeAll(sourceUris::contains) }
     }
 
     fun removeSongFromAlbumSection(songId: String) {

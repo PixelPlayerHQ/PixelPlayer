@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">Scaricati</string>
+    <string name="lib_empty_songs_downloaded_title">Nessun brano scaricato</string>
+    <string name="lib_empty_albums_downloaded_title">Nessun album scaricato</string>
+    <string name="lib_empty_artists_downloaded_title">Nessun artista scaricato</string>
+    <string name="lib_empty_liked_downloaded_title">Nessun brano preferito scaricato</string>
+    <string name="lib_empty_downloaded_subtitle">I brani che scarichi dal tuo server appaiono qui.</string>
+    <string name="download_artist">Scarica artista</string>
+    <string name="download_paused">In pausa</string>
+    <string name="download_pause_all">Metti tutti in pausa</string>
+    <string name="download_resume_all">Riprendi tutti</string>
+    <string name="download_retry_all">Riprova tutti</string>
+    <string name="download_cancel_queued">Annulla quelli in coda</string>
+    <string name="download_cancel_queued_title">Annullare i download in coda?</string>
+    <string name="download_cancel_queued_description">Tutte le tracce in attesa escono dalla coda. I download già in corso continuano.</string>
+    <string name="download_cancel_queued_paused_description">Tutte le tracce in pausa escono dalla coda e quanto già scaricato viene eliminato.</string>
+    <string name="download_keep_queued">Mantienili</string>
+    <string name="download_queue_paused_title">I download sono in pausa</string>
+    <string name="download_queue_paused_description">I nuovi download si aggiungono alla coda e iniziano quando la riprendi.</string>
+    <string name="download_queue_change_failed">Impossibile modificare la coda dei download. Riprova.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="one">I download sono in pausa. %1$d traccia è stata aggiunta alla coda.</item>
+        <item quantity="many">I download sono in pausa. %1$d tracce sono state aggiunte alla coda.</item>
+        <item quantity="other">I download sono in pausa. %1$d tracce sono state aggiunte alla coda.</item>
+    </plurals>
+    <string name="download_location_title">Posizione dei download</string>
+    <string name="download_location_search_subtitle">Salva i download nell\'archiviazione interna o su una scheda SD</string>
+    <string name="download_location_description">I nuovi download vengono salvati qui. I file su una scheda SD o un\'archiviazione USB possono essere letti da altre app con accesso all\'archiviazione. Disinstallando PixelPlayer vengono eliminati.</string>
+    <string name="download_location_no_volume">Inserisci una scheda SD o collega un\'archiviazione USB per salvarvi i download.</string>
+    <string name="download_location_free_space">%1$s liberi</string>
+    <string name="download_location_other_volume">Scheda SD o archiviazione USB</string>
+    <string name="download_volume_not_connected">Archiviazione non collegata</string>
+    <string name="download_location_unavailable">I nuovi download restano in attesa finché questa archiviazione non viene ricollegata. Fino ad allora, i brani salvati lì vengono riprodotti in streaming.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="one">%1$d download è salvato in un\'altra posizione.</item>
+        <item quantity="many">%1$d download sono salvati in un\'altra posizione.</item>
+        <item quantity="other">%1$d download sono salvati in un\'altra posizione.</item>
+    </plurals>
+    <string name="download_location_move">Sposta qui</string>
+    <string name="download_location_moving">Spostamento dei download</string>
+    <string name="download_location_move_progress">%1$d di %2$d</string>
+    <string name="download_location_stop_moving">Interrompi</string>
+    <string name="download_location_move_no_space">Non c\'era abbastanza spazio libero per tutti i download.</string>
+    <string name="download_location_move_failed">Non è stato possibile spostare alcuni download. Puoi ancora riprodurli da dove si trovano.</string>
+    <string name="download_export_folder_description">Scegli una cartella, come Music, per salvare anche una copia separata dei nuovi download.</string>
+</resources>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_storage_filter_downloaded">İndirilenler</string>
+    <string name="lib_empty_songs_downloaded_title">İndirilen şarkı yok</string>
+    <string name="lib_empty_albums_downloaded_title">İndirilen albüm yok</string>
+    <string name="lib_empty_artists_downloaded_title">İndirilen sanatçı yok</string>
+    <string name="lib_empty_liked_downloaded_title">İndirilen beğenilmiş şarkı yok</string>
+    <string name="lib_empty_downloaded_subtitle">Sunucunuzdan indirdiğiniz şarkılar burada görünür.</string>
+    <string name="download_artist">Sanatçıyı indir</string>
+    <string name="download_paused">Duraklatıldı</string>
+    <string name="download_pause_all">Tümünü duraklat</string>
+    <string name="download_resume_all">Tümüne devam et</string>
+    <string name="download_retry_all">Tümünü yeniden dene</string>
+    <string name="download_cancel_queued">Bekleyenleri iptal et</string>
+    <string name="download_cancel_queued_title">Bekleyen indirmeler iptal edilsin mi?</string>
+    <string name="download_cancel_queued_description">Bekleyen tüm parçalar kuyruktan çıkarılır. Başlamış olan indirmeler devam eder.</string>
+    <string name="download_cancel_queued_paused_description">Duraklatılan tüm parçalar, şimdiye kadar indirilen kısımlarıyla birlikte kuyruktan çıkarılır.</string>
+    <string name="download_keep_queued">Kuyrukta tut</string>
+    <string name="download_queue_paused_title">İndirmeler duraklatıldı</string>
+    <string name="download_queue_paused_description">Yeni indirmeler kuyruğa eklenir ve siz devam ettirdiğinizde başlar.</string>
+    <string name="download_queue_change_failed">İndirme kuyruğu değiştirilemedi. Yeniden deneyin.</string>
+    <plurals name="download_queued_while_paused">
+        <item quantity="one">İndirmeler duraklatıldı. %1$d parça kuyruğa eklendi.</item>
+        <item quantity="other">İndirmeler duraklatıldı. %1$d parça kuyruğa eklendi.</item>
+    </plurals>
+    <string name="download_location_title">İndirme konumu</string>
+    <string name="download_location_search_subtitle">İndirmeleri dahili depolamaya veya SD karta kaydedin</string>
+    <string name="download_location_description">Yeni indirmeler buraya kaydedilir. SD kart veya USB depolamadaki dosyaları, depolama erişimi olan diğer uygulamalar okuyabilir. PixelPlayer kaldırıldığında bu dosyalar silinir.</string>
+    <string name="download_location_no_volume">İndirmeleri oraya kaydetmek için bir SD kart takın veya USB depolama bağlayın.</string>
+    <string name="download_location_free_space">%1$s boş</string>
+    <string name="download_location_other_volume">SD kart veya USB depolama</string>
+    <string name="download_volume_not_connected">Depolama bağlı değil</string>
+    <string name="download_location_unavailable">Yeni indirmeler bu depolama yeniden bağlanana kadar bekler. Üzerinde kayıtlı şarkılar o zamana kadar akıştan çalınır.</string>
+    <plurals name="download_location_elsewhere">
+        <item quantity="one">%1$d indirme başka bir konumda kayıtlı.</item>
+        <item quantity="other">%1$d indirme başka bir konumda kayıtlı.</item>
+    </plurals>
+    <string name="download_location_move">Buraya taşı</string>
+    <string name="download_location_moving">İndirmeler taşınıyor</string>
+    <string name="download_location_move_progress">%1$d / %2$d</string>
+    <string name="download_location_stop_moving">Durdur</string>
+    <string name="download_location_move_no_space">Tüm indirmeler için yeterli boş alan yoktu.</string>
+    <string name="download_location_move_failed">Bazı indirmeler taşınamadı. Bulundukları yerden çalınmaya devam ederler.</string>
+    <string name="download_export_folder_description">Yeni indirmelerin ayrı bir kopyasını da kaydetmek için Music gibi bir klasör seçin.</string>
+</resources>

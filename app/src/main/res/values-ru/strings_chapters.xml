@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="chapters_title">Главы</string>
+    <string name="chapters_show">Показать главы</string>
+    <string name="chapter_numbered">Глава %1$d</string>
+    <string name="settings_chapter_skip_title">Переключение по главам</string>
+    <string name="settings_chapter_skip_subtitle">В треках с главами кнопки «Предыдущий трек» и «Следующий трек» переключают главы</string>
+</resources>

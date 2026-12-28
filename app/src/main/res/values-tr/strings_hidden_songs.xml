@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_hide_from_library">Kitaplıktan gizle</string>
+    <plurals name="hide_songs_dialog_title">
+        <item quantity="one">%1$d şarkı gizlensin mi?</item>
+        <item quantity="other">%1$d şarkı gizlensin mi?</item>
+    </plurals>
+    <string name="hide_songs_dialog_body">Gizli şarkılar kitaplıkta, aramada, çalma listelerinde ve mikslerde görünmez. Dosyaları, beğenileri ve çalma sayıları korunur. Onları Ayarlar &gt; Müzik Yönetimi &gt; Gizli şarkılar bölümünden geri getirebilirsiniz.</string>
+    <string name="hide_songs_dialog_confirm">Gizle</string>
+    <plurals name="n_songs_hidden_from_library">
+        <item quantity="one">%1$d şarkı kitaplıktan gizlendi</item>
+        <item quantity="other">%1$d şarkı kitaplıktan gizlendi</item>
+    </plurals>
+    <string name="hidden_songs_title">Gizli şarkılar</string>
+    <string name="hidden_songs_subtitle">Gizlediğiniz şarkıları görün ve geri getirin</string>
+    <string name="hidden_songs_description">Bu şarkılar kitaplığınızda yer almaz. Yeniden gösterdiğinizde beğenileri, çalma sayıları ve çalma listelerindeki yerleriyle geri gelirler.</string>
+    <string name="hidden_songs_show">Yeniden göster</string>
+    <string name="hidden_songs_show_all">Tümünü yeniden göster</string>
+    <string name="cd_hidden_songs_show">%1$s şarkısını yeniden göster</string>
+    <string name="hidden_songs_empty_title">Gizli şarkı yok</string>
+    <string name="hidden_songs_empty_body">Bir şarkıyı gizlemek için menüsünü açıp “Kitaplıktan gizle” seçeneğini belirleyin.</string>
+    <string name="backup_section_hidden_songs">Gizli şarkılar</string>
+    <string name="backup_section_hidden_songs_desc">Kitaplıktan gizlediğiniz şarkılar.</string>
+</resources>

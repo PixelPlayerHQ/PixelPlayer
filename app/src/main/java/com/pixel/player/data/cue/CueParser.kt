@@ -51,7 +51,7 @@ object CueParser {
         for (rawLine in text.lineSequence()) {
             val line = rawLine.trim().trim('\uFEFF')
             if (line.isEmpty()) continue
-            val space = line.indexOf(' ')
+            val space = line.indexOfFirst(Char::isWhitespace)
             val command = (if (space < 0) line else line.substring(0, space)).uppercase(Locale.ROOT)
             val rest = if (space < 0) "" else line.substring(space + 1).trim()
 
@@ -71,7 +71,8 @@ object CueParser {
 
                 "TRACK" -> {
                     finishTrack()
-                    inTrack = false
+                    // Also for a track that is left out: its title is not the album's.
+                    inTrack = true
                     if (currentFile == null) continue
                     val parts = rest.split(WHITESPACE, limit = 2)
                     val number = parts.firstOrNull()?.toIntOrNull() ?: continue
@@ -79,7 +80,6 @@ object CueParser {
                     // Only audio tracks are playable; data tracks of mixed-mode discs are skipped.
                     if (type.isNotEmpty() && type != "AUDIO") continue
                     currentTrack = TrackBuilder(number)
-                    inTrack = true
                 }
 
                 "TITLE" -> {
@@ -109,7 +109,7 @@ object CueParser {
                 }
 
                 "REM" -> {
-                    val remSpace = rest.indexOf(' ')
+                    val remSpace = rest.indexOfFirst(Char::isWhitespace)
                     val key = (if (remSpace < 0) rest else rest.substring(0, remSpace)).uppercase(Locale.ROOT)
                     val value = if (remSpace < 0) "" else unquote(rest.substring(remSpace + 1).trim())
                     when (key) {
@@ -195,7 +195,7 @@ object CueParser {
             if (close > 1) return trimmed.substring(1, close).trim()
         }
         // Unquoted names may end in the file type: FILE album.flac WAVE, or be a bare name.
-        val lastSpace = trimmed.lastIndexOf(' ')
+        val lastSpace = trimmed.indexOfLast(Char::isWhitespace)
         if (lastSpace > 0) {
             val type = trimmed.substring(lastSpace + 1).trim().uppercase(Locale.ROOT)
             if (type in FILE_TYPES) return trimmed.substring(0, lastSpace).trim()

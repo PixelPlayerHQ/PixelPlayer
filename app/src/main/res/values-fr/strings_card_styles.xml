@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Cartes d\'album</string>
+    <string name="album_card_style_subtitle">L\'apparence des albums dans la grille de la bibliothèque.</string>
+    <string name="album_card_style_fade">Fondu</string>
+    <string name="album_card_style_fade_desc">La pochette se fond dans la couleur de la carte.</string>
+    <string name="album_card_style_clean">Pochette entière</string>
+    <string name="album_card_style_clean_desc">Toute la pochette, avec le titre en dessous.</string>
+    <string name="album_card_style_cover_only">Pochette seule</string>
+    <string name="album_card_style_cover_only_desc">Uniquement la pochette, sans texte.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Icône personnalisée</string>
+    <string name="playlist_icon_custom_hint">Pour utiliser votre propre icône, choisissez une image à fond transparent.</string>
+    <string name="playlist_icon_needs_transparency">Cette image n\'a pas de fond transparent : elle n\'apparaîtrait que comme un carré plein. Choisissez-en une autre, par exemple un PNG avec transparence.</string>
+    <string name="playlist_icon_unusable">Impossible d\'utiliser cette image. Choisissez-en une autre.</string>
+</resources>

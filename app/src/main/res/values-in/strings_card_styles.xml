@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="album_card_style_title">Kartu album</string>
+    <string name="album_card_style_subtitle">Tampilan album di grid Pustaka.</string>
+    <string name="album_card_style_fade">Memudar</string>
+    <string name="album_card_style_fade_desc">Sampul memudar ke warna kartu.</string>
+    <string name="album_card_style_clean">Sampul penuh</string>
+    <string name="album_card_style_clean_desc">Seluruh sampul, dengan judul di bawahnya.</string>
+    <string name="album_card_style_cover_only">Hanya sampul</string>
+    <string name="album_card_style_cover_only_desc">Hanya sampul, tanpa teks.</string>
+    <string name="album_card_cover_description">%1$s, %2$s</string>
+    <string name="playlist_icon_custom">Ikon kustom</string>
+    <string name="playlist_icon_custom_hint">Untuk memakai ikon Anda sendiri, pilih gambar dengan latar belakang transparan.</string>
+    <string name="playlist_icon_needs_transparency">Gambar ini tidak memiliki latar belakang transparan, jadi hanya akan tampak sebagai kotak penuh. Pilih gambar lain, misalnya PNG dengan transparansi.</string>
+    <string name="playlist_icon_unusable">Tidak dapat menggunakan gambar ini. Pilih gambar lain.</string>
+</resources>

@@ -18,6 +18,15 @@ data class LocalSongFile(
     val duration: Long
 )
 
+/** A stored track of a CUE sheet: the part of the album image it plays. */
+data class LocalCueTrack(
+    val id: Long,
+    @ColumnInfo(name = "file_path") val filePath: String,
+    @ColumnInfo(name = "content_uri_string") val contentUriString: String,
+    @ColumnInfo(name = "cue_start_ms") val startMs: Long,
+    @ColumnInfo(name = "cue_end_ms") val endMs: Long
+)
+
 data class SongCover(
     val id: Long,
     @ColumnInfo(name = "album_art_uri_string") val albumArtUriString: String?
@@ -49,6 +58,15 @@ interface LocalSongDao {
     @Transaction
     @Query("SELECT id, title, artist_name, album_name, track_number, duration, file_path FROM songs WHERE source_type = 0 AND cue_start_ms IS NULL")
     suspend fun getLibraryTags(): List<LocalSongTags>
+
+    @Query("""
+        SELECT id, file_path, content_uri_string, cue_start_ms, cue_end_ms FROM songs
+        WHERE source_type = 0 AND cue_start_ms IS NOT NULL AND cue_end_ms IS NOT NULL
+    """)
+    suspend fun getCueTracks(): List<LocalCueTrack>
+
+    @Query("SELECT * FROM removed_songs WHERE cue_start_ms IS NOT NULL AND cue_end_ms IS NOT NULL")
+    suspend fun getRemovedCueTracks(): List<RemovedSongEntity>
 
     @Transaction
     @Query("SELECT * FROM removed_songs")
@@ -147,13 +165,32 @@ interface LocalSongDao {
     @Query("""
         INSERT OR REPLACE INTO removed_songs (
             song_id, title, artist_name, album_name, track_number, duration, file_path,
-            media_store_date_added, mb_recording_id, mb_release_id, mb_artist_id, deleted_at
+            media_store_date_added, mb_recording_id, mb_release_id, mb_artist_id, deleted_at, hidden_at,
+            cue_start_ms, cue_end_ms
         )
         SELECT id, title, artist_name, album_name, track_number, duration, file_path,
-            media_store_date_added, mb_recording_id, mb_release_id, mb_artist_id, :deletedAt
+            media_store_date_added, mb_recording_id, mb_release_id, mb_artist_id, :deletedAt, :hiddenAt,
+            cue_start_ms, cue_end_ms
         FROM songs WHERE id IN (:songIds)
     """)
-    suspend fun recordRemovedSongs(songIds: List<Long>, deletedAt: Long?)
+    suspend fun recordRemovedSongs(songIds: List<Long>, deletedAt: Long?, hiddenAt: Long? = null)
+
+    /** Songs the user hid, the last hidden first, without those whose file is gone. */
+    @Transaction
+    @Query("""
+        SELECT * FROM removed_songs WHERE hidden_at IS NOT NULL AND deleted_at IS NULL
+        ORDER BY hidden_at DESC, title, song_id
+    """)
+    fun observeHiddenSongs(): Flow<List<RemovedSongEntity>>
+
+    /** Every song the user hid, also those whose file is gone and may return. */
+    @Transaction
+    @Query("SELECT * FROM removed_songs WHERE hidden_at IS NOT NULL ORDER BY song_id")
+    suspend fun getAllHiddenSongs(): List<RemovedSongEntity>
+
+    /** Null shows the songs again: the next scan brings them back. */
+    @Query("UPDATE removed_songs SET hidden_at = :hiddenAt WHERE song_id IN (:songIds)")
+    suspend fun setHiddenAt(songIds: List<Long>, hiddenAt: Long?)
 
     @Query("UPDATE removed_songs SET deleted_at = :deletedAt WHERE song_id IN (:songIds)")
     suspend fun setDeletedAt(songIds: List<Long>, deletedAt: Long?)

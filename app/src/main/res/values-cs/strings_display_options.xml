@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_grid_compact">Kompaktní mřížka</string>
+    <string name="setting_play_pause_matches_skip_title">Sjednocená barva tlačítka přehrávání</string>
+    <string name="setting_play_pause_matches_skip_subtitle">Tlačítko přehrávání bude mít stejnou barvu jako tlačítka Předchozí skladba a Další skladba</string>
+    <string name="title_fonts_varied_albums_title">Rozmanité názvy alb</string>
+    <string name="title_fonts_varied_albums_subtitle">Názvy alb se liší šířkou, tloušťkou a sklonem písma. Platí pro výchozí písmo.</string>
+    <string name="edit_song_view_cover_art">Zobrazit na celou obrazovku</string>
+    <string name="setting_lyrics_keep_screen_on_title">Nechat obrazovku zapnutou u textu skladby</string>
+    <string name="setting_lyrics_keep_screen_on_subtitle">Obrazovka zůstane zapnutá, kdykoli je otevřený text skladby. Pokud to chcete jen jednou, použijte nabídku textu skladby.</string>
+</resources>

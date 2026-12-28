@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sort_method_custom_order">ترتيب مخصص</string>
+    <string name="custom_order_change">تغيير الترتيب</string>
+    <string name="custom_order_move_to_top">نقل %1$s إلى الأعلى</string>
+    <string name="custom_order_save_failed">تعذر حفظ الترتيب</string>
+</resources>

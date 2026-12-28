@@ -28,6 +28,7 @@ data class PlaylistEntity(
     val coverImageUri: String? = null,
     @ColumnInfo(name = "cover_color_argb")
     val coverColorArgb: Int? = null,
+    /** A built-in icon, or the path of the image the user made one of. */
     @ColumnInfo(name = "cover_icon_name")
     val coverIconName: String? = null,
     @ColumnInfo(name = "cover_shape_type")

@@ -94,13 +94,19 @@ class PlayerControlsToolbarTest {
 
     @Test
     fun thereIsNoMenuWhenEveryButtonShows() {
-        showToolbar(PlayerToolbarButton.entries, width = 460.dp)
+        // All buttons together are wider than the screen of most phones.
+        val buttons = PlayerToolbarButton.entries.take(8)
+        showToolbar(buttons, width = 410.dp, inMenu = emptyList())
 
-        PlayerToolbarButton.entries.forEach { composeRule.onNodeWithContentDescription(it.name).assertIsDisplayed() }
+        buttons.forEach { composeRule.onNodeWithContentDescription(it.name).assertIsDisplayed() }
         composeRule.onNodeWithContentDescription(menuLabel).assertDoesNotExist()
     }
 
-    private fun showToolbar(shown: List<PlayerToolbarButton>, width: Dp) {
+    private fun showToolbar(
+        shown: List<PlayerToolbarButton>,
+        width: Dp,
+        inMenu: List<PlayerToolbarButton> = PlayerToolbarButton.entries - shown.toSet()
+    ) {
         composeRule.setContent {
             MaterialTheme {
                 val actions = PlayerToolbarButton.entries.associateWith { button ->
@@ -119,7 +125,7 @@ class PlayerControlsToolbarTest {
                     Box(Modifier.width(width)) {
                         PlayerControlsToolbar(
                             actions = shown.map(actions::getValue).toImmutableList(),
-                            menuActions = (PlayerToolbarButton.entries - shown.toSet()).map(actions::getValue).toImmutableList(),
+                            menuActions = inMenu.map(actions::getValue).toImmutableList(),
                             containerColor = Color.DarkGray,
                             contentColor = Color.White
                         )

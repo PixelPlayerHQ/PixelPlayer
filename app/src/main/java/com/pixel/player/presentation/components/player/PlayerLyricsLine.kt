@@ -1,10 +1,16 @@
 package com.pixel.player.presentation.components.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -31,9 +37,11 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -169,6 +177,7 @@ internal fun PlayerLyricsLine(
     val useDuetLayout = lyricsPrefs.lyricsDuetLayoutEnabled && remember(lines) { hasMultipleVoices(lines) }
 
     val lineStyle = MaterialTheme.typography.titleLarge.asPlayerLyrics()
+    val nextLineStyle = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)
     val textMeasurer = rememberTextMeasurer()
     // Large font sizes don't scale everything equally, so this has to be measured.
     val rowHeight = with(LocalDensity.current) { textMeasurer.measure("", lineStyle).size.height.toDp() }
@@ -180,23 +189,49 @@ internal fun PlayerLyricsLine(
         return textMeasurer.measure(sanitizeLyricLineText(line.line), lineStyle, constraints = rowWidth).lineCount
     }
 
+    val transition = updateTransition(shownLine, label = "playerLyricsLine")
+    val from = transition.currentState
+    val to = transition.targetState
+    fun showsNextLine(state: PlayerLyricsLineState): Boolean = state.isPause || lines.getOrNull(state.index).let {
+        it != null && rowsOf(it) == 1 && (it.background == null || !showBackgroundVocals)
+    }
+    val motion = when {
+        from == null || to == null || !showsNextLine(from) -> PlayerLyricsMotion.None
+        to.isPause -> {
+            val keepsNextLine = !from.isPause && lines.nextTextIndex(from.index) == lines.nextTextIndex(to.index)
+            if (keepsNextLine) PlayerLyricsMotion.StartingPause else PlayerLyricsMotion.None
+        }
+        to.index != lines.nextTextIndex(from.index) || rowsOf(lines[to.index]) > 1 -> PlayerLyricsMotion.None
+        else -> {
+            val text = sanitizeLyricLineText(lines[to.index].line)
+            PlayerLyricsMotion.movingUp(
+                rowHeightPx = with(LocalDensity.current) { pauseRowHeight.roundToPx() },
+                startScale = textMeasurer.measure(text, nextLineStyle).size.width.toFloat() /
+                    textMeasurer.measure(text, lineStyle).size.width.coerceAtLeast(1),
+                lyricsAlignment = resolveLineAlignment(lines[to.index].voice, lyricsAlignment, useDuetLayout)
+            )
+        }
+    }
+
     Box(modifier) {
-        AnimatedContent(
-            targetState = shownLine,
+        transition.AnimatedContent(
             transitionSpec = {
                 val from = initialState
                 val to = targetState
                 val direction = if (from == null || to == null || to.index >= from.index) 1 else -1
-                (slideInVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { direction * it / 3 } +
-                    fadeIn(tween(LINE_FOCUS_MS)))
-                    .togetherWith(
-                        slideOutVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { -direction * it / 3 } +
-                            fadeOut(tween(LINE_FOCUS_MS / 3))
-                    )
-                    .using(SizeTransform(clip = false))
+                val change = if (motion !== PlayerLyricsMotion.None) {
+                    EnterTransition.None togetherWith ExitTransition.None
+                } else {
+                    (slideInVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { direction * it / 3 } +
+                        fadeIn(tween(LINE_FOCUS_MS)))
+                        .togetherWith(
+                            slideOutVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { -direction * it / 3 } +
+                                fadeOut(tween(LINE_FOCUS_MS / 3))
+                        )
+                }
+                change.using(SizeTransform(clip = false))
             },
             contentAlignment = Alignment.TopStart,
-            label = "playerLyricsLine",
             modifier = Modifier
                 .fillMaxWidth()
                 .onSizeChanged { width = it.width }
@@ -223,6 +258,7 @@ internal fun PlayerLyricsLine(
                             lyricsAlignment = lyricsAlignment,
                             useDuetLayout = useDuetLayout,
                             lyricsPrefs = lyricsPrefs,
+                            motion = motion,
                             onClick = onClick
                         )
                     }
@@ -244,7 +280,7 @@ internal fun PlayerLyricsLine(
 }
 
 @Composable
-private fun ShownLine(
+private fun AnimatedVisibilityScope.ShownLine(
     lines: List<SyncedLine>,
     shown: PlayerLyricsLineState,
     pauseRowHeight: Dp,
@@ -254,6 +290,7 @@ private fun ShownLine(
     lyricsAlignment: String,
     useDuetLayout: Boolean,
     lyricsPrefs: LyricsDisplayPrefs,
+    motion: PlayerLyricsMotion,
     onClick: () -> Unit
 ) {
     // The lyrics may already be those of the next song while the last line fades out.
@@ -262,49 +299,53 @@ private fun ShownLine(
     val nextLineAlignment = resolveLineAlignment(nextLine?.voice, lyricsAlignment, useDuetLayout)
     val showBackgroundVocals = lyricsPrefs.showLyricsBackgroundVocals && rows == 1
     Column(Modifier.fillMaxWidth()) {
-        if (shown.isPause) {
-            val bubblesOffset = when (nextLineAlignment) {
-                "center" -> 0.dp
-                "right" -> BubblesInset
-                else -> -BubblesInset
-            }
-            Box(
-                contentAlignment = lyricsBoxAlignment(nextLineAlignment),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(pauseRowHeight)
-            ) {
-                BubblesLine(
-                    isCurrent = true,
-                    isPlaying = isPlaying,
-                    color = LocalContentColor.current,
+        Box(Modifier.animateEnterExit(motion.lineEnter, motion.lineExit)) {
+            if (shown.isPause) {
+                val bubblesOffset = when (nextLineAlignment) {
+                    "center" -> 0.dp
+                    "right" -> BubblesInset
+                    else -> -BubblesInset
+                }
+                Box(
+                    contentAlignment = lyricsBoxAlignment(nextLineAlignment),
                     modifier = Modifier
-                        .absoluteOffset(x = bubblesOffset, y = -BubblesLift)
-                        .wrapContentHeight(unbounded = true)
-                        .scale(BUBBLES_SCALE)
+                        .fillMaxWidth()
+                        .height(pauseRowHeight)
+                ) {
+                    BubblesLine(
+                        isCurrent = true,
+                        isPlaying = isPlaying,
+                        color = LocalContentColor.current,
+                        modifier = Modifier
+                            .absoluteOffset(x = bubblesOffset, y = -BubblesLift)
+                            .wrapContentHeight(unbounded = true)
+                            .scale(BUBBLES_SCALE)
+                    )
+                }
+            } else {
+                val typography = MaterialTheme.typography
+                LyricLineRow(
+                    line = line,
+                    // Stays lit while it fades out.
+                    lineEndTimeMs = Int.MAX_VALUE.toLong(),
+                    positionProvider = positionProvider,
+                    distanceFromCurrent = 0,
+                    useAnimatedLyrics = lyricsPrefs.useAnimatedLyrics,
+                    animatedLyricsBlurEnabled = false,
+                    lyricsAlignment = resolveLineAlignment(line.voice, lyricsAlignment, useDuetLayout),
+                    showTranslation = false,
+                    showRomanization = false,
+                    showBackgroundVocals = showBackgroundVocals,
+                    wordHighlightStyle = lyricsPrefs.lyricsWordHighlightStyle,
+                    accentColor = LocalContentColor.current,
+                    style = (if (rows <= 2) typography.titleLarge else typography.titleMedium).asPlayerLyrics(),
+                    modifier = Modifier.withoutLineRowInsets(lyricsPrefs.useAnimatedLyrics),
+                    onClick = onClick
                 )
             }
-        } else {
-            val typography = MaterialTheme.typography
-            LyricLineRow(
-                line = line,
-                // Stays lit while it fades out.
-                lineEndTimeMs = Int.MAX_VALUE.toLong(),
-                positionProvider = positionProvider,
-                distanceFromCurrent = 0,
-                useAnimatedLyrics = lyricsPrefs.useAnimatedLyrics,
-                animatedLyricsBlurEnabled = false,
-                lyricsAlignment = resolveLineAlignment(line.voice, lyricsAlignment, useDuetLayout),
-                showTranslation = false,
-                showRomanization = false,
-                showBackgroundVocals = showBackgroundVocals,
-                wordHighlightStyle = lyricsPrefs.lyricsWordHighlightStyle,
-                accentColor = LocalContentColor.current,
-                style = (if (rows <= 2) typography.titleLarge else typography.titleMedium).asPlayerLyrics(),
-                modifier = Modifier.withoutLineRowInsets(lyricsPrefs.useAnimatedLyrics),
-                onClick = onClick
-            )
         }
+        // An exit transition starts a frame late, which would show the line twice.
+        val isReplaced = motion.hidesLeavingNextLine && transition.targetState == EnterExitState.PostExit
         val hasBackgroundVocals = !shown.isPause && showBackgroundVocals && line.background != null
         val needsSmallerText = !shown.isPause && rows > 2
         if (nextLine != null && !hasBackgroundVocals && !needsSmallerText) {
@@ -316,7 +357,53 @@ private fun ShownLine(
                 textAlign = lyricsTextAlign(nextLineAlignment),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.fillMaxWidth().hiddenWithoutRoom()
+                modifier = Modifier
+                    .animateEnterExit(motion.nextLineEnter, ExitTransition.None)
+                    .alpha(if (isReplaced) 0f else 1f)
+                    .fillMaxWidth()
+                    .hiddenWithoutRoom()
+            )
+        }
+    }
+}
+
+/** Lets the next line grow into the place of the current one. */
+private class PlayerLyricsMotion(
+    val lineEnter: EnterTransition,
+    val lineExit: ExitTransition,
+    val nextLineEnter: EnterTransition,
+    val hidesLeavingNextLine: Boolean
+) {
+    companion object {
+        val None = PlayerLyricsMotion(
+            EnterTransition.None, ExitTransition.None, EnterTransition.None, hidesLeavingNextLine = false
+        )
+
+        val StartingPause = PlayerLyricsMotion(
+            lineEnter = fadeIn(tween(LINE_FOCUS_MS)),
+            lineExit = fadeOut(tween(LINE_FOCUS_MS / 3)),
+            nextLineEnter = EnterTransition.None,
+            hidesLeavingNextLine = true
+        )
+
+        fun movingUp(rowHeightPx: Int, startScale: Float, lyricsAlignment: String): PlayerLyricsMotion {
+            val pivotX = when (lyricsAlignment) {
+                "center" -> 0.5f
+                "right" -> 1f
+                else -> 0f
+            }
+            return PlayerLyricsMotion(
+                lineEnter = slideInVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { rowHeightPx } +
+                    scaleIn(
+                        tween(LINE_FOCUS_MS, easing = LineFocusEasing),
+                        initialScale = startScale,
+                        transformOrigin = TransformOrigin(pivotX, 0f)
+                    ),
+                lineExit = slideOutVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { -rowHeightPx / 2 } +
+                    fadeOut(tween(LINE_FOCUS_MS / 3)),
+                nextLineEnter = slideInVertically(tween(LINE_FOCUS_MS, easing = LineFocusEasing)) { it / 2 } +
+                    fadeIn(tween(LINE_FOCUS_MS / 2, delayMillis = LINE_FOCUS_MS / 4)),
+                hidesLeavingNextLine = true
             )
         }
     }

@@ -195,6 +195,8 @@ import kotlinx.coroutines.launch
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.presentation.components.PlaylistEqSheet
+import com.pixel.player.presentation.components.HomePinActionItem
+import com.pixel.player.presentation.components.homePinOfPlaylist
 import com.pixel.player.presentation.components.scoped.QueueReorderEffect
 import com.pixel.player.presentation.components.scoped.QueueRowsState
 import com.pixel.player.presentation.components.scoped.QueueWindow
@@ -1166,6 +1168,7 @@ fun PlaylistDetailScreen(
     if (showPlaylistOptionsSheet && !isFolderPlaylist) {
         val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
         val sheetCloser = rememberSheetCloser(sheetState, onDismiss = { showPlaylistOptionsSheet = false })
+        val homePin = remember(currentPlaylist?.id) { currentPlaylist?.id?.let(::homePinOfPlaylist) }
 
         AppModalBottomSheet(
             onDismissRequest = { showPlaylistOptionsSheet = false },
@@ -1198,6 +1201,7 @@ fun PlaylistDetailScreen(
                         label = editPlaylistLabel,
                         onClick = { sheetCloser.close { showEditPlaylistDialog = true } }
                     )
+                    if (homePin != null) HomePinActionItem(homePin)
                     SegmentedActionItem(
                         icon = painterResource(R.drawable.outline_graph_1_24),
                         label = setDefaultTransitionLabel,

@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Chọn nội dung Trang chủ hiển thị và thứ tự</string>
     <string name="home_sections_note">Mục chưa có nội dung sẽ xuất hiện khi có nội dung.</string>
     <string name="home_sections_recap">Nhìn lại</string>
+    <string name="home_pinned">Đã ghim</string>
+    <string name="home_pin">Ghim vào Trang chủ</string>
+    <string name="home_unpin">Bỏ ghim khỏi Trang chủ</string>
+    <string name="home_song_kind">Bài hát</string>
+    <string name="home_pinned_empty">Ghim bài hát, album hoặc danh sách phát từ trình đơn tương ứng để hiển thị ở đây.</string>
     <string name="home_sections_reset_title">Đặt lại Trang chủ</string>
     <string name="home_sections_reset_body">Hiện lại tất cả các mục theo thứ tự mặc định?</string>
     <string name="home_sections_empty_title">Trang chủ đang trống</string>

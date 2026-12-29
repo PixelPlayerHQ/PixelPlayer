@@ -204,6 +204,12 @@ interface MusicRepository {
     fun getAlbumById(id: Long): Flow<Album?>
 
     /**
+     * The albums among [albumIds] that the library shows, in no particular order. An album whose
+     * songs are all in hidden folders is not among them.
+     */
+    fun getAlbumsByIds(albumIds: Collection<Long>): Flow<List<Album>>
+
+    /**
      * Returns the filtered list of artists.
      * @return Flow that emits a complete list of Artist objects.
      */

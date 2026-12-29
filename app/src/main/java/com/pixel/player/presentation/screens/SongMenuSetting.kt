@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -89,6 +90,7 @@ private val SongMenuItem.labelRes: Int
         SongMenuItem.ADD_TO_QUEUE -> R.string.action_add_to_queue
         SongMenuItem.PLAY_LAST -> R.string.queue_play_last
         SongMenuItem.ADD_TO_PLAYLIST -> R.string.cd_add_to_playlist
+        SongMenuItem.PIN_TO_HOME -> R.string.home_pin
         SongMenuItem.START_RADIO -> R.string.keep_playing_start_radio
         SongMenuItem.EXCLUDE_FROM_MIX -> R.string.mix_exclude_song
         SongMenuItem.DOWNLOAD -> R.string.cloud_download_action
@@ -108,6 +110,7 @@ private fun SongMenuItem.icon(): Painter = when (this) {
     SongMenuItem.ADD_TO_QUEUE -> rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic)
     SongMenuItem.PLAY_LAST -> rememberVectorPainter(Icons.Rounded.VerticalAlignBottom)
     SongMenuItem.ADD_TO_PLAYLIST -> rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd)
+    SongMenuItem.PIN_TO_HOME -> rememberVectorPainter(Icons.Outlined.PushPin)
     SongMenuItem.START_RADIO -> rememberVectorPainter(Icons.Rounded.Radio)
     SongMenuItem.EXCLUDE_FROM_MIX -> rememberVectorPainter(Icons.Rounded.Block)
     SongMenuItem.DOWNLOAD -> rememberVectorPainter(Icons.Rounded.CloudDownload)

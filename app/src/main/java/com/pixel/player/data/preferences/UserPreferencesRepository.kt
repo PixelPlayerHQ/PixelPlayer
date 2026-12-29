@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -193,7 +194,8 @@ class UserPreferencesRepository(
         PreferencesKeys.SETTINGS_RESET_NOTICE.name,
         // What was typed into this device's settings search; personal to the device.
         PreferencesKeys.SETTINGS_SEARCH_HISTORY.name,
-        // This library's songs, picked for today. The backup's ids may name other songs here.
+        // IDs from another device may name different songs, albums or playlists here.
+        PreferencesKeys.HOME_PINS.name,
         PreferencesKeys.DAILY_MIX_SONG_IDS.name,
         PreferencesKeys.YOUR_MIX_SONG_IDS.name,
         PreferencesKeys.APPLIED_SONG_ID_MOVES.name,
@@ -244,6 +246,7 @@ class UserPreferencesRepository(
         val DAILY_MIX_REPLACED_AT = longPreferencesKey("daily_mix_replaced_at")
         val DAILY_MIX_SONG_IDS = stringPreferencesKey("daily_mix_song_ids")
         val YOUR_MIX_SONG_IDS = stringPreferencesKey("your_mix_song_ids")
+        val HOME_PINS = stringPreferencesKey("home_pins")
         /** Keys of the [SongIdMoveBatch]es the song ids here already follow. */
         val APPLIED_SONG_ID_MOVES = stringSetPreferencesKey("applied_song_id_moves")
         val NAV_BAR_CORNER_RADIUS = intPreferencesKey("nav_bar_corner_radius")
@@ -991,7 +994,7 @@ class UserPreferencesRepository(
     }
 
     /**
-     * Gives the lyrics offsets and the saved mixes the new ids of their songs. [batches] are all
+     * Gives lyrics offsets, pins and saved mixes the new ids of their songs. [batches] are all
      * moves that are still noted; those that were applied here before are skipped.
      */
     suspend fun moveSongIds(batches: List<SongIdMoveBatch>) {
@@ -1007,6 +1010,10 @@ class UserPreferencesRepository(
                             moved.associate { batch.newIdOf(it.key) to it.value } + kept.associate { it.key to it.value }
                         )
                     }
+                preferences.editHomePins { pins ->
+                    if (pins.none { it is HomePin.Song && it.id in batch.oldIds }) return@editHomePins pins
+                    pins.map { if (it is HomePin.Song) HomePin.Song(batch.newIdOf(it.id)) else it }.distinct()
+                }
                 listOf(PreferencesKeys.DAILY_MIX_SONG_IDS, PreferencesKeys.YOUR_MIX_SONG_IDS).forEach { key ->
                     preferences[key]
                         ?.let { raw -> runCatching { json.decodeFromString<List<String>>(raw) }.getOrNull() }
@@ -1124,6 +1131,51 @@ class UserPreferencesRepository(
         dataStore.edit { preferences ->
             val jsonString = json.encodeToString(settings)
             preferences[PreferencesKeys.GLOBAL_TRANSITION_SETTINGS] = jsonString
+        }
+    }
+
+    val homePinsFlow: Flow<List<HomePin>> = jsonPrefFlow(PreferencesKeys.HOME_PINS, ::decodeHomePins)
+
+    private fun decodeHomePins(raw: String?): List<HomePin> = try {
+        if (raw == null) emptyList() else json.decodeFromString<List<HomePin>>(raw)
+    } catch (_: SerializationException) {
+        emptyList()
+    }
+
+    private inline fun MutablePreferences.editHomePins(change: (List<HomePin>) -> List<HomePin>) {
+        val pins = decodeHomePins(this[PreferencesKeys.HOME_PINS])
+        val changed = change(pins)
+        when {
+            changed == pins -> return
+            changed.isEmpty() -> remove(PreferencesKeys.HOME_PINS)
+            else -> this[PreferencesKeys.HOME_PINS] = json.encodeToString(changed)
+        }
+    }
+
+    suspend fun setHomePinned(pin: HomePin, pinned: Boolean) {
+        dataStore.edit { preferences ->
+            preferences.editHomePins { pins ->
+                when {
+                    !pinned -> pins - pin
+                    pin in pins -> pins
+                    else -> pins + pin
+                }
+            }
+        }
+    }
+
+    /** When an album disappears during regrouping, its pin follows the albums its songs moved to. */
+    suspend fun movePinnedAlbums(newIds: Map<Long, Set<Long>>) {
+        dataStore.edit { preferences ->
+            preferences.editHomePins { pins ->
+                if (pins.none { it is HomePin.Album && it.id in newIds }) return@editHomePins pins
+                buildSet {
+                    for (pin in pins) {
+                        val replacements = if (pin is HomePin.Album) newIds[pin.id] else null
+                        if (replacements == null) add(pin) else replacements.mapTo(this, HomePin::Album)
+                    }
+                }.toList()
+            }
         }
     }
 
@@ -1603,7 +1655,7 @@ class UserPreferencesRepository(
 
     /**
      * Remembers that playlist [oldId] is [newId] now, and moves its song order, its place among the
-     * playlists and its place as the last played one.
+     * playlists, its Home pin and its place as the last played one.
      */
     suspend fun rekeyPlaylist(oldId: String, newId: String) {
         dataStore.edit { preferences ->
@@ -1617,6 +1669,11 @@ class UserPreferencesRepository(
             modes[oldId]?.let { mode ->
                 preferences[PreferencesKeys.PLAYLIST_SONG_ORDER_MODES] =
                     json.encodeToString(modes - oldId + (newId to mode))
+            }
+            preferences.editHomePins { pins ->
+                val old = HomePin.Playlist(oldId)
+                if (old !in pins) return@editHomePins pins
+                pins.map { if (it == old) HomePin.Playlist(newId) else it }.distinct()
             }
             val customOrder = decodePlaylistsCustomOrder(preferences[PreferencesKeys.PLAYLISTS_CUSTOM_ORDER])
             if (oldId in customOrder) {

@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import app.cash.turbine.test
+import com.pixel.player.data.model.SongIdMove
+import com.pixel.player.data.model.SongIdMoveBatch
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.service.SleepTimerRequest
 import kotlinx.coroutines.flow.first
@@ -667,6 +669,59 @@ class UserPreferencesRepositoryTest {
 
     private suspend fun UserPreferencesRepository.storedLibraryTabsOrder(): List<String>? =
         libraryTabsOrderFlow.first()?.let { Json.decodeFromString<List<String>>(it) }
+
+    @Test
+    fun `pins keep order and separate songs albums and playlists with the same id`() = runTest {
+        withRepository { repository ->
+            val song = HomePin.Song("42")
+            val album = HomePin.Album(42)
+            val playlist = HomePin.Playlist("42")
+            val pins = listOf(song, album, playlist)
+            for (pin in pins) repository.setHomePinned(pin, true)
+            repository.setHomePinned(song, true)
+            assertEquals(pins, repository.homePinsFlow.first())
+
+            repository.setHomePinned(album, false)
+            repository.setHomePinned(album, false)
+            assertEquals(listOf(song, playlist), repository.homePinsFlow.first())
+            repository.setHomePinned(song, false)
+            repository.setHomePinned(playlist, false)
+            assertTrue(repository.homePinsFlow.first().isEmpty())
+        }
+    }
+
+    @Test
+    fun `pins follow song id swaps only once and keep their position through album and playlist merges`() = runTest {
+        withRepository { repository ->
+            val pins = listOf(
+                HomePin.Song("5"), HomePin.Playlist("pending"), HomePin.Album(2),
+                HomePin.Song("7"), HomePin.Playlist("server"), HomePin.Album(3)
+            )
+            for (pin in pins) repository.setHomePinned(pin, true)
+            val swap = SongIdMoveBatch("swap", listOf(SongIdMove("5", "7", "A", 1L), SongIdMove("7", "5", "B", 1L)))
+            repeat(2) { repository.moveSongIds(listOf(swap)) }
+            repository.rekeyPlaylist("pending", "server")
+            repository.movePinnedAlbums(mapOf(2L to setOf(3L, 4L)))
+
+            assertEquals(
+                listOf(HomePin.Song("7"), HomePin.Playlist("server"), HomePin.Album(3), HomePin.Album(4), HomePin.Song("5")),
+                repository.homePinsFlow.first()
+            )
+        }
+    }
+
+    @Test
+    fun `restoring another device's settings never replaces this library's pins`() = runTest {
+        withRepository { repository ->
+            repository.setHomePinned(HomePin.Album(-42), true)
+            val backup = repository.exportPreferencesForBackup()
+            repository.setHomePinned(HomePin.Album(-42), false)
+            repository.setHomePinned(HomePin.Song("7"), true)
+            repository.importPreferencesFromBackup(backup)
+
+            assertEquals(listOf(HomePin.Song("7")), repository.homePinsFlow.first())
+        }
+    }
 
     @Test
     fun `a playlist that gets another id keeps its place in the custom order`() = runTest {

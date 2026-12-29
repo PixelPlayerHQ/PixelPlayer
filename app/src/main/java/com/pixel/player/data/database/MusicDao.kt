@@ -1238,6 +1238,18 @@ interface MusicDao {
     """)
     fun getAlbumById(albumId: Long): Flow<AlbumEntity?>
 
+    /** The albums among [albumIds] that have a song outside the excluded folders. */
+    @Query("""
+        SELECT * FROM albums
+        WHERE id IN (:albumIds)
+        AND EXISTS (
+            SELECT 1 FROM songs
+            WHERE songs.album_id = albums.id
+            AND """ + IN_INCLUDED_FOLDER + """
+        )
+    """)
+    fun observeAlbumsByIds(albumIds: List<Long>): Flow<List<AlbumEntity>>
+
     @Query("SELECT COUNT(*) FROM albums")
     fun getAlbumCount(): Flow<Int>
 

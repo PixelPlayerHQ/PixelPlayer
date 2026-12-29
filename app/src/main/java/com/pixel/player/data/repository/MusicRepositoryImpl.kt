@@ -395,6 +395,14 @@ class MusicRepositoryImpl @Inject constructor(
         return musicDao.getAlbumById(id).map { it?.toAlbum() }
     }
 
+    override fun getAlbumsByIds(albumIds: Collection<Long>): Flow<List<Album>> {
+        val batches = albumIds.distinct().chunked(SONGS_BY_ID_BATCH_SIZE).map(musicDao::observeAlbumsByIds)
+        if (batches.isEmpty()) return flowOf(emptyList())
+        return combine(batches) { entities -> entities.flatMap { batch -> batch.map { it.toAlbum() } } }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.IO)
+    }
+
     override fun getArtistsByIds(artistIds: Collection<Long>): Flow<List<Artist>> {
         val batches = artistIds.distinct().chunked(SONGS_BY_ID_BATCH_SIZE).map(musicDao::observeArtistsByIds)
         if (batches.isEmpty()) return flowOf(emptyList())

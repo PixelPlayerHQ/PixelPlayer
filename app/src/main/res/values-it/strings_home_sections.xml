@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Scegli cosa mostra la Home e in quale ordine</string>
     <string name="home_sections_note">Una sezione senza contenuti compare solo quando ne ha.</string>
     <string name="home_sections_recap">Recap</string>
+    <string name="home_pinned">In evidenza</string>
+    <string name="home_pin">Fissa nella Home</string>
+    <string name="home_unpin">Rimuovi dalla Home</string>
+    <string name="home_song_kind">Brano</string>
+    <string name="home_pinned_empty">Fissa un brano, un album o una playlist dal relativo menu per visualizzarlo qui.</string>
     <string name="home_sections_reset_title">Reimposta Home</string>
     <string name="home_sections_reset_body">Mostrare di nuovo tutte le sezioni nell\'ordine predefinito?</string>
     <string name="home_sections_empty_title">La Home è vuota</string>

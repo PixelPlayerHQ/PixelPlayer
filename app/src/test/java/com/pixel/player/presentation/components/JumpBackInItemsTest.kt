@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.navidrome.NavidromeUnifiedIds
+import com.pixel.player.data.preferences.HomePin
 import org.junit.jupiter.api.Test
 
 class JumpBackInItemsTest {
@@ -55,7 +56,8 @@ class JumpBackInItemsTest {
 
         val items = buildJumpBackInItems(recent, playlist, lastPlaylistArtwork = "art://1", maxItems = 3)
 
-        assertThat(items.map { it.key }).containsExactly("playlist_p1", "album_1", "album_2").inOrder()
+        assertThat(items.map { it.pin })
+            .containsExactly(HomePin.Playlist("p1"), HomePin.Album(1), HomePin.Album(2)).inOrder()
         assertThat(items.first().artworkModel).isEqualTo("art://1")
     }
 
@@ -66,7 +68,7 @@ class JumpBackInItemsTest {
 
         val items = buildJumpBackInItems(recent, playlist, lastPlaylistArtwork = null)
 
-        assertThat(items.map { it.key }).containsExactly("album_1", "album_2").inOrder()
+        assertThat(items.map { it.pin }).containsExactly(HomePin.Album(1), HomePin.Album(2)).inOrder()
     }
 
     private companion object {

@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Wähle, was Home zeigt und in welcher Reihenfolge</string>
     <string name="home_sections_note">Ein Bereich ohne Inhalt erscheint erst, wenn es etwas zu zeigen gibt.</string>
     <string name="home_sections_recap">Rückblick</string>
+    <string name="home_pinned">Angepinnt</string>
+    <string name="home_pin">Auf Home anpinnen</string>
+    <string name="home_unpin">Von Home lösen</string>
+    <string name="home_song_kind">Song</string>
+    <string name="home_pinned_empty">Pinne einen Song, ein Album oder eine Playlist über das jeweilige Menü an, um sie hier zu sehen.</string>
     <string name="home_sections_reset_title">Home zurücksetzen</string>
     <string name="home_sections_reset_body">Alle Bereiche wieder in der Standardreihenfolge anzeigen?</string>
     <string name="home_sections_empty_title">Home ist leer</string>

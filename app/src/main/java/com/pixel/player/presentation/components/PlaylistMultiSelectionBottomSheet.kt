@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 /**
  * Bottom sheet for batch operations on multiple selected playlists.
  * Designed to match the MultiSelectionBottomSheet (songs) in layout, animation and styling.
+ * A single playlist can also be pinned to Home.
  *
  * @param selectedPlaylists List of selected playlists
  * @param onDismiss Callback when sheet is dismissed
@@ -70,6 +71,9 @@ fun PlaylistMultiSelectionBottomSheet(
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+    val homePin = remember(selectedPlaylists) {
+        selectedPlaylists.singleOrNull()?.let { homePinOfPlaylist(it.id) }
+    }
 
     AppModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -140,6 +144,7 @@ fun PlaylistMultiSelectionBottomSheet(
                                 icon = Icons.Rounded.Merge,
                                 onClick = { sheetCloser.close(onMergeAll) }
                             )
+                            if (homePin != null) HomePinActionItem(homePin)
                         }
                     }
 

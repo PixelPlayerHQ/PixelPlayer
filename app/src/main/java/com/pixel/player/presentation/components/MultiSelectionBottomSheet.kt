@@ -48,6 +48,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongAction
 import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.preferences.HomePin
 
 /**
  * Bottom sheet for batch operations on multiple selected songs.
@@ -66,6 +67,7 @@ import com.pixel.player.data.offline.CloudOfflineRepository
  * @param onDownloadAll Download selected cloud songs for offline playback
  * @param onDeleteAll Delete all from device, after a confirmation that opens once the sheet is gone
  * @param onHideAll Hide the local songs from the library; the sheet has asked before
+ * @param homePin The album the songs were selected as, to pin it to Home
  */
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -92,7 +94,8 @@ fun MultiSelectionBottomSheet(
     onDeleteAll: (activity: Activity) -> Unit,
     onHideAll: () -> Unit,
     onBatchEdit: () -> Unit,
-    onSelectBetween: (() -> Unit)? = null
+    onSelectBetween: (() -> Unit)? = null,
+    homePin: HomePin? = null
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
@@ -246,6 +249,7 @@ fun MultiSelectionBottomSheet(
                                 icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
                                 onClick = { sheetCloser.close(onAddToPlaylist) }
                             )
+                            if (homePin != null) HomePinActionItem(homePin)
                             if (cloudSongCount > 0) {
                                 SegmentedActionItem(
                                     label = stringResource(R.string.cloud_download_selected_count, cloudSongCount),

@@ -96,6 +96,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
+import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.presentation.components.expressive.CollectionPlayActions
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.withTitleFont
@@ -288,6 +289,7 @@ fun MediaDetailHero(
     enabled: Boolean = true,
     dock: DetailHeroDock? = null,
     titleStyle: TextStyle = heroTitleStyle(),
+    homePin: HomePin? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -365,6 +367,7 @@ fun MediaDetailHero(
                 playState = playState,
                 menuActions = menuActions,
                 enabled = enabled,
+                homePin = homePin,
                 modifier = Modifier.heroActionGroupSize()
             )
         }
@@ -429,6 +432,7 @@ fun BoxScope.DetailHeroFloatingLayer(
     titleStyle: TextStyle = heroTitleStyle(),
     metaLine: String? = null,
     chip: (@Composable () -> Unit)? = null,
+    homePin: HomePin? = null,
 ) {
     val density = LocalDensity.current
     val surface = MaterialTheme.colorScheme.surface
@@ -491,6 +495,7 @@ fun BoxScope.DetailHeroFloatingLayer(
                     playState = playState,
                     menuActions = menuActions,
                     enabled = enabled,
+                    homePin = homePin,
                     modifier = Modifier
                         .padding(horizontal = with(density) { dock.heroStartPx.toDp() })
                         .heroActionGroupSize()

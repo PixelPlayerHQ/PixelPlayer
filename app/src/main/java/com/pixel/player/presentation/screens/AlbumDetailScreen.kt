@@ -75,6 +75,7 @@ import coil.size.Size
 import com.pixel.player.R
 import com.pixel.player.data.model.Album
 import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.presentation.components.CollapsingCoverBackdrop
 import com.pixel.player.presentation.components.CollectionDownloadButton
 import com.pixel.player.presentation.components.DetailTopBar
@@ -243,6 +244,7 @@ fun AlbumDetailScreen(
                     onAddToPlaylist = { showAlbumPlaylistSheet = true },
                     extra = albumExtraActions
                 )
+                val albumHomePin = remember(album.id) { HomePin.Album(album.id) }
 
                 val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val minTopBarHeight = 64.dp + statusBarHeight
@@ -397,7 +399,8 @@ fun AlbumDetailScreen(
                                 playState = heroPlayState,
                                 menuActions = albumMenuActions,
                                 enabled = songs.isNotEmpty(),
-                                titleStyle = heroTitleStyle
+                                titleStyle = heroTitleStyle,
+                                homePin = albumHomePin
                             )
                         },
                         topEndAction = if (showDownloadAction) {
@@ -470,7 +473,8 @@ fun AlbumDetailScreen(
                                 menuActions = albumMenuActions,
                                 enabled = songs.isNotEmpty(),
                                 dock = heroDock,
-                                titleStyle = heroTitleStyle
+                                titleStyle = heroTitleStyle,
+                                homePin = albumHomePin
                             )
                         }
                         songItems(songRowInset)
@@ -517,7 +521,8 @@ fun AlbumDetailScreen(
                         enabled = songs.isNotEmpty(),
                         titleStyle = heroTitleStyle,
                         metaLine = heroMetaLine,
-                        chip = heroChip
+                        chip = heroChip,
+                        homePin = albumHomePin
                     )
                 }
 

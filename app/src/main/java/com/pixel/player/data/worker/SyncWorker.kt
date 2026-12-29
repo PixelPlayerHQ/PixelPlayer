@@ -703,6 +703,7 @@ constructor(
         val leftAlbums = newAlbumIds.filterKeys { it !in remainingIds }
         if (leftAlbums.isEmpty()) return
         mixPreferences.get().moveExcludedAlbums(leftAlbums)
+        userPreferencesRepository.movePinnedAlbums(leftAlbums)
         leftAlbums.keys.forEach { newAlbumIds.remove(it) }
     }
 

@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Ana Sayfa\'da nelerin hangi sırayla görüneceğini seçin</string>
     <string name="home_sections_note">İçeriği olmayan bir bölüm, içeriği olana kadar görünmez.</string>
     <string name="home_sections_recap">Özet</string>
+    <string name="home_pinned">Sabitlenenler</string>
+    <string name="home_pin">Ana Sayfa\'ya sabitle</string>
+    <string name="home_unpin">Ana Sayfa\'dan kaldır</string>
+    <string name="home_song_kind">Şarkı</string>
+    <string name="home_pinned_empty">Burada görmek için bir şarkıyı, albümü veya çalma listesini kendi menüsünden sabitleyin.</string>
     <string name="home_sections_reset_title">Ana Sayfa\'yı sıfırla</string>
     <string name="home_sections_reset_body">Tüm bölümler varsayılan sırayla yeniden gösterilsin mi?</string>
     <string name="home_sections_empty_title">Ana Sayfa boş</string>

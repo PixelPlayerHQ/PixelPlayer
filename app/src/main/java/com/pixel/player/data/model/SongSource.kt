@@ -63,6 +63,7 @@ enum class SongAction {
     MIX,
     FIND_ON_MUSICBRAINZ,
     OPEN_LIBRARY_PAGES,
+    PIN_TO_HOME,
 
     /** Take the song out of the library while its file stays. */
     HIDE
@@ -74,7 +75,8 @@ private val LIBRARY_ACTIONS: Set<SongAction> = EnumSet.of(
     SongAction.BOOKMARK,
     SongAction.MIX,
     SongAction.FIND_ON_MUSICBRAINZ,
-    SongAction.OPEN_LIBRARY_PAGES
+    SongAction.OPEN_LIBRARY_PAGES,
+    SongAction.PIN_TO_HOME
 )
 
 /**

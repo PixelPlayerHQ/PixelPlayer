@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Выберите, что показывать на главной и в каком порядке</string>
     <string name="home_sections_note">Раздел без содержимого появится, когда в нём что-то будет.</string>
     <string name="home_sections_recap">Итоги</string>
+    <string name="home_pinned">Закреплённое</string>
+    <string name="home_pin">Закрепить на главной</string>
+    <string name="home_unpin">Открепить от главной</string>
+    <string name="home_song_kind">Трек</string>
+    <string name="home_pinned_empty">Закрепите трек, альбом или плейлист через его меню, чтобы он появился здесь.</string>
     <string name="home_sections_reset_title">Сбросить главную</string>
     <string name="home_sections_reset_body">Снова показать все разделы в порядке по умолчанию?</string>
     <string name="home_sections_empty_title">На главной пусто</string>

@@ -112,9 +112,9 @@ import com.pixel.player.presentation.components.LocalNavBarLayout
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SmartMixEntry
 import com.pixel.player.presentation.components.ContinueListeningCard
-import com.pixel.player.presentation.components.JumpBackInItem
+import com.pixel.player.presentation.components.HomeMediaCarousel
+import com.pixel.player.presentation.components.HomeMediaItem
 import com.pixel.player.presentation.components.JumpBackInMinItems
-import com.pixel.player.presentation.components.JumpBackInSection
 import com.pixel.player.presentation.components.buildJumpBackInItems
 import com.pixel.player.presentation.viewmodel.JumpBackInViewModel
 import androidx.compose.runtime.Immutable
@@ -138,6 +138,7 @@ import com.pixel.player.presentation.components.StreamingProviderSheet
 import com.pixel.player.presentation.recap.RecapHomeCard
 import com.pixel.player.presentation.utils.collectSliceAsState
 import com.pixel.player.presentation.viewmodel.HomeCollageSettings
+import com.pixel.player.presentation.viewmodel.HomePinsViewModel
 import com.pixel.player.presentation.viewmodel.HomeSectionsViewModel
 import com.pixel.player.presentation.viewmodel.HomeStatsOverviewState
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
@@ -199,6 +200,7 @@ fun HomeScreen(
     val showsYourMix = sections?.shows(HomeSection.YOUR_MIX) == true
     val showsRecap = sections?.shows(HomeSection.RECAP) == true
     val showsContinueListening = sections?.shows(HomeSection.CONTINUE_LISTENING) == true
+    val showsPinned = sections?.shows(HomeSection.PINNED) == true
     val showsDailyMix = sections?.shows(HomeSection.DAILY_MIX) == true
     val showsJumpBackIn = sections?.shows(HomeSection.JUMP_BACK_IN) == true
     val showsRecentlyPlayed = sections?.shows(HomeSection.RECENTLY_PLAYED) == true
@@ -283,17 +285,25 @@ fun HomeScreen(
         if (showsJumpBackIn) {
             buildJumpBackInItems(recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork).toImmutableList()
         } else {
-            persistentListOf<JumpBackInItem>()
+            persistentListOf<HomeMediaItem>()
         }
     }
-    val onJumpBackInClick: (JumpBackInItem) -> Unit = remember(navController) {
+    val pinsViewModel: HomePinsViewModel = hiltViewModel()
+    val pinnedItems by pinsViewModel.items.collectIf(showsPinned) { persistentListOf<HomeMediaItem>() }
+    val pinnedTitle = stringResource(R.string.home_pinned)
+    val onMediaClick: (HomeMediaItem) -> Unit = remember(navController, playerViewModel, pinnedItems, pinnedTitle) {
         { item ->
             when (item) {
-                is JumpBackInItem.AlbumEntry -> navController.navigateSafelyReplacing(
+                is HomeMediaItem.SongEntry -> playerViewModel.onSongListTapPlaySongs(
+                    songsToPlay = pinnedItems.mapNotNull { (it as? HomeMediaItem.SongEntry)?.song },
+                    startSong = item.song,
+                    queueName = pinnedTitle
+                )
+                is HomeMediaItem.AlbumEntry -> navController.navigateSafelyReplacing(
                     route = Screen.AlbumDetail.createRoute(item.albumId),
                     patternToPop = Screen.AlbumDetail.route
                 )
-                is JumpBackInItem.PlaylistEntry -> navController.navigateSafely(
+                is HomeMediaItem.PlaylistEntry -> navController.navigateSafely(
                     Screen.PlaylistDetail.createRoute(item.playlistId)
                 )
             }
@@ -382,6 +392,17 @@ fun HomeScreen(
     val recapHomeCard by recapEntryViewModel.homeCard.collectIf(showsRecap) { null }
 
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val rows = rememberHomeRows(
+        listState = listState,
+        arrangement = arrangement,
+        hasRecap = recapHomeCard != null,
+        hasContinueListening = continueListening != null,
+        hasPins = pinnedItems.isNotEmpty(),
+        hasDailyMix = dailyMixSongs.isNotEmpty(),
+        hasJumpBackIn = jumpBackInItems.size >= JumpBackInMinItems,
+        hasRecentlyPlayed = recentlyPlayedSongs.size >= RecentlyPlayedSectionMinSongsToShow,
+        hasRecentlyAdded = homeMixPreviewSongs.isNotEmpty()
+    )
     val density = LocalDensity.current
     val scrollThresholdPx = remember(density) { with(density) { 180.dp.toPx() } }
     val isScrolledPastThreshold = remember {
@@ -422,16 +443,12 @@ fun HomeScreen(
     LaunchedEffect(
         needsScrollRestore,
         isHomeResumed,
-        arrangement,
+        rows,
         yourMixSongs.isNotEmpty(),
-        dailyMixSongs.isNotEmpty(),
-        homeMixPreviewSongs.isNotEmpty(),
         recentlyPlayedSongs.size,
         homeStatsOverviewState,
         recapHomeCard,
-        bottomPadding,
-        jumpBackInItems.size,
-        continueListening != null
+        bottomPadding
     ) {
         if (!needsScrollRestore || !isHomeResumed) return@LaunchedEffect
         val totalItems = listState.layoutInfo.totalItemsCount
@@ -498,7 +515,7 @@ fun HomeScreen(
             ) {
                 // Every item animates its placement: one that does not jumps through its moving
                 // neighbours when a section comes or goes.
-                for (section in arrangement) {
+                for (section in rows) {
                     when (section) {
                         HomeSection.YOUR_MIX -> if (yourMixSongs.isEmpty()) {
                             item(
@@ -649,6 +666,16 @@ fun HomeScreen(
                             }
                         }
 
+                        HomeSection.PINNED -> item(key = "pinned", contentType = "pinned") {
+                            HomeMediaCarousel(
+                                title = pinnedTitle,
+                                items = pinnedItems,
+                                onItemClick = onMediaClick,
+                                onUnpin = { pinsViewModel.setPinned(it, false) },
+                                modifier = Modifier.animateItem()
+                            )
+                        }
+
                         HomeSection.DAILY_MIX -> if (wideArrangement && showsStats) {
                             item(
                                 key = "foldable_dashboard_row",
@@ -679,7 +706,7 @@ fun HomeScreen(
                                     }
                                 }
                             }
-                        } else if (dailyMixSongs.isNotEmpty()) {
+                        } else {
                             item(
                                 key = "daily_mix_section",
                                 contentType = "daily_mix_section"
@@ -698,14 +725,13 @@ fun HomeScreen(
                             }
                         }
 
-                        HomeSection.JUMP_BACK_IN -> if (jumpBackInItems.size >= JumpBackInMinItems) {
-                            item(key = "jump_back_in", contentType = "jump_back_in") {
-                                JumpBackInSection(
-                                    items = jumpBackInItems,
-                                    onItemClick = onJumpBackInClick,
-                                    modifier = Modifier.animateItem()
-                                )
-                            }
+                        HomeSection.JUMP_BACK_IN -> item(key = "jump_back_in", contentType = "jump_back_in") {
+                            HomeMediaCarousel(
+                                title = stringResource(R.string.library_m3e_jump_back_in),
+                                items = jumpBackInItems,
+                                onItemClick = onMediaClick,
+                                modifier = Modifier.animateItem()
+                            )
                         }
 
                         HomeSection.SMART_MIX -> item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
@@ -715,7 +741,7 @@ fun HomeScreen(
                             )
                         }
 
-                        HomeSection.RECENTLY_PLAYED -> if (recentlyPlayedSongs.size >= RecentlyPlayedSectionMinSongsToShow) {
+                        HomeSection.RECENTLY_PLAYED -> {
                             item(
                                 key = "recently_played_section",
                                 contentType = "recently_played_section"
@@ -745,7 +771,7 @@ fun HomeScreen(
                             }
                         }
 
-                        HomeSection.RECENTLY_ADDED -> if (homeMixPreviewSongs.isNotEmpty()) {
+                        HomeSection.RECENTLY_ADDED -> {
                             item(
                                 key = "recently_added_section",
                                 contentType = "recently_added_section"
@@ -796,12 +822,16 @@ fun HomeScreen(
                     }
                 }
 
-                if (sections?.isEverythingHidden == true) {
+                if (sections?.isEverythingHidden == true ||
+                    (rows.isEmpty() && arrangement.singleOrNull() == HomeSection.PINNED)
+                ) {
                     item(key = "home_sections_empty", contentType = "home_sections_empty") {
                         HomePlaceholder(
                             icon = Icons.Rounded.VisibilityOff,
                             title = stringResource(R.string.home_sections_empty_title),
-                            subtitle = stringResource(R.string.home_sections_empty_subtitle),
+                            subtitle = stringResource(
+                                if (showsPinned) R.string.home_pinned_empty else R.string.home_sections_empty_subtitle
+                            ),
                             actionIcon = Icons.Rounded.Tune,
                             actionLabel = stringResource(R.string.home_sections_empty_action),
                             onAction = { navController.navigateSafely(Screen.HomeSectionsSettings.route) },

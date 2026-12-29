@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Vyberte, čo sa na domovskej obrazovke zobrazí a v akom poradí</string>
     <string name="home_sections_note">Sekcia bez obsahu sa objaví, až keď nejaký bude mať.</string>
     <string name="home_sections_recap">Prehľad</string>
+    <string name="home_pinned">Pripnuté</string>
+    <string name="home_pin">Pripnúť na domovskú obrazovku</string>
+    <string name="home_unpin">Odopnúť z domovskej obrazovky</string>
+    <string name="home_song_kind">Skladba</string>
+    <string name="home_pinned_empty">Pripnite sem skladbu, album alebo zoznam skladieb pomocou príslušnej ponuky.</string>
     <string name="home_sections_reset_title">Obnoviť domovskú obrazovku</string>
     <string name="home_sections_reset_body">Zobraziť znova všetky sekcie v predvolenom poradí?</string>
     <string name="home_sections_empty_title">Domovská obrazovka je prázdna</string>

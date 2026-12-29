@@ -211,6 +211,7 @@ import com.pixel.player.presentation.components.PlaylistGridCardPadding
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.toLibraryTabIdOrNull
 import com.pixel.player.data.preferences.AlbumCardStyle
+import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.presentation.screens.search.components.GenreTypography
 import com.pixel.player.ui.theme.LocalVariedAlbumTitles
@@ -2219,6 +2220,9 @@ fun LibraryScreen(
             onBatchEdit = {
                 showMultiSelectionSheet = false
                 showBatchEditSheet = true
+            },
+            homePin = remember(selectedAlbums) {
+                selectedAlbums.singleOrNull()?.let { HomePin.Album(it.id) }
             }
         )
     }

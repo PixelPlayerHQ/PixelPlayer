@@ -55,6 +55,29 @@ class ExcludedFoldersDaoTest {
         assertThat(shownSongs()).containsExactly(1L, 2L, 3L, 4L)
     }
 
+    @Test
+    fun anAlbumIsFoundByIdWhileOneOfItsSongsIsInAnIncludedFolder() = runBlocking<Unit> {
+        val serverAlbumId = -7_000_000_000_201L
+        dao.insertAlbums(listOf(AlbumEntity(serverAlbumId, "Server album", "Artist", 101, null, 0, 0, 2026)))
+        dao.insertSongs(
+            listOf(
+                song(1, "$ROOT/Music"),
+                song(2, "$ROOT/Calls"),
+                song(-3, "/Cloud/Navidrome").copy(albumId = serverAlbumId)
+            )
+        )
+        suspend fun found() = dao.observeAlbumsByIds(listOf(201, serverAlbumId, 999)).first().map { it.id }
+
+        localSongDao.setExcludedFolders(setOf("$ROOT/Calls"))
+        assertThat(found()).containsExactly(201L, serverAlbumId)
+
+        localSongDao.setExcludedFolders(setOf("$ROOT/Calls", "$ROOT/Music"))
+        assertThat(found()).containsExactly(serverAlbumId)
+
+        localSongDao.setExcludedFolders(emptySet())
+        assertThat(found()).containsExactly(201L, serverAlbumId)
+    }
+
     /** SQLite binds at most 999 values per query on Android 11. */
     @Test
     fun moreThanAThousandFoldersOnBothSidesOfTheRules() = runBlocking {

@@ -24,7 +24,8 @@ class SongActionsTest {
     fun `a song offers what works for the place it comes from`() {
         val onServer = listOf(
             SongAction.SHARE_FILE, SongAction.DOWNLOAD, SongAction.LIKE, SongAction.ADD_TO_PLAYLIST,
-            SongAction.BOOKMARK, SongAction.MIX, SongAction.FIND_ON_MUSICBRAINZ, SongAction.OPEN_LIBRARY_PAGES
+            SongAction.BOOKMARK, SongAction.MIX, SongAction.FIND_ON_MUSICBRAINZ, SongAction.OPEN_LIBRARY_PAGES,
+            SongAction.PIN_TO_HOME
         )
         val openedFile = listOf(
             SongAction.SHARE_FILE, SongAction.DELETE_FILE, SongAction.SET_AS_TONE, SongAction.SAVE_LYRICS_NEXT_TO_FILE

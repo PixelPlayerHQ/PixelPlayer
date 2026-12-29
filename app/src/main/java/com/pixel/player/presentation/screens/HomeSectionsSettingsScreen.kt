@@ -19,6 +19,7 @@ import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Today
@@ -187,6 +188,7 @@ private fun HomeSection.labelRes(): Int = when (this) {
     HomeSection.YOUR_MIX -> R.string.home_your_mix_queue_name
     HomeSection.RECAP -> R.string.home_sections_recap
     HomeSection.CONTINUE_LISTENING -> R.string.library_m3e_continue_listening
+    HomeSection.PINNED -> R.string.home_pinned
     HomeSection.DAILY_MIX -> R.string.presentation_batch_b_daily_mix_title
     HomeSection.JUMP_BACK_IN -> R.string.library_m3e_jump_back_in
     HomeSection.SMART_MIX -> R.string.mix_title
@@ -199,6 +201,7 @@ private fun HomeSection.icon(): ImageVector = when (this) {
     HomeSection.YOUR_MIX -> Icons.Rounded.Shuffle
     HomeSection.RECAP -> Icons.Rounded.Celebration
     HomeSection.CONTINUE_LISTENING -> Icons.Rounded.PlayArrow
+    HomeSection.PINNED -> Icons.Rounded.PushPin
     HomeSection.DAILY_MIX -> Icons.Rounded.Today
     HomeSection.JUMP_BACK_IN -> Icons.Rounded.Album
     HomeSection.SMART_MIX -> Icons.Rounded.AutoAwesome

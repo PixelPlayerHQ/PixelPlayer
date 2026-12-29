@@ -38,6 +38,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Theme presets: choose from eight new color themes or pick your own color. They work in light and dark mode.
 - Choose the font of large titles: rounded, wide, condensed, slanted, light, geometric or serif.
 - Choose which sections Home shows and drag them into the order you like.
+- Choose "Pin to Home" from a song, album or playlist menu. Long-press a pin on Home to remove it. Move or hide the Pinned section in Settings › Appearance › Home sections. Pins stay on this device.
 - New Expressive player layout: the cover fills the top of the screen and fades into the player, with a large title and bigger controls. It can also show a square cover.
 - Long songs such as audiobooks, podcasts and mixes can continue where you left them, automatically or after asking.
 - 5.1 and 7.1 songs can play louder in stereo, with a soft limiter that keeps peaks from clipping.
@@ -172,6 +173,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- Home opens at the top even when you move "Your Mix" down or hide it and the sections above it take longer to load.
 - Songs converted to another format, such as FLAC to Opus, keep their playlists, likes and listening stats when the new file has the same name and folder, even if its tags changed.
 - Downloads from a server on your local network start even when the Wi-Fi has no internet access.
 - The Playlists tab has a Shuffle button like the other tabs, which plays a random playlist shuffled, instead of an empty space next to the sort button.

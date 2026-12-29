@@ -1,7 +1,7 @@
 package com.pixel.player.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,26 +39,35 @@ import coil.size.Size
 import com.pixel.player.R
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.albumLabel
 import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 import kotlinx.collections.immutable.ImmutableList
 
-/** A collection the user can jump back into from Home. */
+/** A shortcut in Pinned or Jump back in. */
 @Immutable
-sealed interface JumpBackInItem {
-    val key: String
+sealed interface HomeMediaItem {
+    val pin: HomePin
     val title: String
     val subtitle: String?
     val artworkModel: String?
+
+    data class SongEntry(val song: Song) : HomeMediaItem {
+        override val pin = HomePin.Song(song.id)
+        override val title = song.title
+        override val subtitle = song.displayArtist
+        override val artworkModel = song.albumArtUriString
+    }
 
     data class AlbumEntry(
         val albumId: Long,
         override val title: String,
         override val subtitle: String?,
         override val artworkModel: String?,
-    ) : JumpBackInItem {
-        override val key: String get() = "album_$albumId"
+    ) : HomeMediaItem {
+        override val pin = HomePin.Album(albumId)
     }
 
     data class PlaylistEntry(
@@ -65,8 +75,8 @@ sealed interface JumpBackInItem {
         override val title: String,
         override val subtitle: String?,
         override val artworkModel: String?,
-    ) : JumpBackInItem {
-        override val key: String get() = "playlist_$playlistId"
+    ) : HomeMediaItem {
+        override val pin = HomePin.Playlist(playlistId)
     }
 }
 
@@ -75,13 +85,13 @@ sealed interface JumpBackInItem {
  * Songs without a real album (unknown id or blank title) are skipped. Server albums have
  * negative ids; only 0 and -1 stand for an unknown one.
  */
-internal fun jumpBackInAlbums(recentSongs: List<Song>, maxAlbums: Int): List<JumpBackInItem.AlbumEntry> {
+internal fun jumpBackInAlbums(recentSongs: List<Song>, maxAlbums: Int): List<HomeMediaItem.AlbumEntry> {
     if (maxAlbums <= 0) return emptyList()
     val seen = HashSet<Long>()
-    val albums = ArrayList<JumpBackInItem.AlbumEntry>(maxAlbums)
+    val albums = ArrayList<HomeMediaItem.AlbumEntry>(maxAlbums)
     for (song in recentSongs) {
         if (song.albumId == 0L || song.albumId == -1L || song.album.isBlank() || !seen.add(song.albumId)) continue
-        albums += JumpBackInItem.AlbumEntry(
+        albums += HomeMediaItem.AlbumEntry(
             albumId = song.albumId,
             title = song.album,
             subtitle = song.albumArtist?.takeIf { it.isNotBlank() } ?: song.displayArtist,
@@ -101,9 +111,9 @@ internal fun buildJumpBackInItems(
     lastPlaylist: Playlist?,
     lastPlaylistArtwork: String?,
     maxItems: Int = JumpBackInMaxItems,
-): List<JumpBackInItem> {
+): List<HomeMediaItem> {
     val playlist = lastPlaylist?.takeIf { it.songIds.isNotEmpty() }?.let {
-        JumpBackInItem.PlaylistEntry(
+        HomeMediaItem.PlaylistEntry(
             playlistId = it.id,
             title = it.name,
             subtitle = null,
@@ -116,32 +126,32 @@ internal fun buildJumpBackInItems(
 
 internal const val JumpBackInMaxItems = 10
 
-/** Fewer than this and a carousel has nothing to browse. */
+/** Jump back in needs at least two suggestions. A single explicit pin is still useful. */
 internal const val JumpBackInMinItems = 2
 
 private val LabelScrimFade = 48.dp
 
 /**
- * Home "Jump back in": a Material 3 multi-browse carousel of recently played albums and the
- * last played playlist. Items grow as they scroll toward the start; the label fades with the
- * item's size, read in the draw phase.
+ * Items grow as they scroll toward the start; the label fades with the item's size, read
+ * in the draw phase. Only the Pinned section offers a long press to unpin.
  */
 @Composable
-fun JumpBackInSection(
-    items: ImmutableList<JumpBackInItem>,
-    onItemClick: (JumpBackInItem) -> Unit,
+internal fun HomeMediaCarousel(
+    title: String,
+    items: ImmutableList<HomeMediaItem>,
+    onItemClick: (HomeMediaItem) -> Unit,
     modifier: Modifier = Modifier,
+    onUnpin: ((HomePin) -> Unit)? = null,
 ) {
-    if (items.size < JumpBackInMinItems) return
-    val albumKindLabel = stringResource(R.string.library_m3e_album_kind)
-    val playlistKindLabel = stringResource(R.string.library_m3e_playlist_kind)
+    if (items.isEmpty()) return
+    val unpinLabel = if (onUnpin != null) stringResource(R.string.home_unpin) else null
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
             modifier = Modifier.padding(horizontal = 20.dp),
-            text = stringResource(R.string.library_m3e_jump_back_in),
+            text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold
         )
@@ -170,7 +180,11 @@ fun JumpBackInSection(
                     .fillMaxSize()
                     .maskClip(MaterialTheme.shapes.extraLarge)
                     .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .clickable { onItemClick(item) }
+                    .combinedClickable(
+                        onClick = { onItemClick(item) },
+                        onLongClickLabel = unpinLabel,
+                        onLongClick = onUnpin?.let { unpin -> { unpin(item.pin) } }
+                    )
             ) {
                 SmartImage(
                     model = item.artworkModel,
@@ -189,7 +203,13 @@ fun JumpBackInSection(
                             alpha = if (span <= 0f) 1f else ((info.size - info.minSize) / span).coerceIn(0f, 1f)
                         }
                 ) {
-                    val isPlaylist = item is JumpBackInItem.PlaylistEntry
+                    val kind = stringResource(
+                        when (item) {
+                            is HomeMediaItem.AlbumEntry -> R.string.library_m3e_album_kind
+                            is HomeMediaItem.PlaylistEntry -> R.string.library_m3e_playlist_kind
+                            is HomeMediaItem.SongEntry -> R.string.home_song_kind
+                        }
+                    )
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -199,8 +219,12 @@ fun JumpBackInSection(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = if (isPlaylist) Icons.AutoMirrored.Rounded.PlaylistPlay else Icons.Rounded.Album,
-                            contentDescription = if (isPlaylist) playlistKindLabel else albumKindLabel,
+                            imageVector = when (item) {
+                                is HomeMediaItem.AlbumEntry -> Icons.Rounded.Album
+                                is HomeMediaItem.PlaylistEntry -> Icons.AutoMirrored.Rounded.PlaylistPlay
+                                is HomeMediaItem.SongEntry -> Icons.Rounded.MusicNote
+                            },
+                            contentDescription = kind,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.size(18.dp)
                         )
@@ -213,7 +237,11 @@ fun JumpBackInSection(
                             .padding(start = 14.dp, top = LabelScrimFade, end = 14.dp, bottom = 14.dp)
                     ) {
                         Text(
-                            text = if (isPlaylist) item.title else albumLabel(item.title),
+                            text = when (item) {
+                                is HomeMediaItem.AlbumEntry -> albumLabel(item.title)
+                                is HomeMediaItem.PlaylistEntry -> item.title
+                                is HomeMediaItem.SongEntry -> titleLabel(item.title)
+                            },
                             style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
                             fontWeight = FontWeight.Bold,
                             color = Color.White,
@@ -221,7 +249,7 @@ fun JumpBackInSection(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = item.subtitle?.let { artistLabel(it) } ?: if (isPlaylist) playlistKindLabel else albumKindLabel,
+                            text = item.subtitle?.let { artistLabel(it) } ?: kind,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.8f),
                             maxLines = 1,

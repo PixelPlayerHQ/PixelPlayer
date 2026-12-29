@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.presentation.components.DetailHeroMenuAction
 import com.pixel.player.presentation.components.ExpressiveDropdownMenu
 import com.pixel.player.presentation.components.HeroPlayState
@@ -78,8 +79,9 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Connected buttons of a collection header: shuffle, play (or pause/resume when the collection is
- * the one playing) and a plus that opens [menuActions]. The corners between the buttons are small
- * and give way when a button is pressed; the play button is round while the collection plays.
+ * the one playing) and a plus that opens [menuActions], followed by the entry for [homePin] if there
+ * is one. The corners between the buttons are small and give way when a button is pressed; the play
+ * button is round while the collection plays.
  */
 @Composable
 fun CollectionPlayActions(
@@ -90,6 +92,7 @@ fun CollectionPlayActions(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     height: Dp = 56.dp,
+    homePin: HomePin? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val motionScheme = MaterialTheme.motionScheme
@@ -187,7 +190,8 @@ fun CollectionPlayActions(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
                 actions = menuActions,
-                vibrant = true
+                vibrant = true,
+                homePin = homePin
             )
         }
     }

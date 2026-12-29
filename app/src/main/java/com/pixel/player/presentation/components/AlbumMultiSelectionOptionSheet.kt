@@ -33,6 +33,7 @@ import androidx.compose.ui.res.stringResource
 import coil.size.Size
 import com.pixel.player.R
 import com.pixel.player.data.model.Album
+import com.pixel.player.data.preferences.HomePin
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.runtime.remember
@@ -51,6 +52,9 @@ fun AlbumMultiSelectionOptionSheet(
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+    val homePin = remember(selectedAlbums) {
+        selectedAlbums.singleOrNull()?.let { HomePin.Album(it.id) }
+    }
 
     AppModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -119,6 +123,7 @@ fun AlbumMultiSelectionOptionSheet(
                     icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
                     onClick = { sheetCloser.close(onAddToPlaylist) }
                 )
+                if (homePin != null) HomePinActionItem(homePin)
             }
 
             Spacer(modifier = Modifier.height(20.dp))

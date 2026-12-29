@@ -22,6 +22,7 @@ enum class SongMenuItem(
     ADD_TO_QUEUE("add_to_queue", SongMenuSection.QUEUE),
     PLAY_LAST("play_last", SongMenuSection.QUEUE),
     ADD_TO_PLAYLIST("add_to_playlist", SongMenuSection.LISTEN, SongAction.ADD_TO_PLAYLIST),
+    PIN_TO_HOME("pin_to_home", SongMenuSection.LISTEN, SongAction.PIN_TO_HOME),
     START_RADIO("start_radio", SongMenuSection.LISTEN, SongAction.MIX),
     EXCLUDE_FROM_MIX("exclude_from_mix", SongMenuSection.LISTEN, SongAction.MIX),
     DOWNLOAD("download", SongMenuSection.LISTEN, SongAction.DOWNLOAD),

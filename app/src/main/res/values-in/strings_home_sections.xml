@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Pilih apa yang ditampilkan Beranda dan urutannya</string>
     <string name="home_sections_note">Bagian tanpa konten baru muncul setelah ada isinya.</string>
     <string name="home_sections_recap">Rekap</string>
+    <string name="home_pinned">Disematkan</string>
+    <string name="home_pin">Sematkan ke Beranda</string>
+    <string name="home_unpin">Lepas sematan dari Beranda</string>
+    <string name="home_song_kind">Lagu</string>
+    <string name="home_pinned_empty">Sematkan lagu, album, atau playlist dari menunya agar muncul di sini.</string>
     <string name="home_sections_reset_title">Reset Beranda</string>
     <string name="home_sections_reset_body">Tampilkan lagi semua bagian dalam urutan default?</string>
     <string name="home_sections_empty_title">Beranda kosong</string>

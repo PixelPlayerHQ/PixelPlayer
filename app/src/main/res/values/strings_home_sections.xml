@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Choose what Home shows and in which order</string>
     <string name="home_sections_note">A section without content stays away until it has some.</string>
     <string name="home_sections_recap">Recap</string>
+    <string name="home_pinned">Pinned</string>
+    <string name="home_pin">Pin to Home</string>
+    <string name="home_unpin">Unpin from Home</string>
+    <string name="home_song_kind">Song</string>
+    <string name="home_pinned_empty">Pin a song, album or playlist from its menu to see it here.</string>
     <string name="home_sections_reset_title">Reset Home</string>
     <string name="home_sections_reset_body">Show all sections again in the default order?</string>
     <string name="home_sections_empty_title">Home is empty</string>

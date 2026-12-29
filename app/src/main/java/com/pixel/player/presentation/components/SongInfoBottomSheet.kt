@@ -99,6 +99,7 @@ import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.model.songMenuBlocks
 import com.pixel.player.data.offline.OfflineDownloadStatus
+import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.utils.formatDuration
 import com.pixel.player.presentation.utils.openLink
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -533,6 +534,10 @@ fun SongInfoBottomSheet(
                                                                 label = stringResource(R.string.cd_add_to_playlist),
                                                                 icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
                                                                 onClick = onAddToPlayList
+                                                            )
+
+                                                            SongMenuItem.PIN_TO_HOME -> HomePinActionItem(
+                                                                pin = remember(song.id) { HomePin.Song(song.id) }
                                                             )
 
                                                             SongMenuItem.START_RADIO -> {

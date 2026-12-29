@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">Escolha o que o Início mostra e em que ordem</string>
     <string name="home_sections_note">Uma seção sem conteúdo só aparece quando tiver algum.</string>
     <string name="home_sections_recap">Retrospectiva</string>
+    <string name="home_pinned">Fixados</string>
+    <string name="home_pin">Fixar no Início</string>
+    <string name="home_unpin">Desafixar do Início</string>
+    <string name="home_song_kind">Música</string>
+    <string name="home_pinned_empty">Abra o menu de uma música, álbum ou playlist e selecione “Fixar no Início” para que apareça aqui.</string>
     <string name="home_sections_reset_title">Redefinir Início</string>
     <string name="home_sections_reset_body">Mostrar todas as seções novamente na ordem padrão?</string>
     <string name="home_sections_empty_title">O Início está vazio</string>

@@ -4,6 +4,11 @@
     <string name="home_sections_subtitle">选择首页显示的内容及其顺序</string>
     <string name="home_sections_note">没有内容的版块会在有内容后显示。</string>
     <string name="home_sections_recap">回顾</string>
+    <string name="home_pinned">已固定</string>
+    <string name="home_pin">固定到首页</string>
+    <string name="home_unpin">从首页取消固定</string>
+    <string name="home_song_kind">歌曲</string>
+    <string name="home_pinned_empty">从歌曲、专辑或播放列表的菜单中选择“固定到首页”，即可在此处显示。</string>
     <string name="home_sections_reset_title">重置首页</string>
     <string name="home_sections_reset_body">要按默认顺序重新显示所有版块吗？</string>
     <string name="home_sections_empty_title">首页是空的</string>

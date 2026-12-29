@@ -158,6 +158,7 @@ import com.pixel.player.data.preferences.PlayerLayout
 import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.presentation.components.AlbumCarouselSection
 import com.pixel.player.presentation.components.AutoScrollingTextOnDemand
+import com.pixel.player.presentation.components.LINE_FOCUS_MS
 import com.pixel.player.presentation.components.LocalMaterialTheme
 import com.pixel.player.presentation.components.LyricsSheet
 import com.pixel.player.presentation.components.ReplaceLyricsFileDialog
@@ -792,6 +793,9 @@ fun FullPlayerContent(
         )
     }
 
+    // The song title moves to the top bar then, so it needs one.
+    val canShowLyricsLine = foldableRightPane != FoldableRightPane.LYRICS && !isCompactHeight
+    var isLyricsLineShown by remember { mutableStateOf(false) }
     val portraitSongMetadataSection: @Composable () -> Unit = {
         FullPlayerSongMetadataSection(
             isLarge = isExpressive,
@@ -817,7 +821,21 @@ fun FullPlayerContent(
             chipColor = playerOnAccentColor.copy(alpha = 0.8f),
             chipContentColor = playerAccentColor,
             onArtistClick = onSongMetadataArtistClick,
-            isPlayingProvider = isTitleScrollingProvider
+            isPlayingProvider = isTitleScrollingProvider,
+            lyricsLine = if (!canShowLyricsLine) null else { lineModifier, songInfo ->
+                PlayerLyricsLine(
+                    lyricsProvider = lyricsProvider,
+                    playbackPositionFlow = playerViewModel.currentPlaybackPosition,
+                    songPlaybackSpeedFlow = playerViewModel.currentSongPlaybackSpeed,
+                    lyricsSyncOffset = lyricsSyncOffset,
+                    isPlayingProvider = { isPlayingProvider() && allowMotion },
+                    textColor = playerOnBaseColor,
+                    onLineShownChange = { isLyricsLineShown = it },
+                    onClick = onLyricsClick,
+                    modifier = lineModifier,
+                    songInfo = songInfo
+                )
+            }
         )
     }
 
@@ -922,20 +940,39 @@ fun FullPlayerContent(
                             AnimatedVisibility(visible = (!isExternalOutputActive)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     val sourceTarget = queueSource.target
-                                    PlayingFromHeader(
-                                        source = queueSource,
-                                        fallbackTitle = stringResource(R.string.setcat_now_playing),
-                                        contentColor = topBarContentColor,
-                                        secondaryContentColor = topBarSecondaryColor,
-                                        onClick = if (sourceTarget != null) {
-                                            { onQueueSourceClick(sourceTarget) }
-                                        } else {
-                                            null
+                                    AnimatedContent(
+                                        targetState = isLyricsLineShown,
+                                        transitionSpec = {
+                                            fadeIn(tween(LINE_FOCUS_MS)) togetherWith fadeOut(tween(LINE_FOCUS_MS / 2))
                                         },
+                                        contentAlignment = Alignment.CenterStart,
+                                        label = "playerHeader",
                                         modifier = Modifier
                                             .padding(start = 10.dp)
                                             .weight(1f, fill = false)
-                                    )
+                                    ) { namesSong ->
+                                        if (namesSong) {
+                                            SongHeader(
+                                                title = titleLabel(song.title),
+                                                artist = artistLabel(song.displayArtist),
+                                                contentColor = topBarContentColor,
+                                                secondaryContentColor = topBarSecondaryColor,
+                                                onArtistClick = onSongMetadataArtistClick
+                                            )
+                                        } else {
+                                            PlayingFromHeader(
+                                                source = queueSource,
+                                                fallbackTitle = stringResource(R.string.setcat_now_playing),
+                                                contentColor = topBarContentColor,
+                                                secondaryContentColor = topBarSecondaryColor,
+                                                onClick = if (sourceTarget != null) {
+                                                    { onQueueSourceClick(sourceTarget) }
+                                                } else {
+                                                    null
+                                                }
+                                            )
+                                        }
+                                    }
 
                                     if (currentSong != null && SongSource.of(currentSong) == SongSource.SERVER) {
                                         Icon(
@@ -1760,6 +1797,8 @@ private fun predictSkipPreviousCarouselIndex(
     }
 }
 
+private typealias PlayerLyricsLineSlot = @Composable (Modifier, @Composable () -> Unit) -> Unit
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun FullPlayerSongMetadataSection(
@@ -1781,6 +1820,7 @@ private fun FullPlayerSongMetadataSection(
     onArtistClick: () -> Unit,
     isPlayingProvider: () -> Boolean = { true },
     isLarge: Boolean = false,
+    lyricsLine: PlayerLyricsLineSlot? = null,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delaySongMetadata
@@ -1824,6 +1864,7 @@ private fun FullPlayerSongMetadataSection(
             onClickArtist = onArtistClick,
             isPlayingProvider = isPlayingProvider,
             isLarge = isLarge,
+            lyricsLine = lyricsLine,
             trailingContent = trailingContent
         )
     }
@@ -2184,6 +2225,7 @@ private fun SongMetadataDisplaySection(
     modifier: Modifier = Modifier,
     isPlayingProvider: () -> Boolean = { true },
     isLarge: Boolean = false,
+    lyricsLine: PlayerLyricsLineSlot? = null,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     Row(
@@ -2193,25 +2235,29 @@ private fun SongMetadataDisplaySection(
         verticalAlignment = Alignment.CenterVertically
     ) {
         song?.let { currentSong ->
-            PlayerSongInfo(
-                songId = currentSong.id,
-                title = titleLabel(currentSong.title),
-                artist = artistLabel(currentSong.displayArtist),
-                isExplicit = currentSong.isExplicit,
-                artistId = currentSong.artistId,
-                artists = currentSongArtists,
-                expansionFractionProvider = expansionFractionProvider,
-                textColor = textColor,
-                artistTextColor = artistTextColor,
-                gradientEdgeColor = gradientEdgeColor,
-                playerViewModel = playerViewModel,
-                onClickArtist = onClickArtist,
-                modifier = Modifier
-                    .weight(1f)
-                    .align(Alignment.CenterVertically),
-                isPlayingProvider = isPlayingProvider,
-                isLarge = isLarge
-            )
+            val songInfo: @Composable (Modifier) -> Unit = { infoModifier ->
+                PlayerSongInfo(
+                    songId = currentSong.id,
+                    title = titleLabel(currentSong.title),
+                    artist = artistLabel(currentSong.displayArtist),
+                    isExplicit = currentSong.isExplicit,
+                    artistId = currentSong.artistId,
+                    artists = currentSongArtists,
+                    expansionFractionProvider = expansionFractionProvider,
+                    textColor = textColor,
+                    artistTextColor = artistTextColor,
+                    gradientEdgeColor = gradientEdgeColor,
+                    playerViewModel = playerViewModel,
+                    onClickArtist = onClickArtist,
+                    modifier = infoModifier,
+                    isPlayingProvider = isPlayingProvider,
+                    isLarge = isLarge
+                )
+            }
+            val infoModifier = Modifier
+                .weight(1f)
+                .align(Alignment.CenterVertically)
+            if (lyricsLine == null) songInfo(infoModifier) else lyricsLine(infoModifier) { songInfo(Modifier) }
         }
         
         val isBuffering by playerViewModel.isBufferingState.collectAsStateWithLifecycle()

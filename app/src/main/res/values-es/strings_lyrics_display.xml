@@ -12,5 +12,7 @@
     <string name="lyrics_duet_layout_subtitle">Coloca a cada cantante en su propio lado cuando la letra marca las voces (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Coros de fondo</string>
     <string name="lyrics_background_vocals_subtitle">Muestra los coros en texto más pequeño debajo de la línea principal</string>
+    <string name="lyrics_on_player_title">Letra en el reproductor</string>
+    <string name="lyrics_on_player_subtitle">Mostrar la letra sincronizada debajo de la portada del álbum</string>
     <string name="lyrics_cd_open_full_screen">Abrir la letra a pantalla completa</string>
 </resources>

@@ -43,6 +43,7 @@ import com.pixel.player.data.preferences.DEFAULT_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_FONT_SIZE_SP
 import com.pixel.player.data.preferences.DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS
+import com.pixel.player.data.preferences.DEFAULT_SHOW_LYRICS_ON_PLAYER
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
 import com.pixel.player.data.preferences.ThemePreference
 import com.pixel.player.data.preferences.ThemePreset
@@ -160,6 +161,7 @@ data class SettingsUiState(
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
+    val showLyricsOnPlayer: Boolean = DEFAULT_SHOW_LYRICS_ON_PLAYER,
     val lyricsAlwaysKeepScreenOn: Boolean = false,
     val backupInfoDismissed: Boolean = false,
     val isDataTransferInProgress: Boolean = false,
@@ -536,6 +538,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.lyricsAlwaysKeepScreenOnFlow.collect { enabled ->
                 _uiState.update { it.copy(lyricsAlwaysKeepScreenOn = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.showLyricsOnPlayerFlow.collect { enabled ->
+                _uiState.update { it.copy(showLyricsOnPlayer = enabled) }
             }
         }
 
@@ -1216,6 +1224,12 @@ class SettingsViewModel @Inject constructor(
     fun setShowLyricsBackgroundVocals(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setShowLyricsBackgroundVocals(enabled)
+        }
+    }
+
+    fun setShowLyricsOnPlayer(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShowLyricsOnPlayer(enabled)
         }
     }
 

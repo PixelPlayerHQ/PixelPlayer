@@ -113,6 +113,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Import playlists from Exportify CSV, M3U/M3U8 or pasted "Artist - Title" lists, then check and fix the matches before saving.
 - First-run setup and the About logo use expressive shapes that morph between steps and when pressed.
 - Navidrome / Subsonic: connect several servers or users at once. Each syncs, plays, scrobbles and keeps its likes, playlists and play queue on its own; the dashboard lists your servers with their sync status, and you can rename, switch off or remove one without touching the others. Song info shows which server a streamed song comes from.
+- Synced lyrics can be shown on the player, below the album art. Turn on "Lyrics on the player" in Settings › Playback › Lyrics. Tap the lyrics to open them in full.
 
 ### Changed
 - "Add to queue" now plays a song after the ones you queued before and ahead of the rest of the playlist or album. Use "Play last" to add it at the end, as before.

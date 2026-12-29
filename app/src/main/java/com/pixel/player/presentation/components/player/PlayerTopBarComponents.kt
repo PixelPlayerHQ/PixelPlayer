@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
+import com.pixel.player.presentation.components.albumTitleMarquee
 import com.pixel.player.presentation.viewmodel.AudioOutputViewModel
 import com.pixel.player.utils.builtInOutputLabel
 import com.pixel.player.utils.deviceFormFactor
@@ -115,6 +116,42 @@ internal fun PlayingFromHeader(
                 )
             }
         }
+    }
+}
+
+/** The song title and artist in the full player's top bar, while lyrics are shown in their place. */
+@Composable
+internal fun SongHeader(
+    title: String,
+    artist: String,
+    contentColor: Color,
+    secondaryContentColor: Color,
+    onArtistClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .minimumInteractiveComponentSize()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onArtistClick)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = title,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelLargeEmphasized,
+            fontWeight = FontWeight.SemiBold,
+            color = contentColor,
+            modifier = Modifier.albumTitleMarquee(title)
+        )
+        Text(
+            text = artist,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelSmall,
+            color = secondaryContentColor
+        )
     }
 }
 

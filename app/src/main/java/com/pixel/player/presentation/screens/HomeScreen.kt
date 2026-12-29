@@ -396,6 +396,21 @@ fun HomeScreen(
     var savedScrollIndex by rememberSaveable { mutableIntStateOf(0) }
     var savedScrollOffset by rememberSaveable { mutableIntStateOf(0) }
     var needsScrollRestore by rememberSaveable { mutableStateOf(false) }
+    var lastArrangementKey by rememberSaveable { mutableStateOf("") }
+
+    // Reset Home scroll to the top whenever the user changes section visibility or order
+    // so LazyColumn does not stay anchored to a moved/removed section such as YOUR_MIX.
+    val arrangementKey = remember(arrangement) { arrangement.joinToString(",") { it.name } }
+    LaunchedEffect(arrangementKey) {
+        if (arrangementKey.isEmpty()) return@LaunchedEffect
+        if (lastArrangementKey.isNotEmpty() && lastArrangementKey != arrangementKey) {
+            savedScrollIndex = 0
+            savedScrollOffset = 0
+            needsScrollRestore = false
+            listState.scrollToItem(0)
+        }
+        lastArrangementKey = arrangementKey
+    }
     // ON_PAUSE fires while Home is still composed (during its exit transition, or before the
     // window hides), so restoring right away would only re-apply the current position and save
     // the flag as false. Wait until Home is resumed again; the grace window starts there too.

@@ -174,6 +174,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 
 ### Fixed
 - Home opens at the top even when you move "Your Mix" down or hide it and the sections above it take longer to load.
+- "Skip silence" no longer makes songs stutter. It cut the short gaps between beats and quiet passages; now it only shortens silence that lasts longer than a second.
 - Songs converted to another format, such as FLAC to Opus, keep their playlists, likes and listening stats when the new file has the same name and folder, even if its tags changed.
 - Downloads from a server on your local network start even when the Wi-Fi has no internet access.
 - The Playlists tab has a Shuffle button like the other tabs, which plays a random playlist shuffled, instead of an empty space next to the sort button.

@@ -1711,23 +1711,22 @@ class DualPlayerEngine @Inject constructor(
                     // Android's audio policy may
                     // grant a DIRECT thread for a compatible device/format, or safely fall back
                     // to the mixed path. This deliberately does not promise exclusive output.
-                    requireNotNull(
-                        super.buildAudioSink(
-                            context,
-                            false,
-                            enableAudioOutputPlaybackParams
-                        )
-                    ) { "Media3 did not create its default AudioSink" }
+                    DefaultAudioSink.Builder(context)
+                        .setEnableFloatOutput(false)
+                        .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                        .setAudioProcessorChain(musicAudioProcessorChain())
+                        .build()
                 } else if (
                     outputMode == AudioOutputMode.BIT_PERFECT_USB &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
                 ) {
-                    // Stock processor chain: float hi-res input bypasses it, and nothing in it
-                    // changes samples at normal speed.
+                    // Float hi-res input bypasses the processor chain, and nothing in it changes
+                    // samples at normal speed unless silence is skipped.
                     DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(true)
                         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
                         .setAudioOutputProvider(BitPerfectUsbAudioOutputProvider(context))
+                        .setAudioProcessorChain(musicAudioProcessorChain())
                         .build()
                 } else {
                     val defaultSink = DefaultAudioSink.Builder(context)
@@ -1739,9 +1738,7 @@ class DualPlayerEngine @Inject constructor(
                                 equalizerManager.isBeingEdited
                             )
                         )
-                        .setAudioProcessorChain(
-                            DefaultAudioSink.DefaultAudioProcessorChain(HiResSampleRateCapAudioProcessor())
-                        )
+                        .setAudioProcessorChain(musicAudioProcessorChain(HiResSampleRateCapAudioProcessor()))
                         .build()
                     if (outputMode == AudioOutputMode.PCM_FLOAT) {
                         // Float output skips the time-stretching processors, so speed and pitch

@@ -382,6 +382,18 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setShowLyricsBackgroundVocals(checked) }
             ),
             SettingSpec(
+                id = "lyrics_on_player",
+                itemKey = "item_lyrics_on_player",
+                titleRes = R.string.lyrics_on_player_title,
+                subtitleRes = R.string.lyrics_on_player_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("now playing", "current line", "inline lyrics", "karaoke"),
+                getValue = { it.showLyricsOnPlayer },
+                onToggle = { viewModel, checked -> viewModel.setShowLyricsOnPlayer(checked) }
+            ),
+            SettingSpec(
                 id = "lyrics_keep_screen_on",
                 itemKey = "item_lyrics_keep_screen_on",
                 titleRes = R.string.setting_lyrics_keep_screen_on_title,

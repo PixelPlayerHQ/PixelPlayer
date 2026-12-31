@@ -12,6 +12,9 @@ val LYRICS_DUET_LAYOUT_KEY = booleanPreferencesKey("lyrics_duet_layout_enabled")
 /** Whether `[bg: …]` backing vocals are shown under their line. */
 val SHOW_LYRICS_BACKGROUND_VOCALS_KEY = booleanPreferencesKey("show_lyrics_background_vocals")
 
+/** Whether the player shows synced lyrics below the album art. */
+val SHOW_LYRICS_ON_PLAYER_KEY = booleanPreferencesKey("show_lyrics_on_player")
+
 /** Whether the screen stays on whenever lyrics are open, not only until they are closed. */
 val LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY = booleanPreferencesKey("lyrics_always_keep_screen_on")
 
@@ -22,6 +25,7 @@ const val DEFAULT_LYRICS_BLUR_STRENGTH = 2.5f
 
 const val DEFAULT_LYRICS_DUET_LAYOUT_ENABLED = true
 const val DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS = true
+const val DEFAULT_SHOW_LYRICS_ON_PLAYER = false
 
 enum class LyricsWordHighlightStyle(val storageValue: String) {
     /** A soft-edged gradient sweeps across each syllable while it is sung. */

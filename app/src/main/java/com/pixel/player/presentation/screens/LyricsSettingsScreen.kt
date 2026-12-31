@@ -234,6 +234,21 @@ fun LyricsSettingsScreen(
                     )
 
                     SwitchSettingItem(
+                        title = stringResource(R.string.lyrics_on_player_title),
+                        subtitle = stringResource(R.string.lyrics_on_player_subtitle),
+                        checked = uiState.showLyricsOnPlayer,
+                        onCheckedChange = settingsViewModel::setShowLyricsOnPlayer,
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.rounded_lyrics_24),
+                                null,
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        },
+                        modifier = Modifier.settingHighlight("item_lyrics_on_player", highlightKey)
+                    )
+
+                    SwitchSettingItem(
                         title = stringResource(R.string.setting_lyrics_keep_screen_on_title),
                         subtitle = stringResource(R.string.setting_lyrics_keep_screen_on_subtitle),
                         checked = uiState.lyricsAlwaysKeepScreenOn,

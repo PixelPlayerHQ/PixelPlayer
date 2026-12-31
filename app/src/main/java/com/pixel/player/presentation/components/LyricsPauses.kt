@@ -3,7 +3,7 @@ package com.pixel.player.presentation.components
 import com.pixel.player.data.model.SyncedLine
 
 /** The shortest silence that separates two paragraphs. */
-private const val MIN_PAUSE_MS = 3_000L
+internal const val MIN_PAUSE_MS = 3_000L
 
 /** With fewer lines than this to compare, nothing can be called usual for the song. */
 private const val MIN_COMPARED_LINES = 3
@@ -74,7 +74,7 @@ private fun SyncedLine.lastWordStartMs(showBackgroundVocals: Boolean): Long {
     return lastMs.toLong()
 }
 
-private fun SyncedLine.lastWordEndMs(showBackgroundVocals: Boolean): Long {
+internal fun SyncedLine.lastWordEndMs(showBackgroundVocals: Boolean): Long {
     var lastMs = time
     words?.forEach { lastMs = maxOf(lastMs, it.endTime ?: it.time) }
     if (showBackgroundVocals) background?.words?.forEach { lastMs = maxOf(lastMs, it.endTime ?: it.time) }

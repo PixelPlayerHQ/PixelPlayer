@@ -150,6 +150,7 @@ import com.pixel.player.data.preferences.DEFAULT_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_FONT_SIZE_SP
 import com.pixel.player.data.preferences.DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS
+import com.pixel.player.data.preferences.DEFAULT_SHOW_LYRICS_ON_PLAYER
 import com.pixel.player.data.preferences.LYRICS_DUET_LAYOUT_KEY
 import com.pixel.player.data.preferences.LYRICS_FONT_SIZE_SP_KEY
 import com.pixel.player.data.preferences.LYRICS_WORD_HIGHLIGHT_STYLE_KEY
@@ -157,6 +158,7 @@ import com.pixel.player.data.preferences.LyricsTypography
 import com.pixel.player.data.preferences.LyricsWordHighlightStyle
 import com.pixel.player.data.preferences.LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY
 import com.pixel.player.data.preferences.SHOW_LYRICS_BACKGROUND_VOCALS_KEY
+import com.pixel.player.data.preferences.SHOW_LYRICS_ON_PLAYER_KEY
 import com.pixel.player.data.preferences.sanitizeLyricsFontSize
 
 import kotlin.math.abs
@@ -187,6 +189,7 @@ internal data class LyricsDisplayPrefs(
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
     val showLyricsBackgroundVocals: Boolean = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
+    val showLyricsOnPlayer: Boolean = DEFAULT_SHOW_LYRICS_ON_PLAYER,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
     val typography: LyricsTypography = LyricsTypography(),
     /** Asked for in the lyrics menu, until the lyrics or the app are closed. */
@@ -215,6 +218,7 @@ internal fun androidx.datastore.preferences.core.Preferences.toLyricsDisplayPref
         lyricsWordHighlightStyle = LyricsWordHighlightStyle.fromStorage(this[LYRICS_WORD_HIGHLIGHT_STYLE_KEY]),
         lyricsDuetLayoutEnabled = this[LYRICS_DUET_LAYOUT_KEY] ?: DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
         showLyricsBackgroundVocals = this[SHOW_LYRICS_BACKGROUND_VOCALS_KEY] ?: DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS,
+        showLyricsOnPlayer = this[SHOW_LYRICS_ON_PLAYER_KEY] ?: DEFAULT_SHOW_LYRICS_ON_PLAYER,
         lyricsFontSizeSp = sanitizeLyricsFontSize(this[LYRICS_FONT_SIZE_SP_KEY] ?: DEFAULT_LYRICS_FONT_SIZE_SP),
         typography = LyricsTypography.from(this),
         keepScreenOn = this[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false,
@@ -1393,6 +1397,9 @@ private fun LyricsPlaybackSeekBar(
 /** Room inside a synced line's bounds for the glow of its words, which are clipped to them. */
 internal val SyncedLineInset = 12.dp
 
+/** The space above and below the text of a synced line. */
+internal fun syncedLineVerticalInset(useAnimatedLyrics: Boolean): Dp = if (useAnimatedLyrics) 16.dp else 12.dp
+
 /** Extra space below a line when the singing pauses after it. */
 private val PauseGap = 24.dp
 
@@ -1751,7 +1758,7 @@ internal fun LyricLineRow(
 
     // Keep line height stable while the visual focus moves. Scaling happens in a graphics layer,
     // so neither the word pulse nor the active-line transition can make the lazy list jump.
-    val verticalPadding = if (useAnimatedLyrics) 16.dp else 12.dp
+    val verticalPadding = syncedLineVerticalInset(useAnimatedLyrics)
 
     val animatedModifier = if (useAnimatedLyrics) {
         val scaleState = animateFloatAsState(

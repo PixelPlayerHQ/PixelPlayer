@@ -2421,6 +2421,18 @@ class UserPreferencesRepository(
         }
     }
 
+    val showLyricsOnPlayerFlow: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[SHOW_LYRICS_ON_PLAYER_KEY] ?: DEFAULT_SHOW_LYRICS_ON_PLAYER
+        }
+        .distinctUntilChanged()
+
+    suspend fun setShowLyricsOnPlayer(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[SHOW_LYRICS_ON_PLAYER_KEY] = enabled
+        }
+    }
+
     val lyricsAlwaysKeepScreenOnFlow: Flow<Boolean> = dataStore.data
         .map { preferences -> preferences[LYRICS_ALWAYS_KEEP_SCREEN_ON_KEY] ?: false }
         .distinctUntilChanged()

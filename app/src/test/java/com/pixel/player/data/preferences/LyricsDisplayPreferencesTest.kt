@@ -59,4 +59,23 @@ class LyricsDisplayPreferencesTest {
             tempDir.toFile().deleteRecursively()
         }
     }
+
+    @Test
+    fun `lyrics on the player default off and persist`() = runTest {
+        val tempDir = Files.createTempDirectory("lyrics-on-player-preference-test")
+        try {
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { tempDir.resolve("settings.preferences_pb").toFile() }
+            )
+            val repository = UserPreferencesRepository(dataStore = dataStore, json = Json)
+
+            assertFalse(repository.showLyricsOnPlayerFlow.first())
+            repository.setShowLyricsOnPlayer(true)
+            assertTrue(repository.showLyricsOnPlayerFlow.first())
+            assertEquals(true, dataStore.data.first()[SHOW_LYRICS_ON_PLAYER_KEY])
+        } finally {
+            tempDir.toFile().deleteRecursively()
+        }
+    }
 }

@@ -43,8 +43,8 @@ class JellyfinErrorTextTest {
             assertThat(jellyfinErrorText(error, signingIn = false))
                 .isEqualTo(userText(R.string.navidrome_error_unreachable))
         }
-        assertThat(jellyfinErrorText(ServerUrlException(ServerUrlError.HTTPS_REQUIRED), signingIn = true))
-            .isEqualTo(userText(R.string.server_url_error_https_required))
+        assertThat(jellyfinErrorText(ServerUrlException(ServerUrlError.CONTAINS_CREDENTIALS), signingIn = true))
+            .isEqualTo(userText(R.string.server_url_error_credentials))
         assertThat(jellyfinErrorText(JellyfinHttpException(503, "Unavailable"), signingIn = false))
             .isEqualTo(userText(R.string.navidrome_error_server_error, 503))
     }

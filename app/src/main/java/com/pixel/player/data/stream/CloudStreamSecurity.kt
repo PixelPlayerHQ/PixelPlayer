@@ -176,9 +176,7 @@ object CloudStreamSecurity {
      * Whether [url] is an acceptable upstream for a cloud stream or download.
      *
      * The host must match [allowedHostSuffixes] and must not be loopback, unspecified or a cloud
-     * metadata endpoint. Cleartext HTTP is accepted only when [allowHttpForAllowedHosts] is set
-     * and the host is a local network or VPN address ([isLocalServerHost]); public hosts always
-     * need HTTPS, matching the login-time server URL rules.
+     * metadata endpoint. Cleartext HTTP is accepted only when [allowHttpForAllowedHosts] is set.
      */
     fun isSafeRemoteStreamUrl(
         url: String,
@@ -197,7 +195,7 @@ object CloudStreamSecurity {
 
         return when (httpUrl.scheme.lowercase()) {
             "https" -> true
-            "http" -> allowHttpForAllowedHosts && isLocalServerHost(host)
+            "http" -> allowHttpForAllowedHosts
             else -> false
         }
     }
@@ -512,7 +510,6 @@ object CloudStreamSecurity {
             !bytes.copyOf(TAILSCALE_IPV6_PREFIX.size).contentEquals(TAILSCALE_IPV6_PREFIX)
     }
 
-    /** Used by login-time server-URL validation to decide whether cleartext HTTP is acceptable. */
     internal fun isPrivateIpv4Literal(host: String): Boolean {
         val parts = host.split('.')
         if (parts.size != 4) return false

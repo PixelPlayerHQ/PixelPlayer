@@ -57,7 +57,6 @@
     <string name="restore_error_password_needed">Cette sauvegarde est chiffrée. Choisissez-la à nouveau et saisissez son mot de passe.</string>
     <string name="server_url_error_invalid">Saisissez une URL de serveur valide.</string>
     <string name="server_url_error_credentials">L\'URL du serveur ne doit contenir ni nom d\'utilisateur ni mot de passe.</string>
-    <string name="server_url_error_https_required">Utilisez https:// pour les serveurs hors de votre réseau local.</string>
     <string name="jellyfin_sync_songs_running">Synchronisation des titres…</string>
     <string name="jellyfin_sync_all_done">Synchronisé. Playlists : %1$d, titres : %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synchronisé. Playlists : %1$d, titres : %2$d, playlists en échec : %3$d</string>

@@ -10,7 +10,7 @@
     <string name="auth_jellyfin_footer">Müzik kitaplığınızı akışla oynatmak için Jellyfin sunucularına bağlanır</string>
     <string name="auth_jellyfin_info_card">Jellyfin sunucularına bağlanır. Yerel ağ erişimi için hem HTTP hem de HTTPS desteklenir.</string>
     <string name="auth_jellyfin_password_hint">Jellyfin hesap şifreniz. Hesabın şifresi yoksa boş bırakın.</string>
-    <string name="auth_jellyfin_server_url_hint">Bağlantı noktası dahil tam URL. Yerel, Tailscale, .local ve .lan adresleri HTTP kullanabilir.</string>
+    <string name="auth_jellyfin_server_url_hint">Bağlantı noktası dahil tam URL.</string>
     <string name="auth_jellyfin_subtitle">Jellyfin medya sunucunuza bağlanın</string>
     <string name="auth_jellyfin_title">Jellyfin</string>
     <string name="auth_jellyfin_username_hint">Jellyfin hesap kullanıcı adınız.</string>

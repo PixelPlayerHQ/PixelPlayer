@@ -3,7 +3,6 @@ package com.pixel.player.data.jellyfin.model
 import com.pixel.player.data.stream.ServerUrlError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -18,9 +17,12 @@ class JellyfinCredentialsTest {
     }
 
     @Test
-    fun `http on a public host is rejected`() {
-        val error = creds("http://jellyfin.example.com").connectionValidationError()
-        assertEquals(ServerUrlError.HTTPS_REQUIRED, error)
+    fun `http is allowed on public hosts`() {
+        listOf("http://jellyfin.example.com:8096", "http://[2001:db8::1]:8096").forEach { url ->
+            assertNull(creds(url).connectionValidationError(), "expected $url to be accepted")
+            assertEquals(url, creds(url).normalizedServerUrl)
+        }
+        assertFalse(creds("https://[2001:db8::1]").requiresLocalNetworkAccess)
     }
 
     @Test
@@ -44,12 +46,6 @@ class JellyfinCredentialsTest {
         ).forEach { url ->
             assertNull(creds(url).connectionValidationError(), "expected $url to be allowed over http")
         }
-    }
-
-    @Test
-    fun `http on a public ipv6 literal is rejected`() {
-        assertNotNull(creds("http://[2001:db8::1]:8096").connectionValidationError())
-        assertFalse(creds("https://[2001:db8::1]").requiresLocalNetworkAccess)
     }
 
     @Test

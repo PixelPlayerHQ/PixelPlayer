@@ -3,7 +3,6 @@ package com.pixel.player.data.navidrome.model
 import com.pixel.player.data.stream.ServerUrlError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -52,17 +51,14 @@ class NavidromeCredentialsTest {
     }
 
     @Test
-    fun `connectionValidationError rejects http urls for public hosts`() {
-        val credentials = NavidromeCredentials(
-            serverUrl = "http://music.example.com",
-            username = "user",
-            password = "pass"
-        )
+    fun `connectionValidationError accepts http urls for public hosts`() {
+        listOf("http://music.example.com:4533", "http://203.0.113.7:4533", "http://[2001:db8::1]:4533").forEach { url ->
+            val credentials = NavidromeCredentials(url, "user", "pass")
 
-        assertEquals(
-            ServerUrlError.HTTPS_REQUIRED,
-            credentials.connectionValidationError()
-        )
+            assertNull(credentials.connectionValidationError(), "expected $url to be accepted")
+            assertEquals(url, credentials.normalizedServerUrl)
+            assertFalse(credentials.requiresLocalNetworkAccess)
+        }
     }
 
     @Test
@@ -77,14 +73,6 @@ class NavidromeCredentialsTest {
             ServerUrlError.CONTAINS_CREDENTIALS,
             credentials.connectionValidationError()
         )
-    }
-
-    @Test
-    fun `connectionValidationError rejects http for public ipv6 literals`() {
-        val credentials = NavidromeCredentials("http://[2001:db8::1]:4533", "user", "pass")
-
-        assertNotNull(credentials.connectionValidationError())
-        assertFalse(credentials.requiresLocalNetworkAccess)
     }
 
     @Test

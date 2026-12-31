@@ -112,6 +112,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - "Why this song?" explains Smart Mix picks, Keep playing additions and Daily Mix songs.
 - Import playlists from Exportify CSV, M3U/M3U8 or pasted "Artist - Title" lists, then check and fix the matches before saving.
 - First-run setup and the About logo use expressive shapes that morph between steps and when pressed.
+- Navidrome / Subsonic and Jellyfin: servers outside your local network can be reached over `http://` too. Addresses typed without `http://` still use `https://`.
 - Navidrome / Subsonic: connect several servers or users at once. Each syncs, plays, scrobbles and keeps its likes, playlists and play queue on its own; the dashboard lists your servers with their sync status, and you can rename, switch off or remove one without touching the others. Song info shows which server a streamed song comes from.
 
 ### Changed

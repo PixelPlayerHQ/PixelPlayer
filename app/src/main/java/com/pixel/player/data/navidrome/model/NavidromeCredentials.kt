@@ -66,7 +66,7 @@ data class NavidromeCredentials(
 
             val withScheme = if (!hasScheme) {
                 val host = "http://$trimmed".toHttpUrlOrNull()?.host?.lowercase()
-                val scheme = if (host != null && isHttpAllowedHost(host)) "http" else "https"
+                val scheme = if (host != null && CloudStreamSecurity.isLocalServerHost(host)) "http" else "https"
                 "$scheme://$trimmed"
             } else {
                 trimmed
@@ -87,20 +87,11 @@ data class NavidromeCredentials(
     /**
      * Returns a validation error for connection setup, or null when the URL is acceptable.
      */
-    fun connectionValidationError(requireHttps: Boolean = false): ServerUrlError? {
+    fun connectionValidationError(): ServerUrlError? {
         val httpUrl = normalizedHttpUrlOrNull ?: return ServerUrlError.INVALID
         if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) {
             return ServerUrlError.CONTAINS_CREDENTIALS
         }
-        if (requireHttps && !httpUrl.isHttps) {
-            return ServerUrlError.HTTPS_REQUIRED
-        }
-        if (!httpUrl.isHttps && !isHttpAllowedHost(httpUrl.host.lowercase())) {
-            return ServerUrlError.HTTPS_REQUIRED
-        }
         return null
     }
-
-    private fun isHttpAllowedHost(host: String): Boolean =
-        CloudStreamSecurity.isLocalServerHost(host)
 }

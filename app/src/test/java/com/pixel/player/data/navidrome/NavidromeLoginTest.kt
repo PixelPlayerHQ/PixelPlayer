@@ -162,8 +162,10 @@ class NavidromeLoginTest {
         }
 
         @Test
-        fun `plain http to a remote host is not restored`() {
-            assertThat(NavidromeStoredAccount.restore("http://music.example.com", "alice", "pw", "TOKEN", null)).isNull()
+        fun `plain http to a remote host is restored`() {
+            val stored = NavidromeStoredAccount.restore("http://music.example.com", "alice", "pw", "TOKEN", null)
+
+            assertThat(stored?.credentials?.normalizedServerUrl).isEqualTo("http://music.example.com")
         }
 
         @Test
@@ -241,8 +243,8 @@ class NavidromeLoginTest {
                 .isEqualTo(NavidromeLoginError.SecureConnectionFailed)
             assertThat(NavidromeLoginError.from(JSONException("not json")))
                 .isEqualTo(NavidromeLoginError.NotSubsonicServer)
-            assertThat(NavidromeLoginError.from(ServerUrlException(ServerUrlError.HTTPS_REQUIRED)))
-                .isEqualTo(NavidromeLoginError.InvalidServerUrl(ServerUrlError.HTTPS_REQUIRED))
+            assertThat(NavidromeLoginError.from(ServerUrlException(ServerUrlError.CONTAINS_CREDENTIALS)))
+                .isEqualTo(NavidromeLoginError.InvalidServerUrl(ServerUrlError.CONTAINS_CREDENTIALS))
         }
 
         @Test

@@ -57,7 +57,6 @@
     <string name="restore_error_password_needed">Bản sao lưu này được mã hóa. Hãy chọn lại và nhập mật khẩu.</string>
     <string name="server_url_error_invalid">Nhập URL máy chủ hợp lệ.</string>
     <string name="server_url_error_credentials">URL máy chủ không được chứa tên người dùng hoặc mật khẩu.</string>
-    <string name="server_url_error_https_required">Dùng https:// cho máy chủ ngoài mạng cục bộ của bạn.</string>
     <string name="jellyfin_sync_songs_running">Đang đồng bộ bài hát…</string>
     <string name="jellyfin_sync_all_done">Đã đồng bộ. Danh sách phát: %1$d, bài hát: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Đã đồng bộ. Danh sách phát: %1$d, bài hát: %2$d, danh sách phát lỗi: %3$d</string>

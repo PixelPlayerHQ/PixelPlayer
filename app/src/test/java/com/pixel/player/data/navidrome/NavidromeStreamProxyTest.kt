@@ -67,6 +67,12 @@ class NavidromeStreamProxyTest {
     )
 
     @Test
+    fun `songs of a public server play over http`() = runBlocking {
+        serverHost = "http://server-a.example"
+        assertThat(play(NavidromeTranscodeProfile.ORIGINAL).code).isEqualTo(200)
+    }
+
+    @Test
     fun `invalidateAccount clears cached stream URLs for the same song id`() = runTest {
         val key = NavidromeStreamKey(ACCOUNT, "42")
         val urlA = proxy.resolveStreamUrlForTest(key)

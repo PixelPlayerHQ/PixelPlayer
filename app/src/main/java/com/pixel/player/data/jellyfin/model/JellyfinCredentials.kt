@@ -37,7 +37,7 @@ data class JellyfinCredentials(
 
             val withScheme = if (!hasScheme) {
                 val host = "http://$trimmed".toHttpUrlOrNull()?.host?.lowercase()
-                val scheme = if (host != null && isHttpAllowedHost(host)) "http" else "https"
+                val scheme = if (host != null && CloudStreamSecurity.isLocalServerHost(host)) "http" else "https"
                 "$scheme://$trimmed"
             } else {
                 trimmed
@@ -60,16 +60,6 @@ data class JellyfinCredentials(
             return ServerUrlError.CONTAINS_CREDENTIALS
         }
 
-        if (!parsed.isHttps) {
-            val host = parsed.host.lowercase()
-            if (!isHttpAllowedHost(host)) {
-                return ServerUrlError.HTTPS_REQUIRED
-            }
-        }
-
         return null
     }
-
-    private fun isHttpAllowedHost(host: String): Boolean =
-        CloudStreamSecurity.isLocalServerHost(host)
 }

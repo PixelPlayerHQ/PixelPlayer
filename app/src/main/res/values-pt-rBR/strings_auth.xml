@@ -32,7 +32,7 @@
     <string name="auth_jellyfin_info_card">Conecta-se a servidores Jellyfin. HTTP e HTTPS são compatíveis para acesso à rede local.</string>
     <string name="auth_jellyfin_subtitle">Conecte-se ao seu servidor de mídia Jellyfin</string>
     <string name="auth_jellyfin_connection_subtitle">Digite a URL do servidor Jellyfin e as credenciais da sua conta.</string>
-    <string name="auth_jellyfin_server_url_hint">URL completa, incluindo a porta. Endereços locais, Tailscale, .local e .lan podem usar HTTP.</string>
+    <string name="auth_jellyfin_server_url_hint">URL completa, incluindo a porta.</string>
     <string name="auth_jellyfin_username_hint">O nome de usuário da sua conta Jellyfin.</string>
     <string name="auth_jellyfin_password_hint">A senha da sua conta Jellyfin. Deixe em branco se a conta não tiver senha.</string>
     <string name="auth_jellyfin_footer">Conecta-se a servidores Jellyfin para transmitir sua biblioteca de músicas</string>

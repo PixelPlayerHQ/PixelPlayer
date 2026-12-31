@@ -83,8 +83,9 @@ class CloudStreamSecurityTest {
     }
 
     @Test
-    fun `isSafeRemoteStreamUrl allows http for lan and vpn servers but not public hosts`() {
+    fun `isSafeRemoteStreamUrl allows http for lan vpn and public servers only where asked`() {
         listOf(
+            "http://music.example.com/rest/stream.view?id=1",
             "http://192.168.1.20:4533/rest/stream.view?id=1",
             "http://100.101.102.103:8096/Audio/item1/universal",
             "http://box.tailnet.ts.net:4533/rest/stream.view?id=1",
@@ -97,13 +98,6 @@ class CloudStreamSecurityTest {
                 "$url should be allowed"
             )
         }
-        assertFalse(
-            CloudStreamSecurity.isSafeRemoteStreamUrl(
-                "http://music.example.com/rest/stream.view?id=1",
-                allowedHostSuffixes = setOf("music.example.com"),
-                allowHttpForAllowedHosts = true
-            )
-        )
         assertFalse(
             CloudStreamSecurity.isSafeRemoteStreamUrl(
                 "http://192.168.1.20:4533/rest/stream.view?id=1",

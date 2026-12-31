@@ -27,7 +27,7 @@
     <string name="auth_jellyfin_info_card">Připojuje se k serverům Jellyfin. Přístup v místní síti podporuje HTTP i HTTPS.</string>
     <string name="auth_jellyfin_subtitle">Připojte se k multimediálnímu serveru Jellyfin</string>
     <string name="auth_jellyfin_connection_subtitle">Zadejte adresu serveru Jellyfin a přihlašovací údaje.</string>
-    <string name="auth_jellyfin_server_url_hint">Úplná adresa včetně portu. Místní adresy, adresy Tailscale i adresy .local a .lan můžou používat HTTP.</string>
+    <string name="auth_jellyfin_server_url_hint">Úplná adresa včetně portu.</string>
     <string name="auth_jellyfin_username_hint">Uživatelské jméno vašeho účtu Jellyfin.</string>
     <string name="auth_jellyfin_password_hint">Heslo vašeho účtu Jellyfin. Pokud účet heslo nemá, nechte pole prázdné.</string>
     <string name="auth_jellyfin_footer">Připojte se k serverům Jellyfin a streamujte hudbu ze své knihovny</string>

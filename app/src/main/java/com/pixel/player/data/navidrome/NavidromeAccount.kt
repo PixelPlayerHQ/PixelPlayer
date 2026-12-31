@@ -98,8 +98,7 @@ data class NavidromeStoredAccount(
     companion object {
         /**
          * Rebuilds a saved account from its stored fields. Returns null when a field the stored
-         * auth method needs is missing (API keys need no username) or the URL is no longer
-         * allowed, e.g. plain HTTP to a remote host.
+         * auth method needs is missing (API keys need no username) or the URL is not allowed.
          */
         fun restore(
             serverUrl: String?,

@@ -955,6 +955,7 @@ fun FullPlayerContent(
                                             SongHeader(
                                                 title = titleLabel(song.title),
                                                 artist = artistLabel(song.displayArtist),
+                                                isExplicit = song.isExplicit,
                                                 contentColor = topBarContentColor,
                                                 secondaryContentColor = topBarSecondaryColor,
                                                 onArtistClick = onSongMetadataArtistClick

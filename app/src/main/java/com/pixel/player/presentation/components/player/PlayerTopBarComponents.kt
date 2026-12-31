@@ -39,6 +39,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.presentation.components.albumTitleMarquee
+import com.pixel.player.presentation.components.subcomps.ExplicitBadge
 import com.pixel.player.presentation.viewmodel.AudioOutputViewModel
 import com.pixel.player.utils.builtInOutputLabel
 import com.pixel.player.utils.deviceFormFactor
@@ -124,6 +125,7 @@ internal fun PlayingFromHeader(
 internal fun SongHeader(
     title: String,
     artist: String,
+    isExplicit: Boolean,
     contentColor: Color,
     secondaryContentColor: Color,
     onArtistClick: () -> Unit,
@@ -145,13 +147,18 @@ internal fun SongHeader(
             color = contentColor,
             modifier = Modifier.albumTitleMarquee(title)
         )
-        Text(
-            text = artist,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelSmall,
-            color = secondaryContentColor
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (isExplicit) {
+                ExplicitBadge(tint = { secondaryContentColor }, size = 14.dp)
+            }
+            Text(
+                text = artist,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.labelSmall,
+                color = secondaryContentColor
+            )
+        }
     }
 }
 

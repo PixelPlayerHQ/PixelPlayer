@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">„%1$s“ wird übersprungen: %2$s</string>
+    <string name="youtube_playback_unavailable">„%1$s“ kann nicht abgespielt werden: %2$s</string>
+    <string name="youtube_playback_reason_unknown">Auf YouTube Music nicht verfügbar</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music ist in den Einstellungen ausgeschaltet</string>
+    <string name="youtube_playback_blocked">YouTube weist diese Verbindung ab. Versuche es später oder in einem anderen Netzwerk erneut.</string>
+    <string name="youtube_playback_changed">YouTube Music hat sich geändert und diese Version kann nichts mehr davon abspielen. Suche nach einem Update.</string>
+    <string name="youtube_playback_waiting">YouTube Music nicht erreichbar. Warten auf die Verbindung…</string>
+    <string name="youtube_playback_unreachable">YouTube Music ist weiterhin nicht erreichbar. Drücke auf Wiedergabe, um es erneut zu versuchen.</string>
+</resources>

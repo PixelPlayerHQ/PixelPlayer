@@ -64,6 +64,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
@@ -83,6 +84,8 @@ import javax.inject.Singleton
 import kotlin.coroutines.resume
 
 import com.pixel.player.data.navidrome.NavidromeStreamProxy
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.playback.YouTubeStreamProxy
 
 data class ActiveDecoderInfo(
     val name: String,
@@ -532,6 +535,7 @@ class DualPlayerEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
     private val navidromeStreamProxyProvider: dagger.Lazy<NavidromeStreamProxy>,
     private val jellyfinStreamProxyProvider: dagger.Lazy<com.pixel.player.data.jellyfin.JellyfinStreamProxy>,
+    private val youTubeStreamProxyProvider: dagger.Lazy<YouTubeStreamProxy>,
     private val cloudOfflineRepositoryProvider: dagger.Lazy<CloudOfflineRepository>,
     private val equalizerManager: EqualizerManager,
     private val okHttpClientProvider: dagger.Lazy<OkHttpClient>,
@@ -543,6 +547,12 @@ class DualPlayerEngine @Inject constructor(
     @Volatile
     private var jellyfinProxyCreated = false
 
+    @Volatile
+    private var youTubeProxyCreated = false
+
+    /** Counts the data sources of all players, each of which stays with one song. */
+    private val lastPlayId = AtomicLong()
+
     private val navidromeStreamProxy: NavidromeStreamProxy
         get() {
             navidromeProxyCreated = true
@@ -553,6 +563,12 @@ class DualPlayerEngine @Inject constructor(
         get() {
             jellyfinProxyCreated = true
             return jellyfinStreamProxyProvider.get()
+        }
+
+    private val youTubeStreamProxy: YouTubeStreamProxy
+        get() {
+            youTubeProxyCreated = true
+            return youTubeStreamProxyProvider.get()
         }
 
     private val cloudOfflineRepository: CloudOfflineRepository
@@ -578,8 +594,8 @@ class DualPlayerEngine @Inject constructor(
         private const val PRE_RESOLUTION_DELAY_MS = 600L
         private const val BUFFER_ROUNDING_MS = 100L
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
-        private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin")
-        private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin")
+        private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin", YouTubeIds.SCHEME)
+        private val REMOTE_MEDIA_SCHEMES = CLOUD_PROXY_SCHEMES + setOf("http", "https")
     }
 
     data class TransitionTarget(
@@ -1302,7 +1318,8 @@ class DualPlayerEngine @Inject constructor(
             val cloudUris = listOf(playerA.nextMediaItemIndex, playerA.previousMediaItemIndex)
                 .filter { it != C.INDEX_UNSET }
                 .mapNotNull { playerA.getMediaItemAt(it).localConfiguration?.uri }
-                .filter { it.scheme in CLOUD_PROXY_SCHEMES }
+                // YouTube is not contacted for a queue that was only restored.
+                .filter { it.scheme in CLOUD_PROXY_SCHEMES && (it.scheme != YouTubeIds.SCHEME || playerA.playWhenReady) }
             for (uri in cloudUris) {
                 try {
                     resolveCloudUri(uri)
@@ -1550,6 +1567,7 @@ class DualPlayerEngine @Inject constructor(
         logMessage: String,
         preserveExactPosition: Boolean = false
     ) {
+        val wasIdle = presentedExoPlayer.playbackState == Player.STATE_IDLE
         val state = capturePlayerRebuildState(preserveExactPosition)
         // A float player reports 1x after refusing a speed change; the replacement plays it.
         val playbackParameters = pendingTimeStretch ?: state.playbackParameters
@@ -1578,7 +1596,10 @@ class DualPlayerEngine @Inject constructor(
             playerA.setMediaItems(state.mediaItems, state.currentIndex, state.positionMs)
             playerA.repeatMode = state.repeatMode
             playerA.shuffleModeEnabled = state.shuffleModeEnabled
-            playerA.prepare()
+            // Play prepares a queue that was only restored; until then nobody contacts YouTube.
+            val waitsForPlay = wasIdle && !state.playWhenReady &&
+                state.mediaItems.any { it.localConfiguration?.uri?.scheme == YouTubeIds.SCHEME }
+            if (!waitsForPlay) playerA.prepare()
             playerA.playWhenReady = state.playWhenReady
             applyWakeMode()
         }
@@ -1802,14 +1823,16 @@ class DualPlayerEngine @Inject constructor(
             baseClientProvider = { okHttpClientProvider.get() },
             isAllowedLoopbackUri = { uri ->
                 (navidromeProxyCreated && navidromeStreamProxyProvider.get().isProxyUri(uri)) ||
-                    (jellyfinProxyCreated && jellyfinStreamProxyProvider.get().isProxyUri(uri))
+                    (jellyfinProxyCreated && jellyfinStreamProxyProvider.get().isProxyUri(uri)) ||
+                    (youTubeProxyCreated && youTubeStreamProxyProvider.get().isProxyUri(uri))
             },
         )
         val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
         val resolvingFactory = DataSource.Factory {
+            val playId = lastPlayId.incrementAndGet()
             ResolvingDataSource(
                 dataSourceFactory.createDataSource(),
-                CloudSourceResolver(::findDownloadedCopy, ::resolveStreamForLoad)
+                CloudSourceResolver(::findDownloadedCopy) { uri -> resolveStreamForLoad(uri, playId) }
             )
         }
         val extractorsFactory = DefaultExtractorsFactory()
@@ -1959,10 +1982,11 @@ class DualPlayerEngine @Inject constructor(
     /**
      * The proxy address that streams a cloud song. Runs on ExoPlayer's loading thread, where
      * blocking is allowed, so playback doesn't depend on the address being looked up beforehand.
+     * [playId] names the data source that loads it, see [YouTubeStreamProxy].
      */
-    private fun resolveStreamForLoad(uri: Uri): Uri {
-        val resolved = resolveReadyCloudProxyUri(uri) ?: try {
-            runBlocking { resolveCloudStream(uri) }
+    private fun resolveStreamForLoad(uri: Uri, playId: Long): Uri {
+        val resolved = resolveReadyCloudProxyUri(uri, playId) ?: try {
+            runBlocking { resolveCloudStream(uri, playId) }
         } catch (_: InterruptedException) {
             throw InterruptedIOException()
         } catch (e: Exception) {
@@ -1976,7 +2000,7 @@ class DualPlayerEngine @Inject constructor(
         return resolved
     }
 
-    private fun resolveReadyCloudProxyUri(uri: Uri): Uri? {
+    private fun resolveReadyCloudProxyUri(uri: Uri, playId: Long): Uri? {
         val uriString = uri.toString()
         val proxyUrl = when (uri.scheme) {
             "navidrome" -> if (navidromeProxyCreated) {
@@ -1990,6 +2014,13 @@ class DualPlayerEngine @Inject constructor(
                 jellyfinStreamProxyProvider.get()
                     .takeIf { it.isReady() }
                     ?.resolveJellyfinUri(uriString)
+            } else {
+                null
+            }
+            YouTubeIds.SCHEME -> if (youTubeProxyCreated) {
+                youTubeStreamProxyProvider.get()
+                    .takeIf { it.isReady() }
+                    ?.urlFor(uriString, playId)
             } else {
                 null
             }
@@ -2275,12 +2306,18 @@ class DualPlayerEngine @Inject constructor(
             Timber.tag("DualPlayerEngine").w(error, "Offline copy lookup failed")
             null
         }
-        downloaded ?: resolveCloudStream(uri) ?: uri
+        if (downloaded != null) return@withContext downloaded
+        val stream = resolveCloudStream(uri) ?: return@withContext uri
+        // Not when the player loads the song: it asks for the same right after.
+        if (uri.scheme == YouTubeIds.SCHEME) youTubeStreamProxy.warmUp(uri.toString())
+        stream
     }
 
-    private suspend fun resolveCloudStream(uri: Uri): Uri? = when (uri.scheme) {
+    /** [playId] is 0 for an address that nobody loads, only to have the proxy ready. */
+    private suspend fun resolveCloudStream(uri: Uri, playId: Long = 0L): Uri? = when (uri.scheme) {
         "navidrome" -> resolveNavidromeUriAsync(uri.toString())
         "jellyfin" -> resolveJellyfinUriAsync(uri.toString())
+        YouTubeIds.SCHEME -> resolveYouTubeUriAsync(uri.toString(), playId)
         else -> null
     }
 
@@ -2293,6 +2330,11 @@ class DualPlayerEngine @Inject constructor(
     private suspend fun resolveJellyfinUriAsync(uriString: String): Uri? = withContext(Dispatchers.IO) {
         if (!jellyfinStreamProxy.ensureReady(5_000L)) return@withContext null
         jellyfinStreamProxy.resolveJellyfinUri(uriString)?.let { Uri.parse(it) }
+    }
+
+    private suspend fun resolveYouTubeUriAsync(uriString: String, playId: Long): Uri? = withContext(Dispatchers.IO) {
+        if (!youTubeStreamProxy.ensureReady(5_000L)) return@withContext null
+        youTubeStreamProxy.urlFor(uriString, playId)?.let { Uri.parse(it) }
     }
 
     suspend fun resolveMediaItem(mediaItem: MediaItem): MediaItem {
@@ -2704,6 +2746,9 @@ class DualPlayerEngine @Inject constructor(
         }
         if (jellyfinProxyCreated) {
             jellyfinStreamProxyProvider.get().stop()
+        }
+        if (youTubeProxyCreated) {
+            youTubeStreamProxyProvider.get().stop()
         }
         decoderFallbackCoordinator.clear()
         isReleased = true

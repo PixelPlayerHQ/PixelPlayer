@@ -6,7 +6,10 @@ import com.pixel.player.data.database.ListenBrainzPendingListenEntity
 import com.pixel.player.data.database.ListenBrainzSource
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongEntity
+import com.pixel.player.data.database.toEntity
 import com.pixel.player.data.preferences.ListenBrainzPreferencesRepository
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
 import com.pixel.player.di.AppScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -31,6 +34,7 @@ class ScrobbleManager @Inject constructor(
     private val listenBrainzDao: ListenBrainzDao,
     private val listenBrainzRepository: dagger.Lazy<ListenBrainzRepository>,
     private val listenBrainzPreferences: ListenBrainzPreferencesRepository,
+    private val youTubeLibrary: dagger.Lazy<YouTubeLibrary>,
     @AppScope private val scope: CoroutineScope
 ) {
     private var lastPlayingNowSongId: String? = null
@@ -116,11 +120,18 @@ class ScrobbleManager @Inject constructor(
      */
     private suspend fun resolveAdmittedSong(songId: String): SongEntity? {
         val id = songId.toLongOrNull() ?: return null
-        val song = musicDao.getSongByIdOnce(id) ?: return null
+        val song = musicDao.getSongByIdOnce(id) ?: streamedSong(id) ?: return null
         if (song.title.isBlank() || song.artistName.isBlank()) return null
         val source = ListenBrainzSource.fromSourceType(song.sourceType)
         if (!listenBrainzPreferences.isSourceEnabled(source)) return null
         return song
+    }
+
+    /** A song of YouTube Music that is played without being in the library. */
+    private suspend fun streamedSong(id: Long): SongEntity? {
+        if (!YouTubeIds.isSongId(id)) return null
+        return youTubeLibrary.get().rememberedSongs(listOf(id)).firstOrNull()
+            ?.toEntity(filePathFromMediaStore = "", parentDirFromMediaStore = "")
     }
 
     companion object {

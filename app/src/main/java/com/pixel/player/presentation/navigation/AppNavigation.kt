@@ -690,6 +690,57 @@ fun AppNavigation(
                     }
                 }
             }
+            composable(
+                route = Screen.YouTubeMusicSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { entry ->
+                val highlightKey = entry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        com.pixel.player.presentation.youtube.YouTubeMusicSettingsScreen(
+                            onBack = { navController.popBackStackFrom(entry) },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.YouTubeCollection.route,
+                arguments = listOf(navArgument("browseId") { type = NavType.StringType })
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    com.pixel.player.presentation.youtube.YouTubeCollectionScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
+            composable(
+                route = Screen.YouTubeArtist.route,
+                arguments = listOf(navArgument("browseId") { type = NavType.StringType })
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    com.pixel.player.presentation.youtube.YouTubeArtistScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
+            composable(
+                route = Screen.YouTubeBrowse.route,
+                arguments = listOf(
+                    navArgument("browseId") { type = NavType.StringType },
+                    navArgument("params") { type = NavType.StringType; defaultValue = "" },
+                    navArgument("title") { type = NavType.StringType; defaultValue = "" }
+                )
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SongListMaxWidth) {
+                    com.pixel.player.presentation.youtube.YouTubeBrowseScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
             composable(Screen.JellyfinDashboard.route) { entry ->
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     com.pixel.player.presentation.jellyfin.dashboard.JellyfinDashboardScreen(

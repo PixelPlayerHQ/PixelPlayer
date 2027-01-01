@@ -33,7 +33,7 @@ class SaveQueueAsPlaylistSheetTest {
                     songs = songs,
                     defaultName = "Mix",
                     onDismiss = {},
-                    onConfirm = { _, songIds -> savedIds = songIds }
+                    onConfirm = { _, picked -> savedIds = picked.map { it.id } }
                 )
             }
         }

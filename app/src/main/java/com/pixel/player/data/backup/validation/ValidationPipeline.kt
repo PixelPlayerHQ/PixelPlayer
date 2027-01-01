@@ -39,6 +39,10 @@ class ValidationPipeline @Inject constructor(
     fun validateSongMetadata(payload: File, manifest: BackupManifest): BackupValidationResult =
         validateEntry(BackupManifest.SONG_METADATA_KEY, payload, manifest, JsonToken.BEGIN_OBJECT)
 
+    /** Checks the unpacked entry for [BackupManifest.YOUTUBE_SONGS_KEY]. */
+    fun validateYouTubeSongs(payload: File, manifest: BackupManifest): BackupValidationResult =
+        validateEntry(BackupManifest.YOUTUBE_SONGS_KEY, payload, manifest, JsonToken.BEGIN_ARRAY)
+
     /** Checks the unpacked entry for [key], one of [BackupManifest.waitingModules]. */
     fun validateWaiting(key: String, payload: File, manifest: BackupManifest): BackupValidationResult =
         validateEntry(key, payload, manifest, JsonToken.BEGIN_OBJECT, JsonToken.BEGIN_ARRAY)

@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_music" translatable="false">YouTube Music</string>
+    <string name="youtube_beta_badge">Beta</string>
+    <string name="youtube_provider_subtitle_off">Stream any song, no account needed</string>
+    <string name="youtube_provider_subtitle_on">On</string>
+
+    <!-- Search -->
+    <string name="youtube_scope_library">My library</string>
+    <string name="youtube_search_placeholder">Search YouTube Music</string>
+    <string name="youtube_filter_all">All</string>
+    <string name="youtube_filter_songs">Songs</string>
+    <string name="youtube_filter_albums">Albums</string>
+    <string name="youtube_filter_artists">Artists</string>
+    <string name="youtube_filter_playlists">Playlists</string>
+    <string name="youtube_videos">Videos</string>
+    <string name="youtube_top_result">Top result</string>
+    <string name="youtube_search_empty_title">Nothing found for \"%1$s\"</string>
+    <string name="youtube_search_empty_message">Check the spelling or try the artist\'s name.</string>
+
+    <!-- Discover and pages -->
+    <string name="youtube_stations_title">Your stations</string>
+    <string name="youtube_station_name">%1$s station</string>
+    <string name="youtube_station_start">Start the %1$s station</string>
+    <string name="youtube_moods_title">Moods and genres</string>
+    <string name="youtube_show_all">Show all</string>
+    <string name="youtube_on_this_device">On this device</string>
+    <string name="youtube_saved">In your library</string>
+    <string name="youtube_top_songs">Top songs</string>
+    <string name="youtube_all_songs">All songs</string>
+    <string name="youtube_about_artist">About</string>
+    <string name="youtube_start_radio">Start radio</string>
+    <string name="youtube_save_to_library">Save to library</string>
+    <string name="youtube_remove_from_library">Remove from library</string>
+    <string name="youtube_album_kind">Album</string>
+    <string name="youtube_artist_kind">Artist</string>
+    <string name="youtube_playlist_kind">Playlist</string>
+    <string name="youtube_song_kind">Song</string>
+    <string name="youtube_video_kind">Video</string>
+    <plurals name="youtube_own_files">
+        <item quantity="one">%1$d song plays from this device</item>
+        <item quantity="other">%1$d songs play from this device</item>
+    </plurals>
+
+    <!-- Problems -->
+    <string name="youtube_problem_offline_title">You\'re offline</string>
+    <string name="youtube_problem_offline_message">Your library still works. Connect to the internet to use YouTube Music.</string>
+    <string name="youtube_problem_blocked_title">YouTube is refusing requests</string>
+    <string name="youtube_problem_blocked_message">It thinks this connection is a bot. Wait a few minutes, switch networks or turn off your VPN.</string>
+    <string name="youtube_problem_unavailable_title">This isn\'t available</string>
+    <string name="youtube_problem_unavailable_message">It was removed, is private or can\'t be played in your country.</string>
+    <string name="youtube_problem_changed_title">YouTube Music has changed</string>
+    <string name="youtube_problem_changed_message">PixelPlayer can\'t read this page any more. Check for an app update.</string>
+    <string name="youtube_retry">Try again</string>
+
+    <!-- Settings -->
+    <string name="youtube_settings_enable">Use YouTube Music</string>
+    <string name="youtube_settings_enable_subtitle">Adds YouTube Music to Search and stations to Home</string>
+    <string name="youtube_settings_note">PixelPlayer isn\'t affiliated with YouTube. This beta uses no account, and it can stop working when YouTube changes something. While it\'s off, PixelPlayer doesn\'t contact YouTube.</string>
+    <string name="youtube_settings_listening">Listening</string>
+    <string name="youtube_settings_own_files">Prefer my own files</string>
+    <string name="youtube_settings_own_files_subtitle">When a song is already on this device, play that file instead of streaming it</string>
+    <string name="youtube_settings_stations">Stations from my history</string>
+    <string name="youtube_settings_stations_subtitle">Chosen on this device. YouTube only learns an artist\'s name when you start a station.</string>
+    <string name="youtube_settings_quality">Sound quality</string>
+    <string name="youtube_settings_quality_wifi">On Wi-Fi</string>
+    <string name="youtube_settings_quality_mobile">On mobile data</string>
+    <string name="youtube_quality_low">Data saver</string>
+    <string name="youtube_quality_low_description">About 0.4 MB a minute</string>
+    <string name="youtube_quality_medium">Normal</string>
+    <string name="youtube_quality_medium_description">About 0.5 to 1 MB a minute</string>
+    <string name="youtube_quality_high">High</string>
+    <string name="youtube_quality_high_description">About 1 MB a minute, the best YouTube offers without an account</string>
+    <string name="youtube_settings_data">Streamed this month</string>
+    <string name="youtube_settings_data_wifi">Wi-Fi</string>
+    <string name="youtube_settings_data_mobile">Mobile data</string>
+
+    <!-- Songs in menus and the player -->
+    <string name="youtube_player_cd_stream">Streams from YouTube Music</string>
+    <string name="youtube_share_link">Share link</string>
+    <string name="youtube_saved_toast">Saved to your library</string>
+    <string name="youtube_removed_toast">Removed from your library</string>
+
+    <!-- Discover, search results and shelves -->
+    <string name="youtube_discover_title">Discover</string>
+    <string name="youtube_loading">Loading YouTube Music</string>
+    <string name="youtube_station_starting">Starting</string>
+    <!-- Read aloud as what a tap does, such as "Open Currents" -->
+    <string name="youtube_open_item">Open %1$s</string>
+    <string name="youtube_play_item">Play %1$s</string>
+</resources>

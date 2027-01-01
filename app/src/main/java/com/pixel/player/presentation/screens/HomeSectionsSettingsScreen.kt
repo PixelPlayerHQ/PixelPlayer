@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Today
@@ -186,6 +187,7 @@ private fun SectionSwitch(label: String, checked: Boolean, onCheckedChange: (Boo
 @StringRes
 private fun HomeSection.labelRes(): Int = when (this) {
     HomeSection.YOUR_MIX -> R.string.home_your_mix_queue_name
+    HomeSection.STATIONS -> R.string.youtube_stations_title
     HomeSection.RECAP -> R.string.home_sections_recap
     HomeSection.CONTINUE_LISTENING -> R.string.library_m3e_continue_listening
     HomeSection.PINNED -> R.string.home_pinned
@@ -199,6 +201,7 @@ private fun HomeSection.labelRes(): Int = when (this) {
 
 private fun HomeSection.icon(): ImageVector = when (this) {
     HomeSection.YOUR_MIX -> Icons.Rounded.Shuffle
+    HomeSection.STATIONS -> Icons.Rounded.Radio
     HomeSection.RECAP -> Icons.Rounded.Celebration
     HomeSection.CONTINUE_LISTENING -> Icons.Rounded.PlayArrow
     HomeSection.PINNED -> Icons.Rounded.PushPin

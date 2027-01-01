@@ -132,6 +132,25 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "navidrome_streaming_settings?highlightKey=$highlightKey" else "navidrome_streaming_settings"
     }
     object JellyfinDashboard : Screen("jellyfin_dashboard")
+    object YouTubeMusicSettings : Screen("youtube_music_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "youtube_music_settings?highlightKey=$highlightKey" else "youtube_music_settings"
+    }
+
+    /** An album or playlist of YouTube Music. */
+    object YouTubeCollection : Screen("youtube_collection/{browseId}") {
+        fun createRoute(browseId: String) = "youtube_collection/${encodeRouteArgument(browseId)}"
+    }
+    object YouTubeArtist : Screen("youtube_artist/{browseId}") {
+        fun createRoute(browseId: String) = "youtube_artist/${encodeRouteArgument(browseId)}"
+    }
+
+    /** A mood, a chart or everything behind a shelf's "Show all". */
+    object YouTubeBrowse : Screen("youtube_browse/{browseId}?params={params}&title={title}") {
+        fun createRoute(browseId: String, params: String?, title: String) =
+            "youtube_browse/${encodeRouteArgument(browseId)}?params=${encodeRouteArgument(params.orEmpty())}" +
+                "&title=${encodeRouteArgument(title)}"
+    }
     object CloudDownloads : Screen("cloud_downloads?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "cloud_downloads?highlightKey=$highlightKey" else "cloud_downloads"

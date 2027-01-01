@@ -17,7 +17,9 @@ import com.pixel.player.data.database.OfflineTrackDao
 import com.pixel.player.data.database.OfflineTrackEntity
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.worker.CloudTrackDownloadWorker
+import com.pixel.player.data.youtube.YouTubeLibrary
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
@@ -88,6 +90,8 @@ class CloudOfflineQueueTest {
     @AfterEach
     fun realNetworkRequests() = unmockkConstructor(NetworkRequest.Builder::class)
 
+    private val youTubeLibrary = mockk<YouTubeLibrary>()
+
     /** A new one is what the app has after a restart. */
     private fun repository() = CloudOfflineRepository(
         context = mockk<Context> {
@@ -96,6 +100,7 @@ class CloudOfflineQueueTest {
         dao = dao,
         workManager = { workManager },
         navidromeAccountStore = { error("not needed") },
+        youTubeLibrary = { youTubeLibrary },
         preferences = device.preferences,
         locations = device.locations,
         storage = DownloadStorage { free },
@@ -194,6 +199,17 @@ class CloudOfflineQueueTest {
 
     private fun songs(vararg ids: String) =
         ids.map { Song.emptySong().copy(id = it, title = it, contentUriString = "navidrome://$it") }
+
+    @Test
+    fun `downloading a song from YouTube Music takes it into the library first`() = runTest {
+        val songs = songs("server") + Song.emptySong().copy(id = "yt", contentUriString = "youtube://dQw4w9WgXcQ")
+        coEvery { youTubeLibrary.save(songs) } coAnswers { assertThat(rows).isEmpty() }
+
+        assertThat(repository.enqueueAll(songs)).isEqualTo(2)
+
+        coVerify(exactly = 1) { youTubeLibrary.save(songs) }
+        assertThat(rows.getValue("youtube://dQw4w9WgXcQ").provider).isEqualTo("youtube")
+    }
 
     @Test
     fun `a paused queue stays paused after a restart and takes new downloads without starting them`() = runTest {
@@ -373,6 +389,7 @@ class CloudOfflineQueueTest {
             dao = dao,
             workManager = { workManager },
             navidromeAccountStore = { error("not needed") },
+            youTubeLibrary = { youTubeLibrary },
             preferences = device.preferences,
             locations = device.locations,
             storage = storage,

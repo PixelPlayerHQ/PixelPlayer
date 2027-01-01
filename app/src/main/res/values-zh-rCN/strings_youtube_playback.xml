@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">正在跳过“%1$s”：%2$s</string>
+    <string name="youtube_playback_unavailable">无法播放“%1$s”：%2$s</string>
+    <string name="youtube_playback_reason_unknown">在 YouTube Music 上不可用</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music 已在设置中关闭</string>
+    <string name="youtube_playback_blocked">YouTube 正在拒绝此连接。请稍后重试或换用其他网络。</string>
+    <string name="youtube_playback_changed">YouTube Music 已发生变化，此版本无法播放其中的内容。请检查更新。</string>
+    <string name="youtube_playback_waiting">无法连接 YouTube Music，正在等待连接…</string>
+    <string name="youtube_playback_unreachable">仍无法连接 YouTube Music。请按播放键重试。</string>
+</resources>

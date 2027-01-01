@@ -1,8 +1,9 @@
 package com.pixel.player.data.service.player
 
+import com.pixel.player.data.youtube.YouTubeIds
 import java.util.Locale
 
-private val CANONICAL_CLOUD_SCHEMES = setOf("navidrome", "jellyfin")
+private val CANONICAL_CLOUD_SCHEMES = setOf("navidrome", "jellyfin", YouTubeIds.SCHEME)
 
 /**
  * Keeps queue and persisted snapshot URIs independent from process-local proxy ports and from

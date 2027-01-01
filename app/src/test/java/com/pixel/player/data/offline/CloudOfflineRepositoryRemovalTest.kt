@@ -72,6 +72,7 @@ class CloudOfflineRepositoryRemovalTest {
             dao = dao,
             workManager = { workManager },
             navidromeAccountStore = { error("not needed") },
+            youTubeLibrary = { error("not needed") },
             preferences = device.preferences,
             locations = device.locations,
             storage = DownloadStorage { Long.MAX_VALUE },

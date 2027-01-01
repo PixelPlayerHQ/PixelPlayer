@@ -300,8 +300,16 @@ interface MusicRepository {
      * Explicitly sets the favorite status of a song.
      * @param songId The song ID.
      * @param isFavorite Target status.
+     * @return False when the song can't be liked: nothing is known about it.
      */
-    suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean)
+    suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean): Boolean
+
+    /**
+     * Takes the songs of YouTube Music among [songs] into the library. Call it before liking them
+     * or putting them in a playlist wherever more than their ids is at hand: an id alone only works
+     * as long as the song is remembered.
+     */
+    suspend fun saveStreamedSongs(songs: Collection<Song>)
 
     /** [setFavoriteStatus] for many songs, with one write for all that are on the device. */
     suspend fun setFavoriteStatuses(songIds: Collection<String>, isFavorite: Boolean)

@@ -29,6 +29,13 @@ class FoldedNameColumnsTest {
     }
 
     @Test
+    fun `renaming a stored song changes what its copies are found by`() {
+        val stored = song.copy(title = "Çiçek (Remastered 2011)").apply { titleKey = "other" }
+
+        assertEquals("cicek", stored.copy(title = "Çiçek (Official Video)").titleKey)
+    }
+
+    @Test
     fun `an album without an album artist is sorted under its artist`() {
         val album = AlbumEntity(1L, "Kadın", "Şebnem Ferah", 1L, null, 1, 0L, 1996)
 

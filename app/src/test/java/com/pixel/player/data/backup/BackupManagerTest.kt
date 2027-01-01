@@ -38,6 +38,8 @@ import com.pixel.player.data.backup.validation.ContentSanitizer
 import com.pixel.player.data.backup.validation.ManifestValidator
 import com.pixel.player.data.backup.validation.ModuleSchemaValidator
 import com.pixel.player.data.backup.validation.ValidationPipeline
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.library.YouTubeSongsBackup
 import com.pixel.player.utils.UserTextException
 import com.pixel.player.utils.userText
 import io.mockk.coEvery
@@ -149,6 +151,8 @@ class BackupManagerTest {
         }
     }
 
+    private val youTubeSongs = mockk<YouTubeSongsBackup> { coEvery { hasSongs() } returns false }
+
     private val manager = run {
         val detector = BackupFormatDetector()
         val writer = BackupWriter(context, gson)
@@ -161,7 +165,8 @@ class BackupManagerTest {
             context = context,
             archiver = BackupArchiver(
                 context, writer, reader, validation, songResolver, handlers, pendingStore,
-                PendingRestores(pendingStore, handlers, mockk(), { mockk() }, CoroutineScope(Job())), gson
+                PendingRestores(pendingStore, handlers, mockk(), { mockk() }, CoroutineScope(Job())),
+                youTubeSongs, gson
             ),
             backupWriter = writer,
             backupReader = reader,
@@ -250,6 +255,27 @@ class BackupManagerTest {
             assertEquals(emptyList<RestoreIssue>(), plan.warnings)
             assertCacheIsEmpty()
         }
+    }
+
+    @Test
+    fun `only the songs of YouTube Music that the chosen sections name go along`() = runTest {
+        val liked = YouTubeIds.songId("dQw4w9WgXcQ")
+        val played = YouTubeIds.songId("aaaaaaaaaaa")
+        sections[BackupSection.FAVORITES] = """[{"songId":$liked,"timestamp":5}]"""
+        var written: Set<Long>? = null
+        coEvery { youTubeSongs.hasSongs() } returns true
+        coEvery { youTubeSongs.write(any(), any(), any()) } answers {
+            written = firstArg<Set<Long>>().toSet()
+            assertEquals(sections.keys, secondArg<Set<BackupSection>>())
+            thirdArg<Writer>().write("[]")
+        }
+
+        export(document("likes.pxpl")).getOrThrow()
+        assertEquals(setOf(liked), written)
+
+        sections[BackupSection.PLAYBACK_HISTORY] = """[{"songId":"$played"}]"""
+        export(document("both.pxpl")).getOrThrow()
+        assertEquals(setOf(liked, played), written)
     }
 
     @Test

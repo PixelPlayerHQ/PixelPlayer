@@ -44,7 +44,9 @@ fun StreamingProviderSheet(
     isNavidromeLoggedIn: Boolean = false,
     onNavigateToNavidromeDashboard: () -> Unit = {},
     isJellyfinLoggedIn: Boolean = false,
-    onNavigateToJellyfinDashboard: () -> Unit = {}
+    onNavigateToJellyfinDashboard: () -> Unit = {},
+    isYouTubeMusicEnabled: Boolean = false,
+    onNavigateToYouTubeMusic: () -> Unit = {}
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val sheetCloser = rememberSheetCloser(sheetState, onDismissRequest)
@@ -80,6 +82,22 @@ fun StreamingProviderSheet(
             Spacer(Modifier.height(18.dp))
 
             SegmentedActionGroup {
+                ProviderRow(
+                    iconPainter = painterResource(R.drawable.ic_youtube_music),
+                    iconTint = Color(0xFFFF4E45),
+                    title = stringResource(R.string.youtube_music),
+                    badge = stringResource(R.string.youtube_beta_badge),
+                    subtitle = stringResource(
+                        if (isYouTubeMusicEnabled) {
+                            R.string.youtube_provider_subtitle_on
+                        } else {
+                            R.string.youtube_provider_subtitle_off
+                        }
+                    ),
+                    isConnected = isYouTubeMusicEnabled,
+                    onClick = { sheetCloser.close { onNavigateToYouTubeMusic() } }
+                )
+
                 ProviderRow(
                     iconPainter = painterResource(R.drawable.ic_navidrome_md3),
                     iconTint = Color(0xFFE8A54B),
@@ -134,6 +152,7 @@ private fun ProviderRow(
     subtitle: String,
     isConnected: Boolean = false,
     enabled: Boolean = true,
+    badge: String? = null,
     onClick: () -> Unit
 ) {
     val containerColor = when {
@@ -179,15 +198,32 @@ private fun ProviderRow(
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
             content = {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Medium,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.Medium,
+                        color = titleColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    badge?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape)
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                }
             },
             supportingContent = {
                 Text(

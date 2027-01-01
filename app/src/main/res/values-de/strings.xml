@@ -14,6 +14,7 @@
     <string name="accounts_listenbrainz_now_playing_label">Wird jetzt gescrobbelt</string>
     <string name="accounts_listenbrainz_reconnect">Neu verbinden</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">Jellyfin-Streaming scrobbeln</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">YouTube-Music-Streaming scrobbeln</string>
     <string name="accounts_listenbrainz_scrobble_local">Lokale Dateien scrobbeln</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Subsonic-Streaming scrobbeln</string>
     <string name="accounts_listenbrainz_server_hint">Server-URL (optional)</string>

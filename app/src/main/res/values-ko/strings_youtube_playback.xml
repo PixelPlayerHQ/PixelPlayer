@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">“%1$s” 건너뛰는 중: %2$s</string>
+    <string name="youtube_playback_unavailable">“%1$s” 재생 불가: %2$s</string>
+    <string name="youtube_playback_reason_unknown">YouTube Music에서 사용할 수 없습니다</string>
+    <string name="youtube_playback_reason_turned_off">설정에서 YouTube Music이 꺼져 있습니다</string>
+    <string name="youtube_playback_blocked">YouTube에서 이 연결을 거부하고 있습니다. 나중에 또는 다른 네트워크에서 다시 시도하세요.</string>
+    <string name="youtube_playback_changed">YouTube Music이 변경되어 이 버전에서는 재생할 수 없습니다. 업데이트를 확인하세요.</string>
+    <string name="youtube_playback_waiting">YouTube Music에 연결할 수 없습니다. 연결을 기다리는 중…</string>
+    <string name="youtube_playback_unreachable">여전히 YouTube Music에 연결할 수 없습니다. 재생을 눌러 다시 시도하세요.</string>
+</resources>

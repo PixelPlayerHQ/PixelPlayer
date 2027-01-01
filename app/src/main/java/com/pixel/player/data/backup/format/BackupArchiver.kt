@@ -15,6 +15,8 @@ import com.pixel.player.data.backup.module.BackupSongResolver
 import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.backup.restore.PendingRestores
 import com.pixel.player.data.backup.validation.ValidationPipeline
+import com.pixel.player.data.youtube.library.NamedSongIds
+import com.pixel.player.data.youtube.library.YouTubeSongsBackup
 import com.pixel.player.di.BackupGson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -33,6 +35,7 @@ class BackupArchiver @Inject constructor(
     private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>,
     private val pendingStore: PendingRestoreStore,
     private val pendingRestores: PendingRestores,
+    private val youTubeSongs: YouTubeSongsBackup,
     @BackupGson private val gson: Gson
 ) {
     /**
@@ -48,11 +51,12 @@ class BackupArchiver @Inject constructor(
     ): BackupManifest {
         val manifest = pendingRestores.pausedDuring {
             val modules = LinkedHashMap<String, suspend (Writer) -> Unit>()
+            val youTubeSongIds = NamedSongIds()
             sections.forEach { section ->
                 val handler = handlers.getValue(section)
                 modules[section.key] = { out ->
                     onSection(section)
-                    handler.export(out)
+                    handler.export(youTubeSongIds.watch(out))
                 }
                 pendingStore.waitingFor(section).forEach { waiting ->
                     modules[BackupManifest.waitingKey(section, waiting.generation)] = { out ->
@@ -61,6 +65,10 @@ class BackupArchiver @Inject constructor(
                 }
             }
             modules[BackupManifest.SONG_METADATA_KEY] = { out -> writeSongMetadata(sections, out) }
+            if (youTubeSongs.hasSongs()) {
+                // Written last, when every section has named its songs.
+                modules[BackupManifest.YOUTUBE_SONGS_KEY] = { out -> youTubeSongs.write(youTubeSongIds.ids, sections, out) }
+            }
             writer.pack(archive, newManifest(), modules)
         }
         check(archive, sections, scratch)

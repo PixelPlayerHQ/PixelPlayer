@@ -52,6 +52,13 @@ class LocalArtworkUriTest {
     }
 
     @Test
+    fun isLikelyLocalMedia_isFalseForStreamedSongs() {
+        assertThat(LocalArtworkUri.isLikelyLocalMedia("content://media/external/audio/media/42")).isTrue()
+        assertThat(LocalArtworkUri.isLikelyLocalMedia("jellyfin://item")).isFalse()
+        assertThat(LocalArtworkUri.isLikelyLocalMedia("youtube://dQw4w9WgXcQ")).isFalse()
+    }
+
+    @Test
     fun resolveSongArtworkUri_keepsTheFileVersionOfTheCover() {
         val stored = "pixelplayer_local_art://song/42?t=lp8k-1x-7f"
 

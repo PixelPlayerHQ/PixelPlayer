@@ -80,6 +80,8 @@ import com.pixel.player.utils.AppShortcutManager
 import com.pixel.player.utils.HandQueueMarks
 import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.MediaStorePermissionHelper
+import com.pixel.player.presentation.navigation.MusicPage
+import com.pixel.player.presentation.navigation.SongPages
 import com.pixel.player.presentation.viewmodel.*
 import app.cash.turbine.Turbine
 
@@ -223,7 +225,7 @@ class PlayerViewModelTest {
         every { mockMusicRepository.getSong(any()) } returns flowOf(null)
         coEvery { mockMusicRepository.getSongIdByContentUri(any()) } returns null
         coEvery { mockMusicRepository.getSongByPath(any()) } returns null
-        coEvery { mockMusicRepository.setFavoriteStatus(any(), any()) } just Runs
+        coEvery { mockMusicRepository.setFavoriteStatus(any(), any()) } returns true
         coEvery { mockMusicRepository.getAllSongsOnce() } returns emptyList()
         coEvery { mockMusicRepository.getSongsByIdsOnce(any()) } returns emptyList()
         coEvery { mockMusicRepository.getFirstPlayableSong() } returns null
@@ -295,6 +297,7 @@ class PlayerViewModelTest {
             dispatchers,
             CloudAccountCleanup({ mockk() }, mockUserPreferencesRepository),
             mockSongSharer,
+            SongPages(mockMusicRepository, { mockk() }, mockk()),
             appScope,
             savedStateHandle
         )
@@ -1543,20 +1546,33 @@ class PlayerViewModelTest {
     }
 
     @Test
+    fun `songs that arrive late do not replace what was picked after them`() = runTest {
+        val slow = kotlinx.coroutines.CompletableDeferred<String>()
+        val played = mutableListOf<String>()
+
+        playerViewModel.playWhenLoaded({ slow.await() }) { played += it }
+        playerViewModel.playWhenLoaded({ "newer" }) { played += it }
+        slow.complete("older")
+        advanceUntilIdle()
+
+        assertEquals(listOf("newer"), played)
+    }
+
+    @Test
     fun `album navigation from player accepts synthetic negative album ids`() = runTest {
-        playerViewModel.albumNavigationRequests.test {
-            playerViewModel.triggerAlbumNavigationFromPlayer(-42L)
+        playerViewModel.pageRequests.test {
+            playerViewModel.openAlbumFromPlayer(Song.emptySong().copy(id = "-5", albumId = -42L))
             advanceUntilIdle()
 
-            assertEquals(-42L, awaitItem())
+            assertEquals(MusicPage.libraryAlbum(-42L), awaitItem())
             cancelAndConsumeRemainingEvents()
         }
     }
 
     @Test
     fun `album navigation from player still ignores sentinel album id`() = runTest {
-        playerViewModel.albumNavigationRequests.test {
-            playerViewModel.triggerAlbumNavigationFromPlayer(-1L)
+        playerViewModel.pageRequests.test {
+            playerViewModel.openAlbumFromPlayer(Song.emptySong().copy(id = "-5", albumId = -1L))
             advanceUntilIdle()
 
             expectNoEvents()
@@ -1569,11 +1585,11 @@ class PlayerViewModelTest {
         coEvery { mockMusicRepository.getSongsByIdsOnce(listOf(queuedSong.id)) } returns
             listOf(queuedSong.copy(albumId = 202L))
 
-        playerViewModel.albumNavigationRequests.test {
-            playerViewModel.triggerAlbumNavigationFromPlayer(queuedSong.albumId, queuedSong.id)
+        playerViewModel.pageRequests.test {
+            playerViewModel.openAlbumFromPlayer(queuedSong)
             advanceUntilIdle()
 
-            assertEquals(202L, awaitItem())
+            assertEquals(MusicPage.libraryAlbum(202L), awaitItem())
         }
     }
 

@@ -58,6 +58,27 @@ class RestoreJournal @Inject constructor(
     }
 
     /**
+     * The songs of YouTube Music that the restore of the [startedSections] has put in the library,
+     * or was about to. No section's snapshot has them.
+     */
+    val addedSongIds: List<String>
+        get() = addedSongsFile().takeIf { it.exists() }?.readLines().orEmpty()
+
+    /** Must be called before the songs are added. */
+    fun markAdded(songIds: List<String>) {
+        if (songIds.isEmpty()) return
+        FileOutputStream(addedSongsFile()).use { out ->
+            out.write(songIds.joinToString("\n").toByteArray())
+            out.fd.sync()
+        }
+    }
+
+    /** The [addedSongIds] are out of the library again. */
+    fun forgetAdded() {
+        addedSongsFile().delete()
+    }
+
+    /**
      * Puts every started section back. Returns whether all of them succeeded. One that failed stays
      * started with its snapshot, which is the only copy of its data, for the next attempt.
      */
@@ -86,6 +107,7 @@ class RestoreJournal @Inject constructor(
                 return
             }
         }
+        forgetAdded()
         sections.forEach(::forget)
         discardUnstarted()
     }
@@ -112,6 +134,8 @@ class RestoreJournal @Inject constructor(
     private fun snapshotFile(section: BackupSection) = File(directory, "${section.key}.json")
 
     private fun pendingDirectory(section: BackupSection) = File(directory, "${section.key}.pending")
+
+    private fun addedSongsFile() = File(directory, "youtube_songs.added")
 
     companion object {
         private const val TAG = "RestoreJournal"

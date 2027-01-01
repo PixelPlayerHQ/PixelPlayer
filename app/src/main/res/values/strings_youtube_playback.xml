@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- %1$s is the song title, %2$s the reason, mostly a sentence YouTube wrote in the app\'s language. -->
+    <string name="youtube_playback_skipped">Skipping “%1$s”: %2$s</string>
+    <string name="youtube_playback_unavailable">Can\'t play “%1$s”: %2$s</string>
+    <string name="youtube_playback_reason_unknown">It isn\'t available on YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music is turned off in the settings</string>
+    <string name="youtube_playback_blocked">YouTube is turning this connection away. Try again later or on another network.</string>
+    <string name="youtube_playback_changed">YouTube Music has changed and this version can\'t play from it. Check for an update.</string>
+    <string name="youtube_playback_waiting">Can\'t reach YouTube Music. Waiting for the connection…</string>
+    <string name="youtube_playback_unreachable">Still can\'t reach YouTube Music. Press play to try again.</string>
+</resources>

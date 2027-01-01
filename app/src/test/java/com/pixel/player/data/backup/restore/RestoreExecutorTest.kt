@@ -3,6 +3,7 @@ package com.pixel.player.data.backup.restore
 import com.pixel.player.R
 import com.pixel.player.data.backup.format.UnpackedBackup
 import com.pixel.player.data.backup.model.BackupManifest
+import com.pixel.player.data.backup.model.BackupModuleInfo
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupValidationResult
 import com.pixel.player.data.backup.model.RestorePlan
@@ -14,7 +15,10 @@ import com.pixel.player.data.backup.validation.ValidationPipeline
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.equalizer.GraphicEqController
 import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.library.YouTubeSongsBackup
 import com.pixel.player.utils.userText
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -83,6 +87,7 @@ class RestoreExecutorTest {
         every { validateModulePayload(any(), any(), any()) } returns BackupValidationResult.Valid
     }
     private val equalizer: GraphicEqController = mockk(relaxed = true)
+    private val youTubeSongs: YouTubeSongsBackup = mockk(relaxed = true)
 
     /** A new instance knows no more than a new process does. */
     private fun executor() = RestoreExecutor(
@@ -97,6 +102,7 @@ class RestoreExecutorTest {
             syncManager = { mockk<SyncManager> { every { syncProgress } returns emptyFlow() } },
             appScope = CoroutineScope(Job())
         ),
+        youTubeSongs = youTubeSongs,
         equalizer = { equalizer }
     )
 
@@ -248,6 +254,68 @@ class RestoreExecutorTest {
             mapOf("1" to "One", "2" to "Two", "3" to "Three", "4" to "Four"),
             history.songMetadata.mapValues { it.value.title }
         )
+    }
+
+    private val likedId = YouTubeIds.songId("dQw4w9WgXcQ")
+    private val playedId = YouTubeIds.songId("aaaaaaaaaaa")
+
+    private fun backupWithYouTubeSongs(): UnpackedBackup {
+        val directory = backup().directory
+        File(directory, "favorites.json").writeText("""[{"songId":$likedId}]""")
+        File(directory, "playback_history.json").writeText("""[{"songId":"$playedId"}]""")
+        File(directory, "${BackupManifest.YOUTUBE_SONGS_KEY}.json").writeText("[]")
+        return UnpackedBackup(
+            directory, BackupManifest(modules = mapOf(BackupManifest.YOUTUBE_SONGS_KEY to BackupModuleInfo()))
+        )
+    }
+
+    /** Saves the liked song, then runs [afterSaving]. */
+    private fun saveLikedSong(afterSaving: () -> Unit) {
+        coEvery { youTubeSongs.restore(any(), any(), any(), any()) } answers {
+            arg<(List<String>) -> Unit>(3).invoke(listOf("$likedId"))
+            afterSaving()
+        }
+    }
+
+    @Test
+    fun `only the songs of YouTube Music that the restored sections name come back`() = runTest {
+        executor().execute(backupWithYouTubeSongs(), plan(BackupSection.FAVORITES)) { }
+
+        coVerify(exactly = 1) { youTubeSongs.restore(any(), setOf(likedId), setOf(BackupSection.FAVORITES), any()) }
+
+        executor().execute(backupWithYouTubeSongs(), plan(BackupSection.EQUALIZER)) { }
+
+        coVerify(exactly = 1) { youTubeSongs.restore(any(), emptySet(), setOf(BackupSection.EQUALIZER), any()) }
+    }
+
+    @Test
+    fun `when the songs of YouTube Music can't be restored, neither are the sections that name them`() = runTest {
+        saveLikedSong { throw IOException("No space left on device") }
+
+        val result = executor().execute(backupWithYouTubeSongs(), plan(BackupSection.FAVORITES)) { }
+
+        assertInstanceOf(RestoreResult.TotalFailure::class.java, result)
+        assertEquals("old favorites", favorites.data)
+        coVerify(exactly = 1) { youTubeSongs.undoRestore(listOf("$likedId")) }
+        coVerify(exactly = 0) { youTubeSongs.forgetReplacedHistory(any()) }
+        assertFalse(RestoreJournal.isInterrupted(context))
+    }
+
+    @Test
+    fun `songs of YouTube Music saved by a restore the process died in are taken out at the next start`() = runTest {
+        saveLikedSong { throw NotImplementedError("process killed") }
+        runCatching { executor().execute(backupWithYouTubeSongs(), plan(BackupSection.FAVORITES)) { } }
+        coVerify(exactly = 0) { youTubeSongs.undoRestore(any()) }
+
+        executor().undoInterrupted()
+
+        assertEquals("old favorites", favorites.data)
+        coVerify(exactly = 1) { youTubeSongs.undoRestore(listOf("$likedId")) }
+        // A later restore has nothing of this one to take out.
+        saveLikedSong { }
+        assertEquals(RestoreResult.Success, executor().execute(backupWithYouTubeSongs(), plan(BackupSection.FAVORITES)) { })
+        executor().undoInterrupted()
+        coVerify(exactly = 1) { youTubeSongs.undoRestore(any()) }
     }
 
     /** An unpacked backup whose sections hold "new <key>". */

@@ -19,6 +19,9 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.database.FavoritesDao
+import com.pixel.player.data.database.FavoritesEntity
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
 import com.pixel.player.utils.GenreParser
 import io.mockk.*
 import kotlinx.coroutines.CompletableDeferred
@@ -32,6 +35,7 @@ import app.cash.turbine.test
 import kotlinx.coroutines.test.*
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertInstanceOf
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -55,6 +59,7 @@ class MusicRepositoryImplTest {
     private val mockSongRepository: SongRepository = mockk(relaxed = true)
     private val mockFavoritesDao: FavoritesDao = mockk(relaxed = true)
     private val mockArtistImageRepository: ArtistImageRepository = mockk(relaxed = true)
+    private val mockYouTubeLibrary: YouTubeLibrary = mockk(relaxed = true)
 
     private val testDispatcher = StandardTestDispatcher()
 
@@ -84,7 +89,8 @@ class MusicRepositoryImplTest {
 
             favoritesDao = mockFavoritesDao,
             artistImageRepository = mockArtistImageRepository,
-            folderTreeBuilder = mockk(relaxed = true)
+            folderTreeBuilder = mockk(relaxed = true),
+            youTubeLibraryProvider = { mockYouTubeLibrary }
         )
     }
 
@@ -159,6 +165,50 @@ class MusicRepositoryImplTest {
         songChanges.emit(setOf("songs"))
 
         assertTrue(musicRepository.libraryVersion.first { it != before } > before)
+    }
+
+    private val streamedId = YouTubeIds.songId("dQw4w9WgXcQ")
+    private val streamed = Song.emptySong().copy(id = "$streamedId", contentUriString = "youtube://dQw4w9WgXcQ")
+
+    @Test
+    fun `a played song of YouTube Music is found by its id without being in the library`() = runTest(testDispatcher) {
+        every { mockMusicDao.getSongsByIds(any()) } returns flowOf(emptyList())
+        every { mockMusicDao.getSongById(streamedId) } returns flowOf(null)
+        every { mockYouTubeLibrary.observeRememberedSongs(listOf(streamedId)) } returns flowOf(listOf(streamed))
+        coEvery { mockYouTubeLibrary.rememberedSongs(listOf(streamedId)) } returns listOf(streamed)
+
+        assertEquals(listOf(streamed), musicRepository.getSongsByIds(listOf("5", streamed.id)).first())
+        assertEquals(listOf(streamed), musicRepository.getSongsByIdsOnce(listOf("5", streamed.id)))
+        assertEquals(streamed, musicRepository.getSong(streamed.id).first())
+    }
+
+    @Test
+    fun `a song of YouTube Music nothing is known about is not liked`() = runTest(testDispatcher) {
+        coEvery { mockYouTubeLibrary.saveByIds(any()) } returns setOf(streamed.id)
+        coEvery { mockFavoritesDao.isFavorite(streamedId) } returns null
+
+        assertFalse(musicRepository.setFavoriteStatus(streamed.id, isFavorite = true))
+        assertFalse(musicRepository.toggleFavoriteStatus(streamed.id))
+        musicRepository.setFavoriteStatuses(listOf("5", streamed.id), isFavorite = true)
+
+        coVerify(exactly = 0) { mockFavoritesDao.setFavorite(any()) }
+        coVerify { mockFavoritesDao.applyFavoriteChanges(match { adds -> adds.map { it.songId } == listOf(5L) }, emptyList()) }
+    }
+
+    @Test
+    fun `liking songs of YouTube Music saves them first, and unliking asks nobody`() = runTest(testDispatcher) {
+        musicRepository.setFavoriteStatus(streamed.id, isFavorite = true)
+        musicRepository.setFavoriteStatuses(listOf("5", streamed.id), isFavorite = true)
+        musicRepository.setFavoriteStatus(streamed.id, isFavorite = false)
+
+        coVerifyOrder {
+            mockYouTubeLibrary.saveByIds(listOf(streamed.id))
+            mockFavoritesDao.setFavorite(match<FavoritesEntity> { it.songId == streamedId })
+            mockYouTubeLibrary.saveByIds(listOf(streamed.id))
+            mockFavoritesDao.applyFavoriteChanges(match { adds -> adds.map { it.songId } == listOf(5L, streamedId) }, emptyList())
+            mockFavoritesDao.removeFavorite(streamedId)
+        }
+        coVerify(exactly = 2) { mockYouTubeLibrary.saveByIds(any()) }
     }
 
     @Test

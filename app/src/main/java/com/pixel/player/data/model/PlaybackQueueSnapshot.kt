@@ -46,6 +46,8 @@ data class PlaybackQueueSnapshot(
     val isClosed: Boolean = false,
     /** Names this list of songs, for the [PlaybackQueueState] stored next to it. */
     val queueId: String? = null,
+    /** The first song of a radio or station: such a queue gets more songs also with Keep playing off. */
+    val radioSeedId: String? = null,
 )
 
 /** What of a [PlaybackQueueSnapshot] changes while its songs stay the same. */
@@ -60,4 +62,5 @@ data class PlaybackQueueState(
     val shuffleEnabled: Boolean = false,
     val savedAtEpochMs: Long = 0L,
     val isClosed: Boolean = false,
+    val radioSeedId: String? = null,
 )

@@ -169,6 +169,7 @@ import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.selection.DetailSongSelection
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
@@ -232,6 +233,7 @@ fun PlaylistDetailScreen(
         onBack = selection::clear
     )
     CloudDownloadToasts(cloudDownloadsViewModel)
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     val context = LocalContext.current
     val fallbackPlaylistName = stringResource(R.string.shortcut_playlist_short)
     val sortSongsLabel = stringResource(R.string.presentation_batch_b_sort_songs)
@@ -1385,24 +1387,15 @@ fun PlaylistDetailScreen(
                 },
                 onDeleteFromDevice = playerViewModel::deleteFromDevice,
                 onNavigateToAlbum = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                        patternToPop = Screen.AlbumDetail.route
-                    )
+                    songPages.openAlbum(currentSong)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtist = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
+                    songPages.openArtist(currentSong)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtistById = { artistId ->
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
+                    songPages.openArtist(currentSong, artistId)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {

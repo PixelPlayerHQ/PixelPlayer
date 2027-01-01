@@ -11,6 +11,8 @@ import androidx.media3.exoplayer.source.MediaSource.MediaPeriodId
 import androidx.media3.exoplayer.source.ShuffleOrder
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.service.player.QueueTimeline
+import com.pixel.player.data.youtube.playback.YOUTUBE_TURNED_OFF
+import com.pixel.player.data.youtube.playback.youTubeFailureOf
 import io.mockk.every
 import io.mockk.mockk
 import java.io.FileNotFoundException
@@ -61,6 +63,37 @@ class PlaybackErrorPolicyTest {
         assertThat(step(IOException(FileNotFoundException()), hasNext = false)).isEqualTo(PlaybackErrorStep.RELOAD)
     }
 
+    private fun youTube(code: Int, problem: String, reason: String = "") = IOException(
+        HttpDataSource.InvalidResponseCodeException(
+            code, null, null, mapOf("x-youtube-problem" to listOf(problem)), spec, reason.toByteArray()
+        )
+    )
+
+    @Test
+    fun `YouTube Music skips a song that is not available and tells why`() {
+        val error = youTube(404, "UNAVAILABLE", "Ülkende kullanılamıyor")
+
+        assertThat(step(error)).isEqualTo(PlaybackErrorStep.SKIP)
+        assertThat(step(error, hasNext = false)).isEqualTo(PlaybackErrorStep.STOP)
+        assertThat(youTubeFailureOf(error)?.message).isEqualTo("Ülkende kullanılamıyor")
+    }
+
+    @Test
+    fun `YouTube Music is left when every song would fail, and waited for while it is offline`() {
+        assertThat(step(youTube(403, "BLOCKED"))).isEqualTo(PlaybackErrorStep.LEAVE_YOUTUBE)
+        assertThat(step(youTube(500, "CHANGED"), hasNext = false)).isEqualTo(PlaybackErrorStep.LEAVE_YOUTUBE)
+        assertThat(step(youTube(404, "UNAVAILABLE", YOUTUBE_TURNED_OFF))).isEqualTo(PlaybackErrorStep.LEAVE_YOUTUBE)
+        assertThat(step(youTube(502, "OFFLINE"))).isEqualTo(PlaybackErrorStep.STAY)
+    }
+
+    @Test
+    fun `a YouTube song whose file is gone is opened again, but not forever`() {
+        val error = youTube(409, "RELOAD")
+
+        assertThat(step(error)).isEqualTo(PlaybackErrorStep.RELOAD)
+        assertThat(step(error, errors = MAX_CONSECUTIVE_PLAYBACK_ERRORS)).isEqualTo(PlaybackErrorStep.STOP)
+    }
+
     @Test
     fun `an error of a queue that was replaced is not one of the new queue`() {
         val newQueue = mockk<Timeline> {
@@ -87,6 +120,22 @@ class PlaybackErrorPolicyTest {
             OfflineCandidate(5, "content://media/2", isCloudSong = false)
         ).inOrder()
         assertThat(offlineCandidatesAfter(6, queue, shuffled = false)).isEmpty()
+    }
+
+    @Test
+    fun `after YouTube Music anything from elsewhere can follow, or a download`() {
+        val queue = queueOf(
+            "youtube://aaaaaaaaaaa", "youtube://bbbbbbbbbbb", "navidrome://a", "youtube://ccccccccccc",
+            "https://radio.example.com/live", "youtube://ddddddddddd"
+        )
+
+        assertThat(candidatesOutsideYouTubeAfter(0, queue, shuffled = false)).containsExactly(
+            OfflineCandidate(1, "youtube://bbbbbbbbbbb", isCloudSong = true),
+            OfflineCandidate(2, "navidrome://a", isCloudSong = false)
+        ).inOrder()
+        assertThat(candidatesOutsideYouTubeAfter(3, queue, shuffled = false))
+            .containsExactly(OfflineCandidate(4, "https://radio.example.com/live", isCloudSong = false))
+        assertThat(candidatesOutsideYouTubeAfter(5, queue, shuffled = false)).isEmpty()
     }
 
     private fun queueOf(vararg uris: String): QueueTimeline {

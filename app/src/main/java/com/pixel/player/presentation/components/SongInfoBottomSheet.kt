@@ -38,6 +38,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.LibraryAddCheck
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Radio
 import com.pixel.player.presentation.components.subcomps.ExplicitBadge
@@ -45,6 +47,8 @@ import com.pixel.player.presentation.share.SongShareCardButton
 import com.pixel.player.presentation.viewmodel.KeepPlayingViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
+import com.pixel.player.presentation.youtube.YouTubeSongOptionsViewModel
+import com.pixel.player.presentation.youtube.rememberYouTubeRadioStarter
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -94,6 +98,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongAction
 import com.pixel.player.data.model.SongMenuBlockStyle
 import com.pixel.player.data.model.SongMenuItem
+import com.pixel.player.data.model.isInLibrary
 import com.pixel.player.data.model.isOfferedFor
 import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.actionsIn
@@ -144,9 +149,18 @@ fun SongInfoBottomSheet(
     songInfoViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     keepPlayingViewModel: KeepPlayingViewModel = hiltViewModel(),
+    youTubeOptions: YouTubeSongOptionsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val actions = remember(song.id, song.contentUriString, song.path) { song.actionsIn(context.dataDir) }
+    // Null for songs from anywhere else, and until it is known.
+    val youTubeState by remember(youTubeOptions, song.id, song.contentUriString) { youTubeOptions.stateOf(song) }
+        .collectAsStateWithLifecycle(initialValue = null)
+    val isSaved = youTubeState?.isSaved ?: song.isInLibrary
+    val actions = remember(song.id, song.contentUriString, song.path, isSaved) {
+        song.actionsIn(context.dataDir, isSaved)
+    }
+    val isFromYouTube = SongSource.of(song) == SongSource.YOUTUBE
+    val youTubeRadio = rememberYouTubeRadioStarter(playerViewModel, youTubeOptions, keepPlayingViewModel)
     val isStation = SongSource.of(song) == SongSource.RADIO
     var showEditSheet by remember { mutableStateOf(false) }
     // Set when the editor opens from the cleanup suggestion; the plain edit button clears it.
@@ -165,7 +179,8 @@ fun SongInfoBottomSheet(
     var pendingTonePermissionSong by remember { mutableStateOf<Song?>(null) }
     var pendingTonePermissionTarget by remember { mutableStateOf<ToneTarget?>(null) }
     val audioMeta by songInfoViewModel.audioMeta.collectAsStateWithLifecycle()
-    val resolvedArtists by songInfoViewModel.resolvedArtists.collectAsStateWithLifecycle()
+    val libraryArtists by songInfoViewModel.resolvedArtists.collectAsStateWithLifecycle()
+    val resolvedArtists = if (isFromYouTube) youTubeState?.artists ?: persistentListOf() else libraryArtists
     val offlineDownload by songInfoViewModel.offlineDownload.collectAsStateWithLifecycle()
     val musicBrainzState by songInfoViewModel.musicBrainzState.collectAsStateWithLifecycle()
     val excludedSongIds by songInfoViewModel.excludedSongIds.collectAsStateWithLifecycle()
@@ -182,12 +197,16 @@ fun SongInfoBottomSheet(
     }
     val songMenu by playerViewModel.songMenu.collectAsStateWithLifecycle()
     val hasSource = sourceUrl != null
-    val menuBlocks = remember(songMenu, actions, isEditable, hasSource) {
+    val canStream = youTubeState?.canStream != false
+    val hasDownload = offlineDownload != null
+    val menuBlocks = remember(songMenu, actions, isEditable, hasSource, canStream, hasDownload) {
         songMenuBlocks(
             songMenu.visible.filter { item ->
                 when (item) {
                     SongMenuItem.OPEN_SOURCE -> hasSource
                     SongMenuItem.CLEAN_UP_TAGS -> isEditable
+                    SongMenuItem.START_RADIO -> canStream && item.isOfferedFor(actions)
+                    SongMenuItem.DOWNLOAD -> (canStream || hasDownload) && item.isOfferedFor(actions)
                     else -> item.isOfferedFor(actions)
                 }
             }
@@ -448,14 +467,14 @@ fun SongInfoBottomSheet(
                                     if (isStation) songInfoViewModel.toggleFavoriteStation(song) else onToggleFavorite()
                                 }
                                 val shareDescription = stringResource(
-                                    if (SongAction.SHARE_LINK in actions) {
-                                        R.string.song_share_station
-                                    } else {
-                                        R.string.cd_share_song_file
+                                    when {
+                                        isStation -> R.string.song_share_station
+                                        SongAction.SHARE_LINK in actions -> R.string.youtube_share_link
+                                        else -> R.string.cd_share_song_file
                                     }
                                 )
                                 val share: () -> Unit = {
-                                    songInfoViewModel.prepareShare(song) { shareSong(context, it) }
+                                    songInfoViewModel.prepareShare(song) { shareSong(context, it, isStation) }
                                 }
 
                                 LazyColumn(
@@ -530,6 +549,26 @@ fun SongInfoBottomSheet(
                                                             SongMenuItem.ADD_TO_QUEUE,
                                                             SongMenuItem.PLAY_LAST -> Unit
 
+                                                            SongMenuItem.SAVE_TO_LIBRARY -> SegmentedActionItem(
+                                                                label = stringResource(
+                                                                    if (isSaved) {
+                                                                        R.string.youtube_remove_from_library
+                                                                    } else {
+                                                                        R.string.youtube_save_to_library
+                                                                    }
+                                                                ),
+                                                                icon = rememberVectorPainter(
+                                                                    if (isSaved) Icons.Rounded.LibraryAddCheck else Icons.Rounded.LibraryAdd
+                                                                ),
+                                                                onClick = {
+                                                                    if (isSaved) {
+                                                                        youTubeOptions.remove(listOf(song))
+                                                                    } else {
+                                                                        youTubeOptions.save(listOf(song))
+                                                                    }
+                                                                }
+                                                            )
+
                                                             SongMenuItem.ADD_TO_PLAYLIST -> SegmentedActionItem(
                                                                 label = stringResource(R.string.cd_add_to_playlist),
                                                                 icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
@@ -548,13 +587,17 @@ fun SongInfoBottomSheet(
                                                                     icon = rememberVectorPainter(Icons.Rounded.Radio),
                                                                     onClick = {
                                                                         sheetCloser.close {
-                                                                            keepPlayingViewModel.beginRadio(song)
-                                                                            playerViewModel.playSongs(
-                                                                                listOf(song),
-                                                                                song,
-                                                                                queueName = radioQueueName,
-                                                                                mixWithLibrary = false
-                                                                            )
+                                                                            if (SongAction.START_RADIO in actions) {
+                                                                                youTubeRadio.start(song)
+                                                                            } else {
+                                                                                keepPlayingViewModel.beginRadio(song)
+                                                                                playerViewModel.playSongs(
+                                                                                    listOf(song),
+                                                                                    song,
+                                                                                    queueName = radioQueueName,
+                                                                                    mixWithLibrary = false
+                                                                                )
+                                                                            }
                                                                         }
                                                                     }
                                                                 )
@@ -697,6 +740,10 @@ fun SongInfoBottomSheet(
                                 ) {
                                     item(key = "details", contentType = "details") {
                                         val opensLibraryPages = SongAction.OPEN_LIBRARY_PAGES in actions
+                                        val opensAlbum =
+                                            if (isFromYouTube) youTubeState?.hasAlbumPage == true else opensLibraryPages
+                                        val opensArtist =
+                                            if (isFromYouTube) resolvedArtists.isNotEmpty() else opensLibraryPages
                                         SegmentedActionGroup {
                                             if (!isStation) {
                                                 SongInfoSegmentedListItem(
@@ -722,7 +769,7 @@ fun SongInfoBottomSheet(
                                                 supporting = albumLabel(song.album),
                                                 icon = Icons.Rounded.Album,
                                                 iconDescription = stringResource(R.string.cd_album_icon),
-                                                onClick = { sheetCloser.close(onNavigateToAlbum) }.takeIf { opensLibraryPages },
+                                                onClick = { sheetCloser.close(onNavigateToAlbum) }.takeIf { opensAlbum },
                                             )
 
                                             SongInfoSegmentedListItem(
@@ -730,12 +777,18 @@ fun SongInfoBottomSheet(
                                                 supporting = artistLabel(song.displayArtist),
                                                 icon = Icons.Rounded.Person,
                                                 iconDescription = stringResource(R.string.cd_artist_icon),
-                                                onClick = if (opensLibraryPages) {
+                                                onClick = if (opensArtist) {
                                                     {
-                                                        if (song.artists.size > 1) {
-                                                            showArtistPicker = true
-                                                        } else {
-                                                            sheetCloser.close(onNavigateToArtist)
+                                                        val artistCount =
+                                                            if (isFromYouTube) resolvedArtists.size else song.artists.size
+                                                        when {
+                                                            artistCount > 1 -> showArtistPicker = true
+                                                            // Not always the first one of the song: others may have no page.
+                                                            isFromYouTube -> {
+                                                                val artistId = resolvedArtists.first().id
+                                                                sheetCloser.close { onNavigateToArtistById(artistId) }
+                                                            }
+                                                            else -> sheetCloser.close(onNavigateToArtist)
                                                         }
                                                     }
                                                 } else {
@@ -1260,7 +1313,7 @@ private fun QueueActionButton(
     }
 }
 
-private fun shareSong(context: Context, shareable: ShareableSong) {
+private fun shareSong(context: Context, shareable: ShareableSong, isStation: Boolean) {
     val shareIntent = Intent(Intent.ACTION_SEND)
     val chooserTitle = when (shareable) {
         is ShareableSong.AudioFile -> {
@@ -1280,7 +1333,7 @@ private fun shareSong(context: Context, shareable: ShareableSong) {
             shareIntent.type = "text/plain"
             shareIntent.putExtra(Intent.EXTRA_SUBJECT, shareable.name)
             shareIntent.putExtra(Intent.EXTRA_TEXT, "${shareable.name}\n${shareable.url}")
-            R.string.song_share_station
+            if (isStation) R.string.song_share_station else R.string.youtube_share_link
         }
 
         ShareableSong.NeedsDownload -> {

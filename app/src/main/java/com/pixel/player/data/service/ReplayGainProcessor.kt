@@ -4,6 +4,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.pixel.player.data.media.ReplayGainManager
 import com.pixel.player.data.service.player.DualPlayerEngine
+import com.pixel.player.data.youtube.YouTubeIds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -72,6 +73,7 @@ class ReplayGainProcessor(
         if (mediaItem == null) return
 
         replayGainManager.cachedReplayGain(mediaItem)?.let { level(mediaItem, it) }
+        if (!mayRead(mediaItem)) return
         job = scope.launch {
             val gain = replayGainManager.readReplayGain(mediaItem)
             if (sessionPlayer().currentMediaItem?.mediaId == mediaItem.mediaId) level(mediaItem, gain)
@@ -80,9 +82,16 @@ class ReplayGainProcessor(
 
     /** Reads the gain of a song that may play next, so that [apply] knows it at once. */
     fun prefetch(mediaItem: MediaItem) {
-        if (!enabled) return
+        if (!enabled || !mayRead(mediaItem)) return
         scope.launch { replayGainManager.readReplayGain(mediaItem) }
     }
+
+    /**
+     * The gain of a YouTube song comes from YouTube, which nobody contacts for a queue that is only
+     * there, paused. To be followed by [refresh] when playback starts.
+     */
+    private fun mayRead(mediaItem: MediaItem): Boolean =
+        !YouTubeIds.isSongUri(mediaItem.localConfiguration?.uri?.toString()) || sessionPlayer().playWhenReady
 
     /**
      * A crossfade ended, or was called off. The fade ends at the right level only when that was

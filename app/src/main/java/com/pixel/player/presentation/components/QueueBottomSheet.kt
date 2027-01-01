@@ -262,7 +262,7 @@ fun QueueBottomSheet(
     onRequestSaveAsPlaylist: (
         songs: ImmutableList<Song>,
         defaultName: String,
-        onConfirm: (name: String, songIds: List<String>) -> Unit
+        onConfirm: (name: String, songs: List<Song>) -> Unit
     ) -> Unit,
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
@@ -779,10 +779,11 @@ fun QueueBottomSheet(
                             onRequestSaveAsPlaylist(
                                 queue,
                                 queuePlaylistName(context.resources, currentQueueSourceName)
-                            ) { name, songIds ->
+                            ) { name, songs ->
                                 playlistViewModel.createPlaylist(
                                     name = name,
-                                    songIds = songIds,
+                                    songIds = songs.map { it.id },
+                                    songs = songs,
                                     isQueueGenerated = true
                                 )
                             }
@@ -1250,7 +1251,7 @@ fun SaveQueueAsPlaylistSheet(
     songs: ImmutableList<Song>,
     defaultName: String,
     onDismiss: () -> Unit,
-    onConfirm: (name: String, songIds: List<String>) -> Unit,
+    onConfirm: (name: String, songs: List<Song>) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
     val albumShape = appCornerShape(60.dp)
@@ -1513,10 +1514,7 @@ fun SaveQueueAsPlaylistSheet(
                                         if (hasSelection) {
                                             val finalName =
                                                 playlistName.text.ifBlank { defaultName }
-                                            val songIds = songs.indices
-                                                .filter { it in selection }
-                                                .map { songs[it].id }
-                                            onConfirm(finalName, songIds)
+                                            onConfirm(finalName, songs.filterIndexed { row, _ -> row in selection })
                                             onDismiss()
                                         }
                                     },

@@ -5,12 +5,14 @@ import com.pixel.player.data.DailyMixManager.SongEngagementStats
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.playlist.nlp.RecordingSet
+import com.pixel.player.data.youtube.YouTubeIds
 
 /** Where a song plays from. Keep playing continues a queue from the source of its last song. */
 enum class KeepPlayingSource {
     LOCAL,
     NAVIDROME,
-    JELLYFIN;
+    JELLYFIN,
+    YOUTUBE;
 
     /** Whether the library's storage filter shows songs from this source. */
     fun isShownBy(filter: StorageFilter): Boolean = when (filter) {
@@ -21,6 +23,7 @@ enum class KeepPlayingSource {
 
     companion object {
         fun of(song: Song): KeepPlayingSource = when {
+            YouTubeIds.isSongUri(song.contentUriString) -> YOUTUBE
             song.navidromeId != null -> NAVIDROME
             song.jellyfinId != null -> JELLYFIN
             else -> LOCAL

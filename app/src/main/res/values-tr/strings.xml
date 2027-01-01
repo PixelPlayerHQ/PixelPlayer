@@ -14,6 +14,7 @@
     <string name="accounts_listenbrainz_now_playing_label">Şu an gönderilen</string>
     <string name="accounts_listenbrainz_reconnect">Yeniden bağlan</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">Jellyfin akışını gönder</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">YouTube Music akışını gönder</string>
     <string name="accounts_listenbrainz_scrobble_local">Yerel dosyaları gönder</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Subsonic akışını gönder</string>
     <string name="accounts_listenbrainz_server_hint">Sunucu URL\'si (isteğe bağlı)</string>

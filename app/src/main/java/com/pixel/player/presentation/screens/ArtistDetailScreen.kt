@@ -103,6 +103,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.selection.DetailSongSelection
 import com.pixel.player.presentation.viewmodel.ArtistDetailViewModel
 import com.pixel.player.presentation.viewmodel.ArtistAlbumSection
@@ -152,6 +153,7 @@ fun ArtistDetailScreen(
     val isSelectionMode = selection.isActive
     val haptic = LocalHapticFeedback.current
     val goBack = rememberBackAction(navController)
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     val onBack: () -> Unit = {
         if (selection.isActive) selection.clear() else goBack()
     }
@@ -754,24 +756,15 @@ fun ArtistDetailScreen(
                 },
                 onDeleteFromDevice = playerViewModel::deleteFromDevice,
                 onNavigateToAlbum = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                        patternToPop = Screen.AlbumDetail.route
-                    )
+                    songPages.openAlbum(currentSong)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtist = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
+                    songPages.openArtist(currentSong)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtistById = { artistId ->
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
+                    songPages.openArtist(currentSong, artistId)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {

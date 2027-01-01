@@ -4,6 +4,7 @@ import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
 import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.utils.rememberAcrossRecreation
 import java.util.concurrent.atomic.AtomicBoolean
 import androidx.activity.compose.LocalActivity
@@ -143,6 +144,7 @@ fun GenreDetailScreen(
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val isMiniPlayerVisible by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
     CloudDownloadToasts(cloudDownloadsViewModel)
@@ -714,24 +716,15 @@ fun GenreDetailScreen(
                         },
                         onDeleteFromDevice = playerViewModel::deleteFromDevice,
                         onNavigateToAlbum = {
-                            navController.navigateSafelyReplacing(
-                                route = com.pixel.player.presentation.navigation.Screen.AlbumDetail.createRoute(song.albumId),
-                                patternToPop = com.pixel.player.presentation.navigation.Screen.AlbumDetail.route
-                            )
+                            songPages.openAlbum(song)
                             showSongOptionsSheet = null
                         },
                         onNavigateToArtist = {
-                            navController.navigateSafelyReplacing(
-                                route = com.pixel.player.presentation.navigation.Screen.ArtistDetail.createRoute(song.artistId),
-                                patternToPop = com.pixel.player.presentation.navigation.Screen.ArtistDetail.route
-                            )
+                            songPages.openArtist(song)
                             showSongOptionsSheet = null
                         },
                         onNavigateToArtistById = { artistId ->
-                            navController.navigateSafelyReplacing(
-                                route = com.pixel.player.presentation.navigation.Screen.ArtistDetail.createRoute(artistId),
-                                patternToPop = com.pixel.player.presentation.navigation.Screen.ArtistDetail.route
-                            )
+                            songPages.openArtist(song, artistId)
                             showSongOptionsSheet = null
                         },
                         onNavigateToGenre = {
@@ -811,6 +804,7 @@ fun GenreDetailScreen(
                     },
                     onDeleteAll = { playerViewModel.deleteSelectedFromDevice(it, selectedSongs) },
                     onHideAll = { playerViewModel.hideSongs(selectedSongs) },
+                    onLibraryChange = multiSelectionState::clearSelection,
                     onBatchEdit = {
                         showMultiSelectionSheet = false
                         showBatchEditSheet = true

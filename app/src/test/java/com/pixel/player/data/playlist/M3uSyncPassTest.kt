@@ -71,7 +71,8 @@ class M3uSyncPassTest {
             every { movedPlaylistIdsFlow } returns flowOf(emptyMap())
         }
         playlists = PlaylistPreferencesRepository(
-            playlistDao, userPreferences, mockk(relaxed = true), mockk(relaxed = true), preferences, backgroundScope
+            playlistDao, userPreferences, mockk(relaxed = true), mockk(relaxed = true), preferences,
+            { mockk(relaxed = true) }, backgroundScope
         )
     }
 

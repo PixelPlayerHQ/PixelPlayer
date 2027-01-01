@@ -92,6 +92,7 @@ import com.pixel.player.data.service.MusicService
 import com.pixel.player.data.service.SleepTimerSession
 import com.pixel.player.data.service.player.DualPlayerEngine
 import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.data.youtube.YouTubeIds
 import com.pixel.player.data.stream.CloudAccountCleanup
 import com.pixel.player.di.AppScope
 import com.pixel.player.di.DispatcherProvider
@@ -115,7 +116,9 @@ import com.pixel.player.utils.updateQueuedSongs
 import com.pixel.player.utils.withUpdatedSongs
 import com.pixel.player.presentation.model.heldWhileCollected
 import com.pixel.player.presentation.selection.flattenDistinctGroups
+import com.pixel.player.presentation.navigation.MusicPage
 import com.pixel.player.presentation.navigation.PlayerSheetBackCoordinator
+import com.pixel.player.presentation.navigation.SongPages
 import com.pixel.player.presentation.library.allSongs
 import com.pixel.player.presentation.library.folderPlaybackQueue
 import com.pixel.player.presentation.selection.effectiveLibraryStorageFilter
@@ -149,6 +152,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -348,6 +352,7 @@ class PlayerViewModel @Inject constructor(
     private val dispatchers: DispatcherProvider,
     private val cloudAccountCleanup: CloudAccountCleanup,
     private val songSharer: SongSharer,
+    val songPages: SongPages,
     @param:AppScope private val appScope: CoroutineScope,
     private val savedStateHandle: SavedStateHandle
 ) : ViewModel() {
@@ -491,12 +496,23 @@ class PlayerViewModel @Inject constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val currentSongArtists: StateFlow<ImmutableList<Artist>> = stablePlayerState
-        .map { it.currentSong?.id }
-        .distinctUntilChanged()
-        .flatMapLatest { songId ->
-            val idLong = songId?.toLongOrNull()
-            if (idLong == null) flowOf<ImmutableList<Artist>>(persistentListOf())
-            else musicRepository.getArtistsForSong(idLong).map { it.toImmutableList() }
+        .map { it.currentSong }
+        .distinctUntilChangedBy { it?.id }
+        .flatMapLatest { song ->
+            val idLong = song?.id?.toLongOrNull()
+            if (idLong == null) {
+                flowOf<ImmutableList<Artist>>(persistentListOf())
+            } else {
+                musicRepository.getArtistsForSong(idLong).map { stored ->
+                    // The library has no artists for a song of YouTube Music that isn't saved.
+                    val artists = if (stored.isEmpty() && YouTubeIds.isSongUri(song.contentUriString)) {
+                        songPages.artistsOf(song)
+                    } else {
+                        stored
+                    }
+                    artists.toImmutableList()
+                }
+            }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), persistentListOf())
 
@@ -791,18 +807,17 @@ class PlayerViewModel @Inject constructor(
     /** Cut-off songs already asked about, so a denied request is not repeated while this ViewModel lives. */
     private val askedInterruptedSaveRestoreUris = mutableSetOf<String>()
 
-    private val _albumNavigationRequests = MutableSharedFlow<Long>(extraBufferCapacity = 1)
-    val albumNavigationRequests = _albumNavigationRequests.asSharedFlow()
-    private val _artistNavigationRequests = MutableSharedFlow<Long>(extraBufferCapacity = 1)
-    val artistNavigationRequests = _artistNavigationRequests.asSharedFlow()
+    private val _pageRequests = MutableSharedFlow<MusicPage>(extraBufferCapacity = 1)
+
+    /** Pages to open from the player, which has closed by then. */
+    val pageRequests = _pageRequests.asSharedFlow()
     private val _searchNavDoubleTapEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     val searchNavDoubleTapEvents = _searchNavDoubleTapEvents.asSharedFlow()
     
     private val _scrollToIndexEvent = MutableSharedFlow<LocateScrollRequest>(extraBufferCapacity = 1)
     val scrollToIndexEvent = _scrollToIndexEvent.asSharedFlow()
     
-    private var albumNavigationJob: Job? = null
-    private var artistNavigationJob: Job? = null
+    private var pageNavigationJob: Job? = null
     private var fullQueuePlaybackJob: Job? = null
     private var fullQueuePlaybackToken: Long = 0L
     private var directPlaybackJob: Job? = null
@@ -1054,6 +1069,15 @@ class PlayerViewModel @Inject constructor(
             throwIfFullQueuePlaybackRequestIsStale(requestToken)
             play(loaded)
         }
+    }
+
+    /**
+     * For songs that come from somewhere else: [play] starts what [load] found, unless the user
+     * picked something else to play meanwhile. Then [load] is cancelled.
+     */
+    fun <T> playWhenLoaded(load: suspend () -> T, play: (T) -> Unit) {
+        val pick = songPickCount
+        loadThenPlay(load) { loaded -> if (pick == songPickCount) play(loaded) }
     }
 
     /**
@@ -2796,31 +2820,16 @@ class PlayerViewModel @Inject constructor(
         cancelFullPlayerRequest()
     }
 
-    internal suspend fun resolveIndexedAlbumId(albumId: Long, songId: String?): Long {
-        if (songId == null || (songId.toLongOrNull() ?: 0L) <= 0L) return albumId
-        return musicRepository.getSongsByIdsOnce(listOf(songId)).firstOrNull()?.albumId ?: albumId
-    }
+    fun openAlbumFromPlayer(song: Song) = openPageFromPlayer { songPages.albumOf(song) }
 
-    fun triggerAlbumNavigationFromPlayer(albumId: Long, songId: String? = null) {
-        if (albumId == -1L) {
-            Timber.tag("AlbumDebug").d("triggerAlbumNavigationFromPlayer ignored invalid albumId=$albumId")
-            return
-        }
+    fun openArtistFromPlayer(song: Song, artistId: Long = song.artistId) =
+        openPageFromPlayer { songPages.artistOf(song, artistId) }
 
-        val existingJob = albumNavigationJob
-        if (existingJob != null && existingJob.isActive) {
-            Timber.tag("AlbumDebug").d("triggerAlbumNavigationFromPlayer ignored; navigation already in progress for albumId=$albumId")
-            return
-        }
-
-        albumNavigationJob?.cancel()
-        albumNavigationJob = viewModelScope.launch {
-            val indexedAlbumId = resolveIndexedAlbumId(albumId, songId)
-            if (indexedAlbumId == -1L) return@launch
-            val currentSong = playbackStateHolder.stablePlayerState.value.currentSong
-            Timber.tag("AlbumDebug").d(
-                "triggerAlbumNavigationFromPlayer: albumId=$indexedAlbumId, songId=${currentSong?.id}, title=${currentSong?.title}"
-            )
+    /** The player stays where it is when there is no page to open. */
+    private fun openPageFromPlayer(find: suspend () -> MusicPage?) {
+        if (pageNavigationJob?.isActive == true) return
+        pageNavigationJob = viewModelScope.launch {
+            val page = find() ?: return@launch
             collapsePlayerSheet()
 
             withTimeoutOrNull(900) {
@@ -2828,50 +2837,7 @@ class PlayerViewModel @Inject constructor(
                 awaitPlayerCollapse()
             }
 
-            _albumNavigationRequests.emit(indexedAlbumId)
-        }
-    }
-
-    fun triggerArtistNavigationFromPlayer(artistId: Long) {
-        if (artistId == 0L) {
-            Timber.tag("ArtistDebug").d("triggerArtistNavigationFromPlayer ignored invalid artistId=$artistId")
-            return
-        }
-
-        val existingJob = artistNavigationJob
-        if (existingJob != null && existingJob.isActive) {
-            Timber.tag("ArtistDebug").d("triggerArtistNavigationFromPlayer ignored; navigation already in progress for artistId=$artistId")
-            return
-        }
-
-        artistNavigationJob?.cancel()
-        artistNavigationJob = viewModelScope.launch {
-            var resolvedId = artistId
-            val currentSong = playbackStateHolder.stablePlayerState.value.currentSong
-            
-            if (resolvedId == -1L && currentSong != null) {
-                val idFromName = musicRepository.getArtistIdByName(currentSong.artist)
-                if (idFromName != null) {
-                    resolvedId = idFromName
-                }
-            }
-
-            if (resolvedId == 0L || resolvedId == -1L) {
-                Timber.tag("ArtistDebug").d("triggerArtistNavigationFromPlayer: could not resolve artistId for name=${currentSong?.artist}")
-                return@launch
-            }
-
-            Timber.tag("ArtistDebug").d(
-                "triggerArtistNavigationFromPlayer: artistId=$resolvedId, songId=${currentSong?.id}, title=${currentSong?.title}"
-            )
-            collapsePlayerSheet()
-
-            withTimeoutOrNull(900) {
-                awaitSheetState(PlayerSheetState.COLLAPSED)
-                awaitPlayerCollapse()
-            }
-
-            _artistNavigationRequests.emit(resolvedId)
+            _pageRequests.emit(page)
         }
     }
 
@@ -4092,7 +4058,8 @@ class PlayerViewModel @Inject constructor(
         playbackStateHolder.cycleRepeatMode()
     }
 
-    private suspend fun setFavoriteStatusEverywhere(songId: String, isFavorite: Boolean) {
+    private suspend fun setFavoriteStatusEverywhere(song: Song, songId: String, isFavorite: Boolean) {
+        if (isFavorite && YouTubeIds.isSongUri(song.contentUriString)) musicRepository.saveStreamedSongs(listOf(song))
         musicRepository.setFavoriteStatus(songId, isFavorite)
     }
 
@@ -4105,7 +4072,7 @@ class PlayerViewModel @Inject constructor(
                 return@launch
             }
             val currentlyFavorite = favoriteSongIds.value.contains(favoriteSongId)
-            setFavoriteStatusEverywhere(favoriteSongId, !currentlyFavorite)
+            setFavoriteStatusEverywhere(currentSong, favoriteSongId, !currentlyFavorite)
         }
     }
 
@@ -4114,7 +4081,7 @@ class PlayerViewModel @Inject constructor(
             val favoriteSongId = resolveLibrarySongId(song) ?: return@launch
             val currentlyFavorite = favoriteSongIds.value.contains(favoriteSongId)
             val targetFavoriteState = if (removing) false else !currentlyFavorite
-            setFavoriteStatusEverywhere(favoriteSongId, targetFavoriteState)
+            setFavoriteStatusEverywhere(song, favoriteSongId, targetFavoriteState)
         }
     }
 
@@ -4238,10 +4205,20 @@ class PlayerViewModel @Inject constructor(
         startSong: Song,
         queueName: String = "None",
         playlistId: String? = null,
-        startIndex: Int? = null
+        startIndex: Int? = null,
+        mixWithLibrary: Boolean = true,
+        source: PlaybackQueueSource? = null
     ) {
         handleSongListTap(startSong) {
-            playSongs(songsToPlay, startSong, queueName, playlistId, startIndex = startIndex)
+            playSongs(
+                songsToPlay,
+                startSong,
+                queueName,
+                playlistId,
+                source = source,
+                mixWithLibrary = mixWithLibrary,
+                startIndex = startIndex
+            )
         }
     }
 
@@ -4570,6 +4547,7 @@ class PlayerViewModel @Inject constructor(
     ) {
         viewModelScope.launch {
             val likedIds = songs.mapTo(LinkedHashSet()) { it.id } - favoriteSongIds.value
+            musicRepository.saveStreamedSongs(songs.filter { it.id in likedIds })
             musicRepository.setFavoriteStatuses(likedIds, true)
             val likedCount = likedIds.size
             if (likedCount > 0) {

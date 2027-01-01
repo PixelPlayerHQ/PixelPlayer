@@ -103,6 +103,19 @@ class PlaybackQueueSnapshotStoreTest {
     }
 
     @Test
+    fun `a restart brings back that the queue is a station, also when it became one later`() = runTest {
+        val snapshot = PlaybackQueueSnapshot(items = listOf(item("seed"), item("next")), currentMediaId = "seed")
+        val store = openStore()
+        store.save(snapshot)
+        store.save(snapshot.copy(radioSeedId = "seed"))
+
+        assertEquals("seed", openStore().load()?.radioSeedId)
+
+        store.save(snapshot)
+        assertNull(openStore().load()?.radioSeedId)
+    }
+
+    @Test
     fun `a restart brings back which songs were queued by hand`() = runTest {
         val snapshot = PlaybackQueueSnapshot(
             items = listOf(

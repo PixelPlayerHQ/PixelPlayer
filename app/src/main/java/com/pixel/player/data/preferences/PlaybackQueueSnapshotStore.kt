@@ -76,6 +76,7 @@ internal class PlaybackQueueSnapshotStore(
             shuffleEnabled = state.shuffleEnabled,
             savedAtEpochMs = state.savedAtEpochMs,
             isClosed = state.isClosed,
+            radioSeedId = state.radioSeedId,
         )
     }
 
@@ -125,6 +126,7 @@ internal class PlaybackQueueSnapshotStore(
         shuffleEnabled = shuffleEnabled,
         savedAtEpochMs = savedAtEpochMs,
         isClosed = isClosed,
+        radioSeedId = radioSeedId,
     )
 
     /** Null for a missing or damaged file: a queue that cannot be read must not stop playback. */

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">Пропускаем «%1$s»: %2$s</string>
+    <string name="youtube_playback_unavailable">Не удаётся воспроизвести «%1$s»: %2$s</string>
+    <string name="youtube_playback_reason_unknown">Недоступно в YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music отключён в настройках</string>
+    <string name="youtube_playback_blocked">YouTube отклоняет это подключение. Повторите попытку позже или через другую сеть.</string>
+    <string name="youtube_playback_changed">YouTube Music изменился, и эта версия не может воспроизводить из него треки. Проверьте обновления.</string>
+    <string name="youtube_playback_waiting">YouTube Music недоступен. Ожидание подключения…</string>
+    <string name="youtube_playback_unreachable">YouTube Music всё ещё недоступен. Нажмите «Воспроизвести», чтобы повторить попытку.</string>
+</resources>

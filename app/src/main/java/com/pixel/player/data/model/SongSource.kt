@@ -2,6 +2,7 @@ package com.pixel.player.data.model
 
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.radio.RadioStationMedia
+import com.pixel.player.data.youtube.YouTubeIds
 import java.io.File
 import java.util.EnumSet
 
@@ -12,6 +13,9 @@ enum class SongSource {
 
     /** A song on a Navidrome or Jellyfin server. */
     SERVER,
+
+    /** A song of YouTube Music, in the library or not: see [isInLibrary]. */
+    YOUTUBE,
 
     /** A live radio station. */
     RADIO,
@@ -25,6 +29,8 @@ enum class SongSource {
 
         fun of(song: Song): SongSource = when {
             RadioStationMedia.isStation(song.id) -> RADIO
+            // Before servers, whose songs are downloaded in the same way.
+            YouTubeIds.isSongUri(song.contentUriString) -> YOUTUBE
             CloudOfflineRepository.isCloudSong(song) -> SERVER
             (song.id.toLongOrNull() ?: 0L) > 0L -> LOCAL
             else -> EXTERNAL
@@ -52,15 +58,22 @@ enum class SongAction {
     /** The audio file; of a server song its download. */
     SHARE_FILE,
 
-    /** The address of a station. */
+    /** The address of a station, or of a song on YouTube Music. */
     SHARE_LINK,
     DOWNLOAD,
     LIKE,
     ADD_TO_PLAYLIST,
     BOOKMARK,
 
-    /** Start a radio from the song, or keep it out of mixes. */
+    /** Start a radio from the song, or keep it out of mixes. With [START_RADIO] only the latter. */
     MIX,
+
+    /** Start an endless station of YouTube Music from the song. */
+    START_RADIO,
+
+    /** Put a song of YouTube Music in the library, or take it out again. */
+    SAVE_TO_LIBRARY,
+    REMOVE_FROM_LIBRARY,
     FIND_ON_MUSICBRAINZ,
     OPEN_LIBRARY_PAGES,
     PIN_TO_HOME,
@@ -80,10 +93,20 @@ private val LIBRARY_ACTIONS: Set<SongAction> = EnumSet.of(
 )
 
 /**
+ * False for a song of YouTube Music that is only played or remembered. The library's songs carry
+ * the time they were added, which those don't have.
+ */
+val Song.isInLibrary: Boolean
+    get() = !YouTubeIds.isSongUri(contentUriString) || dateAdded > 0L
+
+/**
  * What can be done with this song. Every song menu offers exactly these. [appStorage] is the app's
  * private folder: files in it are the app's own copies, not files of the user.
+ *
+ * [isSaved] only matters for a song of YouTube Music. This [Song] knows what was true when it was
+ * read; a menu that stays open passes what `YouTubeLibrary.observeSavedIds` says now.
  */
-fun Song.actionsIn(appStorage: File): Set<SongAction> {
+fun Song.actionsIn(appStorage: File, isSaved: Boolean = isInLibrary): Set<SongAction> {
     val actions = EnumSet.noneOf(SongAction::class.java)
     when (SongSource.of(this)) {
         SongSource.LOCAL -> {
@@ -106,6 +129,22 @@ fun Song.actionsIn(appStorage: File): Set<SongAction> {
             if (id.toLongOrNull() != null) actions += LIBRARY_ACTIONS
             actions += SongAction.SHARE_FILE
             actions += SongAction.DOWNLOAD
+        }
+
+        SongSource.YOUTUBE -> {
+            // None of these needs a library row: a like, a playlist and a download make one first.
+            actions += SongAction.LIKE
+            actions += SongAction.ADD_TO_PLAYLIST
+            actions += SongAction.BOOKMARK
+            actions += SongAction.DOWNLOAD
+            actions += SongAction.START_RADIO
+            actions += SongAction.SHARE_LINK
+            if (isSaved) {
+                actions += LIBRARY_ACTIONS
+                actions += SongAction.REMOVE_FROM_LIBRARY
+            } else {
+                actions += SongAction.SAVE_TO_LIBRARY
+            }
         }
 
         SongSource.RADIO -> {
@@ -134,7 +173,7 @@ fun List<Song>.withEditableTags(appStorage: File): List<Song> =
 /** The MediaStore id of this song's file, or null when MediaStore isn't where it came from. */
 fun Song.mediaStoreAudioId(): Long? = when (SongSource.of(this)) {
     SongSource.LOCAL -> id.toLong()
-    SongSource.SERVER, SongSource.RADIO -> null
+    SongSource.SERVER, SongSource.YOUTUBE, SongSource.RADIO -> null
     SongSource.EXTERNAL ->
         mediaStoreAudioId(id.removePrefix(SongSource.EXTERNAL_ID_PREFIX)) ?: mediaStoreAudioId(contentUriString)
 }

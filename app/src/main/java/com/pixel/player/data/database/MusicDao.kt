@@ -12,6 +12,7 @@ import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.pixel.player.data.model.ArtistRef
+import com.pixel.player.data.youtube.library.RecordingTitle
 import com.pixel.player.utils.AudioMeta
 import com.pixel.player.utils.foldText
 import kotlinx.coroutines.flow.Flow
@@ -593,6 +594,27 @@ interface MusicDao {
 
     @Query("SELECT COUNT(*) FROM songs WHERE source_type = 6")
     suspend fun getJellyfinSongCount(): Int
+
+    /** The songs saved from YouTube Music. */
+    @Query("SELECT id FROM songs WHERE source_type = 7")
+    fun observeYouTubeSongIds(): Flow<List<Long>>
+
+    /** Fills in the length of a saved song that was unknown when it was saved. */
+    @Query("UPDATE songs SET duration = :duration WHERE id = :songId AND source_type = 7 AND duration <= 0")
+    suspend fun fillYouTubeSongDuration(songId: Long, duration: Long)
+
+    /** Those of [songIds] that are in the library. */
+    @Query("SELECT id FROM songs WHERE id IN (:songIds)")
+    suspend fun getStoredSongIds(songIds: List<Long>): List<Long>
+
+    /** Songs on the device whose title has one of [titleKeys], see [SongEntity.titleKey]. */
+    @Transaction
+    @Query("SELECT " + SONG_LIST_PROJECTION + """
+        FROM songs
+        WHERE title_key IN (:titleKeys) AND source_type = 0
+        AND """ + IN_INCLUDED_FOLDER + """
+    """)
+    suspend fun getLocalSongsByTitleKeys(titleKeys: List<String>): List<SongEntity>
 
     /**
      * Deletes [songIds] for good, with their likes and lyrics, and the custom images of the
@@ -1648,6 +1670,7 @@ interface MusicDao {
         UPDATE songs
         SET title = COALESCE(:title, title),
             title_folded = COALESCE(:titleFolded, title_folded),
+            title_key = COALESCE(:titleKey, title_key),
             artist_name = COALESCE(:artist, artist_name),
             artist_name_folded = COALESCE(:artistFolded, artist_name_folded),
             album_name = COALESCE(:album, album_name),
@@ -1672,6 +1695,7 @@ interface MusicDao {
         trackNumber: Int?,
         discNumber: Int?,
         titleFolded: String? = title?.let(::foldText),
+        titleKey: String? = title?.let(RecordingTitle::keyOf),
         artistFolded: String? = artist?.let(::foldText),
         albumFolded: String? = album?.let(::foldText)
     )
@@ -1801,6 +1825,10 @@ interface MusicDao {
                 WHEN TRIM(title) = '' OR LOWER(title) = 'unknown title' THEN :titleFolded
                 ELSE title_folded
             END,
+            title_key = CASE
+                WHEN TRIM(title) = '' OR LOWER(title) = 'unknown title' THEN :titleKey
+                ELSE title_key
+            END,
             artist_name = CASE
                 WHEN LOWER(TRIM(artist_name)) IN ('', '<unknown>', 'unknown', 'unknown artist') THEN :artist
                 ELSE artist_name
@@ -1836,6 +1864,7 @@ interface MusicDao {
         releaseId: String?,
         artistId: String?,
         titleFolded: String = foldText(title),
+        titleKey: String = RecordingTitle.keyOf(title),
         artistFolded: String = foldText(artist),
         albumFolded: String = foldText(album)
     )

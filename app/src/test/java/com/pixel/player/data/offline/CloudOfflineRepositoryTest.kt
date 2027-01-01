@@ -11,6 +11,7 @@ class CloudOfflineRepositoryTest {
         assertThat(CloudOfflineRepository.providerFor("navidrome://track_1")).isEqualTo("navidrome")
         assertThat(CloudOfflineRepository.providerFor("jellyfin://ABC123")).isEqualTo("jellyfin")
         assertThat(CloudOfflineRepository.providerFor("NAVIDROME://track_1")).isEqualTo("navidrome")
+        assertThat(CloudOfflineRepository.providerFor("youtube://dQw4w9WgXcQ")).isEqualTo("youtube")
         assertThat(CloudOfflineRepository.providerFor("https://example.com/song.mp3")).isNull()
         assertThat(CloudOfflineRepository.providerFor("file:///music/song.mp3")).isNull()
     }

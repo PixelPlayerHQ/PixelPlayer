@@ -70,7 +70,9 @@ private fun fallbackLabel(source: PlaybackQueueSource, song: Song?): String? = w
     }
     is PlaybackQueueSource.Genre -> source.genreName
     is PlaybackQueueSource.Folder -> source.path.trimEnd('/').substringAfterLast('/').ifEmpty { null }
-    is PlaybackQueueSource.Playlist -> null
+    is PlaybackQueueSource.Playlist,
+    is PlaybackQueueSource.YouTubeCollection,
+    is PlaybackQueueSource.YouTubeArtist -> null
 }
 
 private fun guessQueueSource(

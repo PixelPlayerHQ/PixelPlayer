@@ -8,6 +8,8 @@ import androidx.room.PrimaryKey
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.navidrome.NavidromeSongUri
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.library.RecordingTitle
 import com.pixel.player.utils.GenreParser
 import com.pixel.player.utils.LocalArtworkUri
 import com.pixel.player.utils.foldText
@@ -23,10 +25,14 @@ object SourceType {
     const val NAVIDROME = 5
     const val JELLYFIN = 6
 
+    /** Songs saved from YouTube Music. No sync owns them: only the user adds and removes them. */
+    const val YOUTUBE = 7
+
     /** Derive source type from a content URI string (fallback for migration / conversion). */
     fun fromContentUri(uri: String): Int = when {
         uri.startsWith("navidrome://") -> NAVIDROME
         uri.startsWith("jellyfin://") -> JELLYFIN
+        YouTubeIds.isSongUri(uri) -> YOUTUBE
         else -> LOCAL
     }
 }
@@ -35,6 +41,7 @@ object SourceType {
     tableName = "songs",
     indices = [
         Index(value = ["title_folded", "id"], unique = false),
+        Index(value = ["title_key", "source_type"], unique = false),
         Index(value = ["album_id", "source_type", "parent_directory_path"], unique = false),
         Index(value = ["artist_id", "parent_directory_path"], unique = false),
         Index(value = ["artist_name_folded", "title_folded", "id"], unique = false),
@@ -119,6 +126,14 @@ data class SongEntity(
     @ColumnInfo(name = "title_folded")
     var titleFolded: String? = null
         get() = field ?: foldText(title)
+
+    /**
+     * [RecordingTitle.keyOf] of the title, by which a song of YouTube Music finds the user's own
+     * file. An UPDATE statement that sets the title has to set it too, see [titleFolded].
+     */
+    @ColumnInfo(name = "title_key")
+    var titleKey: String? = null
+        get() = field ?: RecordingTitle.keyOf(title)
 
     /** See [titleFolded]. */
     @ColumnInfo(name = "artist_name_folded")

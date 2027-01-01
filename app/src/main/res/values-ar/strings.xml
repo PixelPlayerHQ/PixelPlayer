@@ -14,6 +14,7 @@
     <string name="accounts_listenbrainz_now_playing_label">جاري تسجيل الاستماع</string>
     <string name="accounts_listenbrainz_reconnect">إعادة الاتصال</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">تسجيل استماع بث Jellyfin</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">تسجيل استماع بث YouTube Music</string>
     <string name="accounts_listenbrainz_scrobble_local">تسجيل استماع الملفات المحلية</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">تسجيل استماع بث Subsonic</string>
     <string name="accounts_listenbrainz_server_hint">عنوان الخادم (اختياري)</string>

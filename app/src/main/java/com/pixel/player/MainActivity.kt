@@ -910,6 +910,10 @@ class MainActivity : ComponentActivity() {
                 Screen.NavidromeDashboard.route,
                 Screen.NavidromeStreamingSettings.route,
                 Screen.JellyfinDashboard.route,
+                Screen.YouTubeMusicSettings.route,
+                Screen.YouTubeCollection.route,
+                Screen.YouTubeArtist.route,
+                Screen.YouTubeBrowse.route,
                 Screen.Updates.route
             )
         }

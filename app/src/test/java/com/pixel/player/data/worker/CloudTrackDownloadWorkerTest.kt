@@ -25,6 +25,10 @@ import com.pixel.player.data.offline.DownloadTestStorage
 import com.pixel.player.data.offline.DownloadVolume
 import com.pixel.player.data.offline.OfflineDownloadError
 import com.pixel.player.data.offline.OfflineDownloadStatus
+import com.pixel.player.data.youtube.YouTubeException
+import com.pixel.player.data.youtube.YouTubeProblem
+import com.pixel.player.data.youtube.playback.YouTubeStream
+import com.pixel.player.data.youtube.playback.YouTubeStreamResolver
 import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -123,6 +127,22 @@ class CloudTrackDownloadWorkerTest {
             this@CloudTrackDownloadWorkerTest.waits = arg(4)
         }
     }
+    private var youTubeAudio = audio
+    private val youTube = mockk<YouTubeStreamResolver>(relaxed = true) {
+        coEvery { resolveForDownload("dQw4w9WgXcQ") } answers {
+            YouTubeStream(
+                url = "https://rr1.googlevideo.com/videoplayback?itag=251",
+                itag = 251,
+                mimeType = "audio/webm",
+                codec = "opus",
+                bitrate = 130_000,
+                contentLength = youTubeAudio.size.toLong(),
+                loudnessDb = null,
+                expiresInMs = 21_540_000L,
+                client = "VISIONOS"
+            )
+        }
+    }
     private var networkCapabilities = setOf(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     private val connectivityManager = mockk<ConnectivityManager> {
         every { activeNetwork } returns mockk()
@@ -172,6 +192,7 @@ class CloudTrackDownloadWorkerTest {
                 coEvery { downloadProfile(any()) } answers { profile }
             },
             jellyfinRepository = mockk(),
+            youTubeStreamResolver = { youTube },
             exports = exports,
             cloudOfflineRepository = queue,
             locations = device.locations,
@@ -297,6 +318,66 @@ class CloudTrackDownloadWorkerTest {
 
         assertThat(requests.last().header("Range")).isEqualTo("bytes=$MEGABYTE-")
         assertDownloaded()
+    }
+
+    /** Exactly the range it is asked for, as YouTube's servers send it. */
+    private fun youTubeReply(request: Request, failAfter: Int = Int.MAX_VALUE): Response {
+        val (start, end) = request.header("Range")!!.removePrefix("bytes=").split('-').map(String::toInt)
+        return audioReply(
+            request.newBuilder().header("If-Range", SERVER_DATE).header("Range", "bytes=$start-").build(),
+            content = youTubeAudio.copyOf(end + 1),
+            contentType = "audio/webm",
+            failAfter = failAfter
+        ).newBuilder().header("Content-Range", "bytes $start-$end/${youTubeAudio.size}").build()
+    }
+
+    @Test
+    fun `a long YouTube song is downloaded in pieces, which YouTube sends at full speed`() {
+        row = row.copy(sourceUri = "youtube://dQw4w9WgXcQ", provider = "youtube")
+        youTubeAudio = Random(8).nextBytes(9 * MEGABYTE)
+        server = { request, _ -> youTubeReply(request) }
+
+        assertThat(run()).isEqualTo(Result.success())
+
+        assertThat(requests.map { it.header("Range") })
+            .containsExactly("bytes=0-${8 * MEGABYTE - 1}", "bytes=${8 * MEGABYTE}-${9 * MEGABYTE - 1}").inOrder()
+        assertDownloaded(youTubeAudio)
+    }
+
+    @Test
+    fun `a YouTube song is asked for as a range from the start and goes on where it stopped`() {
+        row = row.copy(sourceUri = "youtube://dQw4w9WgXcQ", provider = "youtube")
+        server = { request, _ -> youTubeReply(request, failAfter = MEGABYTE) }
+        assertThat(run()).isEqualTo(Result.retry())
+        assertThat(requests.last().header("Range")).isEqualTo("bytes=0-${audio.size - 1}")
+        assertThat(row.bytesDownloaded).isEqualTo(MEGABYTE.toLong())
+
+        server = { request, _ -> youTubeReply(request) }
+        assertThat(run(runAttempt = 1)).isEqualTo(Result.success())
+
+        assertThat(requests.last().header("Range")).isEqualTo("bytes=$MEGABYTE-${audio.size - 1}")
+        assertDownloaded()
+        assertThat(row.localPath).endsWith(".webm")
+    }
+
+    @Test
+    fun `a refused YouTube address is replaced instead of giving up on the song`() {
+        row = row.copy(sourceUri = "youtube://dQw4w9WgXcQ", provider = "youtube")
+        server = { request, _ -> reply(request, 403, "text/plain", Buffer(), 0L) }
+
+        assertThat(run()).isEqualTo(Result.retry())
+
+        verify(exactly = 1) { youTube.askLast("VISIONOS") }
+    }
+
+    @Test
+    fun `a song YouTube no longer has fails at once`() {
+        row = row.copy(sourceUri = "youtube://dQw4w9WgXcQ", provider = "youtube")
+        coEvery { youTube.resolveForDownload(any()) } throws YouTubeException(YouTubeProblem.UNAVAILABLE, "Private")
+
+        assertThat(run()).isEqualTo(Result.failure())
+
+        assertFailed(OfflineDownloadError.NOT_FOUND)
     }
 
     @Test

@@ -148,8 +148,11 @@ class MetadataEditStateHolder @Inject constructor(
 
     /** Deletes the file of [song]; whether it is gone, so that the song can leave the library. */
     suspend fun deleteSong(song: Song): Boolean = withContext(Dispatchers.IO) {
-        // Its path is one on the server, where a missing file here says nothing about it.
-        if (SongSource.of(song) == SongSource.SERVER) return@withContext false
+        // Without a file on this device, a missing one says nothing about the song.
+        when (SongSource.of(song)) {
+            SongSource.SERVER, SongSource.YOUTUBE -> return@withContext false
+            SongSource.LOCAL, SongSource.RADIO, SongSource.EXTERNAL -> Unit
+        }
         val fileInfo = FileDeletionUtils.getFileInfo(song.path)
         when {
             // Already gone from disk: nothing to delete, let the caller drop it from the library.

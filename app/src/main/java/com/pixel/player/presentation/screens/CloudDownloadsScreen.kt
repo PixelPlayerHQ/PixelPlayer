@@ -68,6 +68,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
+import com.pixel.player.data.youtube.YouTubeIds
 import com.pixel.player.data.offline.DownloadMoveProgress
 import com.pixel.player.data.offline.DownloadMoveResult
 import com.pixel.player.data.offline.DownloadMoveState
@@ -654,7 +655,11 @@ private fun DownloadItemCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = download.provider.replaceFirstChar { it.uppercase() },
+                    text = if (download.provider == YouTubeIds.SCHEME) {
+                        stringResource(R.string.youtube_music)
+                    } else {
+                        download.provider.replaceFirstChar { it.uppercase() }
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1

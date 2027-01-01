@@ -33,6 +33,12 @@ data class BackupManifest(
          */
         const val SONG_METADATA_KEY = "song_metadata"
 
+        /**
+         * Entry with the songs of YouTube Music, which no scan and no server brings back. Like
+         * [SONG_METADATA_KEY] it isn't a section of its own, and it is left out when there are none.
+         */
+        const val YOUTUBE_SONGS_KEY = "youtube_songs"
+
         /** More than any real backup has; a hand-made one can't ask for absurd amounts of work. */
         private const val MAX_WAITING_GENERATION = 999
 

@@ -207,6 +207,7 @@ class RestoreOnAnotherPhoneTest {
             journal = RestoreJournal(context, handlers, pendingStore),
             pendingStore = pendingStore,
             pendingRestores = pendingRestores,
+            youTubeSongs = mockk(relaxed = true),
             equalizer = { mockk(relaxed = true) }
         )
         private val formatDetector = BackupFormatDetector()
@@ -216,7 +217,8 @@ class RestoreOnAnotherPhoneTest {
             ValidationPipeline(
                 BackupFileValidator(context, formatDetector), ManifestValidator(), ModuleSchemaValidator(ContentSanitizer())
             ),
-            resolver, handlers, pendingStore, pendingRestores, gson
+            resolver, handlers, pendingStore, pendingRestores,
+            mockk { coEvery { hasSongs() } returns false }, gson
         )
 
         /** Without [sharedSongTable] it is one from app version 1.0.0. */

@@ -1,5 +1,6 @@
 package com.pixel.player.data.service
 
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
@@ -7,12 +8,15 @@ import com.pixel.player.MainCoroutineExtension
 import com.pixel.player.data.media.ReplayGainManager
 import com.pixel.player.data.media.ReplayGainManager.ReplayGainValues
 import com.pixel.player.data.service.player.CrossfadeTestRig
+import com.pixel.player.data.service.player.DualPlayerEngine
 import com.pixel.player.data.service.player.FadingPlayer
 import com.pixel.player.data.service.player.SongStartMonitor
 import com.pixel.player.data.service.player.songs
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -114,6 +118,31 @@ class ReplayGainProcessorTest {
         session.player.seekToNextMediaItem()
         session.rig.advance(100)
         session.assertHeardAt(1f)
+    }
+
+    @Test
+    fun `the gain of a YouTube song is asked for once it is to play`() {
+        val item = MediaItem.Builder()
+            .setMediaId("song-0")
+            .setUri(mockk<Uri> { every { this@mockk.toString() } returns "youtube://dQw4w9WgXcQ" })
+            .build()
+        var isToPlay = false
+        val player = mockk<Player>(relaxed = true) {
+            every { currentMediaItem } returns item
+            every { playWhenReady } answers { isToPlay }
+        }
+        val engine = mockk<DualPlayerEngine> { every { isIncomingPresented } returns false }
+        readMs = 0L
+        val processor = ReplayGainProcessor(engine, manager, CoroutineScope(Dispatchers.Unconfined), sessionPlayer = { player })
+
+        processor.setEnabled(true)
+        processor.prefetch(item)
+        coVerify(exactly = 0) { manager.readReplayGain(any()) }
+
+        isToPlay = true
+        processor.refresh()
+        coVerify(exactly = 1) { manager.readReplayGain(item) }
+        verify { player.volume = match { it in 0.499f..0.501f } }
     }
 
     @Test

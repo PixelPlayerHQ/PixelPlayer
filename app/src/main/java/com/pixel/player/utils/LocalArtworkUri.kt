@@ -111,7 +111,8 @@ object LocalArtworkUri {
     fun isLikelyLocalMedia(contentUriString: String): Boolean {
         val normalized = contentUriString.lowercase()
         return !normalized.startsWith("navidrome://") &&
-            !normalized.startsWith("jellyfin://")
+            !normalized.startsWith("jellyfin://") &&
+            !normalized.startsWith("youtube://")
     }
 
     fun resolveSongArtworkUri(

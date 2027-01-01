@@ -2,6 +2,7 @@ package com.pixel.player.presentation.viewmodel
 
 import com.pixel.player.data.DailyMixManager
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.isInLibrary
 import com.pixel.player.data.model.SongIdMoveBatch
 import com.pixel.player.data.model.newIdOf
 import com.pixel.player.data.playlist.nlp.MixReason
@@ -273,9 +274,7 @@ class DailyMixStateHolder @Inject constructor(
         loadJob = scope?.launch {
             val dailyMixIds = userPreferencesRepository.dailyMixSongIdsFlow.first()
             if (dailyMixIds.isNotEmpty() && _dailyMixSongs.value.isEmpty()) {
-                val songs = withContext(Dispatchers.IO) {
-                    musicRepository.getSongsByIdsOnce(dailyMixIds)
-                }
+                val songs = withContext(Dispatchers.IO) { librarySongs(dailyMixIds) }
                 if (songs.isNotEmpty()) {
                     val songMap = songs.associateBy { it.id }
                     val orderedSongs = mixPreferences.mixExclusions()
@@ -295,9 +294,7 @@ class DailyMixStateHolder @Inject constructor(
         scope?.launch {
             val yourMixIds = userPreferencesRepository.yourMixSongIdsFlow.first()
             if (yourMixIds.isNotEmpty() && _yourMixSongs.value.isEmpty()) {
-                val songs = withContext(Dispatchers.IO) {
-                    musicRepository.getSongsByIdsOnce(yourMixIds)
-                }
+                val songs = withContext(Dispatchers.IO) { librarySongs(yourMixIds) }
                 if (songs.isNotEmpty()) {
                     val songMap = songs.associateBy { it.id }
                     val orderedSongs = mixPreferences.mixExclusions()
@@ -371,13 +368,16 @@ class DailyMixStateHolder @Inject constructor(
         // be on their way; after a restart nothing may be shown yet, so the saved ids decide.
         val replacementIds = _dailyMixSongs.value.map { it.id }
             .ifEmpty { userPreferencesRepository.dailyMixSongIdsFlow.first() }
-        return replacementIds.isNotEmpty() &&
-            musicRepository.getSongsByIdsOnce(replacementIds).isNotEmpty()
+        return replacementIds.isNotEmpty() && librarySongs(replacementIds).isNotEmpty()
     }
+
+    /** Without songs of YouTube Music that left the library, which the history still knows. */
+    private suspend fun librarySongs(songIds: Collection<String>): List<Song> =
+        musicRepository.getSongsByIdsOnce(songIds).filter { it.isInLibrary }
 
     private suspend fun hasDailyMixInLibrary(): Boolean {
         val dailyMixIds = userPreferencesRepository.dailyMixSongIdsFlow.first()
-        return dailyMixIds.isNotEmpty() && musicRepository.getSongsByIdsOnce(dailyMixIds).isNotEmpty()
+        return dailyMixIds.isNotEmpty() && librarySongs(dailyMixIds).isNotEmpty()
     }
 
     /** Keeps today's picks and their order, minus songs now removed or in an excluded folder, with current details. */
@@ -385,7 +385,7 @@ class DailyMixStateHolder @Inject constructor(
         val shownIds = (_dailyMixSongs.value + _yourMixSongs.value).map { it.id }.distinct()
         if (shownIds.isEmpty()) return
         val inLibrary = mixPreferences.mixExclusions()
-            .filter(musicRepository.getSongsByIdsOnce(shownIds))
+            .filter(librarySongs(shownIds))
             .associateBy { it.id }
         val checkedIds = shownIds.toSet()
         // A song that joined a mix after the read (e.g. the saved mix finished loading) stays.

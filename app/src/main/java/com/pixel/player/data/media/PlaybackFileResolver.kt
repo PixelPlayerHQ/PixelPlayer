@@ -23,7 +23,7 @@ class PlaybackFileResolver @Inject constructor(
     }
 }
 
-/** The `navidrome://` or `jellyfin://` URI of a server song; null for any other item. */
+/** The `navidrome://`, `jellyfin://` or `youtube://` URI of a cloud song; null for any other item. */
 internal fun MediaItem.cloudUri(): String? = selectCanonicalCloudPlaybackUri(
     playerUri = localConfiguration?.uri?.toString(),
     originalContentUri = mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI),

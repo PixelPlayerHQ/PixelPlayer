@@ -66,6 +66,8 @@ sealed interface HomeMediaItem {
         override val title: String,
         override val subtitle: String?,
         override val artworkModel: String?,
+        /** The song the album is known from; its page is not always in the library. */
+        val playedSong: Song? = null,
     ) : HomeMediaItem {
         override val pin = HomePin.Album(albumId)
     }
@@ -95,7 +97,8 @@ internal fun jumpBackInAlbums(recentSongs: List<Song>, maxAlbums: Int): List<Hom
             albumId = song.albumId,
             title = song.album,
             subtitle = song.albumArtist?.takeIf { it.isNotBlank() } ?: song.displayArtist,
-            artworkModel = song.albumArtUriString
+            artworkModel = song.albumArtUriString,
+            playedSong = song
         )
         if (albums.size == maxAlbums) break
     }

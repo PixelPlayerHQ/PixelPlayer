@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.RadioStationMedia
+import com.pixel.player.data.youtube.YouTubeIds
 import org.junit.jupiter.api.Test
 import java.io.File
 
@@ -16,6 +17,8 @@ class SongActionsTest {
     private val station = RadioStationMedia.toSong(
         RadioStation(uuid = "st-1", name = "Groove Salad", streamUrl = "https://example.org/stream")
     )
+
+    private val streamed = song(YouTubeIds.songId("dQw4w9WgXcQ").toString(), "youtube://dQw4w9WgXcQ", "")
 
     private fun song(id: String, contentUri: String, path: String) =
         Song.emptySong().copy(id = id, contentUriString = contentUri, path = path)
@@ -34,7 +37,8 @@ class SongActionsTest {
         val path = "/storage/emulated/0/Download/a.mp3"
 
         mapOf(
-            local to SongAction.entries - SongAction.DOWNLOAD - SongAction.SHARE_LINK,
+            local to SongAction.entries - SongAction.DOWNLOAD - SongAction.SHARE_LINK -
+                SongAction.START_RADIO - SongAction.SAVE_TO_LIBRARY - SongAction.REMOVE_FROM_LIBRARY,
             server to onServer,
             server.copy(contentUriString = "jellyfin://7") to onServer,
             // Found by a server search, without a library row.
@@ -47,6 +51,27 @@ class SongActionsTest {
         ).forEach { (song, actions) ->
             assertWithMessage(song.id).that(song.actionsIn(appStorage)).containsExactlyElementsIn(actions)
         }
+    }
+
+    @Test
+    fun `a song of YouTube Music is saved or removed, and has no file to work on`() {
+        val always = listOf(
+            SongAction.LIKE, SongAction.ADD_TO_PLAYLIST, SongAction.BOOKMARK, SongAction.DOWNLOAD,
+            SongAction.START_RADIO, SongAction.SHARE_LINK
+        )
+        val played = streamed.actionsIn(appStorage)
+        val saved = streamed.copy(dateAdded = 1_000L).actionsIn(appStorage)
+
+        assertThat(SongSource.of(streamed)).isEqualTo(SongSource.YOUTUBE)
+        assertThat(played).containsExactlyElementsIn(always + SongAction.SAVE_TO_LIBRARY)
+        assertThat(saved).containsExactlyElementsIn(
+            always + SongAction.REMOVE_FROM_LIBRARY + SongAction.MIX + SongAction.FIND_ON_MUSICBRAINZ +
+                SongAction.OPEN_LIBRARY_PAGES + SongAction.PIN_TO_HOME
+        )
+        // What the library says now counts more than what it said when the song was read.
+        assertThat(streamed.actionsIn(appStorage, isSaved = true)).isEqualTo(saved)
+        assertThat(SongMenuItem.START_RADIO.isOfferedFor(played)).isTrue()
+        assertThat(SongMenuItem.EXCLUDE_FROM_MIX.isOfferedFor(played)).isFalse()
     }
 
     @Test

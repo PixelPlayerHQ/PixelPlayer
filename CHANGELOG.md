@@ -9,6 +9,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
 
 ### Added
+- **YouTube Music (beta):** find any song on YouTube Music in Search and stream it in PixelPlayer's own player, without an account. A song you already have on the device plays from your file instead. Like, save or download songs, or add them to playlists, and start stations around the artists you listen to. It's off until you turn it on: tap the cloud on Home, then YouTube Music.
 - Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Music Management › CUE sheets). Each track has its own waveform, loudness and lyrics.
 - Songs with embedded chapters show the current chapter and a list of all chapters. Next and Previous move between chapters, also from the notification, a headset and widgets. Turn this off with "Skip by chapter" in Settings › Behavior.
 - Hide single songs, such as voice recordings, from the library. Bring them back in Settings › Music Management › Hidden songs.

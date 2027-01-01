@@ -7,6 +7,8 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -29,6 +31,8 @@ internal fun LibraryPlaybackAwareSongItem(
     customShape: Shape? = null,
     showAlbumArt: Boolean = true,
     trackNumber: Int? = null,
+    containerColorOverride: Color? = null,
+    supportingContent: (@Composable (color: ColorProducer) -> Unit)? = null,
     isSelected: Boolean = false,
     selectionIndex: Int? = null,
     isSelectionMode: Boolean = false,
@@ -58,6 +62,8 @@ internal fun LibraryPlaybackAwareSongItem(
         albumArtSize = albumArtSize,
         showAlbumArt = showAlbumArt,
         trackNumber = trackNumber,
+        containerColorOverride = containerColorOverride,
+        supportingContent = supportingContent,
         isSelected = isSelected,
         selectionIndex = selectionIndex,
         isSelectionMode = isSelectionMode,

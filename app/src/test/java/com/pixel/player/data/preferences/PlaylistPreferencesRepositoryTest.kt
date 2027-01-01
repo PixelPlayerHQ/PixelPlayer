@@ -5,6 +5,8 @@ import com.pixel.player.data.database.TransitionDao
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SMART_PLAYLIST_SOURCE_LEGACY
 import com.pixel.player.data.playlist.moveInCustomOrder
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -45,6 +47,7 @@ class PlaylistPreferencesRepositoryTest {
         }
     }
     private val equalizerPreferences = mockk<EqualizerPreferencesRepository>(relaxed = true)
+    private val youTubeLibrary = mockk<YouTubeLibrary>(relaxed = true)
 
     private fun repository(vararg playlists: Playlist): PlaylistPreferencesRepository {
         playlistDao = FakeLocalPlaylistDao(*playlists)
@@ -54,6 +57,7 @@ class PlaylistPreferencesRepositoryTest {
             transitionDao,
             equalizerPreferences,
             mockk<M3uSyncPreferences>(relaxed = true),
+            { youTubeLibrary },
             CoroutineScope(Dispatchers.Unconfined),
         )
     }
@@ -78,6 +82,38 @@ class PlaylistPreferencesRepositoryTest {
 
         assertEquals((0..20).map { "$it" }, storedIds())
         assertEquals("Name 20", playlistDao.playlist(PLAYLIST_ID)?.name)
+    }
+
+    @Test
+    fun `a song of YouTube Music is in the library before a playlist names it`() = runTest {
+        val repository = repository(storedIds = listOf("1"))
+        val streamed = YouTubeIds.songId("dQw4w9WgXcQ").toString()
+        var storedWhenSaved: List<String>? = null
+        coEvery { youTubeLibrary.saveByIds(listOf(streamed)) } answers {
+            if (storedWhenSaved == null) storedWhenSaved = storedIds()
+            emptySet()
+        }
+
+        repository.addSongsToPlaylist(PLAYLIST_ID, listOf("2", streamed))
+        assertEquals(listOf("1"), storedWhenSaved)
+        repository.createPlaylist("New", songIds = listOf(streamed))
+        repository.addSongsToPlaylist(PLAYLIST_ID, listOf("3", "-7"))
+
+        assertEquals(listOf("1", "2", streamed, "3", "-7"), storedIds())
+        coVerify(exactly = 2) { youTubeLibrary.saveByIds(any()) }
+    }
+
+    @Test
+    fun `a song of YouTube Music nothing is known about gets in no playlist`() = runTest {
+        val repository = repository(storedIds = listOf("1"))
+        val unknown = YouTubeIds.songId("dQw4w9WgXcQ").toString()
+        coEvery { youTubeLibrary.saveByIds(any()) } returns setOf(unknown)
+
+        assertTrue(runCatching { repository.addSongsToPlaylist(PLAYLIST_ID, listOf("2", unknown)) }.isFailure)
+        assertTrue(runCatching { repository.createPlaylist("New", songIds = listOf(unknown)) }.isFailure)
+
+        assertEquals(listOf("1"), storedIds())
+        assertEquals(1, repository.getPlaylistsOnce().size)
     }
 
     @Test

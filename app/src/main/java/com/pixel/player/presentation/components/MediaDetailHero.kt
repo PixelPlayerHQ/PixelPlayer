@@ -124,7 +124,7 @@ data class DetailHeroMenuAction(
 )
 
 @Composable
-private fun heroTitleStyle(): TextStyle = MaterialTheme.typography.headlineMedium.copy(
+internal fun heroTitleStyle(): TextStyle = MaterialTheme.typography.headlineMedium.copy(
     fontFamily = RoundedSans,
     fontWeight = FontWeight.Bold
 ).withTitleFont()
@@ -290,6 +290,7 @@ fun MediaDetailHero(
     dock: DetailHeroDock? = null,
     titleStyle: TextStyle = heroTitleStyle(),
     homePin: HomePin? = null,
+    isPreparing: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
@@ -368,6 +369,7 @@ fun MediaDetailHero(
                 menuActions = menuActions,
                 enabled = enabled,
                 homePin = homePin,
+                isPreparing = isPreparing,
                 modifier = Modifier.heroActionGroupSize()
             )
         }
@@ -433,6 +435,7 @@ fun BoxScope.DetailHeroFloatingLayer(
     metaLine: String? = null,
     chip: (@Composable () -> Unit)? = null,
     homePin: HomePin? = null,
+    isPreparing: Boolean = false,
 ) {
     val density = LocalDensity.current
     val surface = MaterialTheme.colorScheme.surface
@@ -496,6 +499,7 @@ fun BoxScope.DetailHeroFloatingLayer(
                     menuActions = menuActions,
                     enabled = enabled,
                     homePin = homePin,
+                    isPreparing = isPreparing,
                     modifier = Modifier
                         .padding(horizontal = with(density) { dock.heroStartPx.toDp() })
                         .heroActionGroupSize()
@@ -650,6 +654,17 @@ fun DetailHeroArtistChip(
 
 private val HeroSegmentHeight = 60.dp
 
+/** The length of a collection, such as "48 min". Null when it is unknown. */
+@Composable
+internal fun collectionDurationLabel(durationMs: Long): String? {
+    val totalMinutes = (durationMs / 60_000L).toInt()
+    return when {
+        durationMs <= 0L -> null
+        totalMinutes >= 60 -> stringResource(R.string.detail_hero_duration_hours, totalMinutes / 60, totalMinutes % 60)
+        else -> stringResource(R.string.detail_hero_duration_minutes, totalMinutes.coerceAtLeast(1))
+    }
+}
+
 /**
  * "12 songs · 48 min" line introducing the track list. It sits above the first song so the
  * size of the collection is visible without scrolling to the end.
@@ -660,14 +675,8 @@ fun DetailSongsSummary(
     durationMs: Long,
     modifier: Modifier = Modifier,
 ) {
-    val totalMinutes = (durationMs / 60_000L).toInt()
-    val duration = when {
-        durationMs <= 0L -> null
-        totalMinutes >= 60 -> stringResource(R.string.detail_hero_duration_hours, totalMinutes / 60, totalMinutes % 60)
-        else -> stringResource(R.string.detail_hero_duration_minutes, totalMinutes.coerceAtLeast(1))
-    }
     Text(
-        text = listOfNotNull(formatSongCount(songCount), duration).joinToString(" · "),
+        text = listOfNotNull(formatSongCount(songCount), collectionDurationLabel(durationMs)).joinToString(" · "),
         style = MaterialTheme.typography.titleSmall.copy(fontFamily = RoundedSans),
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

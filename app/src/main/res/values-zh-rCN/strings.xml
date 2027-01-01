@@ -25,6 +25,7 @@
 <string name="accounts_listenbrainz_scrobble_local">提交本地文件播放记录</string>
 <string name="accounts_listenbrainz_scrobble_navidrome">提交Subsonic流媒体播放记录</string>
 <string name="accounts_listenbrainz_scrobble_jellyfin">提交Jellyfin流媒体播放记录</string>
+<string name="accounts_listenbrainz_scrobble_youtube">提交YouTube Music流媒体播放记录</string>
 <string name="accounts_listenbrainz_toggle_hint">如果你的服务端已经向ListenBrainz上报记录，请在此关闭，避免重复上报。</string>
 <string name="accounts_listenbrainz_stat_listens">总播放记录</string>
 <string name="accounts_listenbrainz_stat_queued">排队中</string>

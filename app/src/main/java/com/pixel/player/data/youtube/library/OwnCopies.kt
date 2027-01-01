@@ -24,7 +24,8 @@ internal object OwnCopies {
 
     /** What YouTube appends to the names of artists' channels. */
     private val CHANNEL_SUFFIX = Regex("""\s*(?:-\s*topic|vevo|official)\s*$""", RegexOption.IGNORE_CASE)
-    private val NO_ARTIST = setOf("", "unknown", "unknownartist", "variousartists", "various", "va")
+    private val VARIOUS_ARTISTS = setOf("variousartists", "various", "va")
+    private val NO_ARTIST = VARIOUS_ARTISTS + setOf("", "unknown", "unknownartist")
 
     /** The [RecordingTitle] keys a file of [track] can have. */
     fun titleKeysOf(track: YouTubeTrack): Set<String> = Wanted(track).titleKeys
@@ -99,8 +100,26 @@ internal object OwnCopies {
             if (album == null) emptySet() else RecordingTitle.marksIn(album) - titleMarks
     }
 
+    /** Whether [credit] stands for a compilation instead of an artist. */
+    fun isVariousArtists(credit: String): Boolean =
+        PlaylistTextNormalizer.artistKey(credit).replace(" ", "") in VARIOUS_ARTISTS
+
+    /**
+     * Whether an album in the library that is credited to [names] can be the one on YouTube Music by
+     * [albumArtist]. Only the page of that album tells who it is by. Without it one of the
+     * [trackArtists] has to be among the names.
+     */
+    fun isAlbumBy(names: List<String>, albumArtist: String?, trackArtists: () -> List<String>): Boolean {
+        val keys = artistKeysOf(names)
+        return when {
+            albumArtist == null -> artistKeysOf(trackArtists()).any { it in keys }
+            isVariousArtists(albumArtist) -> names.any(::isVariousArtists)
+            else -> artistKeysOf(listOf(albumArtist)).any { it in keys }
+        }
+    }
+
     /** Every artist in [credits], alone and as the whole credit, so that "Simon & Garfunkel" is one too. */
-    private fun artistKeysOf(credits: List<String>): Set<String> =
+    fun artistKeysOf(credits: List<String>): Set<String> =
         credits.flatMapTo(HashSet()) { credit ->
             val name = credit.replace(CHANNEL_SUFFIX, "")
             (PlaylistTextNormalizer.artistKeys(name) + PlaylistTextNormalizer.artistKey(name))

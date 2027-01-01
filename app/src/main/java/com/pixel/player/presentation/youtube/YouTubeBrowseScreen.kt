@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.youtube.YouTubeProblem
+import com.pixel.player.presentation.components.CloseRemovedDetailPage
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.ShimmerHost
 import com.pixel.player.presentation.components.miniPlayerClearance
@@ -36,6 +37,9 @@ fun YouTubeBrowseScreen(
     viewModel: YouTubeBrowseViewModel = hiltViewModel()
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val isClosed by viewModel.isClosed.collectAsStateWithLifecycle()
+    val goBack = rememberBackAction(navController)
+    CloseRemovedDetailPage(isClosed, goBack)
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val lazyListState = rememberLazyListState()
     val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
@@ -44,7 +48,7 @@ fun YouTubeBrowseScreen(
 
     CollapsibleTopBarScreen(
         title = viewModel.title,
-        onBackClick = rememberBackAction(navController),
+        onBackClick = goBack,
         lazyListState = lazyListState
     ) { topBar ->
         val load = state

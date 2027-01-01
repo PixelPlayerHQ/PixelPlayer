@@ -56,7 +56,7 @@
     <!-- Settings -->
     <string name="youtube_settings_enable">Use YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Adds YouTube Music to Search and stations to Home</string>
-    <string name="youtube_settings_note">PixelPlayer isn\'t affiliated with YouTube. This beta uses no account, and it can stop working when YouTube changes something. While it\'s off, PixelPlayer doesn\'t contact YouTube.</string>
+    <string name="youtube_settings_note">PixelPlayer isn\'t affiliated with YouTube. This beta needs no account, and it can stop working when YouTube changes something. While it\'s off, PixelPlayer doesn\'t contact YouTube.</string>
     <string name="youtube_settings_listening">Listening</string>
     <string name="youtube_settings_own_files">Prefer my own files</string>
     <string name="youtube_settings_own_files_subtitle">When a song is already on this device, play that file instead of streaming it</string>
@@ -88,4 +88,18 @@
     <!-- Read aloud as what a tap does, such as "Open Currents" -->
     <string name="youtube_open_item">Open %1$s</string>
     <string name="youtube_play_item">Play %1$s</string>
+
+    <!-- The library of the account that is signed in -->
+    <string name="youtube_account_library">Your library</string>
+    <string name="youtube_liked_songs">Liked songs</string>
+    <string name="youtube_account_hint">See your playlists and likes</string>
+    <string name="youtube_account_hint_dismiss">Don\'t show again</string>
+    <string name="youtube_account_library_failed">Your playlists didn\'t load.</string>
+    <string name="youtube_account_more_failed">The rest didn\'t load.</string>
+    <string name="youtube_account_no_playlists">No playlists yet</string>
+    <string name="youtube_account_no_playlists_message">Playlists you make or save in YouTube Music show up here.</string>
+    <string name="youtube_account_no_albums">No albums yet</string>
+    <string name="youtube_account_no_albums_message">Albums you save in YouTube Music show up here.</string>
+    <string name="youtube_account_no_artists">No artists yet</string>
+    <string name="youtube_account_no_artists_message">Artists whose songs you save in YouTube Music show up here.</string>
 </resources>

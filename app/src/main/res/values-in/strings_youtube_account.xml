@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Masuk</string>
+    <string name="youtube_sign_in_brings">Yang Anda dapatkan</string>
+    <string name="youtube_sign_in_library">Pustaka YouTube Music Anda</string>
+    <string name="youtube_sign_in_library_text">Playlist, lagu yang disukai, album, dan artis Anda, berdampingan dengan musik Anda sendiri.</string>
+    <string name="youtube_sign_in_recommendations">Rekomendasi untuk Anda</string>
+    <string name="youtube_sign_in_recommendations_text">Jelajahi menampilkan pilihan YouTube Music untuk akun Anda.</string>
+    <string name="youtube_sign_in_promises">Perlu diketahui</string>
+    <string name="youtube_sign_in_reads">PixelPlayer hanya membaca</string>
+    <string name="youtube_sign_in_reads_text">Tidak ada yang berubah di YouTube: tanpa tanda suka, tanpa perubahan playlist, tanpa riwayat mendengarkan.</string>
+    <string name="youtube_sign_in_streams">Lagu di-streaming tanpa akun Anda</string>
+    <string name="youtube_sign_in_streams_text">Pencarian dan stasiun juga tidak menggunakannya.</string>
+    <string name="youtube_sign_in_encrypted">Info masuk Anda tetap di ponsel ini</string>
+    <string name="youtube_sign_in_encrypted_text">Anda memasukkan kata sandi di halaman Google. PixelPlayer hanya menyimpan info masuk, dalam keadaan terenkripsi, hingga Anda keluar.</string>
+    <string name="youtube_sign_in_continue">Lanjutkan ke Google</string>
+    <string name="youtube_sign_in_waiting">Memeriksa akun Anda…</string>
+    <string name="youtube_sign_in_channel_title">Pilih channel</string>
+    <string name="youtube_sign_in_channel_text">Akun Anda memiliki lebih dari satu channel, masing-masing dengan pustakanya sendiri. Untuk beralih nanti, masuk lagi.</string>
+    <string name="youtube_sign_in_done">Masuk sebagai %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView tidak ada</string>
+    <string name="youtube_sign_in_no_web_view_message">Halaman Google memerlukannya. Aktifkan atau perbarui di Play Store, lalu coba lagi.</string>
+    <string name="youtube_sign_in_unfinished_title">Proses masuk tidak selesai</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music tidak terbuka dengan akun Anda. Tidak ada yang disimpan.</string>
+    <string name="youtube_sign_in_refused_title">YouTube tidak menerima proses masuk ini</string>
+    <string name="youtube_sign_in_refused_message">Pastikan akun ini dapat membuka YouTube Music, lalu masuk lagi.</string>
+    <string name="youtube_sign_in_not_saved_title">Tidak dapat menyimpan info masuk</string>
+    <string name="youtube_sign_in_not_saved_message">Ponsel ini tidak dapat mengenkripsinya saat ini. Coba lagi, atau mulai ulang ponsel terlebih dahulu.</string>
+    <string name="youtube_sign_in_offline_message">Hubungkan ke internet untuk menyelesaikan proses masuk.</string>
+    <string name="youtube_problem_signed_out_title">Anda belum masuk</string>
+    <string name="youtube_problem_signed_out_message">Masuk untuk melihat isi akun YouTube Music Anda.</string>
+    <string name="youtube_account_section">Akun</string>
+    <string name="youtube_account_search_title">Akun YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">Lihat playlist, lagu yang disukai, album, dan rekomendasi Anda</string>
+    <string name="youtube_account_expired">Sesi YouTube Anda telah berakhir</string>
+    <string name="youtube_account_sign_in_again">Masuk lagi</string>
+    <string name="youtube_account_sign_in_again_subtitle">Playlist dan rekomendasi Anda akan kembali</string>
+    <string name="youtube_account_sign_out">Keluar</string>
+    <string name="youtube_account_sign_out_subtitle">Menghapus akun dari ponsel ini</string>
+    <string name="youtube_account_sign_out_title">Keluar dari YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Playlist dan rekomendasi YouTube Anda akan hilang dari PixelPlayer. Lagu yang tersimpan di ponsel ini tetap ada.</string>
+</resources>

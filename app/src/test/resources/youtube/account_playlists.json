@@ -1,0 +1,33 @@
+{
+  "responseContext": {"serviceTrackingParams": [{"service": "GFEEDBACK", "params": [{"key": "logged_in", "value": "1"}]}]},
+  "contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"selected": true, "content": {"sectionListRenderer": {"contents": [
+    {"gridRenderer": {
+      "items": [
+        {"musicTwoRowItemRenderer": {
+          "title": {"runs": [{"text": "New playlist"}]},
+          "navigationEndpoint": {"createPlaylistEndpoint": {"hack": true}}
+        }},
+        {"musicTwoRowItemRenderer": {
+          "title": {"runs": [{"text": "Liked Music"}]},
+          "subtitle": {"runs": [{"text": "Auto playlist"}]},
+          "navigationEndpoint": {"browseEndpoint": {"browseId": "VLLM"}}
+        }},
+        {"musicTwoRowItemRenderer": {
+          "title": {"runs": [{"text": "Long drives"}]},
+          "subtitle": {"runs": [{"text": "Ada Example", "navigationEndpoint": {"browseEndpoint": {"browseId": "UCadaExample000000000000"}}}, {"text": " • "}, {"text": "42 tracks"}]},
+          "thumbnailRenderer": {"musicThumbnailRenderer": {"thumbnail": {"thumbnails": [{"url": "https://yt3.googleusercontent.com/drives=s226", "width": 226, "height": 226}]}}},
+          "navigationEndpoint": {"browseEndpoint": {"browseId": "VLPLexampleDrives"}}
+        }},
+        {"musicTwoRowItemRenderer": {
+          "title": {"runs": [{"text": "Episodes for later"}]},
+          "navigationEndpoint": {"browseEndpoint": {"browseId": "VLSE"}}
+        }},
+        {"musicTwoRowItemRenderer": {
+          "title": {"runs": [{"text": "A podcast"}]},
+          "navigationEndpoint": {"browseEndpoint": {"browseId": "MPSPPLexamplePodcast"}}
+        }}
+      ],
+      "continuations": [{"nextContinuationData": {"continuation": "playlists-2"}}]
+    }}
+  ]}}}}]}}
+}

@@ -108,6 +108,7 @@ private fun CollectionPage(
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val playState by rememberHeroPlayState(songs, playbackHighlightState)
     val savedIds by viewModel.savedIds.collectAsStateWithLifecycle()
+    val completion by viewModel.completion.collectAsStateWithLifecycle()
     val radio = rememberYouTubeRadioStarter(playerViewModel)
     val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     var songForOptions by remember { mutableStateOf<Song?>(null) }
@@ -155,6 +156,9 @@ private fun CollectionPage(
 
     val downloadLabel = stringResource(R.string.cloud_download_action)
     val hasStreamedSongs = streamedSongs.isNotEmpty() || !isComplete
+    // The files may not be played here, but the user has them all the same.
+    val hasWholeAlbum = completion?.missing?.isEmpty() == true
+    val canSave = hasStreamedSongs && !(hasWholeAlbum && streamedSongs.none { it.id in savedIds })
     val downloadAction = if (hasStreamedSongs) {
         listOf(
             DetailHeroMenuAction(downloadLabel, Icons.Rounded.CloudDownload) {
@@ -229,10 +233,10 @@ private fun CollectionPage(
         artworkDescription = stringResource(R.string.album_cover_for, header.title),
         isArtist = false,
         onBack = onBack,
-        topEndAction = if (hasStreamedSongs) {
+        topEndAction = if (canSave) {
             { modifier ->
                 // Removing them takes their likes as well, so it is only offered for the whole list.
-                val isSaved = isComplete && streamedSongs.all { it.id in savedIds }
+                val isSaved = isComplete && (hasWholeAlbum || streamedSongs.all { it.id in savedIds })
                 SaveCollectionButton(
                     isSaved = isSaved,
                     isWaiting = waitingSaves > 0,
@@ -244,7 +248,17 @@ private fun CollectionPage(
             null
         }
     ) { groupPadding, _ ->
-        if (collection.ownFileCount > 0) {
+        val albumCompletion = completion
+        if (albumCompletion != null) {
+            item(key = "completion", contentType = "completion") {
+                AlbumCompletionCard(
+                    completion = albumCompletion,
+                    onSaveMissing = { viewModel.save(albumCompletion.missing) },
+                    onDownloadMissing = { cloudDownloadsViewModel.downloadSelected(albumCompletion.missing) },
+                    modifier = Modifier.padding(groupPadding)
+                )
+            }
+        } else if (!isAlbum && collection.ownFileCount > 0) {
             item(key = "own_files", contentType = "own_files") {
                 OwnFilesLine(collection.ownFileCount, Modifier.padding(groupPadding))
             }
@@ -356,6 +370,7 @@ private fun AlbumArtistChip(album: YouTubeAlbum, onOpenArtist: (YouTubeArtist) -
 /** In place of the tracks that could not be loaded. */
 @Composable
 private fun MoreTracksProblem(problem: YouTubeProblem, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    val action = rememberYouTubeProblemAction(problem, onRetry)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -369,7 +384,7 @@ private fun MoreTracksProblem(problem: YouTubeProblem, onRetry: () -> Unit, modi
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
-        FilledTonalButton(onClick = onRetry) { Text(stringResource(R.string.youtube_retry)) }
+        FilledTonalButton(onClick = action.onClick) { Text(action.label) }
     }
 }
 

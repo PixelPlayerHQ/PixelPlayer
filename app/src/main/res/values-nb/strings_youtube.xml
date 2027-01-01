@@ -47,7 +47,7 @@
     <string name="youtube_retry">Prøv igjen</string>
     <string name="youtube_settings_enable">Bruk YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Legger til YouTube Music i Søk og stasjoner på Hjem</string>
-    <string name="youtube_settings_note">PixelPlayer er ikke tilknyttet YouTube. Denne betaen bruker ingen konto og kan slutte å virke når YouTube endrer noe. Så lenge den er av, kontakter ikke PixelPlayer YouTube.</string>
+    <string name="youtube_settings_note">PixelPlayer er ikke tilknyttet YouTube. Denne betaen krever ingen konto og kan slutte å virke når YouTube endrer noe. Så lenge den er av, kontakter ikke PixelPlayer YouTube.</string>
     <string name="youtube_settings_listening">Lytting</string>
     <string name="youtube_settings_own_files">Foretrekk mine egne filer</string>
     <string name="youtube_settings_own_files_subtitle">Når en sang allerede finnes på denne enheten, spilles filen av i stedet for å strømme sangen</string>
@@ -74,4 +74,16 @@
     <string name="youtube_station_starting">Starter</string>
     <string name="youtube_open_item">Åpne %1$s</string>
     <string name="youtube_play_item">Spill av %1$s</string>
+    <string name="youtube_account_library">Biblioteket ditt</string>
+    <string name="youtube_liked_songs">Likte sanger</string>
+    <string name="youtube_account_hint">Se spillelistene og de likte sangene dine</string>
+    <string name="youtube_account_hint_dismiss">Ikke vis igjen</string>
+    <string name="youtube_account_library_failed">Kunne ikke laste spillelistene dine.</string>
+    <string name="youtube_account_more_failed">Kunne ikke laste resten.</string>
+    <string name="youtube_account_no_playlists">Ingen spillelister ennå</string>
+    <string name="youtube_account_no_playlists_message">Spillelister du lager eller lagrer i YouTube Music, vises her.</string>
+    <string name="youtube_account_no_albums">Ingen album ennå</string>
+    <string name="youtube_account_no_albums_message">Album du lagrer i YouTube Music, vises her.</string>
+    <string name="youtube_account_no_artists">Ingen artister ennå</string>
+    <string name="youtube_account_no_artists_message">Artister du lagrer sanger av i YouTube Music, vises her.</string>
 </resources>

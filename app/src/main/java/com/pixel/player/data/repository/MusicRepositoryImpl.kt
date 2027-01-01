@@ -121,12 +121,14 @@ class MusicRepositoryImpl @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
+    private val localSongStoreProvider: () -> LocalSongStore,
     private val jellyfinRepository: JellyfinRepository? = null,
     private val navidromeAccounts: NavidromeAccounts? = null,
     // Resolved on first use so building the repository does not instantiate the server graphs.
     private val jellyfinRepositoryProvider: () -> JellyfinRepository? = { jellyfinRepository },
     private val navidromeAccountsProvider: () -> NavidromeAccounts? = { navidromeAccounts },
-    private val youTubeLibraryProvider: () -> YouTubeLibrary? = { null }
+    private val youTubeLibraryProvider: () -> YouTubeLibrary? = { null },
+    private val repositoryScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 ) : MusicRepository {
 
     companion object {
@@ -141,7 +143,6 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     private val directoryScanMutex = Mutex()
-    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val defaultLibraryPagingConfig = PagingConfig(
         pageSize = 50,
         enablePlaceholders = true,
@@ -729,7 +730,7 @@ class MusicRepositoryImpl @Inject constructor(
     override val hiddenFolders: Flow<List<String>>
         get() = database.localSongDao().observeExcludedFolders().distinctUntilChanged()
 
-    private val localSongStore by lazy { LocalSongStore(database) }
+    private val localSongStore: LocalSongStore get() = localSongStoreProvider()
 
     override val hiddenSongs: Flow<List<Song>>
         get() = localSongStore.hiddenSongs
@@ -1052,7 +1053,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteSongs(songIds: List<Long>) {
-        musicDao.deleteSongsAndRelatedData(songIds)
+        localSongStore.deleteSongs(songIds)
     }
 
     override suspend fun getSongIdsSorted(

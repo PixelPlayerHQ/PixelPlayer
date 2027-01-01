@@ -1,0 +1,13 @@
+{
+  "responseContext": {"serviceTrackingParams": [{"service": "GFEEDBACK", "params": [{"key": "logged_in", "value": "1"}]}]},
+  "continuationContents": {"gridContinuation": {"items": [
+    {"musicTwoRowItemRenderer": {
+      "title": {"runs": [{"text": "Rainy days"}]},
+      "navigationEndpoint": {"browseEndpoint": {"browseId": "VLPLexampleRain"}}
+    }},
+    {"continuationItemRenderer": {"continuationEndpoint": {"commandExecutorCommand": {"commands": [
+      {"playlistVotingRefreshPopupCommand": {}},
+      {"continuationCommand": {"token": "playlists-3", "request": "CONTINUATION_REQUEST_TYPE_BROWSE"}}
+    ]}}}}
+  ]}}
+}

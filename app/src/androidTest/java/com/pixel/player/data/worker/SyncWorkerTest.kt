@@ -29,6 +29,13 @@ import com.pixel.player.data.preferences.ArtistSettings
 import com.pixel.player.data.preferences.LocalAlbumGroupingSettings
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.PlaybackActivityTracker
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
+import com.pixel.player.data.youtube.localSongStoreOf
+import com.pixel.player.data.youtube.youTubeAlbumsOf
+import com.pixel.player.data.youtube.model.YouTubeAlbumRef
+import com.pixel.player.data.youtube.model.YouTubeArtistRef
+import com.pixel.player.data.youtube.model.YouTubeTrack
 import com.pixel.player.utils.LocalArtworkUri
 import io.mockk.coEvery
 import io.mockk.every
@@ -84,7 +91,7 @@ class SyncWorkerTest {
                     cloudSyncCoordinator = mockk(relaxed = true),
                     artistImageRepository = mockk(relaxed = true),
                     localLibraryChangeTracker = tracker,
-                    localSongStore = LocalSongStore(database),
+                    localSongStore = localSongStoreOf(database),
                     songIdMoves = SongIdMoves(
                         context = appContext,
                         database = database,
@@ -747,6 +754,53 @@ class SyncWorkerTest {
         }
     }
 
+    @Test
+    fun savedYouTubeSongsFollowTheFilesOfTheirAlbumThroughScans() = runBlocking {
+        val track = YouTubeTrack(
+            videoId = "dQw4w9WgXcQ",
+            title = "Streamed",
+            artists = listOf(YouTubeArtistRef("Composer")),
+            album = YouTubeAlbumRef("Soundtrack (Remastered)", "MPREb_soundtrack", artist = "Composer"),
+            durationMs = 200_000L
+        )
+        val songId = YouTubeIds.songId(track.videoId)
+        val ownAlbumId = YouTubeIds.albumId("MPREb_soundtrack")
+        val library = YouTubeLibrary(
+            musicDao, database.youTubeTrackDao(), mockk(), { mockk(relaxed = true) }, youTubeAlbumsOf(database)
+        )
+        suspend fun albumIdOfStreamedSong() = musicDao.getSongByIdOnce(songId)?.albumId
+        library.saveTracks(listOf(track))
+        assertThat(albumIdOfStreamedSong()).isEqualTo(ownAlbumId)
+
+        val rows = mutableListOf(
+            soundtrackRow(id = 9_000_001L, artist = "Composer"),
+            soundtrackRow(id = 9_000_002L, artist = "Composer", album = "Unrelated", albumId = 203L)
+        )
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 3)
+        assertThat(albumIdOfStreamedSong()).isEqualTo(201L)
+        assertThat(musicDao.getAlbumById(201L).first()?.songCount).isEqualTo(2)
+
+        // A scan that finds nothing new leaves it there.
+        assertSuccessfulSongCount(sync(), expectedCount = 3)
+        assertThat(albumIdOfStreamedSong()).isEqualTo(201L)
+
+        // Tagged as another album.
+        rows[0] = soundtrackRow(id = 9_000_001L, artist = "Composer", album = "Other", albumId = 202L, dateModified = 200L)
+        assertSuccessfulSongCount(sync(), expectedCount = 3)
+        assertThat(albumIdOfStreamedSong()).isEqualTo(ownAlbumId)
+        assertThat(musicDao.getAlbumById(201L).first()).isNull()
+
+        rows[0] = soundtrackRow(id = 9_000_001L, artist = "Composer", dateModified = 300L)
+        assertSuccessfulSongCount(sync(), expectedCount = 3)
+        assertThat(albumIdOfStreamedSong()).isEqualTo(musicDao.getSongByIdOnce(9_000_001L)?.albumId)
+
+        rows.removeAt(0)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        assertThat(albumIdOfStreamedSong()).isEqualTo(ownAlbumId)
+        assertThat(musicDao.getSongByIdOnce(songId)?.albumName).isEqualTo("Soundtrack (Remastered)")
+    }
+
     private suspend fun albumCoverSongId(albumId: Long): Long? =
         musicDao.getAlbumById(albumId).first()?.albumArtUriString?.let(LocalArtworkUri::parseSongId)
 
@@ -781,7 +835,7 @@ class SyncWorkerTest {
             soundtrackRow(id = 9_000_001L, artist = "Artist A"),
             soundtrackRow(id = 9_000_002L, artist = "Artist B")
         )
-        val store = LocalSongStore(database)
+        val store = localSongStoreOf(database)
         assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 2)
         likeWithLyrics(9_000_001L)
 
@@ -821,7 +875,7 @@ class SyncWorkerTest {
         assertThat(removed.getValue(9_000_001L).deletedAt).isNull()
         assertThat(removed.getValue(9_000_002L).deletedAt).isNotNull()
 
-        LocalSongStore(database).forgetLongDeletedSongs(
+        localSongStoreOf(database).forgetLongDeletedSongs(
             otherUsedIds = emptySet(),
             nowMs = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(365)
         )
@@ -901,7 +955,7 @@ class SyncWorkerTest {
         val stored = requireNotNull(musicDao.getSongByIdOnce(9_000_001L))
 
         // The sync before this one deleted the song and stored its copy, but was stopped then.
-        LocalSongStore(database).applyChanges(LocalSongChanges(deletedIds = setOf(9_000_001L)))
+        localSongStoreOf(database).applyChanges(LocalSongChanges(deletedIds = setOf(9_000_001L)))
         val movedPath = "/storage/ABCD-1234/Music/1.m4a"
         rows[0] = rows[0] + mapOf(
             MediaStore.Audio.Media._ID to 9_000_050L,

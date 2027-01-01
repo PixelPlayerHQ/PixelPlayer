@@ -97,6 +97,7 @@ internal val YouTubeProblem.titleRes: Int
         YouTubeProblem.BLOCKED -> R.string.youtube_problem_blocked_title
         YouTubeProblem.UNAVAILABLE -> R.string.youtube_problem_unavailable_title
         YouTubeProblem.CHANGED -> R.string.youtube_problem_changed_title
+        YouTubeProblem.SIGNED_OUT -> R.string.youtube_problem_signed_out_title
     }
 
 @get:StringRes
@@ -106,4 +107,5 @@ internal val YouTubeProblem.messageRes: Int
         YouTubeProblem.BLOCKED -> R.string.youtube_problem_blocked_message
         YouTubeProblem.UNAVAILABLE -> R.string.youtube_problem_unavailable_message
         YouTubeProblem.CHANGED -> R.string.youtube_problem_changed_message
+        YouTubeProblem.SIGNED_OUT -> R.string.youtube_problem_signed_out_message
     }

@@ -1,7 +1,5 @@
-package com.pixel.player.presentation.youtube
+package com.pixel.player.data.youtube
 
-import com.pixel.player.data.youtube.YouTubeException
-import com.pixel.player.data.youtube.YouTubeMusicCatalog
 import com.pixel.player.data.youtube.model.YouTubeCollectionPage
 import com.pixel.player.data.youtube.model.YouTubeTrack
 import com.pixel.player.data.youtube.model.YouTubeTrackPage

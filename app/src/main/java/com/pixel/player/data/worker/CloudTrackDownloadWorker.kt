@@ -392,7 +392,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 OfflineDownloadException(OfflineDownloadError.NOT_FOUND, "Not on YouTube Music: ${error.message}")
             YouTubeProblem.BLOCKED ->
                 OfflineDownloadException(OfflineDownloadError.SERVER, "YouTube is turning us away", canRetry = true)
-            YouTubeProblem.CHANGED ->
+            // Streams use no account, so SIGNED_OUT never gets here.
+            YouTubeProblem.CHANGED, YouTubeProblem.SIGNED_OUT ->
                 OfflineDownloadException(OfflineDownloadError.SERVER, "YouTube has changed: ${error.message}")
         }
         is IOException ->

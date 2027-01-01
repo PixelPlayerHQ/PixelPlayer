@@ -49,7 +49,7 @@
     <string name="youtube_retry">Skúsiť znova</string>
     <string name="youtube_settings_enable">Používať YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Pridá YouTube Music do vyhľadávania a stanice na domovskú obrazovku</string>
-    <string name="youtube_settings_note">PixelPlayer nie je nijako spojený s YouTube. Táto beta funguje bez účtu a môže prestať fungovať, keď YouTube niečo zmení. Kým je vypnutá, PixelPlayer sa k YouTube nepripája.</string>
+    <string name="youtube_settings_note">PixelPlayer nie je nijako spojený s YouTube. Táto beta nevyžaduje účet a môže prestať fungovať, keď YouTube niečo zmení. Kým je vypnutá, PixelPlayer sa k YouTube nepripája.</string>
     <string name="youtube_settings_listening">Počúvanie</string>
     <string name="youtube_settings_own_files">Uprednostniť vlastné súbory</string>
     <string name="youtube_settings_own_files_subtitle">Keď je skladba už v tomto zariadení, prehrá sa jej súbor a nebude sa streamovať</string>
@@ -76,4 +76,16 @@
     <string name="youtube_station_starting">Spúšťa sa</string>
     <string name="youtube_open_item">Otvoriť %1$s</string>
     <string name="youtube_play_item">Prehrať %1$s</string>
+    <string name="youtube_account_library">Vaša knižnica</string>
+    <string name="youtube_liked_songs">Obľúbené skladby</string>
+    <string name="youtube_account_hint">Pozrite si svoje zoznamy skladieb a obľúbené</string>
+    <string name="youtube_account_hint_dismiss">Už nezobrazovať</string>
+    <string name="youtube_account_library_failed">Vaše zoznamy skladieb sa nepodarilo načítať.</string>
+    <string name="youtube_account_more_failed">Zvyšok sa nepodarilo načítať.</string>
+    <string name="youtube_account_no_playlists">Zatiaľ žiadne zoznamy skladieb</string>
+    <string name="youtube_account_no_playlists_message">Tu sa zobrazia zoznamy skladieb, ktoré v YouTube Music vytvoríte alebo uložíte.</string>
+    <string name="youtube_account_no_albums">Zatiaľ žiadne albumy</string>
+    <string name="youtube_account_no_albums_message">Tu sa zobrazia albumy, ktoré si uložíte v YouTube Music.</string>
+    <string name="youtube_account_no_artists">Zatiaľ žiadni interpreti</string>
+    <string name="youtube_account_no_artists_message">Tu sa zobrazia interpreti, ktorých skladby si uložíte v YouTube Music.</string>
 </resources>

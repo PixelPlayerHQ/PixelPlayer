@@ -12,6 +12,7 @@ import com.pixel.player.data.database.SongEngagementEntity
 import com.pixel.player.data.database.SongIdMoveEntity
 import com.pixel.player.data.database.withRejectionsOf
 import com.pixel.player.data.database.mergeFavorites
+import com.pixel.player.data.youtube.library.YouTubeAlbums
 import com.pixel.player.utils.LocalArtworkUri
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -23,7 +24,10 @@ import kotlin.random.Random
  * Takes local songs out of the library when their files disappear, without losing what the user
  * did with them, and hands that data to the song again when it returns, also under a new id.
  */
-class LocalSongStore @Inject constructor(private val database: PixelPlayerDatabase) {
+class LocalSongStore @Inject constructor(
+    private val database: PixelPlayerDatabase,
+    private val youTubeAlbums: dagger.Lazy<YouTubeAlbums>
+) {
     private val dao = database.localSongDao()
     private val musicDao = database.musicDao()
 
@@ -57,8 +61,18 @@ class LocalSongStore @Inject constructor(private val database: PixelPlayerDataba
                 dao.recordRemovedSongs(it, deletedAt = null, hiddenAt = nowMs)
             }
             musicDao.hideSongsKeepingUserData(localIds)
+            placeYouTubeSongs()
         }
     }
+
+    /** Deletes songs for good, see [com.pixel.player.data.database.MusicDao.deleteSongsAndRelatedData]. */
+    suspend fun deleteSongs(songIds: List<Long>) = database.withTransaction {
+        musicDao.deleteSongsAndRelatedData(songIds)
+        placeYouTubeSongs()
+    }
+
+    /** Lets the saved songs of YouTube Music follow the local songs of their albums, see [YouTubeAlbums.placeAll]. */
+    suspend fun placeYouTubeSongs() = youTubeAlbums.get().placeAll()
 
     /** Lets the next scan bring hidden songs back, with everything they had. */
     suspend fun showSongs(songIds: Collection<Long>) {

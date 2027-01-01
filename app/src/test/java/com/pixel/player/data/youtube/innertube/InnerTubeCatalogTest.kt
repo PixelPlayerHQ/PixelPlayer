@@ -3,6 +3,10 @@ package com.pixel.player.data.youtube.innertube
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.youtube.YouTubeException
 import com.pixel.player.data.youtube.YouTubeProblem
+import com.pixel.player.data.youtube.account.StoredYouTubeAccount
+import com.pixel.player.data.youtube.account.YouTubeAccountClient
+import com.pixel.player.data.youtube.account.YouTubeAccountStore
+import com.pixel.player.data.youtube.account.YouTubeSessions
 import com.pixel.player.data.youtube.model.YouTubeSearchFilter
 import com.pixel.player.di.DefaultDispatcherProvider
 import java.io.File
@@ -31,7 +35,17 @@ class InnerTubeCatalogTest {
     private var answer: (Request) -> Pair<Int, String> = { 200 to resource("search_songs") }
 
     private val client by lazy { client() }
-    private val catalog by lazy { InnerTubeCatalog(client, DefaultDispatcherProvider()) }
+    private val catalog by lazy {
+        val dispatchers = DefaultDispatcherProvider()
+        InnerTubeCatalog(client, YouTubeAccountClient(client, YouTubeSessions(NoAccount), dispatchers), dispatchers)
+    }
+
+    private object NoAccount : YouTubeAccountStore {
+        override fun read(): StoredYouTubeAccount? = null
+        override fun write(account: StoredYouTubeAccount) = Unit
+        override fun requireSafe() = Unit
+        override fun clear() = Unit
+    }
 
     @Test
     fun `a bot check is answered once with a new visitor`() = runBlocking<Unit> {

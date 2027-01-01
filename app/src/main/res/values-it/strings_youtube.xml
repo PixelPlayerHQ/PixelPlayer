@@ -48,7 +48,7 @@
     <string name="youtube_retry">Riprova</string>
     <string name="youtube_settings_enable">Usa YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Aggiunge YouTube Music alla ricerca e le stazioni alla Home</string>
-    <string name="youtube_settings_note">PixelPlayer non è affiliato a YouTube. Questa beta non usa alcun account e può smettere di funzionare quando YouTube cambia qualcosa. Finché è disattivata, PixelPlayer non contatta YouTube.</string>
+    <string name="youtube_settings_note">PixelPlayer non è affiliato a YouTube. Questa beta non richiede alcun account e può smettere di funzionare quando YouTube cambia qualcosa. Finché è disattivata, PixelPlayer non contatta YouTube.</string>
     <string name="youtube_settings_listening">Ascolto</string>
     <string name="youtube_settings_own_files">Preferisci i miei file</string>
     <string name="youtube_settings_own_files_subtitle">Se un brano è già su questo dispositivo, riproduce quel file invece di usare lo streaming</string>
@@ -75,4 +75,16 @@
     <string name="youtube_station_starting">Avvio in corso</string>
     <string name="youtube_open_item">Apri %1$s</string>
     <string name="youtube_play_item">Riproduci %1$s</string>
+    <string name="youtube_account_library">La tua libreria</string>
+    <string name="youtube_liked_songs">Brani preferiti</string>
+    <string name="youtube_account_hint">Vedi le tue playlist e i tuoi preferiti</string>
+    <string name="youtube_account_hint_dismiss">Non mostrare più</string>
+    <string name="youtube_account_library_failed">Impossibile caricare le tue playlist.</string>
+    <string name="youtube_account_more_failed">Impossibile caricare il resto.</string>
+    <string name="youtube_account_no_playlists">Ancora nessuna playlist</string>
+    <string name="youtube_account_no_playlists_message">Le playlist che crei o salvi in YouTube Music appariranno qui.</string>
+    <string name="youtube_account_no_albums">Ancora nessun album</string>
+    <string name="youtube_account_no_albums_message">Gli album che salvi in YouTube Music appariranno qui.</string>
+    <string name="youtube_account_no_artists">Ancora nessun artista</string>
+    <string name="youtube_account_no_artists_message">Gli artisti di cui salvi i brani in YouTube Music appariranno qui.</string>
 </resources>

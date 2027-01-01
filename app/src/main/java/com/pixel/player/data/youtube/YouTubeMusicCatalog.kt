@@ -23,6 +23,9 @@ enum class YouTubeProblem {
 
     /** YouTube answered in a way this version does not understand. An update helps. */
     CHANGED,
+
+    /** Needs the account, which is signed out or expired. Signing in again helps. */
+    SIGNED_OUT,
 }
 
 /** An [IOException], so that ExoPlayer's loader treats it like any other failed load. */
@@ -33,7 +36,9 @@ class YouTubeException(
 ) : IOException(message, cause)
 
 /**
- * YouTube Music without an account. Nothing here is called before the user turned the beta on.
+ * The catalog of YouTube Music. Nothing here is called before the user turned the beta on. With an
+ * account (see [YouTubeAccounts]) [home] is the one of that account and playlists can be private ones;
+ * everything else stays anonymous.
  * Every function throws [YouTubeException] and may be called from the main thread.
  */
 interface YouTubeMusicCatalog {

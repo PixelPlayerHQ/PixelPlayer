@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="one">Vous avez %1$d titre sur %2$d</item>
+        <item quantity="many">Vous avez %1$d des %2$d titres</item>
+        <item quantity="other">Vous avez %1$d des %2$d titres</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Ajouter %1$d</string>
+    <string name="youtube_album_download_missing">Télécharger %1$d</string>
+    <string name="youtube_album_all_owned">Vous avez l\'album complet</string>
+    <string name="youtube_album_complete">Compléter l\'album</string>
+    <string name="youtube_album_searching">Recherche de cet album sur YouTube Music</string>
+    <string name="youtube_album_not_found">Cet album est introuvable sur YouTube Music</string>
+</resources>

@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.pixel.player.data.model.Album
+import com.pixel.player.data.youtube.library.AlbumTitle
 import com.pixel.player.utils.LocalArtworkUri
 import com.pixel.player.utils.foldText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
@@ -12,6 +13,7 @@ import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 @Entity(
     tableName = "albums",
     indices = [
+        Index(value = ["title_key"], unique = false),
         Index(value = ["title_folded", "artist_name_folded", "id"], unique = false),
         Index(value = ["album_artist_folded", "title_folded", "id"], unique = false),
         Index(value = ["year"], unique = false),
@@ -34,6 +36,11 @@ data class AlbumEntity(
     @ColumnInfo(name = "title_folded")
     var titleFolded: String? = null
         get() = field ?: foldText(title)
+
+    /** [AlbumTitle.keyOf] of the title, by which the songs of a YouTube Music album find this one. */
+    @ColumnInfo(name = "title_key")
+    var titleKey: String? = null
+        get() = field ?: AlbumTitle.keyOf(title)
 
     /** See [SongEntity.titleFolded]. */
     @ColumnInfo(name = "artist_name_folded")

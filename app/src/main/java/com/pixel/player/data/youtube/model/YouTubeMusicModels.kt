@@ -1,13 +1,19 @@
 package com.pixel.player.data.youtube.model
 
 import androidx.compose.runtime.Immutable
+import com.pixel.player.data.youtube.account.AccountMark
 
 /** An artist credit. [browseId] is null for a name YouTube Music has no page for. */
 @Immutable
 data class YouTubeArtistRef(val name: String, val browseId: String? = null)
 
 @Immutable
-data class YouTubeAlbumRef(val title: String, val browseId: String)
+data class YouTubeAlbumRef(
+    val title: String,
+    val browseId: String,
+    /** Who the album is by, which only its own page tells. The artists of a track can be others. */
+    val artist: String? = null,
+)
 
 /** Something a shelf or a search result shows. */
 @Immutable
@@ -75,7 +81,10 @@ data class YouTubePlaylist(
 
 /** A page to open: a mood, a chart or everything behind a shelf's "More". */
 @Immutable
-data class YouTubeBrowseTarget(val browseId: String, val params: String? = null)
+data class YouTubeBrowseTarget(val browseId: String, val params: String? = null) {
+    /** Comes from the recommendations of an account, and opens only with one. */
+    val isPersonal: Boolean get() = AccountMark.read(browseId) != null
+}
 
 @Immutable
 data class YouTubeShelf(
@@ -116,7 +125,12 @@ data class YouTubeCollectionPage(
     val continuation: String? = null,
     /** Other versions, or more by the artist. */
     val shelves: List<YouTubeShelf> = emptyList(),
-)
+) {
+    /** What the tracks of an album have in common, also those of its further pages. Null for a playlist. */
+    fun albumRef(): YouTubeAlbumRef? = (header as? YouTubeAlbum)?.let { album ->
+        YouTubeAlbumRef(album.title, album.browseId, album.artists.joinToString { it.name }.ifBlank { null })
+    }
+}
 
 @Immutable
 data class YouTubeTrackPage(val tracks: List<YouTubeTrack>, val continuation: String? = null)

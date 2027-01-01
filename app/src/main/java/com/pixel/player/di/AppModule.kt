@@ -351,7 +351,8 @@ object AppModule {
         folderTreeBuilder: FolderTreeBuilder,
         jellyfinRepository: dagger.Lazy<com.pixel.player.data.jellyfin.JellyfinRepository>,
         navidromeAccounts: dagger.Lazy<com.pixel.player.data.navidrome.NavidromeAccounts>,
-        youTubeLibrary: dagger.Lazy<com.pixel.player.data.youtube.YouTubeLibrary>
+        youTubeLibrary: dagger.Lazy<com.pixel.player.data.youtube.YouTubeLibrary>,
+        localSongStore: dagger.Lazy<com.pixel.player.data.worker.LocalSongStore>
     ): MusicRepository {
         return MusicRepositoryImpl(
             context = context,
@@ -365,6 +366,7 @@ object AppModule {
             favoritesDao = favoritesDao,
             artistImageRepository = artistImageRepository,
             folderTreeBuilder = folderTreeBuilder,
+            localSongStoreProvider = localSongStore::get,
             jellyfinRepositoryProvider = jellyfinRepository::get,
             navidromeAccountsProvider = navidromeAccounts::get,
             youTubeLibraryProvider = youTubeLibrary::get

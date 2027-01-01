@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="other">你已拥有 %2$d 首歌曲中的 %1$d 首</item>
+    </plurals>
+    <string name="youtube_album_save_missing">保存 %1$d 首</string>
+    <string name="youtube_album_download_missing">下载 %1$d 首</string>
+    <string name="youtube_album_all_owned">你已拥有整张专辑</string>
+    <string name="youtube_album_complete">补全专辑</string>
+    <string name="youtube_album_searching">正在 YouTube Music 上查找此专辑</string>
+    <string name="youtube_album_not_found">在 YouTube Music 上未找到此专辑</string>
+</resources>

@@ -42,6 +42,9 @@ internal object RecordingTitle {
     /** The words in [text], a title or an album name, that say its music isn't the usual recording. */
     fun marksIn(text: String): Set<String> = marksAmong(wordsOf(foldText(text)))
 
+    /** The words of [text], spelled the same way however it is written. */
+    fun wordsIn(text: String): List<String> = wordsOf(foldText(text))
+
     private fun marksAmong(words: List<String>): Set<String> = words.filterTo(HashSet()) { it in MARKS }
 
     private class Part(val text: String, val isBracketed: Boolean)

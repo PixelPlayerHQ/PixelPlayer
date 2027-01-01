@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "fa72ca11eff4b05d69aa066dd86a0c6f",
+    "identityHash": "548812d75fef82f52b3d1b8e9dc75d25",
     "entities": [
       {
         "tableName": "album_art_themes",
@@ -1161,7 +1161,7 @@
       },
       {
         "tableName": "albums",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, `artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_art_uri_string` TEXT, `song_count` INTEGER NOT NULL, `date_added` INTEGER NOT NULL, `year` INTEGER NOT NULL, `album_artist` TEXT COLLATE NOCASE, `title_folded` TEXT, `artist_name_folded` TEXT, `album_artist_folded` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, `artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_art_uri_string` TEXT, `song_count` INTEGER NOT NULL, `date_added` INTEGER NOT NULL, `year` INTEGER NOT NULL, `album_artist` TEXT COLLATE NOCASE, `title_folded` TEXT, `title_key` TEXT, `artist_name_folded` TEXT, `album_artist_folded` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -1221,6 +1221,11 @@
             "affinity": "TEXT"
           },
           {
+            "fieldPath": "titleKey",
+            "columnName": "title_key",
+            "affinity": "TEXT"
+          },
+          {
             "fieldPath": "artistNameFolded",
             "columnName": "artist_name_folded",
             "affinity": "TEXT"
@@ -1238,6 +1243,15 @@
           ]
         },
         "indices": [
+          {
+            "name": "index_albums_title_key",
+            "unique": false,
+            "columnNames": [
+              "title_key"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_title_key` ON `${TABLE_NAME}` (`title_key`)"
+          },
           {
             "name": "index_albums_title_folded_artist_name_folded_id",
             "unique": false,
@@ -2882,7 +2896,7 @@
       },
       {
         "tableName": "youtube_tracks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `video_id` TEXT NOT NULL, `title` TEXT NOT NULL, `artists_json` TEXT NOT NULL, `album_title` TEXT, `album_browse_id` TEXT, `duration` INTEGER NOT NULL, `thumbnail_url` TEXT, `is_explicit` INTEGER NOT NULL, `is_video` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, `remembered_at` INTEGER NOT NULL, PRIMARY KEY(`song_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `video_id` TEXT NOT NULL, `title` TEXT NOT NULL, `artists_json` TEXT NOT NULL, `album_title` TEXT, `album_browse_id` TEXT, `album_artist` TEXT, `duration` INTEGER NOT NULL, `thumbnail_url` TEXT, `is_explicit` INTEGER NOT NULL, `is_video` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, `remembered_at` INTEGER NOT NULL, PRIMARY KEY(`song_id`))",
         "fields": [
           {
             "fieldPath": "songId",
@@ -2916,6 +2930,11 @@
           {
             "fieldPath": "albumBrowseId",
             "columnName": "album_browse_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "albumArtist",
+            "columnName": "album_artist",
             "affinity": "TEXT"
           },
           {
@@ -2964,7 +2983,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'fa72ca11eff4b05d69aa066dd86a0c6f')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '548812d75fef82f52b3d1b8e9dc75d25')"
     ]
   }
 }

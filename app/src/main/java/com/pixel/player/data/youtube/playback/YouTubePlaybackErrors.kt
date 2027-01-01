@@ -29,7 +29,8 @@ internal val YouTubeProblem.proxyStatus: HttpStatusCode
         YouTubeProblem.OFFLINE -> HttpStatusCode.BadGateway
         YouTubeProblem.BLOCKED -> HttpStatusCode.Forbidden
         YouTubeProblem.UNAVAILABLE -> HttpStatusCode.NotFound
-        YouTubeProblem.CHANGED -> HttpStatusCode.InternalServerError
+        // Streams use no account, so SIGNED_OUT never gets here.
+        YouTubeProblem.CHANGED, YouTubeProblem.SIGNED_OUT -> HttpStatusCode.InternalServerError
     }
 
 /** What YouTube Music had against the song that failed with [error]; null for any other error. */
@@ -66,7 +67,7 @@ internal fun Resources.youTubeFailureText(failure: YouTubeException, title: Stri
     when (failure.problem) {
         YouTubeProblem.OFFLINE -> getString(R.string.youtube_playback_unreachable)
         YouTubeProblem.BLOCKED -> getString(R.string.youtube_playback_blocked)
-        YouTubeProblem.CHANGED -> getString(R.string.youtube_playback_changed)
+        YouTubeProblem.CHANGED, YouTubeProblem.SIGNED_OUT -> getString(R.string.youtube_playback_changed)
         YouTubeProblem.UNAVAILABLE -> getString(
             if (isSkipped) R.string.youtube_playback_skipped else R.string.youtube_playback_unavailable,
             title,

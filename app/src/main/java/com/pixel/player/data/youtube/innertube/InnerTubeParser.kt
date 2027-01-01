@@ -1,6 +1,8 @@
 package com.pixel.player.data.youtube.innertube
 
+import com.pixel.player.data.youtube.YouTubeAccounts
 import com.pixel.player.data.youtube.YouTubeException
+import com.pixel.player.data.youtube.YouTubeItemPage
 import com.pixel.player.data.youtube.YouTubeProblem
 import com.pixel.player.data.youtube.model.YouTubeAlbum
 import com.pixel.player.data.youtube.model.YouTubeAlbumRef
@@ -66,10 +68,45 @@ internal object InnerTubeParser {
         )
     }
 
+    /** The playlists, albums or artists of an account, as a grid of covers or a list of rows. */
+    fun library(page: JsonObject): YouTubeItemPage {
+        val sections = sectionList(page)["contents"].items
+        if (isSignInPrompt(sections)) signedOut()
+        // A library with nothing in it has no sections, or one with a message.
+        if (sections.isNotEmpty()) requireKnown(sections, SHELVES)
+        val list = (sections + sections.flatMap { it["itemSectionRenderer"]["contents"].items })
+            .firstNotNullOfOrNull { it["gridRenderer"] ?: it["musicShelfRenderer"] }
+        return YouTubeItemPage(libraryItems(rows(list)), continuation(list))
+    }
+
+    fun libraryMore(page: JsonObject): YouTubeItemPage {
+        val more = more(page)
+        return YouTubeItemPage(libraryItems(more.rows), more.continuation)
+    }
+
+    private fun libraryItems(rows: List<JsonElement>): List<YouTubeItem> =
+        items(rows).filter { it.id !in AUTO_PLAYLISTS }.distinctBy { it::class to it.id }
+
+    /** Whether the answer is for nobody in particular, although the request was signed. */
+    fun isSignedOut(page: JsonObject): Boolean {
+        val context = page["responseContext"]
+        context["mainAppWebResponseContext"]["loggedOut"].string?.let { return it == "true" }
+        return context["serviceTrackingParams"].items.any { service ->
+            service["params"].items.any { it["key"].string == "logged_in" && it["value"].string == "0" }
+        }
+    }
+
+    private fun isSignInPrompt(sections: List<JsonElement>): Boolean = sections.any { section ->
+        section["itemSectionRenderer"]["contents"].items.any {
+            it["messageRenderer"]["button"]["buttonRenderer"]["navigationEndpoint"]["signInEndpoint"] != null
+        }
+    }
+
     fun feed(page: JsonObject): YouTubeFeed {
         val isCollection = page["contents"]["twoColumnBrowseResultsRenderer"] != null
         val list = if (isCollection) secondaryList(page) else sectionList(page)
         val sections = list["contents"].items
+        if (isSignInPrompt(sections)) signedOut()
         requireKnown(sections, SHELVES)
         val header = if (isCollection) collectionHeader(page) else page["header"]["musicHeaderRenderer"]
         val title = header["title"].text
@@ -230,7 +267,7 @@ internal object InnerTubeParser {
 
     private fun secondaryList(page: JsonObject): JsonElement =
         page["contents"]["twoColumnBrowseResultsRenderer"]["secondaryContents"]["sectionListRenderer"]
-            ?: missing(page, "no second column")
+            ?: if (isSignInPrompt(sectionList(page)["contents"].items)) signedOut() else missing(page, "no second column")
 
     private fun collectionHeader(page: JsonObject): JsonElement? =
         sectionList(page)["contents"].items.firstNotNullOfOrNull { section ->
@@ -243,7 +280,7 @@ internal object InnerTubeParser {
     /** The next rows of a list, which come in one of two shapes. */
     private fun more(page: JsonObject): More {
         val list = MORE_LISTS.firstNotNullOfOrNull { page["continuationContents"][it] }
-        if (list != null) return More(list["contents"].items.ifEmpty { list["items"].items }, continuation(list))
+        if (list != null) return More(rows(list), continuation(list))
         val rows = page["onResponseReceivedActions"].items
             .firstNotNullOfOrNull { it["appendContinuationItemsAction"]["continuationItems"] }
             ?: missing(page, "no further rows")
@@ -253,11 +290,20 @@ internal object InnerTubeParser {
     private fun continuation(list: JsonElement?): String? {
         val next = list["continuations"][0]
         return (next["nextContinuationData"] ?: next["nextRadioContinuationData"])["continuation"].string
-            ?: token(list["contents"].items)
+            ?: token(rows(list))
     }
 
-    private fun token(rows: List<JsonElement>): String? =
-        rows.lastOrNull()["continuationItemRenderer"]["continuationEndpoint"]["continuationCommand"]["token"].string
+    private fun rows(list: JsonElement?): List<JsonElement> = list["contents"].items.ifEmpty { list["items"].items }
+
+    private fun token(rows: List<JsonElement>): String? {
+        val endpoint = rows.lastOrNull()["continuationItemRenderer"]["continuationEndpoint"]
+        return endpoint["continuationCommand"]["token"].string
+            // Sometimes one of several commands, next to one that refreshes the votes of a playlist.
+            ?: endpoint["commandExecutorCommand"]["commands"].items.firstNotNullOfOrNull { command ->
+                command["continuationCommand"]
+                    ?.takeIf { it["request"].string == "CONTINUATION_REQUEST_TYPE_BROWSE" }["token"].string
+            }
+    }
 
     /** What is inside of `{"musicShelfRenderer": {…}}` and the like. */
     private fun body(section: JsonElement): JsonElement? = (section as? JsonObject)?.values?.firstOrNull()
@@ -397,6 +443,9 @@ internal object InnerTubeParser {
             }
             id.startsWith(PLAYLIST_PREFIX) ->
                 YouTubePlaylist(id, title, line.joinToString(BULLET) { it.text }.ifEmpty { null }, thumbnail)
+            // The songs of an artist in the library. Without the prefix it is the artist.
+            id.startsWith(LIBRARY_ARTIST_PREFIX + CHANNEL_PREFIX) ->
+                YouTubeArtist(id.removePrefix(LIBRARY_ARTIST_PREFIX), title, line.lastOrNull()?.text, thumbnail)
             pageType(endpoint) == ARTIST_PAGE ->
                 YouTubeArtist(id, title, line.lastOrNull()?.text, thumbnail)
             else -> null
@@ -582,18 +631,24 @@ internal object InnerTubeParser {
             changed(what)
         }
 
+    private fun signedOut(): Nothing =
+        throw YouTubeException(YouTubeProblem.SIGNED_OUT, "YouTube asks to sign in")
+
     private fun changed(what: String): Nothing =
         throw YouTubeException(YouTubeProblem.CHANGED, "Unknown page: $what")
 
     private const val ALBUM_PREFIX = "MPREb_"
     private const val PLAYLIST_PREFIX = "VL"
     private const val CHANNEL_PREFIX = "UC"
+    private const val LIBRARY_ARTIST_PREFIX = "MPLA"
     private const val ARTIST_PAGE = "MUSIC_PAGE_TYPE_ARTIST"
     private const val UNPLAYABLE = "MUSIC_ITEM_RENDERER_DISPLAY_POLICY_GREY_OUT"
     private const val BULLET = " • "
     private const val MAX_YEAR_LENGTH = 8
-    internal const val THUMBNAIL_PX = 544
+    const val THUMBNAIL_PX = 544
 
+    /** Liked songs, which has its own place, and two that only hold podcast episodes. */
+    private val AUTO_PLAYLISTS = setOf(YouTubeAccounts.LIKED_SONGS, "VLSE", "VLRDPN")
     private val BULLETS = setOf("•", "·")
     private val SIZE = Regex("=(?:w\\d+-h\\d+|s\\d+)(?=-|$)")
     private val RECORDINGS = setOf("MUSIC_VIDEO_TYPE_ATV", "MUSIC_VIDEO_TYPE_PRIVATELY_OWNED_TRACK")

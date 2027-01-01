@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Войти</string>
+    <string name="youtube_sign_in_brings">Что вы получите</string>
+    <string name="youtube_sign_in_library">Ваша медиатека YouTube Music</string>
+    <string name="youtube_sign_in_library_text">Ваши плейлисты, избранные треки, альбомы и исполнители рядом с вашей музыкой.</string>
+    <string name="youtube_sign_in_recommendations">Рекомендации для вас</string>
+    <string name="youtube_sign_in_recommendations_text">В разделе «Обзор» появится то, что YouTube Music подбирает для вашего аккаунта.</string>
+    <string name="youtube_sign_in_promises">Полезно знать</string>
+    <string name="youtube_sign_in_reads">PixelPlayer только читает данные</string>
+    <string name="youtube_sign_in_reads_text">На YouTube ничего не меняется: ни отметок «Нравится», ни правок плейлистов, ни истории прослушивания.</string>
+    <string name="youtube_sign_in_streams">Треки воспроизводятся без вашего аккаунта</string>
+    <string name="youtube_sign_in_streams_text">Поиск и станции его тоже не используют.</string>
+    <string name="youtube_sign_in_encrypted">Данные для входа остаются на этом телефоне</string>
+    <string name="youtube_sign_in_encrypted_text">Пароль вы вводите на странице Google. PixelPlayer хранит только данные для входа, в зашифрованном виде и до тех пор, пока вы не выйдете.</string>
+    <string name="youtube_sign_in_continue">Перейти к Google</string>
+    <string name="youtube_sign_in_waiting">Проверка аккаунта…</string>
+    <string name="youtube_sign_in_channel_title">Выберите канал</string>
+    <string name="youtube_sign_in_channel_text">В вашем аккаунте несколько каналов, у каждого своя медиатека. Чтобы сменить канал позже, войдите снова.</string>
+    <string name="youtube_sign_in_done">Выполнен вход: %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Нет Android System WebView</string>
+    <string name="youtube_sign_in_no_web_view_message">Этот компонент нужен странице Google. Включите или обновите его в Play Маркете и повторите попытку.</string>
+    <string name="youtube_sign_in_unfinished_title">Вход не завершён</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music не открылся с вашим аккаунтом. Ничего не сохранено.</string>
+    <string name="youtube_sign_in_refused_title">YouTube не принял вход</string>
+    <string name="youtube_sign_in_refused_message">Убедитесь, что с этим аккаунтом открывается YouTube Music, и войдите снова.</string>
+    <string name="youtube_sign_in_not_saved_title">Не удалось сохранить данные для входа</string>
+    <string name="youtube_sign_in_not_saved_message">Сейчас этот телефон не может их зашифровать. Повторите попытку или сначала перезагрузите телефон.</string>
+    <string name="youtube_sign_in_offline_message">Подключитесь к интернету, чтобы завершить вход.</string>
+    <string name="youtube_problem_signed_out_title">Вы не вошли в аккаунт</string>
+    <string name="youtube_problem_signed_out_message">Войдите, чтобы увидеть содержимое аккаунта YouTube Music.</string>
+    <string name="youtube_account_section">Аккаунт</string>
+    <string name="youtube_account_search_title">Аккаунт YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">Ваши плейлисты, избранное, альбомы и рекомендации</string>
+    <string name="youtube_account_expired">Срок входа в YouTube истёк</string>
+    <string name="youtube_account_sign_in_again">Войти снова</string>
+    <string name="youtube_account_sign_in_again_subtitle">Ваши плейлисты и рекомендации вернутся</string>
+    <string name="youtube_account_sign_out">Выйти</string>
+    <string name="youtube_account_sign_out_subtitle">Удаляет аккаунт с этого телефона</string>
+    <string name="youtube_account_sign_out_title">Выйти из YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Ваши плейлисты и рекомендации YouTube исчезнут из PixelPlayer. Треки, сохранённые на этом телефоне, останутся.</string>
+</resources>

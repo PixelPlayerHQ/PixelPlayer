@@ -941,6 +941,7 @@ fun HomeScreen(
         val isNavidromeLoggedIn by streamingLoginViewModel.isNavidromeLoggedIn.collectAsStateWithLifecycle()
         val isJellyfinLoggedIn by streamingLoginViewModel.isJellyfinLoggedIn.collectAsStateWithLifecycle()
         val isYouTubeMusicEnabled by streamingLoginViewModel.isYouTubeMusicEnabled.collectAsStateWithLifecycle()
+        val youTubeAccountName by streamingLoginViewModel.youTubeAccountName.collectAsStateWithLifecycle()
         StreamingProviderSheet(
             onDismissRequest = { showStreamingProviderSheet = false },
             isNavidromeLoggedIn = isNavidromeLoggedIn,
@@ -952,6 +953,7 @@ fun HomeScreen(
                 navController.navigateSafely(Screen.JellyfinDashboard.route)
             },
             isYouTubeMusicEnabled = isYouTubeMusicEnabled,
+            youTubeAccountName = youTubeAccountName,
             onNavigateToYouTubeMusic = {
                 navController.navigateSafely(Screen.YouTubeMusicSettings.createRoute())
             }

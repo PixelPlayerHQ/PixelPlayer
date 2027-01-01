@@ -10,6 +10,7 @@ import com.pixel.player.data.model.PlaybackQueueItemSnapshot
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.youtube.library.OwnCopies
+import com.pixel.player.data.youtube.library.YouTubeAlbums
 import com.pixel.player.data.youtube.library.completedBy
 import com.pixel.player.data.youtube.library.libraryRowsOf
 import com.pixel.player.data.youtube.library.toSong
@@ -32,8 +33,9 @@ import kotlinx.coroutines.withContext
  * Songs of YouTube Music as songs of this app. Nothing here uses the network.
  *
  * A song is in one of three states: shown by a page (known in memory), remembered because it was
- * queued or played (table `youtube_tracks`), or saved, which makes it a library song like any other (table
- * `songs` too). Its id is the same in all of them. Every function may be called from the main thread.
+ * queued or played (table `youtube_tracks`), or saved, which makes it a library song like any other
+ * (table `songs` too), in the album [YouTubeAlbums] finds for it. Its id is the same in all of them.
+ * Every function may be called from the main thread.
  */
 @Singleton
 class YouTubeLibrary @Inject constructor(
@@ -41,6 +43,7 @@ class YouTubeLibrary @Inject constructor(
     private val trackDao: YouTubeTrackDao,
     private val preferences: YouTubeMusicPreferences,
     private val userPreferences: dagger.Lazy<UserPreferencesRepository>,
+    private val albums: YouTubeAlbums,
 ) {
     /** The tracks shown last, by song id, for callers that only pass the song or its id on. */
     private val shownTracks = object : LinkedHashMap<Long, YouTubeTrack>(256, 0.75f, true) {
@@ -75,6 +78,23 @@ class YouTubeLibrary @Inject constructor(
             .flatMap { musicDao.getLocalSongsByTitleKeys(it) }
             .map { it.toSong() }
         OwnCopies.find(tracks, songs)
+    }
+
+    /**
+     * The video ids of those [tracks] that the user has, as a file of their own or saved, whatever
+     * [YouTubeMusicPreferences.preferOwnFiles] says. Again whenever that changes.
+     */
+    fun observeOwned(tracks: List<YouTubeTrack>): Flow<Set<String>> {
+        val titleKeys = tracks.flatMapTo(LinkedHashSet(), OwnCopies::titleKeysOf)
+        if (titleKeys.isEmpty()) return flowOf(emptySet())
+        val files = combine(titleKeys.chunked(IDS_PER_QUERY).map(musicDao::observeLocalSongsByTitleKeys)) { found ->
+            OwnCopies.find(tracks, found.flatMap { songs -> songs.map { it.toSong() } }).keys
+        }
+        return combine(files, observeSavedIds()) { ownFiles, savedIds ->
+            tracks.mapNotNullTo(HashSet<String>()) { track ->
+                track.videoId.takeIf { it in ownFiles || YouTubeIds.songId(it).toString() in savedIds }
+            }
+        }.distinctUntilChanged().flowOn(Dispatchers.Default)
     }
 
     /** Keeps what is known about a played [song], so that the history can show it. Ignores other songs. */
@@ -143,6 +163,14 @@ class YouTubeLibrary @Inject constructor(
         return knownTracks(listOf(songId))[songId]
     }
 
+    /** The browse id of the album most of the [songs] from YouTube Music are on. Null for none. */
+    suspend fun albumPageOf(songs: List<Song>): String? = withContext(Dispatchers.Default) {
+        val songIds = songs.mapNotNull { song -> YouTubeIds.videoIdOf(song.contentUriString)?.let(YouTubeIds::songId) }
+        knownTracks(songIds).values.mapNotNull { it.album?.browseId }
+            .groupingBy { it }.eachCount()
+            .maxByOrNull { it.value }?.key
+    }
+
     /** Takes [songs] into the library. Songs that are in it stay as they are; other songs are ignored. */
     suspend fun save(songs: Collection<Song>) = withContext(Dispatchers.Default) {
         saveTracks(tracksOf(songs))
@@ -193,19 +221,18 @@ class YouTubeLibrary @Inject constructor(
         rememberTracks(tracks)
         val ids = tracks.mapTo(LinkedHashSet()) { YouTubeIds.songId(it.videoId) }
         val newIds = (ids - savedAmong(ids)).toList()
-        if (newIds.isEmpty()) return
+        // The page of an album also tells where songs of it belong that were saved without one.
+        val albumPages = tracks.mapNotNull { it.album?.browseId }
+        if (newIds.isEmpty()) {
+            albums.add(rows = null, albumPages)
+            return
+        }
         val known = newIds.chunked(IDS_PER_QUERY).flatMap { trackDao.getTracks(it) }.associateBy { it.songId }
         val newTracks = newIds.mapNotNull { known[it]?.toTrack() }
         val albumIds = newTracks.mapTo(LinkedHashSet()) { it.toSong().albumId }
         val storedAlbums = albumIds.chunked(IDS_PER_QUERY).flatMap { musicDao.getAlbumsByIds(it) }.associateBy { it.id }
         val rows = libraryRowsOf(newTracks, storedAlbums, System.currentTimeMillis())
-        musicDao.incrementalSyncMusicData(
-            songs = rows.songs,
-            albums = rows.albums.toList(),
-            artists = rows.artists.values.toList(),
-            crossRefs = rows.crossRefs,
-            deletedSongIds = emptyList()
-        )
+        albums.add(rows, albumPages + newTracks.mapNotNull { it.album?.browseId })
     }
 
     /** The tracks behind [songs]. One nothing is known about any more is made from its song. */

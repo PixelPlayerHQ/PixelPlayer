@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Đăng nhập</string>
+    <string name="youtube_sign_in_brings">Bạn sẽ có</string>
+    <string name="youtube_sign_in_library">Thư viện YouTube Music của bạn</string>
+    <string name="youtube_sign_in_library_text">Danh sách phát, bài hát đã thích, album và nghệ sĩ của bạn, ngay bên cạnh nhạc của riêng bạn.</string>
+    <string name="youtube_sign_in_recommendations">Đề xuất cho bạn</string>
+    <string name="youtube_sign_in_recommendations_text">Khám phá hiển thị những gì YouTube Music chọn cho tài khoản của bạn.</string>
+    <string name="youtube_sign_in_promises">Điều cần biết</string>
+    <string name="youtube_sign_in_reads">PixelPlayer chỉ đọc</string>
+    <string name="youtube_sign_in_reads_text">Không có gì thay đổi trên YouTube: không lượt thích, không sửa danh sách phát, không lịch sử nghe.</string>
+    <string name="youtube_sign_in_streams">Bài hát được phát mà không dùng tài khoản của bạn</string>
+    <string name="youtube_sign_in_streams_text">Tìm kiếm và các đài cũng không dùng tài khoản.</string>
+    <string name="youtube_sign_in_encrypted">Thông tin đăng nhập chỉ nằm trên điện thoại này</string>
+    <string name="youtube_sign_in_encrypted_text">Bạn nhập mật khẩu trên trang của Google. PixelPlayer chỉ giữ thông tin đăng nhập ở dạng mã hóa cho đến khi bạn đăng xuất.</string>
+    <string name="youtube_sign_in_continue">Tiếp tục đến Google</string>
+    <string name="youtube_sign_in_waiting">Đang kiểm tra tài khoản của bạn…</string>
+    <string name="youtube_sign_in_channel_title">Chọn kênh</string>
+    <string name="youtube_sign_in_channel_text">Tài khoản của bạn có nhiều kênh, mỗi kênh có thư viện riêng. Để đổi kênh sau này, hãy đăng nhập lại.</string>
+    <string name="youtube_sign_in_done">Đã đăng nhập bằng %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Thiếu Android System WebView</string>
+    <string name="youtube_sign_in_no_web_view_message">Trang của Google cần thành phần này. Hãy bật hoặc cập nhật trong Play Store rồi thử lại.</string>
+    <string name="youtube_sign_in_unfinished_title">Chưa hoàn tất đăng nhập</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music không mở được bằng tài khoản của bạn. Chưa có gì được lưu.</string>
+    <string name="youtube_sign_in_refused_title">YouTube không chấp nhận lần đăng nhập này</string>
+    <string name="youtube_sign_in_refused_message">Hãy kiểm tra xem tài khoản này có mở được YouTube Music không, rồi đăng nhập lại.</string>
+    <string name="youtube_sign_in_not_saved_title">Không thể lưu thông tin đăng nhập</string>
+    <string name="youtube_sign_in_not_saved_message">Điện thoại này hiện không mã hóa được thông tin đó. Hãy thử lại hoặc khởi động lại điện thoại trước.</string>
+    <string name="youtube_sign_in_offline_message">Hãy kết nối Internet để hoàn tất đăng nhập.</string>
+    <string name="youtube_problem_signed_out_title">Bạn chưa đăng nhập</string>
+    <string name="youtube_problem_signed_out_message">Hãy đăng nhập để xem nội dung trong tài khoản YouTube Music của bạn.</string>
+    <string name="youtube_account_section">Tài khoản</string>
+    <string name="youtube_account_search_title">Tài khoản YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">Xem danh sách phát, mục đã thích, album và đề xuất của bạn</string>
+    <string name="youtube_account_expired">Phiên đăng nhập YouTube của bạn đã hết hạn</string>
+    <string name="youtube_account_sign_in_again">Đăng nhập lại</string>
+    <string name="youtube_account_sign_in_again_subtitle">Danh sách phát và đề xuất của bạn sẽ trở lại</string>
+    <string name="youtube_account_sign_out">Đăng xuất</string>
+    <string name="youtube_account_sign_out_subtitle">Xóa tài khoản khỏi điện thoại này</string>
+    <string name="youtube_account_sign_out_title">Đăng xuất khỏi YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Danh sách phát và đề xuất YouTube của bạn sẽ biến mất khỏi PixelPlayer. Các bài hát đã lưu trên điện thoại này vẫn được giữ lại.</string>
+</resources>

@@ -2,6 +2,7 @@ package com.pixel.player.data.database
 
 import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
@@ -17,9 +18,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * What YouTube Music said about a song that was queued, played or saved. Playing alone doesn't bring a song
- * into the library, so this is all the history, the statistics and a restored queue have to show it
- * by. It outlives the song's row in `songs`, until nothing names the song any more: see
+ * What YouTube Music said about a song that was queued, played or saved. Playing alone doesn't
+ * bring a song into the library, so this is all the history, the statistics and a restored queue
+ * have to show it by. It outlives the song's row in `songs`, until nothing names the song any more: see
  * [YouTubeTrackDao.deleteUnreferenced].
  *
  * [songId] is [YouTubeIds.songId] of [videoId], the id the song has in `songs` once it is saved.
@@ -33,6 +34,8 @@ data class YouTubeTrackEntity(
     @ColumnInfo(name = "artists_json") val artistsJson: String,
     @ColumnInfo(name = "album_title") val albumTitle: String?,
     @ColumnInfo(name = "album_browse_id") val albumBrowseId: String?,
+    /** Null until the page of the album told. */
+    @ColumnInfo(name = "album_artist") val albumArtist: String?,
     /** 0 while nobody has told. */
     @ColumnInfo(name = "duration") val duration: Long,
     @ColumnInfo(name = "thumbnail_url") val thumbnailUrl: String?,
@@ -54,6 +57,7 @@ fun YouTubeTrack.toEntity(rememberedAt: Long) = YouTubeTrackEntity(
     }.toString(),
     albumTitle = album?.title,
     albumBrowseId = album?.browseId,
+    albumArtist = album?.artist,
     duration = durationMs,
     thumbnailUrl = thumbnailUrl,
     isExplicit = isExplicit,
@@ -71,7 +75,11 @@ fun YouTubeTrackEntity.toTrack(): YouTubeTrack {
             val artist = artists.getJSONObject(index)
             YouTubeArtistRef(artist.getString("name"), artist.optString("id").ifEmpty { null })
         },
-        album = if (albumTitle != null && albumBrowseId != null) YouTubeAlbumRef(albumTitle, albumBrowseId) else null,
+        album = if (albumTitle != null && albumBrowseId != null) {
+            YouTubeAlbumRef(albumTitle, albumBrowseId, albumArtist)
+        } else {
+            null
+        },
         durationMs = duration,
         thumbnailUrl = thumbnailUrl,
         isExplicit = isExplicit,
@@ -79,6 +87,13 @@ fun YouTubeTrackEntity.toTrack(): YouTubeTrack {
         trackNumber = trackNumber
     )
 }
+
+/** A track that is saved, with what its row in `songs` says. */
+data class SavedYouTubeTrack(
+    @Embedded val track: YouTubeTrackEntity,
+    @ColumnInfo(name = "saved_album_id") val albumId: Long,
+    @ColumnInfo(name = "saved_date_added") val dateAdded: Long
+)
 
 /** The songs of YouTube Music themselves are ordinary rows in `songs`, see [MusicDao]. */
 @Dao
@@ -91,6 +106,41 @@ interface YouTubeTrackDao {
 
     @Query("SELECT * FROM youtube_tracks WHERE song_id IN (:songIds)")
     fun observeTracks(songIds: List<Long>): Flow<List<YouTubeTrackEntity>>
+
+    /** The songs in the library that came from an album. CROSS JOIN keeps SQLite from starting at the tracks. */
+    @Query("""
+        SELECT youtube_tracks.*, songs.album_id AS saved_album_id, songs.date_added AS saved_date_added
+        FROM songs CROSS JOIN youtube_tracks ON youtube_tracks.song_id = songs.id
+        WHERE songs.source_type = 7 AND youtube_tracks.album_browse_id IS NOT NULL
+    """)
+    suspend fun getSavedTracksWithAlbum(): List<SavedYouTubeTrack>
+
+    /** [getSavedTracksWithAlbum] for the albums with these browse ids. */
+    @Query("""
+        SELECT youtube_tracks.*, songs.album_id AS saved_album_id, songs.date_added AS saved_date_added
+        FROM songs CROSS JOIN youtube_tracks ON youtube_tracks.song_id = songs.id
+        WHERE songs.source_type = 7 AND youtube_tracks.album_browse_id IN (:browseIds)
+    """)
+    suspend fun getSavedTracksOfAlbums(browseIds: List<String>): List<SavedYouTubeTrack>
+
+    @Query("""
+        SELECT youtube_tracks.*, songs.album_id AS saved_album_id, songs.date_added AS saved_date_added
+        FROM songs CROSS JOIN youtube_tracks ON youtube_tracks.song_id = songs.id
+        WHERE songs.id IN (:songIds)
+    """)
+    suspend fun getSavedTracks(songIds: List<Long>): List<SavedYouTubeTrack>
+
+    /** Those of [songIds] that a like, a playlist, a bookmark or a download names. */
+    @Query("""
+        SELECT song_id FROM youtube_tracks
+        WHERE song_id IN (:songIds) AND (
+            song_id IN (SELECT songId FROM favorites WHERE isFavorite = 1)
+            OR CAST(song_id AS TEXT) IN (SELECT song_id FROM playlist_songs)
+            OR CAST(song_id AS TEXT) IN (SELECT song_id FROM audio_bookmarks)
+            OR CAST(song_id AS TEXT) IN (SELECT song_id FROM offline_tracks)
+        )
+    """)
+    suspend fun getUsedIds(songIds: List<Long>): List<Long>
 
     @Query("SELECT COUNT(*) FROM youtube_tracks")
     suspend fun count(): Int

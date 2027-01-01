@@ -137,6 +137,9 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "youtube_music_settings?highlightKey=$highlightKey" else "youtube_music_settings"
     }
 
+    /** Only opened while the beta is on. */
+    object YouTubeSignIn : Screen("youtube_sign_in")
+
     /** An album or playlist of YouTube Music. */
     object YouTubeCollection : Screen("youtube_collection/{browseId}") {
         fun createRoute(browseId: String) = "youtube_collection/${encodeRouteArgument(browseId)}"
@@ -144,6 +147,9 @@ sealed class Screen(val route: String) {
     object YouTubeArtist : Screen("youtube_artist/{browseId}") {
         fun createRoute(browseId: String) = "youtube_artist/${encodeRouteArgument(browseId)}"
     }
+
+    /** The library of the account that is signed in to YouTube Music. */
+    object YouTubeAccountLibrary : Screen("youtube_account_library")
 
     /** A mood, a chart or everything behind a shelf's "Show all". */
     object YouTubeBrowse : Screen("youtube_browse/{browseId}?params={params}&title={title}") {

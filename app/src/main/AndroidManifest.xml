@@ -253,6 +253,11 @@
             </intent-filter>
         </service>
 
+        <!-- The sign-in page of YouTube Music is the only WebView, and reports nothing about itself. -->
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
+
         <!-- Lists the app as a media app in Android Auto. Metadata only, no Play services library. -->
         <meta-data
             android:name="com.google.android.gms.car.application"

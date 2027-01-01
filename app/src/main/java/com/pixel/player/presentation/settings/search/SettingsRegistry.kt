@@ -527,6 +527,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("youtube", "yt music", "ytm", "online", "stream", "station", "radio", "beta")
             ),
             SettingSpec(
+                id = "youtube_music_account",
+                itemKey = YouTubeMusicSettingKeys.ACCOUNT,
+                titleRes = R.string.youtube_account_search_title,
+                subtitleRes = R.string.youtube_account_sign_in_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.YouTubeMusicSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("youtube", "google", "account", "login", "sign in", "log in", "sign out", "channel")
+            ),
+            SettingSpec(
                 id = "youtube_music_quality",
                 itemKey = YouTubeMusicSettingKeys.QUALITY,
                 titleRes = R.string.youtube_settings_quality,

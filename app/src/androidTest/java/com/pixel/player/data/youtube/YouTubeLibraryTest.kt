@@ -23,6 +23,9 @@ import com.pixel.player.data.model.PlaybackQueueItemSnapshot
 import com.pixel.player.data.model.PlaybackQueueSnapshot
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.isInLibrary
+import com.pixel.player.data.preferences.HomePin
+import com.pixel.player.data.preferences.MixExclusions
+import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.FolderTreeBuilder
 import com.pixel.player.data.repository.MusicRepositoryImpl
@@ -31,13 +34,19 @@ import com.pixel.player.data.youtube.model.YouTubeAlbumRef
 import com.pixel.player.data.youtube.model.YouTubeArtistRef
 import com.pixel.player.data.youtube.model.YouTubeTrack
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import java.io.StringWriter
 import kotlin.system.measureTimeMillis
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -50,6 +59,7 @@ class YouTubeLibraryTest {
     private lateinit var db: PixelPlayerDatabase
     private lateinit var library: YouTubeLibrary
     private lateinit var repository: MusicRepositoryImpl
+    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val preferOwnFiles = MutableStateFlow(true)
     private var savedQueue: PlaybackQueueSnapshot? = null
 
@@ -91,12 +101,18 @@ class YouTubeLibraryTest {
             favoritesDao = db.favoritesDao(),
             artistImageRepository = mockk(),
             folderTreeBuilder = FolderTreeBuilder(),
-            youTubeLibraryProvider = { library }
+            localSongStoreProvider = { localSongStoreOf(db) },
+            youTubeLibraryProvider = { library },
+            repositoryScope = repositoryScope
         )
     }
 
+    /** The repository keeps the excluded folders up to date in the background, as long as the app runs. */
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        runBlocking { repositoryScope.coroutineContext.job.cancelAndJoin() }
+        db.close()
+    }
 
     /** One that has shown no page yet, as after a restart of the app. */
     private fun newLibrary(): YouTubeLibrary {
@@ -106,7 +122,7 @@ class YouTubeLibraryTest {
         val userPreferences = mockk<UserPreferencesRepository> {
             coEvery { getLastPlaybackQueueSnapshotOnce() } answers { savedQueue }
         }
-        return YouTubeLibrary(db.musicDao(), db.youTubeTrackDao(), preferences, { userPreferences })
+        return YouTubeLibrary(db.musicDao(), db.youTubeTrackDao(), preferences, { userPreferences }, youTubeAlbumsOf(db))
     }
 
     @Test
@@ -251,6 +267,251 @@ class YouTubeLibraryTest {
         assertThat(plan).contains("index_songs_title_key_source_type")
         // Reading the library instead takes many times as long on any device.
         assertThat(elapsed).isLessThan(250)
+    }
+
+    private val post = track.copy(album = YouTubeAlbumRef("Post (Remastered)", "MPREb_post", artist = "Björk"))
+    private val otherPost = otherTrack.copy(album = post.album)
+    private val postAlbumId = YouTubeIds.albumId("MPREb_post")
+
+    /** A file of the album [album]. Its id is also the one of the album when none is given. */
+    private suspend fun storeAlbumFile(
+        id: Long,
+        album: String,
+        artist: String = "Björk",
+        albumId: Long = 100L + id,
+        trackNumber: Int = 1,
+        title: String = "File $id"
+    ) {
+        val artistId = ArtistIds.forName(artist)
+        db.musicDao().insertArtists(listOf(ArtistEntity(artistId, artist, 0)))
+        db.musicDao().insertAlbums(listOf(AlbumEntity(albumId, album, artist, artistId, "content://cover/$id", 0, 0, 0)))
+        db.musicDao().insertSongs(
+            listOf(
+                songRow(id, title, artist = artist, duration = 234_000)
+                    .copy(albumId = albumId, albumName = album, trackNumber = trackNumber)
+            )
+        )
+        db.musicDao().insertSongArtistCrossRefs(listOf(SongArtistCrossRef(id, artistId, true)))
+        db.musicDao().refreshAlbumSongCounts()
+    }
+
+    private suspend fun albumIdOf(songId: Long): Long = db.musicDao().getSongsByIdsListSimple(listOf(songId)).single().albumId
+
+    private suspend fun albumIds(): List<Long> =
+        db.musicDao().getAlbumsByIds(listOf(postAlbumId) + (100L..110L)).map { it.id }
+
+    @Test
+    fun savedSongsStandInTheUsersOwnAlbumAtTheirTrackNumber() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Post", albumId = 101L, trackNumber = 2)
+
+        library.save(listOf(library.toSong(post), library.toSong(otherPost.copy(trackNumber = 3))))
+
+        val songs = db.musicDao().getSongsByAlbumId(101L).first()
+        assertThat(songs.map { it.id })
+            .containsExactly(songId, 1L, YouTubeIds.songId(otherTrack.videoId)).inOrder()
+        assertThat(songs.map { it.albumName }.distinct()).containsExactly("Post")
+        assertThat(albumIds()).containsExactly(101L)
+        assertThat(db.musicDao().getAlbumById(101L).first()!!.songCount).isEqualTo(3)
+
+        library.remove(songs.map { "${it.id}" })
+        assertThat(albumIds()).containsExactly(101L)
+        assertThat(db.musicDao().getAlbumById(101L).first()!!.songCount).isEqualTo(1)
+    }
+
+    @Test
+    fun otherEditionsAndOtherArtistsKeepTheirOwnAlbums() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Post (Deluxe Edition)")
+        storeAlbumFile(2L, "Post", artist = "Paul Kelly")
+        storeAlbumFile(3L, "Post", artist = "Various Artists")
+        storeSong(-5L, "Navidrome", SourceType.NAVIDROME, artist = "Björk")
+
+        library.save(listOf(library.toSong(post)))
+
+        assertThat(albumIdOf(songId)).isEqualTo(postAlbumId)
+    }
+
+    @Test
+    fun aCompilationIsFoundThoughNoneOfItsArtistsIsTheOneOfTheSong() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Trainspotting", artist = "Various Artists", albumId = 101L)
+        val compilation = track.copy(album = YouTubeAlbumRef("Trainspotting", "MPREb_post", artist = "Various Artists"))
+
+        library.save(listOf(library.toSong(compilation)))
+
+        assertThat(albumIdOf(songId)).isEqualTo(101L)
+    }
+
+    @Test
+    fun songsFollowFilesThatComeAfterThemAndOutliveThem() = runBlocking<Unit> {
+        val settings = settingsWithoutSongs()
+        val mixes = mockk<MixPreferences>(relaxed = true)
+        val store = localSongStoreOf(db, youTubeAlbumsOf(db, settings, mixes))
+        library.save(listOf(library.toSong(post), library.toSong(otherPost)))
+        assertThat(albumIdOf(songId)).isEqualTo(postAlbumId)
+
+        storeAlbumFile(1L, "Post", albumId = 101L)
+        store.placeYouTubeSongs()
+        store.placeYouTubeSongs()
+        assertThat(albumIdOf(songId)).isEqualTo(101L)
+        assertThat(albumIds()).containsExactly(101L)
+        // What the user chose for the album comes along, once.
+        coVerify(exactly = 1) { settings.movePinnedAlbums(mapOf(postAlbumId to setOf(101L))) }
+        coVerify(exactly = 1) { mixes.moveExcludedAlbums(mapOf(postAlbumId to setOf(101L))) }
+
+        // The file is tagged as another album now.
+        storeAlbumFile(1L, "Debut", albumId = 102L)
+        store.placeYouTubeSongs()
+        assertThat(albumIdOf(songId)).isEqualTo(postAlbumId)
+        assertThat(db.musicDao().getAlbumsByIds(listOf(postAlbumId)).single().title).isEqualTo("Post (Remastered)")
+        assertThat(albumIds()).containsExactly(postAlbumId, 102L)
+
+        storeAlbumFile(2L, "Post", albumId = 103L)
+        store.placeYouTubeSongs()
+        store.deleteSongs(listOf(2L))
+        coVerify(exactly = 1) { settings.movePinnedAlbums(mapOf(103L to setOf(postAlbumId))) }
+        storeAlbumFile(3L, "Post", albumId = 104L)
+        store.placeYouTubeSongs()
+        store.hideSongs(listOf(3L))
+        coVerify(exactly = 1) { settings.movePinnedAlbums(mapOf(104L to setOf(postAlbumId))) }
+        assertThat(albumIdOf(songId)).isEqualTo(postAlbumId)
+        assertThat(db.musicDao().getSongsByAlbumId(postAlbumId).first()).hasSize(2)
+    }
+
+    @Test
+    fun aRebuiltLibraryTakesItsSongsBackUnderTheNewAlbumId() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Post", albumId = 101L)
+        library.save(listOf(library.toSong(post)))
+        val musicDao = db.musicDao()
+        val file = musicDao.getSongsByIdsForSync(listOf(1L)).single()
+        val album = musicDao.getAlbumsByIds(listOf(101L)).single()
+        val artists = musicDao.getAllArtistsListRaw()
+
+        // MediaStore gave the old id of the album to another one.
+        musicDao.rebuildLocalMusicDataWithCrossRefs(
+            listOf(file.copy(albumId = 105L), file.copy(id = 2L, albumId = 101L, albumName = "Debut")),
+            listOf(album.copy(id = 105L), album.copy(id = 101L, title = "Debut")),
+            artists,
+            emptyList()
+        )
+        localSongStoreOf(db).placeYouTubeSongs()
+
+        assertThat(albumIdOf(songId)).isEqualTo(105L)
+        assertThat(musicDao.getSongsByAlbumId(101L).first().map { it.id }).containsExactly(2L)
+    }
+
+    /** As if every song had been saved long ago. */
+    private fun letTimePass() =
+        db.openHelper.writableDatabase.execSQL("UPDATE songs SET date_added = 1 WHERE source_type = ${SourceType.YOUTUBE}")
+
+    @Test
+    fun aFileTakesThePlaceOfTheSavedSongUnlessSomethingNamesThat() = runBlocking<Unit> {
+        val otherId = YouTubeIds.songId(otherPost.videoId)
+        val missing = post.copy(videoId = "mmmmmmmmmmm", title = "Isobel")
+        val missingId = YouTubeIds.songId(missing.videoId)
+        val store = localSongStoreOf(db)
+        library.save(listOf(post, otherPost, missing).map(library::toSong))
+        db.favoritesDao().setFavorite(FavoritesEntity(otherId))
+        letTimePass()
+        storeAlbumFile(1L, "Post", albumId = 101L, title = "Army of Me")
+        storeAlbumFile(2L, "Post", albumId = 101L, title = "Hyperballad")
+
+        store.placeYouTubeSongs()
+
+        assertThat(library.observeSavedIds().first()).containsExactly("$otherId", "$missingId")
+        assertThat(db.musicDao().getSongsByAlbumId(101L).first().map { it.id }).containsExactly(1L, 2L, missingId)
+        assertThat(db.musicDao().getAlbumById(101L).first()!!.songCount).isEqualTo(3)
+        assertThat(albumIdOf(otherId)).isEqualTo(postAlbumId)
+        // The history still has it.
+        assertThat(repository.getSongsByIdsOnce(listOf("$songId")).single().title).isEqualTo("Army of Me")
+
+        db.favoritesDao().removeFavorite(otherId)
+        store.placeYouTubeSongs()
+        assertThat(library.observeSavedIds().first()).containsExactly("$missingId")
+        assertThat(albumIds()).containsExactly(101L)
+    }
+
+    @Test
+    fun aCopyStaysWhileAPinTheQueueOrAMixChoiceNamesItAndRightAfterItWasSaved() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Post", albumId = 101L, title = "Army of Me")
+        library.save(listOf(library.toSong(post)))
+        localSongStoreOf(db).placeYouTubeSongs()
+        // The like it may have been saved for comes next.
+        assertThat(albumIdOf(songId)).isEqualTo(postAlbumId)
+        letTimePass()
+
+        val pinned = settingsWithoutSongs().apply { every { homePinsFlow } returns flowOf(listOf(HomePin.Song("$songId"))) }
+        localSongStoreOf(db, youTubeAlbumsOf(db, pinned)).placeYouTubeSongs()
+        val queued = settingsWithoutSongs().apply {
+            coEvery { getLastPlaybackQueueSnapshotOnce() } returns
+                PlaybackQueueSnapshot(listOf(PlaybackQueueItemSnapshot("$songId", "youtube://${post.videoId}")))
+        }
+        localSongStoreOf(db, youTubeAlbumsOf(db, queued)).placeYouTubeSongs()
+        val mixes = mockk<MixPreferences> { coEvery { mixExclusions() } returns MixExclusions(songIds = setOf("$songId")) }
+        localSongStoreOf(db, youTubeAlbumsOf(db, mixes = mixes)).placeYouTubeSongs()
+        assertThat(albumIdOf(songId)).isEqualTo(postAlbumId)
+
+        localSongStoreOf(db).placeYouTubeSongs()
+        assertThat(library.observeSavedIds().first()).isEmpty()
+    }
+
+    @Test
+    fun aSongSavedWithoutItsAlbumJoinsOnceItsPageTold() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Post", albumId = 101L)
+        library.save(listOf(library.toSong(track.copy(album = null))))
+        assertThat(albumIdOf(songId)).isNotEqualTo(101L)
+
+        library.save(listOf(library.toSong(post)))
+
+        assertThat(albumIdOf(songId)).isEqualTo(101L)
+    }
+
+    @Test
+    fun aRestoredSongFindsTheAlbumOfThisPhone() = runBlocking<Unit> {
+        storeAlbumFile(1L, "Post", albumId = 101L)
+        library.save(listOf(library.toSong(post)))
+        val backup = YouTubeSongsBackup(db.musicDao(), db.youTubeTrackDao(), { library })
+        val sections = setOf(BackupSection.FAVORITES, BackupSection.PLAYLISTS)
+        val payload = StringWriter().also { backup.write(emptySet(), sections, it) }.toString()
+
+        db.clearAllTables()
+        library = newLibrary()
+        storeAlbumFile(7L, "Post", albumId = 107L)
+        backup.restore(payload.reader(), emptySet(), sections) {}
+
+        assertThat(albumIdOf(songId)).isEqualTo(107L)
+    }
+
+    @Test
+    fun whatTheUserHasOfAnAlbumFollowsFilesAndSavedSongs() = runBlocking<Unit> {
+        preferOwnFiles.value = false
+        val album = listOf(post, otherPost)
+        assertThat(library.observeOwned(album).first()).isEmpty()
+
+        storeSong(1L, "Army of Me", artist = "Björk", duration = 234_000)
+        assertThat(library.observeOwned(album).first()).containsExactly(post.videoId)
+
+        library.save(listOf(library.toSong(otherPost)))
+        assertThat(library.observeOwned(album).first()).containsExactly(post.videoId, otherPost.videoId)
+        library.remove(listOf("${YouTubeIds.songId(otherPost.videoId)}"))
+        db.musicDao().deleteSongsAndRelatedData(listOf(1L))
+        assertThat(library.observeOwned(album).first()).isEmpty()
+    }
+
+    @Test
+    fun albumsAreFoundByIndex() = runBlocking<Unit> {
+        fun planOf(query: String): String = db.openHelper.readableDatabase.query("EXPLAIN QUERY PLAN $query").use { cursor ->
+            List(cursor.count) {
+                cursor.moveToNext()
+                cursor.getString(cursor.getColumnIndexOrThrow("detail"))
+            }.joinToString()
+        }
+
+        assertThat(planOf("SELECT id FROM albums WHERE title_key IN ('a', 'b')")).contains("index_albums_title_key")
+        val saved = planOf(
+            "SELECT youtube_tracks.* FROM songs CROSS JOIN youtube_tracks ON youtube_tracks.song_id = songs.id " +
+                "WHERE songs.source_type = 7 AND youtube_tracks.album_browse_id IS NOT NULL"
+        )
+        assertThat(saved).contains("source_type=?")
+        assertThat(saved).doesNotContain("SCAN")
     }
 
     @Test

@@ -46,7 +46,7 @@
     <string name="youtube_retry">重试</string>
     <string name="youtube_settings_enable">使用 YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">在搜索中加入 YouTube Music，并在首页显示电台</string>
-    <string name="youtube_settings_note">PixelPlayer 与 YouTube 没有关联。此测试版功能不使用任何账户，YouTube 作出更改时可能会失效。关闭后，PixelPlayer 不会连接 YouTube。</string>
+    <string name="youtube_settings_note">PixelPlayer 与 YouTube 没有关联。此测试版功能无需账户，YouTube 作出更改时可能会失效。关闭后，PixelPlayer 不会连接 YouTube。</string>
     <string name="youtube_settings_listening">收听</string>
     <string name="youtube_settings_own_files">优先使用我的文件</string>
     <string name="youtube_settings_own_files_subtitle">如果歌曲已在本设备上，则播放该文件，不使用流媒体</string>
@@ -73,4 +73,16 @@
     <string name="youtube_station_starting">正在开始</string>
     <string name="youtube_open_item">打开 %1$s</string>
     <string name="youtube_play_item">播放 %1$s</string>
+    <string name="youtube_account_library">你的音乐库</string>
+    <string name="youtube_liked_songs">我喜欢的歌曲</string>
+    <string name="youtube_account_hint">查看你的播放列表和喜欢的歌曲</string>
+    <string name="youtube_account_hint_dismiss">不再显示</string>
+    <string name="youtube_account_library_failed">无法加载你的播放列表。</string>
+    <string name="youtube_account_more_failed">无法加载其余内容。</string>
+    <string name="youtube_account_no_playlists">还没有播放列表</string>
+    <string name="youtube_account_no_playlists_message">你在 YouTube Music 中创建或保存的播放列表会显示在这里。</string>
+    <string name="youtube_account_no_albums">还没有专辑</string>
+    <string name="youtube_account_no_albums_message">你在 YouTube Music 中保存的专辑会显示在这里。</string>
+    <string name="youtube_account_no_artists">还没有艺术家</string>
+    <string name="youtube_account_no_artists_message">你在 YouTube Music 中保存过其歌曲的艺术家会显示在这里。</string>
 </resources>

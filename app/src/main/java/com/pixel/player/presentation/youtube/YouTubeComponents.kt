@@ -24,7 +24,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -39,12 +41,14 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,9 +68,11 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.youtube.YouTubeAccounts
 import com.pixel.player.data.youtube.YouTubeProblem
 import com.pixel.player.data.youtube.model.YouTubeAlbum
 import com.pixel.player.data.youtube.model.YouTubeArtist
@@ -544,7 +550,10 @@ internal fun YouTubeItemRow(item: YouTubeItem, onClick: () -> Unit, modifier: Mo
     }
 }
 
-/** The picture of [item]: artists in the app's cookie, a playlist with a second cover behind it. */
+/**
+ * The picture of [item]: artists in the app's cookie, a playlist with a second cover behind it, and
+ * a heart for the account's liked songs.
+ */
 @Composable
 internal fun YouTubeArtwork(
     item: YouTubeItem,
@@ -553,6 +562,22 @@ internal fun YouTubeArtwork(
     modifier: Modifier = Modifier,
 ) {
     val cornerShape = appCornerShape(cornerRadius)
+    if (item.id == YouTubeAccounts.LIKED_SONGS) {
+        Box(
+            modifier = modifier
+                .size(size)
+                .background(MaterialTheme.colorScheme.primaryContainer, cornerShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Favorite,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(size * 0.4f)
+            )
+        }
+        return
+    }
     val shape = if (item is YouTubeArtist) ShapeCache.expressiveAvatar else cornerShape
     val stackedEdge = if (item is YouTubePlaylist) size / 24 else 0.dp
     Box(modifier = modifier.size(size)) {
@@ -592,6 +617,35 @@ internal fun YouTubeLoadMoreEffect(listState: LazyListState, continuation: Strin
     }
 }
 
+internal class YouTubeProblemAction(val label: String, val onClick: () -> Unit)
+
+/** What helps against [problem]: trying again, or signing in, which tries again once the user is back. */
+@Composable
+internal fun rememberYouTubeProblemAction(problem: YouTubeProblem, onRetry: () -> Unit): YouTubeProblemAction {
+    val openSignIn = LocalOpenYouTubeSignIn.current
+    val currentOnRetry by rememberUpdatedState(onRetry)
+    var isSigningIn by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        if (isSigningIn) {
+            isSigningIn = false
+            currentOnRetry()
+        }
+        onPauseOrDispose {}
+    }
+    val isSignedOut = problem == YouTubeProblem.SIGNED_OUT
+    val label = stringResource(if (isSignedOut) R.string.youtube_account_sign_in else R.string.youtube_retry)
+    return remember(label, isSignedOut, openSignIn) {
+        YouTubeProblemAction(label) {
+            if (isSignedOut) {
+                isSigningIn = true
+                openSignIn()
+            } else {
+                currentOnRetry()
+            }
+        }
+    }
+}
+
 /** Why there is nothing to see, and a way to try again. Inside a list [scrollable] has to be false. */
 @Composable
 fun YouTubeProblemState(
@@ -600,6 +654,7 @@ fun YouTubeProblemState(
     modifier: Modifier = Modifier,
     scrollable: Boolean = true,
 ) {
+    val action = rememberYouTubeProblemAction(problem, onRetry)
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -613,12 +668,13 @@ fun YouTubeProblemState(
                     YouTubeProblem.BLOCKED -> Icons.Rounded.Block
                     YouTubeProblem.UNAVAILABLE -> Icons.Rounded.MusicOff
                     YouTubeProblem.CHANGED -> Icons.Rounded.SystemUpdate
+                    YouTubeProblem.SIGNED_OUT -> Icons.Rounded.AccountCircle
                 }
             ),
             title = stringResource(problem.titleRes),
             body = stringResource(problem.messageRes),
-            actionLabel = stringResource(R.string.youtube_retry),
-            onAction = onRetry,
+            actionLabel = action.label,
+            onAction = action.onClick,
             scrollable = scrollable
         )
     }

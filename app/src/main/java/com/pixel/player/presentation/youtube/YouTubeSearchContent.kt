@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -37,6 +38,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,6 +79,8 @@ import com.pixel.player.data.youtube.model.YouTubeMood
 import com.pixel.player.data.youtube.model.YouTubePlaylist
 import com.pixel.player.data.youtube.model.YouTubeSearchFilter
 import com.pixel.player.data.youtube.model.YouTubeTrack
+import com.pixel.player.data.youtube.wholeCollection
+import com.pixel.player.presentation.components.scrolledTopFade
 import com.pixel.player.presentation.components.ConnectedToggleButtonRow
 import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.ShimmerBox
@@ -84,6 +88,7 @@ import com.pixel.player.presentation.components.ShimmerHost
 import com.pixel.player.presentation.components.expressive.ExpressiveEmptyState
 import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.navigation.navigateToTopLevelSafely
 import com.pixel.player.presentation.screens.SearchFilterRow
 import com.pixel.player.presentation.screens.albumCardBackground
@@ -213,6 +218,7 @@ internal fun YouTubeSearchContent(
                 YouTubeSearchMode.DISCOVER -> YouTubeDiscover(
                     viewModel = viewModel,
                     playerViewModel = playerViewModel,
+                    navController = navController,
                     actions = actions,
                     playbackHighlightState = playbackHighlightState,
                     listState = discoverListState
@@ -226,14 +232,25 @@ internal fun YouTubeSearchContent(
 private fun YouTubeDiscover(
     viewModel: YouTubeSearchViewModel,
     playerViewModel: PlayerViewModel,
+    navController: NavController,
     actions: YouTubeActions,
     playbackHighlightState: State<PlaybackHighlightState>,
     listState: LazyListState,
 ) {
     // Leaving the scope cancels the request, also when the user is back before this has faded out.
     val isYouTubeScope by viewModel.isYouTubeScope.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel, isYouTubeScope) { viewModel.loadDiscover() }
+    val accountChanges by viewModel.accountChanges.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, isYouTubeScope, accountChanges) { viewModel.loadDiscover() }
+    // Another account's Discover starts at the top. The first account is no change.
+    var shownAccount by rememberSaveable { mutableIntStateOf(accountChanges) }
+    LaunchedEffect(accountChanges) {
+        if (shownAccount > 0 && shownAccount != accountChanges) listState.scrollToItem(0)
+        shownAccount = accountChanges
+    }
     val discover by viewModel.discover.collectAsStateWithLifecycle()
+    val accountSection by viewModel.accountSection.collectAsStateWithLifecycle()
+    val isSignInHintShown by viewModel.isSignInHintShown.collectAsStateWithLifecycle()
+    val openSignIn: () -> Unit = { navController.navigateSafely(Screen.YouTubeSignIn.route) }
     // The same instance that `actions` uses, which also plays what is started here.
     val stationsViewModel: YouTubeStationsViewModel = hiltViewModel()
     val stations by stationsViewModel.stations.collectAsStateWithLifecycle()
@@ -247,7 +264,9 @@ private fun YouTubeDiscover(
     )
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .scrolledTopFade(listState, MaterialTheme.colorScheme.background),
         contentPadding = searchListPadding(top = 12.dp)
     ) {
         item(key = "discover_title", contentType = "discover_title") { DiscoverTitle() }
@@ -261,6 +280,16 @@ private fun YouTubeDiscover(
                     playingQueueName = playingQueueName
                 )
             }
+        }
+        // What did load stays useful when the feed failed. Two problems would be one too many.
+        if (discover !is YouTubeLoad.Failed || accountSection is YouTubeAccountSection.Ready) {
+            youTubeAccountSection(
+                section = accountSection,
+                actions = actions,
+                onShowAll = { navController.navigateSafely(Screen.YouTubeAccountLibrary.route) },
+                onSignIn = openSignIn,
+                onRetry = viewModel::loadDiscover
+            )
         }
         when (val load = discover) {
             YouTubeLoad.Loading -> {
@@ -289,6 +318,17 @@ private fun YouTubeDiscover(
                 if (load.value.continuation != null) {
                     item(key = "discover_more", contentType = "youtube_loading_cards") {
                         YouTubeCardsPlaceholder(Modifier.padding(top = 12.dp))
+                    }
+                } else if (isSignInHintShown) {
+                    item(key = "sign_in_hint", contentType = "youtube_notice") {
+                        YouTubeNotice(
+                            icon = Icons.Rounded.AccountCircle,
+                            text = stringResource(R.string.youtube_account_hint),
+                            actionLabel = stringResource(R.string.youtube_account_sign_in),
+                            onAction = openSignIn,
+                            onDismiss = viewModel::dismissSignInHint,
+                            modifier = Modifier.padding(top = 8.dp)
+                        )
                     }
                 }
             }
@@ -512,7 +552,9 @@ private fun YouTubeResultList(
     YouTubeLoadMoreEffect(listState = listState, continuation = search.continuation, onLoadMore = onLoadMore)
     LazyColumn(
         state = listState,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .scrolledTopFade(listState, MaterialTheme.colorScheme.background),
         contentPadding = searchListPadding(top = 4.dp)
     ) {
         search.topResult?.let { top ->

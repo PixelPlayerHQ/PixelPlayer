@@ -150,6 +150,7 @@ import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.components.mainScreenBottomGradientLayer
 import com.pixel.player.presentation.components.resolveMainScreenBottomGradientHeight
+import com.pixel.player.presentation.components.scrolledTopFade
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.rememberSongPageNavigator
@@ -698,7 +699,9 @@ fun SearchScreen(
                                             navController.navigateSafely(Screen.GenreDetail.createRoute(genre.id))
                                         },
                                         playerViewModel = playerViewModel,
-                                        modifier = Modifier.padding(top = 12.dp),
+                                        modifier = Modifier
+                                            .padding(top = 12.dp)
+                                            .scrolledTopFade(genreGridState, MaterialTheme.colorScheme.background),
                                         isSelectionMode = isGenreSelectionMode,
                                         selectedGenreIds = selectedGenreIds,
                                         onGenreLongPress = { genre ->
@@ -1456,6 +1459,7 @@ fun SearchResultsList(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
+            .scrolledTopFade(listState, MaterialTheme.colorScheme.background)
             .clip(
                 RoundedCornerShape(
                     topStart = 28.dp,

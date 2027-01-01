@@ -51,7 +51,7 @@
     <string name="youtube_retry">إعادة المحاولة</string>
     <string name="youtube_settings_enable">استخدام YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">يضيف YouTube Music إلى البحث والمحطات إلى الرئيسية</string>
-    <string name="youtube_settings_note">لا يرتبط PixelPlayer بـ YouTube. لا تستخدم هذه الميزة التجريبية أي حساب، وقد تتوقف عن العمل عندما يغيّر YouTube شيئًا ما. عند إيقافها، لا يتصل PixelPlayer بـ YouTube.</string>
+    <string name="youtube_settings_note">لا يرتبط PixelPlayer بـ YouTube. لا تتطلب هذه الميزة التجريبية حسابًا، وقد تتوقف عن العمل عندما يغيّر YouTube شيئًا ما. عند إيقافها، لا يتصل PixelPlayer بـ YouTube.</string>
     <string name="youtube_settings_listening">الاستماع</string>
     <string name="youtube_settings_own_files">تفضيل ملفاتي</string>
     <string name="youtube_settings_own_files_subtitle">عندما تكون الأغنية موجودة على هذا الجهاز، يتم تشغيل ملفها بدلًا من بثها</string>
@@ -78,4 +78,16 @@
     <string name="youtube_station_starting">جارٍ البدء</string>
     <string name="youtube_open_item">فتح %1$s</string>
     <string name="youtube_play_item">تشغيل %1$s</string>
+    <string name="youtube_account_library">مكتبتك</string>
+    <string name="youtube_liked_songs">الأغاني المفضلة</string>
+    <string name="youtube_account_hint">اعرض قوائم التشغيل والإعجابات الخاصة بك</string>
+    <string name="youtube_account_hint_dismiss">عدم الإظهار مرة أخرى</string>
+    <string name="youtube_account_library_failed">تعذر تحميل قوائم التشغيل الخاصة بك.</string>
+    <string name="youtube_account_more_failed">تعذر تحميل البقية.</string>
+    <string name="youtube_account_no_playlists">لا توجد قوائم تشغيل بعد</string>
+    <string name="youtube_account_no_playlists_message">ستظهر هنا قوائم التشغيل التي تنشئها أو تحفظها في YouTube Music.</string>
+    <string name="youtube_account_no_albums">لا توجد ألبومات بعد</string>
+    <string name="youtube_account_no_albums_message">ستظهر هنا الألبومات التي تحفظها في YouTube Music.</string>
+    <string name="youtube_account_no_artists">لا يوجد فنانون بعد</string>
+    <string name="youtube_account_no_artists_message">سيظهر هنا الفنانون الذين تحفظ أغانيهم في YouTube Music.</string>
 </resources>

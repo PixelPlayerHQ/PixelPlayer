@@ -12,6 +12,7 @@ import com.pixel.player.data.model.PlaybackQueueItemSnapshot
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.stream.CloudLibrary
 import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.model.YouTubeAlbumRef
 import com.pixel.player.data.youtube.model.YouTubeArtistRef
 import com.pixel.player.data.youtube.model.YouTubeTrack
 
@@ -84,13 +85,17 @@ internal fun YouTubeTrack.completedBy(known: YouTubeTrack?): YouTubeTrack {
     val knowsArtistPages = artists.any { it.browseId != null } || known.artists.none { it.browseId != null }
     return copy(
         artists = if (artists.isNotEmpty() && knowsArtistPages) artists else known.artists,
-        album = album ?: known.album,
+        album = album?.completedBy(known.album) ?: known.album,
         durationMs = if (durationMs > 0L) durationMs else known.durationMs,
         thumbnailUrl = thumbnailUrl ?: known.thumbnailUrl,
         isExplicit = isExplicit || known.isExplicit,
         trackNumber = if (trackNumber > 0) trackNumber else known.trackNumber
     )
 }
+
+/** Only the page of the album tells its artist. */
+private fun YouTubeAlbumRef.completedBy(known: YouTubeAlbumRef?): YouTubeAlbumRef =
+    if (artist == null && known?.browseId == browseId) copy(artist = known.artist) else this
 
 /**
  * The library rows of [tracks]. Albums that are in [storedAlbums] keep their rows. The first track
@@ -114,16 +119,7 @@ internal fun libraryRowsOf(
             if (artist.id !in artists) artists[artist.id] = ArtistEntity(artist.id, artist.name, trackCount = 0)
             crossRefs += SongArtistCrossRef(row.id, artist.id, artist.isPrimary)
         }
-        val album = albums[song.albumId] ?: storedAlbums[song.albumId] ?: AlbumEntity(
-            id = song.albumId,
-            title = song.album,
-            artistName = song.artists.first().name,
-            artistId = song.artistId,
-            albumArtUriString = null,
-            songCount = 0,
-            dateAdded = song.dateAdded,
-            year = 0
-        )
+        val album = albums[song.albumId] ?: storedAlbums[song.albumId] ?: albumRowOf(song)
         albums[album.id] = if (album.albumArtUriString == null) {
             album.copy(albumArtUriString = song.albumArtUriString)
         } else {
@@ -132,3 +128,15 @@ internal fun libraryRowsOf(
     }
     return CloudLibrary(songs, albums.values, artists, crossRefs)
 }
+
+/** The album that [song], made by [toSong], has on YouTube Music. */
+internal fun albumRowOf(song: Song) = AlbumEntity(
+    id = song.albumId,
+    title = song.album,
+    artistName = song.artists.first().name,
+    artistId = song.artistId,
+    albumArtUriString = song.albumArtUriString,
+    songCount = 0,
+    dateAdded = song.dateAdded,
+    year = 0
+)

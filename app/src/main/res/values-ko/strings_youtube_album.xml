@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="other">%2$d곡 중 %1$d곡이 있습니다</item>
+    </plurals>
+    <string name="youtube_album_save_missing">%1$d곡 저장</string>
+    <string name="youtube_album_download_missing">%1$d곡 다운로드</string>
+    <string name="youtube_album_all_owned">앨범의 모든 곡이 있습니다</string>
+    <string name="youtube_album_complete">앨범 완성하기</string>
+    <string name="youtube_album_searching">YouTube Music에서 이 앨범을 찾는 중</string>
+    <string name="youtube_album_not_found">YouTube Music에서 이 앨범을 찾을 수 없습니다</string>
+</resources>

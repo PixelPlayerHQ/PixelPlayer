@@ -75,7 +75,7 @@ Keep PixelPlayerOSS and the backup until you have verified everything.
 - **Audio & EQ:** 10-band equalizer with per-playlist presets, up to 16-band parametric EQ, ~8,800 AutoEq headphone profiles, crossfeed, night mode compressor, and rhythm haptics (Android 12+), backed by a native ARM64 NEON C++ DSP.
 - **Library & Mixes:** Songs, albums, artists, genres, folders, favorites, and playlists (M3U and Exportify CSV import). Built-in tag and cover-art editor with on-demand MusicBrainz matching, audio bookmarks, listening stats with monthly and yearly recaps, Daily Mix, Your Mix, and offline Smart Mix generation.
 - **Self-hosted & Radio:** Multi-server Navidrome and Subsonic-compatible servers (gonic, LMS, Nextcloud Music, Airsonic) plus Jellyfin, with two-way favorites and playlist sync, streaming quality controls, offline downloads, and live internet radio via Radio Browser.
-- **YouTube Music (beta):** Search and stream without an account. Songs you have on the device play from your own files, and stations grow out of your listening history. Off by default, and not affiliated with YouTube.
+- **YouTube Music (beta):** Search and stream without an account. Songs you have on the device play from your own files, stations grow out of your listening history, and albums you have a part of can be completed. An optional, read-only sign-in adds your playlists, likes and recommendations. Off by default, and not affiliated with YouTube.
 - **Lyrics:** Embedded tags, `.lrc` and TTML word-by-word sync, server lyrics, built-in lyrics editor, optional LRCLIB lookup, and shareable lyric image cards.
 - **Interface:** Jetpack Compose and Material 3 Expressive UI with cover-art color extraction, theme presets, AMOLED mode, full-screen visualizer, tablet and foldable layouts, alternate app icons, and Glance widgets (player, pill, and live lyrics).
 - **Backup & Automation:** Plain or encrypted `.pxpl` backups for playlists, favorites, lyrics, stats, and settings, plus opt-in broadcast intents for Tasker, Automate, and MacroDroid ([docs/automation.md](docs/automation.md)).
@@ -95,7 +95,7 @@ LRCLIB and Deezer can be toggled during setup or under **Settings → Music Mana
 | Service | Purpose | When it connects |
 | --- | --- | --- |
 | Navidrome / Subsonic, Jellyfin | Library sync, streaming, two-way likes/playlists, offline downloads | Only after you sign in |
-| YouTube Music (beta) | Search, streaming, stations, covers, downloads | Off by default |
+| YouTube Music (beta) | Search, streaming, stations, covers, downloads; your library if you sign in | Off by default |
 | ListenBrainz | Scrobbling (`listenbrainz.org` or a custom server such as Maloja) | Only after you add your token |
 | LRCLIB | Online lyrics lookup | Off by default |
 | Deezer | Missing artist artwork | Off by default |

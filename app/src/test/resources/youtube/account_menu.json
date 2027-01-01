@@ -1,0 +1,8 @@
+{
+  "responseContext": {"serviceTrackingParams": [{"service": "GFEEDBACK", "params": [{"key": "logged_in", "value": "1"}]}]},
+  "actions": [{"openPopupAction": {"popup": {"multiPageMenuRenderer": {"header": {"activeAccountHeaderRenderer": {
+    "accountName": {"runs": [{"text": "Ada Example"}]},
+    "email": {"runs": [{"text": "ada@example.com"}]},
+    "accountPhoto": {"thumbnails": [{"url": "https://yt3.ggpht.com/ada=s108-c-k", "width": 108, "height": 108}]}
+  }}}}}}]
+}

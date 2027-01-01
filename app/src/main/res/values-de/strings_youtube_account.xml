@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Anmelden</string>
+    <string name="youtube_sign_in_brings">Das bekommst du</string>
+    <string name="youtube_sign_in_library">Deine YouTube Music-Bibliothek</string>
+    <string name="youtube_sign_in_library_text">Deine Playlists, Lieblingssongs, Alben und Künstler, direkt neben deiner eigenen Musik.</string>
+    <string name="youtube_sign_in_recommendations">Empfehlungen für dich</string>
+    <string name="youtube_sign_in_recommendations_text">Entdecken zeigt, was YouTube Music für dein Konto auswählt.</string>
+    <string name="youtube_sign_in_promises">Gut zu wissen</string>
+    <string name="youtube_sign_in_reads">PixelPlayer liest nur</string>
+    <string name="youtube_sign_in_reads_text">Auf YouTube ändert sich nichts: keine Likes, keine bearbeiteten Playlists, kein Hörverlauf.</string>
+    <string name="youtube_sign_in_streams">Songs werden ohne dein Konto gestreamt</string>
+    <string name="youtube_sign_in_streams_text">Auch die Suche und die Sender nutzen es nicht.</string>
+    <string name="youtube_sign_in_encrypted">Deine Anmeldung bleibt auf diesem Smartphone</string>
+    <string name="youtube_sign_in_encrypted_text">Dein Passwort gibst du auf der Seite von Google ein. PixelPlayer speichert nur die Anmeldung, verschlüsselt und nur, bis du dich abmeldest.</string>
+    <string name="youtube_sign_in_continue">Weiter zu Google</string>
+    <string name="youtube_sign_in_waiting">Dein Konto wird geprüft…</string>
+    <string name="youtube_sign_in_channel_title">Kanal auswählen</string>
+    <string name="youtube_sign_in_channel_text">Dein Konto hat mehrere Kanäle, jeder mit eigener Bibliothek. Melde dich erneut an, um später zu wechseln.</string>
+    <string name="youtube_sign_in_done">Angemeldet als %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView fehlt</string>
+    <string name="youtube_sign_in_no_web_view_message">Die Seite von Google braucht es. Aktiviere oder aktualisiere es im Play Store und versuche es erneut.</string>
+    <string name="youtube_sign_in_unfinished_title">Anmeldung nicht abgeschlossen</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music wurde nicht mit deinem Konto geöffnet. Es wurde nichts gespeichert.</string>
+    <string name="youtube_sign_in_refused_title">YouTube hat die Anmeldung nicht akzeptiert</string>
+    <string name="youtube_sign_in_refused_message">Prüfe, ob sich YouTube Music mit diesem Konto öffnen lässt, und melde dich dann erneut an.</string>
+    <string name="youtube_sign_in_not_saved_title">Anmeldung konnte nicht gespeichert werden</string>
+    <string name="youtube_sign_in_not_saved_message">Dieses Smartphone kann sie gerade nicht verschlüsseln. Versuche es erneut oder starte das Smartphone vorher neu.</string>
+    <string name="youtube_sign_in_offline_message">Stelle eine Internetverbindung her, um die Anmeldung abzuschließen.</string>
+    <string name="youtube_problem_signed_out_title">Du bist abgemeldet</string>
+    <string name="youtube_problem_signed_out_message">Melde dich an, um die Inhalte deines YouTube Music-Kontos zu sehen.</string>
+    <string name="youtube_account_section">Konto</string>
+    <string name="youtube_account_search_title">YouTube Music-Konto</string>
+    <string name="youtube_account_sign_in_subtitle">Sieh deine Playlists, Likes, Alben und Empfehlungen</string>
+    <string name="youtube_account_expired">Deine YouTube-Anmeldung ist abgelaufen</string>
+    <string name="youtube_account_sign_in_again">Erneut anmelden</string>
+    <string name="youtube_account_sign_in_again_subtitle">Deine Playlists und Empfehlungen sind dann wieder da</string>
+    <string name="youtube_account_sign_out">Abmelden</string>
+    <string name="youtube_account_sign_out_subtitle">Entfernt das Konto von diesem Smartphone</string>
+    <string name="youtube_account_sign_out_title">Von YouTube Music abmelden?</string>
+    <string name="youtube_account_sign_out_message">Deine YouTube-Playlists und Empfehlungen verschwinden aus PixelPlayer. Auf diesem Smartphone gespeicherte Songs bleiben.</string>
+</resources>

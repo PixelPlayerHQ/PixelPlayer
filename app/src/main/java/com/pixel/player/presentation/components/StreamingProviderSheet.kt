@@ -46,6 +46,7 @@ fun StreamingProviderSheet(
     isJellyfinLoggedIn: Boolean = false,
     onNavigateToJellyfinDashboard: () -> Unit = {},
     isYouTubeMusicEnabled: Boolean = false,
+    youTubeAccountName: String? = null,
     onNavigateToYouTubeMusic: () -> Unit = {}
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
@@ -87,13 +88,11 @@ fun StreamingProviderSheet(
                     iconTint = Color(0xFFFF4E45),
                     title = stringResource(R.string.youtube_music),
                     badge = stringResource(R.string.youtube_beta_badge),
-                    subtitle = stringResource(
-                        if (isYouTubeMusicEnabled) {
-                            R.string.youtube_provider_subtitle_on
-                        } else {
-                            R.string.youtube_provider_subtitle_off
-                        }
-                    ),
+                    subtitle = when {
+                        !isYouTubeMusicEnabled -> stringResource(R.string.youtube_provider_subtitle_off)
+                        youTubeAccountName != null -> stringResource(R.string.youtube_sign_in_done, youTubeAccountName)
+                        else -> stringResource(R.string.youtube_provider_subtitle_on)
+                    },
                     isConnected = isYouTubeMusicEnabled,
                     onClick = { sheetCloser.close { onNavigateToYouTubeMusic() } }
                 )

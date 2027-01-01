@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.SignalCellularAlt
@@ -23,8 +26,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -37,13 +45,19 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.pixel.player.R
+import com.pixel.player.data.youtube.YouTubeAccount
+import com.pixel.player.data.youtube.YouTubeAccounts
 import com.pixel.player.data.youtube.YouTubeAudioQuality
 import com.pixel.player.data.youtube.YouTubeDataUsage
 import com.pixel.player.data.youtube.YouTubeMusicPreferences
+import com.pixel.player.di.AppScope
+import com.pixel.player.di.DispatcherProvider
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
+import com.pixel.player.presentation.screens.SettingsItem
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.SwitchSettingItem
 import com.pixel.player.presentation.screens.ThemeSelectorItem
@@ -52,17 +66,25 @@ import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
 import com.pixel.player.ui.theme.appCornerShape
+import dagger.Lazy
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Settings search keys of the rows. */
 object YouTubeMusicSettingKeys {
     const val ENABLED = "item_youtube_music_enabled"
+    const val ACCOUNT = "item_youtube_music_account"
     const val OWN_FILES = "item_youtube_music_own_files"
     const val QUALITY = "item_youtube_music_quality"
 }
@@ -75,9 +97,18 @@ data class YouTubeMusicSettings(
     val mobileQuality: YouTubeAudioQuality,
 )
 
+/** [account] is null while nobody is signed in. */
+@Immutable
+data class YouTubeAccountStatus(val account: YouTubeAccount?)
+
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class YouTubeMusicSettingsViewModel @Inject constructor(
     private val preferences: YouTubeMusicPreferences,
+    private val accounts: Lazy<YouTubeAccounts>,
+    private val signInTraces: Lazy<YouTubeSignInTraces>,
+    @AppScope private val appScope: CoroutineScope,
+    dispatchers: DispatcherProvider,
 ) : ViewModel() {
     /** Null until the settings are read, so no switch jumps when they are. */
     val settings: StateFlow<YouTubeMusicSettings?> = combine(
@@ -89,6 +120,12 @@ class YouTubeMusicSettingsViewModel @Inject constructor(
         ::YouTubeMusicSettings
     ).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Null while it is not known, and while the beta is off. */
+    val accountStatus: StateFlow<YouTubeAccountStatus?> = preferences.enabled
+        .flatMapLatest { isOn -> if (isOn) accounts.get().account.map(::YouTubeAccountStatus) else flowOf(null) }
+        .flowOn(dispatchers.io)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0), null)
+
     val usage: StateFlow<YouTubeDataUsage?> = preferences.monthlyUsage
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -98,6 +135,14 @@ class YouTubeMusicSettingsViewModel @Inject constructor(
     fun setWifiQuality(quality: YouTubeAudioQuality) = edit { setWifiQuality(quality) }
     fun setMobileQuality(quality: YouTubeAudioQuality) = edit { setMobileQuality(quality) }
 
+    /** Finishes even if the screen is closed right away. */
+    fun signOut() {
+        appScope.launch {
+            accounts.get().signOut()
+            signInTraces.get().clear()
+        }
+    }
+
     private fun edit(change: suspend YouTubeMusicPreferences.() -> Unit) {
         viewModelScope.launch { preferences.change() }
     }
@@ -106,17 +151,20 @@ class YouTubeMusicSettingsViewModel @Inject constructor(
 @Composable
 fun YouTubeMusicSettingsScreen(
     onBack: () -> Unit,
+    onSignIn: () -> Unit,
     highlightKey: String? = null,
     viewModel: YouTubeMusicSettingsViewModel = hiltViewModel(),
 ) {
     val settings = viewModel.settings.collectAsStateWithLifecycle().value
     val usage by viewModel.usage.collectAsStateWithLifecycle()
+    val accountStatus by viewModel.accountStatus.collectAsStateWithLifecycle()
     val lazyListState = rememberLazyListState()
     ScrollToSettingsHighlight(lazyListState) { key ->
         when (key) {
             YouTubeMusicSettingKeys.ENABLED -> 0
-            YouTubeMusicSettingKeys.OWN_FILES -> 1
-            YouTubeMusicSettingKeys.QUALITY -> 2
+            YouTubeMusicSettingKeys.ACCOUNT -> 1
+            YouTubeMusicSettingKeys.OWN_FILES -> 2
+            YouTubeMusicSettingKeys.QUALITY -> 3
             else -> null
         }.takeIf { settings != null }
     }
@@ -164,6 +212,16 @@ fun YouTubeMusicSettingsScreen(
                 )
             }
             if (settings.isEnabled) {
+                item(key = "account", contentType = "section") {
+                    SettingsSection(title = stringResource(R.string.youtube_account_section), icon = {}) {
+                        AccountRows(
+                            status = accountStatus,
+                            onSignIn = onSignIn,
+                            onSignOut = viewModel::signOut,
+                            modifier = Modifier.settingHighlight(YouTubeMusicSettingKeys.ACCOUNT, highlightKey)
+                        )
+                    }
+                }
                 item(key = "listening", contentType = "section") {
                     SettingsSection(title = stringResource(R.string.youtube_settings_listening), icon = {}) {
                         ExpressiveSettingsGroup {
@@ -225,6 +283,93 @@ fun YouTubeMusicSettingsScreen(
             }
         }
     }
+}
+
+/** [modifier] is for the first row. */
+@Composable
+private fun AccountRows(
+    status: YouTubeAccountStatus?,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isAskingToSignOut by rememberSaveable { mutableStateOf(false) }
+    val account = status?.account
+    ExpressiveSettingsGroup {
+        when {
+            // Holds the place of a row for the moment it takes to read the account.
+            status == null -> Spacer(Modifier.height(72.dp))
+            account == null -> SettingsItem(
+                title = stringResource(R.string.youtube_account_sign_in),
+                subtitle = stringResource(R.string.youtube_account_sign_in_subtitle),
+                leadingIcon = { RowIcon(Icons.Rounded.AccountCircle) },
+                trailingIcon = { OpenIcon() },
+                modifier = modifier,
+                onClick = onSignIn
+            )
+            else -> {
+                YouTubeAccountRow(
+                    name = account.name,
+                    supportingText = if (account.isExpired) {
+                        stringResource(R.string.youtube_account_expired)
+                    } else {
+                        account.handle
+                    },
+                    avatarUrl = account.avatarUrl,
+                    supportingColor = if (account.isExpired) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = modifier
+                )
+                if (account.isExpired) {
+                    Spacer(Modifier.height(SegmentedRowGap))
+                    SettingsItem(
+                        title = stringResource(R.string.youtube_account_sign_in_again),
+                        subtitle = stringResource(R.string.youtube_account_sign_in_again_subtitle),
+                        leadingIcon = { RowIcon(Icons.Rounded.AccountCircle) },
+                        trailingIcon = { OpenIcon() },
+                        onClick = onSignIn
+                    )
+                }
+                Spacer(Modifier.height(SegmentedRowGap))
+                SettingsItem(
+                    title = stringResource(R.string.youtube_account_sign_out),
+                    subtitle = stringResource(R.string.youtube_account_sign_out_subtitle),
+                    leadingIcon = { RowIcon(Icons.AutoMirrored.Rounded.Logout) },
+                    onClick = { isAskingToSignOut = true }
+                )
+            }
+        }
+    }
+    if (isAskingToSignOut && account != null) {
+        AppAlertDialog(
+            onDismissRequest = { isAskingToSignOut = false },
+            title = { Text(stringResource(R.string.youtube_account_sign_out_title)) },
+            text = { Text(stringResource(R.string.youtube_account_sign_out_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        isAskingToSignOut = false
+                        onSignOut()
+                    }
+                ) { Text(stringResource(R.string.youtube_account_sign_out)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { isAskingToSignOut = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
+    }
+}
+
+@Composable
+private fun OpenIcon() {
+    Icon(
+        Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable

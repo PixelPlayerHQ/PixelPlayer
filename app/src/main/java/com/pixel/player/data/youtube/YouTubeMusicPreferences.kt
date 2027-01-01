@@ -40,6 +40,7 @@ class YouTubeMusicPreferences @Inject constructor(
         val MOBILE_QUALITY = stringPreferencesKey("youtube_music_mobile_quality")
         val PREFER_OWN_FILES = booleanPreferencesKey("youtube_music_prefer_own_files")
         val STATIONS_FROM_HISTORY = booleanPreferencesKey("youtube_music_stations_from_history")
+        val SIGN_IN_HINT_DISMISSED = booleanPreferencesKey("youtube_music_sign_in_hint_dismissed")
         val USAGE_MONTH = stringPreferencesKey("youtube_music_usage_month")
         val USAGE_WIFI_BYTES = longPreferencesKey("youtube_music_usage_wifi_bytes")
         val USAGE_MOBILE_BYTES = longPreferencesKey("youtube_music_usage_mobile_bytes")
@@ -59,6 +60,9 @@ class YouTubeMusicPreferences @Inject constructor(
     val preferOwnFiles: Flow<Boolean> = setting { it[Keys.PREFER_OWN_FILES] ?: true }
 
     val stationsFromHistory: Flow<Boolean> = setting { it[Keys.STATIONS_FROM_HISTORY] ?: true }
+
+    /** Whether Discover no longer suggests to sign in. */
+    val signInHintDismissed: Flow<Boolean> = setting { it[Keys.SIGN_IN_HINT_DISMISSED] ?: false }
 
     /** What streaming has used in the current month. */
     val monthlyUsage: Flow<YouTubeDataUsage> = setting { it.usageIn(currentMonth()) }
@@ -81,6 +85,10 @@ class YouTubeMusicPreferences @Inject constructor(
 
     suspend fun setStationsFromHistory(enabled: Boolean) {
         dataStore.edit { it[Keys.STATIONS_FROM_HISTORY] = enabled }
+    }
+
+    suspend fun dismissSignInHint() {
+        dataStore.edit { it[Keys.SIGN_IN_HINT_DISMISSED] = true }
     }
 
     /** Adds to the current month; the first bytes of a new month replace the last one's. */

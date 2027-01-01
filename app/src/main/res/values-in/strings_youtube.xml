@@ -46,7 +46,7 @@
     <string name="youtube_retry">Coba lagi</string>
     <string name="youtube_settings_enable">Gunakan YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Menambahkan YouTube Music ke Pencarian dan stasiun ke Beranda</string>
-    <string name="youtube_settings_note">PixelPlayer tidak berafiliasi dengan YouTube. Versi beta ini tidak memakai akun dan dapat berhenti berfungsi saat YouTube mengubah sesuatu. Selama dinonaktifkan, PixelPlayer tidak menghubungi YouTube.</string>
+    <string name="youtube_settings_note">PixelPlayer tidak berafiliasi dengan YouTube. Versi beta ini tidak memerlukan akun dan dapat berhenti berfungsi saat YouTube mengubah sesuatu. Selama dinonaktifkan, PixelPlayer tidak menghubungi YouTube.</string>
     <string name="youtube_settings_listening">Mendengarkan</string>
     <string name="youtube_settings_own_files">Utamakan file saya sendiri</string>
     <string name="youtube_settings_own_files_subtitle">Jika lagu sudah ada di perangkat ini, putar file tersebut alih-alih melakukan streaming</string>
@@ -73,4 +73,16 @@
     <string name="youtube_station_starting">Memulai</string>
     <string name="youtube_open_item">Buka %1$s</string>
     <string name="youtube_play_item">Putar %1$s</string>
+    <string name="youtube_account_library">Pustaka Anda</string>
+    <string name="youtube_liked_songs">Lagu yang disukai</string>
+    <string name="youtube_account_hint">Lihat playlist dan lagu yang Anda sukai</string>
+    <string name="youtube_account_hint_dismiss">Jangan tampilkan lagi</string>
+    <string name="youtube_account_library_failed">Playlist Anda tidak dapat dimuat.</string>
+    <string name="youtube_account_more_failed">Sisanya tidak dapat dimuat.</string>
+    <string name="youtube_account_no_playlists">Belum ada playlist</string>
+    <string name="youtube_account_no_playlists_message">Playlist yang Anda buat atau simpan di YouTube Music akan muncul di sini.</string>
+    <string name="youtube_account_no_albums">Belum ada album</string>
+    <string name="youtube_account_no_albums_message">Album yang Anda simpan di YouTube Music akan muncul di sini.</string>
+    <string name="youtube_account_no_artists">Belum ada artis</string>
+    <string name="youtube_account_no_artists_message">Artis yang lagunya Anda simpan di YouTube Music akan muncul di sini.</string>
 </resources>

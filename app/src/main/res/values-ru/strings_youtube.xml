@@ -49,7 +49,7 @@
     <string name="youtube_retry">Повторить</string>
     <string name="youtube_settings_enable">Использовать YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Добавляет YouTube Music в поиск, а станции на главный экран</string>
-    <string name="youtube_settings_note">PixelPlayer не связан с YouTube. Эта бета-версия работает без аккаунта и может перестать работать, если YouTube что-то изменит. Пока функция выключена, PixelPlayer не обращается к YouTube.</string>
+    <string name="youtube_settings_note">PixelPlayer не связан с YouTube. Эта бета-версия не требует аккаунта и может перестать работать, если YouTube что-то изменит. Пока функция выключена, PixelPlayer не обращается к YouTube.</string>
     <string name="youtube_settings_listening">Прослушивание</string>
     <string name="youtube_settings_own_files">Предпочитать мои файлы</string>
     <string name="youtube_settings_own_files_subtitle">Если трек уже есть на этом устройстве, воспроизводить файл, а не потоковую версию</string>
@@ -76,4 +76,16 @@
     <string name="youtube_station_starting">Запуск</string>
     <string name="youtube_open_item">Открыть %1$s</string>
     <string name="youtube_play_item">Воспроизвести %1$s</string>
+    <string name="youtube_account_library">Ваша медиатека</string>
+    <string name="youtube_liked_songs">Избранные треки</string>
+    <string name="youtube_account_hint">Посмотрите свои плейлисты и избранное</string>
+    <string name="youtube_account_hint_dismiss">Больше не показывать</string>
+    <string name="youtube_account_library_failed">Не удалось загрузить ваши плейлисты.</string>
+    <string name="youtube_account_more_failed">Не удалось загрузить остальное.</string>
+    <string name="youtube_account_no_playlists">Пока нет плейлистов</string>
+    <string name="youtube_account_no_playlists_message">Здесь появятся плейлисты, которые вы создадите или сохраните в YouTube Music.</string>
+    <string name="youtube_account_no_albums">Пока нет альбомов</string>
+    <string name="youtube_account_no_albums_message">Здесь появятся альбомы, которые вы сохраните в YouTube Music.</string>
+    <string name="youtube_account_no_artists">Пока нет исполнителей</string>
+    <string name="youtube_account_no_artists_message">Здесь появятся исполнители, чьи треки вы сохраните в YouTube Music.</string>
 </resources>

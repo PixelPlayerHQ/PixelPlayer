@@ -1,0 +1,9 @@
+{
+  "responseContext": {"serviceTrackingParams": [{"service": "GFEEDBACK", "params": [{"key": "logged_in", "value": "0"}]}]},
+  "contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"selected": true, "content": {"sectionListRenderer": {"contents": [
+    {"itemSectionRenderer": {"contents": [{"messageRenderer": {
+      "text": {"runs": [{"text": "Looking for what you’ve liked?"}]},
+      "button": {"buttonRenderer": {"text": {"runs": [{"text": "Sign in"}]}, "navigationEndpoint": {"signInEndpoint": {"hack": true}}}}
+    }}]}}
+  ]}}}}]}}
+}

@@ -26,7 +26,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
-import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -40,7 +39,7 @@ import timber.log.Timber
  */
 @Singleton
 class InnerTubeClient internal constructor(
-    callFactory: () -> Call.Factory,
+    callFactory: () -> OkHttpClient,
     visitorFile: () -> File,
     private val elapsedMs: () -> Long,
     private val isEnabled: suspend () -> Boolean,
@@ -66,6 +65,11 @@ class InnerTubeClient internal constructor(
     )
 
     private val calls by lazy(callFactory)
+
+    /** OkHttp would send the cookies along to wherever an answer redirects. */
+    private val accountCalls by lazy {
+        calls.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    }
     private val visitorFile by lazy(visitorFile)
 
     private val visitorMutex = Mutex()
@@ -108,6 +112,19 @@ class InnerTubeClient internal constructor(
     suspend fun post(endpoint: String, client: InnerTubeClientInfo, body: JsonObject): JsonObject =
         send(endpoint, client, body, visitorData())
 
+    /** Like [post], for the account of [login]. HTTP 401 is an answer here, not an error. */
+    internal suspend fun postSigned(
+        endpoint: InnerTubeAccountEndpoint,
+        body: JsonObject,
+        login: InnerTubeLogin,
+    ): InnerTubeAccountAnswer =
+        execute(endpoint.path, InnerTubeClientInfo.WEB_REMIX, body, login.visitorData, login) { response ->
+            InnerTubeAccountAnswer(
+                body = if (response.code == 401) null else parse(endpoint.path, response),
+                setCookies = response.headers("Set-Cookie"),
+            )
+        }
+
     private suspend fun knownVisitor(): String? = visitor ?: withContext(Dispatchers.IO) {
         try {
             visitorFile.takeIf(File::exists)?.readText()?.takeIf(String::isNotBlank)
@@ -137,7 +154,16 @@ class InnerTubeClient internal constructor(
         client: InnerTubeClientInfo,
         body: JsonObject,
         visitorData: String?,
-    ): JsonObject {
+    ): JsonObject = execute(endpoint, client, body, visitorData, login = null) { parse(endpoint, it) }
+
+    private suspend fun <T> execute(
+        endpoint: String,
+        client: InnerTubeClientInfo,
+        body: JsonObject,
+        visitorData: String?,
+        login: InnerTubeLogin?,
+        read: (Response) -> T,
+    ): T {
         // The one place every request passes, whoever still waits for an answer.
         if (!isEnabled()) throw YouTubeException(YouTubeProblem.UNAVAILABLE, YOUTUBE_TURNED_OFF)
         val payload = buildJsonObject {
@@ -151,6 +177,9 @@ class InnerTubeClient internal constructor(
                     visitorData?.let { put("visitorData", it) }
                     client.context.forEach { (key, value) -> put(key, value) }
                 }
+                login?.onBehalfOfUser?.let { channel ->
+                    putJsonObject("user") { put("onBehalfOfUser", channel) }
+                }
             }
             body.forEach { (key, value) -> put(key, value) }
         }
@@ -160,11 +189,14 @@ class InnerTubeClient internal constructor(
             .header("Origin", "https://${client.host}")
             .header("X-YouTube-Client-Name", client.id.toString())
             .header("X-YouTube-Client-Version", client.version)
-            .apply { visitorData?.let { header("X-Goog-Visitor-Id", it) } }
+            .apply {
+                visitorData?.let { header("X-Goog-Visitor-Id", it) }
+                login?.headers?.forEach { (name, value) -> header(name, value) }
+            }
             .post(payload.toString().toRequestBody(JSON_TYPE))
             .build()
         return try {
-            calls.newCall(request).executeCancellable { response -> parse(endpoint, response) }
+            (if (login == null) calls else accountCalls).newCall(request).executeCancellable { read(it) }
         } catch (e: YouTubeException) {
             Timber.w("YouTube request failed: %s", e.message)
             throw e
@@ -176,7 +208,8 @@ class InnerTubeClient internal constructor(
     private fun parse(endpoint: String, response: Response): JsonObject {
         if (!response.isSuccessful) {
             val problem = when (response.code) {
-                403, 429 -> YouTubeProblem.BLOCKED
+                // Google redirects to a captcha.
+                in 300..399, 403, 429 -> YouTubeProblem.BLOCKED
                 in 500..599 -> YouTubeProblem.OFFLINE
                 else -> YouTubeProblem.CHANGED
             }

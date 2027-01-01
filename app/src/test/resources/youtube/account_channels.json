@@ -1,0 +1,33 @@
+{
+  "responseContext": {"serviceTrackingParams": [{"service": "GFEEDBACK", "params": [{"key": "logged_in", "value": "1"}]}]},
+  "actions": [{"getMultiPageMenuAction": {"menu": {"multiPageMenuRenderer": {"sections": [
+    {"accountSectionListRenderer": {"contents": [{"accountItemSectionRenderer": {"contents": [
+      {"accountItem": {
+        "accountName": {"simpleText": "Ada Example"},
+        "accountPhoto": {"thumbnails": [{"url": "https://yt3.ggpht.com/ada=s108-c-k", "width": 108, "height": 108}]},
+        "isSelected": true,
+        "channelHandle": {"simpleText": "@ada-example"},
+        "serviceEndpoint": {"selectActiveIdentityEndpoint": {"supportedTokens": [
+          {"accountSigninToken": {"signinUrl": "/signin?authuser=0"}},
+          {"datasyncIdToken": {"datasyncIdToken": "445566||"}}
+        ]}}
+      }},
+      {"accountItem": {
+        "accountName": {"runs": [{"text": "Ada's "}, {"text": "Band"}]},
+        "isSelected": false,
+        "serviceEndpoint": {"selectActiveIdentityEndpoint": {"supportedTokens": [
+          {"pageIdToken": {"pageId": "112233"}},
+          {"datasyncIdToken": {"datasyncIdToken": "112233||445566"}}
+        ]}}
+      }}
+    ]}}]}},
+    {"accountSectionListRenderer": {"contents": [{"accountItemSectionRenderer": {"contents": [
+      {"accountItem": {
+        "accountName": {"simpleText": "Another Person"},
+        "serviceEndpoint": {"selectActiveIdentityEndpoint": {"supportedTokens": [
+          {"datasyncIdToken": {"datasyncIdToken": "778899||"}}
+        ]}}
+      }}
+    ]}}]}}
+  ]}}}}]
+}

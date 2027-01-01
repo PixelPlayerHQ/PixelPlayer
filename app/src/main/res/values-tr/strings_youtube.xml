@@ -47,7 +47,7 @@
     <string name="youtube_retry">Yeniden deneyin</string>
     <string name="youtube_settings_enable">YouTube Music\'i kullan</string>
     <string name="youtube_settings_enable_subtitle">Aramaya YouTube Music\'i, Ana Sayfa\'ya istasyonları ekler</string>
-    <string name="youtube_settings_note">PixelPlayer\'ın YouTube ile bir bağlantısı yoktur. Bu beta hesap kullanmaz ve YouTube bir şeyi değiştirdiğinde çalışmayabilir. Kapalıyken PixelPlayer, YouTube\'a bağlanmaz.</string>
+    <string name="youtube_settings_note">PixelPlayer\'ın YouTube ile bir bağlantısı yoktur. Bu beta için hesap gerekmez; YouTube bir şeyi değiştirdiğinde çalışmayabilir. Kapalıyken PixelPlayer, YouTube\'a bağlanmaz.</string>
     <string name="youtube_settings_listening">Dinleme</string>
     <string name="youtube_settings_own_files">Kendi dosyalarımı tercih et</string>
     <string name="youtube_settings_own_files_subtitle">Şarkı zaten bu cihazdaysa akış yerine o dosyayı oynatır</string>
@@ -74,4 +74,16 @@
     <string name="youtube_station_starting">Başlatılıyor</string>
     <string name="youtube_open_item">%1$s öğesini aç</string>
     <string name="youtube_play_item">%1$s öğesini oynat</string>
+    <string name="youtube_account_library">Kitaplığınız</string>
+    <string name="youtube_liked_songs">Beğenilen şarkılar</string>
+    <string name="youtube_account_hint">Çalma listelerinizi ve beğenilerinizi görün</string>
+    <string name="youtube_account_hint_dismiss">Bir daha gösterme</string>
+    <string name="youtube_account_library_failed">Çalma listeleriniz yüklenemedi.</string>
+    <string name="youtube_account_more_failed">Geri kalanı yüklenemedi.</string>
+    <string name="youtube_account_no_playlists">Henüz çalma listesi yok</string>
+    <string name="youtube_account_no_playlists_message">YouTube Music\'te oluşturduğunuz veya kaydettiğiniz çalma listeleri burada görünür.</string>
+    <string name="youtube_account_no_albums">Henüz albüm yok</string>
+    <string name="youtube_account_no_albums_message">YouTube Music\'te kaydettiğiniz albümler burada görünür.</string>
+    <string name="youtube_account_no_artists">Henüz sanatçı yok</string>
+    <string name="youtube_account_no_artists_message">YouTube Music\'te şarkılarını kaydettiğiniz sanatçılar burada görünür.</string>
 </resources>

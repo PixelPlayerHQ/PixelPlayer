@@ -5,6 +5,8 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.youtube.YouTubeAccount
+import com.pixel.player.data.youtube.YouTubeAccounts
 import com.pixel.player.data.youtube.YouTubeIds
 import com.pixel.player.data.youtube.YouTubeLibrary
 import com.pixel.player.data.youtube.YouTubeMusicCatalog
@@ -13,11 +15,13 @@ import com.pixel.player.data.youtube.YouTubeProblem
 import com.pixel.player.data.youtube.YouTubeRadio
 import com.pixel.player.data.youtube.YouTubeStation
 import com.pixel.player.data.youtube.YouTubeStations
+import com.pixel.player.data.youtube.model.YouTubeAlbum
 import com.pixel.player.data.youtube.model.YouTubeArtistPage
 import com.pixel.player.data.youtube.model.YouTubeBrowseTarget
 import com.pixel.player.data.youtube.model.YouTubeCollectionPage
 import com.pixel.player.data.youtube.model.YouTubeFeed
 import com.pixel.player.data.youtube.model.YouTubeTrack
+import com.pixel.player.data.youtube.collectionRest
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
@@ -27,6 +31,7 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,9 +39,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.takeWhile
+import kotlinx.coroutines.flow.withIndex
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,6 +76,7 @@ class YouTubeCollectionViewModel @Inject constructor(
     private val catalog: dagger.Lazy<YouTubeMusicCatalog>,
     private val library: dagger.Lazy<YouTubeLibrary>,
     private val preferences: YouTubeMusicPreferences,
+    private val accounts: dagger.Lazy<YouTubeAccounts>,
 ) : ViewModel() {
     private val browseId: String = checkNotNull(savedState["browseId"])
 
@@ -78,8 +91,33 @@ class YouTubeCollectionViewModel @Inject constructor(
     val savedIds: StateFlow<Set<String>> = library.get().observeSavedIds()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
+    /** How much of an album the user has. Null for a playlist, and while nothing of it or not all songs are there. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val completion: StateFlow<AlbumCompletion?> = state
+        .map { load ->
+            (load as? YouTubeLoad.Ready)?.value
+                ?.takeIf { it.isComplete && it.page.header is YouTubeAlbum }
+                ?.rows?.map { it.track }
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { tracks ->
+            if (tracks.isNullOrEmpty()) flowOf(null) else library.get().observeCompletion(tracks)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     init {
         load()
+        // Playlists can be private. Albums are the same for everyone.
+        if (!browseId.startsWith(ALBUM_PREFIX)) {
+            viewModelScope.launch {
+                accounts.get().onChange {
+                    loadJob?.cancelAndJoin()
+                    // Not while rows are looked up, which would bring the old ones back.
+                    rowsMutex.withLock { _state.value = YouTubeLoad.Loading }
+                    load()
+                }
+            }
+        }
         viewModelScope.launch {
             preferences.preferOwnFiles.collect {
                 updateShown { shown ->
@@ -100,7 +138,7 @@ class YouTubeCollectionViewModel @Inject constructor(
             val first = loadFromYouTube { preferences.whileEnabled { catalog.get().collection(browseId) } }
             when (first) {
                 is YouTubeLoad.Ready -> {
-                    val page = first.value
+                    val page = first.value.let { it.copy(tracks = it.tracks.of(it)) }
                     rowsMutex.withLock {
                         _state.value = YouTubeLoad.Ready(
                             YouTubeCollectionUi(
@@ -133,7 +171,7 @@ class YouTubeCollectionViewModel @Inject constructor(
                 catalog.get().collectionRest(shown.continuation, shown.rows.size) { page ->
                     updateShown { soFar ->
                         soFar.copy(
-                            rows = (soFar.rows + library.get().rowsOf(page.tracks)).toImmutableList(),
+                            rows = (soFar.rows + library.get().rowsOf(page.tracks.of(soFar.page))).toImmutableList(),
                             continuation = page.continuation
                         )
                     }
@@ -171,14 +209,35 @@ class YouTubeCollectionViewModel @Inject constructor(
         }
     }
 
-    /** Saves those [songs] that stream. The user's own files are in the library already. */
+    /**
+     * Saves those [songs] that stream. Of an album the ones the user has a file of are left out,
+     * also when the page doesn't play the files.
+     */
     fun save(songs: List<Song>) {
-        viewModelScope.launch { library.get().save(songs.streamed()) }
+        val shown = (_state.value as? YouTubeLoad.Ready)?.value
+        viewModelScope.launch {
+            val files = if (shown?.page?.header is YouTubeAlbum) {
+                library.get().ownCopies(shown.rows.map { it.track }).keys
+            } else {
+                emptySet()
+            }
+            library.get().save(songs.streamed().filter { YouTubeIds.videoIdOf(it.contentUriString) !in files })
+        }
     }
 
     fun remove(songs: List<Song>) {
         viewModelScope.launch { library.get().remove(songs.streamed().map { it.id }) }
     }
+
+    private companion object {
+        const val ALBUM_PREFIX = "MPREb_"
+    }
+}
+
+/** These tracks of [page] with its album, which decides the album in the library that they belong to. */
+private fun List<YouTubeTrack>.of(page: YouTubeCollectionPage): List<YouTubeTrack> {
+    val album = page.albumRef() ?: return this
+    return map { it.copy(album = album) }
 }
 
 internal fun YouTubeCollectionUi.songs(): ImmutableList<Song> = rows.map { it.song }.toImmutableList()
@@ -235,6 +294,7 @@ class YouTubeBrowseViewModel @Inject constructor(
     private val catalog: dagger.Lazy<YouTubeMusicCatalog>,
     private val library: dagger.Lazy<YouTubeLibrary>,
     private val preferences: YouTubeMusicPreferences,
+    private val accounts: dagger.Lazy<YouTubeAccounts>,
 ) : ViewModel() {
     private val target = YouTubeBrowseTarget(
         browseId = checkNotNull(savedState["browseId"]),
@@ -248,8 +308,39 @@ class YouTubeBrowseViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, YouTubeLoad.Loading)
     private var loadJob: Job? = null
 
+    private val _isClosed = MutableStateFlow(false)
+
+    /** The page came from the recommendations of an account that isn't there any more. */
+    val isClosed: StateFlow<Boolean> = _isClosed.asStateFlow()
+
     init {
         load()
+        if (target.isPersonal) viewModelScope.launch { followAccount() }
+    }
+
+    /**
+     * Another person must not see what was recommended to the one before, not even the title. The
+     * same one only has to sign in again when YouTube asks for it, and then goes on here.
+     */
+    private suspend fun followAccount() {
+        var owner: YouTubeAccount? = null
+        accounts.get().account.withIndex().takeWhile { !_isClosed.value }.collect { (index, account) ->
+            if (index == 0) {
+                owner = account
+                return@collect
+            }
+            if (account != null && account.name == owner?.name && account.handle == owner?.handle) {
+                load()
+                // YouTube may not have this page for the new sign-in.
+                loadJob?.invokeOnCompletion {
+                    if (feed.value == YouTubeLoad.Failed(YouTubeProblem.UNAVAILABLE)) _isClosed.value = true
+                }
+            } else {
+                loadJob?.cancel()
+                feed.value = YouTubeLoad.Loading
+                _isClosed.value = true
+            }
+        }
     }
 
     fun load() {
@@ -260,6 +351,9 @@ class YouTubeBrowseViewModel @Inject constructor(
         }
     }
 }
+
+/** Runs [action] when the user signs in or out, or the sign-in expires. Nothing personal may stay on a page then. */
+private suspend fun YouTubeAccounts.onChange(action: suspend () -> Unit): Unit = account.drop(1).collect { action() }
 
 /** What is loaded, with the songs its tracks play: again when the user wants their own files or not. */
 @OptIn(ExperimentalCoroutinesApi::class)

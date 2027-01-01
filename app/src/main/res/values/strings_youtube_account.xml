@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The optional sign-in to YouTube Music -->
+    <string name="youtube_account_sign_in">Sign in</string>
+    <string name="youtube_sign_in_brings">What you get</string>
+    <string name="youtube_sign_in_library">Your YouTube Music library</string>
+    <string name="youtube_sign_in_library_text">Your playlists, liked songs, albums and artists, next to your own music.</string>
+    <string name="youtube_sign_in_recommendations">Recommendations for you</string>
+    <string name="youtube_sign_in_recommendations_text">Discover shows what YouTube Music picks for your account.</string>
+    <string name="youtube_sign_in_promises">Good to know</string>
+    <string name="youtube_sign_in_reads">PixelPlayer only reads</string>
+    <string name="youtube_sign_in_reads_text">Nothing changes on YouTube: no likes, no edited playlists, no listening history.</string>
+    <string name="youtube_sign_in_streams">Songs stream without your account</string>
+    <string name="youtube_sign_in_streams_text">Search and stations don\'t use it either.</string>
+    <string name="youtube_sign_in_encrypted">Your sign-in stays on this phone</string>
+    <string name="youtube_sign_in_encrypted_text">You enter your password on Google\'s page. PixelPlayer keeps only the sign-in, encrypted, until you sign out.</string>
+    <string name="youtube_sign_in_continue">Continue to Google</string>
+    <string name="youtube_sign_in_waiting">Checking your account…</string>
+    <string name="youtube_sign_in_channel_title">Choose a channel</string>
+    <string name="youtube_sign_in_channel_text">Your account has more than one channel, each with its own library. To switch later, sign in again.</string>
+    <!-- %1$s: name of the YouTube channel -->
+    <string name="youtube_sign_in_done">Signed in as %1$s</string>
+
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView is missing</string>
+    <string name="youtube_sign_in_no_web_view_message">Google\'s page needs it. Turn it on or update it in the Play Store, then try again.</string>
+    <string name="youtube_sign_in_unfinished_title">Sign-in didn\'t finish</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music didn\'t open with your account. Nothing was saved.</string>
+    <string name="youtube_sign_in_refused_title">YouTube didn\'t accept the sign-in</string>
+    <string name="youtube_sign_in_refused_message">Check that this account can open YouTube Music, then sign in again.</string>
+    <string name="youtube_sign_in_not_saved_title">Couldn\'t save the sign-in</string>
+    <string name="youtube_sign_in_not_saved_message">This phone can\'t encrypt it right now. Try again, or restart the phone first.</string>
+    <string name="youtube_sign_in_offline_message">Connect to the internet to finish signing in.</string>
+
+    <!-- A page that needs the account -->
+    <string name="youtube_problem_signed_out_title">You\'re signed out</string>
+    <string name="youtube_problem_signed_out_message">Sign in to see what\'s in your YouTube Music account.</string>
+
+    <!-- Settings -->
+    <string name="youtube_account_section">Account</string>
+    <string name="youtube_account_search_title">YouTube Music account</string>
+    <string name="youtube_account_sign_in_subtitle">See your playlists, likes, albums and recommendations</string>
+    <string name="youtube_account_expired">Your YouTube sign-in has ended</string>
+    <string name="youtube_account_sign_in_again">Sign in again</string>
+    <string name="youtube_account_sign_in_again_subtitle">Your playlists and recommendations come back</string>
+    <string name="youtube_account_sign_out">Sign out</string>
+    <string name="youtube_account_sign_out_subtitle">Removes the account from this phone</string>
+    <string name="youtube_account_sign_out_title">Sign out of YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Your YouTube playlists and recommendations disappear from PixelPlayer. Songs saved on this phone stay.</string>
+</resources>

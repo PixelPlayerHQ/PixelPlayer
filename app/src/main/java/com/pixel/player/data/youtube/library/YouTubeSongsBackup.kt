@@ -110,6 +110,7 @@ class YouTubeSongsBackup @Inject constructor(
         album?.let {
             addProperty("album", it.title)
             addProperty("albumBrowseId", it.browseId)
+            it.artist?.let { artist -> addProperty("albumArtist", artist) }
         }
         addProperty("durationMs", durationMs)
         thumbnailUrl?.let { addProperty("thumbnailUrl", it) }
@@ -131,7 +132,11 @@ class YouTubeSongsBackup @Inject constructor(
             artists = artists.filter { it.isJsonObject }.map { it.asJsonObject }.mapNotNull { artist ->
                 artist.string("name")?.let { YouTubeArtistRef(it, artist.string("browseId")) }
             },
-            album = if (album != null && albumBrowseId != null) YouTubeAlbumRef(album, albumBrowseId) else null,
+            album = if (album != null && albumBrowseId != null) {
+                YouTubeAlbumRef(album, albumBrowseId, string("albumArtist"))
+            } else {
+                null
+            },
             durationMs = string("durationMs")?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
             thumbnailUrl = string("thumbnailUrl"),
             isExplicit = boolean("isExplicit"),

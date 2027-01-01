@@ -49,7 +49,7 @@
     <string name="youtube_retry">Zkusit znovu</string>
     <string name="youtube_settings_enable">Používat YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Přidá YouTube Music do hledání a stanice na domovskou obrazovku</string>
-    <string name="youtube_settings_note">PixelPlayer není nijak spojen s YouTube. Tato beta funguje bez účtu a může přestat fungovat, když YouTube něco změní. Když je vypnutá, PixelPlayer se k YouTube nepřipojuje.</string>
+    <string name="youtube_settings_note">PixelPlayer není nijak spojen s YouTube. Tato beta nevyžaduje účet a může přestat fungovat, když YouTube něco změní. Když je vypnutá, PixelPlayer se k YouTube nepřipojuje.</string>
     <string name="youtube_settings_listening">Poslech</string>
     <string name="youtube_settings_own_files">Upřednostnit vlastní soubory</string>
     <string name="youtube_settings_own_files_subtitle">Když už je skladba v tomto zařízení, přehraje se její soubor a nebude se streamovat</string>
@@ -76,4 +76,16 @@
     <string name="youtube_station_starting">Spouští se</string>
     <string name="youtube_open_item">Otevřít %1$s</string>
     <string name="youtube_play_item">Přehrát %1$s</string>
+    <string name="youtube_account_library">Vaše knihovna</string>
+    <string name="youtube_liked_songs">Oblíbené skladby</string>
+    <string name="youtube_account_hint">Zobrazte si své playlisty a oblíbené skladby</string>
+    <string name="youtube_account_hint_dismiss">Už nezobrazovat</string>
+    <string name="youtube_account_library_failed">Vaše playlisty se nepodařilo načíst.</string>
+    <string name="youtube_account_more_failed">Zbytek se nepodařilo načíst.</string>
+    <string name="youtube_account_no_playlists">Zatím žádné playlisty</string>
+    <string name="youtube_account_no_playlists_message">Tady se zobrazí playlisty, které v YouTube Music vytvoříte nebo uložíte.</string>
+    <string name="youtube_account_no_albums">Zatím žádná alba</string>
+    <string name="youtube_account_no_albums_message">Tady se zobrazí alba, která si uložíte v YouTube Music.</string>
+    <string name="youtube_account_no_artists">Zatím žádní interpreti</string>
+    <string name="youtube_account_no_artists_message">Tady se zobrazí interpreti, jejichž skladby si uložíte v YouTube Music.</string>
 </resources>

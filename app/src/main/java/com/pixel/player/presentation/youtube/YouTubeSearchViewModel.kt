@@ -4,9 +4,13 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixel.player.data.youtube.YouTubeAccount
+import com.pixel.player.data.youtube.YouTubeAccounts
 import com.pixel.player.data.youtube.YouTubeLibrary
+import com.pixel.player.data.youtube.YouTubeLibraryKind
 import com.pixel.player.data.youtube.YouTubeMusicCatalog
 import com.pixel.player.data.youtube.YouTubeMusicPreferences
+import com.pixel.player.data.youtube.YouTubeProblem
 import com.pixel.player.data.youtube.library.RecordingTitle
 import com.pixel.player.data.youtube.model.YouTubeItem
 import com.pixel.player.data.youtube.model.YouTubeMood
@@ -29,6 +33,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
@@ -75,7 +80,8 @@ class YouTubeSearchViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     private val catalog: dagger.Lazy<YouTubeMusicCatalog>,
     private val library: dagger.Lazy<YouTubeLibrary>,
-    preferences: YouTubeMusicPreferences,
+    private val accounts: dagger.Lazy<YouTubeAccounts>,
+    private val preferences: YouTubeMusicPreferences,
 ) : ViewModel() {
 
     /** Null until the setting is read. */
@@ -213,9 +219,67 @@ class YouTubeSearchViewModel @Inject constructor(
     val discover: StateFlow<YouTubeLoad<YouTubeDiscoverUi>> = _discover.asStateFlow()
     private var discoverJob: Job? = null
 
-    /** Called when Discover comes on screen. Loads it once, and again after a failure. */
+    private val _accountSection = MutableStateFlow<YouTubeAccountSection>(YouTubeAccountSection.Unknown)
+
+    /** The account's library in Discover. It loads beside the feed, and neither waits for the other. */
+    val accountSection: StateFlow<YouTubeAccountSection> = _accountSection.asStateFlow()
+    private var accountSectionJob: Job? = null
+
+    private val _accountChanges = MutableStateFlow(0)
+
+    /** Goes up when Discover has to be loaded for another account; 1 is the one it starts with. */
+    val accountChanges: StateFlow<Int> = _accountChanges.asStateFlow()
+
+    /** Whether Discover ends with the suggestion to sign in. */
+    val isSignInHintShown: StateFlow<Boolean> =
+        combine(_accountSection, preferences.signInHintDismissed) { section, isDismissed ->
+            section == YouTubeAccountSection.SignedOut && !isDismissed
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun dismissSignInHint() {
+        viewModelScope.launch { preferences.dismissSignInHint() }
+    }
+
+    /** Takes what belongs to the account before off the screen. Discover asks for the rest itself. */
+    private fun onAccount(account: YouTubeAccount?) {
+        accountSectionJob?.cancel()
+        _accountSection.value = when {
+            account == null -> YouTubeAccountSection.SignedOut
+            account.isExpired -> YouTubeAccountSection.Expired
+            else -> YouTubeAccountSection.Loading
+        }
+        // The first one is the account the feed is loading for already.
+        if (_accountChanges.value > 0) {
+            discoverJob?.cancel()
+            _discover.value = YouTubeLoad.Loading
+        }
+        _accountChanges.value++
+    }
+
+    private fun loadAccountSection() {
+        val section = _accountSection.value
+        val isMissing = section == YouTubeAccountSection.Loading || section == YouTubeAccountSection.Failed
+        if (!isMissing || accountSectionJob?.isActive == true) return
+        _accountSection.value = YouTubeAccountSection.Loading
+        accountSectionJob = viewModelScope.launch {
+            val page = loadFromYouTube { accounts.get().library(YouTubeLibraryKind.PLAYLISTS) }
+            _accountSection.value = when {
+                page is YouTubeLoad.Ready -> YouTubeAccountSection.Ready(page.value.items.withoutLikedSongs())
+                page == YouTubeLoad.Failed(YouTubeProblem.SIGNED_OUT) -> YouTubeAccountSection.Expired
+                else -> YouTubeAccountSection.Failed
+            }
+        }
+    }
+
+    /** Called when Discover comes on screen. Loads what is missing, also after a failure. */
     fun loadDiscover() {
-        if (!isYouTubeScope.value || discoverJob?.isActive == true || _discover.value is YouTubeLoad.Ready) return
+        if (!isYouTubeScope.value) return
+        loadAccountSection()
+        loadFeed()
+    }
+
+    private fun loadFeed() {
+        if (discoverJob?.isActive == true || _discover.value is YouTubeLoad.Ready) return
         discoverJob = viewModelScope.launch {
             _discover.value = YouTubeLoad.Loading
             _discover.value = loadFromYouTube {
@@ -273,7 +337,18 @@ class YouTubeSearchViewModel @Inject constructor(
     // Last, because it uses the properties above.
     init {
         viewModelScope.launch {
-            isYouTubeScope.collect { isYouTube -> if (!isYouTube) discoverJob?.cancel() }
+            isYouTubeScope.collect { isYouTube ->
+                if (!isYouTube) {
+                    discoverJob?.cancel()
+                    accountSectionJob?.cancel()
+                }
+            }
+        }
+        viewModelScope.launch {
+            // Nobody looks into the account before YouTube Music is on screen. From then on it is
+            // followed everywhere, so that nothing of it is left to see after signing out.
+            isYouTubeScope.first { it }
+            accounts.get().account.collect { onAccount(it) }
         }
         viewModelScope.launch {
             combine(isYouTubeScope, query, filter, attempt) { isYouTube, query, filter, attempt ->

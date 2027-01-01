@@ -100,6 +100,7 @@ import com.pixel.player.presentation.components.SongListMaxWidth
 import com.pixel.player.presentation.components.ShimmerHost
 import com.pixel.player.presentation.settings.search.ProvideSettingsHighlight
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.presentation.youtube.LocalOpenYouTubeSignIn
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 
 @OptIn(UnstableApi::class)
@@ -139,7 +140,14 @@ fun AppNavigation(
     SideEffect(onStartScreenComposed)
     val backBridge = rememberNavHostBackBridge(BACK_GESTURE_SHARE)
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    CompositionLocalProvider(LocalScreenMotion provides screenMotion, *backBridge) {
+    val openYouTubeSignIn = remember<() -> Unit>(navController) {
+        { navController.navigateSafely(Screen.YouTubeSignIn.route) }
+    }
+    CompositionLocalProvider(
+        LocalScreenMotion provides screenMotion,
+        LocalOpenYouTubeSignIn provides openYouTubeSignIn,
+        *backBridge
+    ) {
         NavHost(
             navController = navController,
             startDestination = initialRoute,
@@ -699,9 +707,18 @@ fun AppNavigation(
                     ProvideSettingsHighlight(highlightKey) {
                         com.pixel.player.presentation.youtube.YouTubeMusicSettingsScreen(
                             onBack = { navController.popBackStackFrom(entry) },
+                            onSignIn = openYouTubeSignIn,
                             highlightKey = highlightKey
                         )
                     }
+                }
+            }
+            composable(Screen.YouTubeSignIn.route) { entry ->
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    com.pixel.player.presentation.youtube.YouTubeSignInScreen(
+                        playerViewModel = playerViewModel,
+                        onBack = { navController.popBackStackFrom(entry) }
+                    )
                 }
             }
             composable(
@@ -736,6 +753,14 @@ fun AppNavigation(
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SongListMaxWidth) {
                     com.pixel.player.presentation.youtube.YouTubeBrowseScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
+            composable(Screen.YouTubeAccountLibrary.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SongListMaxWidth) {
+                    com.pixel.player.presentation.youtube.YouTubeAccountLibraryScreen(
                         navController = navController,
                         playerViewModel = playerViewModel
                     )

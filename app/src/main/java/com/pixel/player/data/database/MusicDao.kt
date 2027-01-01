@@ -118,6 +118,16 @@ data class LocalAlbumGroupingSource(
     val parentDirectoryPath: String?,
 )
 
+/** An album with files on the device that may be the one some songs of YouTube Music are from. */
+data class LocalAlbumMatch(
+    val id: Long,
+    val title: String,
+    val titleKey: String,
+    val artistName: String,
+    val albumArtist: String?,
+    val localSongCount: Int,
+)
+
 /**
  * Single-pass audio aggregates for the diagnostic performance report.
  * Computed in one SQL pass so it stays cheap even on large libraries —
@@ -615,6 +625,38 @@ interface MusicDao {
         AND """ + IN_INCLUDED_FOLDER + """
     """)
     suspend fun getLocalSongsByTitleKeys(titleKeys: List<String>): List<SongEntity>
+
+    /** [getLocalSongsByTitleKeys], again whenever songs change. */
+    @Transaction
+    @Query("SELECT " + SONG_LIST_PROJECTION + """
+        FROM songs
+        WHERE title_key IN (:titleKeys) AND source_type = 0
+        AND """ + IN_INCLUDED_FOLDER + """
+    """)
+    fun observeLocalSongsByTitleKeys(titleKeys: List<String>): Flow<List<SongEntity>>
+
+    /** The albums with files on the device whose title has one of [titleKeys], see [AlbumEntity.titleKey]. */
+    @Query("""
+        SELECT albums.id AS id, albums.title AS title, albums.title_key AS titleKey,
+            albums.artist_name AS artistName, albums.album_artist AS albumArtist,
+            (SELECT COUNT(*) FROM songs WHERE songs.album_id = albums.id AND songs.source_type = 0) AS localSongCount
+        FROM albums
+        WHERE albums.title_key IN (:titleKeys)
+            AND EXISTS (SELECT 1 FROM songs WHERE songs.album_id = albums.id AND songs.source_type = 0)
+    """)
+    suspend fun getLocalAlbumsByTitleKeys(titleKeys: List<String>): List<LocalAlbumMatch>
+
+    @Query("UPDATE songs SET album_id = :albumId, album_name = :title, album_name_folded = :titleFolded WHERE id IN (:songIds)")
+    suspend fun moveSongsToAlbum(
+        songIds: List<Long>,
+        albumId: Long,
+        title: String,
+        titleFolded: String = foldText(title)
+    )
+
+    /** Those of [albumIds] that have other songs than saved ones of YouTube Music, which only follow those. */
+    @Query("SELECT DISTINCT album_id FROM songs WHERE album_id IN (:albumIds) AND source_type != 7")
+    suspend fun getAlbumIdsOfOwnSongs(albumIds: List<Long>): List<Long>
 
     /**
      * Deletes [songIds] for good, with their likes and lyrics, and the custom images of the

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="other">Bạn có %1$d trên %2$d bài hát</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Lưu %1$d bài</string>
+    <string name="youtube_album_download_missing">Tải %1$d bài</string>
+    <string name="youtube_album_all_owned">Bạn có trọn album</string>
+    <string name="youtube_album_complete">Hoàn thiện album</string>
+    <string name="youtube_album_searching">Đang tìm album này trên YouTube Music</string>
+    <string name="youtube_album_not_found">Không tìm thấy album này trên YouTube Music</string>
+</resources>

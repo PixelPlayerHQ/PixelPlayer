@@ -46,7 +46,7 @@
     <string name="youtube_retry">Thử lại</string>
     <string name="youtube_settings_enable">Dùng YouTube Music</string>
     <string name="youtube_settings_enable_subtitle">Thêm YouTube Music vào Tìm kiếm và các đài vào Trang chủ</string>
-    <string name="youtube_settings_note">PixelPlayer không liên kết với YouTube. Bản beta này không dùng tài khoản và có thể ngừng hoạt động khi YouTube thay đổi. Khi tính năng này tắt, PixelPlayer không kết nối với YouTube.</string>
+    <string name="youtube_settings_note">PixelPlayer không liên kết với YouTube. Bản beta này không cần tài khoản và có thể ngừng hoạt động khi YouTube thay đổi. Khi tính năng này tắt, PixelPlayer không kết nối với YouTube.</string>
     <string name="youtube_settings_listening">Nghe nhạc</string>
     <string name="youtube_settings_own_files">Ưu tiên tệp của tôi</string>
     <string name="youtube_settings_own_files_subtitle">Khi bài hát đã có trên thiết bị này, phát tệp đó thay vì phát trực tuyến</string>
@@ -73,4 +73,16 @@
     <string name="youtube_station_starting">Đang bắt đầu</string>
     <string name="youtube_open_item">Mở %1$s</string>
     <string name="youtube_play_item">Phát %1$s</string>
+    <string name="youtube_account_library">Thư viện của bạn</string>
+    <string name="youtube_liked_songs">Bài hát đã thích</string>
+    <string name="youtube_account_hint">Xem danh sách phát và bài hát đã thích của bạn</string>
+    <string name="youtube_account_hint_dismiss">Không hiện lại</string>
+    <string name="youtube_account_library_failed">Không thể tải danh sách phát của bạn.</string>
+    <string name="youtube_account_more_failed">Không thể tải phần còn lại.</string>
+    <string name="youtube_account_no_playlists">Chưa có danh sách phát nào</string>
+    <string name="youtube_account_no_playlists_message">Danh sách phát bạn tạo hoặc lưu trong YouTube Music sẽ xuất hiện tại đây.</string>
+    <string name="youtube_account_no_albums">Chưa có album nào</string>
+    <string name="youtube_account_no_albums_message">Album bạn lưu trong YouTube Music sẽ xuất hiện tại đây.</string>
+    <string name="youtube_account_no_artists">Chưa có nghệ sĩ nào</string>
+    <string name="youtube_account_no_artists_message">Nghệ sĩ có bài hát được bạn lưu trong YouTube Music sẽ xuất hiện tại đây.</string>
 </resources>

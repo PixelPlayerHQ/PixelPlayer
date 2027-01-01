@@ -318,6 +318,32 @@ class RestoreExecutorTest {
         coVerify(exactly = 1) { youTubeSongs.undoRestore(any()) }
     }
 
+    @Test
+    fun `songs of YouTube Music that can't be taken out are taken out at the next start, before their sections are put back`() = runTest {
+        saveLikedSong { throw IOException("No space left on device") }
+        coEvery { youTubeSongs.undoRestore(any()) } throws IOException("database is locked")
+
+        val result = executor().execute(backupWithYouTubeSongs(), plan(BackupSection.FAVORITES)) { }
+
+        assertFalse(assertInstanceOf(RestoreResult.PartialFailure::class.java, result).rolledBack)
+        assertTrue(RestoreJournal.isInterrupted(context))
+
+        // Another restore must not forget them either.
+        assertInstanceOf(
+            RestoreResult.TotalFailure::class.java,
+            executor().execute(backupWithYouTubeSongs(), plan(BackupSection.EQUALIZER)) { }
+        )
+        assertEquals("old ${BackupSection.EQUALIZER.key}", equalizerSettings.data)
+
+        var favoritesWhenTakenOut: String? = null
+        coEvery { youTubeSongs.undoRestore(listOf("$likedId")) } answers { favoritesWhenTakenOut = favorites.data }
+        executor().undoInterrupted()
+
+        assertTrue(favoritesWhenTakenOut != null && favoritesWhenTakenOut != "old ${BackupSection.FAVORITES.key}")
+        assertEquals("old ${BackupSection.FAVORITES.key}", favorites.data)
+        assertFalse(RestoreJournal.isInterrupted(context))
+    }
+
     /** An unpacked backup whose sections hold "new <key>". */
     private fun backup(): UnpackedBackup {
         val directory = File(tempDir, "unpacked").apply { mkdirs() }

@@ -51,7 +51,12 @@ class RestoreExecutor @Inject constructor(
     ): RestoreResult = withContext(Dispatchers.IO + NonCancellable) {
         val result = pendingRestores.pausedDuring {
             undoStartedSections()
-            restoreSections(backup, plan, onProgress)
+            if (journal.addedSongIds.isEmpty()) {
+                restoreSections(backup, plan, onProgress)
+            } else {
+                // Still to be taken out. The songs of another restore would be noted in their place.
+                RestoreResult.TotalFailure(userText(R.string.restore_error_snapshot))
+            }
         }
         pendingRestores.start()
         result
@@ -69,10 +74,11 @@ class RestoreExecutor @Inject constructor(
         if (sections.isEmpty()) return true
         Timber.tag(TAG).w("Undoing an unfinished restore of ${sections.joinToString { it.key }}")
         // First: the likes and lyrics that go with these songs are put back with their sections.
-        val songsRemoved = removeAddedSongs()
+        // Without this, the sections stay as they are, so that the next attempt has the same order.
+        if (!removeAddedSongs()) return false
         val undone = journal.rollBack()
         applyRestoredEqualizer(sections)
-        return undone && songsRemoved
+        return undone
     }
 
     private suspend fun removeAddedSongs(): Boolean {

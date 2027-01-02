@@ -444,14 +444,19 @@ bool Engine::feed(Voice& voice) {
       const ReadResult result = voice.samples().read(voice.decoded);
       if (result != ReadResult::kSamples) {
         voice.isPending = result == ReadResult::kPending;
-        voice.isBroken = result == ReadResult::kFailed;
+        if (result == ReadResult::kFailed) voice.error = voice.remote->error();
         voice.isDecoded = result == ReadResult::kEnd;
         return false;
       }
     }
     const Span slice = {voice.decoded.samples, std::min(voice.decoded.frames, kSliceFrames)};
     voice.decoded = {slice.samples + slice.frames * 2, voice.decoded.frames - slice.frames};
-    voice.resampled = voice.resampler ? voice.resampler->convert(slice) : slice;
+    if (!voice.resampler) {
+      voice.resampled = slice;
+    } else if (!voice.resampler->convert(slice, voice.resampled)) {
+      voice.error = "The sample rate can not be changed";
+      return false;
+    }
   }
   const auto written = static_cast<int>(voice.ring.write(voice.resampled.samples, static_cast<size_t>(voice.resampled.frames)));
   voice.resampled = {voice.resampled.samples + written * 2, voice.resampled.frames - written};
@@ -495,7 +500,7 @@ bool Engine::fill(Voice& voice) {
   while (feed(voice)) {
     if (hasRequests_.load(std::memory_order_acquire)) return false;
   }
-  if (voice.isBroken) {
+  if (!voice.error.empty()) {
     giveUp(voice);
     return false;
   }
@@ -510,10 +515,10 @@ bool Engine::fill(Voice& voice) {
   return true;
 }
 
-/** The server does not send the rest of the song. */
+/** The rest of the song can not be played. */
 void Engine::giveUp(Voice& voice) {
   const Source source = voice.source;
-  const std::string error = voice.remote->error();
+  const std::string error = voice.error;
   if (&voice == next_) {
     dropNext();
     nextSource_.reset();

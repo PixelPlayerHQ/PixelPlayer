@@ -63,7 +63,8 @@ struct Voice {
   bool isDecoded = false;
   /** The next samples have not come from the server yet. */
   bool isPending = false;
-  bool isBroken = false;
+  /** Why it does not go on, if something is wrong. */
+  std::string error;
   bool isSent = false;
   /** Whether the app knows that this song plays; a seek makes a new voice of the same song. */
   bool isAnnounced = false;

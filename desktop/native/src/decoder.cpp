@@ -16,6 +16,21 @@ const AVChannelLayout kStereo = AV_CHANNEL_LAYOUT_STEREO;
 /** A lossy frame only decodes right with what comes before it: MP3's bit reservoir, AAC's SBR, Opus's prediction. */
 constexpr int64_t kSeekMarginMs = 300;
 
+/** What lies outside is a damaged header, or would take gigabytes to convert. */
+constexpr int kMinRate = 1'000, kMaxRate = 1 << 20;
+/** More than any real piece of a song becomes at once. */
+constexpr int kMaxConverted = 1 << 22;
+
+/** Returns how many frames came out into [samples], negative if that is not possible. */
+int convertAll(SwrContext* context, const uint8_t** input, int frames, std::vector<float>& samples) {
+  if (!context) return AVERROR(EINVAL);
+  const int capacity = swr_get_out_samples(context, frames);
+  if (capacity < 0 || capacity > kMaxConverted) return AVERROR(EINVAL);
+  if (samples.size() < static_cast<size_t>(capacity) * 2) samples.resize(static_cast<size_t>(capacity) * 2);
+  auto* output = reinterpret_cast<uint8_t*>(samples.data());
+  return swr_convert(context, &output, capacity, input, frames);
+}
+
 }  // namespace
 
 Decoder::~Decoder() {
@@ -49,6 +64,7 @@ std::string Decoder::start() {
   // Only the first frame tells the real rate of every format.
   if (!decodeFrame()) return "No audio in this file";
   rate_ = frame_->sample_rate;
+  if (rate_ < kMinRate || rate_ > kMaxRate) return "Unsupported sample rate";
   firstPts_ = frame_->pts;
   totalFrames_ = file_.duration({1, rate_});
   isOgg_ = strcmp(file_.format()->iformat->name, "ogg") == 0;
@@ -97,16 +113,17 @@ void Decoder::configureConverter() {
   } else {
     av_channel_layout_copy(&input, &frame_->ch_layout);
   }
-  swr_alloc_set_opts2(&converter_, &kStereo, AV_SAMPLE_FMT_FLT, rate_, &input,
-                      static_cast<AVSampleFormat>(frame_->format), frame_->sample_rate, 0, nullptr);
-  av_opt_set_double(converter_, "rematrix_maxval", 1.0, 0);
-  if (input.nb_channels == 1) {
-    // Both sides as they are; FFmpeg would take 3 dB off.
-    const double matrix[2] = {1.0, 1.0};
-    swr_set_matrix(converter_, matrix, 1);
+  if (swr_alloc_set_opts2(&converter_, &kStereo, AV_SAMPLE_FMT_FLT, rate_, &input,
+                          static_cast<AVSampleFormat>(frame_->format), frame_->sample_rate, 0, nullptr) >= 0) {
+    av_opt_set_double(converter_, "rematrix_maxval", 1.0, 0);
+    if (input.nb_channels == 1) {
+      // Both sides as they are; FFmpeg would take 3 dB off.
+      const double matrix[2] = {1.0, 1.0};
+      swr_set_matrix(converter_, matrix, 1);
+    }
+    if (swr_init(converter_) < 0) swr_free(&converter_);
   }
   av_channel_layout_uninit(&input);
-  if (swr_init(converter_) < 0) swr_free(&converter_);
   format_ = frame_->format;
   inputRate_ = frame_->sample_rate;
   av_channel_layout_copy(&layout_, &frame_->ch_layout);
@@ -117,12 +134,7 @@ Span Decoder::convert() {
       av_channel_layout_compare(&layout_, &frame_->ch_layout) != 0) {
     configureConverter();
   }
-  if (!converter_) return {};
-  const int capacity = swr_get_out_samples(converter_, frame_->nb_samples);
-  if (samples_.size() < static_cast<size_t>(capacity) * 2) samples_.resize(static_cast<size_t>(capacity) * 2);
-  auto* output = reinterpret_cast<uint8_t*>(samples_.data());
-  const int frames = swr_convert(converter_, &output, capacity,
-                                 const_cast<const uint8_t**>(frame_->extended_data), frame_->nb_samples);
+  const int frames = convertAll(converter_, const_cast<const uint8_t**>(frame_->extended_data), frame_->nb_samples, samples_);
   return {samples_.data(), std::max(0, frames)};
 }
 
@@ -180,21 +192,17 @@ Span Decoder::read() {
 }
 
 Resampler::Resampler(int from, int to) : inputRate_(from) {
-  swr_alloc_set_opts2(&context_, &kStereo, AV_SAMPLE_FMT_FLT, to, &kStereo, AV_SAMPLE_FMT_FLT, from, 0, nullptr);
+  if (swr_alloc_set_opts2(&context_, &kStereo, AV_SAMPLE_FMT_FLT, to, &kStereo, AV_SAMPLE_FMT_FLT, from, 0, nullptr) < 0) return;
   // Twice the default length: the treble up to 20 kHz stays, what lies above the new limit goes.
   av_opt_set_int(context_, "filter_size", 64, 0);
-  swr_init(context_);
+  if (swr_init(context_) < 0) swr_free(&context_);
 }
 
-Span Resampler::convert(Span input) { return run(input.samples, input.frames); }
-
-Span Resampler::run(const float* input, int frames) {
-  const int capacity = swr_get_out_samples(context_, frames);
-  if (samples_.size() < static_cast<size_t>(capacity) * 2) samples_.resize(static_cast<size_t>(capacity) * 2);
-  auto* output = reinterpret_cast<uint8_t*>(samples_.data());
+bool Resampler::run(const float* input, int frames, Span& output) {
   auto* data = reinterpret_cast<const uint8_t*>(input);
-  const int converted = swr_convert(context_, &output, capacity, input ? &data : nullptr, frames);
-  return {samples_.data(), std::max(0, converted)};
+  const int converted = convertAll(context_, input ? &data : nullptr, frames, samples_);
+  output = {samples_.data(), std::max(0, converted)};
+  return converted >= 0;
 }
 
 }  // namespace pixelplayer

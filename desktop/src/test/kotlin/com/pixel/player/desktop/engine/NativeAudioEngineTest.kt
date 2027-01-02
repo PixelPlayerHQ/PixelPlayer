@@ -228,6 +228,22 @@ class NativeAudioEngineTest {
         }
     }
 
+    @Test
+    fun `a song at a rate that nobody can hear fails and the next one plays`() {
+        val sine = make("sine.flac", "0.5*sin(2*PI*300*t)", 1)
+        for (rate in listOf(1, 2_000_000_000)) {
+            val odd = folder.resolve("odd.wav").apply { writeBytes(floatWav(rate, FloatArray(20_000) { 0.25f })) }
+            NativeAudioEngine.offline(48_000).use { engine ->
+                engine.play(source(1, odd))
+                engine.take(4_096)
+                assertWithMessage("$rate Hz").that(engine.events().filterIsInstance<EngineEvent.Failed>().map { it.token }).containsExactly(1L)
+                engine.play(source(2, sine))
+                engine.take(20_000)
+                assertThat(level(engine.take(10_000), 0, 10_000)).isWithin(0.01).of(0.5 / sqrt(2.0))
+            }
+        }
+    }
+
     /** One channel of [samples], which ffmpeg would not write as they are. */
     private fun floatWav(rate: Int, samples: FloatArray): ByteArray {
         val bytes = ByteBuffer.allocate(44 + samples.size * 4).order(ByteOrder.LITTLE_ENDIAN)

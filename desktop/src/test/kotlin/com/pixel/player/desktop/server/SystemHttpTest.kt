@@ -23,9 +23,13 @@ import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 class SystemHttpTest {
-    /** Says what it was asked, sends on to itself from /moved and never answers at /silence. */
-    private val server = object : FakeFileServer() {
+    /** Says what it was asked, sends on to itself from /moved, to its query from /302 and /307, and never answers at /silence. */
+    private class EchoServer : FakeFileServer() {
         override fun handle(exchange: HttpExchange) = when (exchange.requestURI.path) {
+            "/302", "/307" -> {
+                exchange.responseHeaders["Location"] = exchange.requestURI.rawQuery
+                exchange.send(exchange.requestURI.path.drop(1).toInt(), "text/plain", ByteArray(0))
+            }
             "/moved" -> {
                 exchange.responseHeaders["Location"] = "$url/echo"
                 exchange.send(302, "text/plain", ByteArray(0))
@@ -39,8 +43,15 @@ class SystemHttpTest {
         }
     }
 
+    private val server = EchoServer()
+    /** On another port of the same host. */
+    private val other = EchoServer()
+
     @AfterEach
-    fun close() = server.close()
+    fun close() {
+        server.close()
+        other.close()
+    }
 
     private fun problemOf(url: String, timeoutSeconds: Int = 20): HttpProblem = runBlocking {
         val failure = assertThrows<HttpFailure> { runBlocking { SystemHttp.send(HttpRequest(url, timeoutSeconds = timeoutSeconds)) } }
@@ -65,6 +76,22 @@ class SystemHttpTest {
     fun `a login that is sent on keeps its method, body and headers`() = runBlocking<Unit> {
         val request = HttpRequest("${server.url}/moved", "POST", mapOf("Authorization" to "Token"), "secret".encodeToByteArray())
         assertThat(SystemHttp.send(request).text()).isEqualTo("POST /echo Token secret")
+    }
+
+    @Test
+    fun `a login never goes to another server`() = runBlocking<Unit> {
+        for (status in listOf(302, 307)) {
+            val hop = "${server.url}/$status?${other.url}"
+            // The second step stays on the other server, which is no reason to trust it.
+            for (path in listOf("echo", "$status?${other.url}/echo")) {
+                val answer = SystemHttp.send(HttpRequest("$hop/$path", headers = mapOf("Authorization" to "Token", "Accept" to "a/b")))
+                assertWithMessage("$status to $path").that(answer.text()).isEqualTo("GET /echo null ")
+            }
+            other.requests.clear()
+            val login = HttpRequest("$hop/echo", "POST", mapOf("Authorization" to "Token"), "secret".encodeToByteArray())
+            assertThat(SystemHttp.send(login).status).isEqualTo(status)
+            assertThat(other.requests).isEmpty()
+        }
     }
 
     @Test

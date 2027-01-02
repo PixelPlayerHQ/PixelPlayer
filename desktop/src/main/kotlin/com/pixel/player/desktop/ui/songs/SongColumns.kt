@@ -58,13 +58,14 @@ data class SongColumns(
     companion object {
         /**
          * The library table in a surface of [width], which for one frame can be too narrow for any column while
-         * the window turns into the mini player. [settings] hides columns that would fit.
+         * the window turns into the mini player. [settings] hides columns that would fit. [digits] is the
+         * length of the last number.
          */
-        fun songs(width: Dp, metrics: WindowMetrics, settings: UiSettings): SongColumns {
+        fun songs(width: Dp, metrics: WindowMetrics, settings: UiSettings, digits: Int): SongColumns {
             val isNarrow = width <= 690.dp
             val isVeryNarrow = width <= 584.dp
             val inset = if (isVeryNarrow) 8.dp else if (metrics.isWide) 16.dp else 12.dp
-            val number = if (isNarrow) 32.dp else if (metrics.isWide) 48.dp else 40.dp
+            val number = maxOf(if (isNarrow) 32.dp else if (metrics.isWide) 48.dp else 40.dp, 16.dp + 8.dp * digits)
             val year = if (width <= 845.dp || !settings.showsYear) 0.dp else 64.dp
             val format = if (width <= 985.dp || !settings.showsFormat) 0.dp else 104.dp
             val favorite = if (isNarrow) 28.dp else 34.dp
@@ -101,11 +102,11 @@ data class SongColumns(
             val isNarrow = width <= 690.dp
             val isSmall = width <= 670.dp
             val inset = if (width <= 584.dp) 8.dp else 12.dp
-            val number = if (isSmall) 34.dp else 64.dp
+            val number = 64.dp
             val format = if (isNarrow) 0.dp else 140.dp
-            val favorite = if (isNarrow) 28.dp else 34.dp
-            val duration = if (isNarrow) 41.dp else 47.dp
-            val more = if (isSmall) 27.dp else 50.dp
+            val favorite = 34.dp
+            val duration = 47.dp
+            val more = 50.dp
             val share = (width - inset * 2 - number - format - favorite - duration - more).coerceAtLeast(0.dp) / 2.6f
             val titleSize = if (isSmall) 13.sp else 15.sp
             return SongColumns(

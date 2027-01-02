@@ -127,7 +127,8 @@ internal class FolderIntake(private val app: AppState, private val scope: Corout
 private fun Header() {
     Box(Modifier.fillMaxWidth().height(HeaderHeight).then(LocalWindowDrag.current)) {
         Row(
-            Modifier.padding(start = WindowMetrics.TrafficLights.width + 18.dp).height(HeaderHeight - 18.dp),
+            // As high as the room of the traffic lights, whose middle it shares.
+            Modifier.padding(start = WindowMetrics.TrafficLights.width + 18.dp).height(WindowMetrics.TrafficLights.height),
             Arrangement.spacedBy(8.dp),
             Alignment.CenterVertically,
         ) {
@@ -143,10 +144,10 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit) {
     val width = window.width.value
     val title = Type.FirstRun.copy(fontSize = (width * 0.051f).coerceIn(46f, 85f).sp)
     val cluster = minOf(window.width * 0.43f, window.height * 0.74f, 660.dp)
-    val half = (minOf(window.width, 1480.dp) - window.width * 0.16f) / 2
+    val inner = minOf(window.width * 0.84f, 1480.dp)
     val body = TextStyle(fontSize = (width * 0.014f).coerceIn(16f, 22f).sp, lineHeight = 1.48.em)
     Box(Modifier.fillMaxSize().padding(top = HeaderHeight, bottom = 40.dp), Alignment.Center) {
-        Row(Modifier.widthIn(max = 1480.dp).fillMaxWidth().padding(horizontal = window.width * 0.08f), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(inner), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Label(Strings.FirstRunTitle, title, ColorRole.Ink, maxLines = 2)
                 Label(
@@ -178,7 +179,7 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit) {
                 )
             }
             // Half of the row, or what the pictures need: then the text gives way.
-            Box(Modifier.width(maxOf(half, cluster)), Alignment.Center) { CoverCluster(Modifier.size(cluster)) }
+            Box(Modifier.width(maxOf(inner / 2, cluster)), Alignment.CenterEnd) { CoverCluster(Modifier.size(cluster)) }
         }
     }
 }

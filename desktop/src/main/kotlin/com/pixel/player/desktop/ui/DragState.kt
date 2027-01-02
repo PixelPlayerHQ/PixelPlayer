@@ -6,16 +6,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.theme.ColorRole
@@ -45,6 +45,12 @@ interface DropTarget {
     fun dragOver(dragged: Dragged, position: Offset): Boolean
     fun dragLeave()
     fun drop(dragged: Dragged)
+
+    /**
+     * Where the label of the drag ends, halfway down, in root coordinates, so that it covers nothing
+     * here. Read when the label is placed. Null leaves it at the pointer.
+     */
+    fun labelEnd(density: Density): Offset? = null
 }
 
 /** The one drag of the window. Escape and a drop outside of every target cancel it. */
@@ -58,7 +64,9 @@ class DragState {
         private set
 
     private val targets = ArrayList<DropTarget>()
-    private var target: DropTarget? = null
+    private var target: DropTarget? by mutableStateOf(null)
+
+    internal fun labelEnd(density: Density): Offset? = target?.labelEnd(density)
 
     fun register(target: DropTarget) {
         targets += target
@@ -97,19 +105,29 @@ class DragState {
     }
 }
 
-/** The label at the pointer during a drag. */
+/** The label at the pointer during a drag, or beside the place that the pointer is over. */
 @Composable
 fun DragLabel(drag: DragState) {
     val dragged = drag.dragged ?: return
     val palette = LocalPalette.current
     Box(
         Modifier
-            .offset {
-                val position = drag.position
-                if (!position.isSpecified) return@offset IntOffset.Zero
-                IntOffset(position.x.roundToInt() + 14.dp.roundToPx(), position.y.roundToInt() + 10.dp.roundToPx())
+            .layout { measurable, _ ->
+                val placeable = measurable.measure(Constraints(maxWidth = 260.dp.roundToPx()))
+                layout(placeable.width, placeable.height) {
+                    val position = drag.position
+                    if (!position.isSpecified) return@layout
+                    val end = drag.labelEnd(this)
+                    if (end == null) {
+                        placeable.place(position.x.roundToInt() + 14.dp.roundToPx(), position.y.roundToInt() + 10.dp.roundToPx())
+                    } else {
+                        placeable.place(
+                            (end.x.roundToInt() - placeable.width).coerceAtLeast(8.dp.roundToPx()),
+                            (end.y - placeable.height / 2f).roundToInt(),
+                        )
+                    }
+                }
             }
-            .widthIn(max = 260.dp)
             .drawBehind {
                 val radius = CornerRadius(10.dp.toPx())
                 drawRoundRect(palette[ColorRole.Popup], cornerRadius = radius)

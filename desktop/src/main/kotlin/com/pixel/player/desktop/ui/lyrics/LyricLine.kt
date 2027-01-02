@@ -7,6 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.compositeOver
@@ -201,9 +204,19 @@ private class LyricLineNode(private var params: LyricLineElement) :
         val quiet = palette[ColorRole.StageSub]
             .copy(alpha = if (palette.colors.isDark) RESTING_DARK else RESTING_LIGHT)
             .compositeOver(palette[ColorRole.Stage])
-        val color = palette[ColorRole.StageAlt].copy(alpha = weight)
-            .compositeOver(palette[ColorRole.StageText].copy(alpha = hover).compositeOver(quiet))
+        val color = palette[ColorRole.StageAlt].copy(alpha = weight).compositeOver(quiet)
         val inset = params.style.inset.toPx()
+        if (hover > 0f) {
+            val outset = HoverOutset.toPx()
+            val top = (params.style.linePadding.toPx() - 8.dp.toPx()).coerceAtLeast(0f)
+            drawRoundRect(
+                palette[ColorRole.StageText],
+                Offset(inset - outset, top),
+                Size(size.width - (inset - outset) * 2, size.height - top * 2),
+                CornerRadius(10.dp.toPx()),
+                alpha = HOVER_ALPHA * hover,
+            )
+        }
         val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset - text.width
         translate(x, params.style.linePadding.toPx()) { drawIntoCanvas { text.paint(it, color) } }
         drawContent()
@@ -232,7 +245,10 @@ private class LyricLineNode(private var params: LyricLineElement) :
     }
 }
 
-private val LineCorners = Corners(8.dp)
+/** How far the background of a line under the pointer goes beyond its text. */
+internal val HoverOutset = 12.dp
+private const val HOVER_ALPHA = 0.08f
+private val LineCorners = Corners(10.dp)
 private val NoColor = ColorProducer { Color.Transparent }
 private const val MAX_BALANCED_ROWS = 6
 private const val RESTING_DARK = 0.7f

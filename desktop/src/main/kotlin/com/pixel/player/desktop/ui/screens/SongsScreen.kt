@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
 import com.pixel.player.desktop.ui.songs.SongColumns
 import com.pixel.player.desktop.ui.songs.SongTable
 import com.pixel.player.desktop.ui.songs.SongTableState
@@ -84,7 +85,11 @@ fun ScreenHeading(title: String, summary: String, actions: @Composable () -> Uni
             NameLabel(title, style, ColorRole.Ink.producer(), Modifier.weight(1f, fill = false).semantics { heading() })
             if (width > 584.dp) Label(summary, Type.Summary, ColorRole.Muted, Modifier.padding(top = 7.dp))
         }
-        actions()
+        Row(
+            rememberTooltipObstacle().modifier,
+            horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 5.dp else 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { actions() }
     }
 }
 
@@ -117,11 +122,24 @@ fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String
         ScrollToTopOn(list, songs)
         val metrics = LocalMetrics.current
         val width = LocalContentWidth.current
-        val columns = remember(width, metrics, settings.showsAlbum, settings.showsYear, settings.showsFormat) {
-            SongColumns.songs(width, metrics, settings)
+        val digits = songs.tracks.size.toString().length
+        val columns = remember(width, metrics, digits, settings.showsAlbum, settings.showsYear, settings.showsFormat) {
+            SongColumns.songs(width, metrics, settings, digits)
         }
-        SongTable(app, table, columns, sort, onSort = { app.settings.update { copy(sort = this.sort.next(it)) } }, Modifier.weight(1f))
+        SongTable(
+            app, table, columns, sort,
+            onSort = { app.settings.update { copy(sort = this.sort.next(it)) } },
+            Modifier.weight(1f),
+            empty = { NoSongs(app, songs.query, filter) },
+        )
     }
+}
+
+@Composable
+private fun NoSongs(app: AppState, query: String, filter: TrackFilter) = when {
+    query.isNotEmpty() -> EmptyMessage(Strings.noMatches(query), action = Strings.ClearSearch, onAction = { app.search("") })
+    filter == TrackFilter.Favorites -> EmptyMessage(Strings.NoFavorites, Strings.FavoritesHint)
+    else -> EmptyMessage(Strings.NoSongs)
 }
 
 private fun summary(library: LibraryState, tracks: List<Track>?): String {

@@ -30,14 +30,40 @@ fun Label(text: String, style: TextStyle, color: ColorRole, modifier: Modifier =
 /** A [Label] for names from the library. When it had to be cut, pointing at it shows all of it. */
 @Composable
 fun NameLabel(text: String, style: TextStyle, color: ColorProducer, modifier: Modifier = Modifier) {
-    val isCut = remember { BooleanArray(1) }
+    val cut = remember { CutNames() }
+    NameLabel(text, style, color, cut, modifier.tooltip { cut.text })
+}
+
+/** A name whose tooltip belongs to something larger, such as a tile. [cut] gets to know whether it fits. */
+@Composable
+fun NameLabel(
+    text: String,
+    style: TextStyle,
+    color: ColorProducer,
+    cut: CutNames,
+    modifier: Modifier = Modifier,
+    place: Int = 0,
+    maxLines: Int = 1,
+) {
     BasicText(
         text,
-        modifier.tooltip(text) { isCut[0] },
+        modifier,
         style,
-        onTextLayout = { isCut[0] = it.hasVisualOverflow },
+        onTextLayout = { cut[place] = if (it.hasVisualOverflow) text else null },
         overflow = TextOverflow.Ellipsis,
-        maxLines = 1,
+        maxLines = maxLines,
         color = color,
     )
+}
+
+/** The names of a label or a tile that did not fit, in full. */
+class CutNames(size: Int = 1) {
+    private val names = arrayOfNulls<String>(size)
+
+    /** One name per line, or null when all of them fit. */
+    val text: String? get() = names.filterNotNull().joinToString("\n").ifEmpty { null }
+
+    internal operator fun set(place: Int, name: String?) {
+        names[place] = name
+    }
 }

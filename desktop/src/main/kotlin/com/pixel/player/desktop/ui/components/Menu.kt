@@ -6,9 +6,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -62,11 +65,18 @@ sealed interface MenuEntry {
     /** A quiet line over the items that follow it. */
     class Title(val text: String) : MenuEntry
 
-    /** [isChecked] marks the current choice. [hint] is a short fact at the end. */
+    /** A line between two groups of items. */
+    data object Divider : MenuEntry
+
+    /**
+     * [isChecked] marks the current choice, null is for what is no choice. [hint] is a short fact at
+     * the end, [detail] one below.
+     */
     class Item(
         val text: String,
-        val isChecked: Boolean = false,
+        val isChecked: Boolean? = null,
         val hint: String? = null,
+        val detail: String? = null,
         val onClick: () -> Unit,
     ) : MenuEntry
 }
@@ -131,6 +141,7 @@ private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
     val items = remember(menu) { menu.entries.filterIsInstance<MenuEntry.Item>() }
     val requesters = remember(menu) { List(items.size) { FocusRequester() } }
     val focused = remember(menu) { intArrayOf(0) }
+    val hasChecks = remember(menu) { items.any { it.isChecked != null } }
     val inputMode = LocalInputModeManager.current
     LaunchedEffect(menu) { requesters.firstOrNull()?.requestFocus() }
     Column(
@@ -169,13 +180,14 @@ private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
             .pointerInput(Unit) { awaitEachGesture { awaitPointerEvent().changes.forEach { it.consume() } } }
             .padding(6.dp)
             .width(IntrinsicSize.Max)
-            .widthIn(min = 178.dp, max = 328.dp)
+            .widthIn(min = if (hasChecks) CheckedWidth else 178.dp, max = if (hasChecks) CheckedWidth else 328.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         menu.entries.forEach { entry ->
             when (entry) {
                 is MenuEntry.Title ->
                     Label(entry.text, Type.MenuHint, ColorRole.Muted, Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                MenuEntry.Divider -> MenuDivider()
                 is MenuEntry.Item -> MenuRow(
                     entry,
                     onClick = {
@@ -190,6 +202,15 @@ private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
 }
 
 @Composable
+private fun MenuDivider() {
+    val palette = LocalPalette.current
+    Spacer(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).height(1.dp)
+            .drawBehind { drawRect(palette[ColorRole.Line]) },
+    )
+}
+
+@Composable
 private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifier) {
     val ink = ColorRole.Ink.producer()
     Row(
@@ -199,18 +220,21 @@ private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifie
                 onClick,
                 ink,
                 corners = MenuItemCorners,
-                isSelected = if (item.isChecked) true else null,
+                isSelected = item.isChecked,
                 role = Role.Button,
             )
             .padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (item.isChecked != null) 12.dp else 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Label(item.text, Type.Menu, ink, Modifier.weight(1f), maxLines = 2)
-        if (item.isChecked) {
-            Icon(Glyph.Check, 17.dp, ink)
-        } else if (item.hint != null) {
-            Label(item.hint, Type.MenuHint, ColorRole.Muted)
+        Column(Modifier.weight(1f)) {
+            Label(item.text, Type.Menu, ink, maxLines = 2)
+            if (item.detail != null) Label(item.detail, Type.MenuHint, ColorRole.Muted)
+        }
+        if (item.hint != null) Label(item.hint, Type.MenuHint, ColorRole.Muted)
+        // The room for the check is there without one too, so that a choice moves no text.
+        if (item.isChecked != null) {
+            Box(Modifier.size(20.dp), Alignment.Center) { if (item.isChecked) Icon(Glyph.Check, 17.dp, ink) }
         }
     }
 }
@@ -237,6 +261,9 @@ fun Modifier.popupSurface(): Modifier {
 }
 
 private val MenuItemCorners = Corners(10.dp)
+
+/** What a menu of 240 with choices leaves for them. */
+private val CheckedWidth = 228.dp
 private val PopupShape = RoundedCornerShape(16.dp)
 private val PopupShadow = Shadow(radius = 32.dp, color = Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 10.dp))
 private val PopupEdgeShadow = Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.07f), offset = DpOffset(0.dp, 1.dp))

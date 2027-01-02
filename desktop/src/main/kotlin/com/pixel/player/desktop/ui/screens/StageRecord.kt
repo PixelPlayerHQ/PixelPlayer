@@ -32,7 +32,6 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -58,6 +57,7 @@ import com.pixel.player.desktop.ui.components.PlayButton
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
+import com.pixel.player.desktop.ui.components.ToggleIconButton
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.shell.QualityChip
@@ -201,22 +201,24 @@ private fun RoundSleeve(coverId: Long?, sizes: StageSizes, modifier: Modifier) {
 @Composable
 private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
     val track = playback.current
-    val text = ColorRole.StageText.producer()
-    val duration = track?.durationMs ?: 0
     Column(modifier) {
         Identity(app, track, sizes)
-        SeekBar(app.clock, duration, playback.isPlaying, text, Modifier.fillMaxWidth(), StageSeekBar)
-        Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-            TimeLabel(app.clock, Type.EqualizerFigure, text, 72.dp, isEndAligned = false)
-            if (track != null) {
-                // Taller than the line of the times and centred on it, without a say in its height.
-                Box(Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
-                    QualityChip(app, track, color = text, fill = ColorRole.Ink.producer(SHADE_ALPHA))
-                }
-            }
-            Label(Strings.time(duration), Type.EqualizerFigure, text, Modifier.align(Alignment.TopEnd))
-        }
+        if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight))
         Transport(app, playback, sizes, Modifier.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
+    }
+}
+
+@Composable
+private fun Progress(app: AppState, track: Track, isPlaying: Boolean) {
+    val text = ColorRole.StageText.producer()
+    SeekBar(app.clock, track.durationMs, isPlaying, text, Modifier.fillMaxWidth(), StageSeekBar)
+    Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
+        TimeLabel(app.clock, Type.EqualizerFigure, text, 72.dp, isEndAligned = false)
+        // Taller than the line of the times and centred on it, without a say in its height.
+        Box(Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
+            QualityChip(app, track, color = text, fill = ColorRole.Ink.producer(SHADE_ALPHA))
+        }
+        Label(Strings.time(track.durationMs), Type.EqualizerFigure, text, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -272,42 +274,36 @@ private fun Transport(app: AppState, playback: PlayerState, sizes: StageSizes, m
     val isEmpty = playback.current == null
     val onPrimary = ColorRole.OnPrimary.producer()
     val primary = ColorRole.Primary.producer()
+    val mode = DpSize(unit, sizes.transport)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
-        ModeButton(Glyph.Shuffle, Strings.Shuffle, playback.shuffle, unit, sizes.transport) { app.player.setShuffle(!playback.shuffle) }
+        ToggleIconButton(
+            Glyph.Shuffle, Strings.Shuffle, playback.shuffle, { app.player.setShuffle(!playback.shuffle) },
+            size = mode, iconSize = 24.dp, quiet = ColorRole.StageText, isEnabled = !isEmpty,
+        )
         IconButton(
             Glyph.Previous, Strings.PreviousSong, app.player::previous,
             size = DpSize(unit * 1.6f, sizes.transport), iconSize = icon, color = onPrimary, fill = primary, isEnabled = !isEmpty,
         )
-        PlayButton(playback.isPlaying, app::togglePlay, DpSize(unit * 2.2f, sizes.transport), playingRadius = 22.dp, iconSize = icon)
+        PlayButton(
+            playback.isPlaying && !isEmpty, app::togglePlay, DpSize(unit * 2.2f, sizes.transport),
+            playingRadius = 22.dp, iconSize = icon, isEnabled = !isEmpty,
+        )
         IconButton(
             Glyph.Next, Strings.NextSong, app.player::next,
             size = DpSize(unit * 1.6f, sizes.transport), iconSize = icon, color = onPrimary, fill = primary, isEnabled = !isEmpty,
         )
         val repeat = playback.repeat
-        ModeButton(
+        ToggleIconButton(
             if (repeat == RepeatMode.One) Glyph.RepeatOne else Glyph.Repeat,
-            when (repeat) {
-                RepeatMode.Off -> Strings.RepeatOff
-                RepeatMode.All -> Strings.RepeatQueue
-                RepeatMode.One -> Strings.RepeatSong
-            },
-            repeat != RepeatMode.Off, unit, sizes.transport, app.player::cycleRepeat,
+            Strings.repeat(repeat), repeat != RepeatMode.Off, app.player::cycleRepeat,
+            size = mode, iconSize = 24.dp, quiet = ColorRole.StageText, isEnabled = !isEmpty,
         )
     }
-}
-
-@Composable
-private fun ModeButton(glyph: Glyph, label: String, isOn: Boolean, width: Dp, height: Dp, onClick: () -> Unit) {
-    IconButton(
-        glyph, label, onClick,
-        size = DpSize(width, height),
-        iconSize = 24.dp,
-        color = fadingColor(if (isOn) ColorRole.OnTonal else ColorRole.StageText),
-        fill = fadingColor(if (isOn) ColorRole.Tonal else null),
-        isSelected = isOn,
-    )
 }
 
 /** The part of the window height that a square cover fills. */
 private const val ART_HEIGHT = 0.69f
 private val StageSeekBar = SeekBarSize(height = 26.dp, track = 5.dp, thumb = 15.dp, hoveredThumb = 15.dp, waveScale = 1.25f)
+
+/** The bar and the line of times below it. */
+private val ProgressHeight = StageSeekBar.height + 24.dp

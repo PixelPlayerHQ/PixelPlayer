@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -135,8 +136,8 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
     }
 
     if (upcoming.isEmpty()) {
-        Box(modifier.then(anchor.modifier).fillMaxWidth().padding(vertical = 40.dp, horizontal = 16.dp), Alignment.TopCenter) {
-            Label(Strings.EmptyQueue, Type.Body, ColorRole.Muted)
+        Box(modifier.then(anchor.modifier).fillMaxSize().padding(horizontal = 16.dp), Alignment.Center) {
+            Label(Strings.EmptyQueue, Type.StageMessage, ColorRole.StageSub)
         }
         return
     }
@@ -172,8 +173,8 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
             .drawWithContent {
                 drawContent()
                 val y = drop.lineY(this) ?: return@drawWithContent
-                val line = 2.dp.toPx()
-                drawRect(palette[ColorRole.Primary], Offset(0f, (y - line / 2).coerceIn(0f, size.height - line)), Size(size.width, line))
+                val line = LINE.toPx()
+                drawRect(palette[ColorRole.Primary], Offset(0f, y - line / 2), Size(size.width, line))
             },
         list,
         contentPadding = PaddingValues(bottom = 8.dp),
@@ -293,14 +294,21 @@ private class QueueDrop(
         }
     }
 
-    /** Where to draw the insertion line, or null without a drag over the list. */
+    /** The middle of the insertion line, or null without a drag over the list. */
     fun lineY(density: Density): Float? {
         if (gap == NONE) return null
         val rows = list.layoutInfo.visibleItemsInfo
-        val row = rows.firstOrNull { it.index == gap }
-        if (row != null) return row.offset.toFloat()
-        val last = rows.lastOrNull() ?: return with(density) { 1.dp.toPx() }
-        return (last.offset + last.size).toFloat()
+        val row = rows.firstOrNull { it.index == gap } ?: rows.lastOrNull()
+        val y = if (row == null) 0 else if (row.index == gap) row.offset else row.offset + row.size
+        val half = with(density) { LINE.toPx() } / 2
+        return y.toFloat().coerceIn(half, anchor.bounds.height - half)
+    }
+
+    /** To the left of the panel, at the height of the line. */
+    override fun labelEnd(density: Density): Offset? {
+        val y = lineY(density) ?: return null
+        val bounds = anchor.bounds
+        return Offset(bounds.left - with(density) { LABEL_DISTANCE.toPx() }, bounds.top + y)
     }
 
     private companion object {
@@ -310,4 +318,8 @@ private class QueueDrop(
 }
 
 private val DRAG_SLOP = 4.dp
+private val LINE = 2.dp
+
+/** From the rows to the label of a drag: the 10 that the side panel insets them by, and 12 outside of it. */
+private val LABEL_DISTANCE = 22.dp
 private const val EDGE_SPEED = 10f

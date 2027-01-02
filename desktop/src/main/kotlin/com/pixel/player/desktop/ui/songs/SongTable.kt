@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,6 +75,7 @@ import com.pixel.player.desktop.ui.songMenu
  * A table of songs: fixed header, lazy rows, selection, keyboard lead, menus and drags.
  *
  * @param sort what the header marks, null when the order is fixed, as in an album.
+ * @param empty takes the place of the rows when there are none.
  * @param titleEnd comes right behind the title of the songs in [SongTableState.copies].
  */
 @Composable
@@ -84,15 +86,16 @@ fun SongTable(
     sort: SongSort?,
     onSort: (SongColumn) -> Unit,
     modifier: Modifier = Modifier,
+    empty: @Composable () -> Unit = {},
     titleEnd: (@Composable (Track) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val edges = remember(columns, density) { columns.edges(density) }
-    Column(modifier.padding(start = columns.inset, end = columns.inset, bottom = 9.dp)) {
+    Column(modifier.padding(horizontal = columns.inset)) {
         SongTableHeader(columns, edges, sort, onSort)
         Spacer(Modifier.height(5.dp))
         if (table.tracks.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { Label(Strings.NoSongs, Type.Body, ColorRole.Muted) }
+            empty()
         } else {
             SongRows(app, table, columns, edges, titleEnd)
         }
@@ -190,6 +193,7 @@ private fun SongRows(
                     }
                 },
             table.list,
+            contentPadding = PaddingValues(bottom = EndSpace),
         ) {
             itemsIndexed(table.tracks, key = { _, track -> track.id }, contentType = { _, _ -> 0 }) { index, track ->
                 SongRow(
@@ -201,7 +205,7 @@ private fun SongRows(
                 )
             }
         }
-        ListScrollbar(table.list, Modifier.align(Alignment.CenterEnd))
+        ListScrollbar(table.list, Modifier.align(Alignment.CenterEnd).padding(bottom = EndSpace))
     }
 }
 
@@ -410,3 +414,6 @@ internal const val FAVORITE = 6
 internal const val DURATION = 7
 internal const val MORE = 8
 private val DRAG_SLOP = 4.dp
+
+/** After the last row. */
+private val EndSpace = 9.dp

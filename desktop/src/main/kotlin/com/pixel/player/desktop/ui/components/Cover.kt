@@ -23,8 +23,11 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.rememberCover
 import com.pixel.player.desktop.theme.ColorRole
@@ -55,15 +58,18 @@ fun Cover(
     radius: Dp,
     modifier: Modifier = Modifier,
     crop: BiasAlignment = CenterCrop,
-) = Cover(trackId, side, { radius }, NoShade, modifier, crop)
+) = Cover(trackId, side, { radius }, NoHover, modifier, crop)
 
-/** A [Cover] that changes under the pointer. [radius] and [shade], 0..1 of black, are read when it draws. */
+/**
+ * A [Cover] that changes under the pointer. [radius] and [hover], 0..1, are read when it draws.
+ * Rounded covers have a line inside their edge in the light theme, where a white one has no end.
+ */
 @Composable
 fun Cover(
     trackId: Long?,
     side: Dp,
     radius: () -> Dp,
-    shade: () -> Float,
+    hover: () -> Float,
     modifier: Modifier = Modifier,
     crop: BiasAlignment = CenterCrop,
 ) {
@@ -73,17 +79,34 @@ fun Cover(
     Spacer(
         modifier.drawWithCache {
             val brush = cover?.toBrush(size, crop)
+            val line = 1.dp.toPx()
+            val lineSize = Size(size.width - line, size.height - line)
+            val stroke = Stroke(line)
             onDrawBehind {
                 val corner = CornerRadius(radius().toPx().coerceAtMost(size.minDimension / 2))
                 if (brush != null) drawRoundRect(brush, cornerRadius = corner) else drawMissing(palette, corner, trackId == null)
-                val dark = shade()
-                if (dark > 0f) drawRoundRect(Color.Black, cornerRadius = corner, alpha = dark)
+                val hovered = hover()
+                if (hovered > 0f) drawRoundRect(Color.Black, cornerRadius = corner, alpha = HOVER_SHADE * hovered)
+                val isLight = !palette.colors.isDark
+                if (corner.x > 0f && (hovered > 0f || isLight && brush != null)) {
+                    val rest = palette[ColorRole.Ink].copy(alpha = if (isLight) LINE_ALPHA else 0f)
+                    drawRoundRect(
+                        lerp(rest, palette[ColorRole.Primary].copy(alpha = HOVER_LINE_ALPHA), hovered),
+                        Offset(line / 2, line / 2),
+                        lineSize,
+                        CornerRadius(corner.x - line / 2),
+                        stroke,
+                    )
+                }
             }
         },
     )
 }
 
-private val NoShade = { 0f }
+private val NoHover = { 0f }
+private const val HOVER_SHADE = 0.12f
+private const val LINE_ALPHA = 0.12f
+private const val HOVER_LINE_ALPHA = 0.4f
 
 /** Like [Cover] for large pictures of the playing song: a new one fades in over the one before. */
 @Composable
@@ -184,7 +207,7 @@ private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment): ShaderBrush {
 private fun DrawScope.drawMissing(palette: Palette, corner: CornerRadius, isEmpty: Boolean, alpha: Float = 1f) {
     drawRoundRect(palette[ColorRole.Raised], cornerRadius = corner, alpha = alpha)
     if (!isEmpty) return
-    val side = size.minDimension * 0.52f
+    val side = size.minDimension * if (size.minDimension > LARGE_MISSING.toPx()) 0.36f else 0.53f
     with(Glyph.Albums) {
         draw(
             palette[ColorRole.Muted].let { it.copy(alpha = it.alpha * alpha) },
@@ -193,5 +216,8 @@ private fun DrawScope.drawMissing(palette: Palette, corner: CornerRadius, isEmpt
         )
     }
 }
+
+/** From here on the disc of a missing cover takes up less of it. */
+private val LARGE_MISSING = 90.dp
 
 val CenterCrop = BiasAlignment(0f, 0f)

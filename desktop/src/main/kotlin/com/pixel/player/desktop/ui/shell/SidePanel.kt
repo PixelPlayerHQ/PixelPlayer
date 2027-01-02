@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.OnQuietPhoto
 import com.pixel.player.desktop.ui.components.QuietPhoto
 import com.pixel.player.desktop.ui.components.Tabs
+import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
 import com.pixel.player.desktop.ui.lyrics.rememberLyrics
@@ -53,6 +54,7 @@ import com.pixel.player.desktop.ui.queue.QueueList
 import com.pixel.player.desktop.ui.queue.QueueSizes
 import com.pixel.player.desktop.ui.queue.UpNextHeader
 import com.pixel.player.desktop.ui.queue.rememberIsRound
+import kotlin.math.roundToInt
 
 /** The queue under the cover of the playing song, or its lyrics under a small header. */
 @Composable
@@ -109,7 +111,8 @@ private fun queueSizes(metrics: WindowMetrics): QueueSizes {
 private fun QueueHeader(app: AppState, track: Track?) {
     val metrics = LocalMetrics.current
     val palette = LocalPalette.current
-    val height = (metrics.panel * 0.98f).coerceAtMost(metrics.contentHeight * 0.44f)
+    // In whole dp, so that the rows below it start on one too.
+    val height = (metrics.panel * 0.98f).coerceAtMost(metrics.contentHeight * 0.44f).value.roundToInt().dp
     val cover = track?.let(app::coverOf)
     Box(Modifier.fillMaxWidth().height(height)) {
         if (rememberIsRound(app, cover)) {
@@ -190,6 +193,7 @@ private fun PanelTools(app: AppState, tab: PanelTab) {
             PanelTabs,
             tab,
             app::showPanel,
+            rememberTooltipObstacle().modifier,
             isOverPhoto = isOverPhoto,
             padding = if (isNarrow) 12.dp else 16.dp,
             quietFill = shade,
@@ -199,6 +203,7 @@ private fun PanelTools(app: AppState, tab: PanelTab) {
             Glyph.Close,
             Strings.ClosePanel,
             app::togglePanel,
+            rememberTooltipObstacle().modifier,
             size = DpSize(32.dp, 32.dp),
             iconSize = 18.dp,
             color = if (isOverPhoto) OnQuietPhoto else ink,

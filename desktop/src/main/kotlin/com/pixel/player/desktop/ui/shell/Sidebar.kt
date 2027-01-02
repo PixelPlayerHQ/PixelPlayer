@@ -251,6 +251,7 @@ private fun folderMenu(app: AppState, folders: List<String>, anchor: Anchor): Li
             },
         )
     }
+    add(MenuEntry.Divider)
     add(MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() })
     add(MenuEntry.Item(Strings.ScanAgain) { app.library.rescan() })
 }
@@ -275,6 +276,7 @@ private fun settingsMenu(app: AppState): List<MenuEntry> {
         appearance(Strings.FollowSystem, Appearance.System),
         appearance(Strings.LightTheme, Appearance.Light),
         appearance(Strings.DarkTheme, Appearance.Dark),
+        MenuEntry.Divider,
         MenuEntry.Title(Strings.Settings),
         MenuEntry.Item(Strings.Equalizer) { app.go(Screen.Equalizer) },
         MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() },

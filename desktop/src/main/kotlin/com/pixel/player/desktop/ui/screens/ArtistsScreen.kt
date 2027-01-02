@@ -23,18 +23,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.CutNames
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.tooltip
 
 /** All artists. One of them opens `Screen.Artist`, which is a song table. */
 @Composable
@@ -46,7 +51,7 @@ fun ArtistsScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeading(Strings.Artists, Strings.artists(loaded.size)) {}
         if (loaded.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { Label(Strings.NoArtists, Type.Body, ColorRole.Muted) }
+            EmptyMessage(Strings.NoArtists)
             return@Column
         }
         val columns = ((LocalContentWidth.current - Inset * 2 + Gap) / (SmallestTile + Gap)).toInt().coerceAtLeast(1)
@@ -66,17 +71,26 @@ fun ArtistsScreen(app: AppState) {
 @Composable
 private fun ArtistTile(app: AppState, artist: Artist) {
     val ink = ColorRole.Ink.producer()
+    val cut = remember { CutNames() }
     Row(
         Modifier
+            .tooltip(followsFocus = true) { cut.text }
             .control({ app.go(Screen.Artist(artist.name)) }, ink)
             .fillMaxWidth()
             .height(56.dp)
             .padding(6.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(artist.coverTrackId, 42.dp, 21.dp, Modifier.size(42.dp))
-        NameLabel(Strings.artist(artist.name), Type.Button, ink, Modifier.weight(1f))
+        if (artist.coverTrackId != null) {
+            Cover(artist.coverTrackId, 42.dp, 21.dp, Modifier.size(42.dp))
+        } else {
+            val palette = LocalPalette.current
+            Box(Modifier.size(42.dp).drawBehind { drawCircle(palette[ColorRole.Tonal]) }, Alignment.Center) {
+                Label(remember(artist.name) { Strings.initials(artist.name) }, Type.Initials, ColorRole.OnTonal, Modifier.clearAndSetSemantics {})
+            }
+        }
+        NameLabel(Strings.artist(artist.name), Type.ArtistName, ink, cut, Modifier.weight(1f), maxLines = 2)
     }
 }
 

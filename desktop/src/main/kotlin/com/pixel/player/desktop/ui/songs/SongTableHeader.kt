@@ -124,17 +124,14 @@ private fun HeaderCell(
                     )
                 },
             )
-            .padding(
-                start = if (column == SongColumn.Title) 1.dp else 0.dp,
-                end = if (column == SongColumn.Duration) 4.dp else 0.dp,
-            ),
+            .padding(end = if (column == SongColumn.Duration) 4.dp else 0.dp),
         horizontalArrangement = arrangement,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (glyph != null) Icon(glyph, 16.dp, color) else Label(text, style, color)
         if (sort != null && isSorted && column != SongColumn.Favorite && column != SongColumn.Added) {
             Spacer(Modifier.size(if (glyph != null) 1.dp else 4.dp))
-            Icon(Glyph.Arrow, 14.dp, color, if (sort.isDescending) Modifier.rotate(180f) else Modifier)
+            Icon(Glyph.Arrow, 14.dp, color, if (sort.isDescending) Modifier else Modifier.rotate(180f))
         }
     }
 }

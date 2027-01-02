@@ -3,9 +3,11 @@ package com.pixel.player.desktop.ui.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
@@ -37,6 +39,7 @@ import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PlayButton
 import com.pixel.player.desktop.ui.components.SeekBar
+import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
 import com.pixel.player.desktop.ui.components.fadingColor
 
@@ -100,7 +103,10 @@ private fun Transport(app: AppState, playback: PlayerState, modifier: Modifier) 
             Glyph.Previous, Strings.PreviousSong, app.player::previous,
             size = SkipSize, iconSize = 19.dp, color = onPrimary, fill = primary, isEnabled = !isEmpty,
         )
-        PlayButton(playback.isPlaying, app::togglePlay, DpSize(62.dp, 38.dp), playingRadius = 12.dp, iconSize = 19.dp)
+        PlayButton(
+            playback.isPlaying && !isEmpty, app::togglePlay, DpSize(62.dp, 38.dp),
+            playingRadius = 12.dp, iconSize = 19.dp, isEnabled = !isEmpty,
+        )
         IconButton(
             Glyph.Next, Strings.NextSong, app.player::next,
             size = SkipSize, iconSize = 19.dp, color = onPrimary, fill = primary, isEnabled = !isEmpty,
@@ -110,8 +116,13 @@ private fun Transport(app: AppState, playback: PlayerState, modifier: Modifier) 
 
 @Composable
 private fun Progress(app: AppState, playback: PlayerState) {
+    val track = playback.current
+    if (track == null) {
+        Spacer(Modifier.height(SeekBarSize().height))
+        return
+    }
     val text = ColorRole.StageText.producer()
-    val duration = playback.current?.durationMs ?: 0
+    val duration = track.durationMs
     val total = Strings.time(duration)
     val measurer = rememberTextMeasurer(cacheSize = 1)
     val density = LocalDensity.current

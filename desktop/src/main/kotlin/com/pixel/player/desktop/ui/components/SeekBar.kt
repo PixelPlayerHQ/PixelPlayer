@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalInputModeManager
@@ -95,6 +97,7 @@ fun SeekBar(
     val isFocused by interactions.collectIsFocusedAsState()
     val inputMode = LocalInputModeManager.current
     var isDragged by remember { mutableStateOf(false) }
+    val pointerX = remember { mutableFloatStateOf(0f) }
     val thumb = animateDpAsState(
         if (isHovered || isDragged) size.hoveredThumb else size.thumb,
         Motion.tween(Motion.THUMB),
@@ -126,9 +129,15 @@ fun SeekBar(
                 if (event.type == KeyEventType.KeyDown) clock.seekBy(delta)
                 true
             }
+            .then(if (isHovered || isDragged) Modifier.seekTime(pointerX, durationMs, size.hoveredThumb) else Modifier)
             .ownLayer(horizontal = size.hoveredThumb / 2 + FOCUS_ROOM, vertical = FOCUS_ROOM)
             .hoverable(interactions)
             .focusable(interactionSource = interactions)
+            .pointerInput(Unit) {
+                awaitPointerEventScope {
+                    while (true) pointerX.floatValue = awaitPointerEvent(PointerEventPass.Initial).changes.first().position.x
+                }
+            }
             .pointerInput(clock, durationMs) {
                 if (durationMs <= 0) return@pointerInput
                 fun positionAt(x: Float) = (x / this.size.width * durationMs).toLong().coerceIn(0, durationMs)

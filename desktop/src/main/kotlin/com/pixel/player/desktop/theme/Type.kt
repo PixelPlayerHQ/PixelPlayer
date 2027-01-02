@@ -51,6 +51,14 @@ object Type {
     val RowText = words(14, 440)
     val GridTitle = words(15.5, 665, width = 95, round = 70, tracking = -0.01)
     val GridArtist = Body
+    val ArtistName = RowTitle.copy(lineHeight = 18.sp)
+    val Initials = words(16, 650)
+    val Monogram = words(18, 665)
+    val EmptyTitle = words(17, 630)
+    /** Explains an [EmptyTitle], and a name that was cut in its tooltip. */
+    val Note = Body.copy(lineHeight = 19.sp)
+    /** In place of the queue or the lyrics. */
+    val StageMessage = words(16, 520).copy(lineHeight = 22.sp)
     val QueueItem = words(14, 630, line = 1.26)
     val QueueArtist = words(13, 450, line = 1.26)
     val FooterTitle = words(17, 680, line = 1.26, tracking = -0.02)
@@ -64,6 +72,7 @@ object Type {
     val SmallTime = figures(12.0, 450)
     val EqualizerFigure = figures(14.0, 550)
     val Quality = figures(11.5, 550, line = 1.0, tracking = 0.01)
+    val FileFacts = figures(14.0, 440).copy(lineHeight = 19.sp)
 }
 
 private val centered = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)

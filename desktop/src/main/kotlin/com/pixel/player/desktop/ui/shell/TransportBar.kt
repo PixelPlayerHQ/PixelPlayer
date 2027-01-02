@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.engine.OutputDevice
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.PlayerState
 import com.pixel.player.desktop.player.RepeatMode
@@ -45,6 +47,7 @@ import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PlayButton
 import com.pixel.player.desktop.ui.components.SeekBar
+import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
 import com.pixel.player.desktop.ui.components.ToggleIconButton
 import com.pixel.player.desktop.ui.components.VolumeSlider
@@ -150,17 +153,30 @@ private fun TransportButtons(app: AppState, playback: PlayerState, modifier: Mod
     val skip = if (metrics.isNarrow) DpSize(50.dp, 36.dp) else DpSize(59.dp, 41.dp)
     val onPrimary = ColorRole.OnPrimary.producer()
     val primary = ColorRole.Primary.producer()
+    val hasSong = playback.current != null
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
-        ToggleIconButton(Glyph.Shuffle, Strings.Shuffle, playback.shuffle, { app.player.setShuffle(!playback.shuffle) }, outside)
-        IconButton(Glyph.Previous, Strings.PreviousSong, app.player::previous, size = skip, iconSize = 22.dp, color = onPrimary, fill = primary)
-        PlayButton(playback.isPlaying, app::togglePlay, if (metrics.isNarrow) DpSize(68.dp, 40.dp) else DpSize(78.dp, 45.dp))
-        IconButton(Glyph.Next, Strings.NextSong, app.player::next, size = skip, iconSize = 22.dp, color = onPrimary, fill = primary)
+        ToggleIconButton(
+            Glyph.Shuffle, Strings.Shuffle, playback.shuffle, { app.player.setShuffle(!playback.shuffle) }, outside, isEnabled = hasSong,
+        )
+        IconButton(
+            Glyph.Previous, Strings.PreviousSong, app.player::previous,
+            size = skip, iconSize = 22.dp, color = onPrimary, fill = primary, isEnabled = hasSong,
+        )
+        PlayButton(
+            playback.isPlaying && hasSong, app::togglePlay,
+            if (metrics.isNarrow) DpSize(68.dp, 40.dp) else DpSize(78.dp, 45.dp), isEnabled = hasSong,
+        )
+        IconButton(
+            Glyph.Next, Strings.NextSong, app.player::next,
+            size = skip, iconSize = 22.dp, color = onPrimary, fill = primary, isEnabled = hasSong,
+        )
         ToggleIconButton(
             if (playback.repeat == RepeatMode.One) Glyph.RepeatOne else Glyph.Repeat,
             Strings.repeat(playback.repeat),
             playback.repeat != RepeatMode.Off,
             app.player::cycleRepeat,
             outside,
+            isEnabled = hasSong,
         )
     }
 }
@@ -168,7 +184,13 @@ private fun TransportButtons(app: AppState, playback: PlayerState, modifier: Mod
 @Composable
 private fun Progress(app: AppState, playback: PlayerState) {
     val metrics = LocalMetrics.current
-    val duration = playback.current?.durationMs ?: 0L
+    val track = playback.current
+    if (track == null) {
+        // Keeps the buttons above where they are.
+        Spacer(Modifier.height(SeekBarSize().height))
+        return
+    }
+    val duration = track.durationMs
     val timeWidth = if (duration >= HOUR_MS) 50.dp else 32.dp
     val text = ColorRole.Text.producer()
     Row(
@@ -271,7 +293,9 @@ fun AppState.outputMenu(): List<MenuEntry> {
     val playback = player.state.value
     return buildList {
         add(MenuEntry.Title(Strings.AudioOutput))
-        add(MenuEntry.Item(Strings.SystemDefault, isChecked = playback.selectedDeviceId == null) { player.selectOutput(null) })
+        val followsSystem = playback.selectedDeviceId == null
+        val detail = playback.outputName.takeIf { followsSystem && playback.devices.any(OutputDevice::isDefault) }
+        add(MenuEntry.Item(Strings.SystemDefault, isChecked = followsSystem, detail = detail) { player.selectOutput(null) })
         playback.devices.forEach { device ->
             add(MenuEntry.Item(device.name, isChecked = device.id == playback.selectedDeviceId) { player.selectOutput(device.id) })
         }

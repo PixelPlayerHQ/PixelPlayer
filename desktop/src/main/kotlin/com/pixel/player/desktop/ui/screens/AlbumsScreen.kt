@@ -11,26 +11,32 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AlbumSort
 import com.pixel.player.desktop.ui.AppState
@@ -38,6 +44,7 @@ import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.CutNames
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
@@ -47,6 +54,7 @@ import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.tooltip
 import kotlinx.coroutines.launch
 
 /** All albums as a grid. Fills the library surface, whose width is `LocalContentWidth`. */
@@ -58,7 +66,7 @@ fun AlbumsScreen(app: AppState) {
     Column(Modifier.fillMaxSize()) {
         ScreenHeading(Strings.Albums, Strings.albums(albums.size)) { AlbumActions(app, hasAlbums = albums.isNotEmpty()) }
         if (albums.isEmpty()) {
-            Box(Modifier.fillMaxSize(), Alignment.Center) { Label(Strings.NoAlbums, Type.Body, ColorRole.Muted) }
+            EmptyMessage(Strings.NoAlbums)
         } else {
             AlbumGrid(app, sorted, settings.hasSmallAlbums)
         }
@@ -103,49 +111,113 @@ private fun AlbumActions(app: AppState, hasAlbums: Boolean) {
     ShuffleButton { scope.launch { app.playShuffled(app.library.tracks(), Strings.Albums) } }
 }
 
-@Composable
-private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
-    val available = LocalContentWidth.current - GridInset * 2
-    val smallest = if (isSmall) 132.dp else if (LocalMetrics.current.isWide) 204.dp else 172.dp
-    val columns = ((available + GridGap) / (smallest + GridGap)).toInt().coerceAtLeast(1)
-    val tile = (available - GridGap * (columns - 1)) / columns
-    LazyVerticalGrid(
-        GridCells.Fixed(columns),
-        Modifier.fillMaxSize(),
-        rememberLazyGridState(),
-        PaddingValues(start = GridInset, top = 4.dp, end = GridInset, bottom = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(GridGap),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
-    ) {
-        items(albums, key = { it.id }, contentType = { 0 }) { album -> AlbumTile(app, album, tile) }
+/** Distances and type of the grid. */
+@Immutable
+private class GridStyle(
+    val inset: Dp,
+    val gap: Dp,
+    val rowGap: Dp,
+    /** The side that no cover goes below, which decides the number of columns. */
+    val smallest: Dp,
+    val titleGap: Dp,
+    val title: TextStyle,
+    val artist: TextStyle,
+    /** Room for the title and the artist below a cover. Zero takes what they need. */
+    val names: Dp = 0.dp,
+    val titleLines: Int = 1,
+) {
+    companion object {
+        fun of(width: Dp, metrics: WindowMetrics, isSmall: Boolean): GridStyle {
+            val title = if (isSmall) Type.GridTitle.copy(lineHeight = 20.sp) else Type.GridTitle
+            val lines = if (isSmall) 2 else 1
+            // Two whole rows where the larger covers would leave room for one.
+            if (width <= 584.dp && metrics.isVeryShort) {
+                return GridStyle(
+                    inset = 20.dp, gap = 12.dp, rowGap = 12.dp,
+                    smallest = if (isSmall) 100.dp else 132.dp,
+                    titleGap = 6.dp,
+                    title = title.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                    artist = Type.GridArtist.copy(fontSize = 13.sp, lineHeight = 16.sp),
+                    titleLines = lines,
+                )
+            }
+            return GridStyle(
+                inset = 26.dp, gap = 18.dp, rowGap = 24.dp,
+                smallest = if (isSmall) 132.dp else if (metrics.isWide) 204.dp else 172.dp,
+                titleGap = 10.dp,
+                title = title,
+                artist = Type.GridArtist,
+                // Two lines of the title, 2, and the artist: every row of the grid is equally high.
+                names = if (isSmall) 71.dp else 0.dp,
+                titleLines = lines,
+            )
+        }
     }
 }
 
 @Composable
-private fun AlbumTile(app: AppState, album: Album, side: Dp) {
+private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
+    val width = LocalContentWidth.current
+    val metrics = LocalMetrics.current
+    val style = remember(width, metrics, isSmall) { GridStyle.of(width, metrics, isSmall) }
+    val available = width - style.inset * 2
+    val columns = ((available + style.gap) / (style.smallest + style.gap)).toInt().coerceAtLeast(1)
+    val tile = (available - style.gap * (columns - 1)) / columns
+    LazyVerticalGrid(
+        GridCells.Fixed(columns),
+        Modifier.fillMaxSize(),
+        rememberLazyGridState(),
+        PaddingValues(start = style.inset, top = 4.dp, end = style.inset, bottom = style.rowGap),
+        horizontalArrangement = Arrangement.spacedBy(style.gap),
+        verticalArrangement = Arrangement.spacedBy(style.rowGap),
+    ) {
+        items(albums, key = { it.id }, contentType = { 0 }) { album -> AlbumTile(app, album, tile, style) }
+    }
+}
+
+@Composable
+private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
     val interactions = remember { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
     val hover = animateFloatAsState(if (isHovered) 1f else 0f, Motion.tween(Motion.ALBUM_HOVER))
     val ink = ColorRole.Ink.producer()
+    val cut = remember { CutNames(size = 2) }
     Column(
         Modifier
+            .tooltip(followsFocus = true) { cut.text }
             .hoverable(interactions)
             .control({ app.go(Screen.Album(album.id)) }, ink, corners = TileCorners, hasSurface = false),
     ) {
-        Cover(
-            album.coverTrackId,
-            side,
-            radius = { lerp(16.dp, 30.dp, hover.value) },
-            shade = { HOVER_SHADE * hover.value },
-            Modifier.fillMaxWidth().aspectRatio(1f),
-        )
-        NameLabel(
-            album.title,
-            Type.GridTitle,
-            fadingColor(if (isHovered) ColorRole.Primary else ColorRole.Ink),
-            Modifier.padding(start = 2.dp, top = 10.dp, end = 2.dp, bottom = 2.dp),
-        )
-        NameLabel(Strings.artist(album.artist), Type.GridArtist, ColorRole.Text.producer(), Modifier.padding(horizontal = 3.dp))
+        Box {
+            Cover(
+                album.coverTrackId,
+                side,
+                radius = { lerp(16.dp, 30.dp, hover.value) },
+                hover = { hover.value },
+                Modifier.fillMaxWidth().aspectRatio(1f),
+            )
+            if (album.coverTrackId == null) {
+                Label(
+                    remember(album.title) { Strings.initials(album.title) },
+                    Type.Monogram,
+                    ColorRole.Text,
+                    Modifier.align(Alignment.BottomStart).padding(14.dp).clearAndSetSemantics {},
+                )
+            }
+        }
+        Column(Modifier.heightIn(min = style.names)) {
+            NameLabel(
+                album.title,
+                style.title,
+                fadingColor(if (isHovered) ColorRole.Primary else ColorRole.Ink),
+                cut,
+                Modifier.padding(start = 2.dp, top = style.titleGap, end = 2.dp, bottom = 2.dp),
+                maxLines = style.titleLines,
+            )
+            NameLabel(
+                Strings.artist(album.artist), style.artist, ColorRole.Text.producer(), cut, Modifier.padding(horizontal = 3.dp), place = 1,
+            )
+        }
     }
 }
 
@@ -165,7 +237,4 @@ private fun List<Album>.sortedFor(sort: AlbumSort): List<Album> = when (sort) {
     AlbumSort.Year -> sortedBy { it.year }
 }
 
-private const val HOVER_SHADE = 0.12f
-private val GridInset = 26.dp
-private val GridGap = 18.dp
 private val TileCorners = Corners(15.dp)

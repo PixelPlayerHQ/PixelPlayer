@@ -17,6 +17,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.lerp
@@ -34,7 +36,7 @@ import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.Strings
 
-/** A button that is only an icon. [label] is its tooltip and its name for accessibility. */
+/** A button that is only an icon. [label] is its tooltip and its name for accessibility. [dot] marks a toggle that is on. */
 @Composable
 fun IconButton(
     glyph: Glyph,
@@ -48,19 +50,27 @@ fun IconButton(
     corners: Corners = Corners.Pill,
     isEnabled: Boolean = true,
     isSelected: Boolean? = null,
+    dot: ColorProducer? = null,
 ) {
     Box(
         modifier
             .then(if (isEnabled) Modifier else Modifier.alpha(DISABLED_ALPHA))
             .size(size)
-            .control(onClick, color, label, fill, corners, isEnabled = isEnabled, isSelected = isSelected),
+            .control(onClick, color, label, fill, corners, isEnabled = isEnabled, isSelected = isSelected)
+            .then(if (dot != null) Modifier.toggleDot(dot) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         Icon(glyph, iconSize, color)
     }
 }
 
-/** An icon button that stays on: tonal while [isOn], quiet otherwise. */
+private fun Modifier.toggleDot(color: ColorProducer) = drawBehind {
+    // In a small target the icon reaches down to where the dot is in a large one.
+    val fromBottom = if (size.height < 48.dp.toPx()) 5.dp else 8.dp
+    drawCircle(color(), 2.dp.toPx(), Offset(size.width / 2, size.height - fromBottom.toPx()))
+}
+
+/** An icon button that stays on: tonal with a dot while [isOn], in the [quiet] colour otherwise. */
 @Composable
 fun ToggleIconButton(
     glyph: Glyph,
@@ -70,12 +80,16 @@ fun ToggleIconButton(
     modifier: Modifier = Modifier,
     size: DpSize = DpSize(36.dp, 36.dp),
     iconSize: Dp = 20.dp,
+    quiet: ColorRole = ColorRole.Text,
+    isEnabled: Boolean = true,
 ) {
     IconButton(
         glyph, label, onClick, modifier, size, iconSize,
-        color = fadingColor(if (isOn) ColorRole.OnTonal else ColorRole.Text),
+        color = fadingColor(if (isOn) ColorRole.OnTonal else quiet),
         fill = fadingColor(if (isOn) ColorRole.Tonal else null),
+        isEnabled = isEnabled,
         isSelected = isOn,
+        dot = fadingColor(if (isOn) ColorRole.Primary else null),
     )
 }
 
@@ -170,6 +184,7 @@ fun PlayButton(
     modifier: Modifier = Modifier,
     playingRadius: Dp = 15.dp,
     iconSize: Dp = 24.dp,
+    isEnabled: Boolean = true,
 ) {
     val radius by animateDpAsState(
         if (isPlaying) playingRadius else size.height / 2,
@@ -178,6 +193,7 @@ fun PlayButton(
     val color = ColorRole.OnAccent.producer()
     Box(
         modifier
+            .then(if (isEnabled) Modifier else Modifier.alpha(DISABLED_ALPHA))
             .size(size)
             .control(
                 onClick,
@@ -185,6 +201,7 @@ fun PlayButton(
                 label = if (isPlaying) Strings.Pause else Strings.Play,
                 fill = ColorRole.Accent.producer(),
                 radius = { radius },
+                isEnabled = isEnabled,
             ),
         contentAlignment = Alignment.Center,
     ) {

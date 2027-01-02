@@ -103,7 +103,8 @@ class SongTableState(
         val layout = list.layoutInfo
         val rows = layout.visibleItemsInfo
         val height = rows.firstOrNull()?.size ?: return
-        val viewport = layout.viewportEndOffset - layout.viewportStartOffset
+        // Without the space after the last row, so that the lead never touches the edge.
+        val viewport = layout.viewportEndOffset - layout.afterContentPadding
         val row = rows.firstOrNull { it.index == index }
         when {
             row == null && index < list.firstVisibleItemIndex || row != null && row.offset < 0 -> list.requestScrollToItem(index)

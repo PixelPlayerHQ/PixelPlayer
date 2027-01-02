@@ -52,6 +52,9 @@ object Strings {
     const val Duration = "Duration"
     const val DateAdded = "Date added"
     const val NoSongs = "No songs here"
+    const val NoFavorites = "No favorites yet"
+    const val FavoritesHint = "Use the heart beside a song"
+    fun noMatches(query: String) = "No matches for ‘$query’"
     const val ViewOptions = "View options"
     const val ColumnsWhenSpacePermits = "Columns when space permits"
     const val SongOptions = "Song options"
@@ -118,7 +121,7 @@ object Strings {
     const val ChooseFolder = "Choose folder"
     const val ChooseFolderTitle = "Choose your music folder"
     const val FirstRunTitle = "Choose your\nmusic folder"
-    const val FirstRunText = "Add a folder from this Mac to your library. Your files stay where they are."
+    const val FirstRunText = "Add a folder from this Mac.\nYour files stay where they are."
     const val DropHint = "Or drop a folder anywhere in this window"
     const val DropFoldersOnly = "Drop a folder rather than individual files."
 
@@ -195,11 +198,34 @@ object Strings {
         }
     }
 
-    fun songFacts(track: Track) = listOfNotNull(
+    /** One or two letters that stand for a name without a picture: the first artist of a tag, or an album. */
+    fun initials(name: String): String = name.substringBefore(';').substringBefore(',').split(' ')
+        .mapNotNull { word -> word.codePoints().filter(Character::isLetterOrDigit).findFirst().takeIf { it.isPresent }?.asInt }
+        .take(2)
+        .joinToString("") { Character.toString(Character.toUpperCase(it)) }
+        .ifEmpty { name.trim().take(1) }
+
+    /** [path] without as many folders from its middle as it takes to satisfy [fits]. The name of the file stays. */
+    fun shortPath(path: String, fits: (String) -> Boolean): String {
+        if (fits(path)) return path
+        val parts = path.split('/')
+        val folders = parts.dropLast(1)
+        for (kept in folders.size - 1 downTo 1) {
+            for (atEnd in kept / 2 downTo 0) {
+                val short = (folders.take(kept - atEnd) + "…" + folders.takeLast(atEnd) + parts.last()).joinToString("/")
+                if (fits(short)) return short
+            }
+        }
+        return parts.last()
+    }
+
+    fun songTags(track: Track) = listOfNotNull(
         artist(track).ifEmpty { null },
         track.album.ifEmpty { null },
         track.year.takeIf { it > 0 }?.toString(),
-        track.genre.ifEmpty { null },
+    ).joinToString(" · ")
+
+    fun fileFacts(track: Track) = listOfNotNull(
         track.format.codec.uppercase(Locale.ROOT).ifEmpty { null },
         track.format.bitDepth.takeIf { it > 0 }?.let { "$it\u00A0bit" },
         track.format.sampleRate.takeIf { it > 0 }?.let { "${kiloHertz(it)}\u00A0kHz" },

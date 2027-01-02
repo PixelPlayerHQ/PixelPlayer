@@ -176,7 +176,7 @@ private class ControlNode(private var params: ControlElement) :
         if (value && label != null) {
             tooltipJob = coroutineScope.launch {
                 delay(Tooltips.DELAY_MS)
-                currentValueOf(LocalTooltips).show(label, requireLayoutCoordinates().boundsInRoot())
+                currentValueOf(LocalTooltips).show(this@ControlNode, label, requireLayoutCoordinates().boundsInRoot())
             }
         }
     }
@@ -184,7 +184,7 @@ private class ControlNode(private var params: ControlElement) :
     private fun hideTooltip() {
         tooltipJob?.cancel()
         tooltipJob = null
-        if (isAttached) params.label?.let { currentValueOf(LocalTooltips).hide(it) }
+        if (isAttached) currentValueOf(LocalTooltips).hide(this)
     }
 
     override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {

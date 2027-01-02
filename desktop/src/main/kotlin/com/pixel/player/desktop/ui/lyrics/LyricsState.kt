@@ -2,6 +2,7 @@ package com.pixel.player.desktop.ui.lyrics
 
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.lazy.LazyListItemInfo
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +106,14 @@ class LyricsState internal constructor(private val track: Track?) {
                 distance(index)?.let { scrollBy(it - wanted) }
             }
         }
+    }
+
+    /** Where the active line is, null when it is not laid out. For draw lambdas, without an allocation. */
+    internal fun activeItem(): LazyListItemInfo? {
+        if (active < 0) return null
+        val items = list.layoutInfo.visibleItemsInfo
+        for (place in items.indices) if (items[place].index == active + 1) return items[place]
+        return null
     }
 
     /** How far the middle of an item is below the middle of the list. Null when it is not laid out. */

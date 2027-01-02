@@ -21,6 +21,9 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,8 +80,13 @@ fun LyricsView(app: AppState, lyrics: LyricsState, style: LyricsStyle, modifier:
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when {
                 lyrics.isLoading -> Unit
-                lyrics.isEmpty ->
-                    Label(Strings.NoLyrics, Type.Body, ColorRole.Muted, Modifier.align(Alignment.Center).padding(horizontal = 16.dp), maxLines = 2)
+                lyrics.isEmpty -> Label(
+                    Strings.NoLyrics,
+                    Type.StageMessage,
+                    ColorRole.StageSub,
+                    Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
+                    maxLines = 2,
+                )
                 lyrics.isSynced -> SyncedLines(app, lyrics, style)
                 else -> PlainLines(lyrics, style)
             }
@@ -117,7 +125,7 @@ private fun SyncedLines(app: AppState, lyrics: LyricsState, style: LyricsStyle) 
                     }
                 }
             }
-            .edgeFade(style.background)
+            .edgeFade(style.background, lyrics)
             .drawWithContent { if (lyrics.isPlaced) drawContent() },
         lyrics.list,
     ) {
@@ -135,7 +143,7 @@ private fun SyncedLines(app: AppState, lyrics: LyricsState, style: LyricsStyle) 
 
 @Composable
 private fun PlainLines(lyrics: LyricsState, style: LyricsStyle) {
-    LazyColumn(Modifier.fillMaxSize().edgeFade(style.background), lyrics.list) {
+    LazyColumn(Modifier.fillMaxSize().edgeFade(style.background, lyrics), lyrics.list) {
         item(key = "above", contentType = "space") { Spacer(Modifier.fillParentMaxHeight(EDGE)) }
         itemsIndexed(lyrics.plain, key = { index, _ -> index }, contentType = { _, _ -> "line" }) { _, line ->
             LyricLine(line, isCurrent = false, style, Modifier.fillMaxWidth(), onClick = null)
@@ -144,9 +152,12 @@ private fun PlainLines(lyrics: LyricsState, style: LyricsStyle) {
     }
 }
 
-/** The background laid over both ends. On a flat background this looks like a mask and needs no layer. */
+/**
+ * The background laid over both ends, but never over the active line. On a flat background this looks
+ * like a mask and needs no layer.
+ */
 @Composable
-private fun Modifier.edgeFade(background: ColorRole): Modifier {
+private fun Modifier.edgeFade(background: ColorRole, lyrics: LyricsState): Modifier {
     val palette = LocalPalette.current
     return drawWithCache {
         val color = palette[background]
@@ -154,10 +165,21 @@ private fun Modifier.edgeFade(background: ColorRole): Modifier {
         val height = size.height * EDGE
         val top = Brush.verticalGradient(listOf(color, clear), 0f, height)
         val bottom = Brush.verticalGradient(listOf(clear, color), size.height - height, size.height)
+        // As wide as the background of a line under the pointer.
+        val outset = HoverOutset.toPx()
+        val width = size.width + outset * 2
+        val fade: DrawScope.() -> Unit = {
+            drawRect(top, Offset(-outset, 0f), Size(width, height))
+            drawRect(bottom, Offset(-outset, size.height - height), Size(width, height))
+        }
         onDrawWithContent {
             drawContent()
-            drawRect(top, size = Size(size.width, height))
-            drawRect(bottom, Offset(0f, size.height - height), Size(size.width, height))
+            val active = lyrics.activeItem()
+            if (active == null) {
+                fade()
+            } else {
+                clipRect(-outset, active.offset.toFloat(), width, (active.offset + active.size).toFloat(), ClipOp.Difference) { fade() }
+            }
         }
     }
 }

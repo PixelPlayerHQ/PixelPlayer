@@ -334,7 +334,8 @@ if (isWindows) {
 }
 
 // Nucleus ships the whole libjvm of the JDK (15 MB) for AWT. native-image makes one of 60 KB for it.
-tasks.withType<Copy>().named { it == "copyGraalvmAwtDylibs" }.configureEach {
-    eachFile { if (name == "libjvm.dylib" && file.parentFile.name == "server") exclude() }
-    from(layout.buildDirectory.file("compose/tmp/main/graalvm/nativeCompile/libjvm.dylib"))
+tasks.withType<Copy>().named { it in setOf("copyGraalvmAwtDylibs", "copyGraalvmJvmSo", "copyGraalvmJvmDll") }.configureEach {
+    val jvm = System.mapLibraryName("jvm")
+    eachFile { if (name == jvm && file.parentFile.name == "server") exclude() }
+    from(layout.buildDirectory.file("compose/tmp/main/graalvm/nativeCompile/$jvm"))
 }

@@ -1,12 +1,15 @@
 package com.pixel.player.desktop
 
+import androidx.compose.runtime.snapshotFlow
 import com.pixel.player.desktop.engine.NativeAudioEngine
 import com.pixel.player.desktop.engine.NativeMediaProbe
 import com.pixel.player.desktop.library.LibraryImpl
+import com.pixel.player.desktop.lyrics.OnlineLyrics
 import com.pixel.player.desktop.player.PlayCounter
 import com.pixel.player.desktop.player.PlayerImpl
 import com.pixel.player.desktop.player.SystemMedia
 import com.pixel.player.desktop.server.PlayReporter
+import com.pixel.player.desktop.server.SystemHttp
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.SettingsStore
@@ -28,7 +31,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     private val settings = SettingsStore(dataFolder.resolve("window.json"), scope)
     private val systemCover = SystemCover(library.covers, dataFolder.resolve("now-playing"))
 
-    val app = AppState(player, library, library.covers, settings, scope, ::pickMusicFolder, ::showInFinder, ::pickPlaylist, ::pickPlaylistTarget)
+    val app = AppState(player, library, library.covers, settings, OnlineLyrics(dataFolder.resolve("lyrics"), SystemHttp), scope, ::pickMusicFolder, ::showInFinder, ::pickPlaylist, ::pickPlaylistTarget)
 
     /** Not in a silent trial run: it would take Now Playing and the media keys from what really plays. */
     private val systemMedia = if (System.getenv("PIXELPLAYER_AUDIO") == "null") {
@@ -39,7 +42,8 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
 
     init {
         StartTrace.mark("graph")
-        scope.launch { Motion.isReduced = isMotionReduced() }
+        scope.launch { app.isSystemMotionReduced = isMotionReduced() }
+        scope.launch { snapshotFlow { app.isMotionReduced }.collect { Motion.isReduced = it } }
         val reporter = PlayReporter(player.state, player.jumps, player::positionMs, library.serversImpl::report)
         scope.launch(Dispatchers.Default) { reporter.run() }
         val counter = PlayCounter(player.state, player.jumps, player::positionMs) { track ->

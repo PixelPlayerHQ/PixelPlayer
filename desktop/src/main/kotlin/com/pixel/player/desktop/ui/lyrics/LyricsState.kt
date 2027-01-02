@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
@@ -24,8 +25,12 @@ import kotlinx.coroutines.flow.collectLatest
 
 /** The lyrics of one song, where it is in them and whether the list follows it. */
 @Stable
-class LyricsState internal constructor(private val track: Track?) {
+class LyricsState internal constructor(internal val track: Track?) {
     var isLoading by mutableStateOf(track != null)
+        private set
+
+    /** LRCLIB is asked, because the song has none of its own. */
+    var isSearching by mutableStateOf(false)
         private set
 
     /** Lines with a time. Empty when the song has none. */
@@ -52,12 +57,24 @@ class LyricsState internal constructor(private val track: Track?) {
     internal val list = LazyListState()
 
     internal suspend fun load(app: AppState) {
-        if (track == null || !isLoading) return
-        val lyrics = app.library.lyrics(track)
+        if (track == null || !isLoading && !isEmpty) return
+        show(app.lyrics.chosen(track) ?: app.library.lyrics(track) ?: app.lyrics.found(track), app.player)
+        if (isEmpty && app.settings.value.searchesLyrics) {
+            isLoading = true
+            isSearching = true
+            try {
+                show(app.lyrics.lookUp(track), app.player)
+            } finally {
+                isSearching = false
+            }
+        }
+        isLoading = false
+    }
+
+    private fun show(lyrics: Lyrics?, player: Player) {
         cues = lyrics?.synced.orEmpty().filter { it.line.isNotBlank() }
         plain = if (isSynced) emptyList() else lyrics?.plain.orEmpty().dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }
-        updateActive(app.player.positionMs())
-        isLoading = false
+        updateActive(player.positionMs())
     }
 
     private fun updateActive(positionMs: Long) {
@@ -144,8 +161,9 @@ internal fun List<SyncedLine>.lastStartedAt(positionMs: Long): Int {
 fun rememberLyrics(app: AppState, track: Track?): LyricsState {
     val playback by app.player.state.collectAsState()
     val isPlaying = playback.isPlaying
-    val state = remember(track?.id) { LyricsState(track) }
-    LaunchedEffect(state) { state.load(app) }
+    val state = remember(track?.id, app.lyricsVersion) { LyricsState(track) }
+    // Switching the search off also ends one that is under way.
+    LaunchedEffect(state, app.settings.value.searchesLyrics) { state.load(app) }
     val seeks = app.clock.seeks
     LaunchedEffect(state, state.isLoading, isPlaying, seeks) { if (!state.isLoading) state.track(app.player, isPlaying) }
     return state

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -19,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -47,14 +47,13 @@ fun EqualizerScreen(app: AppState) {
     val window = LocalMetrics.current.window
     val width = LocalContentWidth.current
     val inset = (width * 0.033f).coerceIn(20.dp, 50.dp)
-    val size = if (width <= 474.dp) 28.sp else if (width <= 690.dp) 33.sp else if (LocalMetrics.current.isWide) 43.sp else 38.sp
     Column(Modifier.fillMaxSize().padding(horizontal = inset)) {
         Row(
             Modifier.fillMaxWidth().height((window.height * 0.12f).coerceIn(76.dp, 110.dp)),
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
-            Label(Strings.Equalizer, Type.Section.copy(fontSize = size), ColorRole.Ink, Modifier.semantics { heading() })
+            Label(Strings.Equalizer, Type.Section.copy(fontSize = sectionSize()), ColorRole.Ink, Modifier.semantics { heading() })
             PowerSwitch(equalizer.isEnabled) { app.player.setEqualizer(equalizer.copy(isEnabled = !equalizer.isEnabled)) }
         }
         PresetRow(app, equalizer)
@@ -73,6 +72,13 @@ fun EqualizerScreen(app: AppState) {
                 .padding(top = (window.height * 0.035f).coerceIn(10.dp, 38.dp), bottom = (window.height * 0.04f).coerceIn(16.dp, 52.dp)),
         )
     }
+}
+
+/** The heading of a page with settings, in the width that the library surface has. */
+@Composable
+internal fun sectionSize(): TextUnit {
+    val width = LocalContentWidth.current
+    return if (width <= 474.dp) 28.sp else if (width <= 690.dp) 33.sp else if (LocalMetrics.current.isWide) 43.sp else 38.sp
 }
 
 @Composable

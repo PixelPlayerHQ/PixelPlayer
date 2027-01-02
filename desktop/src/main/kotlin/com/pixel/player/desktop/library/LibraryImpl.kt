@@ -129,6 +129,10 @@ class LibraryImpl internal constructor(
 
     override fun removeFolder(path: String) = changeFolders { index.removeFolder(path) }
 
+    override suspend fun unreadableFolders(): Set<String> = withContext(Dispatchers.IO) {
+        state.value.folders.filterNotTo(HashSet(), ::canReadFolder)
+    }
+
     override fun rescan() = changeFolders { readBrokenAgain.set(true) }
 
     private fun changeFolders(change: suspend () -> Unit) {

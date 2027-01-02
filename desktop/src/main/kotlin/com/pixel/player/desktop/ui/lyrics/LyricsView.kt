@@ -1,6 +1,6 @@
 package com.pixel.player.desktop.ui.lyrics
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -32,14 +32,20 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.Swap
+import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.components.fadingColor
 
 /** [background] is what lies under the lyrics: the lines fade into it at both ends. */
@@ -51,6 +57,7 @@ data class LyricsStyle(
     val background: ColorRole,
     /** With the button that follows the song below the lines. */
     val hasButton: Boolean,
+    val search: LyricsSearchStyle,
 ) {
     /** From a line at rest to the current one. */
     internal val weights: List<TextStyle> = List(WEIGHT_STEPS + 1) { step ->
@@ -69,32 +76,69 @@ data class LyricsStyle(
             linePadding = 11.dp,
             background = ColorRole.Dock,
             hasButton = true,
+            search = LyricsSearchStyle.Panel,
         )
     }
 }
 
-/** The lines of a song. With times they follow it, and a click on one goes there. */
+/** The lines of a song. With times they follow it, and a click on one goes there. A search for others takes their place. */
 @Composable
 fun LyricsView(app: AppState, lyrics: LyricsState, style: LyricsStyle, modifier: Modifier = Modifier) {
+    val search = app.lyricsSearch?.takeIf { it.track.id == lyrics.track?.id }
+    val body = when {
+        search != null -> Body.Search
+        lyrics.isSearching -> Body.Waiting
+        lyrics.isLoading -> Body.Loading
+        lyrics.isEmpty -> Body.Nothing
+        else -> Body.Lines
+    }
     Column(modifier) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                lyrics.isLoading -> Unit
-                lyrics.isEmpty -> Label(
-                    Strings.NoLyrics,
-                    Type.StageMessage,
-                    ColorRole.StageSub,
-                    Modifier.align(Alignment.Center).padding(horizontal = 16.dp),
-                    maxLines = 2,
-                )
-                lyrics.isSynced -> SyncedLines(app, lyrics, style)
-                else -> PlainLines(lyrics, style)
+        Swap(Shown(body, lyrics, search), { _, _ -> SwapMotion.Results }, Modifier.weight(1f).fillMaxWidth()) { shown ->
+            when (shown.body) {
+                Body.Search -> shown.search?.let { LyricsSearchView(app, it, style.search) }
+                Body.Waiting -> Message(Strings.SearchingLyrics)
+                Body.Loading -> Unit
+                Body.Nothing -> NoLyrics(app, shown.lyrics.track)
+                Body.Lines -> if (shown.lyrics.isSynced) SyncedLines(app, shown.lyrics, style) else PlainLines(shown.lyrics, style)
             }
         }
-        if (style.hasButton && lyrics.isSynced) {
+        if (style.hasButton && lyrics.isSynced && search == null) {
             FollowButton(lyrics, Modifier.align(Alignment.CenterHorizontally).padding(top = 8.dp, bottom = 14.dp))
         }
     }
+}
+
+private enum class Body { Search, Waiting, Loading, Nothing, Lines }
+
+/** What fades out keeps what it showed. */
+private data class Shown(val body: Body, val lyrics: LyricsState, val search: LyricsSearch?)
+
+@Composable
+private fun Message(text: String, actions: @Composable () -> Unit = {}) {
+    val color = ColorRole.StageSub.producer()
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        Alignment.CenterHorizontally,
+    ) {
+        Icon(Glyph.Lyrics, 30.dp, color)
+        Label(text, Type.StageMessage, color, maxLines = 2)
+        actions()
+    }
+}
+
+/** Looking for some by hand is always possible. Without the search on its own, this is also where to switch that on. */
+@Composable
+private fun NoLyrics(app: AppState, track: Track?) = Message(Strings.NoLyrics) {
+    if (track == null) return@Message
+    PillButton(
+        Strings.SearchOnline,
+        { app.searchLyrics(track) },
+        ColorRole.OnPrimary.producer(),
+        glyph = Glyph.Search,
+        fill = ColorRole.Primary.producer(),
+    )
+    if (!app.settings.value.searchesLyrics) PillButton(Strings.LyricsSettings, { app.go(Screen.Settings) }, ColorRole.StageText.producer())
 }
 
 /** Shows whether the lines follow the song and turns it on and off. */

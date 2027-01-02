@@ -21,6 +21,9 @@ import com.pixel.player.desktop.ui.components.CoverFlightHost
 import com.pixel.player.desktop.ui.components.LocalCoverFlight
 import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
+import com.pixel.player.desktop.ui.settings.AboutScreen
+import com.pixel.player.desktop.ui.settings.LicenseScreen
+import com.pixel.player.desktop.ui.settings.SettingsScreen
 import com.pixel.player.desktop.ui.folders.FolderScreen
 import com.pixel.player.desktop.ui.playlists.PlaylistScreen
 import com.pixel.player.desktop.ui.playlists.SmartListScreen
@@ -62,6 +65,9 @@ private fun Screen(app: AppState, screen: Screen) {
         is Screen.Album -> AlbumScreen(app, screen.albumId)
         Screen.Artists -> ArtistsScreen(app)
         Screen.Equalizer -> EqualizerScreen(app)
+        Screen.Settings -> SettingsScreen(app)
+        Screen.About -> AboutScreen(app)
+        is Screen.LicenseText -> LicenseScreen(screen.license, screen.notice)
         is Screen.Folder -> FolderScreen(app, screen.path)
         is Screen.Playlist -> PlaylistScreen(app, screen.id)
         is Screen.Smart -> SmartListScreen(app, screen.list)

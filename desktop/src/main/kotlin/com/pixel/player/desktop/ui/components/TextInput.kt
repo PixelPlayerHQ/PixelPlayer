@@ -17,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,8 +36,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
@@ -62,8 +65,10 @@ fun TextInput(
     height: Dp = 38.dp,
     radius: Dp = height / 2,
     padding: Dp = 15.dp,
+    endPadding: Dp = padding,
     fill: ColorRole = ColorRole.Raised,
     focus: FocusRequester = remember { FocusRequester() },
+    style: TextStyle = Type.Body,
     transformation: InputTransformation? = null,
     onEnter: (() -> Unit)? = null,
     end: @Composable () -> Unit = {},
@@ -71,8 +76,11 @@ fun TextInput(
     val app = LocalApp.current
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val editor = remember(text, transformation, clipboard) { TextEditor(anchor, text, transformation, clipboard, scope) }
     var isFocused by remember { mutableStateOf(false) }
-    DisposableEffect(app, anchor) { onDispose { app.stopEditing(anchor) } }
+    DisposableEffect(app, editor) { onDispose { app.stopEditing(editor) } }
     Row(
         modifier
             .then(anchor.modifier)
@@ -99,7 +107,7 @@ fun TextInput(
                     focus.requestFocus()
                 }
             }
-            .padding(horizontal = padding),
+            .padding(start = padding, end = endPadding),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -112,7 +120,7 @@ fun TextInput(
                     .focusRequester(focus)
                     .onFocusChanged {
                         isFocused = it.isFocused
-                        if (it.isFocused) app.startEditing(anchor) else app.stopEditing(anchor)
+                        if (it.isFocused) app.startEditing(editor) else app.stopEditing(editor)
                     }
                     .onPreviewKeyEvent { event ->
                         val isEnter = onEnter != null && (event.key == Key.Enter || event.key == Key.NumPadEnter)
@@ -121,11 +129,11 @@ fun TextInput(
                     }
                     .semantics { contentDescription = label },
                 inputTransformation = transformation,
-                textStyle = Type.Body.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink]),
+                textStyle = style.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink]),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(palette[ColorRole.Primary]),
             )
-            if (text.text.isEmpty() && hint.isNotEmpty()) Label(hint, Type.Body, ColorRole.Muted)
+            if (text.text.isEmpty() && hint.isNotEmpty()) Label(hint, style, ColorRole.Muted)
         }
         end()
     }

@@ -36,9 +36,16 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.ui.Strings
 
-/** A straight slider for [volume], 0..1. The caller gives the width. */
+/** A straight slider for [volume], 0..1, or for anything else with a [label] of its own. The caller gives the width. */
 @Composable
-fun VolumeSlider(volume: Float, onChange: (Float) -> Unit, color: ColorProducer, modifier: Modifier = Modifier) {
+fun VolumeSlider(
+    volume: Float,
+    onChange: (Float) -> Unit,
+    color: ColorProducer,
+    modifier: Modifier = Modifier,
+    label: String = Strings.Volume,
+    keyStep: Float = 0.05f,
+) {
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
     val inputMode = LocalInputModeManager.current
@@ -47,7 +54,7 @@ fun VolumeSlider(volume: Float, onChange: (Float) -> Unit, color: ColorProducer,
         modifier
             .height(24.dp)
             .semantics {
-                contentDescription = Strings.Volume
+                contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(volume, 0f..1f)
                 setProgress {
                     change(it)
@@ -56,8 +63,8 @@ fun VolumeSlider(volume: Float, onChange: (Float) -> Unit, color: ColorProducer,
             }
             .onKeyEvent { event ->
                 val delta = when (event.key) {
-                    Key.DirectionLeft, Key.DirectionDown -> -KEY_STEP
-                    Key.DirectionRight, Key.DirectionUp -> KEY_STEP
+                    Key.DirectionLeft, Key.DirectionDown -> -keyStep
+                    Key.DirectionRight, Key.DirectionUp -> keyStep
                     else -> return@onKeyEvent false
                 }
                 if (event.isMetaPressed) return@onKeyEvent false
@@ -101,4 +108,3 @@ fun VolumeSlider(volume: Float, onChange: (Float) -> Unit, color: ColorProducer,
 }
 
 private val THUMB = 11.dp
-private const val KEY_STEP = 0.05f

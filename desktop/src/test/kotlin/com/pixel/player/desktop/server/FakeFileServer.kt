@@ -48,7 +48,7 @@ open class FakeFileServer : AutoCloseable {
     }
 
     /** From the address and, if it [hasForm], from the body. */
-    protected fun HttpExchange.parameters(hasForm: Boolean): List<Pair<String, String>> {
+    protected fun HttpExchange.parameters(hasForm: Boolean = false): List<Pair<String, String>> {
         val form = if (hasForm && requestMethod == "POST") requestBody.readAllBytes().decodeToString() else null
         return listOfNotNull(requestURI.rawQuery, form?.ifEmpty { null }).flatMap { it.split('&') }.map {
             URLDecoder.decode(it.substringBefore('='), Charsets.UTF_8) to URLDecoder.decode(it.substringAfter('=', ""), Charsets.UTF_8)

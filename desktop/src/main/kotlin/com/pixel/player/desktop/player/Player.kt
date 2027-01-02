@@ -37,6 +37,19 @@ interface Player {
     fun setReplayGain(mode: ReplayGainMode)
     fun setEqualizer(settings: EqualizerSettings)
     fun selectOutput(deviceId: String?)
+
+    /** Stops the music by itself once. Null takes that back. */
+    fun setSleepTimer(timer: SleepTimer?)
+}
+
+/** When the music stops by itself. The queue and the position stay. */
+@Immutable
+sealed interface SleepTimer {
+    /** At [timeMs] since 1970, after a short fade. Pauses don't move it. */
+    data class At(val timeMs: Long) : SleepTimer
+
+    /** When the song that plays then ends by itself, before any other one begins. */
+    data object EndOfSong : SleepTimer
 }
 
 @Immutable
@@ -55,6 +68,7 @@ data class PlayerState(
     val selectedDeviceId: String? = null,
     /** A song that could not be played, shown once. */
     val error: String? = null,
+    val sleepTimer: SleepTimer? = null,
 ) {
     val current: Track? get() = queue.getOrNull(index)?.track
 

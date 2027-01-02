@@ -115,6 +115,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     override fun addFolder(path: String) = state.update { it.copy(folders = it.folders + path) }
     override fun removeFolder(path: String) = state.update { it.copy(folders = it.folders - path) }
     override fun rescan() = Unit
+    override suspend fun unreadableFolders() = emptySet<String>()
 
     override suspend fun tracks(query: String, sort: TrackSort, filter: TrackFilter): List<Track> {
         val words = query.lowercase().split(' ').filter { it.isNotEmpty() }

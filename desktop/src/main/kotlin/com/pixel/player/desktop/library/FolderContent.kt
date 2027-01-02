@@ -2,6 +2,9 @@ package com.pixel.player.desktop.library
 
 import androidx.compose.runtime.Immutable
 import com.pixel.player.desktop.model.Track
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** What one folder holds: the folders in it that have songs, and the songs that lie in it themselves. */
 @Immutable
@@ -92,3 +95,10 @@ private fun compareNames(a: String, startA: Int, endA: Int, b: String, startB: I
 }
 
 private fun Char.isAsciiDigit() = this in '0'..'9'
+
+/** Opening it is the only sure test: macOS asks a person for some folders, such as Documents. */
+internal fun canReadFolder(folder: String): Boolean = try {
+    Files.newDirectoryStream(Path.of(folder)).use { true }
+} catch (_: IOException) {
+    false
+}

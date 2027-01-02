@@ -78,6 +78,9 @@ class PlaybackClock(private val player: Player) {
     var isRunning by mutableStateOf(false)
         private set
 
+    /** The [run] that counts. When two windows change places, the old one ends after the new one began. */
+    private var runs = 0
+
     /** How many elements draw themselves anew for this clock. */
     private var watchers by mutableIntStateOf(0)
     private var waveMovedAt = 0L
@@ -192,6 +195,7 @@ class PlaybackClock(private val player: Player) {
 
     suspend fun run() {
         waveMovedAt = withFrameNanos { it }
+        val current = ++runs
         isRunning = true
         try {
             while (true) {
@@ -204,7 +208,7 @@ class PlaybackClock(private val player: Player) {
                 delay(if (Motion.isReduced) STILL_PAUSE_MS else FRAME_PAUSE_MS)
             }
         } finally {
-            isRunning = false
+            if (current == runs) isRunning = false
         }
     }
 

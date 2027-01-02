@@ -7,7 +7,10 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.math.abs
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.jetbrains.skia.Bitmap
 import org.jetbrains.skia.Canvas
 import org.jetbrains.skia.Color
@@ -120,6 +123,23 @@ class CoversTest {
         assertThat(kept.asSkiaBitmap().isClosed).isFalse()
         covers.release(kept)
         assertThat(kept.asSkiaBitmap().isClosed).isTrue()
+    }
+
+    @Test
+    fun `frees what was loaded for somebody who no longer waits`() = runBlocking<Unit> {
+        probe.covers["red"] = picture { clear(red) }
+        val id = songs("red").single()
+
+        val load = launch { covers.load(id, 80) }
+        yield()
+        // It can't go on while this thread is busy, so its cover is loaded before it is cancelled.
+        while (covers.memoryBytes == 0L) Thread.sleep(1)
+        load.cancelAndJoin()
+
+        val image = covers.cached(id, 80)!!
+        covers.release(image)
+        covers.clearMemory()
+        assertThat(image.asSkiaBitmap().isClosed).isTrue()
     }
 
     @Test

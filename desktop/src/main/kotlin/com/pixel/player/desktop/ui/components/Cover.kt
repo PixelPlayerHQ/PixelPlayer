@@ -49,6 +49,7 @@ import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.MipmapMode
+import org.jetbrains.skia.Shader
 
 val LocalCovers = staticCompositionLocalOf<Covers> { error("No covers") }
 
@@ -84,9 +85,10 @@ fun Cover(
     val sizePx = with(LocalDensity.current) { side.toPx().roundToInt() }
     val cover = if (trackId == null) null else rememberCover(LocalCovers.current, trackId, sizePx)
     val palette = LocalPalette.current
+    val brushes = remember { CoverBrush() }
     Spacer(
         modifier.drawWithCache {
-            val brush = cover?.toBrush(size, crop)
+            val brush = brushes.of(cover, CoverPlace(Rect(Offset.Zero, size), 0f, crop))
             val line = 1.dp.toPx()
             val lineSize = Size(size.width - line, size.height - line)
             val stroke = Stroke(line)
@@ -111,6 +113,7 @@ fun Cover(
     )
 }
 
+private const val HALFWAY = 0.707f
 private val NoHover = { 0f }
 private const val HOVER_SHADE = 0.12f
 private const val LINE_ALPHA = 0.12f
@@ -226,20 +229,39 @@ fun PlacedCover(
     )
 }
 
-/** The last brush that was made, as most frames need the same again. */
-internal class CoverBrush {
+/**
+ * The last brush that was made, as most frames need the same again. To be remembered: a brush holds
+ * the pixels of its cover, a megabyte of an album, until it is closed or the garbage collector
+ * gets to it. What has been drawn with it stays.
+ */
+internal class CoverBrush : RememberObserver {
     private var bitmap: ImageBitmap? = null
     private var place: CoverPlace? = null
+    private var shader: Shader? = null
     private var brush: ShaderBrush? = null
 
     fun of(bitmap: ImageBitmap?, place: CoverPlace): ShaderBrush? {
         if (bitmap !== this.bitmap || place.bounds != this.place?.bounds || place.crop != this.place?.crop || place.shift != this.place?.shift) {
             this.bitmap = bitmap
             this.place = place
-            brush = bitmap?.toBrush(place.bounds.size, place.crop, place.bounds.topLeft + Offset(place.shift, 0f))
+            shader?.close()
+            shader = bitmap?.toShader(place.bounds.size, place.crop, place.bounds.topLeft + Offset(place.shift, 0f))
+            brush = shader?.let { ShaderBrush(it.asComposeShader()) }
         }
         return brush
     }
+
+    /** For one that isn't remembered by itself. */
+    fun close() {
+        shader?.close()
+        shader = null
+        brush = null
+        bitmap = null
+    }
+
+    override fun onRemembered() = Unit
+    override fun onAbandoned() = close()
+    override fun onForgotten() = close()
 }
 
 private class CoverFade(private val covers: Covers, private var trackId: Long?, initial: ImageBitmap?) : RememberObserver {
@@ -297,19 +319,19 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
     }
 }
 
-/** A picture as a brush: rounded corners without a clip and without a layer. */
-private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment, corner: Offset = Offset.Zero): ShaderBrush {
+/** A picture to fill shapes with: rounded corners without a clip and without a layer. */
+private fun ImageBitmap.toShader(size: Size, crop: BiasAlignment, corner: Offset): Shader {
     val scale = max(size.width / width, size.height / height)
     val x = corner.x + (size.width - width * scale) * (crop.horizontalBias + 1) / 2
     val y = corner.y + (size.height - height * scale) * (crop.verticalBias + 1) / 2
-    val shader = asSkiaBitmap().makeShader(
+    return asSkiaBitmap().makeShader(
         FilterTileMode.CLAMP,
         FilterTileMode.CLAMP,
         // Small covers come in the size they are drawn in. Large ones are scaled down, like FilterQuality.Medium.
-        FilterMipmap(FilterMode.LINEAR, if (scale < 1f) MipmapMode.NEAREST else MipmapMode.NONE),
+        // Above this scale the nearest of the smaller copies is the picture itself, and they take a third more memory.
+        FilterMipmap(FilterMode.LINEAR, if (scale < HALFWAY) MipmapMode.NEAREST else MipmapMode.NONE),
         Matrix33(scale, 0f, x, 0f, scale, y, 0f, 0f, 1f),
     )
-    return ShaderBrush(shader.asComposeShader())
 }
 
 internal fun DrawScope.drawMissing(

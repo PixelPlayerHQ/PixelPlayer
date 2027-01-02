@@ -233,7 +233,13 @@ nucleus.application {
         buildArgs.add("-H:ExcludeResources=natives/.*")
         // By default it grows to a tenth of a quarter of the memory of the Mac, with 2 MB in use.
         buildArgs.add("-R:MaxNewSize=${8 shl 20}")
+        // With -Psymbols the functions have names in Instruments and sample.
+        if (providers.gradleProperty("symbols").isPresent) buildArgs.addAll("-H:+UnlockExperimentalVMOptions", "-H:-DeleteLocalSymbols")
     }
+}
+
+if (providers.gradleProperty("symbols").isPresent) {
+    tasks.named { it.startsWith("strip") && "Graalvm" in it }.configureEach { enabled = false }
 }
 
 // Nucleus ships the whole libjvm of the JDK (15 MB) for AWT. native-image makes one of 60 KB for it.

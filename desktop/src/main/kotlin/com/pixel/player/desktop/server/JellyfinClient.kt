@@ -199,7 +199,7 @@ internal class JellyfinClient(private val http: Http, private val server: Server
             val answer = http.ask(HttpRequest("$url/Users/AuthenticateByName", "POST", headers, login.encodeToByteArray())).checked().json(ServerKind.Jellyfin)
             val details = ServerDetails("jellyfin", userId = answer.optJSONObject("User")?.optString("Id").orEmpty(), deviceId)
             val token = answer.optString("AccessToken")
-            if (details.userId.isEmpty() || token.isEmpty()) throw ServerException(ServerProblem.NotA(ServerKind.Jellyfin))
+            if (details.userId.isEmpty() || token.isEmpty() || token.any(Char::isISOControl)) throw ServerException(ServerProblem.NotA(ServerKind.Jellyfin))
             return details to token
         }
 

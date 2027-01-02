@@ -95,6 +95,13 @@ class SystemHttpTest {
     }
 
     @Test
+    fun `a header can't smuggle in another one`() {
+        val request = HttpRequest("${server.url}/echo", headers = mapOf("X-Token" to "a\u0000Authorization\u0000b"))
+        assertThrows<HttpFailure> { runBlocking { SystemHttp.send(request) } }
+        assertThat(server.requests).isEmpty()
+    }
+
+    @Test
     fun `tells why there is no answer`() {
         val gone = FakeFileServer().apply { close() }
         assertThat(problemOf("${gone.url}/?password=secret")).isEqualTo(HttpProblem.NoConnection)

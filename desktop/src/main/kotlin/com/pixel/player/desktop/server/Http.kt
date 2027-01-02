@@ -60,9 +60,14 @@ internal object SystemHttp : Http {
     }
 }
 
-/** Names and values, each with a zero byte behind it, as httpHeaders() in native/src reads them. */
-internal fun packHeaders(headers: Map<String, String>): ByteArray =
-    headers.entries.joinToString("") { (name, value) -> "$name\u0000$value\u0000" }.encodeToByteArray()
+/**
+ * Names and values, each with a zero byte behind it, as httpHeaders() in native/src reads them. Throws
+ * [HttpFailure] for one that holds such a byte itself: a token comes from a server.
+ */
+internal fun packHeaders(headers: Map<String, String>): ByteArray = headers.entries.joinToString("") { (name, value) ->
+    if ('\u0000' in name || '\u0000' in value) throw HttpFailure(HttpProblem.Other)
+    "$name\u0000$value\u0000"
+}.encodeToByteArray()
 
 /** The functions of native/src/http_jni.cpp. */
 private object NativeHttp {

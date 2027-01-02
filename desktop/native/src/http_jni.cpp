@@ -10,7 +10,9 @@ HttpHeaders httpHeaders(const std::string& text) {
   HttpHeaders headers;
   for (size_t at = 0; at < text.size();) {
     const size_t name = text.find('\0', at);
+    if (name == std::string::npos) break;
     const size_t value = text.find('\0', name + 1);
+    if (value == std::string::npos) break;
     headers.emplace_back(text.substr(at, name - at), text.substr(name + 1, value - name - 1));
     at = value + 1;
   }

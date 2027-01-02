@@ -211,9 +211,10 @@ private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, mo
 @Composable
 private fun Progress(app: AppState, track: Track, isPlaying: Boolean) {
     val text = ColorRole.StageText.producer()
-    SeekBar(app.clock, track.durationMs, isPlaying, text, Modifier.fillMaxWidth(), StageSeekBar)
+    val background = ColorRole.Hero.producer()
+    SeekBar(app.clock, track.durationMs, isPlaying, text, background, Modifier.fillMaxWidth(), StageSeekBar)
     Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-        TimeLabel(app.clock, Type.EqualizerFigure, text, 72.dp, isEndAligned = false)
+        TimeLabel(app.clock, Type.EqualizerFigure, text, background, 72.dp, isEndAligned = false)
         // Taller than the line of the times and centred on it, without a say in its height.
         Box(Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
             QualityChip(app, track, color = text, fill = ColorRole.Ink.producer(SHADE_ALPHA))

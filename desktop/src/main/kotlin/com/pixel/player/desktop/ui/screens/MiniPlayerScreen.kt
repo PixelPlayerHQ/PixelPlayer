@@ -129,8 +129,9 @@ private fun Progress(app: AppState, playback: PlayerState) {
     // The figures have one width, so the elapsed time never needs more than the whole song.
     val width = remember(total, density) { with(density) { measurer.measure(total, MiniTime).size.width.toDp() } }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        TimeLabel(app.clock, MiniTime, text, width, isEndAligned = true)
-        SeekBar(app.clock, duration, playback.isPlaying, text, Modifier.weight(1f))
+        val background = ColorRole.Hero.producer()
+        TimeLabel(app.clock, MiniTime, text, background, width, isEndAligned = true)
+        SeekBar(app.clock, duration, playback.isPlaying, text, background, Modifier.weight(1f))
         Label(total, MiniTime, text)
     }
 }

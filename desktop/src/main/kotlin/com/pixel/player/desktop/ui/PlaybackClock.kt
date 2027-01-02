@@ -8,7 +8,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -16,13 +18,16 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.theme.Motion
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The position of the song for the screen, and the only frame loop of the app.
  *
- * [positionMs], [seconds] and [wave] change while a song plays: read them in draw or layout
- * lambdas, never in composition. The loop ends when playback stops and when the window is
- * minimized; under other windows the system hands out no frames, which parks it.
+ * [positionMs], [seconds] and [wave] change while a song plays and something has asked for that
+ * with [addWatcher]: read them in draw or layout lambdas, never in composition. The loop ends when
+ * playback stops and when the window is minimized; under other windows the system hands out no
+ * frames, which parks it.
  */
 @Stable
 class PlaybackClock(private val player: Player) {
@@ -43,8 +48,44 @@ class PlaybackClock(private val player: Player) {
     var seeks by mutableIntStateOf(0)
         private set
 
+    /** True while a song plays in a window that is not minimized. */
+    var isRunning by mutableStateOf(false)
+        private set
+
+    /** How many elements draw themselves anew for this clock. */
+    private var watchers by mutableIntStateOf(0)
+    private var waveMovedAt = 0L
+
+    fun addWatcher() {
+        watchers++
+    }
+
+    fun removeWatcher() {
+        watchers--
+    }
+
     fun sample() {
         playedMs = player.positionMs()
+    }
+
+    /** [positionMs] at this moment, also when nothing watches. */
+    fun now(): Long = if (scrubMs != NONE) scrubMs else player.positionMs()
+
+    /** [wave] at this moment, also when nothing watches. */
+    fun waveNow(): Float = waveAt(System.nanoTime())
+
+    private fun waveAt(nanos: Long): Float =
+        if (!isRunning || Motion.isReduced) wave else (wave + (nanos - waveMovedAt) / WAVE_NANOS) % 1f
+
+    /** For an element that draws itself again after a time in which nothing watched. */
+    fun catchUp() {
+        sample()
+        moveWave(System.nanoTime())
+    }
+
+    private fun moveWave(nanos: Long) {
+        wave = waveAt(nanos)
+        waveMovedAt = nanos
     }
 
     /** Shows [positionMs] without playing from there. */
@@ -63,21 +104,32 @@ class PlaybackClock(private val player: Player) {
         seeks++
     }
 
+    /** Waits for the next seek from this app, or for so long. */
+    suspend fun awaitSeek(timeoutMs: Long) {
+        val before = seeks
+        withTimeoutOrNull(timeoutMs) { snapshotFlow { seeks }.first { it != before } }
+    }
+
     fun seekBy(deltaMs: Long) {
         val duration = player.state.value.current?.durationMs ?: return
         seekTo((player.positionMs() + deltaMs).coerceIn(0, duration))
     }
 
     suspend fun run() {
-        var previous = withFrameNanos { it }
-        while (true) {
-            withFrameNanos { now ->
-                if (!Motion.isReduced) wave = (wave + (now - previous) / WAVE_NANOS) % 1f
-                previous = now
-                sample()
+        waveMovedAt = withFrameNanos { it }
+        isRunning = true
+        try {
+            while (true) {
+                if (watchers == 0) snapshotFlow { watchers }.first { it > 0 }
+                withFrameNanos { now ->
+                    moveWave(now)
+                    sample()
+                }
+                // 60 frames a second are enough for a wave that moves 16 dp in one, also on a faster screen.
+                delay(if (Motion.isReduced) STILL_PAUSE_MS else FRAME_PAUSE_MS)
             }
-            // 60 frames a second are enough for a wave that moves 16 dp in one, also on a faster screen.
-            delay(if (Motion.isReduced) STILL_PAUSE_MS else FRAME_PAUSE_MS)
+        } finally {
+            isRunning = false
         }
     }
 

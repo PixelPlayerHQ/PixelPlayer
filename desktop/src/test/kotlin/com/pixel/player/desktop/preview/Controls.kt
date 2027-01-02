@@ -64,8 +64,8 @@ fun Controls(app: AppState) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             PlayButton(true, {}, DpSize(78.dp, 45.dp))
             PlayButton(false, {}, DpSize(78.dp, 45.dp))
-            SeekBar(app.clock, 127_000, true, ColorRole.Primary.producer(), Modifier.width(220.dp))
-            SeekBar(app.clock, 127_000, false, ColorRole.Primary.producer(), Modifier.width(160.dp))
+            SeekBar(app.clock, 127_000, true, ColorRole.Primary.producer(), ColorRole.Surface.producer(), Modifier.width(220.dp))
+            SeekBar(app.clock, 127_000, false, ColorRole.Primary.producer(), ColorRole.Surface.producer(), Modifier.width(160.dp))
             VolumeSlider(0.68f, {}, ColorRole.Primary.producer(), Modifier.width(87.dp))
             Cover(5, 62.dp, 14.dp, Modifier.size(62.dp))
             Cover(null, 62.dp, 14.dp, Modifier.size(62.dp))

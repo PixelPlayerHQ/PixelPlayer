@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.StartTrace
 import com.pixel.player.desktop.library.Library
 import com.pixel.player.desktop.library.LibraryState
 import com.pixel.player.desktop.library.TrackColumn
@@ -104,6 +105,7 @@ fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String
     val favorites = if (filter == TrackFilter.Favorites || sort.column == SongColumn.Favorite) library.favorites else null
     LaunchedEffect(library.revision, query, filter, sort, favorites) {
         loaded = LoadedSongs(app.library.sortedTracks(query, filter, sort, library.favorites), query, sort)
+        StartTrace.mark("songs")
     }
     val songs = loaded
     val tracks = songs?.tracks

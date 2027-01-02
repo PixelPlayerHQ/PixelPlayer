@@ -60,7 +60,7 @@ interface Covers {
     /**
      * What is in memory for this size now, so that a list draws it without a frame of delay.
      *
-     * Rows get exactly [sizePx]. Anything larger comes in one of two fixed sizes, so that resizing
+     * Rows get exactly [sizePx]. Anything larger comes in one of three fixed sizes, so that resizing
      * the window does not load again: draw those with FilterQuality.Medium. A cover that is smaller
      * than asked for is not enlarged.
      */

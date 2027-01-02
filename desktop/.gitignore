@@ -4,3 +4,5 @@ build/
 native/build/
 # Uses real covers, so it stays on this machine.
 design/mock/
+build-perf/
+perf/build/

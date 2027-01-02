@@ -1,4 +1,6 @@
+import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
     kotlin("jvm") version "2.5.0"
@@ -34,21 +36,43 @@ val sharedSources = listOf(
     "utils/TtmlLyricsParser.kt",
 )
 
+// -Pperf builds the harness in perf/ instead of the app: the same code and pipeline, without a window.
+val isPerf = providers.gradleProperty("perf").isPresent
+if (isPerf) {
+    layout.buildDirectory = file("build-perf")
+    // It drives the same internal classes of Nucleus that a window does.
+    tasks.named<KotlinJvmCompile>("compileKotlin") {
+        friendPaths.from(configurations.compileClasspath.map { jars -> jars.filter { it.name.startsWith("nucleus.window-runtime") || it.name.startsWith("nucleus.nucleus-application") } })
+    }
+    tasks.register("perfClasspath") {
+        val jars = sourceSets.main.get().runtimeClasspath
+        val list = layout.buildDirectory.file("classpath.txt")
+        inputs.files(jars)
+        outputs.file(list)
+        doLast { list.get().asFile.writeText(jars.asPath) }
+    }
+}
+
 kotlin {
     jvmToolchain(25)
     sourceSets.main {
+        if (isPerf) kotlin.srcDir("perf/kotlin")
         kotlin.srcDir("../app/src/main/java")
         kotlin.include("com/pixel/player/desktop/**")
         kotlin.include(sharedSources.map { "com/pixel/player/$it" })
     }
 }
 
+val sqliteVersion = "2.7.1"
+val sqliteJar = configurations.create("sqliteJar") { isTransitive = false }
+
 dependencies {
+    sqliteJar("androidx.sqlite:sqlite-bundled-jvm:$sqliteVersion")
     implementation("org.jetbrains.compose.ui:ui:$composeVersion")
     implementation("org.jetbrains.compose.foundation:foundation:$composeVersion")
     implementation("org.jetbrains.compose.material3:material3:$composeVersion")
     implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
-    implementation("androidx.sqlite:sqlite-bundled:2.7.1")
+    implementation("androidx.sqlite:sqlite-bundled:$sqliteVersion")
     implementation("com.materialkolor:material-color-utilities:6.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
@@ -56,7 +80,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
-    implementation("io.github.vinceglb:filekit-dialogs:0.17.1")
+    if (isPerf) implementation("dev.nucleusframework:nucleus.graalvm-runtime:$nucleusVersion")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
@@ -90,10 +114,18 @@ val buildNative = tasks.register<Exec>("buildNative") {
     commandLine("native/build.sh")
 }
 
-// Nucleus finds the library here. Listed in META-INF/nucleus/native-libraries, it ships next to the
-// executable of the app instead of in a jar.
+// Nucleus finds the libraries here. Listed in META-INF/nucleus/native-libraries, they ship next to
+// the executable of the app instead of in a jar. SQLite would otherwise carry the ones of all systems
+// inside the executable and write its own to a temporary file at each start.
 tasks.processResources {
-    from(buildNative) { into("nucleus/native/darwin-aarch64") }
+    into("nucleus/native/darwin-aarch64") {
+        from(buildNative)
+        from({ sqliteJar.map(::zipTree) }) {
+            include("natives/osx_arm64/*.dylib")
+            eachFile { relativePath = RelativePath(true, "nucleus", "native", "darwin-aarch64", name) }
+            includeEmptyDirs = false
+        }
+    }
 }
 
 tasks.test {
@@ -123,7 +155,7 @@ tasks.register<JavaExec>("preview") {
 }
 
 nucleus.application {
-    mainClass = "com.pixel.player.desktop.MainKt"
+    mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
     nucleusOptimization { partialRedraw = true }
     nativeDistributions {
         targetFormats(TargetFormat.Dmg)
@@ -132,10 +164,25 @@ nucleus.application {
         macOS {
             bundleID = "com.pixel.player.desktop"
             appCategory = "public.app-category.music"
+            // Without it macOS keeps up to 200 MB of freed covers for the next ones.
+            infoPlist {
+                extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>"
+            }
         }
     }
     graalvm {
         isEnabled = true
         imageName = "PixelPlayer"
+        // Three quarters of the size, and not slower: the work is in Skia.
+        optimization = NativeImageOptimization.SIZE
+        buildArgs.add("-H:ExcludeResources=natives/.*")
+        // By default it grows to a tenth of a quarter of the memory of the Mac, with 2 MB in use.
+        buildArgs.add("-R:MaxNewSize=${8 shl 20}")
     }
+}
+
+// Nucleus ships the whole libjvm of the JDK (15 MB) for AWT. native-image makes one of 60 KB for it.
+tasks.withType<Copy>().named { it == "copyGraalvmAwtDylibs" }.configureEach {
+    eachFile { if (name == "libjvm.dylib" && file.parentFile.name == "server") exclude() }
+    from(layout.buildDirectory.file("compose/tmp/main/graalvm/nativeCompile/libjvm.dylib"))
 }

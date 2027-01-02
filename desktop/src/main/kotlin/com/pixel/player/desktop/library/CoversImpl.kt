@@ -165,8 +165,15 @@ internal class CoversImpl(
 
         /** Up to here a bitmap has exactly the size that was asked for. */
         const val SMALL = 160
-        const val MEDIUM = 420
-        const val LARGE = 1400
+
+        /** The albums on a screen with two pixels per point, in any window. Copies of this size are on disk. */
+        const val MEDIUM = 512
+
+        /** The side panel. */
+        const val LARGE = 768
+
+        /** The player over the whole window. */
+        const val HUGE = 1400
 
         /** The low bits of a key tell the sizes of one cover apart. */
         const val SIZE_BITS = 0xFFFL
@@ -175,7 +182,8 @@ internal class CoversImpl(
         fun memorySize(sizePx: Int): Long = when {
             sizePx <= SMALL -> sizePx.coerceAtLeast(1)
             sizePx <= MEDIUM -> MEDIUM
-            else -> LARGE
+            sizePx <= LARGE -> LARGE
+            else -> HUGE
         }.toLong()
 
         fun hash(encoded: ByteArray): Long {

@@ -2,6 +2,7 @@ package com.pixel.player.desktop.library
 
 import androidx.sqlite.SQLiteException
 import com.pixel.player.data.model.Lyrics
+import com.pixel.player.desktop.StartTrace
 import com.pixel.player.desktop.engine.MediaProbe
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Artist
@@ -75,6 +76,7 @@ class LibraryImpl internal constructor(
             val count = index.trackCount()
             val favorites = index.favorites()
             mutableState.update { it.copy(folders = folders, trackCount = count, favorites = favorites, isReady = true) }
+            StartTrace.mark("library")
             watched.value = Watched(folders)
             scanRequests.trySend(Unit)
             for (request in scanRequests) {

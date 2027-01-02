@@ -23,9 +23,6 @@ internal class PlaylistsImpl(private val library: LibraryIndex) : Playlists {
     private val mutableState = MutableStateFlow(PlaylistsState())
     override val state: StateFlow<PlaylistsState> = mutableState.asStateFlow()
 
-    private val mutablePlays = MutableStateFlow(0)
-    override val plays: StateFlow<Int> = mutablePlays.asStateFlow()
-
     suspend fun open() {
         index.cleanUp()
         refresh()
@@ -73,10 +70,7 @@ internal class PlaylistsImpl(private val library: LibraryIndex) : Playlists {
 
     override suspend fun tracks(list: SmartList): List<Track> = index.tracks(list, if (list == SmartList.RecentlyAdded) NEW_SONGS else PLAYED_SONGS)
 
-    override suspend fun addPlay(track: Track) {
-        index.addPlay(track.path, System.currentTimeMillis())
-        mutablePlays.update { it + 1 }
-    }
+    override suspend fun addPlay(track: Track) = index.addPlay(track.path, System.currentTimeMillis())
 
     override suspend fun importFrom(file: Path): ImportedPlaylist {
         val (text, folder) = withContext(Dispatchers.IO) {

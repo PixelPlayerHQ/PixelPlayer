@@ -240,6 +240,42 @@ class SongStreamTest {
         assertThat(stream.state().loaded).isEqualTo(50_000)
     }
 
+    /** Sends at most 40,000 bytes at a time, and says about them what [rangeOf] makes of their start, end and total. */
+    private fun loadInParts(rangeOf: (Long, Long, Int) -> String?): StreamState {
+        val song = ByteArray(100_000) { it.toByte() }
+        val parts = object : FakeFileServer() {
+            override fun handle(exchange: HttpExchange) {
+                val from = exchange.requestHeaders.getFirst("Range").removePrefix("bytes=").substringBefore('-').toInt()
+                if (from >= song.size) return exchange.send(416, "audio/flac", ByteArray(0))
+                val to = minOf(from + 40_000, song.size) - 1
+                rangeOf(from.toLong(), to.toLong(), song.size)?.let { exchange.responseHeaders["Content-Range"] = it }
+                exchange.send(206, "audio/flac", song.copyOfRange(from, to + 1))
+            }
+        }
+        return parts.use {
+            val stream = SongStream(folder.resolve("parts-${streams.size}"), parts.url).also { streams += it }
+            val state = runBlocking { stream.end() }
+            if (state.status == StreamState.Status.Complete) assertThat(stream.file.readBytes()).isEqualTo(song)
+            state
+        }
+    }
+
+    @Test
+    fun `a part of a song is never taken for all of it`() {
+        // A server may send less than it was asked for, also without telling how much there is.
+        assertThat(loadInParts { from, to, total -> "bytes $from-$to/$total" }.status).isEqualTo(StreamState.Status.Complete)
+        assertThat(loadInParts { from, to, _ -> "bytes $from-$to/*" }.status).isEqualTo(StreamState.Status.Complete)
+        for (wrong in listOf<(Long, Long, Int) -> String?>(
+            { _, _, _ -> null },
+            { _, _, _ -> "bytes" },
+            { from, to, total -> "bytes ${from + 1}-$to/$total" },
+            { from, to, total -> "bytes $from-${to - 1}/$total" },
+            { from, to, _ -> "bytes $from-$to/$to" },
+        )) {
+            assertThat(loadInParts(wrong).failure).isEqualTo(StreamFailure.Refused)
+        }
+    }
+
     private companion object {
         const val CUT = 123_457
         /** Every place sounds different, and nothing of it compresses. The engine fades in what does not start with silence. */

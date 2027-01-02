@@ -9,7 +9,9 @@
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <optional>
 
 namespace pixelplayer {
 
@@ -37,6 +39,24 @@ int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME
 bool isMessage(const std::string& contentType) {
   return contentType.find("json") != std::string::npos || contentType.find("xml") != std::string::npos ||
          contentType.find("text/") == 0;
+}
+
+/** The places that a 206 is about: bytes 0-99/1000. */
+struct Range {
+  int64_t from = 0;
+  int64_t to = 0;  // the last one
+  int64_t total = -1;  // -1 if the server does not know it
+};
+
+std::optional<Range> rangeOf(const HttpResponse& response) {
+  const std::string text = response.header("content-range");
+  Range range;
+  char total[24] = {};
+  if (sscanf(text.c_str(), "bytes %lld-%lld/%23[0-9*]", &range.from, &range.to, total) != 3) return std::nullopt;
+  if (total[0] != '*') range.total = strtoll(total, nullptr, 10);
+  const bool isInside = range.from >= 0 && range.to >= range.from && (range.total < 0 || range.to < range.total);
+  const bool isWhole = response.length < 0 || response.length == range.to - range.from + 1;
+  return isInside && isWhole ? std::optional(range) : std::nullopt;
 }
 
 }  // namespace
@@ -232,6 +252,11 @@ bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
     state_.httpStatus = status;
     return false;
   }
+  if (status == 416 && state_.size < 0 && position_ > 0 && available(0) == position_) {
+    // There is nothing behind the last part, whose server did not know that.
+    state_.size = position_;
+    return false;
+  }
   if ((status != 200 && status != 206) || isMessage(response.header("content-type"))) {
     isRefusal_ = true;
     state_.httpStatus = status;
@@ -241,17 +266,14 @@ bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
   state_.httpStatus = 0;
   int64_t size = -1;
   if (status == 206) {
-    // bytes 0-99/1000
-    const std::string range = response.header("content-range");
-    const size_t slash = range.find('/');
-    const size_t digits = range.find_first_of("0123456789");
-    if (digits != std::string::npos && strtoll(range.c_str() + digits, nullptr, 10) != position_) {
+    const std::optional<Range> range = rangeOf(response);
+    if (!range || range->from != position_) {
       fail(kRefused, HttpError::kOther);
       return false;
     }
-    if (slash != std::string::npos && slash + 1 < range.size() && range[slash + 1] != '*') {
-      size = strtoll(range.c_str() + slash + 1, nullptr, 10);
-    }
+    size = range->total;
+    // It may be less than what was asked for. The rest is the next request.
+    end_ = end_ < 0 ? range->to + 1 : std::min(end_, range->to + 1);
   } else {
     isRanged_ = position_ == 0 && response.header("accept-ranges") == "bytes";
     position_ = 0;

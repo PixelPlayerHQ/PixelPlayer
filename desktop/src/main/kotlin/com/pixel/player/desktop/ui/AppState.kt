@@ -27,8 +27,10 @@ import com.pixel.player.desktop.ui.playlists.PlaylistActions
 import com.pixel.player.desktop.ui.servers.ServerActions
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
@@ -122,6 +124,10 @@ class AppState(
             MotionChoice.Reduced -> true
         }
 
+    /** The song should play and waits for its server, for longer than a moment. */
+    var isWaitingForSong: Boolean by mutableStateOf(false)
+        private set
+
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME
     private var albumCovers: Map<Long, Long> by mutableStateOf(emptyMap())
@@ -162,6 +168,12 @@ class AppState(
     init {
         scope.launch {
             player.state.map { it.current?.id }.distinctUntilChanged().collect { if (lyricsSearch?.track?.id != it) closeLyricsSearch() }
+        }
+        scope.launch {
+            player.state.map { it.isPlaying && it.isLoading }.distinctUntilChanged().collectLatest {
+                if (it) delay(WAIT_MS)
+                isWaitingForSong = it
+            }
         }
         scope.launch {
             library.state.map { it.source }.distinctUntilChanged().drop(1).collect { startOver() }
@@ -329,6 +341,7 @@ class AppState(
     private companion object {
         const val DEFAULT_VOLUME = 0.7f
         const val MEAN_SIZE_PX = 32
+        const val WAIT_MS = 400L
     }
 }
 

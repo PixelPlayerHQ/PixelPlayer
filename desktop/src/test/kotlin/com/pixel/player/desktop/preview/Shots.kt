@@ -307,6 +307,12 @@ val Shots = listOf(
         settle()
         openSources()
     },
+    Shot("server-waiting") {
+        openServer(1)
+        settle()
+        player.state.update { it.copy(isLoading = true) }
+        Thread.sleep(600)
+    },
     Shot("server-offline") { openServer(2) },
     Shot("server-small", 900, 600) { openServer(2) },
     Shot("server-song-menu") {

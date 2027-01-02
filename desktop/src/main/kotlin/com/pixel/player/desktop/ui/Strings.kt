@@ -331,7 +331,7 @@ object Strings {
     const val DownloadsHint = "Download in the menu of a song, an album or a playlist keeps it on this Mac."
     const val OfflineNotHere = "Offline · This song isn’t downloaded"
     const val ReconnectToDownload = "Reconnect to download songs"
-    const val NothingLoaded = "No songs were loaded yet"
+    const val LoadingSong = "Loading from the server…"
 
     fun service(kind: ServerKind) = when (kind) {
         ServerKind.Subsonic -> "Navidrome / Subsonic"

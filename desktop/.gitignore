@@ -2,3 +2,5 @@ build/
 .gradle/
 .kotlin/
 native/build/
+# Uses real covers, so it stays on this machine.
+design/mock/

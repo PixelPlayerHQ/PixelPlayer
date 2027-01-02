@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.ui
 
+import com.pixel.player.desktop.library.SmartList
 import com.pixel.player.desktop.model.AudioFormat
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.RepeatMode
@@ -14,6 +15,7 @@ object Strings {
     const val Albums = "Albums"
     const val Artists = "Artists"
     const val Favorites = "Favorites"
+    const val Folders = "Folders"
     const val Library = "Library"
     const val SearchResults = "Search results"
     const val SearchLibrary = "Search library"
@@ -83,6 +85,67 @@ object Strings {
     const val SongInfo = "Song info"
     const val ShowInFinder = "Show in Finder"
     const val Done = "Done"
+
+    const val Playlists = "Playlists"
+    const val NewPlaylist = "New playlist"
+    const val PlaylistName = "Playlist name"
+    const val CreatePlaylist = "Create"
+    const val AddToPlaylist = "Add to playlist"
+    const val RemoveFromPlaylist = "Remove from playlist"
+    const val SaveAsPlaylist = "Save as playlist"
+    const val PlaylistOptions = "Playlist options"
+    const val Rename = "Rename"
+    const val RenamePlaylist = "Rename playlist"
+    const val Save = "Save"
+    const val Cancel = "Cancel"
+    const val Close = "Close"
+    const val DeletePlaylist = "Delete playlist"
+    const val ImportPlaylist = "Import playlist"
+    const val ExportPlaylist = "Export as M3U8"
+    const val Undo = "Undo"
+    const val Playlist = "Playlist"
+    const val SmartMix = "Smart mix"
+    const val AddSongs = "Add songs"
+    const val FindSongs = "Find songs"
+    const val EmptyPlaylist = "Your playlist is empty"
+    const val EmptyPlaylistHint = "Drag songs here or choose some from your library."
+    const val NoSongsYet = "No songs yet"
+    const val EmptyMixHint = "Play some music to start this mix."
+    const val BrowseSongs = "Browse songs"
+    const val PlaylistGone = "This playlist was deleted"
+    const val AddFolder = "Add folder"
+    const val ParentFolders = "Parent folders"
+    const val EmptyFolder = "No music in this folder"
+    const val FolderAway = "This folder can’t be reached"
+    const val FolderAwayHint = "Connect its drive and try again. Its songs stay in the library."
+    const val Reconnect = "Reconnect"
+    const val AddAgain = "Add again"
+
+    fun smartList(list: SmartList) = when (list) {
+        SmartList.RecentlyAdded -> "Recently added"
+        SmartList.RecentlyPlayed -> "Recently played"
+        SmartList.MostPlayed -> "Most played"
+    }
+
+    fun addSongs(count: Int) = "Add ${songs(count)}"
+
+    /** "34 min" or "1 hr 3 min". */
+    fun length(durationMs: Long): String {
+        val minutes = durationMs / 60_000
+        return (if (minutes >= 60) "${minutes / 60} hr " else "") + "${minutes % 60} min"
+    }
+
+    /** [known] songs were in the playlist before and were left out. */
+    fun addedTo(playlist: String, added: Int, known: Int = 0) =
+        if (known == 0) "Added to $playlist" else "Added ${songs(added)} to $playlist. $known ${if (known == 1) "was" else "were"} there already."
+    fun alreadyIn(playlist: String, count: Int) = "${if (count == 1) "This song is" else "These songs are"} in $playlist already"
+    fun removedSongs(count: Int) = "Removed ${songs(count)}"
+    fun deleted(playlist: String) = "Deleted “$playlist”"
+    fun imported(playlist: String, added: Int, missing: Int) =
+        "Imported $playlist with ${songs(added)}" + if (missing > 0) ". $missing not found in the library." else ""
+    fun exported(file: String) = "Saved $file"
+    fun cannotReadPlaylist(file: String) = "Can’t read $file"
+    fun cannotWritePlaylist(file: String) = "Can’t save $file there"
 
     const val FileMenu = "File"
     const val PlaybackMenu = "Playback"
@@ -156,6 +219,7 @@ object Strings {
     fun decibels(decibels: Int) = "${gain(decibels)} dB"
 
     fun songs(count: Int) = counted(count, "song")
+    fun folders(count: Int) = counted(count, "folder")
     fun albums(count: Int) = counted(count, "album")
     fun artists(count: Int) = counted(count, "artist")
     fun selected(count: Int) = "$count selected"

@@ -23,9 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -62,10 +59,6 @@ import com.pixel.player.desktop.ui.isDark
 import com.pixel.player.desktop.ui.songs.SongColumns
 import com.pixel.player.desktop.ui.songs.SongTable
 import com.pixel.player.desktop.ui.songs.SongTableState
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
-import kotlin.math.sin
 
 /** One album with its songs. Its header has the colours of the album's own cover. */
 @Composable
@@ -98,9 +91,7 @@ private class AlbumContent(val album: Album, val songs: List<Track>, val copies:
 private suspend fun AppState.loadAlbum(albumId: Long): AlbumContent? {
     val album = library.albums().firstOrNull { it.id == albumId } ?: return null
     val files = library.tracks(sort = TrackSort(TrackColumn.TrackNumber), filter = TrackFilter.OfAlbum(albumId))
-    val groups = files.groupBy {
-        SongKey(it.discNumber, it.trackNumber, it.title, it.format.codec, it.format.sampleRate, it.format.bitDepth, it.durationMs / 1000)
-    }
+    val groups = files.groupBy(::SongKey)
     val songs = groups.values.map { it.first() }
     val copies = groups.values.filter { it.size > 1 }.associateBy { it.first().id }
     return AlbumContent(album, songs, copies, seedOf(album.coverTrackId))
@@ -115,7 +106,15 @@ private data class SongKey(
     val sampleRate: Int,
     val bitDepth: Int,
     val seconds: Long,
-)
+) {
+    constructor(track: Track) : this(
+        track.discNumber, track.trackNumber, track.title, track.format.codec, track.format.sampleRate, track.format.bitDepth,
+        track.durationMs / 1000,
+    )
+}
+
+/** One file of each song, like the page of its album shows it. */
+fun List<Track>.withoutCopies(): List<Track> = distinctBy { it.albumId to SongKey(it) }
 
 @Composable
 private fun AlbumColors(app: AppState, seed: ColorSeed, content: @Composable () -> Unit) {
@@ -136,7 +135,7 @@ private fun AlbumHeader(app: AppState, content: AlbumContent) {
     val art = if (isNarrow) width * 0.26f else minOf(width * 0.24f, metrics.window.height * 0.31f).coerceIn(170.dp, 320.dp)
     val title = if (isNarrow) 30.sp else (width.value * 0.057f).coerceIn(34f, 76f).sp
     Row(
-        Modifier.fillMaxWidth().wash().padding(horizontal = inset, vertical = if (metrics.isShort) 19.dp else inset),
+        Modifier.fillMaxWidth().wash(degrees = 110.0).padding(horizontal = inset, vertical = if (metrics.isShort) 19.dp else inset),
         Arrangement.spacedBy(if (isNarrow) 16.dp else (width * 0.03f).coerceIn(22.dp, 42.dp)),
         Alignment.CenterVertically,
     ) {
@@ -207,8 +206,9 @@ private fun AlbumActions(app: AppState, content: AlbumContent, isNarrow: Boolean
             Glyph.More,
             Strings.AlbumOptions,
             { app.menus.open(anchor.bounds, listOf(
-                    MenuEntry.Item(Strings.PlayNext) { app.player.playNext(content.songs) },
-                    MenuEntry.Item(Strings.AddToQueue) { app.player.addToQueue(content.songs) },
+                    MenuEntry.Item(Strings.PlayNext, glyph = Glyph.Queue) { app.player.playNext(content.songs) },
+                    MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong) { app.player.addToQueue(content.songs) },
+                    MenuEntry.Item(Strings.AddToPlaylist, glyph = Glyph.Add) { app.playlists.choose(content.songs) },
                 )) },
             anchor.modifier,
             DpSize(38.dp, 38.dp),
@@ -239,22 +239,6 @@ private fun CopiesButton(app: AppState, content: AlbumContent, song: Track) {
         padding = 8.dp,
         style = CopiesText,
     )
-}
-
-/** From the hero to the dock colour of the album, at the 110 degrees that CSS would draw. */
-@Composable
-private fun Modifier.wash(): Modifier {
-    val palette = LocalPalette.current
-    return drawWithCache {
-        val angle = 110 * PI / 180
-        val x = sin(angle).toFloat()
-        val y = -cos(angle).toFloat()
-        val reach = (abs(size.width * x) + abs(size.height * y)) / 2
-        val centre = Offset(size.width / 2, size.height / 2)
-        val step = Offset(x * reach, y * reach)
-        val brush = Brush.linearGradient(listOf(palette[ColorRole.Hero], palette[ColorRole.Dock]), centre - step, centre + step)
-        onDrawBehind { drawRect(brush) }
-    }
 }
 
 private val CopiesText = Type.Shortcut.copy(fontSize = 12.sp)

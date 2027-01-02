@@ -69,7 +69,6 @@ import com.pixel.player.desktop.ui.components.glyph
 import com.pixel.player.desktop.ui.components.opensMenu
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.components.rowSurface
-import com.pixel.player.desktop.ui.songMenu
 
 /**
  * A table of songs: fixed header, lazy rows, selection, keyboard lead, menus and drags.
@@ -94,10 +93,12 @@ fun SongTable(
     Column(modifier.padding(horizontal = columns.inset)) {
         SongTableHeader(columns, edges, sort, onSort)
         Spacer(Modifier.height(5.dp))
-        if (table.tracks.isEmpty()) {
-            empty()
-        } else {
-            SongRows(app, table, columns, edges, titleEnd)
+        DropArea(app, table, Modifier.fillMaxSize()) {
+            if (table.tracks.isEmpty()) {
+                empty()
+            } else {
+                SongRows(app, table, columns, edges, titleEnd)
+            }
         }
     }
     DisposableEffect(app, table) {
@@ -155,7 +156,7 @@ private fun SongRows(
                         if (press.opensMenu) {
                             down.consume()
                             if (!table.isSelected(index)) table.select(index, isRange = false, isToggle = false)
-                            app.menus.openAt(anchor.toRoot(down.position), app.songMenu(table.affectedBy(index)))
+                            app.menus.openAt(anchor.toRoot(down.position), table.menuFor(index))
                             return@awaitEachGesture
                         }
                         if (!press.buttons.isPrimaryPressed) return@awaitEachGesture
@@ -171,7 +172,7 @@ private fun SongRows(
                             val change = awaitPointerEvent(PointerEventPass.Initial).changes.first()
                             if (!isDragging && (change.position - down.position).getDistance() > DRAG_SLOP.toPx()) {
                                 isDragging = true
-                                app.drag.start(Dragged.Songs(table.affectedBy(index)), anchor.toRoot(change.position))
+                                app.drag.start(Dragged.Songs(table.affectedBy(index), table, table.rowsAffectedBy(index)), anchor.toRoot(change.position))
                             }
                             if (isDragging) {
                                 change.consume()
@@ -195,9 +196,10 @@ private fun SongRows(
             table.list,
             contentPadding = PaddingValues(bottom = EndSpace),
         ) {
-            itemsIndexed(table.tracks, key = { _, track -> track.id }, contentType = { _, _ -> 0 }) { index, track ->
+            itemsIndexed(table.tracks, key = { index, _ -> table.rowAt(index)!! }, contentType = { _, _ -> 0 }) { index, track ->
                 SongRow(
                     app, table, columns, rowLayout, palette, track, index,
+                    row = table.rowAt(index)!!,
                     isPlaying = table.isPlaying(track, playingId),
                     isPaused = !playback.isPlaying,
                     isFavorite = track.id in library.favorites,
@@ -238,13 +240,14 @@ private fun SongRow(
     palette: Palette,
     track: Track,
     index: Int,
+    row: Long,
     isPlaying: Boolean,
     isPaused: Boolean,
     isFavorite: Boolean,
     titleEnd: (@Composable (Track) -> Unit)?,
 ) {
-    val row = remember(table, palette, track.id, index, isPlaying) {
-        SongRowState(app, table, palette, track.id, index, isPlaying)
+    val state = remember(table, palette, row, index, isPlaying) {
+        SongRowState(app, table, palette, row, index, isPlaying)
     }
     val favorite = palette.producer(if (isFavorite) ColorRole.Accent else ColorRole.Text)
     Layout(
@@ -253,13 +256,13 @@ private fun SongRow(
                 Modifier
                     .control(
                         onClick = { if (isPlaying) app.player.togglePlay() else table.play(index) },
-                        foreground = row.text,
+                        foreground = state.text,
                         label = if (isPlaying && !isPaused) Strings.Pause else Strings.Play,
                         hasSurface = false,
                     )
                     .drawWithContent {
                         when {
-                            row.isHovered -> with(if (isPlaying && !isPaused) Glyph.Pause else Glyph.Play) {
+                            state.isHovered -> with(if (isPlaying && !isPaused) Glyph.Pause else Glyph.Play) {
                                 val side = 17.dp.toPx()
                                 draw(palette[ColorRole.Ink], side, Offset((size.width - side) / 2, (size.height - side) / 2))
                             }
@@ -277,20 +280,20 @@ private fun SongRow(
             if (columns.hasArt) Cover(app.coverOf(track), columns.art, 6.dp, Modifier.size(columns.art))
             val titleStyle = if (isPlaying) columns.playingTitleStyle else columns.titleStyle
             if (titleEnd == null) {
-                NameLabel(track.title, titleStyle, row.title)
+                NameLabel(track.title, titleStyle, state.title)
             } else {
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(if (columns.textEnd < 14.dp) 8.dp else 11.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NameLabel(track.title, titleStyle, row.title, Modifier.weight(1f, fill = false))
+                    NameLabel(track.title, titleStyle, state.title, Modifier.weight(1f, fill = false))
                     titleEnd(track)
                 }
             }
-            NameLabel(Strings.artist(track), columns.textStyle, row.text)
-            if (columns.hasAlbum) NameLabel(track.album, columns.textStyle, row.text)
-            if (columns.hasYear) Label(Strings.year(track.year), Type.RowFigure, row.text)
-            if (columns.hasFormat) Label(Strings.quality(track.format), Type.RowFigure, row.text)
+            NameLabel(Strings.artist(track), columns.textStyle, state.text)
+            if (columns.hasAlbum) NameLabel(track.album, columns.textStyle, state.text)
+            if (columns.hasYear) Label(Strings.year(track.year), Type.RowFigure, state.text)
+            if (columns.hasFormat) Label(Strings.quality(track.format), Type.RowFigure, state.text)
             Box(
                 Modifier
                     .size(28.dp)
@@ -298,24 +301,25 @@ private fun SongRow(
                         onClick = { app.toggleFavorite(track.id) },
                         foreground = favorite,
                         label = if (isFavorite) Strings.RemoveFromFavorites else Strings.AddToFavorites,
-                        isRevealed = { isFavorite || row.isHovered },
+                        isRevealed = { isFavorite || state.isHovered },
                     )
                     .glyph(if (isFavorite) Glyph.HeartFilled else Glyph.Heart, 16.dp, favorite),
             )
-            Label(Strings.time(track.durationMs), Type.RowFigure, row.text)
-            MoreButton(app, table, row, index)
+            Label(Strings.time(track.durationMs), Type.RowFigure, state.text)
+            MoreButton(app, table, state, index)
         },
         modifier = Modifier
             .fillMaxWidth()
             .height(columns.row)
             .semantics {
-                selected = row.isSelected
+                selected = state.isSelected
                 onClick(Strings.Play) {
                     table.play(index)
                     true
                 }
             }
-            .rowSurface(row, palette)
+            .rowSurface(state, palette)
+            .then(if (columns.hasGrip) Modifier.grip(columns, palette) else Modifier)
             .then(if (columns.hasDividers && index < table.tracks.lastIndex) Modifier.divider(palette) else Modifier),
         measurePolicy = layout,
     )
@@ -330,7 +334,7 @@ private fun MoreButton(app: AppState, table: SongTableState, row: SongRowState, 
             .control(
                 onClick = {
                     if (!table.isSelected(index)) table.select(index, isRange = false, isToggle = false)
-                    app.menus.open(anchor.bounds, app.songMenu(table.affectedBy(index)))
+                    app.menus.open(anchor.bounds, table.menuFor(index))
                 },
                 foreground = row.text,
                 label = Strings.SongOptions,
@@ -338,6 +342,12 @@ private fun MoreButton(app: AppState, table: SongTableState, row: SongRowState, 
             )
             .glyph(Glyph.More, 17.dp, row.text),
     )
+}
+
+private fun Modifier.grip(columns: SongColumns, palette: Palette) = drawBehind {
+    val side = 17.dp.toPx()
+    val left = if (columns.start < 23.dp) 2.dp else 6.dp
+    with(Glyph.Grip) { draw(palette[ColorRole.Muted], side, Offset(left.toPx(), (this@drawBehind.size.height - side) / 2)) }
 }
 
 private fun Modifier.divider(palette: Palette) = drawBehind {

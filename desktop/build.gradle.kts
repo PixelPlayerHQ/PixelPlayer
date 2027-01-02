@@ -26,6 +26,7 @@ val sharedSources = listOf(
     "data/equalizer/NightCompressor.kt",
     "data/media/ReplayGainTags.kt",
     "data/model/Lyrics.kt",
+    "data/playlist/PlaylistFiles.kt",
     "presentation/utils/DecorativeFrames.kt",
     "utils/EmbeddedLyricsInspector.kt",
     "utils/Extensions.kt",

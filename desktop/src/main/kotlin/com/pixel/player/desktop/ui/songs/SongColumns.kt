@@ -38,16 +38,19 @@ data class SongColumns(
     /** An album shows the track numbers of its files instead of places in the list. */
     val hasTrackNumbers: Boolean = false,
     val hasDividers: Boolean = false,
+    /** Kept free in front of the numbers, for the grip of a row that can be moved. */
+    val start: Dp = 0.dp,
 ) {
     val hasAlbum get() = album > 0.dp
     val hasYear get() = year > 0.dp
     val hasFormat get() = format > 0.dp
     val hasArt get() = art > 0.dp
+    val hasGrip get() = start > 0.dp
 
     /** The left edge of each column and the end of the last, in pixels. */
     internal fun edges(density: Density): IntArray = with(density) {
         val widths = listOf(number, title, artist, album, year, format, favorite, duration, more)
-        var end = 0f
+        var end = start.toPx()
         IntArray(widths.size + 1) { index ->
             val edge = end.roundToInt()
             if (index < widths.size) end += widths[index].toPx()
@@ -94,6 +97,28 @@ data class SongColumns(
                 titleStyle = Type.RowTitle.copy(fontSize = size),
                 playingTitleStyle = Type.RowTitlePlaying.copy(fontSize = size),
                 textStyle = Type.RowText.copy(fontSize = size),
+            )
+        }
+
+        /** A playlist: the library table with more air, and with [hasGrip] room for a grip. */
+        fun playlist(width: Dp, metrics: WindowMetrics, settings: UiSettings, digits: Int, hasGrip: Boolean): SongColumns {
+            val isNarrow = width < 860.dp
+            val isVeryNarrow = width < 650.dp
+            val library = songs(width, metrics, settings, digits)
+            val inset = if (isNarrow) 9.dp else 18.dp
+            val start = if (!hasGrip) 0.dp else if (isVeryNarrow) 18.dp else 23.dp
+            val number = maxOf(if (isNarrow) 34.dp else 47.dp, 16.dp + 8.dp * digits)
+            val more = if (isVeryNarrow) 26.dp else 38.dp
+            val fixed = { columns: SongColumns -> columns.inset * 2 + columns.start + columns.number + columns.more }
+            val changed = library.copy(inset = inset, start = start, number = number, more = more)
+            val shares = library.title + library.artist + library.album
+            val scale = if (shares > 0.dp) ((shares + fixed(library) - fixed(changed)) / shares).coerceAtLeast(0f) else 0f
+            return changed.copy(
+                row = if (metrics.isShort) 39.dp else 44.dp,
+                title = library.title * scale,
+                artist = library.artist * scale,
+                album = library.album * scale,
+                art = if (hasGrip) 32.dp else library.art,
             )
         }
 

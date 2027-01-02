@@ -3,6 +3,7 @@ package com.pixel.player.desktop
 import com.pixel.player.desktop.engine.NativeAudioEngine
 import com.pixel.player.desktop.engine.NativeMediaProbe
 import com.pixel.player.desktop.library.LibraryImpl
+import com.pixel.player.desktop.player.PlayCounter
 import com.pixel.player.desktop.player.PlayerImpl
 import com.pixel.player.desktop.player.SystemMedia
 import com.pixel.player.desktop.theme.Motion
@@ -12,6 +13,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 /** Everything that lives as long as the app, created in the order in which it is needed. */
@@ -25,7 +27,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     private val settings = SettingsStore(dataFolder.resolve("window.json"), scope)
     private val systemCover = SystemCover(library.covers, dataFolder.resolve("now-playing"))
 
-    val app = AppState(player, library, library.covers, settings, scope, ::pickMusicFolder, ::showInFinder)
+    val app = AppState(player, library, library.covers, settings, scope, ::pickMusicFolder, ::showInFinder, ::pickPlaylist, ::pickPlaylistTarget)
 
     /** Not in a silent trial run: it would take Now Playing and the media keys from what really plays. */
     private val systemMedia = if (System.getenv("PIXELPLAYER_AUDIO") == "null") {
@@ -37,6 +39,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     init {
         StartTrace.mark("graph")
         scope.launch { Motion.isReduced = isMotionReduced() }
+        scope.launch(Dispatchers.Default) { PlayCounter(player.state, player.jumps, player::positionMs, onPlayed = library.playlists::addPlay).run() }
     }
 
     override fun close() {

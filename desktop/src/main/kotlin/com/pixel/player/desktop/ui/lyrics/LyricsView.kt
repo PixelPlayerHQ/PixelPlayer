@@ -26,6 +26,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.theme.ColorRole
@@ -41,19 +42,26 @@ import com.pixel.player.desktop.ui.components.fadingColor
 /** [background] is what lies under the lyrics: the lines fade into it at both ends. */
 @Immutable
 data class LyricsStyle(
-    val line: TextStyle,
-    val current: TextStyle,
+    val fontSize: TextUnit,
     val inset: Dp,
     val linePadding: Dp,
     val background: ColorRole,
     /** With the button that follows the song below the lines. */
     val hasButton: Boolean,
 ) {
+    /** From a line at rest to the current one. */
+    internal val weights: List<TextStyle> = List(WEIGHT_STEPS + 1) { step ->
+        Type.lyric(RESTING_WEIGHT + (CURRENT_WEIGHT - RESTING_WEIGHT) * step / WEIGHT_STEPS).copy(fontSize = fontSize)
+    }
+
     companion object {
+        internal const val WEIGHT_STEPS = 8
+        private const val RESTING_WEIGHT = 560
+        private const val CURRENT_WEIGHT = 780
+
         /** For the side panel. */
         val Panel = LyricsStyle(
-            line = Type.Lyric.copy(fontSize = 19.sp),
-            current = Type.LyricCurrent.copy(fontSize = 19.sp),
+            fontSize = 19.sp,
             inset = 20.dp,
             linePadding = 11.dp,
             background = ColorRole.Dock,

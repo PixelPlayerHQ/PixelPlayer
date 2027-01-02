@@ -55,8 +55,8 @@ object Type {
     val QueueArtist = words(13, 450, line = 1.26)
     val FooterTitle = words(17, 680, line = 1.26, tracking = -0.02)
     val FooterArtist = words(14, 450, line = 1.26)
-    val Lyric = words(31, 560, round = 92, line = 1.23, tracking = -0.022)
-    val LyricCurrent = words(31, 780, round = 92, line = 1.23, tracking = -0.022)
+    /** From 560 at rest to 780 for the current line, and the weights between them that it passes. */
+    fun lyric(weight: Int) = words(31, weight, round = 92, line = 1.23, tracking = -0.022)
 
     val FigureHeader = figures(12.5, 575)
     val RowFigure = figures(13.0, 440)

@@ -1,9 +1,14 @@
 package com.pixel.player.desktop.preview
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
+import com.pixel.player.desktop.ui.AppContent
+import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.Screen
 
 /** The names match the pictures in `design/mock/out` where there is one. */
 val Shots = listOf(
@@ -54,6 +59,90 @@ val Shots = listOf(
     Shot("grey-cover-light", isDark = false) { app.play(listOf(library.track(0)), 0, "") },
     Shot("controls", 900, 600, content = { Controls(it) }),
     Shot("controls-light", 900, 600, isDark = false, content = { Controls(it) }),
+    Shot("now", playsBoutIt = true) { app.openNowPlaying() },
+    Shot("now-light", isDark = false, playsBoutIt = true) { app.openNowPlaying() },
+    Shot("now-wide", 1728, 1080, playsBoutIt = true) { app.openNowPlaying() },
+    Shot("now-small", 900, 600, playsBoutIt = true) { app.openNowPlaying() },
+    Shot("now-cover") { app.openNowPlaying() },
+    Shot("now-cover-light", isDark = false) { app.openNowPlaying() },
+    Shot("now-cover-wide", 1728, 1080) { app.openNowPlaying() },
+    Shot("now-cover-small", 900, 600) { app.openNowPlaying() },
+    Shot("albums") { open(Screen.Albums) },
+    Shot("albums-light", isDark = false) { open(Screen.Albums) },
+    Shot("albums-small", 900, 600) { open(Screen.Albums) },
+    Shot("album") { open(Screen.Album(library.track(6).albumId)) },
+    Shot("album-light", isDark = false) { open(Screen.Album(library.track(6).albumId)) },
+    Shot("album-small", 900, 600) { open(Screen.Album(library.track(6).albumId)) },
+    Shot("artists") { open(Screen.Artists) },
+    Shot("artists-light", isDark = false) { open(Screen.Artists) },
+    Shot("eq") { open(Screen.Equalizer) },
+    Shot("eq-light", isDark = false) { open(Screen.Equalizer) },
+    Shot("eq-small", 900, 600) { open(Screen.Equalizer) },
+    Shot("empty") { showFirstRun() },
+    Shot("empty-light", isDark = false) { showFirstRun() },
+    Shot("empty-small", 900, 600) { showFirstRun() },
+    Shot("mini", 408, 148, content = { Mini(it) }),
+    Shot("mini-light", 408, 148, isDark = false, content = { Mini(it) }),
+    Shot("now-paused") {
+        app.openNowPlaying()
+        app.togglePlay()
+        app.player.setShuffle(true)
+        app.player.cycleRepeat()
+        app.toggleFavorite(5)
+    },
+    Shot("now-no-lyrics") {
+        app.openNowPlaying()
+        app.showPanel(PanelTab.Lyrics)
+    },
+    Shot("now-free", playsBoutIt = true) {
+        app.openNowPlaying()
+        settle()
+        scroll(1000, 400, 6f)
+        hover(800, 400)
+    },
+    Shot("now-end", playsBoutIt = true) {
+        app.openNowPlaying()
+        settle()
+        scroll(1000, 400, 30f)
+    },
+    Shot("now-nothing") {
+        app.openNowPlaying()
+        player.play(emptyList())
+    },
+    Shot("now-menu") {
+        app.openNowPlaying()
+        settle()
+        click(1100, 40)
+    },
+    Shot("now-focus", playsBoutIt = true) {
+        app.openNowPlaying()
+        settle()
+        repeat(5) { press(Key.Tab) }
+    },
+    Shot("albums-hover") {
+        open(Screen.Albums)
+        settle()
+        hover(700, 300)
+    },
+    Shot("albums-compact") {
+        app.settings.update { copy(hasSmallAlbums = true) }
+        open(Screen.Albums)
+    },
+    Shot("albums-wide", 1728, 1080) { open(Screen.Albums) },
+    Shot("albums-narrow", 900, 600) { app.go(Screen.Albums) },
+    Shot("album-narrow", 900, 600) { app.go(Screen.Album(library.track(6).albumId)) },
+    Shot("eq-off") {
+        open(Screen.Equalizer)
+        settle()
+        click(1200, 111)
+    },
+    Shot("eq-narrow", 900, 600) { app.go(Screen.Equalizer) },
+    Shot("eq-presets") {
+        open(Screen.Equalizer)
+        settle()
+        click(380, 179)
+    },
+    Shot("empty-wide", 1728, 1080) { showFirstRun() },
 )
 
 /** Answer to step out! are selected, and the pointer is on Ribbon In the Sea. */
@@ -65,4 +154,21 @@ private fun Stage.designState(rowY: Int) {
 private fun Stage.selectRange() {
     app.table!!.moveLeadTo(6, isRange = false)
     app.table!!.moveLeadTo(7, isRange = true)
+}
+
+/** The small window from its first frame on, as the app opens it. */
+@Composable
+private fun Mini(app: AppState) {
+    remember { app.openMini() }
+    AppContent(app)
+}
+
+private fun Stage.open(screen: Screen) {
+    app.settings.update { copy(panel = null) }
+    app.go(screen)
+}
+
+private fun Stage.showFirstRun() {
+    library.state.value.folders.forEach(library::removeFolder)
+    player.play(emptyList())
 }

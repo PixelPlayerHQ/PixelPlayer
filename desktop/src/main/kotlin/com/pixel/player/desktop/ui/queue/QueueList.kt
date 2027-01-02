@@ -59,6 +59,7 @@ import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -204,6 +205,7 @@ private fun QueueRow(app: AppState, item: QueueItem, sizes: QueueSizes, index: I
                 onClick = { app.player.playQueueItem(index) },
                 foreground = ColorRole.Ink.producer(),
                 corners = remember(sizes.rowRadius) { Corners(sizes.rowRadius) },
+                feedback = Feedback.Row,
                 onContextMenu = { position ->
                     app.menus.openAt(
                         position,

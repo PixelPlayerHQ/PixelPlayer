@@ -48,6 +48,7 @@ import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -182,6 +183,7 @@ private fun Entry(
                     fill = fadingColor(if (isActive) ColorRole.Tonal else null),
                     isSelected = isActive,
                     role = Role.Tab,
+                    feedback = Feedback.Row,
                     onContextMenu = onContextMenu,
                 )
                 .padding(start = if (isCollapsed) 0.dp else if (metrics.isMedium) 9.dp else 13.dp, end = if (isCollapsed) 0.dp else 9.dp),

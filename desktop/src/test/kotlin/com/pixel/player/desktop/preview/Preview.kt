@@ -185,13 +185,19 @@ internal fun TrafficLights(y: Dp) {
 
 /**
  * Arguments: the folder for the pictures, then the names of the shots, all of them by default. A name
- * can go on with a theme and a size of its own: `songs@light@900x600`.
+ * can go on with a theme and a size of its own: `songs@light@900x600`. The names of [Strips] work too.
  */
 fun main(args: Array<String>) {
     val folder = Path.of(args.firstOrNull() ?: "build/preview")
     Files.createDirectories(folder)
     for (wanted in args.drop(1).ifEmpty { Shots.map { it.name } }) {
         val name = wanted.substringBefore('@')
+        val strip = Strips.firstOrNull { it.name == name }
+        if (strip != null) {
+            strip.film(folder.resolve("$name.png"))
+            println(wanted)
+            continue
+        }
         val shot = checkNotNull(Shots.firstOrNull { it.name == name }) { "No shot $name" }
         val options = wanted.split('@').drop(1)
         val size = options.firstOrNull { 'x' in it }?.split('x')?.map(String::toInt) ?: listOf(shot.width, shot.height)

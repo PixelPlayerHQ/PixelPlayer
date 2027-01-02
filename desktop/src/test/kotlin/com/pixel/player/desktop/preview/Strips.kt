@@ -1,0 +1,99 @@
+package com.pixel.player.desktop.preview
+
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerEventType
+import com.pixel.player.desktop.ui.Screen
+import java.nio.file.Files
+import java.nio.file.Path
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+import org.jetbrains.skia.Surface
+
+/**
+ * What happens after [act], as pictures of [part] (in dp) in [columns], [stepMs] apart, from the
+ * last one before it. Paused unless [isPlaying], so that only what [act] does is seen.
+ */
+class Strip(
+    val name: String,
+    val part: Rect,
+    val stepMs: Long = 24,
+    val count: Int = 16,
+    val columns: Int = 1,
+    val width: Int = 1280,
+    val height: Int = 820,
+    val isDark: Boolean = true,
+    val isPlaying: Boolean = false,
+    val playsBoutIt: Boolean = false,
+    val arrange: Stage.() -> Unit = {},
+    val act: Stage.() -> Unit,
+)
+
+private val FooterButtons = Rect(470f, 730f, 810f, 785f)
+
+val Strips = listOf(
+    Strip("press-play", FooterButtons, stepMs = 12, columns = 2) { down(639, 753) },
+    Strip("release-play", FooterButtons, stepMs = 16, columns = 2, arrange = {
+        down(639, 753)
+        settle()
+    }) { up(639, 753) },
+    Strip("press-next", FooterButtons, stepMs = 12, count = 8, columns = 2) { down(713, 753) },
+    Strip("toggles", FooterButtons, stepMs = 20, columns = 2) {
+        click(504, 753)
+    },
+    Strip("heart", Rect(190f, 745f, 240f, 795f), stepMs = 20, columns = 8, arrange = {
+        app.toggleFavorite(5)
+        settle()
+    }) { click(216, 770) },
+    Strip("switch", Rect(1160f, 90f, 1250f, 130f), stepMs = 20, columns = 4, arrange = {
+        openWide(Screen.Equalizer)
+    }) { click(1207, 111) },
+    Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
+)
+
+private fun Stage.down(x: Int, y: Int) {
+    hover(x, y)
+    pointer(PointerEventType.Press, x, y, PointerButton.Primary, isPressed = true)
+}
+
+private fun Stage.up(x: Int, y: Int) = pointer(PointerEventType.Release, x, y, PointerButton.Primary)
+
+/** Without the side panel. */
+internal fun Stage.openWide(screen: Screen) {
+    app.settings.update { copy(panel = null) }
+    app.go(screen)
+}
+
+internal fun Strip.film(file: Path) = Stage(width, height, isDark, playsBoutIt).use { stage ->
+    if (!isPlaying) stage.app.togglePlay()
+    stage.settle()
+    stage.arrange()
+    stage.settle()
+    val pictures = ArrayList<Image>()
+    pictures += stage.frame()
+    stage.act()
+    repeat(count - 1) {
+        var left = stepMs
+        while (left > FRAME_MS) {
+            stage.frame(FRAME_MS)
+            left -= FRAME_MS
+        }
+        pictures += stage.frame(left)
+    }
+    val scale = Stage.SCALE
+    val side = part.width * scale
+    val high = part.height * scale
+    val rows = (pictures.size + columns - 1) / columns
+    val surface = Surface.makeRasterN32Premul(((side + GAP) * columns).toInt(), ((high + GAP) * rows).toInt())
+    surface.canvas.clear(0xFFFF00FF.toInt())
+    pictures.forEachIndexed { index, picture ->
+        val x = index % columns * (side + GAP)
+        val y = index / columns * (high + GAP)
+        val from = org.jetbrains.skia.Rect.makeXYWH(part.left * scale, part.top * scale, side, high)
+        surface.canvas.drawImageRect(picture, from, org.jetbrains.skia.Rect.makeXYWH(x, y, side, high))
+    }
+    Files.write(file, checkNotNull(surface.makeImageSnapshot().encodeToData(EncodedImageFormat.PNG)).bytes)
+}
+
+private const val FRAME_MS = 8L
+private const val GAP = 4

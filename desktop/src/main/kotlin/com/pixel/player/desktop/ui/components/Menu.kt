@@ -224,6 +224,7 @@ private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifie
                 corners = MenuItemCorners,
                 isSelected = item.isChecked,
                 role = Role.Button,
+                feedback = Feedback.Row,
             )
             .padding(horizontal = 12.dp, vertical = 9.dp),
         horizontalArrangement = Arrangement.spacedBy(if (item.isChecked != null || item.glyph != null) 12.dp else 24.dp),

@@ -3,6 +3,8 @@ package com.pixel.player.desktop.ui.components
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +20,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.theme.AnimatedFloat
+import com.pixel.player.desktop.theme.Motion
 
 /** The icons of the design, on a grid of 24 units. Each path is parsed once, when it is first drawn. */
 enum class Glyph(private val data: String, private val isFilled: Boolean = false) {
@@ -92,7 +95,7 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
     Info("M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.2"),
     Grid("M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z");
 
-    private val path: Path by lazy(LazyThreadSafetyMode.NONE) {
+    internal val path: Path by lazy(LazyThreadSafetyMode.NONE) {
         PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd }
     }
 
@@ -117,6 +120,38 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
 fun Modifier.glyph(glyph: Glyph, size: Dp, color: ColorProducer): Modifier = drawBehind {
     val side = size.toPx()
     with(glyph) { draw(color(), side, Offset((this@drawBehind.size.width - side) / 2, (this@drawBehind.size.height - side) / 2)) }
+}
+
+/** An [Icon] that dissolves into another one. */
+@Composable
+fun FadingIcon(glyph: Glyph, size: Dp, color: ColorProducer, modifier: Modifier = Modifier) {
+    val fade = remember { GlyphFade(glyph) }
+    LaunchedEffect(glyph) { fade.to(glyph) }
+    Spacer(
+        modifier.size(size).drawBehind {
+            val side = this.size.width
+            val fraction = fade.fraction.value
+            val tint = color()
+            if (fraction < 1f) with(fade.before) { draw(tint.copy(alpha = tint.alpha * (1f - fraction)), side) }
+            with(fade.now) { draw(tint.copy(alpha = tint.alpha * fraction), side) }
+        },
+    )
+}
+
+private class GlyphFade(glyph: Glyph) {
+    var before = glyph
+        private set
+    var now = glyph
+        private set
+    val fraction = AnimatedFloat(1f)
+
+    suspend fun to(glyph: Glyph) {
+        if (glyph == now) return
+        before = now
+        now = glyph
+        fraction.snapTo(0f)
+        fraction.animateTo(1f, Motion.fade(85))
+    }
 }
 
 /** Decorative: the control around it carries the name for accessibility. */

@@ -40,6 +40,7 @@ import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Anchor
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -187,6 +188,7 @@ private fun NavigationItem(destination: Destination, isActive: Boolean, onClick:
                 fill = fadingColor(if (isActive) ColorRole.Tonal else null),
                 isSelected = isActive,
                 role = Role.Tab,
+                feedback = Feedback.Row,
             )
             .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isNarrow) 12.dp else 15.dp),
         horizontalArrangement = if (isCollapsed) Arrangement.Center else Arrangement.spacedBy(itemGap(metrics.isMedium)),

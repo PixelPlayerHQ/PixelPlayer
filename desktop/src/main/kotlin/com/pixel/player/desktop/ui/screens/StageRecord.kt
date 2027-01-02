@@ -49,17 +49,18 @@ import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Cover
 import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
-import com.pixel.player.desktop.ui.components.PlayButton
 import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
 import com.pixel.player.desktop.ui.components.ToggleIconButton
-import com.pixel.player.desktop.ui.components.fadingColor
+import com.pixel.player.desktop.ui.components.TransportGroup
+import com.pixel.player.desktop.ui.components.TransportSizes
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.shell.QualityChip
 import com.pixel.player.desktop.ui.songMenu
@@ -144,7 +145,7 @@ private class SleeveFade {
         before = now
         fraction = if (before == null) 1f else 0f
         now = Sleeve(coverId, isRound)
-        animate(fraction, 1f, animationSpec = Motion.tween(Motion.TRACK)) { value, _ -> fraction = value }
+        animate(fraction, 1f, animationSpec = Motion.fade(165)) { value, _ -> fraction = value }
         before = null
     }
 
@@ -243,15 +244,9 @@ private fun Identity(app: AppState, track: Track?, songKey: Long?, sizes: StageS
         val library by app.library.state.collectAsState()
         val isFavorite = track.id in library.favorites
         val shade = ColorRole.Ink.producer(SHADE_ALPHA)
-        IconButton(
-            if (isFavorite) Glyph.HeartFilled else Glyph.Heart,
-            if (isFavorite) Strings.RemoveFromFavorites else Strings.AddToFavorites,
-            { app.toggleFavorite(track.id) },
-            size = DpSize(action, action),
-            iconSize = 29.dp,
-            color = fadingColor(if (isFavorite) ColorRole.StageAccent else ColorRole.StageText),
-            fill = shade,
-            isSelected = isFavorite,
+        HeartButton(
+            isFavorite, { app.toggleFavorite(track.id) },
+            size = DpSize(action, action), iconSize = 29.dp, quiet = ColorRole.StageText, saved = ColorRole.StageAccent, fill = shade,
         )
         val anchor = rememberAnchor()
         IconButton(
@@ -274,25 +269,19 @@ private fun Transport(app: AppState, playback: PlayerState, sizes: StageSizes, m
     val unit = (sizes.record - sizes.edge * 2 - gap * 4) / 7.4f
     val icon = (sizes.width * 0.024f).coerceIn(26.dp, 38.dp)
     val isEmpty = playback.current == null
-    val onPrimary = ColorRole.OnPrimary.producer()
-    val primary = ColorRole.Primary.producer()
     val mode = DpSize(unit, sizes.transport)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
         ToggleIconButton(
             Glyph.Shuffle, Strings.Shuffle, playback.shuffle, { app.player.setShuffle(!playback.shuffle) },
             size = mode, iconSize = 24.dp, quiet = ColorRole.StageText, isEnabled = !isEmpty,
         )
-        IconButton(
-            Glyph.Previous, Strings.PreviousSong, app.player::previous,
-            size = DpSize(unit * 1.6f, sizes.transport), iconSize = icon, color = onPrimary, fill = primary, isEnabled = !isEmpty,
+        val transport = TransportSizes(
+            skip = DpSize(unit * 1.6f, sizes.transport), play = DpSize(unit * 2.2f, sizes.transport),
+            gap = gap, skipIcon = icon, playIcon = icon, pauseRadius = 22.dp, push = 12.dp,
         )
-        PlayButton(
-            playback.isPlaying && !isEmpty, app::togglePlay, DpSize(unit * 2.2f, sizes.transport),
-            playingRadius = 22.dp, iconSize = icon, isEnabled = !isEmpty,
-        )
-        IconButton(
-            Glyph.Next, Strings.NextSong, app.player::next,
-            size = DpSize(unit * 1.6f, sizes.transport), iconSize = icon, color = onPrimary, fill = primary, isEnabled = !isEmpty,
+        TransportGroup(
+            playback.isPlaying && !isEmpty, !isEmpty, transport,
+            app.player::previous, app::togglePlay, app.player::next,
         )
         val repeat = playback.repeat
         ToggleIconButton(

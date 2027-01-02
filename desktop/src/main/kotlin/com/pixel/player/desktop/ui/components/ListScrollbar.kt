@@ -39,7 +39,7 @@ fun ListScrollbar(list: LazyListState, modifier: Modifier = Modifier) {
     var isDragged by remember { mutableStateOf(false) }
     val alpha = animateFloatAsState(
         if (isHovered || isDragged || list.isScrollInProgress) 1f else 0f,
-        Motion.tween(Motion.STATE),
+        Motion.react,
     )
     Spacer(
         modifier

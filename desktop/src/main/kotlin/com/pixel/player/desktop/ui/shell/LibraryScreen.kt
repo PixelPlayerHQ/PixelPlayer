@@ -103,7 +103,7 @@ private const val ERROR_MS = 6_000L
 /** Fades and slides the panel. The surface beside it has its final width from the first frame on. */
 @Composable
 private fun SlidingPanel(app: AppState, tab: PanelTab?, modifier: Modifier) {
-    val shown = animateFloatAsState(if (tab != null) 1f else 0f, Motion.tween(Motion.PANEL))
+    val shown = animateFloatAsState(if (tab != null) 1f else 0f, Motion.enter(185))
     val isVisible by remember { derivedStateOf { shown.value > 0f } }
     // While it closes, it still shows what it did.
     val last = remember { arrayOf(tab ?: PanelTab.Queue) }

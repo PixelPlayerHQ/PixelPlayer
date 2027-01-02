@@ -43,9 +43,11 @@ import com.pixel.player.desktop.ui.AlbumSort
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Contact
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Cover
 import com.pixel.player.desktop.ui.components.CutNames
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
@@ -180,7 +182,8 @@ private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
 private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
     val interactions = remember { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
-    val hover = animateFloatAsState(if (isHovered) 1f else 0f, Motion.tween(Motion.ALBUM_HOVER))
+    val contact = remember { Contact() }
+    val round = animateFloatAsState(if (isHovered) 1f else 0f, Motion.travel)
     val ink = ColorRole.Ink.producer()
     val cut = remember { CutNames(size = 2) }
     Column(
@@ -191,7 +194,8 @@ private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
                 { app.go(Screen.Album(album.id)) },
                 ink,
                 corners = TileCorners,
-                hasSurface = false,
+                feedback = Feedback.None,
+                contact = contact,
                 onContextMenu = { app.menus.openAt(it, app.playlists.menuOf(album.title, TrackFilter.OfAlbum(album.id))) },
             ),
     ) {
@@ -199,8 +203,8 @@ private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
             Cover(
                 album.coverTrackId,
                 side,
-                radius = { lerp(16.dp, 30.dp, hover.value) },
-                hover = { hover.value },
+                radius = { lerp(16.dp, 30.dp, round.value) },
+                hover = { contact.hover },
                 Modifier.fillMaxWidth().aspectRatio(1f),
             )
             if (album.coverTrackId == null) {

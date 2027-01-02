@@ -176,7 +176,7 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
         fraction = 0f
         now = bitmap
         isSettled = true
-        animate(0f, 1f, animationSpec = Motion.tween(Motion.TRACK)) { value, _ -> fraction = value }
+        animate(0f, 1f, animationSpec = Motion.fade(165)) { value, _ -> fraction = value }
         before?.let(covers::release)
         before = null
     }

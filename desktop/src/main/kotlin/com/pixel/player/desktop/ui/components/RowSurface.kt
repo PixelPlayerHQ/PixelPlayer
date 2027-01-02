@@ -61,6 +61,7 @@ private class RowSurfaceNode(var state: RowState, var palette: Palette, var radi
             if (state.isHovered) {
                 drawCorners(ColorRole.Ink, top, bottom, inset = 0f, isOutline = false, alpha = ROW_HOVER_ALPHA)
             }
+            if (!palette.colors.isDark) drawBar()
             if (state.isLead) {
                 drawCorners(ColorRole.Primary, top, bottom, inset = LEAD.toPx() / 2, isOutline = true)
             }
@@ -68,6 +69,21 @@ private class RowSurfaceNode(var state: RowState, var palette: Palette, var radi
             drawRoundRect(palette[ColorRole.Ink], cornerRadius = CornerRadius(outer), alpha = ROW_HOVER_ALPHA)
         }
         drawContent()
+    }
+
+    /** The light fill is hardly more than that of a hover, so a bar along its start says the rest. */
+    private fun ContentDrawScope.drawBar() {
+        val width = BAR.toPx()
+        val round = width / 2
+        // Between neighbours it goes on over the edge, which hides its round end.
+        val top = if (state.joinsAbove) -round else BAR_INSET.toPx()
+        val bottom = if (state.joinsBelow) -round else BAR_INSET.toPx()
+        drawRoundRect(
+            palette[ColorRole.Primary],
+            Offset(BAR_START.toPx(), top),
+            Size(width, size.height - top - bottom),
+            CornerRadius(round),
+        )
     }
 
     private fun ContentDrawScope.drawCorners(
@@ -104,3 +120,6 @@ private class RowSurfaceNode(var state: RowState, var palette: Palette, var radi
 const val ROW_HOVER_ALPHA = 0.08f
 private val JOINED = 3.dp
 private val LEAD = 1.5.dp
+private val BAR = 3.dp
+private val BAR_START = 4.dp
+private val BAR_INSET = 8.dp

@@ -151,9 +151,10 @@ build_ffmpeg() {
   fi
   (
     cd "$BUILD/ffmpeg-src"
-    ./configure --prefix="$PWD/../ffmpeg" --cc=clang --extra-cflags="$compile" --extra-ldflags="$link" \
+    ./configure --prefix="$(cd .. && pwd)/ffmpeg" --cc=clang --extra-cflags="$compile" --extra-ldflags="$link" \
       ${options[@]+"${options[@]}"} "${FFMPEG_OPTIONS[@]}" >configure.log || { tail -n 20 configure.log ffbuild/config.log >&2; exit 1; }
-    make -j"$JOBS" install >make.log 2>&1 || { tail -n 40 make.log >&2; exit 1; }
+    # With V=1 it prints the commands. What it prints otherwise makes some of them too long for Windows.
+    make V=1 -j"$JOBS" install >make.log 2>&1 || { tail -n 40 make.log >&2; exit 1; }
   )
   rm -rf "$BUILD/ffmpeg-src"
   echo "$stamp" >"$BUILD/ffmpeg/stamp"

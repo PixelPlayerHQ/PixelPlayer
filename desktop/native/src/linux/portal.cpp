@@ -58,7 +58,8 @@ std::optional<std::string> portalDialog(Dialog dialog, const std::string& title,
       addOption(gio, options, "directory", gio.g_variant_new_boolean(TRUE));
     } else {
       const char* filters = dialog == Dialog::kSavePlaylist ? "[('M3U8', [(0, '*.[mM]3[uU]8')])]" : "[('M3U', [(0, '*.[mM]3[uU]8'), (0, '*.[mM]3[uU]')])]";
-      addOption(gio, options, "filters", gio.g_variant_parse(G_VARIANT_TYPE("a(sa(us))"), filters, nullptr, nullptr, nullptr));
+      // The macro for a type would link to GLib.
+      addOption(gio, options, "filters", gio.g_variant_parse(reinterpret_cast<const GVariantType*>("a(sa(us))"), filters, nullptr, nullptr, nullptr));
     }
     if (!name.empty()) addOption(gio, options, "current_name", gio.g_variant_new_string(name.c_str()));
     std::string error;

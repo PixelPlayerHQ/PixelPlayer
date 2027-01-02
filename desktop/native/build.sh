@@ -78,7 +78,9 @@ case $(uname -s) in
     BUILD=$(cygpath -m "$BUILD")
     JNI=$(cygpath -m "$JNI")
     JOBS=$(nproc)
-    command -v clang >/dev/null || PATH="/c/Program Files/LLVM/bin:$PATH"
+    # The C++ library of Visual Studio wants a clang as new as its own, so that one comes first.
+    VISUAL_STUDIO=$("/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe" -latest -products '*' -property installationPath | tr -d '\r')
+    PATH="$(cygpath -u "$VISUAL_STUDIO")/VC/Tools/Llvm/x64/bin:$PATH:/c/Program Files/LLVM/bin"
     # The C runtime goes into the library, so that nobody has to install one.
     TARGET=(--target=x86_64-pc-windows-msvc -fms-runtime-lib=static)
     FLAGS=(-DMA_ENABLE_WASAPI -DUNICODE -D_UNICODE -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00

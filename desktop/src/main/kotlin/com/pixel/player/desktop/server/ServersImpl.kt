@@ -21,7 +21,9 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -60,6 +62,9 @@ internal class ServersImpl(
 
     /** Goes up with every favorite that is set here, so that an older answer of a server does not undo it. */
     private val favoriteChanges = AtomicInteger()
+
+    /** Until then the library still decides which source it shows, and would undo a choice. */
+    private val isStarted = CompletableDeferred<Unit>()
 
     private val mutableState = MutableStateFlow(ServersState())
     override val state: StateFlow<ServersState> = mutableState.asStateFlow()
@@ -152,6 +157,12 @@ internal class ServersImpl(
         return source.takeIf(accounts::containsKey) ?: 0
     }
 
+    /** The library shows [source], and another one may be chosen from now on. */
+    fun start(source: Long) {
+        isStarted.complete(Unit)
+        if (source != 0L) sync(source)
+    }
+
     // Accounts
 
     override suspend fun test(login: ServerLogin, replacing: Long): TestedLogin {
@@ -176,6 +187,7 @@ internal class ServersImpl(
     }
 
     override suspend fun add(tested: TestedLogin) {
+        isStarted.await()
         val (server, secret) = tested.signedIn
         if (isKnown(server)) throw ServerException(ServerProblem.Duplicate)
         store(server, secret)
@@ -235,8 +247,11 @@ internal class ServersImpl(
     }
 
     override fun select(id: Long) {
-        if (id != 0L && !accounts.containsKey(id)) return
-        scope.launch { selectNow(id) }
+        // Undispatched, so that the last of several choices wins.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            isStarted.await()
+            if (id == 0L || accounts.containsKey(id)) selectNow(id)
+        }
     }
 
     private suspend fun selectNow(id: Long) {
@@ -260,7 +275,12 @@ internal class ServersImpl(
         val account = accounts[id] ?: return
         synchronized(account) {
             if (account.syncing?.isActive == true) return
-            account.syncing = scope.launch { synchronize(account) }
+            val last = account.syncing
+            account.syncing = scope.launch {
+                // One that was cancelled may still be writing.
+                withContext(NonCancellable) { last?.join() }
+                synchronize(account)
+            }
         }
     }
 
@@ -515,7 +535,10 @@ internal class ServersImpl(
     /** After the songs of the library changed. */
     suspend fun refresh() = songFiles.refresh()
 
-    fun close() = songFiles.close()
+    fun close() {
+        isStarted.cancel()
+        songFiles.close()
+    }
 
     private companion object {
         const val PARALLEL_COVERS = 6

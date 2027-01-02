@@ -12,6 +12,9 @@ internal class FakeJellyfinServer : FakeMusicServer() {
     val tokens: MutableSet<String> = Collections.synchronizedSet(HashSet())
     private val signIns = AtomicInteger()
 
+    /** All tokens expire after so many more requests. Never if negative. */
+    val requestsLeft = AtomicInteger(-1)
+
     override fun handle(exchange: HttpExchange) {
         val path = exchange.requestURI.path
         val parameters = exchange.parameters(hasForm = false).toMap()
@@ -19,6 +22,7 @@ internal class FakeJellyfinServer : FakeMusicServer() {
         if (path.startsWith("/rest/")) return exchange.send(404, "text/plain", "no".encodeToByteArray())
         if (path == "/Users/AuthenticateByName") return signIn(exchange)
         val token = Regex("Token=\"([^\"]+)\"").find(exchange.requestHeaders.getFirst("Authorization").orEmpty())?.groupValues?.get(1)
+        if (token in tokens && requestsLeft.get() >= 0 && requestsLeft.getAndDecrement() == 0) tokens.clear()
         if (token !in tokens) return exchange.send(401, "text/plain", ByteArray(0))
         val parts = path.trim('/').split('/')
         val last = parts.last()

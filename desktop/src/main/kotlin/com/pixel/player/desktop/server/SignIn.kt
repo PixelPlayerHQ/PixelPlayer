@@ -10,7 +10,10 @@ class ServerLogin(val kind: ServerKind, val address: String, val userName: Strin
 }
 
 /** A login that worked. [secret] is what the keychain keeps: the password, or a token in its place. */
-internal class SignedIn(val server: Server, val secret: String)
+internal class SignedIn(val server: Server, val secret: String) {
+    operator fun component1() = server
+    operator fun component2() = secret
+}
 
 internal suspend fun signIn(http: Http, login: ServerLogin): SignedIn {
     var problem: ServerException? = null
@@ -27,7 +30,7 @@ internal suspend fun signIn(http: Http, login: ServerLogin): SignedIn {
 }
 
 private suspend fun signIn(http: Http, login: ServerLogin, url: String): SignedIn {
-    val server = Server(id = 0, login.kind, ServerAddress.hostOf(url), url, login.userName.trim())
+    val server = Server(id = 0, login.kind, ServerAddress.hostOf(url), url, login.userName.trim(), account = UUID.randomUUID().toString())
     return when (login.kind) {
         ServerKind.Subsonic -> SignedIn(server.copy(details = SubsonicClient(http, server, login.password).connect()), login.password)
         ServerKind.Jellyfin -> {

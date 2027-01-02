@@ -8,6 +8,9 @@ import com.pixel.player.desktop.model.Track
  * left out of every answer.
  */
 internal class PlaylistIndex(private val database: Database) {
+    /** See [LibraryIndex.source]. */
+    @Volatile
+    var source: Long = 0
 
     /** Forgets what was deleted before the last end of the app, when nobody can take it back any more. */
     suspend fun cleanUp() = database.write {
@@ -20,18 +23,19 @@ internal class PlaylistIndex(private val database: Database) {
         val covers = HashMap<Long, MutableList<Long>>()
         query(COVERS, Playlist.MAX_COVERS) { covers.getOrPut(getLong(0)) { ArrayList(Playlist.MAX_COVERS) } += getLong(1) }
         query(
-            """SELECT p.id, p.name, count(t.id), coalesce(sum(t.duration_ms), 0), count(e.id)
+            """SELECT p.id, p.name, count(t.id), coalesce(sum(t.duration_ms), 0), count(e.id), p.remote_id IS NOT NULL
                 FROM playlists p LEFT JOIN playlist_entries e ON e.playlist_id = p.id LEFT JOIN tracks t ON t.path = e.path
-                WHERE NOT p.is_deleted GROUP BY p.id ORDER BY p.id""",
+                WHERE NOT p.is_deleted AND p.source = ? GROUP BY p.id ORDER BY p.id""",
+            source,
         ) {
             val id = getLong(0)
             val count = getInt(2)
-            Playlist(id, getText(1), count, getLong(3), covers[id].orEmpty(), awayCount = getInt(4) - count)
+            Playlist(id, getText(1), count, getLong(3), covers[id].orEmpty(), awayCount = getInt(4) - count, isFromServer = getBoolean(5))
         }
     }
 
     suspend fun create(name: String, tracks: List<Track>): Long = database.write {
-        execute("INSERT INTO playlists(name, created_ms) VALUES (?, ?)", name, System.currentTimeMillis())
+        execute("INSERT INTO playlists(name, created_ms, source) VALUES (?, ?, ?)", name, System.currentTimeMillis(), source)
         val id = lastId()
         append(id, tracks.map { it.path })
         id
@@ -109,11 +113,11 @@ internal class PlaylistIndex(private val database: Database) {
 
     suspend fun tracks(list: SmartList, limit: Int): List<Track> {
         val order = when (list) {
-            SmartList.RecentlyAdded -> "tracks ORDER BY added_ms DESC, $ALBUM_ORDER"
-            SmartList.RecentlyPlayed -> "$PLAYED_TRACKS ORDER BY last_ms DESC, id"
-            SmartList.MostPlayed -> "$PLAYED_TRACKS ORDER BY play_count DESC, last_ms DESC, id"
+            SmartList.RecentlyAdded -> "tracks WHERE source = ? ORDER BY added_ms DESC, $ALBUM_ORDER"
+            SmartList.RecentlyPlayed -> "$PLAYED_TRACKS WHERE source = ? ORDER BY last_ms DESC, id"
+            SmartList.MostPlayed -> "$PLAYED_TRACKS WHERE source = ? ORDER BY play_count DESC, last_ms DESC, id"
         }
-        return database.read { query("SELECT $TRACK_COLUMNS FROM $order LIMIT ?", limit, row = TrackReader()::read) }
+        return database.read { query("SELECT $TRACK_COLUMNS FROM $order LIMIT ?", source, limit, row = TrackReader()::read) }
     }
 
     private fun Session.lastId(): Long = query("SELECT last_insert_rowid()") { getLong(0) }.single()
@@ -160,7 +164,7 @@ private fun isReferredTo(path: String) = listOf("favorites", "playlist_entries",
 internal fun Session.letGo(path: String) {
     val copy = query(
         """SELECT other.path FROM tracks t JOIN tracks other ON other.duration_ms = t.duration_ms AND other.title_folded = t.title_folded
-            AND other.artist_folded = t.artist_folded AND other.path <> t.path
+            AND other.artist_folded = t.artist_folded AND other.path <> t.path AND other.source = t.source
             WHERE t.path = ? AND ${isReferredTo("t.path")} ORDER BY other.path LIMIT 1""",
         path,
     ) { getText(0) }.firstOrNull()

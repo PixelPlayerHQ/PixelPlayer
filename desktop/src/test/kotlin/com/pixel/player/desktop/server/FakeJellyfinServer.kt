@@ -3,12 +3,14 @@ package com.pixel.player.desktop.server
 import com.sun.net.httpserver.HttpExchange
 import java.time.Instant
 import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** As much of Jellyfin as the app talks to. */
 internal class FakeJellyfinServer : FakeMusicServer() {
     val tokens: MutableSet<String> = Collections.synchronizedSet(HashSet())
+    private val signIns = AtomicInteger()
 
     override fun handle(exchange: HttpExchange) {
         val path = exchange.requestURI.path
@@ -30,6 +32,10 @@ internal class FakeJellyfinServer : FakeMusicServer() {
             path.startsWith("/Users/$USER_ID/PlayedItems/") -> {
                 reports += "played $last ${parameters["DatePlayed"]}"
                 exchange.json(JSONObject())
+            }
+            path == "/Sessions/Logout" -> {
+                tokens.remove(token)
+                exchange.send(204, "text/plain", ByteArray(0))
             }
             path.startsWith("/Sessions/Playing") -> {
                 val body = JSONObject(exchange.requestBody.readAllBytes().decodeToString())
@@ -54,7 +60,7 @@ internal class FakeJellyfinServer : FakeMusicServer() {
     private fun signIn(exchange: HttpExchange) {
         val login = JSONObject(exchange.requestBody.readAllBytes().decodeToString())
         if (login.getString("Username") != USER || login.getString("Pw") != PASSWORD) return exchange.send(401, "text/plain", ByteArray(0))
-        val token = "token${tokens.size}".also(tokens::add)
+        val token = "token${signIns.incrementAndGet()}".also(tokens::add)
         exchange.json(JSONObject().put("AccessToken", token).put("User", JSONObject().put("Id", USER_ID)))
     }
 

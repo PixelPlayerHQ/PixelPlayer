@@ -282,10 +282,15 @@ internal class SubsonicClient(
         Unit
     }
 
-    override suspend fun countPlay(songId: String, atMs: Long, wasReported: Boolean) = guarded {
+    override val countsReports get() = false
+
+    override suspend fun countPlay(songId: String, atMs: Long) = guarded {
         call("scrobble", "id" to songId, "submission" to "true", "time" to "$atMs")
         Unit
     }
+
+    /** Every request signs in by itself. */
+    override suspend fun signOut() = Unit
 
     // Files
 

@@ -6,12 +6,17 @@ import com.pixel.player.data.model.Lyrics
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.server.Servers
 import kotlinx.coroutines.flow.StateFlow
 
-/** The music folders, their index on disk and everything read from it. */
+/**
+ * The music folders and servers, their index on disk and everything read from it. All answers are
+ * about one source at a time: the files of this Mac, or the server chosen with [Servers.select].
+ */
 interface Library {
     val state: StateFlow<LibraryState>
     val playlists: Playlists
+    val servers: Servers
 
     /** Adds a folder, scans it and keeps watching it. Files are only ever read. */
     fun addFolder(path: String)
@@ -28,12 +33,14 @@ interface Library {
 
     suspend fun setFavorite(trackId: Long, favorite: Boolean)
 
-    /** A .lrc or .ttml file next to the song, else the lyrics in its tags. */
+    /** A .lrc or .ttml file next to the song, what its server has, or else the lyrics in its tags. */
     suspend fun lyrics(track: Track): Lyrics?
 }
 
 @Immutable
 data class LibraryState(
+    /** The server that is shown, or 0 for the files of this Mac. */
+    val source: Long = 0,
     val folders: List<String> = emptyList(),
     val trackCount: Int = 0,
     val favorites: Set<Long> = emptySet(),
@@ -58,6 +65,8 @@ sealed interface TrackFilter {
     data class OfArtist(val name: String) : TrackFilter
     /** Everything below the folder, however deep. */
     data class InFolder(val path: String) : TrackFilter
+    /** Songs of a server that are kept on this Mac. */
+    data object Downloaded : TrackFilter
 }
 
 /** Square covers, cropped and scaled on the way in and kept in a cache with a fixed limit in bytes. */

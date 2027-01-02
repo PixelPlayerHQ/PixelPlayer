@@ -105,6 +105,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     )
 
     override val playlists = SamplePlaylists(this)
+    override val servers = SampleServers { id -> state.update { it.copy(source = id, revision = it.revision + 1) } }
 
     /** A folder on a drive that is not there. */
     var unreachable: String? = null
@@ -123,6 +124,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
                 TrackFilter.Favorites -> track.id in state.value.favorites
                 is TrackFilter.OfAlbum -> track.albumId == filter.albumId
                 is TrackFilter.OfArtist -> track.artist == filter.name
+                TrackFilter.Downloaded -> track.id in servers.files.value.downloaded
                 is TrackFilter.InFolder -> isInFolder(track.path, filter.path)
             }
             isIn && words.all { it in track.title.lowercase() || it in track.artist.lowercase() || it in track.album.lowercase() }

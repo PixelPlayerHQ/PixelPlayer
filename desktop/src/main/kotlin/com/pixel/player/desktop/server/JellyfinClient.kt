@@ -148,9 +148,14 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         request("POST", path, body = body)
     }
 
-    /** Jellyfin has counted it when it was told of the start. */
-    override suspend fun countPlay(songId: String, atMs: Long, wasReported: Boolean) {
-        if (!wasReported) request("POST", "/Users/$userId/PlayedItems/$songId", "DatePlayed" to Instant.ofEpochMilli(atMs).toString())
+    override val countsReports get() = true
+
+    override suspend fun countPlay(songId: String, atMs: Long) {
+        request("POST", "/Users/$userId/PlayedItems/$songId", "DatePlayed" to Instant.ofEpochMilli(atMs).toString())
+    }
+
+    override suspend fun signOut() {
+        request("POST", "/Sessions/Logout")
     }
 
     override fun song(songId: String) = HttpRequest("${server.url}/Audio/$songId/stream?static=true", headers = headers())

@@ -188,12 +188,12 @@ class ServerClientTest {
             val client = clientOf(kind, server)
             client.reportPlayback("s0", PlaybackState.Started, 0)
             client.reportPlayback("s0", PlaybackState.Paused, 1_000)
-            client.countPlay("s0", 1_700_000_000_000, wasReported = true)
+            if (!client.countsReports) client.countPlay("s0", 1_700_000_000_000)
         }
         assertThat(subsonic.reports).containsExactly("starting s0", "paused s0", "scrobble s0 true 1700000000000").inOrder()
         assertThat(jellyfin.reports).containsExactly("Playing s0 false", "Progress s0 true").inOrder()
 
-        clientOf(ServerKind.Jellyfin, jellyfin).countPlay("s0", 1_700_000_000_000, wasReported = false)
+        clientOf(ServerKind.Jellyfin, jellyfin).countPlay("s0", 1_700_000_000_000)
         assertThat(jellyfin.reports.last()).isEqualTo("played s0 2023-11-14T22:13:20Z")
     }
 

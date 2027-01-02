@@ -6,6 +6,7 @@ import com.pixel.player.desktop.library.LibraryImpl
 import com.pixel.player.desktop.player.PlayCounter
 import com.pixel.player.desktop.player.PlayerImpl
 import com.pixel.player.desktop.player.SystemMedia
+import com.pixel.player.desktop.server.PlayReporter
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.SettingsStore
@@ -23,7 +24,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     }
 
     private val library = LibraryImpl(dataFolder, NativeMediaProbe)
-    private val player = PlayerImpl(NativeAudioEngine(), dataFolder)
+    private val player = PlayerImpl(NativeAudioEngine(), dataFolder, songs = library.serversImpl)
     private val settings = SettingsStore(dataFolder.resolve("window.json"), scope)
     private val systemCover = SystemCover(library.covers, dataFolder.resolve("now-playing"))
 
@@ -39,7 +40,13 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     init {
         StartTrace.mark("graph")
         scope.launch { Motion.isReduced = isMotionReduced() }
-        scope.launch(Dispatchers.Default) { PlayCounter(player.state, player.jumps, player::positionMs, onPlayed = library.playlists::addPlay).run() }
+        val reporter = PlayReporter(player.state, player.jumps, player::positionMs, library.serversImpl::report)
+        scope.launch(Dispatchers.Default) { reporter.run() }
+        val counter = PlayCounter(player.state, player.jumps, player::positionMs) { track ->
+            library.playlists.addPlay(track)
+            library.serversImpl.countPlay(track, reporter.isReported(track))
+        }
+        scope.launch(Dispatchers.Default) { counter.run() }
     }
 
     override fun close() {

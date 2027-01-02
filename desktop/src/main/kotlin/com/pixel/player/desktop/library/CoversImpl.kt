@@ -3,6 +3,8 @@ package com.pixel.player.desktop.library
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import com.pixel.player.desktop.engine.MediaProbe
+import com.pixel.player.desktop.server.ServerException
+import com.pixel.player.desktop.server.ServerPath
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.file.Files
@@ -29,6 +31,8 @@ internal class CoversImpl(
     private val probe: MediaProbe,
     private val directory: Path,
     maxBytes: Long = 48L shl 20,
+    /** Gets the cover of a song on a server, scaled to about a size. Null if there is none. */
+    private val askServer: suspend (path: String, cover: String, sizePx: Int) -> ByteArray? = { _, _, _ -> null },
 ) : Covers {
     /** Cover keys of the tracks seen so far, [NO_COVER] for one without. */
     private val coverKeys = ConcurrentHashMap<Long, Long>()
@@ -102,6 +106,7 @@ internal class CoversImpl(
             coverKeys[trackId] = known
             return if (known == NO_COVER) null else Cover(known, source, null)
         }
+        if (ServerPath.serverOf(source.path) != 0L) return null.also { coverKeys[trackId] = NO_COVER }
         val encoded = read(source)
         // A file that can't be read now, say on a drive that is gone, may still have a cover later.
         if (encoded == null && !Files.exists(Path.of(source.path))) return null
@@ -127,8 +132,17 @@ internal class CoversImpl(
         val stored = (if (isStored) readFile(file) else null)?.let { CoverImages.decode(it) }
         val largest = stored ?: run {
             val source = cover.source ?: index.coverSource(trackId) ?: return null
-            val encoded = cover.encoded ?: read(source) ?: return null
-            val scaled = CoverImages.scaled(encoded, if (isStored) storedSize else size)
+            val encoded = when {
+                cover.encoded != null -> cover.encoded
+                ServerPath.serverOf(source.path) == 0L -> read(source) ?: return null
+                // Without an answer, there may be one the next time.
+                else -> try {
+                    askServer(source.path, source.folderCover ?: return null, if (isStored) storedSize else size)
+                } catch (_: ServerException) {
+                    return null
+                }
+            }
+            val scaled = encoded?.let { CoverImages.scaled(it, if (isStored) storedSize else size) }
             if (scaled == null) {
                 // Not to be read again each time the song comes into view.
                 remember(trackId, source, NO_COVER)
@@ -160,26 +174,26 @@ internal class CoversImpl(
         }
     }
 
-    private companion object {
-        const val NO_COVER = 0L
+    companion object {
+        private const val NO_COVER = 0L
 
         /** Up to here a bitmap has exactly the size that was asked for. */
-        const val SMALL = 160
+        private const val SMALL = 160
 
         /** The albums on a screen with two pixels per point, in any window. Copies of this size are on disk. */
-        const val MEDIUM = 512
+        private const val MEDIUM = 512
 
         /** The side panel. */
-        const val LARGE = 768
+        private const val LARGE = 768
 
         /** The player over the whole window. */
-        const val HUGE = 1400
+        private const val HUGE = 1400
 
         /** The low bits of a key tell the sizes of one cover apart. */
-        const val SIZE_BITS = 0xFFFL
-        const val BACKDROP = 0xFFFL
+        private const val SIZE_BITS = 0xFFFL
+        private const val BACKDROP = 0xFFFL
 
-        fun memorySize(sizePx: Int): Long = when {
+        private fun memorySize(sizePx: Int): Long = when {
             sizePx <= SMALL -> sizePx.coerceAtLeast(1)
             sizePx <= MEDIUM -> MEDIUM
             sizePx <= LARGE -> LARGE
@@ -193,6 +207,9 @@ internal class CoversImpl(
         }
     }
 }
+
+/** For a cover that is not here yet: [name] stands for what is in it. */
+internal fun coverKey(name: String): Long = CoversImpl.hash(name.encodeToByteArray())
 
 /** Runs one block per key at a time. */
 private class KeyedLock {

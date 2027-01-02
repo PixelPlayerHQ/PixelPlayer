@@ -15,6 +15,8 @@ data class Server(
     /** With scheme and path, without a slash at the end. */
     val url: String,
     val userName: String,
+    /** The name of its entry in the keychain. Different for every server that was ever added, on any Mac. */
+    val account: String = "",
     val details: ServerDetails = ServerDetails(),
 )
 

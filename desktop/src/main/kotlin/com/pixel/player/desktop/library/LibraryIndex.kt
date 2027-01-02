@@ -9,6 +9,8 @@ import com.pixel.player.desktop.model.Track
 import com.pixel.player.utils.artistNameKey
 import com.pixel.player.utils.foldText
 import java.nio.file.Path
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** A file as the index knows it. [id] is null for one that holds no music. */
 internal class KnownFile(
@@ -22,7 +24,17 @@ internal class KnownFile(
 
 internal sealed interface ScanChange {
     /** A song that is new, or takes the place of [id]. [addedMs] only counts for a new one. */
-    class Song(val id: Long?, val file: FoundFile, val probe: ProbeResult, val tags: TrackTags, val addedMs: Long) : ScanChange
+    class Song(
+        val id: Long?,
+        val file: FoundFile,
+        val probe: ProbeResult,
+        val tags: TrackTags,
+        val addedMs: Long,
+        val server: OnServer? = null,
+    ) : ScanChange
+
+    /** [folderPath] is where the song is in the folders of the server, [coverKey] tells its cover from others without loading it. */
+    class OnServer(val id: Long, val folderPath: String, val coverKey: Long?)
     /** A file without music in it, which is not read again until it changes. */
     class NoMusic(val file: FoundFile) : ScanChange
     class FolderCover(val id: Long, val file: FoundFile) : ScanChange
@@ -42,12 +54,21 @@ internal class CoverSource(
 )
 
 /**
- * The SQL of the library. Everything but the folders, the favorites, the ids and [playlists] can be
- * read again from the files.
+ * The SQL of the library. Everything but the folders, the favorites, the ids, [playlists] and
+ * [servers] can be read again from the files.
  */
 internal class LibraryIndex(file: Path) : AutoCloseable {
     private val database = Database(file, VERSIONS)
     val playlists = PlaylistIndex(database)
+    val servers = ServerIndex(database)
+
+    /** The server whose songs, albums, artists and playlists the answers hold, or 0 for those of this Mac. */
+    @Volatile
+    var source: Long = 0
+        set(value) {
+            field = value
+            playlists.source = value
+        }
 
     override fun close() = database.close()
 
@@ -81,7 +102,7 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
     // Scanning
 
     suspend fun knownFiles(): List<KnownFile> = database.read {
-        query("SELECT id, path, size, modified_ns, duration_ms, folder_cover_stamp FROM tracks") {
+        query("SELECT id, path, size, modified_ns, duration_ms, folder_cover_stamp FROM tracks WHERE source = 0") {
             KnownFile(getLong(0), getText(1), getLong(2), getLong(3), getLong(4), getLong(5))
         } + query("SELECT path, size, modified_ns FROM no_music") {
             KnownFile(id = null, getText(0), getLong(1), getLong(2), durationMs = 0, coverStamp = 0)
@@ -127,14 +148,15 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
             tags.trackNumber, tags.discNumber, tags.year, tags.genre, song.probe.durationMs,
             format.codec, format.sampleRate, format.bitDepth, format.bitrateKbps, format.channels,
             tags.gainTrackDb, tags.gainAlbumDb,
-            song.probe.hasCover, file.coverPath, file.coverStamp, null,
+            song.probe.hasCover, file.coverPath, file.coverStamp, song.server?.coverKey,
             foldText(tags.title), foldText(tags.artist), foldText(tags.album), foldText(tags.albumArtist),
             foldText("${tags.title}\n${tags.artist}\n${tags.album}\n${tags.genre}"),
+            song.server?.id ?: 0, song.server?.folderPath.orEmpty(),
         )
         execute("DELETE FROM no_music WHERE path = ?", file.path)
         val id = if (song.id == null) {
             execute(INSERT_TRACK, *values, song.addedMs)
-            query("SELECT last_insert_rowid()") { getLong(0) }.single().also { recover(file.path) }
+            query("SELECT last_insert_rowid()") { getLong(0) }.single().also { if (song.server == null) recover(file.path) }
         } else {
             val before = query("SELECT path FROM tracks WHERE id = ?", song.id) { getText(0) }.single()
             if (before != file.path) changeReferences(before, file.path)
@@ -192,7 +214,7 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
 
     // Reading
 
-    suspend fun trackCount(): Int = database.read { query("SELECT count(*) FROM tracks") { getInt(0) }.single() }
+    suspend fun trackCount(): Int = database.read { query("SELECT count(*) FROM tracks WHERE source = ?", source) { getInt(0) }.single() }
 
     suspend fun track(id: Long): Track? =
         database.read { query("SELECT $TRACK_COLUMNS FROM tracks WHERE id = ?", id, row = TrackReader()::read).firstOrNull() }
@@ -206,12 +228,26 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
             is TrackFilter.OfArtist ->
                 "id IN (SELECT track_id FROM credits WHERE artist_key = ?)" to listOf(artistNameKey(filter.name))
             // 0 comes right after / in every order of characters.
-            is TrackFilter.InFolder ->
-                "path > ? AND path < ?" to filter.path.trimEnd('/').let { listOf("$it/", "${it}0") }
+            is TrackFilter.InFolder -> (if (source == 0L) "path > ? AND path < ?" else "folder_path > ? AND folder_path < ?") to
+                filter.path.trimEnd('/').let { listOf("$it/", "${it}0") }
+            TrackFilter.Downloaded -> "path IN (SELECT path FROM song_files WHERE is_download AND name IS NOT NULL)" to emptyList()
         }
-        val sql = "SELECT $TRACK_COLUMNS FROM tracks WHERE $condition${allWordsIn("search", words)} ORDER BY ${orderBy(sort)}"
-        val args = (arguments + words).toTypedArray()
+        val sql = "SELECT $TRACK_COLUMNS FROM tracks WHERE source = ? AND $condition${allWordsIn("search", words)} ORDER BY ${orderBy(sort)}"
+        val args = (listOf<Any>(source) + arguments + words).toTypedArray()
         return database.read { query(sql, *args, row = TrackReader()::read) }
+    }
+
+    /** What is in [path] of the folders of the server, which are those in the paths of its songs. */
+    suspend fun serverFolder(path: String): FolderContent {
+        val places = HashMap<Long, String>()
+        val start = path.trimEnd('/')
+        val tracks = database.read {
+            val reader = TrackReader()
+            query("SELECT $TRACK_COLUMNS, folder_path FROM tracks WHERE source = ? AND folder_path > ? AND folder_path < ?", source, "$start/", "${start}0") {
+                reader.read(this).also { places[it.id] = getText(TRACK_COLUMN_COUNT) }
+            }
+        }
+        return withContext(Dispatchers.Default) { FolderContent.of(start, tracks) { places.getValue(it.id) } }
     }
 
     suspend fun albums(query: String): List<Album> {
@@ -222,12 +258,12 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
                 max(year), count(*), sum(duration_ms),
                 (SELECT c.id FROM tracks c WHERE c.album_id = t.album_id AND (c.embedded_cover OR c.folder_cover IS NOT NULL)
                     ORDER BY c.disc_number, c.track_number LIMIT 1)
-            FROM tracks t GROUP BY album_id
+            FROM tracks t WHERE source = ? GROUP BY album_id
             HAVING 1${allWordsIn("min(album_folded) || ' ' || group_concat(DISTINCT album_artist_folded)", words)}
             ORDER BY min(album_folded),
                 CASE WHEN $hasOneArtist THEN min(album_artist_folded) ELSE '${foldText(VARIOUS_ARTISTS)}' END, album_id"""
         return database.read {
-            query(sql, *words.toTypedArray()) {
+            query(sql, source, *words.toTypedArray()) {
                 Album(
                     id = getLong(0),
                     title = getText(1),
@@ -247,9 +283,9 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
             SELECT a.name, count(*), count(DISTINCT t.album_id),
                 min(CASE WHEN t.embedded_cover OR t.folder_cover IS NOT NULL THEN t.id END)
             FROM artists a JOIN credits c ON c.artist_key = a.key JOIN tracks t ON t.id = c.track_id
-            WHERE 1${allWordsIn("a.sort", words)} GROUP BY a.key ORDER BY a.sort, a.key"""
+            WHERE t.source = ?${allWordsIn("a.sort", words)} GROUP BY a.key ORDER BY a.sort, a.key"""
         return database.read {
-            query(sql, *words.toTypedArray()) {
+            query(sql, source, *words.toTypedArray()) {
                 Artist(getText(0), getInt(1), getInt(2), if (isNull(3)) null else getLong(3))
             }
         }
@@ -286,6 +322,7 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
             "gain_track_db", "gain_album_db",
             "embedded_cover", "folder_cover", "folder_cover_stamp", "cover_key",
             "title_folded", "artist_folded", "album_folded", "album_artist_folded", "search",
+            "source", "folder_path",
         )
         private val INSERT_TRACK = "INSERT INTO tracks(${SCANNED_COLUMNS.joinToString()}, added_ms) " +
             "VALUES (${SCANNED_COLUMNS.joinToString { "?" }}, ?)"
@@ -345,7 +382,7 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
         )
 
         /** Only ever add to the end: what is here has run in the databases that people have. */
-        val VERSIONS = listOf(SCHEMA, PlaylistIndex.SCHEMA)
+        val VERSIONS = listOf(SCHEMA, PlaylistIndex.SCHEMA, ServerIndex.SCHEMA)
     }
 }
 

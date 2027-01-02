@@ -31,8 +31,13 @@ internal interface ServerClient {
     suspend fun lyrics(songId: String, artist: String, title: String): Lyrics?
 
     suspend fun reportPlayback(songId: String, state: PlaybackState, positionMs: Long)
-    /** Counts a play. [wasReported] if its start got through to [reportPlayback]. */
-    suspend fun countPlay(songId: String, atMs: Long, wasReported: Boolean)
+    /** Counts a play. Not for one that the server [countsReports] of. */
+    suspend fun countPlay(songId: String, atMs: Long)
+    /** Whether it takes the start of a song in [reportPlayback] for a play. */
+    val countsReports: Boolean
+
+    /** Ends what the login has begun, if the server keeps anything of it. */
+    suspend fun signOut()
 
     /** The file as it is on the server. */
     fun song(songId: String): HttpRequest

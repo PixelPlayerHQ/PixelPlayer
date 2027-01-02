@@ -26,6 +26,7 @@ class PlayerImpl(
     private val engine: AudioEngine,
     folder: Path,
     private val random: Random = Random.Default,
+    private val songs: SongSource = LocalSongs,
 ) : Player, AutoCloseable {
 
     private val files = PlayerFiles(folder)
@@ -94,7 +95,8 @@ class PlayerImpl(
     override fun play(tracks: List<Track>, startIndex: Int, source: String) = change {
         if (tracks.isEmpty()) return@change
         val items = newItems(tracks)
-        val start = startIndex.coerceIn(items.indices)
+        val chosen = startIndex.coerceIn(items.indices)
+        val start = (chosen..items.lastIndex).firstOrNull { songs.isAvailable(tracks[it]) } ?: chosen
         broken.clear()
         setQueue(items, start) { it.copy(source = source) }
         if (state.value.shuffle) shuffle(items)
@@ -259,7 +261,7 @@ class PlayerImpl(
     private fun indexAfterCurrent(wraps: Boolean): Int? {
         val (queue, index) = state.value
         val candidates = (index + 1..queue.lastIndex).asSequence() + if (wraps) (0..index).asSequence() else emptySequence()
-        return candidates.firstOrNull { it in queue.indices && queue[it].key !in broken }
+        return candidates.firstOrNull { it in queue.indices && queue[it].key !in broken && songs.isAvailable(queue[it].track) }
     }
 
     /** What plays when the current song ends by itself. */
@@ -299,7 +301,8 @@ class PlayerImpl(
     private fun sourceOf(item: QueueItem): EngineSource {
         val token = ++lastToken
         issued[token] = item.key
-        return EngineSource(token, item.track.path, gainOf(item.track))
+        val file = songs.open(item.track)
+        return EngineSource(token, file.path, gainOf(item.track), file.stream)
     }
 
     private fun gainOf(track: Track): Float = when (settings.value.replayGain) {
@@ -432,12 +435,18 @@ class PlayerImpl(
             val before = state.value
             block()
             updateNext()
+            useSongs()
             val after = state.value
             if (after.error != null && after.error == before.error && after.current != before.current) {
                 _state.value = after.copy(error = null)
             }
             scheduleSave()
         }
+    }
+
+    private fun useSongs() {
+        val current = state.value.current.takeIf { unloadedPositionMs == null }
+        songs.use(current, if (current == null || next == null) null else state.value.queue.firstOrNull { it.key == nextKey }?.track)
     }
 
     private fun scheduleSave() {
@@ -480,8 +489,10 @@ class PlayerImpl(
                 shuffle = isShuffled,
                 source = saved.source,
             )
-            load(play = false, startMs = playback.positionMs)
+            // A song that has to come from a server comes when it is asked for.
+            if (songs.isHere(items[state.value.index].track)) load(play = false, startMs = playback.positionMs) else unload(playback.positionMs)
             updateNext()
+            useSongs()
         }
     }
 

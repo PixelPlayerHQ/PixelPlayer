@@ -23,7 +23,6 @@ class SamplePlaylists(private val library: SampleLibrary) : Playlists {
     val exported = ArrayList<Path>()
 
     override val state = MutableStateFlow(PlaylistsState())
-    override val plays = MutableStateFlow(0)
 
     init {
         put("Late night", 34, 5, 16, 4, 1, 10, 2, 17, 14, 28, 24, 8, 6, 23)
@@ -110,7 +109,6 @@ class SamplePlaylists(private val library: SampleLibrary) : Playlists {
 
     override suspend fun addPlay(track: Track) {
         played += track
-        plays.value++
     }
 
     override suspend fun importFrom(file: Path): ImportedPlaylist {

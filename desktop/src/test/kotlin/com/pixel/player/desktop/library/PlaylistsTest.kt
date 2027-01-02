@@ -171,7 +171,6 @@ class PlaylistsTest {
             playlists.addPlay(song(title))
             Thread.sleep(2)
         }
-        assertThat(playlists.plays.value).isEqualTo(6)
         assertThat(playlists.tracks(SmartList.RecentlyPlayed).map { it.title }).containsExactly("A", "B", "C").inOrder()
         assertThat(playlists.tracks(SmartList.MostPlayed).map { it.title }).containsExactly("A", "B", "C").inOrder()
         addSongs("D")

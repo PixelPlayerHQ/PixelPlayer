@@ -13,9 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
 interface Playlists {
     val state: StateFlow<PlaylistsState>
 
-    /** Goes up with every play, so that the lists made from them load again. */
-    val plays: StateFlow<Int>
-
     /** The id of the new playlist. */
     suspend fun create(name: String, tracks: List<Track> = emptyList()): Long
     suspend fun rename(id: Long, name: String)

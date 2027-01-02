@@ -39,6 +39,7 @@ import com.pixel.player.desktop.library.TrackSort
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Palette
@@ -76,18 +77,20 @@ fun AlbumScreen(app: AppState, albumId: Long) {
     val list = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
         AlbumColors(app, loaded.seed) { AlbumHeader(app, loaded) }
-        val table = remember(app, list) { SongTableState(app, list, loaded.songs, loaded.album.title) }
+        val table = remember(app, list, loaded.copies) { SongTableState(app, list, loaded.songs, loaded.album.title, loaded.copies) }
         SideEffect { table.update(loaded.songs, loaded.album.title) }
         val metrics = LocalMetrics.current
         val width = LocalContentWidth.current
         val columns = remember(width, metrics) { SongColumns.album(width, metrics) }
-        SongTable(app, table, columns, sort = null, onSort = {}, Modifier.padding(top = 12.dp).weight(1f))
+        SongTable(app, table, columns, sort = null, onSort = {}, Modifier.padding(top = 12.dp).weight(1f)) { song ->
+            CopiesButton(app, loaded, song)
+        }
     }
 }
 
 /** An album as it is shown: identical files of one song are one of the [songs], with all of them in [copies]. */
 @Immutable
-private class AlbumContent(val album: Album, val songs: List<Track>, val copies: Map<Long, List<Track>>, val seed: Int) {
+private class AlbumContent(val album: Album, val songs: List<Track>, val copies: Map<Long, List<Track>>, val seed: ColorSeed) {
     val durationMs = songs.sumOf { it.durationMs }
 }
 
@@ -98,8 +101,7 @@ private suspend fun AppState.loadAlbum(albumId: Long): AlbumContent? {
     val groups = files.groupBy { SongKey(it.discNumber, it.trackNumber, it.title, it.format.codec, it.format.sampleRate, it.format.bitDepth, it.durationMs / 1000) }
     val songs = groups.values.map { it.first() }
     val copies = groups.values.filter { it.size > 1 }.associateBy { it.first().id }
-    val seed = album.coverTrackId?.let { covers.seedColor(it) } ?: PlayerColors.DEFAULT_SEED
-    return AlbumContent(album, songs, copies, seed)
+    return AlbumContent(album, songs, copies, seedOf(album.coverTrackId))
 }
 
 /** Files of an album that agree in all of this are copies. Another encoding is not. */
@@ -114,7 +116,7 @@ private data class SongKey(
 )
 
 @Composable
-private fun AlbumColors(app: AppState, seed: Int, content: @Composable () -> Unit) {
+private fun AlbumColors(app: AppState, seed: ColorSeed, content: @Composable () -> Unit) {
     val isDark = isDark(app)
     val colors = remember(seed, isDark) { PlayerColors.of(seed, isDark) }
     val palette = remember { Palette(colors) }
@@ -213,6 +215,30 @@ private fun AlbumActions(app: AppState, content: AlbumContent, isNarrow: Boolean
     }
 }
 
+/** How many files there are of [song], and a menu to play a certain one of them. */
+@Composable
+private fun CopiesButton(app: AppState, content: AlbumContent, song: Track) {
+    val files = content.copies[song.id] ?: return
+    val anchor = rememberAnchor()
+    PillButton(
+        Strings.files(files.size),
+        onClick = {
+            val choices = files.map { file ->
+                MenuEntry.Item(Strings.fileInFolder(file.path)) {
+                    app.play(content.songs.map { if (it.id == song.id) file else it }, content.songs.indexOf(song), content.album.title)
+                }
+            }
+            app.menus.open(anchor.bounds, listOf(MenuEntry.Title(Strings.MatchingFiles)) + choices)
+        },
+        color = ColorRole.Primary.producer(),
+        modifier = anchor.modifier,
+        fill = ColorRole.Ink.producer(SHADE_ALPHA),
+        height = 26.dp,
+        padding = 8.dp,
+        style = CopiesText,
+    )
+}
+
 /** From the hero to the dock colour of the album, at the 110 degrees that CSS would draw. */
 @Composable
 private fun Modifier.wash(): Modifier {
@@ -228,3 +254,5 @@ private fun Modifier.wash(): Modifier {
         onDrawBehind { drawRect(brush) }
     }
 }
+
+private val CopiesText = Type.Shortcut.copy(fontSize = 12.sp)

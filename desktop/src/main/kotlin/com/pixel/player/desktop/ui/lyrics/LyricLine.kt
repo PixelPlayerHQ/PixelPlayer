@@ -29,6 +29,8 @@ import androidx.compose.ui.node.SemanticsModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.node.invalidateMeasurement
 import androidx.compose.ui.node.invalidateSemantics
+import androidx.compose.ui.node.requireDensity
+import androidx.compose.ui.node.requireLayoutDirection
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.semantics.SemanticsPropertyReceiver
@@ -40,6 +42,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.resolveDefaults
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -55,9 +58,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * One line of the lyrics, wrapped into rows of about the same length. It turns into the current
- * one as a fade between two weights, and only its height is laid out again, if the heavier text
- * needs another row.
+ * One line of the lyrics, wrapped into rows of about the same length. It grows heavier on its way
+ * to the current one, with the rows that it ends up with. Nothing around it is laid out again
+ * unless the heavier text needs another row.
  */
 @Composable
 internal fun LyricLine(text: String, isCurrent: Boolean, style: LyricsStyle, modifier: Modifier, onClick: (() -> Unit)?) {
@@ -94,6 +97,9 @@ private class LyricLineNode(private var params: LyricLineElement) :
     private var hover by mutableFloatStateOf(0f)
     private var hoverJob: Job? = null
 
+    /** The text at a weight between the two others, only during the change. */
+    private var passing: Paragraph? = null
+    private var passingStep = 0
     private var resting: Paragraph? = null
     private var current: Paragraph? = null
     private var measuredWidth = -1
@@ -110,11 +116,15 @@ private class LyricLineNode(private var params: LyricLineElement) :
         }
         if (old.text != next.text) {
             weightJob?.cancel()
+            passing = null
             weight = if (next.isCurrent) 1f else 0f
         } else if (old.isCurrent != next.isCurrent) {
             weightJob?.cancel()
             weightJob = coroutineScope.launch {
-                animate(weight, if (next.isCurrent) 1f else 0f, animationSpec = tween(Motion.LYRIC, easing = Motion.Easing)) { now, _ -> weight = now }
+                animate(weight, if (next.isCurrent) 1f else 0f, animationSpec = tween(Motion.LYRIC, easing = Motion.Easing)) { now, _ ->
+                    passing = paragraphAt(now)
+                    weight = now
+                }
             }
             invalidateMeasurement()
         }
@@ -132,10 +142,11 @@ private class LyricLineNode(private var params: LyricLineElement) :
             measuredDensity = density
             resting = null
             current = null
+            passing = null
         }
-        val resting = resting ?: balanced(params.style.line, width).also { resting = it }
+        val resting = resting ?: balanced(params.style.weights.first(), width).also { resting = it }
         val current = if (params.isCurrent || current != null) {
-            current ?: balanced(params.style.current, width).also { current = it }
+            current ?: balanced(params.style.weights.last(), width).also { current = it }
         } else {
             null
         }
@@ -147,15 +158,30 @@ private class LyricLineNode(private var params: LyricLineElement) :
         return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
 
+    /** The text on its way at [weight], in the rows of where it goes. Null at both ends. */
+    private fun paragraphAt(weight: Float): Paragraph? {
+        val step = (weight * LyricsStyle.WEIGHT_STEPS).roundToInt()
+        if (step == 0 || step == LyricsStyle.WEIGHT_STEPS) return null
+        passing?.let { if (passingStep == step) return it }
+        val rows = (if (params.isCurrent) current else resting) ?: return null
+        passingStep = step
+        val text = List(rows.lineCount) { params.text.substring(rows.getLineStart(it), rows.getLineEnd(it)).trimEnd() }.joinToString("\n")
+        val intrinsics = intrinsics(text, params.style.weights[step], requireDensity(), requireLayoutDirection())
+        // Wide enough for every row whatever its weight, since the rows are given.
+        return Paragraph(intrinsics, Constraints(maxWidth = ceil(intrinsics.maxIntrinsicWidth).toInt()), overflow = TextOverflow.Clip)
+    }
+
+    private fun intrinsics(text: String, style: TextStyle, density: Density, direction: LayoutDirection) = ParagraphIntrinsics(
+        text = text,
+        style = resolveDefaults(style, direction),
+        annotations = emptyList(),
+        density = density,
+        fontFamilyResolver = currentValueOf(LocalFontFamilyResolver),
+    )
+
     /** The narrowest text with as few rows as the full [width] gives, like `text-wrap: balance`. */
     private fun MeasureScope.balanced(style: TextStyle, width: Int): Paragraph {
-        val intrinsics = ParagraphIntrinsics(
-            text = params.text,
-            style = resolveDefaults(style, layoutDirection),
-            annotations = emptyList(),
-            density = this,
-            fontFamilyResolver = currentValueOf(LocalFontFamilyResolver),
-        )
+        val intrinsics = intrinsics(params.text, style, this, layoutDirection)
         fun wrapped(width: Int) = Paragraph(intrinsics, Constraints(maxWidth = width), overflow = TextOverflow.Clip)
         val loose = wrapped(width)
         val rows = loose.lineCount
@@ -171,22 +197,16 @@ private class LyricLineNode(private var params: LyricLineElement) :
 
     override fun ContentDrawScope.draw() {
         val palette = currentValueOf(LocalPalette)
-        val resting = resting ?: return
         val weight = weight
-        val x = if (layoutDirection == LayoutDirection.Ltr) params.style.inset.toPx() else size.width - params.style.inset.toPx() - resting.width
-        translate(x, params.style.linePadding.toPx()) {
-            drawIntoCanvas { canvas ->
-                if (weight < 1f) {
-                    val quiet = palette[ColorRole.StageSub]
-                        .copy(alpha = if (palette.colors.isDark) RESTING_DARK else RESTING_LIGHT)
-                        .compositeOver(palette[ColorRole.Stage])
-                    val color = palette[ColorRole.StageText].let { it.copy(alpha = it.alpha * hover) }.compositeOver(quiet)
-                    // Full below the heavier text for the first half, so that the line never turns pale.
-                    resting.paint(canvas, color.copy(alpha = (2f - 2f * weight).coerceAtMost(1f)))
-                }
-                if (weight > 0f) current?.paint(canvas, palette[ColorRole.StageAlt].let { it.copy(alpha = it.alpha * weight) })
-            }
-        }
+        val text = passing ?: (if (weight > 0.5f) current else resting) ?: return
+        val quiet = palette[ColorRole.StageSub]
+            .copy(alpha = if (palette.colors.isDark) RESTING_DARK else RESTING_LIGHT)
+            .compositeOver(palette[ColorRole.Stage])
+        val color = palette[ColorRole.StageAlt].copy(alpha = weight)
+            .compositeOver(palette[ColorRole.StageText].copy(alpha = hover).compositeOver(quiet))
+        val inset = params.style.inset.toPx()
+        val x = if (layoutDirection == LayoutDirection.Ltr) inset else size.width - inset - text.width
+        translate(x, params.style.linePadding.toPx()) { drawIntoCanvas { text.paint(it, color) } }
         drawContent()
     }
 

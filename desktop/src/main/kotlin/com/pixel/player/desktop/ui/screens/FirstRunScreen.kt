@@ -76,7 +76,7 @@ fun FirstRunScreen(app: AppState) {
 
 /** Takes folders from the dialog and from drops. What is not a folder that can be read stays out. */
 @Stable
-private class FolderIntake(private val app: AppState, private val scope: CoroutineScope) : DragAndDropTarget {
+internal class FolderIntake(private val app: AppState, private val scope: CoroutineScope) : DragAndDropTarget {
     var isDraggedOver by mutableStateOf(false)
         private set
     var problem: String? by mutableStateOf(null)

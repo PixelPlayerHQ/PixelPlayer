@@ -99,6 +99,11 @@ val Shots = listOf(
         scroll(1000, 400, 6f)
         hover(800, 400)
     },
+    Shot("now-end", playsBoutIt = true) {
+        app.openNowPlaying()
+        settle()
+        scroll(1000, 400, 30f)
+    },
     Shot("now-nothing") {
         app.openNowPlaying()
         player.play(emptyList())

@@ -14,6 +14,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -128,9 +130,9 @@ internal fun Mixer(settings: EqualizerSettings, onChange: (EqualizerSettings) ->
                 val gain = placeables[first]
                 val fader = placeables[first + 1]
                 val name = placeables[first + 2]
-                gain.place(left(gain.width), 7.dp.roundToPx() - gain.height / 2)
+                gain.place(left(gain.width), 8.dp.roundToPx() - gain.height / 2)
                 fader.place(left(fader.width), (labels - overhang).roundToInt())
-                name.place(left(name.width), constraints.maxHeight - labels + 31.dp.roundToPx() - name.height / 2)
+                name.place(left(name.width), constraints.maxHeight - labels + 32.dp.roundToPx() - name.height / 2)
             }
         }
     }
@@ -150,6 +152,7 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, isEnabled: Bool
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
     val inputMode = LocalInputModeManager.current
+    val focus = remember { FocusRequester() }
     val now by rememberUpdatedState(gain)
     val change by rememberUpdatedState(onChange)
     fun set(level: Int) {
@@ -180,6 +183,7 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, isEnabled: Bool
                 if (event.type == KeyEventType.KeyDown) set(target)
                 true
             }
+            .focusRequester(focus)
             .focusable(isEnabled, interactions)
             .pointerInput(isEnabled) {
                 if (!isEnabled) return@pointerInput
@@ -189,6 +193,8 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, isEnabled: Bool
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
+                    // Unlike a button, so that the arrow keys go on from where the pointer left it.
+                    focus.requestFocus()
                     val isDouble = down.uptimeMillis - lastClickAt < viewConfiguration.doubleTapTimeoutMillis
                     lastClickAt = if (isDouble) Long.MIN_VALUE / 2 else down.uptimeMillis
                     if (isDouble) {

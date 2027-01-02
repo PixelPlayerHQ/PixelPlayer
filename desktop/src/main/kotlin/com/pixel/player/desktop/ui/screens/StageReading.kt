@@ -53,8 +53,11 @@ import com.pixel.player.desktop.ui.shell.outputName
 internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
     val palette = LocalPalette.current
     val lyrics = rememberLyrics(app, playback.current)
-    // Until a person chooses, a song without lyrics shows the queue.
-    val tab = app.nowPlayingTab ?: if (!lyrics.isLoading && lyrics.isEmpty) PanelTab.Queue else PanelTab.Lyrics
+    // Until a person chooses, a song without lyrics shows the queue. What the song before had stays
+    // until that is known, so that the tabs don't jump with every song.
+    val fitting = remember { arrayOf(PanelTab.Lyrics) }
+    if (!lyrics.isLoading) fitting[0] = if (lyrics.isEmpty) PanelTab.Queue else PanelTab.Lyrics
+    val tab = app.nowPlayingTab ?: fitting[0]
     Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage]) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
         Header(app, playback, tab, sizes)
         Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -146,17 +149,13 @@ private fun queueSizes(sizes: StageSizes) = QueueSizes(
     time = Type.SmallTime.copy(fontSize = 16.sp),
 )
 
-private fun lyricsStyle(sizes: StageSizes): LyricsStyle {
-    val size = (sizes.width.value * 0.0246f).coerceIn(24f, 54f).sp
-    return LyricsStyle(
-        line = Type.Lyric.copy(fontSize = size),
-        current = Type.LyricCurrent.copy(fontSize = size),
-        inset = 0.dp,
-        linePadding = (sizes.height * 0.022f).coerceIn(13.dp, 28.dp),
-        background = ColorRole.Stage,
-        hasButton = false,
-    )
-}
+private fun lyricsStyle(sizes: StageSizes) = LyricsStyle(
+    fontSize = (sizes.width.value * 0.0246f).coerceIn(24f, 54f).sp,
+    inset = 0.dp,
+    linePadding = (sizes.height * 0.022f).coerceIn(13.dp, 28.dp),
+    background = ColorRole.Stage,
+    hasButton = false,
+)
 
 private val UpNextTitle = Type.UpNext.copy(fontSize = 20.sp)
 private val TabNames = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)

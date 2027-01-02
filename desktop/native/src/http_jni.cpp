@@ -113,8 +113,9 @@ HTTP(jbyteArray, execute)(JNIEnv* env, jclass, jlong id, jlong maxBytes) {
   return toJava(env, writer.data());
 }
 
+/** Also lets go of a call that was never executed, with the login in it. */
 HTTP(void, cancel)(JNIEnv*, jclass, jlong id) {
-  if (const auto call = calls.find(id)) call->cancel();
+  if (const auto call = calls.remove(id)) call->cancel();
 }
 
 }  // extern "C"

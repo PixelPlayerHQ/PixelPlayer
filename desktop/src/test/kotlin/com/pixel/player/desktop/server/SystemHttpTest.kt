@@ -13,6 +13,7 @@ import javax.net.ssl.SSLContext
 import kotlin.io.path.inputStream
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -98,6 +99,22 @@ class SystemHttpTest {
     fun `a header can't smuggle in another one`() {
         val request = HttpRequest("${server.url}/echo", headers = mapOf("X-Token" to "a\u0000Authorization\u0000b"))
         assertThrows<HttpFailure> { runBlocking { SystemHttp.send(request) } }
+        assertThat(server.requests).isEmpty()
+    }
+
+    @Test
+    fun `a request that is cancelled before it begins is not kept`() = runBlocking<Unit> {
+        fun memoryMb() = ProcessBuilder("ps", "-o", "rss=", "-p", "${ProcessHandle.current().pid()}").start()
+            .inputStream.readAllBytes().decodeToString().trim().toLong() / 1024
+        val request = HttpRequest(server.url, "POST", body = ByteArray(64 shl 20) { it.toByte() })
+        val before = memoryMb()
+        repeat(16) {
+            launch {
+                cancel()
+                SystemHttp.send(request)
+            }.join()
+        }
+        assertThat(memoryMb() - before).isLessThan(512)
         assertThat(server.requests).isEmpty()
     }
 

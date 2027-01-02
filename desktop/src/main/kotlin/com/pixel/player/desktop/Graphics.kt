@@ -1,6 +1,7 @@
 package com.pixel.player.desktop
 
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
+import kotlin.concurrent.thread
 
 /** How the windows use Metal: native/src/graphics.mm. */
 internal object Graphics {
@@ -14,8 +15,17 @@ internal object Graphics {
         // it is 256 MB, which one look through them takes up.
         System.setProperty("skiko.gpu.resourceCacheLimit", "64m")
         check(NativeLibraryLoader.load("pixelplayer_engine", Graphics::class.java))
-        Thread.ofPlatform().name("graphics").start(::prepare)
+        thread(name = "graphics", isDaemon = true) {
+            prepare()
+            // The pictures, texts and shaders of Skia are large, but the objects that own them are so
+            // small that the collector sees no reason to run.
+            while (true) {
+                awaitGarbage()
+                System.gc()
+            }
+        }
     }
 
     @JvmStatic private external fun prepare()
+    @JvmStatic private external fun awaitGarbage()
 }

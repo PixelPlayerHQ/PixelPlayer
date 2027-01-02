@@ -3,6 +3,7 @@
 #import <QuartzCore/QuartzCore.h>
 #import <objc/runtime.h>
 #include <jni.h>
+#include <malloc/malloc.h>
 
 #include <atomic>
 #include <cstring>
@@ -26,9 +27,21 @@ namespace {
 /** Longer than the second after which Nucleus no longer trusts what is in a drawable. */
 constexpr int64_t kRestNanos = 1200 * NSEC_PER_MSEC;
 
+/** So much more than after the last garbage collection makes the next one worth it. */
+constexpr size_t kGarbageBytes = 8 << 20;
+
 IMP new_texture, new_buffer, blit_encoder, next_drawable;
 id<MTLRenderPipelineState> copy_bgra, copy_rgba, copy_r, halve_bgra, halve_rgba, halve_r;
 id<MTLSamplerState> linear;
+
+dispatch_semaphore_t has_garbage = dispatch_semaphore_create(0);
+std::atomic<size_t> bytes_without_garbage;
+
+size_t bytes_in_use() {
+  malloc_statistics_t heap;
+  malloc_zone_statistics(nullptr, &heap);
+  return heap.size_in_use;
+}
 
 NSString *const kShaders = @R"(
 #include <metal_stdlib>
@@ -248,6 +261,7 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
     for (id<CAMetalDrawable> drawable in spare) {
       if (IOSurfaceRef surface = drawable.texture.iosurface) IOSurfaceSetPurgeable(surface, kIOSurfacePurgeableEmpty, nullptr);
     }
+    if (bytes_in_use() > bytes_without_garbage + kGarbageBytes) dispatch_semaphore_signal(has_garbage);
   });
 }
 
@@ -325,6 +339,12 @@ GRAPHICS(void, prepare)(JNIEnv *, jclass) {
     replace(commands_class, @selector(blitCommandEncoder), reinterpret_cast<IMP>(upload_encoder));
     replace(CAMetalLayer.class, @selector(nextDrawable), reinterpret_cast<IMP>(next_watched_drawable));
   }
+}
+
+/** Waits until no window draws and a lot of memory was taken since the last call. */
+GRAPHICS(void, awaitGarbage)(JNIEnv *, jclass) {
+  bytes_without_garbage = bytes_in_use();
+  dispatch_semaphore_wait(has_garbage, DISPATCH_TIME_FOREVER);
 }
 
 }  // extern "C"

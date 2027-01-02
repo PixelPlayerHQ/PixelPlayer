@@ -206,11 +206,12 @@ int Mixer::play(Playing& playing, double* output, int frames, const double* leve
     playing.fade = {0, fadeStep_};
   }
   const bool isRunningDry = !isComplete && ready < frames;
+  // The fade ends with what was ready. More may have come since, which is for after the gap.
+  const int available = std::min(ready, frames);
   int done = 0;
-  while (done < frames) {
-    size_t run = static_cast<size_t>(frames - done);
+  while (done < available) {
+    size_t run = static_cast<size_t>(available - done);
     const float* input = voice.ring.peek(run);
-    if (run == 0) break;
     const int count = static_cast<int>(run);
     double* out = output + done * 2;
     if (!levels && !isRunningDry && playing.gain == 1 && playing.gainStep == 0 && playing.fade.level == 1 && !playing.fade.isMoving()) {

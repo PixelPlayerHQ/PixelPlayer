@@ -131,6 +131,33 @@ bool letsGoOfDevices() {
   return hal.listeners.empty() && changes > 0;
 }
 
+/** A song that runs dry all the time while more of it arrives never gets louder or changes its sign. */
+bool fadesIntoUnderruns() {
+  Semaphore wake;
+  Mixer mixer(wake);
+  mixer.configure(48'000);
+  Voice voice(1024);
+  voice.durationFrames = INT32_MAX;
+  voice.recoverySeconds = 0;
+  mixer.send({MixerCommand::kSwitch, &voice, 1});
+  mixer.send({MixerCommand::kPlay});
+  std::atomic<bool> isDone{false};
+  std::thread producer([&] {
+    const float samples[] = {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
+    while (!isDone) voice.ring.write(samples, 3);
+  });
+  int bad = 0;
+  for (int i = 0; i < 200'000; i++) {
+    float output[2 * 64];
+    mixer.render(output, 64, 0);
+    for (const float sample : output) bad += !(sample >= 0 && sample <= 0.5f);
+  }
+  isDone = true;
+  producer.join();
+  if (bad) fprintf(stderr, "%d bad samples in underruns\n", bad);
+  return bad == 0;
+}
+
 Source makeSource(int64_t token, const std::string& file, double gainDb) {
   Source source{token, file, gainDb};
   if (file.compare(0, 7, "http://") != 0) return source;
@@ -220,7 +247,7 @@ int main(int argc, char** argv) {
     return 2;
   }
   const std::vector<std::string> files(argv + 1, argv + argc);
-  if (!letsGoOfDevices()) return 1;
+  if (!letsGoOfDevices() || !fadesIntoUnderruns()) return 1;
   if (!survivesDeviceChanges(files[0]) || !survivesDeviceChanges(files.back())) return 1;
   auto owned = std::make_unique<FakeOutput>();
   FakeOutput* output = owned.get();

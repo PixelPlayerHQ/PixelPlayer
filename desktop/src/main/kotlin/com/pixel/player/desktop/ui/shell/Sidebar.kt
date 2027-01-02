@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -44,7 +48,9 @@ import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.playlists.playlistPlace
 import com.pixel.player.desktop.ui.playlists.sidebarPlaylists
+import kotlinx.coroutines.flow.first
 
 private class Destination(val screen: Screen, val glyph: Glyph, val text: String)
 
@@ -78,11 +84,17 @@ fun Sidebar(app: AppState, modifier: Modifier = Modifier) {
             Wordmark()
         }
         val playlists by app.library.playlists.state.collectAsState()
+        val list = rememberLazyListState()
+        val place = playlistPlace(active, playlists.all)
+        LaunchedEffect(list, place, metrics.contentHeight) {
+            if (place != null) list.reveal(place + Destinations.size + if (isCollapsed) 0 else 1)
+        }
         LazyColumn(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isMedium) 10.dp else 13.dp),
+            list,
             contentPadding = PaddingValues(top = if (metrics.isShort) 2.dp else 8.dp, bottom = if (metrics.isShort) 2.dp else 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -94,6 +106,18 @@ fun Sidebar(app: AppState, modifier: Modifier = Modifier) {
             sidebarPlaylists(app, playlists.all, active)
         }
         SourceRow(app)
+    }
+}
+
+/** Scrolls as far as it takes to show all of the item at [index], as a new playlist may be below the edge. */
+private suspend fun LazyListState.reveal(index: Int) {
+    val layout = snapshotFlow { layoutInfo }.first { it.totalItemsCount > index && it.visibleItemsInfo.isNotEmpty() }
+    val item = layout.visibleItemsInfo.firstOrNull { it.index == index }
+    val end = layout.viewportEndOffset - layout.afterContentPadding
+    when {
+        item == null && index > firstVisibleItemIndex || item != null && item.offset + item.size > end ->
+            scrollToItem(index, (item?.size ?: layout.visibleItemsInfo.last().size) - end)
+        item == null || item.offset < 0 -> scrollToItem(index)
     }
 }
 

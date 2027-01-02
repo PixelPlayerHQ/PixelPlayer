@@ -65,6 +65,13 @@ fun LazyListScope.sidebarPlaylists(app: AppState, playlists: List<Playlist>, act
     }
 }
 
+/** The place of [screen] behind the heading of the playlists, or null when it is none of them. */
+internal fun playlistPlace(screen: Screen?, playlists: List<Playlist>): Int? = when (screen) {
+    is Screen.Smart -> MixOrder.indexOf(screen.list)
+    is Screen.Playlist -> playlists.indexOfFirst { it.id == screen.id }.takeIf { it >= 0 }?.plus(MixOrder.size)
+    else -> null
+}?.plus(1)
+
 private val MixOrder = listOf(SmartList.MostPlayed, SmartList.RecentlyAdded, SmartList.RecentlyPlayed)
 
 internal val SmartList.glyph: Glyph

@@ -9,6 +9,7 @@
     <string name="app_icon_amoled">AMOLED</string>
     <string name="app_icon_retro">Ретро</string>
     <string name="app_icon_vinyl">Винил</string>
+    <string name="app_icon_sticker">Стикер</string>
     <string name="app_icon_changed_toast">Значок приложения изменён на «%1$s»</string>
     <string name="app_icon_change_failed_toast">Не удалось изменить значок приложения</string>
 </resources>

@@ -9,6 +9,7 @@
     <string name="app_icon_amoled">AMOLED</string>
     <string name="app_icon_retro">Retrô</string>
     <string name="app_icon_vinyl">Vinil</string>
+    <string name="app_icon_sticker">Adesivo</string>
     <string name="app_icon_changed_toast">Ícone do aplicativo alterado para %1$s</string>
     <string name="app_icon_change_failed_toast">Não foi possível alterar o ícone do aplicativo</string>
 </resources>

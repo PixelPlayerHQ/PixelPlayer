@@ -9,6 +9,7 @@
     <string name="app_icon_amoled">AMOLED</string>
     <string name="app_icon_retro">레트로</string>
     <string name="app_icon_vinyl">바이닐</string>
+    <string name="app_icon_sticker">스티커</string>
     <string name="app_icon_changed_toast">앱 아이콘이 %1$s(으)로 변경됨</string>
     <string name="app_icon_change_failed_toast">앱 아이콘을 변경할 수 없습니다</string>
 </resources>

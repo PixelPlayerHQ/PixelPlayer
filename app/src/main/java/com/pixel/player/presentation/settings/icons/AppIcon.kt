@@ -66,6 +66,13 @@ enum class AppIcon(
         iconRes = R.mipmap.ic_launcher_vinyl,
         backgroundRes = R.drawable.ic_launcher_vinyl_background,
         foregroundRes = R.drawable.ic_launcher_vinyl_foreground,
+    ),
+    STICKER(
+        className = "com.pixel.player.AppIconSticker",
+        labelRes = R.string.app_icon_sticker,
+        iconRes = R.mipmap.ic_launcher_sticker,
+        backgroundRes = R.drawable.ic_launcher_sticker_background,
+        foregroundRes = R.drawable.ic_launcher_sticker_foreground,
     );
 
     /** Whether the manifest declares this alias enabled. */

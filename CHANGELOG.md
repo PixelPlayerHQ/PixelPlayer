@@ -107,7 +107,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Share lyrics as an image (pick up to 6 lines), share a song card from song options, and share a listening receipt from Stats, in six card styles as a story, portrait or square.
 - A Lyrics home-screen widget with the current and next synced line, and a "Now playing" pill widget in 2×1 and 4×1 sizes.
 - Sleep timer presets start with one tap; a countdown ring can pause, add 5 minutes or cancel; the countdown appears as a Live Update on Android 16 and has a Quick Settings tile.
-- Alternate app icons (Monochrome, Midnight, AMOLED, Retro, Vinyl) in Settings › Appearance › App icon, all with themed icon support.
+- Alternate app icons (Monochrome, Midnight, AMOLED, Retro, Vinyl, Sticker) in Settings › Appearance › App icon, all with themed icon support.
 - Automation apps (Tasker, Automate, MacroDroid) can control playback, play playlists, albums, artists or a Smart Mix, shuffle the library and set a sleep timer after you allow them in Playback settings. See docs/automation.md.
 - Shuffle rules: favour liked songs and spread out artists so the same artist doesn't play twice in a row.
 - "Why this song?" explains Smart Mix picks, Keep playing additions and Daily Mix songs.

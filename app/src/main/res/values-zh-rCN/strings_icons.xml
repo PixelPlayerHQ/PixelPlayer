@@ -9,6 +9,7 @@
     <string name="app_icon_amoled">AMOLED</string>
     <string name="app_icon_retro">复古</string>
     <string name="app_icon_vinyl">黑胶</string>
+    <string name="app_icon_sticker">贴纸</string>
     <string name="app_icon_changed_toast">应用图标已更改为 %1$s</string>
     <string name="app_icon_change_failed_toast">无法更改应用图标</string>
 </resources>

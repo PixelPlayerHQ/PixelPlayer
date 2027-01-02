@@ -198,6 +198,23 @@
                 android:resource="@xml/shortcuts" />
         </activity-alias>
 
+        <activity-alias
+            android:name=".AppIconSticker"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_sticker"
+            android:roundIcon="@mipmap/ic_launcher_sticker"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
         <activity
             android:name=".presentation.navidrome.auth.NavidromeLoginActivity"
             android:exported="false"

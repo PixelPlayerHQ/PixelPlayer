@@ -3,12 +3,15 @@ package com.pixel.player.desktop.engine
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.server.FakeFileServer
+import com.sun.net.httpserver.HttpExchange
 import java.nio.file.Path
+import kotlin.io.path.fileSize
 import kotlin.io.path.readBytes
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -196,6 +199,34 @@ class SongStreamTest {
             while (engine.positionMs() < 10_200 && System.nanoTime() < end) Thread.sleep(10)
             assertThat(engine.positionMs()).isAtLeast(10_200)
         }
+    }
+
+    private suspend fun SongStream.end(): StreamState = withTimeout(10.seconds) {
+        load()
+        var state = await(0, 1)
+        while (!state.isFinal) state = await(state.loaded, 100_000)
+        state
+    }
+
+    @Test
+    fun `a song that never ends does not fill the disk`() = runBlocking<Unit> {
+        val endless = object : FakeFileServer() {
+            override fun handle(exchange: HttpExchange) {
+                exchange.responseHeaders["Content-Type"] = "audio/flac"
+                // Without a length.
+                exchange.sendResponseHeaders(200, 0)
+                while (true) exchange.responseBody.write(ByteArray(64 * 1024))
+            }
+        }
+        endless.use {
+            val stream = SongStream(folder.resolve("endless"), endless.url, limits = StreamLimits(maxUnknownBytes = 4_000_000)).also { streams += it }
+            assertThat(stream.end().failure).isEqualTo(StreamFailure.Disk)
+            assertThat(stream.file.fileSize()).isAtMost(4_000_000)
+        }
+        server.files["song.flac"] = ByteArray(100_000)
+        val stream = SongStream(folder.resolve("full"), "${server.url}/song.flac", limits = StreamLimits(reservedBytes = Long.MAX_VALUE)).also { streams += it }
+        assertThat(stream.end().failure).isEqualTo(StreamFailure.Disk)
+        assertThat(stream.file.fileSize()).isEqualTo(0)
     }
 
     private companion object {

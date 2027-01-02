@@ -29,11 +29,13 @@ using namespace pixelplayer;
 
 extern "C" {
 
-STREAM(jlong, open)(JNIEnv* env, jclass, jbyteArray path, jbyteArray url, jbyteArray headers, jlong durationMs) {
+STREAM(jlong, open)(JNIEnv* env, jclass, jbyteArray path, jbyteArray url, jbyteArray headers, jlong durationMs,
+                    jlong maxUnknownBytes, jlong reservedBytes, jlong patienceMs) {
   HttpRequest request;
   request.url = fromJava(env, url);
   request.headers = httpHeaders(fromJava(env, headers));
-  return streams.add(std::make_shared<RemoteFile>(fromJava(env, path), std::move(request), durationMs));
+  return streams.add(std::make_shared<RemoteFile>(fromJava(env, path), std::move(request), durationMs,
+                                                  RemoteFile::Limits{maxUnknownBytes, reservedBytes, patienceMs * 1'000'000}));
 }
 
 STREAM(void, load)(JNIEnv*, jclass, jlong id, jboolean isWanted) {

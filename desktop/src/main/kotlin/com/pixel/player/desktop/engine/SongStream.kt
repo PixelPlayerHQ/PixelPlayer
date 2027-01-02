@@ -2,6 +2,8 @@ package com.pixel.player.desktop.engine
 
 import com.pixel.player.desktop.server.packHeaders
 import java.nio.file.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -16,9 +18,11 @@ class SongStream(
     url: String,
     headers: Map<String, String> = emptyMap(),
     durationMs: Long = 0,
+    limits: StreamLimits = StreamLimits(),
 ) : AutoCloseable {
     internal val id = NativeStream.open(
         file.toString().encodeToByteArray(), url.encodeToByteArray(), packHeaders(headers), durationMs,
+        limits.maxUnknownBytes, limits.reservedBytes, limits.patience.inWholeMilliseconds,
     )
 
     /** Loads all of it, and not only what the engine plays. Also tries again after a failure. */
@@ -56,6 +60,15 @@ class SongStream(
     }
 }
 
+class StreamLimits(
+    /** The most that is taken from a server that does not say how much is coming. */
+    val maxUnknownBytes: Long = 2L shl 30,
+    /** What stays free on the disk. */
+    val reservedBytes: Long = 256L shl 20,
+    /** How long a song that has begun may bring nothing new. */
+    val patience: Duration = 1.minutes,
+)
+
 /** [size] is -1 until the server tells it. A server that refused the song gave [httpStatus] and [answer]. */
 class StreamState(
     val status: Status,
@@ -80,7 +93,9 @@ private object NativeStream {
         loadNativeLibrary(NativeStream::class.java)
     }
 
-    @JvmStatic external fun open(path: ByteArray, url: ByteArray, headers: ByteArray, durationMs: Long): Long
+    @JvmStatic external fun open(
+        path: ByteArray, url: ByteArray, headers: ByteArray, durationMs: Long, maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long,
+    ): Long
     @JvmStatic external fun load(stream: Long, isWanted: Boolean)
     @JvmStatic external fun await(stream: Long, loaded: Long, step: Long, ms: Long): ByteArray?
     @JvmStatic external fun close(stream: Long)

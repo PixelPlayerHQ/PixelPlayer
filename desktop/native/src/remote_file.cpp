@@ -2,6 +2,7 @@
 
 #include <dispatch/dispatch.h>
 #include <fcntl.h>
+#include <sys/statvfs.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -21,14 +22,14 @@ constexpr int64_t kReach = 128 << 10;
  * ends by itself leaves its connection to the next one.
  */
 constexpr int64_t kJumpBytes = 256 << 10;
-/** Without a single byte for so long, a song that had begun is given up. */
-constexpr int64_t kPatienceNs = 60'000'000'000;
 constexpr int64_t kFirstPatienceNs = 20'000'000'000;
 /** A server that can't be reached at the start of a song is asked so many times more. */
 constexpr int kFirstAttempts = 2;
 constexpr int64_t kFirstDelayMs = 250;
 constexpr int64_t kLongestDelayMs = 4'000;
 constexpr size_t kMaxAnswer = 4096;
+/** Others fill the disk too, so its free space is looked at again after so much. */
+constexpr int64_t kRoomStep = 16 << 20;
 
 int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
 
@@ -40,8 +41,8 @@ bool isMessage(const std::string& contentType) {
 
 }  // namespace
 
-RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs)
-    : path_(std::move(path)), request_(std::move(request)), durationMs_(durationMs) {
+RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs, Limits limits)
+    : path_(std::move(path)), request_(std::move(request)), durationMs_(durationMs), limits_(limits) {
   file_ = ::open(path_.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
   if (file_ < 0) {
     state_.status = kFailed;
@@ -112,6 +113,13 @@ bool RemoteFile::isServed(int64_t position) const {
   return transfer_ && position >= position_ && position - position_ <= kReach && (end_ < 0 || position < end_);
 }
 
+bool RemoteFile::hasRoomFor(int64_t bytes) const {
+  struct statvfs disk;
+  if (fstatvfs(file_, &disk) != 0) return true;
+  const auto free = static_cast<int64_t>(disk.f_bavail) * static_cast<int64_t>(disk.f_frsize);
+  return free > limits_.reservedBytes && free - limits_.reservedBytes >= bytes;
+}
+
 void RemoteFile::start(int64_t from, bool isJump) {
   cancelTransfer();
   const auto next = parts_.upper_bound(from);
@@ -161,7 +169,7 @@ void RemoteFile::retry(HttpError error) {
   const bool hasBegun = state_.loaded > 0;
   const bool isHopeless = error == HttpError::kUntrusted || error == HttpError::kInvalidUrl ||
                           (!hasBegun && attempts_ >= kFirstAttempts && error != HttpError::kLost && error != HttpError::kTimeout);
-  if (isHopeless || nowNs() - progressAtNs_ > (hasBegun ? kPatienceNs : kFirstPatienceNs)) {
+  if (isHopeless || nowNs() - progressAtNs_ > (hasBegun ? limits_.patienceNs : std::min(limits_.patienceNs, kFirstPatienceNs))) {
     fail(kNetwork, error);
     return;
   }
@@ -257,6 +265,11 @@ bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
   }
   if (size >= 0) state_.size = size;
   if (end_ < 0 || (state_.size >= 0 && end_ > state_.size)) end_ = state_.size;
+  room_ = 0;
+  if (state_.size >= 0 && !hasRoomFor(state_.size - state_.loaded)) {
+    fail(kDisk, HttpError::kNone);
+    return false;
+  }
   changed_.notify_all();
   return true;
 }
@@ -269,6 +282,13 @@ void RemoteFile::onData(uint64_t id, const char* data, size_t size) {
     return;
   }
   if (end_ >= 0) size = static_cast<size_t>(std::clamp<int64_t>(end_ - position_, 0, static_cast<int64_t>(size)));
+  const auto bytes = static_cast<int64_t>(size);
+  const bool isTooMuch = state_.size < 0 && position_ + bytes > limits_.maxUnknownBytes;
+  if (isTooMuch || (room_ < bytes && !hasRoomFor(room_ = std::max(bytes, kRoomStep)))) {
+    fail(kDisk, HttpError::kNone);
+    return;
+  }
+  room_ -= bytes;
   for (size_t done = 0; done < size;) {
     const ssize_t written = pwrite(file_, data + done, size - done, position_ + static_cast<int64_t>(done));
     if (written < 0) {

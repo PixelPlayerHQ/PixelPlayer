@@ -38,8 +38,16 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
     std::string answer;
   };
 
+  /** As in SongStream.kt. */
+  struct Limits {
+    int64_t maxUnknownBytes = int64_t{2} << 30;
+    int64_t reservedBytes = int64_t{256} << 20;
+    int64_t patienceNs = 60'000'000'000;
+  };
+
   /** Writes to [path], which it makes anew. [durationMs] is for songs that do not tell, 0 if unknown. */
-  RemoteFile(std::string path, HttpRequest request, int64_t durationMs);
+  RemoteFile(std::string path, HttpRequest request, int64_t durationMs, Limits limits);
+  RemoteFile(std::string path, HttpRequest request, int64_t durationMs) : RemoteFile(std::move(path), std::move(request), durationMs, Limits{}) {}
   ~RemoteFile();
   RemoteFile(const RemoteFile&) = delete;
   RemoteFile& operator=(const RemoteFile&) = delete;
@@ -66,6 +74,7 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   void retry(HttpError error);
   void fail(Failure failure, HttpError error);
   bool isServed(int64_t position) const;
+  bool hasRoomFor(int64_t bytes) const;
   int64_t available(int64_t position) const;
   int64_t firstHole(int64_t from) const;
   void add(int64_t from, int64_t to);
@@ -78,6 +87,7 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   const std::string path_;
   const HttpRequest request_;
   const int64_t durationMs_;
+  const Limits limits_;
   int file_ = -1;
 
   mutable std::mutex mutex_;
@@ -100,6 +110,8 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   int attempts_ = 0;
   bool isRetrying_ = false;
   int64_t progressAtNs_ = 0;
+  /** So much more may be written before the free space is looked at again. */
+  int64_t room_ = 0;
 };
 
 /** Reads a [RemoteFile] from one thread. */

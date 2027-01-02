@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
@@ -98,9 +99,9 @@ class LibraryImpl internal constructor(
             val count = index.trackCount()
             val favorites = index.favorites()
             playlistsImpl.open()
+            watched.value = Watched(folders)
             mutableState.update { it.copy(source = source, folders = folders, trackCount = count, favorites = favorites, isReady = true) }
             StartTrace.mark("library")
-            watched.value = Watched(folders)
             if (source != 0L) serversImpl.sync(source)
             scanRequests.trySend(Unit)
             for (request in scanRequests) {
@@ -140,8 +141,12 @@ class LibraryImpl internal constructor(
 
     override fun rescan() = changeFolders { readBrokenAgain.set(true) }
 
+    /** What was read at the start must not take the place of a change that came meanwhile. */
+    private suspend fun awaitReady() = state.first { it.isReady }
+
     private fun changeFolders(change: suspend () -> Unit) {
         scope.launch {
+            awaitReady()
             change()
             val folders = index.folders().map { it.path }
             mutableState.update { it.copy(folders = folders) }
@@ -183,6 +188,7 @@ class LibraryImpl internal constructor(
 
     /** Everything that is shown is about [source] from now on. */
     private suspend fun showSource(source: Long) {
+        awaitReady()
         if (source == index.source) return
         index.servers.setShown(source)
         index.source = source

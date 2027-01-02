@@ -68,7 +68,7 @@ compile() {
   for source in src/*.c src/*.cpp; do
     local standard=()
     [[ $source == *.cpp ]] && standard=(-std=c++17 -fno-exceptions -fno-rtti)
-    clang "${TARGET[@]}" ${standard[@]+"${standard[@]}"} -g -Wall -Wextra -Werror -fvisibility=hidden \
+    clang "${TARGET[@]}" ${standard[@]+"${standard[@]}"} -g -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
       -isystem "$BUILD/ffmpeg/include" -isystem "$BUILD/downloads" -isystem "$JNI" -isystem "$JNI/darwin" \
       -DMINIAUDIO_HEADER="\"miniaudio-$MINIAUDIO_VERSION.h\"" "$@" -c "$source" -o "$out/$(basename "$source").o" &
     pids+=($!)
@@ -92,11 +92,23 @@ build_engine() {
   mv "$library.part" "$library"
 }
 
+# The songs are short and made up, one of them is broken.
 run_stress() {
   compile "$BUILD/stress-$1" -O1 -fsanitize="$1" -fno-omit-frame-pointer
-  clang++ "${TARGET[@]}" -std=c++17 -g -O1 -fsanitize="$1" -Isrc test/stress.cpp "$BUILD/stress-$1"/*.o \
+  clang++ "${TARGET[@]}" -std=c++17 -g -O1 -fsanitize="$1" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp "$BUILD/stress-$1"/*.o \
     "${LIBRARIES[@]}" "${SYSTEM[@]}" -o "$BUILD/stress-$1/stress"
-  "$BUILD/stress-$1/stress"
+  local songs=$BUILD/stress-songs
+  if [[ ! -d $songs ]]; then
+    mkdir -p "$songs"
+    local input=(-v error -f lavfi -i "sine=frequency=300:sample_rate=44100:duration=4")
+    ffmpeg "${input[@]}" -ac 2 "$songs/a.flac"
+    ffmpeg "${input[@]}" -b:a 128k "$songs/b.mp3"
+    ffmpeg "${input[@]}" -ar 48000 -b:a 96k "$songs/c.opus"
+    ffmpeg "${input[@]}" -ar 96000 -c:a pcm_s24le "$songs/d.wav"
+    ffmpeg "${input[@]}" -c:a aac "$songs/e.m4a"
+    echo broken >"$songs/f.flac"
+  fi
+  "$BUILD/stress-$1/stress" "$songs"/*
 }
 
 download "https://raw.githubusercontent.com/mackron/miniaudio/$MINIAUDIO_VERSION/miniaudio.h" \

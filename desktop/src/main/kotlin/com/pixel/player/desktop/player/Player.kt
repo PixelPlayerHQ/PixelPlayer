@@ -5,6 +5,7 @@ import com.pixel.player.desktop.engine.EqualizerSettings
 import com.pixel.player.desktop.engine.OutputDevice
 import com.pixel.player.desktop.model.Track
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.Serializable
 
 /** Queue and playback, on top of the engine. The interface for the UI and the system's media keys. */
 interface Player {
@@ -64,6 +65,7 @@ enum class RepeatMode { Off, All, One }
 enum class ReplayGainMode { Off, Track, Album }
 
 @Immutable
+@Serializable
 data class PlayerSettings(
     val volume: Float = 1f,
     val crossfadeMs: Int = 0,

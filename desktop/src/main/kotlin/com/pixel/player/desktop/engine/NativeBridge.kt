@@ -14,6 +14,24 @@ internal object NativeBridge {
 
     @JvmStatic external fun probe(path: ByteArray): ByteArray?
     @JvmStatic external fun cover(path: ByteArray): ByteArray?
+
+    @JvmStatic external fun open(isSilent: Boolean): Long
+    @JvmStatic external fun openOffline(sampleRate: Int): Long
+    @JvmStatic external fun close(handle: Long)
+    @JvmStatic external fun free(handle: Long)
+    @JvmStatic external fun play(handle: Long, token: Long, path: ByteArray, gainDb: Float, startMs: Long, isPaused: Boolean)
+    @JvmStatic external fun setNext(handle: Long, token: Long, path: ByteArray?, gainDb: Float)
+    @JvmStatic external fun setPlaying(handle: Long, isPlaying: Boolean)
+    @JvmStatic external fun stop(handle: Long)
+    @JvmStatic external fun seek(handle: Long, ms: Long)
+    @JvmStatic external fun update(
+        handle: Long, volume: Float, crossfadeMs: Int, isEqualizerEnabled: Boolean, preampDb: Float, bandsDb: FloatArray,
+    )
+    @JvmStatic external fun selectOutput(handle: Long, deviceId: ByteArray)
+    @JvmStatic external fun position(handle: Long): Long
+    @JvmStatic external fun devices(handle: Long): ByteArray
+    @JvmStatic external fun nextEvent(handle: Long, isWaiting: Boolean): ByteArray?
+    @JvmStatic external fun render(handle: Long, output: FloatArray)
 }
 
 /** Reads what Writer in jni.cpp wrote, in the same order. */

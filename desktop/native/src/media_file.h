@@ -25,16 +25,19 @@ class MediaFile {
   AVStream* stream() const { return stream_; }
   const AVCodec* codec() const { return codec_; }
 
-  /** In ms, 0 if unknown. An estimate for files that don't tell, such as an MP3 without a Xing header. */
-  int64_t durationMs() const;
+  /** Length of what is heard at [timeBase], 0 if unknown. Off by some ms in MP4 files, exact elsewhere. */
+  int64_t duration(AVRational timeBase) const;
   /** Encoded audio bytes after the header. */
   int64_t audioBytes() const { return audioBytes_; }
 
  private:
+  void measureDuration();
+
   AVFormatContext* format_ = nullptr;
   AVStream* stream_ = nullptr;
   const AVCodec* codec_ = nullptr;
   int64_t audioBytes_ = 0;
+  int64_t measuredDuration_ = 0;
 };
 
 std::string errorText(int error);

@@ -1,6 +1,7 @@
 #include "media_file.h"
 
 #include <algorithm>
+#include <cstring>
 
 namespace pixelplayer {
 
@@ -68,13 +69,35 @@ std::string MediaFile::open(const char* path) {
   if (needsPackets(stream_, format_)) {
     result = avformat_find_stream_info(format_, nullptr);
     if (result < 0) return errorText(result);
+    if (format_->duration_estimation_method == AVFMT_DURATION_FROM_BITRATE) measureDuration();
   }
   return {};
 }
 
-int64_t MediaFile::durationMs() const {
-  if (stream_->duration > 0) return av_rescale_q(stream_->duration, stream_->time_base, {1, 1000});
-  return std::max<int64_t>(0, av_rescale(format_->duration, 1000, AV_TIME_BASE));
+/**
+ * Adds up the packets of a file without a length, like an MP3 without a Xing header. FFmpeg guesses
+ * from the first bitrate, which is far off when it varies. Takes some ms for a song.
+ */
+void MediaFile::measureDuration() {
+  AVPacket* packet = av_packet_alloc();
+  while (av_read_frame(format_, packet) >= 0) {
+    if (packet->stream_index == stream_->index) measuredDuration_ += packet->duration;
+    av_packet_unref(packet);
+  }
+  av_packet_free(&packet);
+  av_seek_frame(format_, stream_->index, 0, AVSEEK_FLAG_BACKWARD);
+}
+
+int64_t MediaFile::duration(AVRational timeBase) const {
+  int64_t duration = measuredDuration_ > 0 ? measuredDuration_ : stream_->duration;
+  if (duration <= 0) return std::max<int64_t>(0, av_rescale_q(format_->duration, AV_TIME_BASE_Q, timeBase));
+  // These two count what the encoder put before the first sample.
+  if (stream_->codecpar->codec_id == AV_CODEC_ID_OPUS) {
+    duration -= av_rescale_q(stream_->codecpar->initial_padding, {1, 48'000}, stream_->time_base);
+  } else if (strncmp(format_->iformat->name, "mov", 3) == 0 && stream_->start_time > 0) {
+    duration -= stream_->start_time;
+  }
+  return av_rescale_q(duration, stream_->time_base, timeBase);
 }
 
 }  // namespace pixelplayer

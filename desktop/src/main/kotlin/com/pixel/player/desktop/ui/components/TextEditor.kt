@@ -16,7 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * The text field that has the keyboard, for the Edit menu. AppKit gives the shortcuts of a menu to
+ * The text field that has the keyboard, for the Edit menu or its own one. AppKit gives the shortcuts of a menu to
  * the menu alone, so that the field never sees them.
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)

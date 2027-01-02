@@ -36,6 +36,8 @@ Each system builds only for itself, and all need JDK 25:
 - Data is in `~/Library/Application Support/com.pixel.player.desktop`, `%LOCALAPPDATA%\PixelPlayer` or `$XDG_DATA_HOME/pixelplayer` (`~/.local/share/pixelplayer`). `PIXELPLAYER_HOME` names another folder.
 - Paths have slashes everywhere in the app, also on Windows. Only what people read or other programs get has backslashes.
 - Without a menu bar, the header has a main menu (F10), and its shortcuts work with Ctrl. `design/PLATFORMS.md` has the whole list.
+- The buttons of the window come from Nucleus, which draws them for Windows 11, GNOME and KDE and puts them where the desktop has them. So their glyphs, sizes and hover colors are those of Nucleus and not of `PLATFORMS.md`. Snap Layouts, resizing, shadows and rounded corners are its work too.
+- Not done of `PLATFORMS.md`: the colors of high contrast themes, scroll bars that always show, and separate words for Windows and Linux. Both say "This PC", "Show in folder" and "Quit".
 - Outside of macOS every step of the seek bar is a frame of the window, of which only the bar is drawn. Its wave runs for six seconds after the pointer moved or a key was pressed. Then it lies still, and four times a second the thumb goes on. A minimized window draws nothing.
 
 ## Servers

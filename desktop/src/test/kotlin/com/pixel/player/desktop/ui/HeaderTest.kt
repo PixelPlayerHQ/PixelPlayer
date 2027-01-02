@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.ui
 
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.unit.dp
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
@@ -70,6 +71,24 @@ class HeaderTest {
         assertThat(quits).isEqualTo(0)
         press(Key.W, isCtrl = true)
         assertThat(quits).isEqualTo(1)
+    }
+
+    @Test
+    fun `a secondary click on a text field offers what it can do`() = stage(WindowsHost, Captions(right = 138.dp)) {
+        press(Key.F, isCtrl = true)
+        press(Key.F, isCtrl = true)
+        click(350, 27, PointerButton.Secondary)
+        assertThat(menu).containsExactly(Strings.Paste)
+        app.menus.dismiss()
+        settle()
+        app.search("way")
+        settle()
+        click(350, 27, PointerButton.Secondary)
+        assertThat(menu).containsAtLeast(Strings.Paste, Strings.SelectAll)
+        app.menus.choose(app.menus.current!!.entries.filterIsInstance<MenuEntry.Item>().single { it.text == Strings.SelectAll })
+        settle()
+        click(350, 27, PointerButton.Secondary)
+        assertThat(menu).containsAtLeast(Strings.Cut, Strings.Copy, Strings.Paste)
     }
 
     @Test

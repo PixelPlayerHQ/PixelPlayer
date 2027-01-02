@@ -9,6 +9,7 @@ import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.preview.Stage
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.components.Notice
+import com.pixel.player.desktop.ui.components.Tooltips
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 
@@ -18,7 +19,7 @@ class MotionTest {
     private class Step(val name: String, val act: Stage.() -> Unit)
 
     private val steps = listOf(
-        Step("point at play") { hover(639, 753) },
+        Step("point at play") { rest(639, 753) },
         Step("hold play") { pointer(PointerEventType.Press, 639, 753, PointerButton.Primary, isPressed = true) },
         Step("let play go outside") {
             pointer(PointerEventType.Move, 639, 600, PointerButton.Primary, isPressed = true)
@@ -48,7 +49,7 @@ class MotionTest {
         Step("close the panel") { press(Key.J, isMeta = true) },
         Step("open the panel") { press(Key.J, isMeta = true) },
         Step("albums") { app.go(Screen.Albums) },
-        Step("point at an album") { hover(400, 300) },
+        Step("point at an album") { rest(400, 300) },
         Step("an album") { click(400, 300) },
         Step("back") { app.back() },
         Step("equalizer") { app.go(Screen.Equalizer) },
@@ -112,6 +113,13 @@ class MotionTest {
             repeat(1_000 / FRAME_MS) { stage.frame(FRAME_MS.toLong()) }
             assertWithMessage("rests after: ${step.name}").that(stage.rests()).isTrue()
         }
+    }
+
+    /** Keeps the pointer there until its tooltip shows, which waits in real time. */
+    private fun Stage.rest(x: Int, y: Int) {
+        hover(x, y)
+        frame()
+        Thread.sleep(Tooltips.DELAY_MS + 100)
     }
 
     /** For a little real time, as the clock of a song waits between its frames. */

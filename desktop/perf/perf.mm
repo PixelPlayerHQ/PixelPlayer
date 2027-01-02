@@ -130,6 +130,115 @@ PERF(jlong, view)(JNIEnv *, jclass, jint width, jint height) {
   return (jlong)CFBridgingRetain([[PerfView alloc] initWithFrame:NSMakeRect(0, 0, width, height)]);
 }
 
+// A film of a part of the view, one picture after the other, with what Core Animation does in between.
+
+namespace {
+CARenderer *film_renderer;
+id<MTLTexture> film_texture;
+id<MTLCommandQueue> film_queue;
+NSMutableData *film_pixels;
+MTLRegion film_part;
+int film_frames;
+}  // namespace
+
+/** The part is in pixels from the top left. */
+PERF(void, startFilm)(JNIEnv *, jclass, jlong view, jint x, jint y, jint width, jint height) {
+  CALayer *content = ((__bridge NSView *)(void *)view).layer;
+  const CGFloat scale = content.contentsScale;
+  const CGSize size = CGSizeMake(content.bounds.size.width * scale, content.bounds.size.height * scale);
+  id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+  film_queue = [device newCommandQueue];
+  MTLTextureDescriptor *descriptor = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                       width:size.width
+                                                                                      height:size.height
+                                                                                   mipmapped:NO];
+  descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+  descriptor.storageMode = MTLStorageModeShared;
+  film_texture = [device newTextureWithDescriptor:descriptor];
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  film_renderer = [CARenderer rendererWithMTLTexture:film_texture
+                                             options:@{kCARendererColorSpace : (__bridge id)space, kCARendererMetalCommandQueue : film_queue}];
+  CGColorSpaceRelease(space);
+  film_pixels = [NSMutableData data];
+  film_part = MTLRegionMake2D(x, size.height - y - height, width, height);
+  film_frames = 0;
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  // The renderer counts a point as a pixel. What a window does with the layer has to go on, so that stays as it is.
+  CALayer *screen = [CALayer layer];
+  screen.anchorPoint = CGPointZero;
+  screen.bounds = CGRectMake(0, 0, size.width, size.height);
+  [screen addSublayer:content];
+  film_renderer.layer = screen;
+  film_renderer.bounds = screen.bounds;
+  [CATransaction commit];
+  [CATransaction flush];
+}
+
+/** Adds what is on the screen now. Returns how many pictures there are. */
+PERF(jint, shoot)(JNIEnv *, jclass) {
+  @autoreleasepool {
+    CALayer *screen = film_renderer.layer, *content = screen.sublayers.firstObject;
+    const CGFloat scale = content.contentsScale;
+    // The top of a window stays where it is when its height changes, and this counts from the bottom.
+    const CATransform3D enlarged = CATransform3DMakeScale(scale, scale, 1);
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    screen.sublayerTransform = CATransform3DTranslate(enlarged, 0, screen.bounds.size.height / scale - content.bounds.size.height, 0);
+    [CATransaction commit];
+    [CATransaction flush];
+    MTLRenderPassDescriptor *clear = [MTLRenderPassDescriptor renderPassDescriptor];
+    clear.colorAttachments[0].texture = film_texture;
+    clear.colorAttachments[0].loadAction = MTLLoadActionClear;
+    id<MTLCommandBuffer> first = [film_queue commandBuffer];
+    [[first renderCommandEncoderWithDescriptor:clear] endEncoding];
+    [first commit];
+    [film_renderer beginFrameAtTime:CACurrentMediaTime() timeStamp:nullptr];
+    [film_renderer addUpdateRect:film_renderer.bounds];
+    [film_renderer render];
+    [film_renderer endFrame];
+    id<MTLCommandBuffer> commands = [film_queue commandBuffer];
+    [commands commit];
+    [commands waitUntilCompleted];
+    const NSUInteger width = film_part.size.width, height = film_part.size.height, start = film_pixels.length;
+    film_pixels.length = start + width * height * 4;
+    for (NSUInteger row = 0; row < height; row++) {
+      [film_texture getBytes:(char *)film_pixels.mutableBytes + start + (height - 1 - row) * width * 4
+                 bytesPerRow:width * 4
+                  fromRegion:MTLRegionMake2D(film_part.origin.x, film_part.origin.y + row, width, 1)
+                 mipmapLevel:0];
+    }
+    return ++film_frames;
+  }
+}
+
+/** All pictures of the film below each other. */
+PERF(void, saveFilm)(JNIEnv *env, jclass, jstring path) {
+  const NSUInteger width = film_part.size.width, height = film_part.size.height * film_frames;
+  CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+  CGContextRef context = CGBitmapContextCreate(film_pixels.mutableBytes, width, height, 8, width * 4, space,
+                                               (CGBitmapInfo)kCGImageAlphaNoneSkipFirst | kCGBitmapByteOrder32Little);
+  CGImageRef image = CGBitmapContextCreateImage(context);
+  const char *name = env->GetStringUTFChars(path, nullptr);
+  NSData *png = [[[NSBitmapImageRep alloc] initWithCGImage:image] representationUsingType:NSBitmapImageFileTypePNG properties:@{}];
+  [png writeToFile:@(name) atomically:YES];
+  env->ReleaseStringUTFChars(path, name);
+  CGImageRelease(image);
+  CGContextRelease(context);
+  CGColorSpaceRelease(space);
+  film_renderer.layer = nil;
+  film_renderer = nil;
+  film_texture = nil;
+  film_pixels = nil;
+}
+
+PERF(void, resize)(JNIEnv *, jclass, jlong view, jint width, jint height) {
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
+  [(__bridge NSView *)(void *)view setFrameSize:NSMakeSize(width, height)];
+  [CATransaction commit];
+}
+
 /** What the window server would show of the view and the layers on it, as a PNG. Draws with Metal, so measure before. */
 PERF(void, snapshot)(JNIEnv *env, jclass, jlong view, jstring path) {
   @autoreleasepool {

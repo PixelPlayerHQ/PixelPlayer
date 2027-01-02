@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.pollSystemTheme
 import com.pixel.player.desktop.AppGraph
 import com.pixel.player.desktop.StartTrace
@@ -23,8 +24,10 @@ import kotlin.system.exitProcess
 import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -37,6 +40,12 @@ import kotlinx.coroutines.launch
  *     watch=5        prints memory five times a second for so long
  *     menu close     covers the layers of the system, so that Compose draws again, and uncovers them
  *     snapshot=a.png what the screen would show
+ *     move=700,790 press release
+ *                    the pointer, in dp
+ *     film=900,1560,760,60 cut=a.png
+ *                    every frame of this part of the screen in between, in pixels, below each other
+ *     size=1100,760  the size of the window, in dp
+ *     sleep=300      waits milliseconds, for the steps between film and cut
  *     hold           keeps the process until it is killed, for footprint and vmmap
  */
 fun main(args: Array<String>) {
@@ -70,6 +79,11 @@ private class Run(private val scope: CoroutineScope) {
     private val app = graph.app
     private val window = OffscreenWindow(1280, 820)
     private var last = Usage()
+    private var pointerX = 0f
+    private var pointerY = 0f
+    private var isPressed = false
+    private var film: Job? = null
+    private var pictures = 0
 
     suspend fun steps(steps: List<String>) {
         mark("surface")
@@ -89,6 +103,7 @@ private class Run(private val scope: CoroutineScope) {
             }
         }
         Trial(app).run(steps) { name, value ->
+            if (film?.isActive == true) println("film ${pictures + 1} $name $value")
             when (name) {
                 "scroll" -> repeat(value.toInt() * 60) {
                     window.scroll(600, 450, 6f)
@@ -103,6 +118,32 @@ private class Run(private val scope: CoroutineScope) {
                 "menu" -> app.menus.open(Rect.Zero, emptyList())
                 "close" -> app.menus.dismiss()
                 "snapshot" -> PerfNative.snapshot(window.view, value)
+                "size" -> value.split(',').map(String::toInt).let { (width, height) -> window.resize(width, height) }
+                "sleep" -> delay(value.toLong().milliseconds)
+                "move" -> {
+                    val (x, y) = value.split(',').map(String::toFloat)
+                    pointerX = x
+                    pointerY = y
+                    window.pointer(PointerEventType.Move, x, y, isPressed)
+                }
+                "press", "release" -> {
+                    isPressed = name == "press"
+                    window.pointer(if (isPressed) PointerEventType.Press else PointerEventType.Release, pointerX, pointerY, isPressed)
+                }
+                "film" -> {
+                    val (x, y, width, height) = value.split(',').map(String::toInt)
+                    PerfNative.startFilm(window.view, x, y, width, height)
+                    film = scope.launch {
+                        while (true) {
+                            pictures = PerfNative.shoot()
+                            delay(FILM_PAUSE_MS.milliseconds)
+                        }
+                    }
+                }
+                "cut" -> {
+                    film?.cancelAndJoin()
+                    PerfNative.saveFilm(value)
+                }
                 "hold" -> {
                     println("holding ${ProcessHandle.current().pid()}")
                     awaitCancellation()
@@ -164,3 +205,6 @@ private class Usage(
 }
 
 private const val MB = 1048576.0
+
+/** With the time that a picture takes, at least as often as a fast screen shows one. */
+private const val FILM_PAUSE_MS = 4

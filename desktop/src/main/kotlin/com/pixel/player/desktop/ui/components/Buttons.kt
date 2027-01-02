@@ -2,7 +2,6 @@ package com.pixel.player.desktop.ui.components
 
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -174,7 +173,7 @@ fun PlayButton(
 ) {
     val radius by animateDpAsState(
         if (isPlaying) playingRadius else size.height / 2,
-        tween(Motion.PLAY_SHAPE, easing = Motion.Easing),
+        Motion.tween(Motion.PLAY_SHAPE),
     )
     val color = ColorRole.OnAccent.producer()
     Box(
@@ -211,7 +210,7 @@ private class RoleFade(private val palette: Palette, private var target: ColorRo
         start = target
         target = role
         fraction = 0f
-        animate(0f, 1f, animationSpec = tween(Motion.STATE, easing = Motion.Easing)) { now, _ -> fraction = now }
+        animate(0f, 1f, animationSpec = Motion.tween(Motion.STATE)) { now, _ -> fraction = now }
     }
 
     override fun invoke(): Color {

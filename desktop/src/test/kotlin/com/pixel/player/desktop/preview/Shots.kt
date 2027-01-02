@@ -8,6 +8,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.Screen
 
 /** The names match the pictures in `design/mock/out` where there is one. */
@@ -47,7 +48,11 @@ val Shots = listOf(
         hover(53, 770)
     },
     Shot("seek-hover") { hover(700, 795) },
-    Shot("tooltip") { hover(1119, 31) },
+    Shot("tooltip") {
+        hover(1143, 31)
+        // The delay of a tooltip runs in real time.
+        Thread.sleep(Tooltips.DELAY_MS + 200)
+    },
     Shot("drag") {
         selectRange()
         pointer(PointerEventType.Move, 600, 490)

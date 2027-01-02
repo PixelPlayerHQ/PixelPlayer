@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.components
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
@@ -169,7 +168,7 @@ private class ControlNode(private var params: ControlElement) :
         hideTooltip()
         if (!isAttached) return
         hoverJob = coroutineScope.launch {
-            animate(hover, if (value) 1f else 0f, animationSpec = tween(Motion.STATE, easing = Motion.Easing)) { now, _ ->
+            animate(hover, if (value) 1f else 0f, animationSpec = Motion.tween(Motion.STATE)) { now, _ ->
                 hover = now
             }
         }

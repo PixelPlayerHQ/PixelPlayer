@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.theme
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -40,7 +39,7 @@ class Palette(initial: PlayerColors) {
     suspend fun fadeTo(target: PlayerColors) {
         val start = colors
         if (start == target) return
-        animate(0f, 1f, animationSpec = tween(Motion.TRACK, easing = Motion.Easing)) { fraction, _ ->
+        animate(0f, 1f, animationSpec = Motion.tween(Motion.TRACK)) { fraction, _ ->
             colors = start.mix(target, fraction)
         }
     }

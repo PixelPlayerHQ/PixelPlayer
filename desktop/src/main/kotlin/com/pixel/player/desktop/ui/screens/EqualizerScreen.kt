@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -123,7 +122,7 @@ private fun PresetRow(app: AppState, equalizer: EqualizerSettings) {
 @Composable
 private fun PowerSwitch(isOn: Boolean, onToggle: () -> Unit) {
     val palette = LocalPalette.current
-    val position = animateFloatAsState(if (isOn) 1f else 0f, tween(Motion.STATE, easing = Motion.Easing))
+    val position = animateFloatAsState(if (isOn) 1f else 0f, Motion.tween(Motion.STATE))
     val track = fadingColor(if (isOn) ColorRole.Primary else ColorRole.Raised)
     val thumb = fadingColor(if (isOn) ColorRole.OnPrimary else ColorRole.Muted)
     val ink = ColorRole.Ink.producer()

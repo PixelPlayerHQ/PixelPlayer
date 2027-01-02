@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -126,7 +125,7 @@ private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
 private fun AlbumTile(app: AppState, album: Album, side: Dp) {
     val interactions = remember { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
-    val hover = animateFloatAsState(if (isHovered) 1f else 0f, tween(Motion.ALBUM_HOVER, easing = Motion.Easing))
+    val hover = animateFloatAsState(if (isHovered) 1f else 0f, Motion.tween(Motion.ALBUM_HOVER))
     val ink = ColorRole.Ink.producer()
     Column(
         Modifier

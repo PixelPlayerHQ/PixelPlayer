@@ -72,18 +72,21 @@ class PlaybackClock(private val player: Player) {
         var previous = withFrameNanos { it }
         while (true) {
             withFrameNanos { now ->
-                wave = (wave + (now - previous) / WAVE_NANOS) % 1f
+                if (!Motion.isReduced) wave = (wave + (now - previous) / WAVE_NANOS) % 1f
                 previous = now
                 sample()
             }
             // 60 frames a second are enough for a wave that moves 16 dp in one, also on a faster screen.
-            delay(FRAME_PAUSE_MS)
+            delay(if (Motion.isReduced) STILL_PAUSE_MS else FRAME_PAUSE_MS)
         }
     }
 
     private companion object {
         const val NONE = -1L
         const val FRAME_PAUSE_MS = 12L
+
+        /** Without the wave only the thumb moves, by a pixel or two in this time. */
+        const val STILL_PAUSE_MS = 250L
         const val WAVE_NANOS = Motion.WAVE * 1_000_000f
     }
 }

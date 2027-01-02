@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -40,7 +39,7 @@ fun ListScrollbar(list: LazyListState, modifier: Modifier = Modifier) {
     var isDragged by remember { mutableStateOf(false) }
     val alpha = animateFloatAsState(
         if (isHovered || isDragged || list.isScrollInProgress) 1f else 0f,
-        tween(Motion.STATE, easing = Motion.Easing),
+        Motion.tween(Motion.STATE),
     )
     Spacer(
         modifier

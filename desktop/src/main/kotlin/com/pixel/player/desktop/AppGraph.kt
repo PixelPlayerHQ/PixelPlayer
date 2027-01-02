@@ -5,6 +5,7 @@ import com.pixel.player.desktop.engine.NativeMediaProbe
 import com.pixel.player.desktop.library.LibraryImpl
 import com.pixel.player.desktop.player.PlayerImpl
 import com.pixel.player.desktop.player.SystemMedia
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.SettingsStore
 import com.pixel.player.desktop.ui.pickMusicFolder
@@ -29,7 +30,10 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
 
     private val systemMedia = SystemMedia(player) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
 
-    init { /*TEMP*/ System.getenv("PP_ADD")?.let { library.addFolder(it); scope.launch { kotlinx.coroutines.delay(6000); app.play(library.tracks(), 0, "x"); kotlinx.coroutines.delay(5000); app.togglePlay() } } }
+    init {
+        scope.launch { Motion.isReduced = isMotionReduced() }
+    }
+
     override fun close() {
         settings.flush()
         systemMedia.close()

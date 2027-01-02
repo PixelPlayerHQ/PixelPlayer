@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.screens
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -144,7 +143,7 @@ private class SleeveFade {
         before = now
         fraction = if (before == null) 1f else 0f
         now = Sleeve(coverId, isRound)
-        animate(fraction, 1f, animationSpec = tween(Motion.TRACK, easing = Motion.Easing)) { value, _ -> fraction = value }
+        animate(fraction, 1f, animationSpec = Motion.tween(Motion.TRACK)) { value, _ -> fraction = value }
         before = null
     }
 

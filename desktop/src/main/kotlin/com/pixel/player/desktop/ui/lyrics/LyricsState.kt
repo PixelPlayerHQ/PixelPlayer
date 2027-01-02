@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.lyrics
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
@@ -102,7 +101,7 @@ class LyricsState internal constructor(private val track: Track?) {
             }
             // Against the distance of every frame: the lines change their height on the way.
             val start = distance(index) ?: return@scroll
-            animate(start, 0f, animationSpec = tween(Motion.LYRIC, easing = Motion.Easing)) { wanted, _ ->
+            animate(start, 0f, animationSpec = Motion.tween(Motion.LYRIC)) { wanted, _ ->
                 distance(index)?.let { scrollBy(it - wanted) }
             }
         }

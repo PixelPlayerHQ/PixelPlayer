@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.components
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -154,7 +153,7 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
         fraction = 0f
         now = bitmap
         isSettled = true
-        animate(0f, 1f, animationSpec = tween(Motion.TRACK, easing = Motion.Easing)) { value, _ -> fraction = value }
+        animate(0f, 1f, animationSpec = Motion.tween(Motion.TRACK)) { value, _ -> fraction = value }
         before?.let(covers::release)
         before = null
     }

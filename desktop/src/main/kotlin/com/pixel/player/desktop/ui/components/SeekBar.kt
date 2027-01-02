@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.components
 
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -82,7 +81,7 @@ fun SeekBar(
     var isDragged by remember { mutableStateOf(false) }
     val thumb = animateDpAsState(
         if (isHovered || isDragged) size.hoveredThumb else size.thumb,
-        tween(Motion.THUMB, easing = Motion.Easing),
+        Motion.tween(Motion.THUMB),
     )
     Spacer(
         modifier

@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.lyrics
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -121,7 +120,7 @@ private class LyricLineNode(private var params: LyricLineElement) :
         } else if (old.isCurrent != next.isCurrent) {
             weightJob?.cancel()
             weightJob = coroutineScope.launch {
-                animate(weight, if (next.isCurrent) 1f else 0f, animationSpec = tween(Motion.LYRIC, easing = Motion.Easing)) { now, _ ->
+                animate(weight, if (next.isCurrent) 1f else 0f, animationSpec = Motion.tween(Motion.LYRIC)) { now, _ ->
                     passing = paragraphAt(now)
                     weight = now
                 }
@@ -224,7 +223,7 @@ private class LyricLineNode(private var params: LyricLineElement) :
         hoverJob?.cancel()
         if (!isAttached) return
         hoverJob = coroutineScope.launch {
-            animate(hover, target, animationSpec = tween(Motion.STATE, easing = Motion.Easing)) { now, _ -> hover = now }
+            animate(hover, target, animationSpec = Motion.tween(Motion.STATE)) { now, _ -> hover = now }
         }
     }
 

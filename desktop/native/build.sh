@@ -183,7 +183,7 @@ compile() {
   for pid in "${pids[@]}"; do wait "$pid"; done
 }
 
-LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
+LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}."$([[ $SYSTEM == windows ]] && echo lib || echo a)")
 
 build_engine() {
   local library=$BUILD/lib/$LIBRARY

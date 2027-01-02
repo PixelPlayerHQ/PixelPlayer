@@ -1,0 +1,270 @@
+import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
+import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
+
+plugins {
+    kotlin("jvm") version "2.5.0"
+    kotlin("plugin.compose") version "2.5.0"
+    kotlin("plugin.serialization") version "2.5.0"
+    id("org.jetbrains.compose") version "1.13.0"
+    id("dev.nucleusframework") version "3.0.9"
+}
+
+val nucleusVersion = "3.0.9"
+val composeVersion = "1.13.0"
+
+// Code of the Android app that has no Android in it, compiled from where it is. Nothing is copied.
+val sharedSources = listOf(
+    "data/cue/CueParser.kt",
+    "data/cue/CueSheet.kt",
+    "data/equalizer/AdvancedAudioEffects.kt",
+    "data/equalizer/Biquad.kt",
+    "data/equalizer/Crossfeed.kt",
+    "data/equalizer/EqualizerDsp.kt",
+    "data/equalizer/EqualizerNativeDsp.kt",
+    "data/equalizer/EqualizerPreset.kt",
+    "data/equalizer/NightCompressor.kt",
+    "data/jellyfin/model/JellyfinAlbum.kt",
+    "data/jellyfin/model/JellyfinArtist.kt",
+    "data/jellyfin/model/JellyfinLibrary.kt",
+    "data/jellyfin/model/JellyfinLyrics.kt",
+    "data/jellyfin/model/JellyfinPlaylist.kt",
+    "data/jellyfin/model/JellyfinSong.kt",
+    "data/media/ReplayGainTags.kt",
+    "data/model/Lyrics.kt",
+    "data/network/lyrics/LyricsfileParser.kt",
+    "data/navidrome/model/NavidromeAlbum.kt",
+    "data/navidrome/model/NavidromeArtist.kt",
+    "data/navidrome/model/NavidromeAuthMethod.kt",
+    "data/navidrome/model/NavidromeMusicFolder.kt",
+    "data/navidrome/model/NavidromePlaylist.kt",
+    "data/navidrome/model/NavidromeSong.kt",
+    "data/navidrome/model/NavidromeSongExtras.kt",
+    "data/network/jellyfin/JellyfinResponseParser.kt",
+    "data/network/navidrome/NavidromeResponseParser.kt",
+    "data/network/navidrome/ServerCapabilities.kt",
+    "data/network/navidrome/SubsonicErrors.kt",
+    "data/network/navidrome/SubsonicModels.kt",
+    "data/playlist/PlaylistFiles.kt",
+    "data/repository/ServerLyricsMapper.kt",
+    "presentation/utils/DecorativeFrames.kt",
+    "utils/EmbeddedLyricsInspector.kt",
+    "utils/Extensions.kt",
+    "utils/GenreParser.kt",
+    "utils/LegacyTextDecoder.kt",
+    "utils/LyricsUtils.kt",
+    "utils/TextFolding.kt",
+    "utils/TtmlLyricsParser.kt",
+)
+
+// -Pperf builds the harness in perf/ instead of the app: the same code and pipeline, without a window.
+val isPerf = providers.gradleProperty("perf").isPresent
+if (isPerf) {
+    layout.buildDirectory = file("build-perf")
+    // It drives the same internal classes of Nucleus that a window does.
+    tasks.named<KotlinJvmCompile>("compileKotlin") {
+        friendPaths.from(configurations.compileClasspath.map { jars -> jars.filter { it.name.startsWith("nucleus.window-runtime") || it.name.startsWith("nucleus.nucleus-application") } })
+    }
+    tasks.register("perfClasspath") {
+        val jars = sourceSets.main.get().runtimeClasspath
+        val list = layout.buildDirectory.file("classpath.txt")
+        inputs.files(jars)
+        outputs.file(list)
+        doLast { list.get().asFile.writeText(jars.asPath) }
+    }
+}
+
+kotlin {
+    jvmToolchain(25)
+    sourceSets.main {
+        if (isPerf) kotlin.srcDir("perf/kotlin")
+        kotlin.srcDir("../app/src/main/java")
+        kotlin.include("com/pixel/player/desktop/**")
+        kotlin.include(sharedSources.map { "com/pixel/player/$it" })
+    }
+}
+
+val sqliteVersion = "2.7.1"
+val sqliteJar = configurations.create("sqliteJar") { isTransitive = false }
+
+dependencies {
+    sqliteJar("androidx.sqlite:sqlite-bundled-jvm:$sqliteVersion")
+    implementation("org.jetbrains.compose.ui:ui:$composeVersion")
+    implementation("org.jetbrains.compose.foundation:foundation:$composeVersion")
+    implementation("org.jetbrains.compose.material3:material3:$composeVersion")
+    implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.11.0")
+    implementation("androidx.sqlite:sqlite-bundled:$sqliteVersion")
+    implementation("com.materialkolor:material-color-utilities:6.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // What the shared parsers of server answers read. Android has it built in.
+    implementation("org.json:json:20261213")
+    implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.launcher-macos:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
+    if (isPerf) implementation("dev.nucleusframework:nucleus.graalvm-runtime:$nucleusVersion")
+
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")
+    testImplementation("com.google.truth:truth:1.4.5")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+}
+
+// Opens the window with sample songs and without sound.
+tasks.register<JavaExec>("runSample") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.SampleAppKt"
+    jvmArgs("-XstartOnFirstThread", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// Scrolls 5,000 sample songs without a window and prints what a frame costs.
+tasks.register<JavaExec>("scrollBenchmark") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.ScrollBenchmarkKt"
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// FFmpeg, miniaudio and the engine in one library. The script skips what is up to date, so a change
+// in native/src takes seconds.
+val buildNative = tasks.register<Exec>("buildNative") {
+    description = "Builds libpixelplayer_engine.dylib."
+    inputs.files("native/build.sh").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("native/src").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file("native/build/lib/libpixelplayer_engine.dylib")
+    commandLine("native/build.sh")
+}
+
+// Nucleus finds the libraries here. Listed in META-INF/nucleus/native-libraries, they ship next to
+// the executable of the app instead of in a jar. SQLite would otherwise carry the ones of all systems
+// inside the executable and write its own to a temporary file at each start.
+tasks.processResources {
+    into("nucleus/native/darwin-aarch64") {
+        from(buildNative)
+        from({ sqliteJar.map(::zipTree) }) {
+            include("natives/osx_arm64/*.dylib")
+            eachFile { relativePath = RelativePath(true, "nucleus", "native", "darwin-aarch64", name) }
+            includeEmptyDirs = false
+        }
+    }
+}
+
+tasks.test {
+    useJUnitPlatform()
+    // Headless, or the first class of AWT puts the icon of Java into the Dock.
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    environment("PIXELPLAYER_AUDIO", "null")
+}
+
+// Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]
+tasks.register<JavaExec>("libraryTool") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.library.LibraryToolKt"
+    args(listOf("music", "samples").mapNotNull { providers.gradleProperty(it).orNull })
+}
+
+// The font and the licence texts of the Android app, read from where they are.
+tasks.processResources {
+    from("../app/src/main/res/font/gflex_variable.ttf") { into("font") }
+    from("../app/src/main/assets/licenses/texts") {
+        into("licenses")
+        exclude("CC0-1.0.txt")
+    }
+}
+
+// Renders screens with sample data to PNG, without a window: ./gradlew preview --args="build/preview songs"
+tasks.register<JavaExec>("preview") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.PreviewKt"
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// All the sizes that macOS draws the icon in, from the one picture of 1024 pixels.
+val appIcon = tasks.register<Exec>("appIcon") {
+    description = "Makes the .icns of the app."
+    val source = layout.projectDirectory.file("src/main/icon/icon.png").asFile
+    val iconset = temporaryDir.resolve("PixelPlayer.iconset")
+    val icon = layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile
+    inputs.file(source).withPathSensitivity(PathSensitivity.NONE)
+    outputs.file(icon)
+    val sizes = listOf(16, 32, 128, 256, 512).joinToString("\n") { side ->
+        "sips -z $side $side \"$1\" --out \"$2/icon_${side}x$side.png\"\n" +
+            "sips -z ${side * 2} ${side * 2} \"$1\" --out \"$2/icon_${side}x$side@2x.png\""
+    }
+    val script = "set -e\nrm -rf \"$2\"\nmkdir -p \"$2\" \"$(dirname \"$3\")\"\n{\n$sizes\n} >/dev/null\niconutil -c icns -o \"$3\" \"$2\""
+    commandLine("/bin/bash", "-c", script, "appIcon", source.path, iconset.path, icon.path)
+}
+
+// The packaged apps have it in their bundle. From here the process sets it itself.
+tasks.withType<JavaExec>().named { it == "run" }.configureEach {
+    dependsOn(appIcon)
+    environment("PIXELPLAYER_ICON", layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile.path)
+}
+
+/** Why macOS asks for the local network, in every language of the app. With these macOS also uses them for its dialogs. */
+val localNetworkUse = mapOf(
+    "en" to "PixelPlayer plays from music servers in your network.",
+    "ar" to "يشغّل PixelPlayer الموسيقى من خوادم الموسيقى في شبكتك.",
+    "cs" to "PixelPlayer přehrává z hudebních serverů ve vaší síti.",
+    "de" to "PixelPlayer spielt Musik von Musikservern in deinem Netzwerk.",
+    "es" to "PixelPlayer reproduce desde servidores de música de tu red.",
+    "fr" to "PixelPlayer lit la musique des serveurs musicaux de votre réseau.",
+    "id" to "PixelPlayer memutar dari server musik di jaringan Anda.",
+    "it" to "PixelPlayer riproduce dai server musicali nella tua rete.",
+    "ko" to "PixelPlayer는 네트워크에 있는 음악 서버에서 재생합니다.",
+    "nb" to "PixelPlayer spiller fra musikkservere i nettverket ditt.",
+    "pt-BR" to "O PixelPlayer reproduz de servidores de música na sua rede.",
+    "ru" to "PixelPlayer воспроизводит музыку с серверов в вашей сети.",
+    "sk" to "PixelPlayer prehráva z hudobných serverov vo vašej sieti.",
+    "tr" to "PixelPlayer, ağınızdaki müzik sunucularından çalar.",
+    "vi" to "PixelPlayer phát nhạc từ các máy chủ nhạc trong mạng của bạn.",
+    "zh-Hans" to "PixelPlayer 可播放你网络中音乐服务器上的音乐。",
+)
+
+nucleus.application {
+    mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
+    nucleusOptimization { partialRedraw = true }
+    nativeDistributions {
+        targetFormats(TargetFormat.Dmg)
+        packageName = "PixelPlayer"
+        packageVersion = "1.0.0"
+        macOS {
+            bundleID = "com.pixel.player.desktop"
+            appCategory = "public.app-category.music"
+            iconFile.fileProvider(appIcon.map { it.outputs.files.singleFile })
+            // Without it macOS keeps up to 200 MB of freed covers for the next ones.
+            infoPlist {
+                localNetworkUse.forEach { (language, text) -> localization(language, mapOf("NSLocalNetworkUsageDescription" to text)) }
+                extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>" +
+                    // Music servers at home often have no certificate, and macOS asks once before it lets an app reach them.
+                    "<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>" +
+                    "<key>NSLocalNetworkUsageDescription</key><string>${localNetworkUse["en"]}</string>"
+            }
+        }
+    }
+    graalvm {
+        isEnabled = true
+        imageName = "PixelPlayer"
+        // Three quarters of the size, and not slower: the work is in Skia.
+        optimization = NativeImageOptimization.SIZE
+        buildArgs.add("-H:ExcludeResources=natives/.*")
+        // By default it grows to a tenth of a quarter of the memory of the Mac, with 2 MB in use.
+        buildArgs.add("-R:MaxNewSize=${8 shl 20}")
+        // With -Psymbols the functions have names in Instruments and sample.
+        if (providers.gradleProperty("symbols").isPresent) buildArgs.addAll("-H:+UnlockExperimentalVMOptions", "-H:-DeleteLocalSymbols")
+    }
+}
+
+if (providers.gradleProperty("symbols").isPresent) {
+    tasks.named { it.startsWith("strip") && "Graalvm" in it }.configureEach { enabled = false }
+}
+
+// Nucleus ships the whole libjvm of the JDK (15 MB) for AWT. native-image makes one of 60 KB for it.
+tasks.withType<Copy>().named { it == "copyGraalvmAwtDylibs" }.configureEach {
+    eachFile { if (name == "libjvm.dylib" && file.parentFile.name == "server") exclude() }
+    from(layout.buildDirectory.file("compose/tmp/main/graalvm/nativeCompile/libjvm.dylib"))
+}

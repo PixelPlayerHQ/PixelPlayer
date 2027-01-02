@@ -208,6 +208,24 @@ build_engine() {
   mv "$library.part" "$library"
 }
 
+build_trial() {
+  local out=$BUILD/trial/libtrial.so folder flags=() links=()
+  case $SYSTEM in
+    macos) echo "On macOS it is tools/trial.mm, which tools/measure.sh builds" >&2; exit 2 ;;
+    linux)
+      for folder in $(pkg-config --cflags-only-I gtk+-3.0); do flags+=(-isystem "${folder#-I}"); done
+      links=(-lgtk-3 -lgdk-3 -lgobject-2.0 -lglib-2.0 -ldl)
+      ;;
+    windows)
+      out=$BUILD/trial/trial.dll
+      links=(-fuse-ld=lld -ldxgi -ldxguid -luser32 -Wl,/IMPLIB:"$BUILD/trial/trial.lib")
+      ;;
+  esac
+  mkdir -p "$BUILD/trial"
+  clang++ "${TARGET[@]}" "${FLAGS[@]}" ${flags[@]+"${flags[@]}"} -std=c++17 -fno-exceptions -O2 -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
+    -isystem "$JNI" -isystem "$JNI/$JNI_SYSTEM" -shared trial/trial.cpp trial/$SYSTEM.cpp "${links[@]}" -o "$out"
+}
+
 # The songs are short and made up, one of them is broken.
 SONGS=$BUILD/songs
 make_songs() {
@@ -271,6 +289,7 @@ build_zlib
 build_ffmpeg
 case ${1:-library} in
   library) build_engine ;;
+  trial) build_trial ;;
   stress) run_stress "$2" ;;
   systems) run_systems "${2:-}" ;;
   uploads)

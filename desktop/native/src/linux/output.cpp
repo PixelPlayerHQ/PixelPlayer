@@ -1,8 +1,12 @@
 #include <pulse/pulseaudio.h>
 
 #include <cstring>
+#include <functional>
+#include <memory>
 #include <mutex>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "library.h"
 #include "miniaudio_output.h"

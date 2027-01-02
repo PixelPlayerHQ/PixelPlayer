@@ -78,7 +78,7 @@ Over the photograph only, active tab = `#F4F1FF` with `#231F43` text; inactive a
 
 ## Type and shapes
 
-Use `gflex_variable.ttf` (Google Sans Flex) for words and `genre_variable.ttf` (Roboto Flex) for tabular numbers, times, quality, counts, facts and EQ labels. Use the actual installed axes: Google Sans Flex exposes `wght`, `wdth`, `ROND`, `slnt`, `GRAD`; the supplied file has no variable `opsz`. Set `slnt=0`, `GRAD=0`, no synthetic optical sizing. Roboto Flex here exposes `wght`, `wdth`, `GRAD`; use width 100 and grade 0. The `GRAD` of Google Sans Flex starts at 0, so small type can't be made lighter with it in the dark theme, and +12 in the light theme is not worth a second set of typefaces. Enable `tnum` for figures. Preserve tag case, punctuation and scripts. Separate multiple artists with comma-space. Fall back to system fonts for missing glyphs.
+Use `gflex_variable.ttf` (Google Sans Flex) for everything. It exposes `wght`, `wdth`, `ROND`, `slnt`, `GRAD`; the supplied file has no variable `opsz`. Set `slnt=0`, `GRAD=0`, no synthetic optical sizing. The `GRAD` of Google Sans Flex starts at 0, so small type can't be made lighter with it in the dark theme, and +12 in the light theme is not worth a second set of typefaces. Enable `tnum` for figures that change or stand in a column: table figures, times and equalizer values. The quality chip, counts and facts keep the natural widths. Preserve tag case, punctuation and scripts. Separate multiple artists with comma-space. Fall back to system fonts for missing glyphs.
 
 | Style | Size / line height | wght | wdth / ROND | Tracking |
 |---|---|---:|---|---|
@@ -102,9 +102,9 @@ Use `gflex_variable.ttf` (Google Sans Flex) for words and `genre_variable.ttf` (
 | Queue item / artist | 14 / 13, line height 1.26 | 630 / 450 | 100 / 55 | 0 |
 | Footer title / artist | 17 / 14, line height 1.26 | 680 / 450 | 100 / 55 | −.02em / 0 |
 | Lyrics / current cue | clamp(24, .0246W, 54) / 1.23 | 560 / 780 | 100 / 92 | −.022em |
-| Row figures / small time / EQ | 13 / 12 / 14, line height 1.35 | 440 / 450 / 550 | Roboto Flex | 0 |
-| Quality | 11.5 / 1 | 550 | Roboto Flex | .01em |
-| File facts in a dialog | 14/19 | 440 | Roboto Flex | 0 |
+| Row figures / small time / EQ | 13 / 12 / 14, line height 1.35 | 440 / 450 / 550 | 100 / 55, `tnum` | 0 |
+| Quality | 11.5 / 1 | 550 | 100 / 55 | .01em |
+| File facts in a dialog | 14/19 | 440 | 100 / 55 | 0 |
 
 Use a 24-unit icon viewport with 2-unit round strokes and joins. Filled transport marks have rounded ends; use the local paths in `icons.js`. Buttons use Material pill ends unless specified. Shape the round source with `MaterialShapes.Cookie12Sided` or the reference unit-box mask: center (.5,.5), radius `.479 + .021 cos(12θ)`. Draw it behind the image, not over the artwork. The first-run cluster also uses a rotated pill and softened squares. Cache outlines by shape and size. No spinning artwork.
 

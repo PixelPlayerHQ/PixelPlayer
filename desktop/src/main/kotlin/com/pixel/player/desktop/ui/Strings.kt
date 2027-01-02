@@ -152,7 +152,7 @@ object Strings {
     /** Enough of [path] to tell two files with the same name apart. */
     fun fileInFolder(path: String) = path.split('/').takeLast(2).joinToString("/")
     fun band(name: String) = "$name Hz"
-    fun gain(decibels: Int) = if (decibels > 0) "+$decibels" else "$decibels"
+    fun gain(decibels: Int) = if (decibels > 0) "+$decibels" else if (decibels < 0) "−${-decibels}" else "0"
     fun decibels(decibels: Int) = "${gain(decibels)} dB"
 
     fun songs(count: Int) = counted(count, "song")

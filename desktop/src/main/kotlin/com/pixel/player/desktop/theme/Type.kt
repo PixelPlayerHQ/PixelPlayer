@@ -19,8 +19,8 @@ import org.jetbrains.skia.FontVariation
 import org.jetbrains.skia.Typeface as SkiaTypeface
 
 /**
- * The text styles of the design. Words are Google Sans Flex, figures Roboto Flex with tabular
- * numbers. Every combination of axes is a typeface of its own that shares the data of the file.
+ * The text styles of the design, all in Google Sans Flex. Figures that change or stand in a column
+ * have one width. Every combination of axes is a typeface of its own that shares the data of the file.
  *
  * Sizes that follow the window are set with [TextStyle.copy] where they are used.
  */
@@ -66,13 +66,12 @@ object Type {
     /** From 560 at rest to 780 for the current line, and the weights between them that it passes. */
     fun lyric(weight: Int) = words(31, weight, round = 92, line = 1.23, tracking = -0.022)
 
-    val FigureHeader = figures(12.5, 575)
     val RowFigure = figures(13.0, 440)
-    val Summary = figures(13.0, 450)
     val SmallTime = figures(12.0, 450)
     val EqualizerFigure = figures(14.0, 550)
-    val Quality = figures(11.5, 550, line = 1.0, tracking = 0.01)
-    val FileFacts = figures(14.0, 440).copy(lineHeight = 19.sp)
+    val Summary = words(13.0, 450)
+    val Quality = words(11.5, 550, line = 1.0, tracking = 0.01)
+    val FileFacts = words(14.0, 440).copy(lineHeight = 19.sp)
 }
 
 private val centered = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -107,20 +106,11 @@ private fun words(
     platformStyle = plainEdges,
 )
 
-private fun figures(size: Double, weight: Int, line: Double = 1.35, tracking: Double = 0.0) = TextStyle(
-    fontSize = size.sp,
-    lineHeight = line.em,
-    letterSpacing = tracking.spacing,
-    fontFamily = RobotoFlex.family("wght" to weight, "wdth" to 100),
-    fontFeatureSettings = "tnum",
-    lineHeightStyle = centered,
-    platformStyle = plainEdges,
-)
+private fun figures(size: Double, weight: Int) = words(size, weight).copy(fontFeatureSettings = "tnum")
 
 private val Double.spacing get() = if (this == 0.0) TextUnit.Unspecified else em
 
 private val GoogleSansFlex = VariableFont("font/gflex_variable.ttf")
-private val RobotoFlex = VariableFont("font/genre_variable.ttf")
 
 /**
  * Compose's own resource fonts cache by file and weight only and would mix up two styles that

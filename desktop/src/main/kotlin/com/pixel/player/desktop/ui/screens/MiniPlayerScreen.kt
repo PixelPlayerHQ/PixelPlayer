@@ -34,14 +34,16 @@ import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
-import com.pixel.player.desktop.ui.components.PlayButton
+import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
-import com.pixel.player.desktop.ui.components.fadingColor
+import com.pixel.player.desktop.ui.components.TransportGroup
+import com.pixel.player.desktop.ui.components.TransportSizes
 
 /** The content of the small window, which is exactly `WindowMetrics.MiniWindow`. */
 @Composable
@@ -61,7 +63,11 @@ fun MiniPlayerScreen(app: AppState) {
             Arrangement.SpaceBetween,
         ) {
             Identity(app, playback)
-            Transport(app, playback, Modifier.align(Alignment.CenterHorizontally))
+            val hasSong = playback.current != null
+            TransportGroup(
+                playback.isPlaying && hasSong, hasSong, MiniTransport,
+                app.player::previous, app::togglePlay, app.player::next, Modifier.align(Alignment.CenterHorizontally),
+            )
             Progress(app, playback)
         }
     }
@@ -73,44 +79,18 @@ private fun Identity(app: AppState, playback: PlayerState) {
     val track = playback.current
     Row(Modifier.fillMaxWidth().then(LocalWindowDrag.current), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            NameLabel(track?.title ?: Strings.NothingPlaying, MiniTitle, text)
+            PlayingTitle(track?.title ?: Strings.NothingPlaying, playback.currentKey, app.clock, Type.MiniTitle, text)
             NameLabel(track?.let(Strings::artist).orEmpty(), Type.QueueArtist, text)
         }
         if (track != null) {
             val library by app.library.state.collectAsState()
             val isFavorite = track.id in library.favorites
-            IconButton(
-                if (isFavorite) Glyph.HeartFilled else Glyph.Heart,
-                if (isFavorite) Strings.RemoveFromFavorites else Strings.AddToFavorites,
-                { app.toggleFavorite(track.id) },
-                size = MiniTarget,
-                iconSize = 18.dp,
-                color = fadingColor(if (isFavorite) ColorRole.StageAccent else ColorRole.StageText),
-                isSelected = isFavorite,
+            HeartButton(
+                isFavorite, { app.toggleFavorite(track.id) },
+                size = MiniTarget, iconSize = 18.dp, quiet = ColorRole.StageText, saved = ColorRole.StageAccent,
             )
         }
         IconButton(Glyph.Expand, Strings.RestoreWindow, app::restore, size = MiniTarget, iconSize = 17.dp, color = text)
-    }
-}
-
-@Composable
-private fun Transport(app: AppState, playback: PlayerState, modifier: Modifier) {
-    val isEmpty = playback.current == null
-    val onPrimary = ColorRole.OnPrimary.producer()
-    val primary = ColorRole.Primary.producer()
-    Row(modifier, Arrangement.spacedBy(5.dp), Alignment.CenterVertically) {
-        IconButton(
-            Glyph.Previous, Strings.PreviousSong, app.player::previous,
-            size = SkipSize, iconSize = 19.dp, color = onPrimary, fill = primary, isEnabled = !isEmpty,
-        )
-        PlayButton(
-            playback.isPlaying && !isEmpty, app::togglePlay, DpSize(62.dp, 38.dp),
-            playingRadius = 12.dp, iconSize = 19.dp, isEnabled = !isEmpty,
-        )
-        IconButton(
-            Glyph.Next, Strings.NextSong, app.player::next,
-            size = SkipSize, iconSize = 19.dp, color = onPrimary, fill = primary, isEnabled = !isEmpty,
-        )
     }
 }
 
@@ -137,7 +117,8 @@ private fun Progress(app: AppState, playback: PlayerState) {
 }
 
 private val ArtCrop = BiasAlignment(horizontalBias = -0.34f, verticalBias = 0f)
-private val MiniTitle = Type.FooterTitle.copy(fontSize = 16.sp, letterSpacing = 0.sp)
 private val MiniTime = Type.SmallTime.copy(fontSize = 11.sp)
 private val MiniTarget = DpSize(30.dp, 30.dp)
-private val SkipSize = DpSize(48.dp, 34.dp)
+private val MiniTransport = TransportSizes(
+    skip = DpSize(48.dp, 34.dp), play = DpSize(62.dp, 38.dp), skipIcon = 19.dp, playIcon = 19.dp, pauseRadius = 12.dp, push = 5.dp,
+)

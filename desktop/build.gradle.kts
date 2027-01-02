@@ -163,9 +163,9 @@ tasks.register<JavaExec>("libraryTool") {
     args(listOf("music", "samples").mapNotNull { providers.gradleProperty(it).orNull })
 }
 
-// The fonts of the Android app, read from where they are.
+// The font of the Android app, read from where it is.
 tasks.processResources {
-    from("../app/src/main/res/font") { into("font") }
+    from("../app/src/main/res/font/gflex_variable.ttf") { into("font") }
 }
 
 // Renders screens with sample data to PNG, without a window: ./gradlew preview --args="build/preview songs"

@@ -23,7 +23,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
@@ -33,6 +32,7 @@ import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.SongSort
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
@@ -45,21 +45,21 @@ internal fun SongTableHeader(columns: SongColumns, edges: IntArray, sort: SongSo
     val palette = LocalPalette.current
     Layout(
         content = {
-            val cell: @Composable (SongColumn, String, String, Glyph?, TextStyle) -> Unit = { column, text, name, glyph, style ->
+            val cell: @Composable (SongColumn, String, String, Glyph?) -> Unit = { column, text, name, glyph ->
                 val isSorted = when {
                     sort != null -> sort.column == column && !sort.isDefault
                     else -> columns.hasTrackNumbers && column == SongColumn.Added
                 }
-                HeaderCell(column, text, name, glyph, style, sort, isSorted, onSort)
+                HeaderCell(column, text, name, glyph, sort, isSorted, onSort)
             }
-            cell(SongColumn.Added, Strings.Number, Strings.DateAdded, null, Type.FigureHeader)
-            cell(SongColumn.Title, Strings.Title, Strings.Title, null, Type.ColumnHeader)
-            cell(SongColumn.Artist, Strings.Artist, Strings.Artist, null, Type.ColumnHeader)
-            if (columns.hasAlbum) cell(SongColumn.Album, Strings.Album, Strings.Album, null, Type.ColumnHeader)
-            if (columns.hasYear) cell(SongColumn.Year, Strings.Year, Strings.Year, null, Type.FigureHeader)
-            if (columns.hasFormat) cell(SongColumn.Format, Strings.Format, Strings.Format, null, Type.FigureHeader)
-            cell(SongColumn.Favorite, "", Strings.Favorites, Glyph.Heart, Type.ColumnHeader)
-            cell(SongColumn.Duration, "", Strings.Duration, Glyph.Clock, Type.ColumnHeader)
+            cell(SongColumn.Added, Strings.Number, Strings.DateAdded, null)
+            cell(SongColumn.Title, Strings.Title, Strings.Title, null)
+            cell(SongColumn.Artist, Strings.Artist, Strings.Artist, null)
+            if (columns.hasAlbum) cell(SongColumn.Album, Strings.Album, Strings.Album, null)
+            if (columns.hasYear) cell(SongColumn.Year, Strings.Year, Strings.Year, null)
+            if (columns.hasFormat) cell(SongColumn.Format, Strings.Format, Strings.Format, null)
+            cell(SongColumn.Favorite, "", Strings.Favorites, Glyph.Heart)
+            cell(SongColumn.Duration, "", Strings.Duration, Glyph.Clock)
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -98,7 +98,6 @@ private fun HeaderCell(
     text: String,
     name: String,
     glyph: Glyph?,
-    style: TextStyle,
     sort: SongSort?,
     isSorted: Boolean,
     onSort: (SongColumn) -> Unit,
@@ -120,7 +119,7 @@ private fun HeaderCell(
                 } else {
                     Modifier.hoverable(interactions).control(
                         { onSort(column) }, color, Strings.sortBy(name),
-                        corners = HeaderCorners, isSelected = isSorted, hasSurface = false,
+                        corners = HeaderCorners, isSelected = isSorted, feedback = Feedback.None,
                     )
                 },
             )
@@ -128,7 +127,7 @@ private fun HeaderCell(
         horizontalArrangement = arrangement,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (glyph != null) Icon(glyph, 16.dp, color) else Label(text, style, color)
+        if (glyph != null) Icon(glyph, 16.dp, color) else Label(text, Type.ColumnHeader, color)
         if (sort != null && isSorted && column != SongColumn.Favorite && column != SongColumn.Added) {
             Spacer(Modifier.size(if (glyph != null) 1.dp else 4.dp))
             Icon(Glyph.Arrow, 14.dp, color, if (sort.isDescending) Modifier else Modifier.rotate(180f))

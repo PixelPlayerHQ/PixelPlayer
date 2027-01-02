@@ -102,7 +102,7 @@ class LyricsState internal constructor(private val track: Track?) {
             }
             // Against the distance of every frame: the lines change their height on the way.
             val start = distance(index) ?: return@scroll
-            animate(start, 0f, animationSpec = Motion.tween(Motion.LYRIC)) { wanted, _ ->
+            animate(start, 0f, animationSpec = Motion.move(210)) { wanted, _ ->
                 distance(index)?.let { scrollBy(it - wanted) }
             }
         }

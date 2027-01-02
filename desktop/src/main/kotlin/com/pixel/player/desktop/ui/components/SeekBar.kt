@@ -1,6 +1,6 @@
 package com.pixel.player.desktop.ui.components
 
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -105,15 +105,15 @@ fun SeekBar(
     val inputMode = LocalInputModeManager.current
     var isDragged by remember { mutableStateOf(false) }
     val pointerX = remember { mutableFloatStateOf(0f) }
-    val thumb = animateDpAsState(
-        if (isHovered || isDragged) size.hoveredThumb else size.thumb,
-        Motion.tween(Motion.THUMB),
+    val thumb = animateFloatAsState(
+        (if (isHovered || isDragged) size.hoveredThumb else size.thumb).value,
+        if (isHovered || isDragged) Motion.react else Motion.travel,
     )
     val outset = with(LocalDensity.current) { ceil(size.thumb.toPx() / 2).toInt() }
     val handover = rememberHandover(
         clock,
         look = {
-            val isAtRest = !isHovered && !isDragged && thumb.value == size.thumb &&
+            val isAtRest = !isHovered && !isDragged && thumb.value == size.thumb.value &&
                 !(isFocused && inputMode.inputMode == InputMode.Keyboard)
             if (isPlaying && clock.isRunning && durationMs > 0 && isAtRest) SteadyLook(background(), color(), durationMs) else null
         },
@@ -186,8 +186,7 @@ fun SeekBar(
                 val dot = END_DOT.toPx() / 2
                 onDrawBehind {
                     val tint = color()
-                    // Under a layer this must not draw again for the song.
-                    val position = if (handover.isOver) Snapshot.withoutReadObservation { clock.positionMs } else clock.positionMs
+                    val position = if (handover.isOver) Snapshot.withoutReadObservation { clock.now() } else clock.positionMs
                     val played = if (durationMs > 0) end * (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
                     val remaining = (played + gap).coerceAtMost(end)
                     drawRoundRect(
@@ -203,14 +202,14 @@ fun SeekBar(
                             waveTint = tint
                             waveFilter = ColorFilter.tint(tint)
                         }
-                        val shift = (if (handover.isOver) Snapshot.withoutReadObservation { clock.wave } else clock.wave) * wavelength
+                        val shift = (if (handover.isOver) Snapshot.withoutReadObservation { clock.waveNow() } else clock.wave) * wavelength
                         translate(-shift, middle - waveHeight / 2f) {
                             drawRect(wave, Offset(shift, 0f), Size(played, waveHeight.toFloat()), colorFilter = waveFilter)
                         }
                     } else {
                         drawRoundRect(tint, Offset(0f, trackTop), Size(played, trackHeight), trackRadius)
                     }
-                    val radius = thumb.value.toPx() / 2
+                    val radius = thumb.value.dp.toPx() / 2
                     drawCircle(tint, radius, Offset(played, middle))
                     if (isFocused && inputMode.inputMode == InputMode.Keyboard) {
                         drawCircle(tint, radius + FOCUS_GAP.toPx() + 1.dp.toPx(), Offset(played, middle), style = Stroke(2.dp.toPx()))

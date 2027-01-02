@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.platform.PlatformContext
 import androidx.compose.ui.unit.Density
@@ -49,11 +51,11 @@ import org.jetbrains.skiko.InternalSkikoApi
  * order: the scene is recorded on the main dispatcher and replayed on the render thread into the
  * drawables of a real `CAMetalLayer`, paced by the display. Only the layer is in no window.
  */
-internal class OffscreenWindow(private val widthDp: Int, private val heightDp: Int) {
+internal class OffscreenWindow(widthDp: Int, heightDp: Int) {
     /** As in Nucleus it always queues: a frame inside of what asked for it breaks Compose. */
     private val context = SupervisorJob() + TaoMainDispatcher
-    private val width = widthDp * SCALE
-    private val height = heightDp * SCALE
+    private var width = widthDp * SCALE
+    private var height = heightDp * SCALE
     private val executor = newMetalRenderExecutor("TaoMetalRender")
     private val renderDispatcher = executor.asCoroutineDispatcher()
     val view = PerfNative.view(widthDp, heightDp)
@@ -106,12 +108,35 @@ internal class OffscreenWindow(private val widthDp: Int, private val heightDp: I
         frames.scheduleFrame()
     }
 
+    /** As when a person drags an edge of the window. */
+    fun resize(widthDp: Int, heightDp: Int) {
+        width = widthDp * SCALE
+        height = heightDp * SCALE
+        PerfNative.resize(view, widthDp, heightDp)
+        NativeMetalBridge.nativeResize(layer, width, height, SCALE.toFloat())
+        info.containerSize = IntSize(width, height)
+        info.containerDpSize = DpSize(widthDp.dp, heightDp.dp)
+        bundle.scene.size = IntSize(width, height)
+        frames.scheduleFrame()
+    }
+
     fun scroll(x: Int, y: Int, lines: Float) {
         bundle.scene.sendPointerEvent(
             PointerEventType.Scroll,
             Offset(x * SCALE.toFloat(), y * SCALE.toFloat()),
             scrollDelta = Offset(0f, lines),
             timeMillis = System.nanoTime() / 1_000_000,
+        )
+    }
+
+    /** In dp, like the pointer of a person. */
+    fun pointer(type: PointerEventType, x: Float, y: Float, isPressed: Boolean) {
+        bundle.scene.sendPointerEvent(
+            type,
+            Offset(x * SCALE, y * SCALE),
+            timeMillis = System.nanoTime() / 1_000_000,
+            buttons = PointerButtons(isPrimaryPressed = isPressed),
+            button = if (type == PointerEventType.Move) null else PointerButton.Primary,
         )
     }
 

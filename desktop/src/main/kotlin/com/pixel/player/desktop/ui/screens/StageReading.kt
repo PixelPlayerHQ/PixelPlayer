@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,6 +35,7 @@ import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.rememberAnchor
@@ -45,6 +47,8 @@ import com.pixel.player.desktop.ui.queue.QueueList
 import com.pixel.player.desktop.ui.queue.QueueSizes
 import com.pixel.player.desktop.ui.queue.UpNextHeader
 import com.pixel.player.desktop.ui.shell.MuteButton
+import com.pixel.player.desktop.ui.shell.ToLyrics
+import com.pixel.player.desktop.ui.shell.ToQueue
 import com.pixel.player.desktop.ui.shell.outputMenu
 import com.pixel.player.desktop.ui.shell.outputName
 
@@ -61,9 +65,11 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
     Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage]) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
         Header(app, playback, tab, sizes)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
-                PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
-                PanelTab.Queue -> StageQueue(app, sizes)
+            Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+                when (shown) {
+                    PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
+                    PanelTab.Queue -> StageQueue(app, sizes)
+                }
             }
         }
         Row(

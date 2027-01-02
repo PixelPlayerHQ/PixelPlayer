@@ -19,8 +19,8 @@ import org.jetbrains.skia.FontVariation
 import org.jetbrains.skia.Typeface as SkiaTypeface
 
 /**
- * The text styles of the design. Words are Google Sans Flex, figures Roboto Flex with tabular
- * numbers. Every combination of axes is a typeface of its own that shares the data of the file.
+ * The text styles of the design, all in Google Sans Flex. Figures that change or stand in a column
+ * have one width. Every combination of axes is a typeface of its own that shares the data of the file.
  *
  * Sizes that follow the window are set with [TextStyle.copy] where they are used.
  */
@@ -29,8 +29,8 @@ object Type {
     val Section = words(38, 755, width = 112, round = 100, line = 1.12, tracking = -0.035)
     val AlbumHeading = Section
     val FirstRun = words(65, 755, width = 112, round = 100, line = 1.02, tracking = -0.05)
-    val SongTitle = words(46, 770, width = 112, round = 100, line = 1.12, tracking = -0.035)
-    val QueueTitle = words(26, 770, width = 112, round = 100, line = 1.12, tracking = -0.03)
+    val SongTitle = words(36, 740, round = 95, line = 1.12, tracking = -0.03)
+    val QueueTitle = words(24, 730, round = 90, line = 1.12, tracking = -0.025)
     val UpNext = words(17, 755, width = 112, round = 100, line = 1.12, tracking = -0.02)
     val DialogTitle = UpNext.copy(fontSize = 23.sp)
     val Navigation = words(15, 520)
@@ -63,16 +63,21 @@ object Type {
     val QueueArtist = words(13, 450, line = 1.26)
     val FooterTitle = words(17, 680, line = 1.26, tracking = -0.02)
     val FooterArtist = words(14, 450, line = 1.26)
+    val MiniTitle = words(16, 680, line = 1.26)
     /** From 560 at rest to 780 for the current line, and the weights between them that it passes. */
     fun lyric(weight: Int) = words(31, weight, round = 92, line = 1.23, tracking = -0.022)
 
-    val FigureHeader = figures(12.5, 575)
-    val RowFigure = figures(13.0, 440)
-    val Summary = figures(13.0, 450)
-    val SmallTime = figures(12.0, 450)
-    val EqualizerFigure = figures(14.0, 550)
-    val Quality = figures(11.5, 550, line = 1.0, tracking = 0.01)
-    val FileFacts = figures(14.0, 440).copy(lineHeight = 19.sp)
+    val RowFigure = figures(13, 480)
+    val RowFormat = words(13, 480)
+    val SmallTime = figures(12, 450)
+    /** The times of the full window player and the values of the equalizer. */
+    val LargeFigure = figures(14, 550)
+    /** A number that changes in a line of a form, such as the minutes of the sleep timer. */
+    val FormFigure = figures(14, 540)
+    val Summary = words(13, 450)
+    val Frequency = words(14, 550)
+    val Quality = words(12, 590, line = 1.0)
+    val FileFacts = words(14, 450).copy(lineHeight = 19.sp)
 }
 
 private val centered = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
@@ -107,20 +112,11 @@ private fun words(
     platformStyle = plainEdges,
 )
 
-private fun figures(size: Double, weight: Int, line: Double = 1.35, tracking: Double = 0.0) = TextStyle(
-    fontSize = size.sp,
-    lineHeight = line.em,
-    letterSpacing = tracking.spacing,
-    fontFamily = RobotoFlex.family("wght" to weight, "wdth" to 100),
-    fontFeatureSettings = "tnum",
-    lineHeightStyle = centered,
-    platformStyle = plainEdges,
-)
+private fun figures(size: Int, weight: Int) = words(size, weight).copy(fontFeatureSettings = "lnum, tnum")
 
 private val Double.spacing get() = if (this == 0.0) TextUnit.Unspecified else em
 
 private val GoogleSansFlex = VariableFont("font/gflex_variable.ttf")
-private val RobotoFlex = VariableFont("font/genre_variable.ttf")
 
 /**
  * Compose's own resource fonts cache by file and weight only and would mix up two styles that

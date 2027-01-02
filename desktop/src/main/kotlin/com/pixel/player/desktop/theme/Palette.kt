@@ -39,7 +39,7 @@ class Palette(initial: PlayerColors) {
     suspend fun fadeTo(target: PlayerColors) {
         val start = colors
         if (start == target) return
-        animate(0f, 1f, animationSpec = Motion.tween(Motion.TRACK)) { fraction, _ ->
+        animate(0f, 1f, animationSpec = Motion.move(205)) { fraction, _ ->
             colors = start.mix(target, fraction)
         }
     }

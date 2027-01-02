@@ -52,6 +52,7 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.components.Corners
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.control
 import kotlin.math.ceil
 import kotlin.math.max
@@ -68,7 +69,7 @@ import kotlinx.coroutines.launch
 internal fun LyricLine(text: String, isCurrent: Boolean, style: LyricsStyle, modifier: Modifier, onClick: (() -> Unit)?) {
     Spacer(
         modifier
-            .then(if (onClick != null) Modifier.control(onClick, NoColor, corners = LineCorners, hasSurface = false) else Modifier)
+            .then(if (onClick != null) Modifier.control(onClick, NoColor, corners = LineCorners, feedback = Feedback.None) else Modifier)
             .then(LyricLineElement(text, isCurrent, style, isInteractive = onClick != null)),
     )
 }
@@ -123,7 +124,7 @@ private class LyricLineNode(private var params: LyricLineElement) :
         } else if (old.isCurrent != next.isCurrent) {
             weightJob?.cancel()
             weightJob = coroutineScope.launch {
-                animate(weight, if (next.isCurrent) 1f else 0f, animationSpec = Motion.tween(Motion.LYRIC)) { now, _ ->
+                animate(weight, if (next.isCurrent) 1f else 0f, animationSpec = Motion.fade(135)) { now, _ ->
                     passing = paragraphAt(now)
                     weight = now
                 }
@@ -236,7 +237,7 @@ private class LyricLineNode(private var params: LyricLineElement) :
         hoverJob?.cancel()
         if (!isAttached) return
         hoverJob = coroutineScope.launch {
-            animate(hover, target, animationSpec = Motion.tween(Motion.STATE)) { now, _ -> hover = now }
+            animate(hover, target, animationSpec = Motion.react) { now, _ -> hover = now }
         }
     }
 

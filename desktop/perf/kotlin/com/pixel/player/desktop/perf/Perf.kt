@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
  *                    the pointer, in dp
  *     film=900,1560,760,60 cut=a.png
  *                    every frame of this part of the screen in between, in pixels, below each other
- *     size=1100,760  the size of the window, in dp
+ *     window=1100,760  the size of the window, in dp
  *     sleep=300      waits milliseconds, for the steps between film and cut
  *     hold           keeps the process until it is killed, for footprint and vmmap
  */
@@ -118,7 +118,7 @@ private class Run(private val scope: CoroutineScope) {
                 "menu" -> app.menus.open(Rect.Zero, emptyList())
                 "close" -> app.menus.dismiss()
                 "snapshot" -> PerfNative.snapshot(window.view, value)
-                "size" -> value.split(',').map(String::toInt).let { (width, height) -> window.resize(width, height) }
+                "window" -> value.split(',').map(String::toInt).let { (width, height) -> window.resize(width, height) }
                 "sleep" -> delay(value.toLong().milliseconds)
                 "move" -> {
                     val (x, y) = value.split(',').map(String::toFloat)

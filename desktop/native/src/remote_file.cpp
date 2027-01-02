@@ -61,8 +61,8 @@ std::optional<Range> rangeOf(const HttpResponse& response) {
 
 }  // namespace
 
-RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs, Limits limits)
-    : path_(std::move(path)), request_(std::move(request)), durationMs_(durationMs), limits_(limits) {
+RemoteFile::RemoteFile(std::string path, int64_t durationMs, Limits limits)
+    : path_(std::move(path)), durationMs_(durationMs), limits_(limits) {
   file_ = ::open(path_.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
   if (file_ < 0) {
     state_.status = kFailed;
@@ -73,6 +73,12 @@ RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs
 RemoteFile::~RemoteFile() {
   if (transfer_) transfer_->cancel();
   if (file_ >= 0) ::close(file_);
+}
+
+void RemoteFile::provide(HttpRequest request) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  request_ = std::move(request);
+  schedule();
 }
 
 void RemoteFile::load() {
@@ -128,7 +134,7 @@ void RemoteFile::schedule() {
     if (isSuspended_ && isNeeded) fail(kNetwork, HttpError::kOffline);
     return;
   }
-  if (isRetrying_) return;
+  if (isRetrying_ || !request_) return;
   const bool isWaitedFor = !waiting_.empty();
   if (transfer_) {
     if (!isWaitedFor || !isRanged_ || std::any_of(waiting_.begin(), waiting_.end(), [this](int64_t p) { return isServed(p); })) return;
@@ -161,7 +167,7 @@ void RemoteFile::start(int64_t from, bool isJump) {
   isRefusal_ = false;
   if (progressAtNs_ == 0) progressAtNs_ = nowNs();
 
-  HttpRequest request = request_;
+  HttpRequest request = *request_;
   // A compressed answer has no places to jump to.
   request.headers.emplace_back("Accept-Encoding", "identity");
   request.headers.emplace_back("Range", "bytes=" + std::to_string(from) + "-" + (end_ >= 0 ? std::to_string(end_ - 1) : ""));

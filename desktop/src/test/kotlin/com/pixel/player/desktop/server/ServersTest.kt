@@ -16,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readBytes
 import kotlin.time.Duration.Companion.milliseconds
@@ -41,7 +42,12 @@ class ServersTest {
 
     private class MemorySecrets : Secrets {
         val all = ConcurrentHashMap<String, String>()
-        override fun load(account: String) = all[account]
+        /** The keychain may ask a person first. */
+        @Volatile var answer = CountDownLatch(0)
+        override fun load(account: String): String? {
+            answer.await()
+            return all[account]
+        }
         override fun store(account: String, label: String, secret: String) = true.also { all[account] = secret }
         override fun remove(account: String) {
             all.remove(account)
@@ -559,6 +565,44 @@ class ServersTest {
     }
 
     @Test
+    fun `a song that is played before the keychain has answered waits for it`() = runBlocking<Unit> {
+        makeSongs(jellyfin)
+        for (isAllowed in listOf(true, false)) {
+            // Each without songs that are here already.
+            open("$isAllowed").use { it.add(ServerKind.Jellyfin, jellyfin) }
+            if (!isAllowed) secrets.all.clear()
+            secrets.answer = CountDownLatch(1)
+            open("$isAllowed").use { library ->
+                try {
+                    library.state.first { it.isReady }
+                    playEarly(library, isAllowed)
+                } finally {
+                    secrets.answer.countDown()
+                }
+            }
+        }
+    }
+
+    private suspend fun playEarly(library: LibraryImpl, isAllowed: Boolean) {
+        val tracks = library.inOrder()
+        PlayerImpl(NativeAudioEngine(), temp.resolve("player-$isAllowed"), songs = library.serversImpl).use { player ->
+            player.play(tracks)
+            eventually("it waits") { player.state.value.isLoading }
+            delay(300)
+            assertThat(player.state.value.current).isEqualTo(tracks[0])
+            assertThat(player.state.value.isPlaying).isTrue()
+            secrets.answer.countDown()
+            if (isAllowed) {
+                eventually("it plays") { player.positionMs() > 100 }
+                assertThat(player.state.value.current).isEqualTo(tracks[0])
+            } else {
+                eventually("it gives up") { !player.state.value.isPlaying }
+                assertThat(library.servers.state.value.all.single().problem).isEqualTo(ServerProblem.KeychainRefused)
+            }
+        }
+    }
+
+    @Test
     fun `offline, nothing more is loaded`() = runBlocking<Unit> {
         makeSongs(subsonic)
         open().use { library ->
@@ -577,6 +621,7 @@ class ServersTest {
                 assertThat(subsonic.sentBytes.get()).isEqualTo(sent)
                 assertThat(library.servers.files.value.loading.keys).containsExactlyElementsIn(tracks.map { it.id })
                 eventually("what is not here stops") { !player.state.value.isPlaying }
+                assertThat(library.servers.state.value[id]!!.problem).isNull()
 
                 library.servers.setOffline(id, false)
                 eventually("a download goes on") { subsonic.sentBytes.get() > sent }

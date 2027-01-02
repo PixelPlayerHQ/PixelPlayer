@@ -16,14 +16,21 @@ import kotlinx.coroutines.withContext
  */
 class SongStream internal constructor(
     val file: Path,
-    request: HttpRequest,
+    request: HttpRequest?,
     durationMs: Long = 0,
     limits: StreamLimits = StreamLimits(),
 ) : AutoCloseable {
     internal val id = NativeStream.open(
-        file.toString().encodeToByteArray(), request.method.encodeToByteArray(), request.url.encodeToByteArray(), packHeaders(request.headers),
-        request.body, durationMs,
-        limits.maxUnknownBytes, limits.reservedBytes, limits.patience.inWholeMilliseconds,
+        file.toString().encodeToByteArray(), durationMs, limits.maxUnknownBytes, limits.reservedBytes, limits.patience.inWholeMilliseconds,
+    )
+
+    init {
+        request?.let(::provide)
+    }
+
+    /** For a song that was opened without a request. Until then, the engine waits. */
+    internal fun provide(request: HttpRequest) = NativeStream.provide(
+        id, request.method.encodeToByteArray(), request.url.encodeToByteArray(), packHeaders(request.headers), request.body,
     )
 
     /** Loads all of it, and not only what the engine plays. Also tries again after a failure. */
@@ -97,10 +104,8 @@ private object NativeStream {
         loadNativeLibrary(NativeStream::class.java)
     }
 
-    @JvmStatic external fun open(
-        path: ByteArray, method: ByteArray, url: ByteArray, headers: ByteArray, body: ByteArray?, durationMs: Long,
-        maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long,
-    ): Long
+    @JvmStatic external fun open(path: ByteArray, durationMs: Long, maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long): Long
+    @JvmStatic external fun provide(stream: Long, method: ByteArray, url: ByteArray, headers: ByteArray, body: ByteArray?)
     @JvmStatic external fun load(stream: Long, isWanted: Boolean)
     @JvmStatic external fun suspend(stream: Long, isSuspended: Boolean)
     @JvmStatic external fun await(stream: Long, loaded: Long, step: Long, ms: Long): ByteArray?

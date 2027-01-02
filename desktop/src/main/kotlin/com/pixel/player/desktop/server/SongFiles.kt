@@ -29,6 +29,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** How to ask a server for a song. */
+internal sealed interface SongRequest {
+    class Ready(val request: HttpRequest) : SongRequest
+    /** Not known yet: [SongFiles.provide] will be called. */
+    data object Later : SongRequest
+    /** Nothing can be asked of the server now. */
+    data object None : SongRequest
+}
+
 /**
  * The songs of servers that are on this Mac: downloads, which stay, and what was played, up to
  * [maxCacheBytes]. A song that plays is loaded to its end, then the one after it, so that both are
@@ -40,12 +49,11 @@ internal class SongFiles(
     private val folder: Path,
     private val scope: CoroutineScope,
     private val maxCacheBytes: Long = 4L shl 30,
-    /** Null while nothing can be asked of the server of this song. */
-    private val request: (path: String) -> HttpRequest?,
+    private val request: (path: String) -> SongRequest,
     /** Whether it may work later. */
     private val onFailure: (path: String, state: StreamState) -> Boolean,
 ) {
-    private class Loading(val stream: SongStream, var isKept: Boolean = false)
+    private class Loading(val stream: SongStream, var hasRequest: Boolean, var isKept: Boolean = false)
 
     private val lock = Any()
 
@@ -117,9 +125,31 @@ internal class SongFiles(
     private fun stream(path: String, durationMs: Long): SongStream? {
         // Also one whose file is gone: it is still open.
         streams[path]?.let { return it.stream }
-        val request = request(path) ?: return null
+        val request = request(path)
+        if (request == SongRequest.None) return null
         val file = folder.resolve(LOADING).resolve("${++streamCount}-${nameOf(path)}")
-        return SongStream(file, request, durationMs).also { streams[path] = Loading(it) }
+        val ready = (request as? SongRequest.Ready)?.request
+        return SongStream(file, ready, durationMs).also { streams[path] = Loading(it, hasRequest = ready != null) }
+    }
+
+    /** Songs were opened before it was known how to ask for them. Now it is, or it is known that they can't be had. */
+    fun provide(serverId: Long) {
+        synchronized(lock) {
+            for ((path, loading) in streams.filter { (path, loading) -> !loading.hasRequest && ServerPath.serverOf(path) == serverId }) {
+                val request = request(path)
+                if (request is SongRequest.Ready) {
+                    loading.stream.provide(request.request)
+                    loading.hasRequest = true
+                } else if (request == SongRequest.None) {
+                    // What waits for it in the engine fails.
+                    loading.stream.suspend(true)
+                    loading.stream.close()
+                    delete(loading.stream.file)
+                    streams.remove(path)
+                }
+            }
+        }
+        moreDownloads.trySend(Unit)
     }
 
     /** What plays and what comes next. */
@@ -177,6 +207,8 @@ internal class SongFiles(
                 withContext(NonCancellable) { keep(path, stream.file, state.loaded, isDownload) }
                 return true
             }
+            // It was stopped here, which says nothing about the server.
+            if (synchronized(lock) { isSuspended(path) || streams[path]?.stream !== stream }) return false
             val isWorthWaiting = onFailure(path, state)
             synchronized(lock) {
                 progress.remove(path)
@@ -272,6 +304,7 @@ internal class SongFiles(
     /** With the lock. */
     private fun nextDownload(): Job? = waiting.keys.firstNotNullOfOrNull { path ->
         if (path in stuck || path in downloads || isSuspended(path)) return@firstNotNullOfOrNull null
+        if (request(path) !is SongRequest.Ready) return@firstNotNullOfOrNull null
         val stream = stream(path, durationMs = 0) ?: return@firstNotNullOfOrNull null
         scope.launch { load(path, stream, isDownload = true) }.also { downloads[path] = it }
     }

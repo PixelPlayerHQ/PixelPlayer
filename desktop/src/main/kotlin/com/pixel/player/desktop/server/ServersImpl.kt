@@ -90,7 +90,10 @@ internal class ServersImpl(
             server = server.copy(details = details)
             setStatus(server.id) { it.copy(server = server) }
             scope.launch { servers.update(server) }
-        }.also { client = it }
+        }.also {
+            client = it
+            songFiles.provide(server.id)
+        }
 
         /** Asks the server, and learns from it whether it can be reached. */
         suspend fun <T> ask(question: suspend (ServerClient) -> T): T {
@@ -153,6 +156,7 @@ internal class ServersImpl(
                 account.client()
             } catch (e: ServerException) {
                 setProblem(account.server.id, e.problem)
+                songFiles.provide(account.server.id)
             }
             songFiles.resume()
         }
@@ -571,10 +575,17 @@ internal class ServersImpl(
         scope.launch { songFiles.remove(tracks.map { it.path }) }
     }
 
-    private fun requestFor(path: String): HttpRequest? {
+    private fun requestFor(path: String): SongRequest {
         val id = ServerPath.serverOf(path)
-        if (state.value[id]?.isOffline != false) return null
-        return accounts[id]?.client?.song(ServerPath.songOf(path))
+        val status = state.value[id]
+        if (status?.isOffline != false) return SongRequest.None
+        val client = accounts[id]?.client
+        return when {
+            client != null -> SongRequest.Ready(client.song(ServerPath.songOf(path)))
+            // The keychain has not answered yet.
+            status.problem == null -> SongRequest.Later
+            else -> SongRequest.None
+        }
     }
 
     private fun onStreamFailure(path: String, state: StreamState): Boolean {

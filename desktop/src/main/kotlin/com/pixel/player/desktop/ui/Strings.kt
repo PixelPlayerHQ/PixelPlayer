@@ -86,6 +86,40 @@ object Strings {
     const val LightTheme = "Light"
     const val DarkTheme = "Dark"
 
+    const val ChooseFolder = "Choose folder"
+    const val ChooseFolderTitle = "Choose your music folder"
+    const val FirstRunTitle = "Choose your\nmusic folder"
+    const val FirstRunText = "Add a folder from this Mac to your library. Your files stay where they are."
+    const val DropHint = "Or drop a folder anywhere in this window"
+    const val DropFoldersOnly = "Drop a folder rather than individual files."
+
+    const val NothingPlaying = "Nothing is playing"
+    const val RestoreWindow = "Restore window"
+
+    const val LibraryOrder = "Library order"
+    const val SortAlbums = "Sort albums"
+    const val GridSize = "Change grid size"
+    const val NoAlbums = "No albums here"
+    const val NoArtists = "No artists here"
+    const val AlbumOptions = "Album options"
+    const val MatchingFiles = "Matching files in Songs"
+
+    const val On = "On"
+    const val Off = "Off"
+    const val Preset = "Preset"
+    const val EqualizerPreset = "Equalizer preset"
+    const val CustomPreset = "Custom"
+    const val Reset = "Reset"
+    const val Preamp = "Preamp"
+    const val FrequencyUnit = "Frequency (Hz)"
+
+    fun cannotRead(folder: String) = "PixelPlayer can't read “$folder”. Choose another folder or allow access in System Settings."
+    fun files(count: Int) = counted(count, "file")
+    fun playFile(number: Int) = "Play file $number"
+    fun band(name: String) = "$name Hz"
+    fun gain(decibels: Int) = if (decibels > 0) "+$decibels" else "$decibels"
+    fun decibels(decibels: Int) = "${gain(decibels)} dB"
+
     fun songs(count: Int) = counted(count, "song")
     fun albums(count: Int) = counted(count, "album")
     fun artists(count: Int) = counted(count, "artist")

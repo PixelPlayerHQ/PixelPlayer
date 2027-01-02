@@ -51,6 +51,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
+    implementation("io.github.vinceglb:filekit-dialogs:0.17.1")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")

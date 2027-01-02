@@ -117,7 +117,7 @@ class ServersTest {
             library.servers.select(0)
             library.state.first { it.source == 0L }
             assertThat(library.tracks().titles()).containsExactly("On this Mac")
-            assertThat(library.playlists.state.value.all.single().name).isEqualTo("Mine")
+            withTimeout(20.seconds) { library.playlists.state.first { it.all.singleOrNull()?.name == "Mine" } }
             // A scan of the folders leaves the servers alone.
             library.rescan()
             delay(300)
@@ -214,7 +214,7 @@ class ServersTest {
             assertThat(library.tracks()).hasSize(3)
 
             assertThrows<ServerException> { runBlocking { library.servers.test(ServerLogin(ServerKind.Jellyfin, jellyfin.url, "ann", "wrong")) } }
-            library.servers.change(id, library.servers.test(login(ServerKind.Jellyfin, jellyfin)))
+            library.servers.change(id, library.servers.test(login(ServerKind.Jellyfin, jellyfin), replacing = id))
             assertThat(library.await(id) { it.problem == null }.server.id).isEqualTo(id)
             assertThat(secrets.all.values).containsExactly(jellyfin.tokens.single())
         }
@@ -229,8 +229,7 @@ class ServersTest {
             val id = library.add(ServerKind.Jellyfin, jellyfin)
             library.servers.rename(id, "Living room")
             library.servers.setOffline(id, true)
-            val twice = library.servers.test(login(ServerKind.Subsonic, subsonic))
-            assertThat(assertThrows<ServerException> { runBlocking { library.servers.add(twice) } }.problem).isEqualTo(ServerProblem.Duplicate)
+            assertThat(assertThrows<ServerException> { runBlocking { library.servers.test(login(ServerKind.Subsonic, subsonic)) } }.problem).isEqualTo(ServerProblem.Duplicate)
             delay(200)
         }
         val content = Files.walk(temp.resolve("data")).use { files -> files.filter(Files::isRegularFile).map { it.readBytes().decodeToString() }.toList() }

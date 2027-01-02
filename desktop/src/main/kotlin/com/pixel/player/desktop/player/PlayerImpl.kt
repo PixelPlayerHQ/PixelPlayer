@@ -6,14 +6,15 @@ import com.pixel.player.desktop.engine.EngineSettings
 import com.pixel.player.desktop.engine.EngineSource
 import com.pixel.player.desktop.engine.EqualizerSettings
 import com.pixel.player.desktop.model.Track
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import java.nio.file.Path
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 import kotlin.random.Random
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The queue, played by [engine], which it owns. Settings, queue and position are kept as JSON in
@@ -72,6 +73,13 @@ class PlayerImpl internal constructor(
 
     /** What the sleep timer leaves of the volume. Stays low after it, until something plays again. */
     private var sleepLevel = 1f
+
+    /** Which session the queue belongs to, null for one that is gone. */
+    private var session = playback.session
+
+    /** The one that a person is in, maybe while the queue of another still plays. */
+    private var wantedSession = session.orEmpty()
+    private val isRestored = CountDownLatch(1)
     private var isQueueSaved = true
     private var isSaveScheduled = false
 
@@ -93,6 +101,7 @@ class PlayerImpl internal constructor(
         playback.deviceId?.let(engine::selectOutput)
         thread(name = "Player events", isDaemon = true) {
             restoreQueue()
+            isRestored.countDown()
             refreshDevices()
             while (true) onEvent(engine.awaitEvent() ?: break)
         }
@@ -107,6 +116,13 @@ class PlayerImpl internal constructor(
         val items = newItems(tracks)
         val chosen = startIndex.coerceIn(items.indices)
         val start = (chosen..items.lastIndex).firstOrNull { songs.isAvailable(tracks[it]) } ?: chosen
+        if (wantedSession != session) {
+            session?.let { left ->
+                val paused = pausedQueue()
+                saver.execute { files.write(left, paused) }
+            }
+            session = wantedSession
+        }
         broken.clear()
         setQueue(items, start) { it.copy(source = source) }
         if (state.value.shuffle) shuffle(items)
@@ -522,7 +538,7 @@ class PlayerImpl internal constructor(
         synchronized(lock) {
             isSaveScheduled = false
             val state = state.value
-            playback = SavedPlayback(settings.value, state.index, positionMs(), state.shuffle, state.repeat, state.selectedDeviceId)
+            playback = SavedPlayback(settings.value, state.index, positionMs(), state.shuffle, state.repeat, state.selectedDeviceId, session)
             queue = if (isQueueSaved) null else savedQueue()
             isQueueSaved = true
         }
@@ -541,19 +557,92 @@ class PlayerImpl internal constructor(
         val saved = files.readQueue()
         synchronized(lock) {
             if (isClosed || saved.tracks.isEmpty() || state.value.queue.isNotEmpty()) return
-            val items = newItems(saved.tracks)
-            val isShuffled = state.value.shuffle && saved.unshuffledOrder.sorted() == items.indices.toList()
-            unshuffled = if (isShuffled) saved.unshuffledOrder.map { items[it].key } else emptyList()
-            _state.value = state.value.copy(
-                queue = items,
-                index = playback.index.coerceIn(items.indices),
-                shuffle = isShuffled,
-                source = saved.source,
-            )
-            // A song that has to come from a server comes when it is asked for.
-            if (songs.isHere(items[state.value.index].track)) load(play = false, startMs = playback.positionMs) else unload(playback.positionMs)
+            restore(PausedQueue(saved, playback.index, playback.positionMs))
             updateNext()
             useSongs()
+        }
+    }
+
+    private fun restore(paused: PausedQueue) {
+        val saved = paused.queue
+        val items = newItems(saved.tracks)
+        val isShuffled = state.value.shuffle && saved.unshuffledOrder.sorted() == items.indices.toList()
+        unshuffled = if (isShuffled) saved.unshuffledOrder.map { items[it].key } else emptyList()
+        _state.value = state.value.copy(
+            queue = items,
+            index = paused.index.coerceIn(items.indices),
+            shuffle = isShuffled,
+            source = saved.source,
+        )
+        // A song that has to come from a server comes when it is asked for.
+        if (songs.isHere(items[state.value.index].track)) {
+            load(play = false, startMs = paused.positionMs)
+        } else {
+            unload(paused.positionMs)
+            engine.stop()
+        }
+    }
+
+    private fun pausedQueue() = PausedQueue(savedQueue(), state.value.index, positionMs())
+
+    private fun clear() {
+        broken.clear()
+        unshuffled = emptyList()
+        setQueue(emptyList(), -1) { it.copy(source = "") }
+        unload(0)
+        engine.stop()
+    }
+
+    /**
+     * Brings back the queue that was paused in the session [name] and keeps the current one for its own.
+     * What plays goes on, until something else is played.
+     */
+    fun openSession(name: String) {
+        synchronized(lock) {
+            wantedSession = name
+            if (wantsPlaying) return
+        }
+        onSaver { switchTo(name) }
+    }
+
+    private fun switchTo(name: String) {
+        val left: String?
+        val paused: PausedQueue
+        synchronized(lock) {
+            if (wantedSession != name || session == name || wantsPlaying) return
+            left = session
+            paused = pausedQueue()
+        }
+        if (left != null) files.write(left, paused)
+        val next = files.readPaused(name)
+        change {
+            // Something may have begun to play meanwhile.
+            if (wantedSession != name || session != left || wantsPlaying) return@change
+            session = name
+            isQueueSaved = false
+            broken.clear()
+            if (next == null || next.queue.tracks.isEmpty()) clear() else restore(next)
+        }
+    }
+
+    /** For a source that is gone. Its music stops. */
+    fun forgetSession(name: String) = onSaver {
+        change {
+            if (session != name) return@change
+            clear()
+            session = null
+        }
+        files.removePaused(name)
+    }
+
+    /** In the order of the calls, and not before the queue of the last run is there. */
+    private inline fun onSaver(crossinline action: () -> Unit) {
+        synchronized(lock) {
+            if (isClosed) return
+            saver.execute {
+                isRestored.await()
+                action()
+            }
         }
     }
 

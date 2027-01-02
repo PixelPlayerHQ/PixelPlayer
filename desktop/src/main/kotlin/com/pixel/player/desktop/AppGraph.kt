@@ -18,6 +18,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /** Everything that lives as long as the app, created in the order in which it is needed. */
@@ -40,6 +43,8 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
         SystemMedia(player) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
     }
 
+    private var accounts: List<String> = emptyList()
+
     init {
         StartTrace.mark("graph")
         scope.launch { app.isSystemMotionReduced = isMotionReduced() }
@@ -51,7 +56,19 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
             library.serversImpl.countPlay(track, reporter.isReported(track))
         }
         scope.launch(Dispatchers.Default) { counter.run() }
+        scope.launch {
+            combine(library.state, library.servers.state) { shown, servers ->
+                if (shown.isReady) Sources(servers[shown.source]?.server?.account.orEmpty(), servers.all.map { it.server.account }) else null
+            }.filterNotNull().distinctUntilChanged().collect { sources ->
+                (accounts - sources.all.toSet()).forEach(player::forgetSession)
+                accounts = sources.all
+                player.openSession(sources.shown)
+            }
+        }
     }
+
+    /** By the accounts of the servers, whose names nothing else ever gets. This Mac has an empty one. */
+    private data class Sources(val shown: String, val all: List<String>)
 
     override fun close() {
         settings.flush()

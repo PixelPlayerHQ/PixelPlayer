@@ -21,27 +21,28 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         // By the clock of the server, and early enough for what it saves right now.
         val now = now()
         val changedSince = lastMark?.let { listOf("MinDateLastSaved" to it) }.orEmpty()
+        val isComplete = readPages(
+            "Fields" to "MediaSources,Genres,Path,DateCreated", "SortBy" to "DateCreated,SortName", *changedSince.toTypedArray(),
+        ) { songs, total -> onPage(songs.map(::songOf), total) }
+        if (lastMark == null) return SongPass.Everything(now.takeIf { isComplete }, isComplete)
+        return SongPass.Changes(now, if (isComplete) get("/Users/$userId/Items", *SONGS, "Limit" to "0").total() else null)
+    }
+
+    /** Gives each song once. True if they are as many as the server says, and it says the same with every page. */
+    private suspend fun readPages(vararg parameters: Pair<String, String>, onPage: suspend (songs: List<JSONObject>, total: Int?) -> Unit): Boolean {
         val seen = HashSet<String>()
-        var total: Int
+        val totals = HashSet<Int?>()
         var start = 0
         do {
-            val page = get(
-                "/Users/$userId/Items",
-                *SONGS,
-                "Fields" to "MediaSources,Genres,Path,DateCreated",
-                "SortBy" to "DateCreated,SortName",
-                "StartIndex" to "$start",
-                "Limit" to "$PAGE",
-                *changedSince.toTypedArray(),
-            )
+            val page = get("/Users/$userId/Items", *SONGS, *parameters, "StartIndex" to "$start", "Limit" to "$PAGE")
             val items = page.items()
-            total = page.optInt("TotalRecordCount", 0)
+            val total = page.total().also(totals::add)
             start += items.size
             val new = items.filter { seen.add(it.optString("Id")) }
-            if (new.isNotEmpty()) onPage(new.map(::songOf), total)
-        } while (items.isNotEmpty() && start < total)
-        if (lastMark == null) return SongPass.Everything(now, isComplete = seen.size >= total)
-        return SongPass.Changes(now, get("/Users/$userId/Items", *SONGS, "Limit" to "0").optInt("TotalRecordCount", 0))
+            if (new.isNotEmpty()) onPage(new, total)
+            // Without a new one, the server does not know the start.
+        } while (new.isNotEmpty() && (total == null || start < total))
+        return totals.singleOrNull() == seen.size
     }
 
     private suspend fun now(): String {
@@ -107,13 +108,7 @@ internal class JellyfinClient(private val http: Http, private val server: Server
     }
 
     override suspend fun favorites(): Set<String> = buildSet {
-        var start = 0
-        do {
-            val page = get("/Users/$userId/Items", *SONGS, "Filters" to "IsFavorite", "StartIndex" to "$start", "Limit" to "$PAGE")
-            val items = page.items()
-            items.mapTo(this) { it.optString("Id") }
-            start += items.size
-        } while (items.isNotEmpty() && start < page.optInt("TotalRecordCount", 0))
+        readPages("Filters" to "IsFavorite") { songs, _ -> songs.mapTo(this) { it.optString("Id") } }
     }
 
     override suspend fun setFavorite(songId: String, isFavorite: Boolean) {
@@ -218,6 +213,9 @@ internal class JellyfinClient(private val http: Http, private val server: Server
                 },
             )
         }
+
+        /** Null if the server does not tell, which is not the same as none. */
+        private fun JSONObject.total(): Int? = if (has("TotalRecordCount")) optInt("TotalRecordCount") else null
 
         private fun JSONObject.items(): List<JSONObject> =
             (optJSONArray("Items") ?: throw ServerException(ServerProblem.NotA(ServerKind.Jellyfin))).jsonObjects()

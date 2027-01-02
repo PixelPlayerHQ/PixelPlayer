@@ -187,6 +187,27 @@ class ServerClientTest {
     }
 
     @Test
+    fun `Jellyfin only calls its songs complete when their number is right`() = runBlocking<Unit> {
+        jellyfin.fill(1_200)
+        val client = clientOf(ServerKind.Jellyfin, jellyfin)
+        // Without a total, it still has to be asked for more.
+        jellyfin.tellsTotals = false
+        val whole = client.read()
+        assertThat(whole.songs).hasSize(1_200)
+        assertThat((whole.pass as SongPass.Everything).isComplete).isFalse()
+        assertThat(whole.pass.mark).isNull()
+        val changes = client.read("2026-01-01T00:00:00Z").pass as SongPass.Changes
+        assertThat(changes.total as Int?).isNull()
+
+        jellyfin.tellsTotals = true
+        jellyfin.listsUpTo = 500
+        val cut = client.read()
+        assertThat(cut.songs).hasSize(500)
+        assertThat((cut.pass as SongPass.Everything).isComplete).isFalse()
+        assertThat(cut.pass.mark).isNull()
+    }
+
+    @Test
     fun `Jellyfin only reads what was saved since the last time`() = runBlocking<Unit> {
         jellyfin.fill(40)
         val client = clientOf(ServerKind.Jellyfin, jellyfin)

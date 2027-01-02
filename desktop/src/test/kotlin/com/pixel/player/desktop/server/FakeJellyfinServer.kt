@@ -12,6 +12,9 @@ internal class FakeJellyfinServer : FakeMusicServer() {
     val tokens: MutableSet<String> = Collections.synchronizedSet(HashSet())
     private val signIns = AtomicInteger()
 
+    /** Whether its lists say how long they are. */
+    @Volatile var tellsTotals = true
+
     /** All tokens expire after so many more requests. Never if negative. */
     val requestsLeft = AtomicInteger(-1)
 
@@ -76,10 +79,11 @@ internal class FakeJellyfinServer : FakeMusicServer() {
         val found = songs.filter { it.savedAt >= since && (parameters["Filters"] != "IsFavorite" || it.id in favorites) }
         val start = parameters["StartIndex"]?.toInt() ?: 0
         if (start >= failsAfter) return null
-        return list(found.drop(start).take(parameters.getValue("Limit").toInt()).map(::json)).put("TotalRecordCount", found.size)
+        val page = list(found.take(listsUpTo).drop(start).take(parameters.getValue("Limit").toInt()).map(::json))
+        return if (tellsTotals) page.put("TotalRecordCount", found.size) else page
     }
 
-    private fun list(items: List<JSONObject>) = JSONObject().put("Items", JSONArray(items)).put("TotalRecordCount", items.size)
+    private fun list(items: List<JSONObject>) = JSONObject().put("Items", JSONArray(items)).apply { if (tellsTotals) put("TotalRecordCount", items.size) }
 
     private fun json(song: FakeSong): JSONObject {
         val audio = JSONObject().put("Type", "Audio").put("Codec", "flac").put("SampleRate", 96_000).put("BitDepth", 24).put("Channels", 2).put("BitRate", 900_000)

@@ -59,9 +59,9 @@ internal sealed interface SongPass {
 
     /** Nothing was read, because nothing changed. */
     class Unchanged(override val mark: String) : SongPass
-    /** Only what changed was read. [total] is how many songs there are now. */
-    class Changes(override val mark: String, val total: Int) : SongPass
-    /** Everything was read. If it [isComplete], other songs are not on the server any more. */
+    /** Only what changed was read. [total] is how many songs there are now, null if that is not certain. */
+    class Changes(override val mark: String, val total: Int?) : SongPass
+    /** Everything that the server listed was read. Only if that [isComplete] are other songs gone. */
     class Everything(override val mark: String?, val isComplete: Boolean) : SongPass
 }
 

@@ -342,35 +342,40 @@ public class Systems {
         return output;
     }
 
+    /**
+     * Where the song is a second after it goes on from [from]. A device without hardware can take two
+     * seconds until it asks for anything.
+     */
+    private static long second(long engine, long from) throws Exception {
+        long start = System.nanoTime(), position;
+        while ((position = NativeBridge.position(engine)) < from + 50) {
+            check(position >= from - 50 && System.nanoTime() - start < 4_000_000_000L, position + " ms after " + from);
+            Thread.sleep(5);
+        }
+        Thread.sleep(1_000);
+        long later = NativeBridge.position(engine);
+        check(later > position + 800 && later < position + 1_200, later + " ms a second after " + position);
+        return later;
+    }
+
     private static void sound(Path songs) {
         step("sound", () -> {
             long engine = NativeBridge.open(!IS_CI);
             String before = devices(engine);
             if (before.isEmpty()) return "no device";
             NativeBridge.play(engine, 1, utf8(songs.resolve("g.flac").toString()), 0, 0, 0, 0, false);
-            long start = System.nanoTime();
-            StringBuilder way = new StringBuilder();
-            for (int i = 0; i < 6; i++) {
-                Thread.sleep(250);
-                way.append(NativeBridge.position(engine)).append(" ");
-            }
-            if (IS_LINUX && IS_CI) System.out.println(run("pactl", "list", "sink-inputs") + run("pactl", "list", "sinks") + run("pactl", "list", "clients"));
-            long position = NativeBridge.position(engine);
-            String result = before + "at " + way + "ms after " + (System.nanoTime() - start) / 1_000_000 + ", " + events(engine);
-            check(position > 900 && position < 1_600, result);
+            long position = second(engine, 0);
+            String result = before + "at " + position + " ms, " + events(engine);
             if (IS_LINUX && IS_CI) {
                 String module = run("pactl", "load-module", "module-null-sink", "sink_name=headphones", "sink_properties=device.description=Headphones", "rate=96000");
                 run("pactl", "set-default-sink", "headphones");
-                Thread.sleep(1_000);
-                long moved = NativeBridge.position(engine);
-                String there = run("pactl", "list", "short", "sink-inputs");
+                long moved = second(engine, NativeBridge.position(engine));
                 String plugged = events(engine);
-                check(moved > position + 700 && moved < position + 1_300 && plugged.contains("headphones"), moved + " " + plugged + there);
+                check(plugged.contains("headphones"), plugged + run("pactl", "list", "short", "sink-inputs"));
                 run("pactl", "unload-module", module);
-                Thread.sleep(1_000);
-                long back = NativeBridge.position(engine);
+                long back = second(engine, NativeBridge.position(engine));
                 String unplugged = events(engine);
-                check(back > moved + 700 && !devices(engine).contains("headphones"), back + " " + unplugged);
+                check(!devices(engine).contains("headphones") && unplugged.contains("device"), unplugged);
                 result += "| plugged in: at " + moved + ", " + plugged + "| taken out: at " + back + ", " + unplugged;
             }
             NativeBridge.close(engine);

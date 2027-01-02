@@ -37,6 +37,8 @@ FFMPEG_OPTIONS=(
   --enable-decoder=pcm_f32le,pcm_f32be,pcm_f64le,pcm_f64be,pcm_alaw,pcm_mulaw
 )
 
+CPP=(-std=c++17 -fno-exceptions -fno-rtti)
+
 # What the systems differ in:
 #   TARGET    flags of every compilation and link
 #   FLAGS     flags for our own sources
@@ -172,7 +174,7 @@ compile() {
     for source in "$folder"/*.c "$folder"/*.cpp "$folder"/*.mm; do
       [[ -f $source ]] || continue
       local standard=()
-      [[ $source != *.c ]] && standard=(-std=c++17 -fno-exceptions -fno-rtti)
+      [[ $source != *.c ]] && standard=("${CPP[@]}")
       [[ $source == *.mm ]] && standard+=(-fobjc-arc)
       clang "${TARGET[@]}" ${standard[@]+"${standard[@]}"} -g -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
         -Isrc -isystem "$BUILD/ffmpeg/include" -isystem "$BUILD/downloads" -isystem "$JNI" -isystem "$JNI/$JNI_SYSTEM" \
@@ -227,7 +229,7 @@ build_trial() {
       ;;
   esac
   mkdir -p "$BUILD/trial"
-  clang++ "${TARGET[@]}" "${FLAGS[@]}" ${flags[@]+"${flags[@]}"} -std=c++17 -fno-exceptions -O2 -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
+  clang++ "${TARGET[@]}" "${FLAGS[@]}" ${flags[@]+"${flags[@]}"} "${CPP[@]}" -O2 -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
     -isystem "$JNI" -isystem "$JNI/$JNI_SYSTEM" -shared trial/trial.cpp trial/$SYSTEM.cpp "${links[@]}" -o "$out"
 }
 
@@ -258,7 +260,7 @@ start_sound_server() {
 run_stress() {
   local out=$BUILD/stress-$1 sanitizer=(-fsanitize="$1" -fno-omit-frame-pointer)
   compile "$out" -O1 "${sanitizer[@]}"
-  clang++ "${TARGET[@]}" "${FLAGS[@]}" -std=c++17 -g -O1 "${sanitizer[@]}" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp test/$SYSTEM/devices.cpp \
+  clang++ "${TARGET[@]}" "${FLAGS[@]}" "${CPP[@]}" -g -O1 "${sanitizer[@]}" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp test/$SYSTEM/devices.cpp \
     "$out"/*.o "${LIBRARIES[@]}" "${LINK[@]}" -o "$out/stress.exe"
   make_songs
   start_sound_server

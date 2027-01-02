@@ -6,8 +6,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -54,11 +58,13 @@ fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
 
     val isMini = app.mode == WindowMode.Mini
     val current = if (isMini) mini else main
+    val toggleFullScreen = { main.placement = if (main.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen }
+    SideEffect { app.window = WindowCommands(isFullScreen = main.placement == WindowPlacement.Fullscreen, toggleFullScreen, onQuit) }
     if (Host.isMac) {
         MenuBar(
             app,
             isFullScreen = main.placement == WindowPlacement.Fullscreen,
-            onFullScreen = { main.placement = if (main.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen },
+            onFullScreen = toggleFullScreen,
             onMinimize = { current.isMinimized = true },
             onZoom = { main.placement = if (main.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized },
             onClose = if (isMini) app::restore else onQuit,
@@ -100,10 +106,18 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
     LaunchedEffect(app, isFocused) { if (isFocused) app.isSystemMotionReduced = isMotionReduced() }
     WindowBackground(colors[ColorRole.Shell])
     WindowAppearance(if (colors.isDark) WindowAppearanceMode.Dark else WindowAppearanceMode.Light)
+    var captions by remember { mutableStateOf(Captions()) }
     AppTheme(app, colors) {
         WindowScaffold(
-            // Empty: the content draws its own toolbar. Its height centres the traffic lights.
-            titleBar = { Spacer(Modifier.fillMaxWidth().height(titleBarHeight(app))) },
+            titleBar = {
+                if (Host.isMac) {
+                    // Empty: the content draws its own toolbar. Its height centres the traffic lights.
+                    Spacer(Modifier.fillMaxWidth().height(titleBarHeight(app)))
+                } else {
+                    val metrics = WindowMetrics.of(LocalWindowInfo.current.containerDpSize, isSidebarCollapsed = false)
+                    CaptionButtons(app, metrics, app.hasMusic(), onPlaced = { captions = it })
+                }
+            },
             titleBarPlacement = TitleBarPlacement.Overlay(passThroughToContent = true),
         ) {
             val window = checkNotNull(LocalTaoWindow.current) { "Not in a window" }
@@ -112,6 +126,7 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
             CompositionLocalProvider(
                 LocalWindowDrag provides Modifier.windowDragArea(),
                 LocalSystemLayers provides layers,
+                LocalCaptions provides captions,
             ) { AppContent(app) }
         }
     }

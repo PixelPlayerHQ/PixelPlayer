@@ -109,6 +109,7 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
     Volume("M3 9h4l5-4v14l-5-4H3ZM15.5 9q2.5 3 0 6m3-9q5 6 0 12", isDirected = true),
     Mute("M3 9h4l5-4v14l-5-4H3ZM16.5 9.5l5 5m0-5-5 5", isDirected = true),
     Grip("M5 9.5h14M5 14.5h14"),
+    Lines("M4 6.5h16M4 12h16M4 17.5h16"),
     Bars("M3 10v4m4.5-8v12M12 3v18m4.5-14v10m4.5-7v4"),
     Sort("M3 6h18M3 12h12M3 18h6", isDirected = true),
     Reset("M4.3 9a8 8 0 1 1 .5 7M4 4v5h5"),

@@ -12,6 +12,7 @@ internal object SlovakTexts : Texts() {
     override val SearchResults get() = "Výsledky hľadania"
     override val SearchLibrary get() = "Hľadať v knižnici"
     override val ClearSearch get() = "Vymazať hľadanie"
+    override val MainMenu get() = "Hlavná ponuka"
     override val ToggleSidebar get() = "Zobraziť alebo skryť postranný panel"
     override val Back get() = "Späť"
     override val Forward get() = "Dopredu"
@@ -188,7 +189,7 @@ internal object SlovakTexts : Texts() {
 
     override val MusicFolders get() = "Priečinky s hudbou"
     override val ThisMac get() = "Tento Mac"
-    override val ThisComputer get() = "Tento počítač"
+    override val ThisComputer get() = "Toto PC"
     override val AddMusicFolder get() = "Pridať priečinok s hudbou"
     override val ScanAgain get() = "Vyhľadať nové skladby"
     override val Settings get() = "Nastavenia"

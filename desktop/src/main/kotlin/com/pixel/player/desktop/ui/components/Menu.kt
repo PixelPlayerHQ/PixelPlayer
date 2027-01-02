@@ -122,10 +122,13 @@ class Menus {
     var lastAnchor: Rect = Rect.Zero
         private set
 
-    /** [anchor] in root coordinates. An empty rectangle at the pointer makes a context menu. */
-    fun open(anchor: Rect, entries: List<MenuEntry>) {
+    /**
+     * [anchor] in root coordinates. An empty rectangle at the pointer makes a context menu. The main
+     * menu of the app is wider and ends where its button does.
+     */
+    fun open(anchor: Rect, entries: List<MenuEntry>, isMain: Boolean = false) {
         lastAnchor = anchor
-        current = Menu(anchor, entries)
+        current = Menu(anchor, entries, isMain)
     }
 
     fun openAt(position: Offset, entries: List<MenuEntry>) = open(Rect(position, Size.Zero), entries)
@@ -134,7 +137,7 @@ class Menus {
         current = null
     }
 
-    internal class Menu(val anchor: Rect, val entries: List<MenuEntry>)
+    internal class Menu(val anchor: Rect, val entries: List<MenuEntry>, val isMain: Boolean)
 
     private companion object {
         const val FRESH_NANOS = 300_000_000L
@@ -191,7 +194,7 @@ private fun MenuSurface(floating: Floating<Menus.Menu>, onChoose: (MenuEntry.Ite
                 val placeable = measurable.measure(
                     constraints.copy(minWidth = 0, minHeight = 0, maxHeight = constraints.maxHeight * 9 / 10),
                 )
-                val x = (if (layoutDirection.isMirrored) menu.anchor.right.roundToInt() - placeable.width else menu.anchor.left.roundToInt())
+                val x = (if (layoutDirection.isMirrored != menu.isMain) menu.anchor.right.roundToInt() - placeable.width else menu.anchor.left.roundToInt())
                     .coerceIn(margin, (constraints.maxWidth - placeable.width - margin).coerceAtLeast(margin))
                 val below = menu.anchor.bottom.roundToInt() + gap
                 val fitsBelow = below + placeable.height + margin <= constraints.maxHeight
@@ -222,7 +225,7 @@ private fun MenuSurface(floating: Floating<Menus.Menu>, onChoose: (MenuEntry.Ite
             .pointerInput(Unit) { awaitEachGesture { awaitPointerEvent().changes.forEach { it.consume() } } }
             .padding(6.dp)
             .width(IntrinsicSize.Max)
-            .widthIn(min = if (hasChecks) CheckedWidth else 178.dp, max = if (hasChecks) CheckedWidth else 328.dp)
+            .widthIn(min = if (menu.isMain) MainWidth else if (hasChecks) CheckedWidth else 178.dp, max = if (hasChecks) CheckedWidth else 328.dp)
             .verticalScroll(rememberScrollState()),
     ) {
         menu.entries.forEach { entry ->
@@ -322,5 +325,8 @@ private val MenuItemCorners = Corners(10.dp)
 
 /** What a menu of 240 with choices leaves for them. */
 private val CheckedWidth = 228.dp
+
+/** The main menu is 280 with its edges. */
+private val MainWidth = 268.dp
 private val PopupShadow = Shadow(radius = 32.dp, color = Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 10.dp))
 private val PopupEdgeShadow = Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.07f), offset = DpOffset(0.dp, 1.dp))

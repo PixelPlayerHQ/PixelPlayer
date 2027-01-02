@@ -12,6 +12,7 @@ internal object NorwegianTexts : Texts() {
     override val SearchResults get() = "Søkeresultater"
     override val SearchLibrary get() = "Søk i biblioteket"
     override val ClearSearch get() = "Tøm søket"
+    override val MainMenu get() = "Hovedmeny"
     override val ToggleSidebar get() = "Vis eller skjul sidepanelet"
     override val Back get() = "Tilbake"
     override val Forward get() = "Fram"
@@ -185,7 +186,7 @@ internal object NorwegianTexts : Texts() {
 
     override val MusicFolders get() = "Musikkmapper"
     override val ThisMac get() = "Denne Macen"
-    override val ThisComputer get() = "Denne datamaskinen"
+    override val ThisComputer get() = "Denne PC-en"
     override val AddMusicFolder get() = "Legg til musikkmappe"
     override val ScanAgain get() = "Se etter nye sanger"
     override val Settings get() = "Innstillinger"

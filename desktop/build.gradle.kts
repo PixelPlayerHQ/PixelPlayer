@@ -220,6 +220,15 @@ val appIcon = tasks.register<Exec>("appIcon") {
     commandLine("/bin/bash", "-c", script, "appIcon", source.path, iconset.path, icon.path)
 }
 
+// Writes src/main/icon/icon-windows.ico anew. It is checked in, because it changes only with the picture.
+tasks.register<JavaExec>("windowsIcon") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.WindowsIconKt"
+    args("src/main/icon/icon-windows.svg", "src/main/icon/icon-windows.ico")
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 // The packaged apps have it in their bundle. From here the process sets it itself.
 if (isMac) tasks.withType<JavaExec>().named { it == "run" }.configureEach {
     dependsOn(appIcon)
@@ -270,6 +279,7 @@ nucleus.application {
             }
         }
         windows {
+            iconFile = file("src/main/icon/icon-windows.ico")
             nsis {
                 // For one person, so it asks for no administrator.
                 oneClick = false
@@ -280,7 +290,7 @@ nucleus.application {
             }
         }
         linux {
-            iconFile = file("src/main/icon/icon.png")
+            iconFile = file("src/main/icon/icon-linux.png")
             appCategory = "AudioVideo;Audio;Player"
             appImage {
                 genericName = "Music player"

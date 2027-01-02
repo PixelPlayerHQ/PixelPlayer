@@ -12,6 +12,7 @@ internal object TurkishTexts : Texts() {
     override val SearchResults get() = "Arama sonuçları"
     override val SearchLibrary get() = "Kitaplıkta ara"
     override val ClearSearch get() = "Aramayı temizle"
+    override val MainMenu get() = "Ana menü"
     override val ToggleSidebar get() = "Kenar çubuğunu göster/gizle"
     override val Back get() = "Geri"
     override val Forward get() = "İleri"

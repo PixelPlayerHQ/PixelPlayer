@@ -12,6 +12,7 @@ internal object KoreanTexts : Texts() {
     override val SearchResults get() = "검색 결과"
     override val SearchLibrary get() = "라이브러리 검색"
     override val ClearSearch get() = "검색어 지우기"
+    override val MainMenu get() = "기본 메뉴"
     override val ToggleSidebar get() = "사이드바 보기/가리기"
     override val Back get() = "뒤로"
     override val Forward get() = "앞으로"
@@ -187,7 +188,7 @@ internal object KoreanTexts : Texts() {
 
     override val MusicFolders get() = "음악 폴더"
     override val ThisMac get() = "이 Mac"
-    override val ThisComputer get() = "이 컴퓨터"
+    override val ThisComputer get() = "이 PC"
     override val AddMusicFolder get() = "음악 폴더 추가"
     override val ScanAgain get() = "새로운 곡 찾기"
     override val Settings get() = "설정"

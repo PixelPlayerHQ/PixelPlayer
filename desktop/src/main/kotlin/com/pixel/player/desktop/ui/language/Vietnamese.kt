@@ -12,6 +12,7 @@ internal object VietnameseTexts : Texts() {
     override val SearchResults get() = "Kết quả tìm kiếm"
     override val SearchLibrary get() = "Tìm trong thư viện"
     override val ClearSearch get() = "Xóa tìm kiếm"
+    override val MainMenu get() = "Menu chính"
     override val ToggleSidebar get() = "Hiện hoặc ẩn thanh bên"
     override val Back get() = "Quay lại"
     override val Forward get() = "Tiến"
@@ -187,7 +188,7 @@ internal object VietnameseTexts : Texts() {
 
     override val MusicFolders get() = "Thư mục nhạc"
     override val ThisMac get() = "Mac này"
-    override val ThisComputer get() = "Máy tính này"
+    override val ThisComputer get() = "PC này"
     override val AddMusicFolder get() = "Thêm thư mục nhạc"
     override val ScanAgain get() = "Tìm bài hát mới"
     override val Settings get() = "Cài đặt"

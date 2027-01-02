@@ -12,6 +12,7 @@ internal object IndonesianTexts : Texts() {
     override val SearchResults get() = "Hasil penelusuran"
     override val SearchLibrary get() = "Cari di pustaka"
     override val ClearSearch get() = "Hapus pencarian"
+    override val MainMenu get() = "Menu utama"
     override val ToggleSidebar get() = "Tampilkan atau sembunyikan bar samping"
     override val Back get() = "Kembali"
     override val Forward get() = "Maju"
@@ -187,7 +188,7 @@ internal object IndonesianTexts : Texts() {
 
     override val MusicFolders get() = "Folder musik"
     override val ThisMac get() = "Mac ini"
-    override val ThisComputer get() = "Komputer ini"
+    override val ThisComputer get() = "PC ini"
     override val AddMusicFolder get() = "Tambahkan folder musik"
     override val ScanAgain get() = "Cari lagu baru"
     override val Settings get() = "Pengaturan"

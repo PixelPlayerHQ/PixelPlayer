@@ -12,6 +12,7 @@ internal object CzechTexts : Texts() {
     override val SearchResults get() = "Výsledky hledání"
     override val SearchLibrary get() = "Hledat v knihovně"
     override val ClearSearch get() = "Vymazat hledání"
+    override val MainMenu get() = "Hlavní nabídka"
     override val ToggleSidebar get() = "Zobrazit nebo skrýt boční panel"
     override val Back get() = "Zpět"
     override val Forward get() = "Vpřed"
@@ -188,7 +189,7 @@ internal object CzechTexts : Texts() {
 
     override val MusicFolders get() = "Složky s hudbou"
     override val ThisMac get() = "Tento Mac"
-    override val ThisComputer get() = "Tento počítač"
+    override val ThisComputer get() = "Toto PC"
     override val AddMusicFolder get() = "Přidat složku s hudbou"
     override val ScanAgain get() = "Vyhledat nové skladby"
     override val Settings get() = "Nastavení"

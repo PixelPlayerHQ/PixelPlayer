@@ -12,6 +12,8 @@ internal object GermanTexts : Texts() {
     override val SearchResults get() = "Suchergebnisse"
     override val SearchLibrary get() = "Bibliothek durchsuchen"
     override val ClearSearch get() = "Suche löschen"
+    override val MainMenu get() = "Hauptmenü"
+    override val ControlKey get() = "Strg"
     override val ToggleSidebar get() = "Seitenleiste ein-/ausblenden"
     override val Back get() = "Zurück"
     override val Forward get() = "Vorwärts"
@@ -187,7 +189,7 @@ internal object GermanTexts : Texts() {
 
     override val MusicFolders get() = "Musikordner"
     override val ThisMac get() = "Dieser Mac"
-    override val ThisComputer get() = "Dieser Computer"
+    override val ThisComputer get() = "Dieser PC"
     override val AddMusicFolder get() = "Musikordner hinzufügen"
     override val ScanAgain get() = "Nach neuen Songs suchen"
     override val Settings get() = "Einstellungen"

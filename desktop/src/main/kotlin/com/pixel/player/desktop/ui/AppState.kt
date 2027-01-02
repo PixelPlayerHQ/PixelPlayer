@@ -72,6 +72,13 @@ class AppState(
     /** The cover of the playing song in the footer, from which the full window player opens. */
     val footerCover = Anchor()
     val door = StageDoor(isOpen = false)
+
+    /** The buttons of the main menu in the library and in the full window player. F10 opens it too. */
+    val menuButton = Anchor()
+    val stageMenuButton = Anchor()
+
+    /** What the main window does for menus and keys. Null without one. */
+    var window: WindowCommands? by mutableStateOf(null)
     val notices = Notices()
     val playlists = PlaylistActions(this, scope, pickPlaylist, pickPlaylistTarget)
     val servers = ServerActions(this, scope)
@@ -295,6 +302,8 @@ class AppState(
     }
 
     fun toggleMini() = if (mode == WindowMode.Mini) restore() else openMini()
+
+    fun toggleSidebar() = settings.update { copy(isSidebarCollapsed = !isSidebarCollapsed) }
 
     fun togglePanel() = settings.update { copy(panel = if (panel == null) PanelTab.Queue else null) }
 

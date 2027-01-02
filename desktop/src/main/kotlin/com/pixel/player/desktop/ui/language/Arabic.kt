@@ -12,6 +12,7 @@ internal object ArabicTexts : Texts() {
     override val SearchResults get() = "نتائج البحث"
     override val SearchLibrary get() = "البحث في المكتبة"
     override val ClearSearch get() = "مسح البحث"
+    override val MainMenu get() = "القائمة الرئيسية"
     override val ToggleSidebar get() = "إظهار الشريط الجانبي أو إخفاؤه"
     override val Back get() = "رجوع"
     override val Forward get() = "للأمام"

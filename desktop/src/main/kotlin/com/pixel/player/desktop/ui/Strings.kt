@@ -33,7 +33,11 @@ open class Texts {
     open val Library get() = "Library"
     open val SearchResults get() = "Search results"
     open val SearchLibrary get() = "Search library"
-    val SearchShortcut get() = if (Host.isMac) "⌘ K" else "Ctrl K"
+    val SearchShortcut get() = if (Host.isMac) "⌘ K" else command("F")
+    /** How a shortcut is written where the keys have words on them. */
+    fun command(key: String) = "$ControlKey+$key"
+    protected open val ControlKey get() = "Ctrl"
+    open val MainMenu get() = "Main menu"
     open val ClearSearch get() = "Clear search"
     open val ToggleSidebar get() = "Toggle sidebar"
     open val Back get() = "Back"
@@ -241,7 +245,8 @@ open class Texts {
     open val MusicFolders get() = "Music folders"
     val ThisDevice get() = if (Host.isMac) ThisMac else ThisComputer
     protected open val ThisMac get() = "This Mac"
-    protected open val ThisComputer get() = "This computer"
+    /** Short, because it stands beside the gear in the narrowest sidebar. */
+    protected open val ThisComputer get() = "This PC"
     open val AddMusicFolder get() = "Add music folder"
     open val ScanAgain get() = "Look for new songs"
     open val Settings get() = "Settings"

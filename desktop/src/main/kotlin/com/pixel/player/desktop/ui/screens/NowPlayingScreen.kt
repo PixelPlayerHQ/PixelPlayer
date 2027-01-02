@@ -42,10 +42,13 @@ internal class StageSizes(val metrics: WindowMetrics) {
 
     val record: Dp = width * 0.47f
     val edge: Dp = (width * 0.04f).coerceIn(32.dp, 82.dp)
-    val header: Dp = if (isShort) 68.dp else (height * 0.1f).coerceIn(72.dp, 104.dp)
+    val header: Dp = headerHeight(metrics)
     val transport: Dp = (height * 0.08f).coerceIn(52.dp, 82.dp)
     val bottom: Dp = height * if (isShort) 0.04f else 0.05f
 }
+
+/** Of both halves, which the buttons of the window are centred in. */
+internal fun headerHeight(metrics: WindowMetrics): Dp = if (metrics.isShort) 68.dp else (metrics.window.height * 0.1f).coerceIn(72.dp, 104.dp)
 
 /** Small things on the picture that are not there yet on the way to the player. */
 internal fun Modifier.arriving(light: AnimatedFloat, rise: AnimatedFloat? = null): Modifier = graphicsLayer {

@@ -12,6 +12,7 @@ internal object RussianTexts : Texts() {
     override val SearchResults get() = "Результаты поиска"
     override val SearchLibrary get() = "Поиск в медиатеке"
     override val ClearSearch get() = "Очистить поиск"
+    override val MainMenu get() = "Главное меню"
     override val ToggleSidebar get() = "Боковое меню"
     override val Back get() = "Назад"
     override val Forward get() = "Вперёд"
@@ -189,7 +190,7 @@ internal object RussianTexts : Texts() {
 
     override val MusicFolders get() = "Папки с музыкой"
     override val ThisMac get() = "Этот Mac"
-    override val ThisComputer get() = "Этот компьютер"
+    override val ThisComputer get() = "Этот ПК"
     override val AddMusicFolder get() = "Добавить папку с музыкой"
     override val ScanAgain get() = "Найти новые треки"
     override val Settings get() = "Настройки"

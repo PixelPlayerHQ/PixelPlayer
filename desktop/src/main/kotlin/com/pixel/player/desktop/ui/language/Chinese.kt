@@ -12,6 +12,7 @@ internal object ChineseTexts : Texts() {
     override val SearchResults get() = "搜索结果"
     override val SearchLibrary get() = "搜索音乐库"
     override val ClearSearch get() = "清除搜索"
+    override val MainMenu get() = "主菜单"
     override val ToggleSidebar get() = "显示或隐藏边栏"
     override val Back get() = "返回"
     override val Forward get() = "前进"

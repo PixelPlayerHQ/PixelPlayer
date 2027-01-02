@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.library.canReadFolder
 import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
@@ -53,6 +55,7 @@ import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.captionStart
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
@@ -129,8 +132,12 @@ internal class FolderIntake(private val app: AppState, private val scope: Corout
 private fun Header() {
     Box(Modifier.fillMaxWidth().height(HeaderHeight).then(LocalWindowDrag.current)) {
         Row(
-            // As high as the room of the traffic lights, whose middle it shares.
-            Modifier.padding(start = WindowMetrics.TrafficLights.width + 18.dp).height(WindowMetrics.TrafficLights.height),
+            if (Host.isMac) {
+                // As high as the room of the traffic lights, whose middle it shares.
+                Modifier.padding(start = WindowMetrics.TrafficLights.width + 18.dp).height(WindowMetrics.TrafficLights.height)
+            } else {
+                Modifier.padding(start = captionStart(18.dp)).fillMaxHeight()
+            },
             Arrangement.spacedBy(8.dp),
             Alignment.CenterVertically,
         ) {
@@ -234,4 +241,4 @@ private fun Modifier.dropOutline(isOn: Boolean): Modifier {
     }
 }
 
-private val HeaderHeight = 72.dp
+private val HeaderHeight = WindowMetrics.FirstRunHeader

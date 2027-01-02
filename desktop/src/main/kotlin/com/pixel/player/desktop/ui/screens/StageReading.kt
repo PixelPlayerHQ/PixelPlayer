@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -20,10 +21,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.player.PlayerState
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
@@ -34,6 +37,7 @@ import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.captionEnd
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.PillButton
@@ -51,6 +55,7 @@ import com.pixel.player.desktop.ui.lyrics.rememberLyrics
 import com.pixel.player.desktop.ui.queue.QueueList
 import com.pixel.player.desktop.ui.queue.QueueSizes
 import com.pixel.player.desktop.ui.queue.UpNextHeader
+import com.pixel.player.desktop.ui.shell.MainMenuButton
 import com.pixel.player.desktop.ui.shell.MuteButton
 import com.pixel.player.desktop.ui.shell.ToLyrics
 import com.pixel.player.desktop.ui.shell.ToQueue
@@ -101,8 +106,11 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
 private fun Header(app: AppState, playback: PlayerState, tab: PanelTab, sizes: StageSizes, modifier: Modifier) {
     val text = ColorRole.StageText.producer()
     val fill = ColorRole.StageButton.producer()
+    val isTight = !Host.isMac && sizes.metrics.isMedium
+    val toolGap = if (isTight) 8.dp else 10.dp
+    val beside = (captionEnd(sizes.edge) - sizes.edge).coerceAtLeast(0.dp)
     Row(
-        modifier.fillMaxWidth().height(sizes.header).then(LocalWindowDrag.current),
+        modifier.fillMaxWidth().padding(end = beside).height(sizes.header).then(LocalWindowDrag.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -111,23 +119,24 @@ private fun Header(app: AppState, playback: PlayerState, tab: PanelTab, sizes: S
             tab,
             { app.nowPlayingTab = it },
             height = 40.dp,
-            padding = if (sizes.metrics.isNarrow) 18.dp else 24.dp,
+            padding = if (isTight) 12.dp else if (sizes.metrics.isNarrow) 18.dp else 24.dp,
             style = Type.Tab.copy(fontSize = 15.sp),
             selectedStyle = Type.TabSelected.copy(fontSize = 15.sp),
         )
         val output = playback.outputName
         val anchor = rememberAnchor()
         val openOutputs = { app.menus.open(anchor.bounds, app.outputMenu()) }
-        Row(Modifier.weight(1f), Arrangement.spacedBy(10.dp, Alignment.End), Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(toolGap, Alignment.End), Alignment.CenterVertically) {
             if (sizes.metrics.isMedium) {
                 IconButton(
                     Glyph.Computer, Strings.output(output), openOutputs, anchor.modifier,
                     size = DpSize(40.dp, 38.dp), iconSize = 18.dp, color = text, fill = fill,
                 )
             } else {
-                PillButton(output, openOutputs, text, anchor.modifier.weight(1f, fill = false), glyph = Glyph.Computer, fill = fill)
+                PillButton(output, openOutputs, text, anchor.modifier.weight(1f, fill = false).widthIn(max = if (Host.isMac) Dp.Unspecified else 190.dp), glyph = Glyph.Computer, fill = fill)
             }
             IconButton(Glyph.Mini, Strings.MiniPlayer, app::openMini, size = SmallTarget, iconSize = 21.dp, color = text, fill = fill)
+            if (!Host.isMac) MainMenuButton(app, SmallTarget, app.stageMenuButton, text, fill)
         }
     }
 }

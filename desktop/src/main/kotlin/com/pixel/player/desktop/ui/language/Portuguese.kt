@@ -12,6 +12,7 @@ internal object PortugueseTexts : Texts() {
     override val SearchResults get() = "Resultados da busca"
     override val SearchLibrary get() = "Buscar na biblioteca"
     override val ClearSearch get() = "Limpar busca"
+    override val MainMenu get() = "Menu principal"
     override val ToggleSidebar get() = "Mostrar ou ocultar a barra lateral"
     override val Back get() = "Voltar"
     override val Forward get() = "Avançar"
@@ -186,7 +187,7 @@ internal object PortugueseTexts : Texts() {
 
     override val MusicFolders get() = "Pastas de música"
     override val ThisMac get() = "Este Mac"
-    override val ThisComputer get() = "Este computador"
+    override val ThisComputer get() = "Este PC"
     override val AddMusicFolder get() = "Adicionar pasta de música"
     override val ScanAgain get() = "Procurar músicas novas"
     override val Settings get() = "Ajustes"

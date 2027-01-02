@@ -36,8 +36,9 @@ data class WindowMetrics(
         val MinWindow = DpSize(900.dp, 600.dp)
         val DefaultWindow = DpSize(1280.dp, 820.dp)
         val MiniWindow = DpSize(408.dp, 148.dp)
-        /** Kept free for the traffic lights in every mode. */
+        /** Kept free for the traffic lights of a Mac in every mode. */
         val TrafficLights = DpSize(78.dp, 52.dp)
+        val FirstRunHeader = 72.dp
 
         fun of(window: DpSize, isSidebarCollapsed: Boolean): WindowMetrics {
             val width = window.width

@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -57,6 +57,7 @@ import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberEntrance
 import com.pixel.player.desktop.ui.components.tooltip
 import kotlinx.coroutines.launch
 
@@ -166,6 +167,7 @@ private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
     val available = width - style.inset * 2
     val columns = ((available + style.gap) / (style.smallest + style.gap)).toInt().coerceAtLeast(1)
     val tile = (available - style.gap * (columns - 1)) / columns
+    val entrance = rememberEntrance(isLoaded = true)
     LazyVerticalGrid(
         GridCells.Fixed(columns),
         Modifier.fillMaxSize(),
@@ -174,12 +176,14 @@ private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
         horizontalArrangement = Arrangement.spacedBy(style.gap),
         verticalArrangement = Arrangement.spacedBy(style.rowGap),
     ) {
-        items(albums, key = { it.id }, contentType = { 0 }) { album -> AlbumTile(app, album, tile, style) }
+        itemsIndexed(albums, key = { _, album -> album.id }, contentType = { _, _ -> 0 }) { index, album ->
+            AlbumTile(app, album, tile, style, if (index < columns) entrance.row(0) else Modifier)
+        }
     }
 }
 
 @Composable
-private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
+private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle, modifier: Modifier) {
     val interactions = remember { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
     val contact = remember { Contact() }
@@ -187,7 +191,7 @@ private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
     val ink = ColorRole.Ink.producer()
     val cut = remember { CutNames(size = 2) }
     Column(
-        Modifier
+        modifier
             .tooltip(followsFocus = true) { cut.text }
             .hoverable(interactions)
             .control(

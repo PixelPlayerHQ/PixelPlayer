@@ -69,7 +69,7 @@ class SwapMotion(val leave: Passage, val come: Passage) {
 /**
  * Shows [target]. Another one comes in as [motion] says while the one before goes, drawn below it and
  * out of reach. Both are measured once, in their place. What [content] shows has to come from its
- * parameter, as it is called for both.
+ * parameter, as it is called for both. What it remembers is kept under [keyOf] while it is shown.
  */
 @Composable
 fun <T> Swap(
@@ -83,7 +83,7 @@ fun <T> Swap(
     state.show(target, keyOf(target), motion)
     LaunchedEffect(state.current) { state.run() }
     Box(modifier) {
-        for (one in listOfNotNull(state.leaving, state.current)) key(one.id) {
+        for (one in listOfNotNull(state.leaving, state.current)) key(one.key) {
             val isLeaving = one !== state.current
             Box((if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier).passing(one, isLeaving)) { content(one.value) }
         }
@@ -92,8 +92,7 @@ fun <T> Swap(
 
 @Stable
 private class SwapState<T>(target: T, key: Any?) {
-    private var lastId = 0
-    var current: Passenger<T> by mutableStateOf(Passenger(0, key, target, 1f))
+    var current: Passenger<T> by mutableStateOf(Passenger(key, target, 1f))
         private set
     var leaving: Passenger<T>? by mutableStateOf(null)
         private set
@@ -105,11 +104,11 @@ private class SwapState<T>(target: T, key: Any?) {
             return
         }
         val motion = motionOf(current.value, target)
+        val before = leaving
         leaving = current
-        current = Passenger(++lastId, key, target, 0f).also {
-            it.away.snapTo(1f)
-            it.passage = motion.come
-        }
+        // One that is still on its way out turns round.
+        current = if (before?.key == key) before!!.also { it.value = target } else Passenger(key, target, 0f).also { it.away.snapTo(1f) }
+        current.passage = motion.come
         this.motion = motion
     }
 
@@ -131,7 +130,7 @@ private class SwapState<T>(target: T, key: Any?) {
 }
 
 @Stable
-private class Passenger<T>(val id: Int, val key: Any?, value: T, light: Float) {
+private class Passenger<T>(val key: Any?, value: T, light: Float) {
     var value: T by mutableStateOf(value)
     var passage: Passage? by mutableStateOf(null)
 

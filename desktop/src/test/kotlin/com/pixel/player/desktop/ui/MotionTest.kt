@@ -72,16 +72,22 @@ class MotionTest {
         everythingRests()
     }
 
-    @OptIn(InternalComposeUiApi::class)
     private fun everythingRests() = Stage(1280, 820, isDark = true).use { stage ->
         stage.settle()
-        assertWithMessage("a song plays").that(stage.scene.hasInvalidations()).isTrue()
+        assertWithMessage("rests while a song plays").that(stage.rests()).isFalse()
         stage.app.togglePlay()
         for (step in steps) {
             step.act(stage)
             repeat(1_000 / FRAME_MS) { stage.frame(FRAME_MS.toLong()) }
-            assertWithMessage(step.name).that(stage.scene.hasInvalidations()).isFalse()
+            assertWithMessage("rests after: ${step.name}").that(stage.rests()).isTrue()
         }
+    }
+
+    /** For a little real time, as the clock of a song waits between its frames. */
+    @OptIn(InternalComposeUiApi::class)
+    private fun Stage.rests() = (1..5).all {
+        Thread.sleep(8)
+        !scene.hasInvalidations()
     }
 
     private companion object {

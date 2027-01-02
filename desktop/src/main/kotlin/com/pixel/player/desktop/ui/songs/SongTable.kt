@@ -71,6 +71,8 @@ import com.pixel.player.desktop.ui.components.glyph
 import com.pixel.player.desktop.ui.components.heart
 import com.pixel.player.desktop.ui.components.opensMenu
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberEntrance
+import com.pixel.player.desktop.ui.components.rememberListMotion
 import com.pixel.player.desktop.ui.components.rowSurface
 
 /**
@@ -124,10 +126,13 @@ private fun SongRows(
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
     val rowLayout = remember(edges, columns) { rowPolicy(columns, edges) }
+    val motion = rememberListMotion(table.list, remember(table.tracks) { table.ids })
+    val entrance = rememberEntrance(isLoaded = true)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier
                 .fillMaxSize()
+                .then(motion.list)
                 .then(anchor.modifier)
                 .semantics {
                     contentDescription = Strings.Songs
@@ -207,6 +212,7 @@ private fun SongRows(
                     isPaused = !playback.isPlaying,
                     isFavorite = track.id in library.favorites,
                     titleEnd = if (track.id in table.copies) titleEnd else null,
+                    modifier = motion.row(this).then(entrance.row(index)),
                 )
             }
         }
@@ -248,6 +254,7 @@ private fun SongRow(
     isPaused: Boolean,
     isFavorite: Boolean,
     titleEnd: (@Composable (Track) -> Unit)?,
+    modifier: Modifier,
 ) {
     val state = remember(table, palette, row, index, isPlaying) {
         SongRowState(app, table, palette, row, index, isPlaying)
@@ -314,7 +321,7 @@ private fun SongRow(
             Label(Strings.time(track.durationMs), Type.RowFigure, state.text)
             MoreButton(app, table, state, index)
         },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(columns.row)
             .semantics {

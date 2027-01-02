@@ -67,6 +67,7 @@ import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberListMotion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
 
@@ -149,9 +150,11 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
         }
         return
     }
+    val motion = rememberListMotion(list, remember(upcoming) { upcoming.map { it.key } }, moveMs = 175)
     LazyColumn(
         modifier
             .then(anchor.modifier)
+            .then(motion.list)
             .pointerInput(app, list) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -188,17 +191,17 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(bottom = 8.dp),
     ) {
         itemsIndexed(upcoming, key = { _, item -> item.key }, contentType = { _, _ -> 0 }) { index, item ->
-            QueueRow(app, item, sizes, index = first + index)
+            QueueRow(app, item, sizes, index = first + index, motion.row(this))
         }
     }
 }
 
 @Composable
-private fun QueueRow(app: AppState, item: QueueItem, sizes: QueueSizes, index: Int) {
+private fun QueueRow(app: AppState, item: QueueItem, sizes: QueueSizes, index: Int, modifier: Modifier) {
     val track = item.track
     val muted = ColorRole.Muted.producer()
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .height(sizes.row)
             .control(

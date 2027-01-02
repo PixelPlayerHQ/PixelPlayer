@@ -10,6 +10,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.unit.IntOffset
 
 /**
  * The motion of the app, by the names that `design/MOTION.md` uses. All of it is for floats from 0
@@ -54,6 +55,9 @@ object Motion {
     /** An even change of opacity or colour. */
     fun fade(ms: Int, after: Int = 0): FiniteAnimationSpec<Float> =
         if (isReduced) tween(minOf(ms, REDUCED_FADE), easing = LinearEasing) else tween(ms, after, LinearEasing)
+
+    /** For the rows of a list that make room for each other. */
+    fun place(ms: Int): FiniteAnimationSpec<IntOffset> = if (isReduced) snap() else tween(ms, easing = Move)
 
     private fun moving(spring: FiniteAnimationSpec<Float>) = if (isReduced) snap() else spring
     private fun fading(spring: FiniteAnimationSpec<Float>) = if (isReduced) tween(REDUCED_TINT, easing = LinearEasing) else spring

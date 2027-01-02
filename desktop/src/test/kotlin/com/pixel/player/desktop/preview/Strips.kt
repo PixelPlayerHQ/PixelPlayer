@@ -68,6 +68,12 @@ val Strips = listOf(
         settle()
         click(340, 180)
     }) { app.back() },
+    Strip("queue-next", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6) {
+        app.player.next()
+        app.player.togglePlay()
+    },
+    Strip("queue-remove", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6) { app.player.removeFromQueue(setOf(2)) },
+    Strip("sort", Whole, stepMs = 24, count = 6, columns = 3) { click(510, 160) },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

@@ -27,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -51,8 +50,8 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Cover
-import com.pixel.player.desktop.ui.components.DISABLED_ALPHA
 import com.pixel.player.desktop.ui.components.Dialog
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.DialogButtons
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
@@ -238,9 +237,8 @@ private fun SheetRow(
 ) {
     Row(
         modifier
-            .then(if (isEnabled) Modifier else Modifier.alpha(DISABLED_ALPHA))
             .fillMaxWidth()
-            .control(onClick, ColorRole.Ink.producer(), corners = SheetCorners, isEnabled = isEnabled, isSelected = isSelected)
+            .control(onClick, ColorRole.Ink.producer(), corners = SheetCorners, isEnabled = isEnabled, isSelected = isSelected, feedback = Feedback.Row)
             .padding(8.dp),
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,

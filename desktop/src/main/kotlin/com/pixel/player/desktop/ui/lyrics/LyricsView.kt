@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.lyrics
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +44,8 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.Swap
+import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.components.fadingColor
 
 /** [background] is what lies under the lyrics: the lines fade into it at both ends. */
@@ -84,15 +85,21 @@ data class LyricsStyle(
 @Composable
 fun LyricsView(app: AppState, lyrics: LyricsState, style: LyricsStyle, modifier: Modifier = Modifier) {
     val search = app.lyricsSearch?.takeIf { it.track.id == lyrics.track?.id }
+    val body = when {
+        search != null -> Body.Search
+        lyrics.isSearching -> Body.Waiting
+        lyrics.isLoading -> Body.Loading
+        lyrics.isEmpty -> Body.Nothing
+        else -> Body.Lines
+    }
     Column(modifier) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when {
-                search != null -> LyricsSearchView(app, search, style.search)
-                lyrics.isSearching -> Message(Strings.SearchingLyrics)
-                lyrics.isLoading -> Unit
-                lyrics.isEmpty -> NoLyrics(app, lyrics.track)
-                lyrics.isSynced -> SyncedLines(app, lyrics, style)
-                else -> PlainLines(lyrics, style)
+        Swap(Shown(body, lyrics, search), { _, _ -> SwapMotion.Results }, Modifier.weight(1f).fillMaxWidth()) { shown ->
+            when (shown.body) {
+                Body.Search -> shown.search?.let { LyricsSearchView(app, it, style.search) }
+                Body.Waiting -> Message(Strings.SearchingLyrics)
+                Body.Loading -> Unit
+                Body.Nothing -> NoLyrics(app, shown.lyrics.track)
+                Body.Lines -> if (shown.lyrics.isSynced) SyncedLines(app, shown.lyrics, style) else PlainLines(shown.lyrics, style)
             }
         }
         if (style.hasButton && lyrics.isSynced && search == null) {
@@ -100,6 +107,11 @@ fun LyricsView(app: AppState, lyrics: LyricsState, style: LyricsStyle, modifier:
         }
     }
 }
+
+private enum class Body { Search, Waiting, Loading, Nothing, Lines }
+
+/** What fades out keeps what it showed. */
+private data class Shown(val body: Body, val lyrics: LyricsState, val search: LyricsSearch?)
 
 @Composable
 private fun Message(text: String, actions: @Composable () -> Unit = {}) {

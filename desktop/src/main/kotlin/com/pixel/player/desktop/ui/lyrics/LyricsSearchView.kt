@@ -44,6 +44,7 @@ import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
@@ -193,6 +194,7 @@ private fun ResultRow(item: FoundLyrics, isChosen: Boolean, corners: Corners, st
                 corners = corners,
                 isSelected = isChosen,
                 role = Role.RadioButton,
+                feedback = Feedback.Row,
             )
             .heightIn(min = style.row)
             .padding(horizontal = if (style.isNarrow) 12.dp else 18.dp, vertical = 8.dp),

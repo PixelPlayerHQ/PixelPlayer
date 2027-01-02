@@ -37,6 +37,7 @@ import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Cover
 import com.pixel.player.desktop.ui.components.CutNames
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.control
@@ -79,6 +80,7 @@ private fun ArtistTile(app: AppState, artist: Artist) {
             .control(
                 { app.go(Screen.Artist(artist.name)) },
                 ink,
+                feedback = Feedback.Row,
                 onContextMenu = { app.menus.openAt(it, app.playlists.menuOf(Strings.artist(artist.name), TrackFilter.OfArtist(artist.name))) },
             )
             .fillMaxWidth()

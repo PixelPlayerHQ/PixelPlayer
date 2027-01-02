@@ -32,6 +32,7 @@ import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.SongSort
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
@@ -118,7 +119,7 @@ private fun HeaderCell(
                 } else {
                     Modifier.hoverable(interactions).control(
                         { onSort(column) }, color, Strings.sortBy(name),
-                        corners = HeaderCorners, isSelected = isSorted, hasSurface = false,
+                        corners = HeaderCorners, isSelected = isSorted, feedback = Feedback.None,
                     )
                 },
             )

@@ -29,11 +29,12 @@ import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
-import com.pixel.player.desktop.ui.components.PlayButton
 import com.pixel.player.desktop.ui.components.RowState
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.ToggleIconButton
+import com.pixel.player.desktop.ui.components.TransportGroup
+import com.pixel.player.desktop.ui.components.TransportSizes
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.rowSurface
 
@@ -59,11 +60,10 @@ fun Controls(app: AppState) {
             IconButton(Glyph.Back, "Back", {}, isEnabled = false)
             ToggleIconButton(Glyph.Shuffle, "Shuffle", true, {})
             Tabs(listOf(PanelTab.Queue to "Queue", PanelTab.Lyrics to "Lyrics"), PanelTab.Queue, {})
-            Tabs(listOf(PanelTab.Queue to "Queue", PanelTab.Lyrics to "Lyrics"), PanelTab.Lyrics, {}, isOverPhoto = true)
+            Tabs(listOf(PanelTab.Queue to "Queue", PanelTab.Lyrics to "Lyrics"), PanelTab.Lyrics, {}, overPhoto = { 1f })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            PlayButton(true, {}, DpSize(78.dp, 45.dp))
-            PlayButton(false, {}, DpSize(78.dp, 45.dp))
+            TransportGroup(true, true, TransportSizes(DpSize(59.dp, 41.dp), DpSize(78.dp, 45.dp)), {}, {}, {})
             SeekBar(app.clock, 127_000, true, ColorRole.Primary.producer(), ColorRole.Surface.producer(), Modifier.width(220.dp))
             SeekBar(app.clock, 127_000, false, ColorRole.Primary.producer(), ColorRole.Surface.producer(), Modifier.width(160.dp))
             VolumeSlider(0.68f, {}, ColorRole.Primary.producer(), Modifier.width(87.dp))

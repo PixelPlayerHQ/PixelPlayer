@@ -100,7 +100,7 @@ fun NoticeHost(notices: Notices) {
                     notices.dismiss()
                     notice.onAction()
                 }
-                Label(notice.action, NoticeAction, color, Modifier.control(act, color, hasSurface = false))
+                Label(notice.action, NoticeAction, color, Modifier.control(act, color, feedback = Feedback.None))
             }
         }
     }

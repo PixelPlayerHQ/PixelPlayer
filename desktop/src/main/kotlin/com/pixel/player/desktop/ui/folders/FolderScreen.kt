@@ -58,6 +58,7 @@ import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -223,7 +224,7 @@ private fun CrumbLink(crumb: Crumb, size: TextUnit, onClick: () -> Unit) {
         crumb.name,
         Type.Button.copy(fontSize = size, textDecoration = if (isHovered) TextDecoration.Underline else TextDecoration.None),
         color,
-        Modifier.widthIn(max = 220.dp).hoverable(interactions).control(onClick, color, corners = CrumbCorners, hasSurface = false),
+        Modifier.widthIn(max = 220.dp).hoverable(interactions).control(onClick, color, corners = CrumbCorners, feedback = Feedback.None),
     )
 }
 

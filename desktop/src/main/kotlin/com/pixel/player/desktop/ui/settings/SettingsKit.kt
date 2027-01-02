@@ -32,6 +32,7 @@ import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.components.Corners
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -104,7 +105,7 @@ fun SettingsRow(
                 val inset = 18.dp.toPx()
                 drawRect(palette[ColorRole.Line], Offset(inset, 0f), Size(size.width - inset * 2, 1.dp.toPx()))
             }
-            .then(if (onClick != null) Modifier.control(onClick, ink, corners = RowCorners) else Modifier)
+            .then(if (onClick != null) Modifier.control(onClick, ink, corners = RowCorners, feedback = Feedback.Row) else Modifier)
             .then(modifier)
             .heightIn(min = height)
             .padding(start = 19.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),

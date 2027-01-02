@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -129,7 +127,7 @@ private fun PowerSwitch(isOn: Boolean, onToggle: () -> Unit) {
             ColorRole.Ink,
             Modifier.clearAndSetSemantics {},
         )
-        Switch(isOn, Strings.Equalizer, onToggle, size = DpSize(50.dp, 30.dp), thumb = 22.dp)
+        Switch(isOn, Strings.Equalizer, onToggle)
     }
 }
 

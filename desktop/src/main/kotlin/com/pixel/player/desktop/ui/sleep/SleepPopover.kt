@@ -48,12 +48,14 @@ import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.timeOfDay
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.TextInput
 import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.popupSurface
 import com.pixel.player.desktop.ui.screens.SHADE_ALPHA
 import com.pixel.player.desktop.ui.screens.producer
@@ -137,7 +139,7 @@ private fun ColumnScope.Content(app: AppState) {
     Row(Modifier.padding(top = if (timer != null) 13.dp else 20.dp, bottom = 10.dp), Arrangement.spacedBy(5.dp)) {
         for (count in SleepMinutes) {
             val isChosen = choice == Choice.Minutes(count)
-            val color = if (isChosen) ColorRole.OnPrimary.producer() else ColorRole.Ink.producer()
+            val color = fadingColor(if (isChosen) ColorRole.OnPrimary else ColorRole.Ink)
             Box(
                 Modifier
                     .weight(1f)
@@ -227,7 +229,7 @@ private fun ChoiceRow(glyph: Glyph, text: String, isChosen: Boolean, onClick: ()
     Row(
         Modifier
             .fillMaxWidth()
-            .control(onClick, ink, fill = if (isChosen) ColorRole.Ink.producer(SHADE_ALPHA) else null, isSelected = isChosen, role = Role.RadioButton)
+            .control(onClick, ink, fill = if (isChosen) ColorRole.Ink.producer(SHADE_ALPHA) else null, isSelected = isChosen, role = Role.RadioButton, feedback = Feedback.Row)
             .height(40.dp)
             .padding(horizontal = 11.dp),
         Arrangement.spacedBy(11.dp),

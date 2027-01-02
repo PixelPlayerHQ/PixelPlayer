@@ -39,21 +39,23 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.FadingCover
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.NameLabel
-import com.pixel.player.desktop.ui.components.PlayButton
 import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
 import com.pixel.player.desktop.ui.components.ToggleIconButton
+import com.pixel.player.desktop.ui.components.TransportGroup
+import com.pixel.player.desktop.ui.components.TransportSizes
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.control
-import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.queue.rememberIsRound
 
@@ -101,13 +103,7 @@ private fun PlayingSong(app: AppState, track: Track, songKey: Long?) {
             PlayingTitle(track.title, songKey, app.clock, title, ColorRole.Ink.producer())
             NameLabel(Strings.artist(track), artist, ColorRole.Text.producer())
         }
-        IconButton(
-            if (isFavorite) Glyph.HeartFilled else Glyph.Heart,
-            if (isFavorite) Strings.RemoveFromFavorites else Strings.AddToFavorites,
-            onClick = { app.toggleFavorite(track.id) },
-            iconSize = 21.dp,
-            color = fadingColor(if (isFavorite) ColorRole.Accent else ColorRole.Text),
-        )
+        HeartButton(isFavorite, { app.toggleFavorite(track.id) })
     }
 }
 
@@ -129,7 +125,7 @@ private fun CoverButton(app: AppState, track: Track) {
                 White,
                 Strings.NowPlaying,
                 corners = remember(radius) { Corners(radius) },
-                hasSurface = false,
+                feedback = Feedback.Art,
             ),
         Alignment.Center,
     ) {
@@ -151,25 +147,14 @@ private val White = ColorProducer { Color.White }
 private fun TransportButtons(app: AppState, playback: PlayerState, modifier: Modifier) {
     val metrics = LocalMetrics.current
     val outside = Modifier.padding(horizontal = if (metrics.isMedium) 4.dp else 10.dp)
-    val skip = if (metrics.isNarrow) DpSize(50.dp, 36.dp) else DpSize(59.dp, 41.dp)
-    val onPrimary = ColorRole.OnPrimary.producer()
-    val primary = ColorRole.Primary.producer()
     val hasSong = playback.current != null
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         ToggleIconButton(
             Glyph.Shuffle, Strings.Shuffle, playback.shuffle, { app.player.setShuffle(!playback.shuffle) }, outside, isEnabled = hasSong,
         )
-        IconButton(
-            Glyph.Previous, Strings.PreviousSong, app.player::previous,
-            size = skip, iconSize = 22.dp, color = onPrimary, fill = primary, isEnabled = hasSong,
-        )
-        PlayButton(
-            playback.isPlaying && hasSong, app::togglePlay,
-            if (metrics.isNarrow) DpSize(68.dp, 40.dp) else DpSize(78.dp, 45.dp), isEnabled = hasSong,
-        )
-        IconButton(
-            Glyph.Next, Strings.NextSong, app.player::next,
-            size = skip, iconSize = 22.dp, color = onPrimary, fill = primary, isEnabled = hasSong,
+        TransportGroup(
+            playback.isPlaying && hasSong, hasSong, if (metrics.isNarrow) NarrowSizes else WideSizes,
+            app.player::previous, app::togglePlay, app.player::next,
         )
         ToggleIconButton(
             if (playback.repeat == RepeatMode.One) Glyph.RepeatOne else Glyph.Repeat,
@@ -181,6 +166,9 @@ private fun TransportButtons(app: AppState, playback: PlayerState, modifier: Mod
         )
     }
 }
+
+private val WideSizes = TransportSizes(skip = DpSize(59.dp, 41.dp), play = DpSize(78.dp, 45.dp))
+private val NarrowSizes = TransportSizes(skip = DpSize(50.dp, 36.dp), play = DpSize(68.dp, 40.dp))
 
 @Composable
 private fun Progress(app: AppState, playback: PlayerState) {

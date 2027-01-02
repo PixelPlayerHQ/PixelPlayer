@@ -4,25 +4,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -30,23 +34,29 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.theme.PhotoColors
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.CoverPlace
 import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
-import com.pixel.player.desktop.ui.components.OnQuietPhoto
+import com.pixel.player.desktop.ui.components.Passage
 import com.pixel.player.desktop.ui.components.PlayingTitle
-import com.pixel.player.desktop.ui.components.QuietPhoto
+import com.pixel.player.desktop.ui.components.Swap
+import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.components.Tabs
+import com.pixel.player.desktop.ui.components.lerp
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
@@ -57,37 +67,93 @@ import com.pixel.player.desktop.ui.queue.UpNextHeader
 import com.pixel.player.desktop.ui.queue.rememberIsRound
 import kotlin.math.roundToInt
 
-/** The queue under the cover of the playing song, or its lyrics under a small header. */
+/** The queue under the cover of the playing song, or its lyrics under a small header. The cover moves between the two. */
 @Composable
 fun SidePanel(app: AppState, tab: PanelTab, modifier: Modifier = Modifier) {
     val metrics = LocalMetrics.current
     val palette = LocalPalette.current
     val playback by app.player.state.collectAsState()
     val track = playback.current
-    Column(
-        modifier.clip(RoundedCornerShape(metrics.corner)).drawBehind { drawRect(palette[ColorRole.Dock]) },
-    ) {
-        when (tab) {
-            PanelTab.Queue -> {
-                QueueHeader(app, track)
-                val isNarrow = metrics.isNarrowPanel
-                UpNextHeader(
-                    app,
-                    Type.UpNext,
-                    Modifier
-                        .fillMaxWidth()
-                        .height(if (isNarrow) 41.dp else 48.dp)
-                        .padding(start = if (isNarrow) 16.dp else 20.dp, end = 14.dp),
-                )
-                QueueList(app, queueSizes(metrics), Modifier.weight(1f).padding(horizontal = 10.dp))
-            }
-            PanelTab.Lyrics -> {
-                LyricsHeader(app, track)
-                LyricsView(app, rememberLyrics(app, track), LyricsStyle.Panel, Modifier.weight(1f).fillMaxWidth())
+    val reading = remember { AnimatedFloat(if (tab == PanelTab.Lyrics) 1f else 0f) }
+    LaunchedEffect(tab) { reading.animateTo(if (tab == PanelTab.Lyrics) 1f else 0f, Motion.move(190)) }
+    Box(modifier.clip(RoundedCornerShape(metrics.corner)).drawBehind { drawRect(palette[ColorRole.Dock]) }) {
+        PanelArt(app, track, reading)
+        Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+            Column(Modifier.fillMaxSize()) {
+                when (shown) {
+                    PanelTab.Queue -> {
+                        QueueHeader(app, track)
+                        val isNarrow = metrics.isNarrowPanel
+                        UpNextHeader(
+                            app,
+                            Type.UpNext,
+                            Modifier
+                                .fillMaxWidth()
+                                .height(if (isNarrow) 41.dp else 48.dp)
+                                .padding(start = if (isNarrow) 16.dp else 20.dp, end = 14.dp),
+                        )
+                        QueueList(app, queueSizes(metrics), Modifier.weight(1f).padding(horizontal = 10.dp))
+                    }
+                    PanelTab.Lyrics -> {
+                        LyricsHeader(app, track)
+                        LyricsView(app, rememberLyrics(app, track), LyricsStyle.Panel, Modifier.weight(1f).fillMaxWidth())
+                    }
+                }
             }
         }
+        PanelTools(app, tab) { 1f - reading.value }
     }
 }
+
+/** From the queue to the lyrics, and back. */
+internal val ToLyrics = panelMotion(8.dp)
+internal val ToQueue = panelMotion((-8).dp)
+
+private fun panelMotion(from: Dp) = SwapMotion(
+    Passage(move = { Motion.fade(75) }, fade = { Motion.fade(75) }),
+    Passage(x = from, move = { Motion.enter(110, after = 70) }, fade = { Motion.fade(110, after = 70) }),
+)
+
+/** The cover of the playing song: at the top of the queue, and small beside the title over the lyrics. */
+@Composable
+private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
+    val metrics = LocalMetrics.current
+    val palette = LocalPalette.current
+    val cover = track?.let(app::coverOf)
+    val isRound = rememberIsRound(app, cover)
+    val height = metrics.queueHeader
+    FadingCover(
+        cover,
+        metrics.panel,
+        Modifier.fillMaxSize().drawWithCache {
+            val dock = palette[ColorRole.Dock]
+            val blend = Brush.verticalGradient(
+                0.40f to dock.copy(alpha = 0f),
+                0.54f to dock.copy(alpha = 0.16f),
+                0.80f to dock.copy(alpha = 0.93f),
+                0.98f to dock,
+                endY = height.toPx(),
+            )
+            onDrawWithContent {
+                drawContent()
+                if (reading.value < 1f) drawRect(blend, size = size.copy(height = height.toPx()), alpha = 1f - reading.value)
+            }
+        },
+    ) { size ->
+        val side = (height * 0.88f).toPx()
+        val queue = if (isRound) {
+            CoverPlace(Rect(Offset((size.width - side) / 2, (metrics.panel * 0.06f).toPx()), Size(side, side)), side / 2)
+        } else {
+            CoverPlace(Rect(0f, 0f, size.width, height.toPx()), 0f, PanelCrop)
+        }
+        val small = 54.dp.toPx()
+        val lyrics = CoverPlace(Rect(Offset(18.dp.toPx(), 68.dp.toPx()), Size(small, small)), if (isRound) small / 2 else 12.dp.toPx())
+        lerp(queue, lyrics, reading.value)
+    }
+}
+
+/** In whole dp, so that the rows below it start on one too. */
+private val WindowMetrics.queueHeader get() = (panel * 0.98f).coerceAtMost(contentHeight * 0.44f).value.roundToInt().dp
 
 private val WindowMetrics.isNarrowPanel get() = panel <= 268.dp
 
@@ -111,30 +177,7 @@ private fun queueSizes(metrics: WindowMetrics): QueueSizes {
 @Composable
 private fun QueueHeader(app: AppState, track: Track?) {
     val metrics = LocalMetrics.current
-    val palette = LocalPalette.current
-    // In whole dp, so that the rows below it start on one too.
-    val height = (metrics.panel * 0.98f).coerceAtMost(metrics.contentHeight * 0.44f).value.roundToInt().dp
-    val cover = track?.let(app::coverOf)
-    Box(Modifier.fillMaxWidth().height(height)) {
-        if (rememberIsRound(app, cover)) {
-            val side = height * 0.88f
-            FadingCover(cover, side, side / 2, Modifier.align(Alignment.TopCenter).offset(y = metrics.panel * 0.06f).size(side))
-        } else {
-            FadingCover(cover, metrics.panel, 0.dp, Modifier.fillMaxSize(), PanelCrop)
-        }
-        Spacer(
-            Modifier.fillMaxSize().drawWithCache {
-                val dock = palette[ColorRole.Dock]
-                val blend = Brush.verticalGradient(
-                    0.40f to dock.copy(alpha = 0f),
-                    0.54f to dock.copy(alpha = 0.16f),
-                    0.80f to dock.copy(alpha = 0.93f),
-                    0.98f to dock,
-                )
-                onDrawBehind { drawRect(blend) }
-            },
-        )
-        PanelTools(app, PanelTab.Queue)
+    Box(Modifier.fillMaxWidth().height(metrics.queueHeader)) {
         val isNarrow = metrics.isNarrowPanel
         PanelTitle(
             app,
@@ -157,15 +200,7 @@ private val PanelCrop = BiasAlignment(0f, -0.2f)
 @Composable
 private fun LyricsHeader(app: AppState, track: Track?) {
     val metrics = LocalMetrics.current
-    val cover = track?.let(app::coverOf)
     Box(Modifier.fillMaxWidth().height(136.dp)) {
-        PanelTools(app, PanelTab.Lyrics)
-        FadingCover(
-            cover,
-            54.dp,
-            if (rememberIsRound(app, cover)) 27.dp else 12.dp,
-            Modifier.align(Alignment.BottomStart).padding(start = 18.dp, bottom = 14.dp).size(54.dp),
-        )
         PanelTitle(
             app,
             track,
@@ -176,12 +211,11 @@ private fun LyricsHeader(app: AppState, track: Track?) {
     }
 }
 
-/** The tabs and the close button, over the cover or on the plain panel. */
+/** The tabs and the close button, on the plain panel or as far as [overPhoto] says over the cover. */
 @Composable
-private fun PanelTools(app: AppState, tab: PanelTab) {
+private fun PanelTools(app: AppState, tab: PanelTab, overPhoto: () -> Float) {
     val metrics = LocalMetrics.current
     val palette = LocalPalette.current
-    val isOverPhoto = tab == PanelTab.Queue
     val isNarrow = metrics.isNarrowPanel
     val shade = ColorProducer { palette[ColorRole.Ink].copy(alpha = SHADE_ALPHA) }
     val ink = ColorRole.Ink.producer()
@@ -195,7 +229,7 @@ private fun PanelTools(app: AppState, tab: PanelTab) {
             tab,
             app::showPanel,
             rememberTooltipObstacle().modifier,
-            isOverPhoto = isOverPhoto,
+            overPhoto = overPhoto,
             padding = if (isNarrow) 12.dp else 16.dp,
             quietFill = shade,
             quietColor = ink,
@@ -207,8 +241,8 @@ private fun PanelTools(app: AppState, tab: PanelTab) {
             rememberTooltipObstacle().modifier,
             size = DpSize(32.dp, 32.dp),
             iconSize = 18.dp,
-            color = if (isOverPhoto) OnQuietPhoto else ink,
-            fill = if (isOverPhoto) QuietPhoto else shade,
+            color = { lerp(ink(), PhotoColors.OnQuiet, overPhoto()) },
+            fill = { lerp(shade(), PhotoColors.Quiet, overPhoto()) },
         )
     }
 }

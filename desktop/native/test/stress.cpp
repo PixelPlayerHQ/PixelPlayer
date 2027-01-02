@@ -183,13 +183,13 @@ bool survivesDeviceChanges(const std::string& file) {
   const auto wait = [](int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); };
   wait(400);
   int64_t position = engine.positionMs();
-  bool isGood = position > 1'200 && position < 1'500;
+  // A server may take its time, here and after each change.
+  bool isGood = position >= (isRemote ? 1'000 : 1'200) && position < 1'500;
   const std::pair<bool, int> changes[] = {{false, 44'100}, {true, 96'000}, {true, 44'100}};
   for (const auto& [isPlugged, rate] : changes) {
     output->change(isPlugged, rate);
     wait(300);
     const int64_t now = engine.positionMs();
-    // A server may take its time to go on.
     isGood = isGood && now >= position + (isRemote ? -5 : 100) && now < position + 400;
     position = now;
   }

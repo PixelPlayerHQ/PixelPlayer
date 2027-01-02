@@ -4,6 +4,7 @@
 #include <shobjidl.h>
 #include <wrl/client.h>
 
+#include <string>
 #include <thread>
 
 #include "jni_util.h"

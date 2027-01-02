@@ -7,8 +7,12 @@
 #include <mmdeviceapi.h>
 #include <wrl/client.h>
 
+#include <functional>
+#include <memory>
 #include <mutex>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "miniaudio_output.h"
 #include "text.h"

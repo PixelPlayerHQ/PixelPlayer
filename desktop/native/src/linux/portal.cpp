@@ -1,6 +1,7 @@
 #include "portal.h"
 
 #include <cstdio>
+#include <string>
 
 #include "gio.h"
 

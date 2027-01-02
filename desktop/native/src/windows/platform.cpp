@@ -1,5 +1,7 @@
 #include "platform.h"
 
+#include <windows.h>
+
 #include <realtimeapiset.h>
 #include <winioctl.h>
 

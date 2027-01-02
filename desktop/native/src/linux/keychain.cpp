@@ -1,4 +1,6 @@
-#include <cstdio>
+#include <optional>
+#include <string>
+#include <vector>
 
 #include "gio.h"
 #include "jni_util.h"

@@ -88,6 +88,12 @@ val Strips = listOf(
     Strip("song-next", Rect(0f, 720f, 1280f, 820f), stepMs = 24, count = 12, columns = 2) { next() },
     Strip("song-stage", Whole, stepMs = 24, count = 12, columns = 4, arrange = { app.openNowPlaying() }) { next() },
     Strip("song-stage-round", Whole, stepMs = 24, count = 12, columns = 4, playsBoutIt = true, arrange = { app.openNowPlaying() }) { next() },
+    Strip("seek", Rect(350f, 780f, 930f, 812f), stepMs = 16, count = 16, columns = 1, isPlaying = true, arrange = { hover(780, 795) }) { click(780, 795) },
+    Strip("pause", Rect(350f, 780f, 930f, 812f), stepMs = 16, count = 12, columns = 1, isPlaying = true) { app.togglePlay() },
+    Strip("play", Rect(350f, 780f, 930f, 812f), stepMs = 16, count = 14, columns = 1) { app.togglePlay() },
+    Strip("preset", Well, stepMs = 24, count = 12, columns = 3, arrange = { openWide(Screen.Equalizer) }) {
+        app.player.setEqualizer(app.player.settings.value.equalizer.copy(preampDb = -4f, bandsDb = listOf(-2f, -1f, 0f, 2f, 3f, 4f, 3f, 1f, 0f, -1f)))
+    },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

@@ -355,7 +355,7 @@ private fun Transport(app: AppState, playback: PlayerState, sizes: StageSizes, m
 
 /** The part of the window height that a square cover fills. */
 private const val ART_HEIGHT = 0.69f
-private val StageSeekBar = SeekBarSize(height = 26.dp, track = 5.dp, thumb = 15.dp, hoveredThumb = 15.dp, waveScale = 1.25f)
+private val StageSeekBar = SeekBarSize(height = 26.dp, track = 5.dp, thumb = 15.dp, hoveredThumb = 18.dp, heldThumb = 20.dp, waveScale = 1.25f)
 
 /** The bar and the line of times below it. */
 private val ProgressHeight = StageSeekBar.height + 24.dp

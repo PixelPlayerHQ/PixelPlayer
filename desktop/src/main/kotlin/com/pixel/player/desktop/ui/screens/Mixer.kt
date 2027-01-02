@@ -1,16 +1,24 @@
 package com.pixel.player.desktop.ui.screens
 
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
@@ -21,6 +29,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -43,8 +52,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.engine.EqualizerSettings
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.Strings
@@ -86,10 +97,16 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
     val accent = ColorRole.Accent.producer()
     val primary = ColorRole.Primary.producer()
     val text = ColorRole.Text.producer()
+    val gains = listOf(settings.preampDb) + settings.bandsDb
+    // More than one at once is a preset, which goes over the mixer from left to right.
+    val before = remember { arrayOf(gains) }
+    val isPreset = remember(gains) { gains.indices.count { gains[it] != before[0].getOrNull(it) } > 1 }
+    SideEffect { before[0] = gains }
+    val light = remember { AnimatedFloat(if (settings.isEnabled) 1f else BYPASSED_ALPHA) }
+    LaunchedEffect(settings.isEnabled) { light.animateTo(if (settings.isEnabled) 1f else BYPASSED_ALPHA, Motion.tintLarge) }
     Layout(
         content = {
             Scale.forEach { Label(it, Type.SmallTime, ColorRole.Muted, Modifier.clearAndSetSemantics {}) }
-            val gains = listOf(settings.preampDb) + settings.bandsDb
             gains.forEachIndexed { index, gain ->
                 val color = if (index == 0) accent else primary
                 val name = if (index == 0) Strings.Preamp else BandNames[index - 1]
@@ -100,13 +117,14 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
                     color = color,
                     thumbWidth = columns.thumb,
                     isEnabled = settings.isEnabled,
+                    motion = if (isPreset) Motion.move(155, after = 6 * index) else Motion.move(105),
                     onChange = { level -> change(current.withLevel(index, level)) },
                 )
                 Label(name, Type.Frequency, text, Modifier.clearAndSetSemantics {})
             }
         },
         modifier = modifier
-            .alpha(if (settings.isEnabled) 1f else BYPASSED_ALPHA)
+            .graphicsLayer { alpha = light.value }
             .drawBehind {
                 val line = 1.dp.toPx()
                 val start = ScaleWidth.toPx()
@@ -165,10 +183,19 @@ private fun EqualizerSettings.withLevel(index: Int, level: Int): EqualizerSettin
 
 /** One fader. Its box is half a thumb taller than the range at both ends. */
 @Composable
-private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp, isEnabled: Boolean, onChange: (Int) -> Unit) {
+private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp, isEnabled: Boolean, motion: FiniteAnimationSpec<Float>, onChange: (Int) -> Unit) {
     val palette = LocalPalette.current
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
+    val isHovered by interactions.collectIsHoveredAsState()
+    var isHeld by remember { mutableStateOf(false) }
+    var isDragged by remember { mutableStateOf(false) }
+    val grown = animateFloatAsState(
+        if (isHeld) 1.1f else if (isHovered && isEnabled) 1.04f else 1f,
+        if (isHovered || isHeld) Motion.react else Motion.travel,
+    )
+    val shown = remember { AnimatedFloat(gain.toFloat()) }
+    LaunchedEffect(gain) { if (isDragged || !isEnabled) shown.snapTo(gain.toFloat()) else shown.animateTo(gain.toFloat(), motion) }
     val inputMode = LocalInputModeManager.current
     val focus = remember { FocusRequester() }
     val now by rememberUpdatedState(gain)
@@ -202,6 +229,7 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp,
                 true
             }
             .focusRequester(focus)
+            .hoverable(interactions)
             .focusable(isEnabled, interactions)
             .pointerInput(isEnabled) {
                 if (!isEnabled) return@pointerInput
@@ -219,11 +247,15 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp,
                         set(0)
                         return@awaitEachGesture
                     }
+                    isHeld = true
                     set(gainAt(down.position.y))
                     drag(down.id) {
                         it.consume()
+                        isDragged = true
                         set(gainAt(it.position.y))
                     }
+                    isHeld = false
+                    isDragged = false
                 }
             }
             .drawBehind {
@@ -236,12 +268,12 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp,
                 val over = 6.dp.toPx()
                 drawRoundRect(palette[ColorRole.Raised], Offset(centre - rail / 2, overhang - over), Size(rail, range + over * 2), railRadius)
                 val zero = overhang + range / 2
-                val y = overhang + range * (MAX_GAIN - gain) / (2f * MAX_GAIN)
-                if (gain != 0) {
+                val y = overhang + range * (MAX_GAIN - shown.value) / (2f * MAX_GAIN)
+                if (y != zero) {
                     drawRoundRect(tint, Offset(centre - rail / 2, min(y, zero)), Size(rail, abs(zero - y)), railRadius)
                 }
-                val thumb = Size(thumbWidth.toPx(), ThumbHeight.toPx())
-                val corner = Offset(centre - thumb.width / 2, y - overhang)
+                val thumb = Size(thumbWidth.toPx(), ThumbHeight.toPx()) * grown.value
+                val corner = Offset(centre - thumb.width / 2, y - thumb.height / 2)
                 fun outline(distance: Float) = Size(thumb.width + distance * 2, thumb.height + distance * 2)
                 val clearance = 3.dp.toPx()
                 val radius = 6.dp.toPx()
@@ -250,8 +282,8 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp,
                 val notch = 2.dp.toPx()
                 drawRoundRect(
                     palette[ColorRole.OnPrimary],
-                    Offset(centre - thumb.width / 4, y - notch / 2),
-                    Size(thumb.width / 2, notch),
+                    Offset(centre - thumbWidth.toPx() / 4, y - notch / 2),
+                    Size(thumbWidth.toPx() / 2, notch),
                     CornerRadius(notch / 2),
                 )
                 if (isFocused && inputMode.inputMode == InputMode.Keyboard) {

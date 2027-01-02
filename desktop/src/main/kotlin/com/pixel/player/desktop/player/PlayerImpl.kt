@@ -42,8 +42,7 @@ class PlayerImpl(
 
     private val _jumps = MutableStateFlow(0)
 
-    /** Changes whenever the position does other than by playing on. */
-    internal val jumps: StateFlow<Int> = _jumps.asStateFlow()
+    override val jumps: StateFlow<Int> = _jumps.asStateFlow()
 
     // All of the following only with the lock.
 

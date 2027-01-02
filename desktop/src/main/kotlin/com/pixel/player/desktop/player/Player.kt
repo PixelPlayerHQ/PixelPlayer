@@ -15,6 +15,9 @@ interface Player {
 
     fun positionMs(): Long
 
+    /** Changes whenever the position does other than by playing on: with a seek, and with another song. */
+    val jumps: StateFlow<Int>
+
     /** Replaces the queue and plays [tracks] from [startIndex]. */
     fun play(tracks: List<Track>, startIndex: Int = 0, source: String = "")
     fun playQueueItem(index: Int)

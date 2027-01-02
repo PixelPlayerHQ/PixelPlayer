@@ -91,6 +91,15 @@ class PlaybackClock(private val player: Player) {
         watchers--
     }
 
+    /** The song with [key] plays from now on. Whether its start or its jump is heard of first, nothing glides to it. */
+    fun start(key: Long?) {
+        if (key != itemKey) {
+            itemKey = key
+            isGliding = false
+        }
+        sample()
+    }
+
     fun sample() {
         playedMs = player.positionMs()
         sampledAt = System.nanoTime()
@@ -215,7 +224,7 @@ fun RunPlaybackClock(clock: PlaybackClock, isPlaying: Boolean, itemKey: Long?) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(clock) { clock.followJumps() }
     LaunchedEffect(clock, isPlaying, itemKey, lifecycle) {
-        clock.sample()
+        clock.start(itemKey)
         if (isPlaying) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { clock.run() }
     }
 }

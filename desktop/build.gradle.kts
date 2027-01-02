@@ -99,6 +99,7 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    environment("PIXELPLAYER_AUDIO", "null")
 }
 
 // Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]

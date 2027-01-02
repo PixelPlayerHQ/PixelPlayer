@@ -1,9 +1,11 @@
 package com.pixel.player.desktop.model
 
 import androidx.compose.runtime.Immutable
+import kotlinx.serialization.Serializable
 
 /** One playable song of the library. [id] is stable across scans of the same file. */
 @Immutable
+@Serializable
 data class Track(
     val id: Long,
     val path: String,
@@ -26,6 +28,7 @@ data class Track(
 
 /** What the audio quality chip shows. [bitDepth] is 0 for lossy codecs, [bitrateKbps] 0 if unknown. */
 @Immutable
+@Serializable
 data class AudioFormat(
     val codec: String,
     val sampleRate: Int,

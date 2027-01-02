@@ -9,7 +9,7 @@ native/build.sh                            # FFmpeg (audio only) and the engine,
 ./gradlew createGraalvmNativeDistributable # the real app, in build/compose/binaries/main/graalvm-app
 ```
 
-Needs macOS on Apple silicon, the Xcode command line tools, CMake and JDK 25.
+Needs macOS on Apple silicon, the Xcode command line tools and JDK 25.
 
 ## Decisions
 

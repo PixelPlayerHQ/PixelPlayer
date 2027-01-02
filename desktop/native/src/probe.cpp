@@ -58,7 +58,7 @@ bool probe(const char* path, ProbeResult& result) {
   MediaFile file;
   if (!file.open(path).empty()) return false;
   const AVCodecParameters* audio = file.stream()->codecpar;
-  result.durationMs = file.durationMs();
+  result.durationMs = file.duration({1, 1000});
   result.sampleRate = audio->sample_rate;
   result.channels = audio->ch_layout.nb_channels;
   if (!isLossy(audio->codec_id)) {

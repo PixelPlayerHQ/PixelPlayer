@@ -133,7 +133,8 @@ tasks.processResources {
 
 tasks.test {
     useJUnitPlatform()
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // Headless, or the first class of AWT puts the icon of Java into the Dock.
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
     environment("PIXELPLAYER_AUDIO", "null")
 }
 

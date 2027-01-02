@@ -3,6 +3,7 @@ package com.pixel.player.desktop.engine
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.server.FakeFileServer
+import com.pixel.player.desktop.server.HttpRequest
 import com.sun.net.httpserver.HttpExchange
 import java.nio.file.Path
 import kotlin.io.path.fileSize
@@ -40,7 +41,7 @@ class SongStreamTest {
     }
 
     private fun stream(name: String) =
-        SongStream(folder.resolve("loading-${streams.size}-$name"), "${server.url}/$name").also { streams += it }
+        SongStream(folder.resolve("loading-${streams.size}-$name"), HttpRequest("${server.url}/$name")).also { streams += it }
 
     private fun source(token: Long, name: String) = EngineSource(token, "", stream = stream(name))
 
@@ -163,7 +164,7 @@ class SongStreamTest {
     fun `a server that is gone is given up soon, and found again`() {
         val expected = TestAudio.decode(make("song.flac", NOISE, 2), 44_100)
         val closed = FakeFileServer().apply { close() }
-        val lost = SongStream(folder.resolve("lost"), "${closed.url}/song.flac").also { streams += it }
+        val lost = SongStream(folder.resolve("lost"), HttpRequest("${closed.url}/song.flac")).also { streams += it }
         val start = TimeSource.Monotonic.markNow()
         NativeAudioEngine.offline(44_100).use { engine ->
             engine.play(EngineSource(1, "", stream = lost))
@@ -219,12 +220,12 @@ class SongStreamTest {
             }
         }
         endless.use {
-            val stream = SongStream(folder.resolve("endless"), endless.url, limits = StreamLimits(maxUnknownBytes = 4_000_000)).also { streams += it }
+            val stream = SongStream(folder.resolve("endless"), HttpRequest(endless.url), limits = StreamLimits(maxUnknownBytes = 4_000_000)).also { streams += it }
             assertThat(stream.end().failure).isEqualTo(StreamFailure.Disk)
             assertThat(stream.file.fileSize()).isAtMost(4_000_000)
         }
         server.files["song.flac"] = ByteArray(100_000)
-        val stream = SongStream(folder.resolve("full"), "${server.url}/song.flac", limits = StreamLimits(reservedBytes = Long.MAX_VALUE)).also { streams += it }
+        val stream = SongStream(folder.resolve("full"), HttpRequest("${server.url}/song.flac"), limits = StreamLimits(reservedBytes = Long.MAX_VALUE)).also { streams += it }
         assertThat(stream.end().failure).isEqualTo(StreamFailure.Disk)
         assertThat(stream.file.fileSize()).isEqualTo(0)
     }
@@ -235,7 +236,7 @@ class SongStreamTest {
         server.hasRanges = false
         server.dropAfter = 50_000
         server.drops.set(Int.MAX_VALUE)
-        val stream = SongStream(folder.resolve("song"), "${server.url}/song.flac", limits = StreamLimits(patience = 1.seconds)).also { streams += it }
+        val stream = SongStream(folder.resolve("song"), HttpRequest("${server.url}/song.flac"), limits = StreamLimits(patience = 1.seconds)).also { streams += it }
         assertThat(stream.end().failure).isEqualTo(StreamFailure.Network)
         assertThat(stream.state().loaded).isEqualTo(50_000)
     }
@@ -253,7 +254,7 @@ class SongStreamTest {
             }
         }
         return parts.use {
-            val stream = SongStream(folder.resolve("parts-${streams.size}"), parts.url).also { streams += it }
+            val stream = SongStream(folder.resolve("parts-${streams.size}"), HttpRequest(parts.url)).also { streams += it }
             val state = runBlocking { stream.end() }
             if (state.status == StreamState.Status.Complete) assertThat(stream.file.readBytes()).isEqualTo(song)
             state

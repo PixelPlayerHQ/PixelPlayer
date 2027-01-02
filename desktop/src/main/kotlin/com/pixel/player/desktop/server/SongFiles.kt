@@ -115,7 +115,7 @@ internal class SongFiles(
         streams[path]?.let { return it.stream }
         val request = request(path) ?: return null
         val file = folder.resolve(LOADING).resolve("${++streamCount}-${nameOf(path)}")
-        return SongStream(file, request.url, request.headers, durationMs).also { streams[path] = Loading(it) }
+        return SongStream(file, request, durationMs).also { streams[path] = Loading(it) }
     }
 
     /** What plays and what comes next. */

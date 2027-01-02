@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.engine
 
+import com.pixel.player.desktop.server.HttpRequest
 import com.pixel.player.desktop.server.packHeaders
 import java.nio.file.Path
 import kotlin.time.Duration
@@ -13,15 +14,15 @@ import kotlinx.coroutines.withContext
  * native side does the loading: in order, but with what the engine waits for first, and again and
  * again after a lost connection. [file] is complete only once [await] says so.
  */
-class SongStream(
+class SongStream internal constructor(
     val file: Path,
-    url: String,
-    headers: Map<String, String> = emptyMap(),
+    request: HttpRequest,
     durationMs: Long = 0,
     limits: StreamLimits = StreamLimits(),
 ) : AutoCloseable {
     internal val id = NativeStream.open(
-        file.toString().encodeToByteArray(), url.encodeToByteArray(), packHeaders(headers), durationMs,
+        file.toString().encodeToByteArray(), request.method.encodeToByteArray(), request.url.encodeToByteArray(), packHeaders(request.headers),
+        request.body, durationMs,
         limits.maxUnknownBytes, limits.reservedBytes, limits.patience.inWholeMilliseconds,
     )
 
@@ -94,7 +95,8 @@ private object NativeStream {
     }
 
     @JvmStatic external fun open(
-        path: ByteArray, url: ByteArray, headers: ByteArray, durationMs: Long, maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long,
+        path: ByteArray, method: ByteArray, url: ByteArray, headers: ByteArray, body: ByteArray?, durationMs: Long,
+        maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long,
     ): Long
     @JvmStatic external fun load(stream: Long, isWanted: Boolean)
     @JvmStatic external fun await(stream: Long, loaded: Long, step: Long, ms: Long): ByteArray?

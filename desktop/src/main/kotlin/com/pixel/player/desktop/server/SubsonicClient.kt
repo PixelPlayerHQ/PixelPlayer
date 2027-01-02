@@ -312,9 +312,9 @@ internal class SubsonicClient(
 
     // Files
 
-    override fun song(songId: String) = HttpRequest(mediaUrl("stream", "id" to songId, "format" to "raw"))
+    override fun song(songId: String) = request("stream", login(method) + listOf("id" to songId, "format" to "raw"))
 
-    override fun cover(cover: String, sizePx: Int) = HttpRequest(mediaUrl("getCoverArt", "id" to cover, "size" to "$sizePx"))
+    override fun cover(cover: String, sizePx: Int) = request("getCoverArt", login(method) + listOf("id" to cover, "size" to "$sizePx"))
 
     override suspend fun load(request: HttpRequest): ByteArray? = guarded {
         val answer = http.ask(request)
@@ -331,10 +331,15 @@ internal class SubsonicClient(
         }
     }
 
-    private fun mediaUrl(endpoint: String, vararg parameters: Pair<String, String>) =
-        "${server.url}/rest/$endpoint.view?${query(login(method) + parameters)}"
-
     // Requests
+
+    private fun request(endpoint: String, parameters: List<Pair<String, String>>): HttpRequest {
+        val url = "${server.url}/rest/$endpoint.view"
+        val query = query(parameters)
+        // In a body, the login does not get into the log of a proxy.
+        if (capabilities?.usesFormPost != true) return HttpRequest("$url?$query")
+        return HttpRequest(url, "POST", mapOf("Content-Type" to "application/x-www-form-urlencoded"), query.encodeToByteArray())
+    }
 
     private fun login(method: NavidromeAuthMethod): List<Pair<String, String>> = buildList {
         when (method) {
@@ -381,14 +386,7 @@ internal class SubsonicClient(
     }
 
     private suspend fun exchange(endpoint: String, method: NavidromeAuthMethod, parameters: Array<out Pair<String, String>>): JSONObject {
-        val query = query(login(method) + ("f" to "json") + parameters)
-        val url = "${server.url}/rest/$endpoint.view"
-        // In a body, the login does not get into the log of a proxy.
-        val request = if (capabilities?.usesFormPost == true) {
-            HttpRequest(url, "POST", mapOf("Content-Type" to "application/x-www-form-urlencoded"), query.encodeToByteArray())
-        } else {
-            HttpRequest("$url?$query")
-        }
+        val request = request(endpoint, login(method) + ("f" to "json") + parameters)
         repeat(MAX_WAITS) {
             val answer = http.ask(request)
             if (answer.status != TOO_MANY_REQUESTS) return readEnvelope(answer)

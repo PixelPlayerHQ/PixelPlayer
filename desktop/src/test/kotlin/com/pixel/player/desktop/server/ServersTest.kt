@@ -539,6 +539,26 @@ class ServersTest {
     }
 
     @Test
+    fun `no address of a song or a cover holds the login where a form is possible`() = runBlocking<Unit> {
+        makeSongs(subsonic)
+        subsonic.files["cover"] = temp.resolve("cover.png").also {
+            TestAudio.ffmpeg("-f", "lavfi", "-i", "color=red:size=30x30", "-frames:v", "1", it.toString())
+        }.readBytes()
+        subsonic.refusesTokens = true
+        subsonic.extensions = listOf("formPost")
+        open().use { library ->
+            library.add(ServerKind.Subsonic, subsonic)
+            subsonic.requests.clear()
+            val tracks = library.inOrder()
+            assertThat(library.covers.load(tracks[0].id, 30)).isNotNull()
+            library.servers.download(tracks)
+            withTimeout(20.seconds) { library.servers.files.first { it.downloaded.size == 3 } }
+            assertThat(Path.of(library.serversImpl.fileOf(tracks[0])!!).readBytes()).isEqualTo(subsonic.files["one.flac"])
+            assertThat(subsonic.requests.toSet()).containsExactly("/rest/getCoverArt.view", "/rest/stream.view")
+        }
+    }
+
+    @Test
     fun `downloads stay, go and survive a restart`() = runBlocking<Unit> {
         makeSongs(subsonic)
         open().use { library ->

@@ -19,6 +19,9 @@ static void move(CALayer *layer, NSString *key, double from, double to, double s
   animation.timeOffset = elapsed;
   animation.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
   if (repeats) animation.repeatCount = HUGE_VALF;
+  // At the end it stays there until the layer is placed anew.
+  animation.removedOnCompletion = NO;
+  animation.fillMode = kCAFillModeForwards;
   // As often as the window would draw it, also on a faster screen.
   animation.preferredFrameRateRange = CAFrameRateRangeMake(30, 60, 60);
   [layer addAnimation:animation forKey:key];
@@ -49,9 +52,13 @@ LAYERS(jlong, attach)(JNIEnv *, jclass, jlong view, jfloat scale) {
   return reinterpret_cast<jlong>(CFBridgingRetain(root));
 }
 
+/** At once. By itself Core Animation fades a layer out that goes, without the animations of what is in it. */
 LAYERS(void, remove)(JNIEnv *, jclass, jlong root) {
   CALayer *layer = CFBridgingRelease(reinterpret_cast<void *>(root));
+  [CATransaction begin];
+  [CATransaction setDisableActions:YES];
   [layer removeFromSuperlayer];
+  [CATransaction commit];
 }
 
 LAYERS(void, show)(JNIEnv *, jclass, jlong root, jfloat x, jfloat y, jfloat width, jfloat height) {
@@ -62,8 +69,6 @@ LAYERS(void, show)(JNIEnv *, jclass, jlong root, jfloat x, jfloat y, jfloat widt
   layer.bounds = CGRectMake(0, 0, width / scale, rows);
   layer.hidden = NO;
 }
-
-LAYERS(void, hide)(JNIEnv *, jclass, jlong root) { layerOf(root).hidden = YES; }
 
 /** A layer in [parent], which owns it. */
 LAYERS(jlong, add)(JNIEnv *, jclass, jlong parent, jboolean clips) {
@@ -104,8 +109,9 @@ LAYERS(void, place)
   CALayer *layer = layerOf(handle);
   const CGFloat scale = layer.contentsScale;
   [layer removeAllAnimations];
-  layer.position = CGPointMake(toX / scale, y / scale);
-  layer.bounds = CGRectMake(0, 0, toWidth / scale, height / scale);
+  // Where it is now, not where it goes: without its animation it must not look like the end of the song.
+  layer.position = CGPointMake(x / scale, y / scale);
+  layer.bounds = CGRectMake(0, 0, width / scale, height / scale);
   if (seconds <= 0) return;
   if (toX != x) move(layer, @"position.x", x / scale, toX / scale, seconds, elapsed, repeats);
   if (toWidth != width) move(layer, @"bounds.size.width", width / scale, toWidth / scale, seconds, elapsed, repeats);

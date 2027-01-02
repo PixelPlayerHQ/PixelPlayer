@@ -37,6 +37,9 @@ class PlaybackClock(private val player: Player) {
     /** What to show: where the thumb is held during a drag, else where playback is. */
     val positionMs: Long get() = if (scrubMs != NONE) scrubMs else playedMs
 
+    /** True while a person holds the thumb. */
+    val isScrubbing: Boolean get() = scrubMs != NONE
+
     /** [positionMs] in whole seconds, so that a clock only draws again once a second. */
     val seconds: Int by derivedStateOf { (positionMs / 1000).toInt() }
 

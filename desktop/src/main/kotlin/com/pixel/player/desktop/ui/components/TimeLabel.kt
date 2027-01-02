@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
@@ -43,7 +44,7 @@ fun TimeLabel(
     fun DrawScope.drawTime(layout: TextLayoutResult, color: Color) {
         drawText(layout, color, Offset(if (isEndAligned) size.width - layout.size.width else 0f, 0f))
     }
-    val handover = rememberHandover(clock, { if (clock.isRunning) SteadyLook(background(), color(), style) else null }) { look ->
+    val handover = rememberHandover(clock, { if (clock.isRunning && !clock.isScrubbing) SteadyLook(background(), color(), style) else null }) { look ->
         while (true) {
             val position = clock.now()
             val layout = measurer.measure(Strings.time(position / 1000 * 1000), style)
@@ -52,8 +53,8 @@ fun TimeLabel(
         }
     }
     Spacer(
-        modifier.size(width, height).then(handover.modifier(outset = 0)).clipToBounds().drawBehind {
-            val second = if (handover.isOver) lastSecond[0] else clock.seconds
+        modifier.size(width, height).clipToBounds().then(handover.modifier(outset = 0)).drawBehind {
+            val second = if (handover.isOver) Snapshot.withoutReadObservation { (clock.now() / 1000).toInt() } else clock.seconds
             if (lastSecond[0] != second) {
                 lastSecond[0] = second
                 last[0] = measurer.measure(Strings.time(second * 1000L), style)

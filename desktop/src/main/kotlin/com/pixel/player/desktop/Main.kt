@@ -11,7 +11,7 @@ import java.nio.file.Path
 
 fun main(args: Array<String>) {
     StartTrace.mark("main")
-    limitGraphicsMemory()
+    Graphics.prepareInBackground()
     nucleusApplication(args) { Application() }
 }
 
@@ -27,14 +27,6 @@ private fun NucleusApplicationScope.Application() {
             exitApplication()
         },
     )
-}
-
-/**
- * What Skia may keep for the next frame. The fullest screen needs 50 MB. By default it is 256 MB,
- * which one look through the albums fills.
- */
-internal fun limitGraphicsMemory() {
-    System.setProperty("skiko.gpu.resourceCacheLimit", "96m")
 }
 
 /** Where the index, the scaled covers, the queue and the settings are. Another one for tests and trials. */

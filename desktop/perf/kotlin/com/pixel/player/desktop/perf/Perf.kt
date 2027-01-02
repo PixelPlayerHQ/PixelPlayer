@@ -9,9 +9,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.pollSystemTheme
 import com.pixel.player.desktop.AppGraph
+import com.pixel.player.desktop.Graphics
 import com.pixel.player.desktop.StartTrace
 import com.pixel.player.desktop.Trial
-import com.pixel.player.desktop.limitGraphicsMemory
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppTheme
 import com.pixel.player.desktop.ui.components.LocalSystemLayers
@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
  */
 fun main(args: Array<String>) {
     mark("main")
-    limitGraphicsMemory()
+    Graphics.prepareInBackground()
     // From here on as in nucleusApplication, up to the first window.
     System.load(checkNotNull(System.getenv("PERF_LIBRARY")))
     System.getenv("PERF_ALLOCATIONS")?.let { PerfNative.trackMetal(prints = it == "print") }

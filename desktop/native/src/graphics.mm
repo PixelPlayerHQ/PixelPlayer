@@ -1,0 +1,330 @@
+#import <IOSurface/IOSurface.h>
+#import <Metal/Metal.h>
+#import <QuartzCore/QuartzCore.h>
+#import <objc/runtime.h>
+#include <jni.h>
+
+#include <atomic>
+#include <cstring>
+#include <ctime>
+
+// Keeps the memory down that Metal takes for a window of Skia and Nucleus. Neither has a setting for
+// any of this, so it changes the methods of Metal that they call.
+//
+// 1. Uploads without a blit encoder. The first blit of a process makes the graphics driver hold
+//    105 MB until a second after the last one (M5 Max), on top of 136 MB for render passes, which a
+//    window can't do without. Skia blits every new picture and glyph into its textures. Here a render
+//    pass does the same, in the same place in the command buffer and bit for bit.
+// 2. Two drawables instead of three, 42 MB each in a window that fills a large screen.
+// 3. At rest the window server needs only the one on the screen, so the other one gives its memory back.
+//    Nucleus paints a whole new frame after a second without one, so it misses nothing that was in there.
+
+#define GRAPHICS(type, name) JNIEXPORT type JNICALL Java_com_pixel_player_desktop_Graphics_##name
+
+namespace {
+
+/** Longer than the second after which Nucleus no longer trusts what is in a drawable. */
+constexpr int64_t kRestNanos = 1200 * NSEC_PER_MSEC;
+
+IMP new_texture, new_buffer, blit_encoder, next_drawable;
+id<MTLRenderPipelineState> copy_bgra, copy_rgba, copy_r, halve_bgra, halve_rgba, halve_r;
+id<MTLSamplerState> linear;
+
+NSString *const kShaders = @R"(
+#include <metal_stdlib>
+using namespace metal;
+
+vertex float4 cover(uint i [[vertex_id]]) { return float4(i == 1 ? 3 : -1, i == 2 ? 3 : -1, 0, 1); }
+
+struct Source { ulong offset; uint row_bytes; uint x; uint y; };
+
+fragment float4 copy4(float4 at [[position]], const device uchar *bytes [[buffer(0)]], constant Source &from [[buffer(1)]],
+                      constant bool &is_bgra [[buffer(2)]]) {
+  const device uchar *p = bytes + from.offset + (uint(at.y) - from.y) * ulong(from.row_bytes) + (uint(at.x) - from.x) * 4;
+  const float4 color = float4(p[0], p[1], p[2], p[3]) / 255;
+  return is_bgra ? color.bgra : color;
+}
+
+fragment float4 copy1(float4 at [[position]], const device uchar *bytes [[buffer(0)]], constant Source &from [[buffer(1)]]) {
+  return float4(bytes[from.offset + (uint(at.y) - from.y) * ulong(from.row_bytes) + (uint(at.x) - from.x)] / 255.0, 0, 0, 1);
+}
+
+fragment float4 halve(float4 at [[position]], texture2d<float> larger [[texture(0)]], sampler linear [[sampler(0)]],
+                      constant float2 &size [[buffer(0)]]) {
+  return larger.sample(linear, at.xy / size);
+}
+)";
+
+struct Source {
+  uint64_t offset;
+  uint32_t row_bytes, x, y;
+};
+
+id<MTLRenderPipelineState> pipeline(id<MTLLibrary> library, NSString *fragment, MTLPixelFormat format) {
+  MTLRenderPipelineDescriptor *descriptor = [MTLRenderPipelineDescriptor new];
+  descriptor.vertexFunction = [library newFunctionWithName:@"cover"];
+  descriptor.fragmentFunction = [library newFunctionWithName:fragment];
+  descriptor.colorAttachments[0].pixelFormat = format;
+  return [library.device newRenderPipelineStateWithDescriptor:descriptor error:nil];
+}
+
+id<MTLRenderPipelineState> copy_pipeline(MTLPixelFormat format) {
+  return format == MTLPixelFormatBGRA8Unorm ? copy_bgra : format == MTLPixelFormatRGBA8Unorm ? copy_rgba : format == MTLPixelFormatR8Unorm ? copy_r : nil;
+}
+
+id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
+  return format == MTLPixelFormatBGRA8Unorm ? halve_bgra : format == MTLPixelFormatRGBA8Unorm ? halve_rgba : format == MTLPixelFormatR8Unorm ? halve_r : nil;
+}
+
+}  // namespace
+
+/**
+ * Takes the place of a blit encoder. What Skia does for each picture becomes a render pass or a copy
+ * by the CPU, everything else goes to a real blit encoder.
+ */
+@interface PixelPlayerUploads : NSObject
+@end
+
+@implementation PixelPlayerUploads {
+  id<MTLCommandBuffer> _commands;
+  id<MTLBlitCommandEncoder> _blit;
+}
+
+- (instancetype)initWithCommands:(id<MTLCommandBuffer>)commands {
+  if ((self = [super init])) _commands = commands;
+  return self;
+}
+
+- (id<MTLBlitCommandEncoder>)blit {
+  if (_blit == nil) _blit = reinterpret_cast<id (*)(id, SEL)>(blit_encoder)(_commands, @selector(blitCommandEncoder));
+  return _blit;
+}
+
+- (void)endEncoding {
+  [_blit endEncoding];
+  _blit = nil;
+}
+
+- (id)forwardingTargetForSelector:(SEL)selector {
+  return self.blit;
+}
+
+- (BOOL)respondsToSelector:(SEL)selector {
+  return [super respondsToSelector:selector] || [self.blit respondsToSelector:selector];
+}
+
+/** A pass over one level of [texture], which keeps what it doesn't draw unless [replaces]. */
+- (id<MTLRenderCommandEncoder>)passTo:(id<MTLTexture>)texture slice:(NSUInteger)slice level:(NSUInteger)level replaces:(bool)replaces {
+  [self endEncoding];
+  MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+  MTLRenderPassColorAttachmentDescriptor *target = pass.colorAttachments[0];
+  target.texture = texture;
+  target.slice = slice;
+  target.level = level;
+  target.loadAction = replaces ? MTLLoadActionDontCare : MTLLoadActionLoad;
+  target.storeAction = MTLStoreActionStore;
+  return [_commands renderCommandEncoderWithDescriptor:pass];
+}
+
+- (void)copyFromBuffer:(id<MTLBuffer>)buffer
+           sourceOffset:(NSUInteger)offset
+      sourceBytesPerRow:(NSUInteger)rowBytes
+    sourceBytesPerImage:(NSUInteger)imageBytes
+             sourceSize:(MTLSize)size
+              toTexture:(id<MTLTexture>)texture
+       destinationSlice:(NSUInteger)slice
+       destinationLevel:(NSUInteger)level
+      destinationOrigin:(MTLOrigin)origin {
+  id<MTLRenderPipelineState> pipeline = copy_pipeline(texture.pixelFormat);
+  if (pipeline == nil || !(texture.usage & MTLTextureUsageRenderTarget)) {
+    [self.blit copyFromBuffer:buffer
+                 sourceOffset:offset
+            sourceBytesPerRow:rowBytes
+          sourceBytesPerImage:imageBytes
+                   sourceSize:size
+                    toTexture:texture
+             destinationSlice:slice
+             destinationLevel:level
+            destinationOrigin:origin];
+    return;
+  }
+  const NSUInteger width = MAX(texture.width >> level, 1), height = MAX(texture.height >> level, 1);
+  id<MTLRenderCommandEncoder> pass = [self passTo:texture slice:slice level:level replaces:size.width == width && size.height == height];
+  const Source source = {offset, static_cast<uint32_t>(rowBytes), static_cast<uint32_t>(origin.x), static_cast<uint32_t>(origin.y)};
+  const bool is_bgra = texture.pixelFormat == MTLPixelFormatBGRA8Unorm;
+  [pass setRenderPipelineState:pipeline];
+  [pass setScissorRect:{origin.x, origin.y, size.width, size.height}];
+  [pass setFragmentBuffer:buffer offset:0 atIndex:0];
+  [pass setFragmentBytes:&source length:sizeof source atIndex:1];
+  [pass setFragmentBytes:&is_bgra length:sizeof is_bgra atIndex:2];
+  [pass drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+  [pass endEncoding];
+}
+
+- (void)generateMipmapsForTexture:(id<MTLTexture>)texture {
+  id<MTLRenderPipelineState> pipeline = halve_pipeline(texture.pixelFormat);
+  if (pipeline == nil || !(texture.usage & MTLTextureUsageRenderTarget)) {
+    [self.blit generateMipmapsForTexture:texture];
+    return;
+  }
+  for (NSUInteger level = 1; level < texture.mipmapLevelCount; level++) {
+    id<MTLTexture> larger = [texture newTextureViewWithPixelFormat:texture.pixelFormat
+                                                       textureType:MTLTextureType2D
+                                                            levels:NSMakeRange(level - 1, 1)
+                                                            slices:NSMakeRange(0, 1)];
+    id<MTLRenderCommandEncoder> pass = [self passTo:texture slice:0 level:level replaces:true];
+    const float size[] = {static_cast<float>(MAX(texture.width >> level, 1)), static_cast<float>(MAX(texture.height >> level, 1))};
+    [pass setRenderPipelineState:pipeline];
+    [pass setFragmentTexture:larger atIndex:0];
+    [pass setFragmentSamplerState:linear atIndex:0];
+    [pass setFragmentBytes:size length:sizeof size atIndex:0];
+    [pass drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [pass endEncoding];
+  }
+}
+
+/** Skia fills each of its constant buffers once, right after it made it, so nothing waits for what is in there. */
+- (void)copyFromBuffer:(id<MTLBuffer>)source
+          sourceOffset:(NSUInteger)from
+              toBuffer:(id<MTLBuffer>)destination
+     destinationOffset:(NSUInteger)to
+                  size:(NSUInteger)size {
+  if (source.storageMode == MTLStorageModeShared && destination.storageMode == MTLStorageModeShared) {
+    memcpy(static_cast<char *>(destination.contents) + to, static_cast<const char *>(source.contents) + from, size);
+  } else {
+    [self.blit copyFromBuffer:source sourceOffset:from toBuffer:destination destinationOffset:to size:size];
+  }
+}
+
+/** Only a new part of its staging buffer, before it copies that into a texture. */
+- (void)fillBuffer:(id<MTLBuffer>)buffer range:(NSRange)range value:(uint8_t)value {
+  if (buffer.storageMode == MTLStorageModeShared) {
+    memset(static_cast<char *>(buffer.contents) + range.location, value, range.length);
+  } else {
+    [self.blit fillBuffer:buffer range:range value:value];
+  }
+}
+
+@end
+
+/** Watches one layer for the end of its frames. */
+@interface PixelPlayerRest : NSObject
+@end
+
+@implementation PixelPlayerRest {
+  __weak CAMetalLayer *_layer;
+  std::atomic<uint64_t> _lastFrame;
+  std::atomic<bool> _isWaiting;
+}
+
+- (instancetype)initWithLayer:(CAMetalLayer *)layer {
+  if ((self = [super init])) _layer = layer;
+  return self;
+}
+
+- (void)frameBegins {
+  _lastFrame = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+  if (!_isWaiting.exchange(true)) [self waitFor:kRestNanos];
+}
+
+- (void)waitFor:(int64_t)nanos {
+  static dispatch_queue_t queue = dispatch_queue_create("com.pixel.player.rest", DISPATCH_QUEUE_SERIAL_WITH_AUTORELEASE_POOL);
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, nanos), queue, ^{
+    const int64_t left = kRestNanos - static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW) - self->_lastFrame);
+    if (left > 0) {
+      [self waitFor:left];
+      return;
+    }
+    self->_isWaiting = false;
+    CAMetalLayer *layer = self->_layer;
+    if (layer == nil) return;
+    // The layer hands out what is not on the screen. A frame that begins meanwhile waits for it.
+    NSMutableArray<id<CAMetalDrawable>> *spare = [NSMutableArray array];
+    for (NSUInteger i = 1; i < layer.maximumDrawableCount; i++) {
+      id<CAMetalDrawable> drawable = reinterpret_cast<id (*)(id, SEL)>(next_drawable)(layer, @selector(nextDrawable));
+      if (drawable == nil) break;
+      [spare addObject:drawable];
+    }
+    for (id<CAMetalDrawable> drawable in spare) {
+      if (IOSurfaceRef surface = drawable.texture.iosurface) IOSurfaceSetPurgeable(surface, kIOSurfacePurgeableEmpty, nullptr);
+    }
+  });
+}
+
+@end
+
+namespace {
+
+char rest_key;
+
+id next_watched_drawable(CAMetalLayer *self, SEL selector) {
+  PixelPlayerRest *rest = objc_getAssociatedObject(self, &rest_key);
+  if (rest == nil) {
+    self.maximumDrawableCount = 2;
+    rest = [[PixelPlayerRest alloc] initWithLayer:self];
+    objc_setAssociatedObject(self, &rest_key, rest, OBJC_ASSOCIATION_RETAIN);
+  }
+  [rest frameBegins];
+  id<CAMetalDrawable> drawable = reinterpret_cast<id (*)(id, SEL)>(next_drawable)(self, selector);
+  if (IOSurfaceRef surface = drawable.texture.iosurface) IOSurfaceSetPurgeable(surface, kIOSurfacePurgeableNonVolatile, nullptr);
+  return drawable;
+}
+
+id upload_encoder(id self, SEL) { return [[PixelPlayerUploads alloc] initWithCommands:self]; }
+
+typedef id<MTLTexture> (*NewTexture)(id, SEL, MTLTextureDescriptor *) NS_RETURNS_RETAINED;
+typedef id<MTLBuffer> (*NewBuffer)(id, SEL, NSUInteger, MTLResourceOptions) NS_RETURNS_RETAINED;
+
+id<MTLTexture> new_drawable_texture(id self, SEL selector, MTLTextureDescriptor *descriptor) NS_RETURNS_RETAINED;
+id<MTLBuffer> new_shared_buffer(id self, SEL selector, NSUInteger length, MTLResourceOptions options) NS_RETURNS_RETAINED;
+
+id<MTLTexture> new_drawable_texture(id self, SEL selector, MTLTextureDescriptor *descriptor) {
+  if (descriptor.usage == MTLTextureUsageShaderRead && copy_pipeline(descriptor.pixelFormat) != nil) {
+    descriptor = [descriptor copy];
+    descriptor.usage |= MTLTextureUsageRenderTarget;
+  }
+  return reinterpret_cast<NewTexture>(new_texture)(self, selector, descriptor);
+}
+
+id<MTLBuffer> new_shared_buffer(id self, SEL selector, NSUInteger length, MTLResourceOptions options) {
+  if (options == MTLResourceStorageModePrivate) options = MTLResourceStorageModeShared;
+  return reinterpret_cast<NewBuffer>(new_buffer)(self, selector, length, options);
+}
+
+IMP replace(Class owner, SEL selector, IMP replacement) { return method_setImplementation(class_getInstanceMethod(owner, selector), replacement); }
+
+}  // namespace
+
+extern "C" {
+
+/** Once, on any thread, and best before there is a window. What is made before is drawn as ever. */
+GRAPHICS(void, prepare)(JNIEnv *, jclass) {
+  @autoreleasepool {
+    id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+    if (device == nil || !device.hasUnifiedMemory) return;
+    id<MTLLibrary> library = [device newLibraryWithSource:kShaders options:nil error:nil];
+    if (library == nil) return;
+    copy_bgra = pipeline(library, @"copy4", MTLPixelFormatBGRA8Unorm);
+    copy_rgba = pipeline(library, @"copy4", MTLPixelFormatRGBA8Unorm);
+    copy_r = pipeline(library, @"copy1", MTLPixelFormatR8Unorm);
+    halve_bgra = pipeline(library, @"halve", MTLPixelFormatBGRA8Unorm);
+    halve_rgba = pipeline(library, @"halve", MTLPixelFormatRGBA8Unorm);
+    halve_r = pipeline(library, @"halve", MTLPixelFormatR8Unorm);
+    MTLSamplerDescriptor *sampler = [MTLSamplerDescriptor new];
+    sampler.minFilter = sampler.magFilter = MTLSamplerMinMagFilterLinear;
+    linear = [device newSamplerStateWithDescriptor:sampler];
+
+    const Class device_class = object_getClass(device), commands_class = object_getClass([[device newCommandQueue] commandBuffer]);
+    new_texture = class_getMethodImplementation(device_class, @selector(newTextureWithDescriptor:));
+    new_buffer = class_getMethodImplementation(device_class, @selector(newBufferWithLength:options:));
+    blit_encoder = class_getMethodImplementation(commands_class, @selector(blitCommandEncoder));
+    next_drawable = class_getMethodImplementation(CAMetalLayer.class, @selector(nextDrawable));
+    std::atomic_thread_fence(std::memory_order_release);
+    replace(device_class, @selector(newTextureWithDescriptor:), reinterpret_cast<IMP>(new_drawable_texture));
+    replace(device_class, @selector(newBufferWithLength:options:), reinterpret_cast<IMP>(new_shared_buffer));
+    replace(commands_class, @selector(blitCommandEncoder), reinterpret_cast<IMP>(upload_encoder));
+    replace(CAMetalLayer.class, @selector(nextDrawable), reinterpret_cast<IMP>(next_watched_drawable));
+  }
+}
+
+}  // extern "C"

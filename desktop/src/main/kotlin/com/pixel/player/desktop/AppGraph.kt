@@ -28,7 +28,12 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
 
     val app = AppState(player, library, library.covers, settings, scope, ::pickMusicFolder, ::showInFinder)
 
-    private val systemMedia = SystemMedia(player) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
+    /** Not in a silent trial run: it would take Now Playing and the media keys from what really plays. */
+    private val systemMedia = if (System.getenv("PIXELPLAYER_AUDIO") == "null") {
+        null
+    } else {
+        SystemMedia(player) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
+    }
 
     init {
         scope.launch { Motion.isReduced = isMotionReduced() }
@@ -36,7 +41,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
 
     override fun close() {
         settings.flush()
-        systemMedia.close()
+        systemMedia?.close()
         player.close()
         library.close()
     }

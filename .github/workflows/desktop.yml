@@ -7,36 +7,97 @@ on:
     paths:
       - "desktop/**"
       - ".github/workflows/desktop.yml"
+  pull_request:
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  probe:
+  build:
+    name: ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
-        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-4vcpu-windows-2025]
+        include:
+          # The oldest one there is: what is built here runs with the glibc of Ubuntu 22.04 and newer ones.
+          - { name: Linux, os: ubuntu-22.04 }
+          - { name: Windows, os: windows-2025 }
+          - { name: macOS, os: macos-26 }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
-    steps:
-      - name: What the machine has
+    timeout-minutes: 60
+    defaults:
+      run:
         shell: bash
+        working-directory: desktop
+    env:
+      PIXELPLAYER_AUDIO: "null"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6.5.0
+        with:
+          cache-provider: basic
+          cache-read-only: false
+
+      - name: Install what the build and the tests need
+        if: runner.os == 'Linux'
         run: |
-          uname -a; nproc; df -h . | tail -1
-          for t in clang clang++ clang-cl cl gcc cmake ninja make nasm perl python3 java ffmpeg Xvfb xvfb-run weston pulseaudio pipewire dbus-run-session pkg-config; do printf '%-18s %s\n' "$t" "$(command -v $t || echo -)"; done
-          env | grep -iE '^(JAVA_HOME|GRAAL|VCPKG|MSYS)' || true
-          ls /c/msys64/usr/bin/bash.exe /c/msys64/mingw64/bin 2>/dev/null | head -5 || true
-      - name: Windows graphics, sound and session
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution
-          Get-CimInstance Win32_SoundDevice | Format-List Name,Status
-          Get-Service Audiosrv,AudioEndpointBuilder | Format-Table Name,Status
-          "session $([System.Diagnostics.Process]::GetCurrentProcess().SessionId) interactive $([Environment]::UserInteractive)"
-          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -latest -property installationPath
+          sudo apt-get update -q
+          sudo apt-get install -qy --no-install-recommends nasm patchelf xvfb ffmpeg
+
+      - name: Restore FFmpeg
+        uses: actions/cache@v6
+        with:
+          path: |
+            desktop/native/build/ffmpeg
+            desktop/native/build/downloads
+          key: desktop-ffmpeg-${{ matrix.os }}-${{ hashFiles('desktop/native/build.sh') }}
+
+      - name: Build the engine
+        run: native/build.sh
+
+      - name: Run the tests
+        if: ${{ !cancelled() }}
+        run: ./gradlew test --stacktrace
+
+      - name: Keep the test reports
+        if: failure()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desktop-tests-${{ matrix.name }}
+          path: desktop/build/reports/tests/test
+          retention-days: 3
+
+      - name: Build the native app and its packages
+        run: ./gradlew packageGraalvmNativeDistributionForCurrentOS --stacktrace
+
+      - name: Keep the packages
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desktop-${{ matrix.name }}
+          path: |
+            desktop/build/compose/binaries/main/graalvm-*/*.exe
+            desktop/build/compose/binaries/main/graalvm-*/*.zip
+            desktop/build/compose/binaries/main/graalvm-*/*.AppImage
+            desktop/build/compose/binaries/main/graalvm-*/*.dmg
+            !desktop/build/compose/binaries/main/graalvm-app/**
+          # They are compressed already.
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error

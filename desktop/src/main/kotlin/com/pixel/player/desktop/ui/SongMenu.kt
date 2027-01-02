@@ -25,6 +25,7 @@ fun AppState.songMenu(tracks: List<Track>, onRemove: (() -> Unit)? = null): List
         add(MenuEntry.Item(favorite, glyph = Glyph.Heart) { toggleFavorite(single.id) })
         add(MenuEntry.Divider)
         if (single.id == player.state.value.current?.id) {
+            add(MenuEntry.Item(Strings.SearchLyrics, glyph = Glyph.Lyrics) { searchLyrics(single) })
             add(MenuEntry.Item(Strings.SleepTimer, glyph = Glyph.Moon) { openSleepTimer(menus.lastAnchor) })
         }
         add(MenuEntry.Item(Strings.SongInfo, glyph = Glyph.Info) { info = single })

@@ -39,6 +39,7 @@ import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.lyrics.FollowButton
+import com.pixel.player.desktop.ui.lyrics.LyricsSearchStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
 import com.pixel.player.desktop.ui.lyrics.rememberLyrics
@@ -72,7 +73,7 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
             horizontalArrangement = Arrangement.spacedBy(if (sizes.metrics.isMedium) 6.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (tab == PanelTab.Lyrics && lyrics.isSynced) FollowButton(lyrics, height = 36.dp)
+            if (tab == PanelTab.Lyrics && lyrics.isSynced && app.lyricsSearch == null) FollowButton(lyrics, height = 36.dp)
             Spacer(Modifier.weight(1f))
             SleepButton(app, isSet = playback.sleepTimer != null)
             Volume(app, sizes)
@@ -175,6 +176,18 @@ private fun lyricsStyle(sizes: StageSizes) = LyricsStyle(
     linePadding = (sizes.height * 0.022f).coerceIn(13.dp, 28.dp),
     background = ColorRole.Stage,
     hasButton = false,
+    search = LyricsSearchStyle(
+        top = (sizes.height * 0.05f).coerceIn(14.dp, 54.dp),
+        inset = 0.dp,
+        heading = (sizes.width.value * 0.026f).coerceIn(26f, 42f).sp,
+        field = 48.dp,
+        submit = 38.dp,
+        text = 16.sp,
+        gap = if (sizes.isShort) 16.dp else 30.dp,
+        row = if (sizes.isShort) 62.dp else 76.dp,
+        title = 16.5.sp,
+        isNarrow = false,
+    ),
 )
 
 private val UpNextTitle = Type.UpNext.copy(fontSize = 20.sp)

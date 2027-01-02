@@ -6,11 +6,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import com.pixel.player.desktop.pickMusicFolder
 import com.pixel.player.desktop.pickPlaylist
 import com.pixel.player.desktop.pickPlaylistTarget
+import com.pixel.player.desktop.lyrics.OnlineLyrics
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.AppWindow
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.SettingsStore
 import dev.nucleusframework.application.nucleusApplication
+import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.delay
 
@@ -21,7 +23,8 @@ fun main() = nucleusApplication {
         val mock = Path.of("design/mock")
         val library = SampleLibrary(mock, copies = 56)
         val player = SamplePlayer(listOf(library.track(5), library.track(16), library.track(1), library.boutIt), position = 54_000)
-        AppState(player, library, SampleCovers(library, mock), SettingsStore(null, scope), scope, ::pickMusicFolder, {}, ::pickPlaylist, ::pickPlaylistTarget).apply {
+        AppState(player, library, SampleCovers(library, mock), SettingsStore(null, scope),
+            OnlineLyrics(Files.createTempDirectory("lyrics"), SampleLrcLib), scope, ::pickMusicFolder, {}, ::pickPlaylist, ::pickPlaylistTarget).apply {
             settings.update { copy(panel = PanelTab.Queue) }
         }
     }

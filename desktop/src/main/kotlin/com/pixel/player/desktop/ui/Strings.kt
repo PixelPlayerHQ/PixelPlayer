@@ -147,6 +147,21 @@ object Strings {
     fun cannotReadPlaylist(file: String) = "Can’t read $file"
     fun cannotWritePlaylist(file: String) = "Can’t save $file there"
 
+    const val Search = "Search"
+    const val SearchOnline = "Search online"
+    const val LyricsSettings = "Lyrics settings"
+    const val SearchLyrics = "Search lyrics"
+    const val SearchLyricsHint = "Title and artist"
+    const val SearchingLyrics = "Searching LRCLIB…"
+    const val NoLyricsFound = "LRCLIB has no lyrics for these words. Try fewer of them, or another spelling."
+    const val LyricsOffline = "This Mac is offline."
+    const val LyricsNoAnswer = "LRCLIB doesn’t answer. Try again in a while."
+    const val TryAgain = "Try again"
+    const val UseLyrics = "Use lyrics"
+    const val PlainLyrics = "Plain"
+    fun lyricsKind(isSynced: Boolean) = if (isSynced) Synced else PlainLyrics
+    fun lyricsResults(count: Int) = "${counted(count, "result")} from LRCLIB"
+
     const val SleepTimer = "Sleep timer"
     const val EndOfSong = "End of song"
     const val CustomDuration = "Custom duration"

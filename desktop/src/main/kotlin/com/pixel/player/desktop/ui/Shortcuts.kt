@@ -87,6 +87,7 @@ private fun AppState.escape(): Boolean {
         sleepAnchor != null -> closeSleepTimer()
         info != null -> info = null
         playlists.dialog != null -> playlists.dismiss()
+        lyricsSearch != null -> closeLyricsSearch()
         query.isNotEmpty() -> search("")
         mode != WindowMode.Library -> restore()
         !selection.isEmpty -> selection.clear()

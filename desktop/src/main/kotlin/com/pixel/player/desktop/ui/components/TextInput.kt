@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
@@ -64,8 +65,10 @@ fun TextInput(
     height: Dp = 38.dp,
     radius: Dp = height / 2,
     padding: Dp = 15.dp,
+    endPadding: Dp = padding,
     fill: ColorRole = ColorRole.Raised,
     focus: FocusRequester = remember { FocusRequester() },
+    style: TextStyle = Type.Body,
     transformation: InputTransformation? = null,
     onEnter: (() -> Unit)? = null,
     end: @Composable () -> Unit = {},
@@ -104,7 +107,7 @@ fun TextInput(
                     focus.requestFocus()
                 }
             }
-            .padding(horizontal = padding),
+            .padding(start = padding, end = endPadding),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -126,11 +129,11 @@ fun TextInput(
                     }
                     .semantics { contentDescription = label },
                 inputTransformation = transformation,
-                textStyle = Type.Body.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink]),
+                textStyle = style.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink]),
                 lineLimits = TextFieldLineLimits.SingleLine,
                 cursorBrush = SolidColor(palette[ColorRole.Primary]),
             )
-            if (text.text.isEmpty() && hint.isNotEmpty()) Label(hint, Type.Body, ColorRole.Muted)
+            if (text.text.isEmpty() && hint.isNotEmpty()) Label(hint, style, ColorRole.Muted)
         }
         end()
     }

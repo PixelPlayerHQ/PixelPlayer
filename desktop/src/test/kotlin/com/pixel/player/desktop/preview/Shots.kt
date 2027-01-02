@@ -200,6 +200,17 @@ val Shots = listOf(
         click(380, 179)
     },
     Shot("empty-wide", 1728, 1080) { showFirstRun() },
+    Shot("lyrics-search", playsBoutIt = true) { searchLyrics() },
+    Shot("lyrics-search-small", 900, 600, playsBoutIt = true) { searchLyrics() },
+    Shot("lyrics-search-panel", playsBoutIt = true) { searchLyrics(inPanel = true) },
+    Shot("lyrics-search-panel-small", 900, 600, playsBoutIt = true) { searchLyrics(inPanel = true) },
+    Shot("lyrics-search-none") {
+        app.openNowPlaying()
+        app.searchLyrics(library.track(5))
+        settle()
+        app.lyricsSearch!!.submit()
+        Thread.sleep(300)
+    },
     Shot("sleep") { openSleep() },
     Shot("sleep-small", 900, 600) { openSleep() },
     Shot("sleep-running") {
@@ -347,6 +358,15 @@ private const val FOCUS_MINECRAFT = 20
 private fun Stage.open(screen: Screen) {
     app.settings.update { copy(panel = null) }
     app.go(screen)
+}
+
+private fun Stage.searchLyrics(inPanel: Boolean = false) {
+    if (!inPanel) app.openNowPlaying()
+    app.searchLyrics(library.boutIt)
+    settle()
+    app.lyricsSearch!!.submit()
+    Thread.sleep(300)
+    app.editor?.let { click(5, 5) }
 }
 
 private fun Stage.openSleep() {

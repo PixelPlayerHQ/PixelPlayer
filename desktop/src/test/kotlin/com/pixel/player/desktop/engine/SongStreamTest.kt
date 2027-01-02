@@ -229,6 +229,17 @@ class SongStreamTest {
         assertThat(stream.file.fileSize()).isEqualTo(0)
     }
 
+    @Test
+    fun `a server that always breaks off at the same place is given up`() = runBlocking<Unit> {
+        server.files["song.flac"] = ByteArray(200_000)
+        server.hasRanges = false
+        server.dropAfter = 50_000
+        server.drops.set(Int.MAX_VALUE)
+        val stream = SongStream(folder.resolve("song"), "${server.url}/song.flac", limits = StreamLimits(patience = 1.seconds)).also { streams += it }
+        assertThat(stream.end().failure).isEqualTo(StreamFailure.Network)
+        assertThat(stream.state().loaded).isEqualTo(50_000)
+    }
+
     private companion object {
         const val CUT = 123_457
         /** Every place sounds different, and nothing of it compresses. The engine fades in what does not start with silence. */

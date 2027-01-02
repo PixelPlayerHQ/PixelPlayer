@@ -299,10 +299,14 @@ void RemoteFile::onData(uint64_t id, const char* data, size_t size) {
     done += static_cast<size_t>(written);
   }
   if (size == 0) return;
-  add(position_, position_ + static_cast<int64_t>(size));
-  position_ += static_cast<int64_t>(size);
-  attempts_ = 0;
-  progressAtNs_ = nowNs();
+  const int64_t before = state_.loaded;
+  add(position_, position_ + bytes);
+  position_ += bytes;
+  // A server without ranges starts over each time, which alone gets a song nowhere.
+  if (state_.loaded > before) {
+    attempts_ = 0;
+    progressAtNs_ = nowNs();
+  }
   changed_.notify_all();
 }
 

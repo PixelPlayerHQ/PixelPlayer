@@ -30,6 +30,7 @@ class Strip(
 )
 
 private val Whole = Rect(0f, 0f, 1280f, 820f)
+private val Well = Rect(212f, 62f, 1280f, 718f)
 private val FooterButtons = Rect(470f, 730f, 810f, 785f)
 
 val Strips = listOf(
@@ -74,6 +75,16 @@ val Strips = listOf(
     },
     Strip("queue-remove", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6) { app.player.removeFromQueue(setOf(2)) },
     Strip("sort", Whole, stepMs = 24, count = 6, columns = 3) { click(510, 160) },
+    Strip("album-open", Well, stepMs = 24, count = 16, columns = 4, arrange = {
+        openWide(Screen.Albums)
+        settle()
+        hover(700, 300)
+    }) { click(700, 300) },
+    Strip("album-back", Well, stepMs = 24, count = 16, columns = 4, arrange = {
+        openWide(Screen.Albums)
+        settle()
+        click(700, 300)
+    }) { app.back() },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

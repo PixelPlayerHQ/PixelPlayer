@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -35,10 +36,12 @@ import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.library.TrackSort
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Palette
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.Type
@@ -52,9 +55,11 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.LocalCoverFlight
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.coverSpot
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.isDark
 import com.pixel.player.desktop.ui.songs.SongColumns
@@ -140,8 +145,13 @@ private fun AlbumHeader(app: AppState, content: AlbumContent) {
         Arrangement.spacedBy(if (isNarrow) 16.dp else (width * 0.03f).coerceIn(22.dp, 42.dp)),
         Alignment.CenterVertically,
     ) {
-        Cover(album.coverTrackId, art, 18.dp, Modifier.size(art))
-        Column(Modifier.weight(1f)) {
+        val spot = AlbumSpot(album.id, isPage = true)
+        val flight = LocalCoverFlight.current
+        Cover(album.coverTrackId, art, 18.dp, Modifier.coverSpot(flight, spot, art) { 18.dp }.size(art))
+        // Beside a cover that flies in, the words come up from a little below.
+        val below = remember { AnimatedFloat(if (flight.isOnWayTo(spot)) 1f else 0f) }
+        LaunchedEffect(below) { below.animateTo(0f, Motion.enter(150, after = 85)) }
+        Column(Modifier.weight(1f).graphicsLayer { translationY = 8.dp.toPx() * below.value }) {
             ArtistLink(app, album.artist, isNarrow)
             Label(
                 album.title,

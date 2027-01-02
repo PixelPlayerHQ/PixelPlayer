@@ -50,6 +50,16 @@ class SwapMotion(val leave: Passage, val come: Passage) {
         val Deeper = history(1)
         val Back = history(-1)
 
+        /** Around a cover that flies from the one to the other. */
+        val Flight = SwapMotion(
+            Passage(move = { Motion.fade(100) }, fade = { Motion.fade(100) }),
+            Passage(move = { Motion.fade(160) }, fade = { Motion.fade(160, after = 65) }),
+        )
+        val FlightBack = SwapMotion(
+            Passage(move = { Motion.fade(100) }, fade = { Motion.fade(100) }),
+            Passage(move = { Motion.fade(130) }, fade = { Motion.fade(130, after = 55) }),
+        )
+
         /** Other results for other words in the same place. */
         val Results = SwapMotion(
             Passage(move = { Motion.fade(55) }, fade = { Motion.fade(55) }),

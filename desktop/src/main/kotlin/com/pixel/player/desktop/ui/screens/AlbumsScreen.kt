@@ -24,6 +24,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -51,10 +53,12 @@ import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.LocalCoverFlight
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.coverSpot
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.components.rememberEntrance
@@ -188,6 +192,7 @@ private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle, m
     val isHovered by interactions.collectIsHoveredAsState()
     val contact = remember { Contact() }
     val round = animateFloatAsState(if (isHovered) 1f else 0f, Motion.travel)
+    val radius = { lerp(16.dp, 30.dp, round.value) }
     val ink = ColorRole.Ink.producer()
     val cut = remember { CutNames(size = 2) }
     Column(
@@ -207,9 +212,13 @@ private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle, m
             Cover(
                 album.coverTrackId,
                 side,
-                radius = { lerp(16.dp, 30.dp, round.value) },
+                radius,
                 hover = { contact.hover },
-                Modifier.fillMaxWidth().aspectRatio(1f),
+                Modifier
+                    .drawWithContent { scale(1f - 0.02f * contact.press) { this@drawWithContent.drawContent() } }
+                    .coverSpot(LocalCoverFlight.current, AlbumSpot(album.id, isPage = false), side, radius)
+                    .fillMaxWidth()
+                    .aspectRatio(1f),
             )
             if (album.coverTrackId == null) {
                 Label(

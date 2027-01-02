@@ -8,7 +8,7 @@ import com.materialkolor.palettes.TonalPalette
 import com.materialkolor.scheme.SchemeTonalSpot
 import kotlin.math.roundToInt
 
-private enum class Tones { Neutral, NeutralVariant, Primary, Secondary, Tertiary }
+internal enum class Tones { Neutral, NeutralVariant, Primary, Secondary, Tertiary }
 
 /** The colour tokens of the design, each a tone of one of the five palettes of a cover. */
 enum class ColorRole(private val source: Tones, private val dark: Int, private val light: Int) {
@@ -47,16 +47,40 @@ enum class ColorRole(private val source: Tones, private val dark: Int, private v
     /** Saved heart on the record side. */
     StageAccent(Tones.Tertiary, 85, 40);
 
-    internal fun argb(scheme: SchemeTonalSpot, isDark: Boolean): Int {
-        val palette: TonalPalette = when (source) {
-            Tones.Neutral -> scheme.neutralPalette
-            Tones.NeutralVariant -> scheme.neutralVariantPalette
-            Tones.Primary -> scheme.primaryPalette
-            Tones.Secondary -> scheme.secondaryPalette
-            Tones.Tertiary -> scheme.tertiaryPalette
-        }
-        return palette.tone(if (isDark) dark else light)
+    internal fun argb(palettes: Palettes, isDark: Boolean): Int = palettes[source].tone(if (isDark) dark else light)
+}
+
+/** What the colours of the app are made from: the main colour of a cover (ARGB). */
+@Immutable
+data class ColorSeed(val argb: Int, /** A cover without a colour of its own. */ val isGrey: Boolean = false) {
+    companion object {
+        /** The colours of the design for a song without a cover and before the first one plays. */
+        val Default = ColorSeed(0xFFB5B0F2.toInt())
     }
+}
+
+internal class Palettes(private val all: List<TonalPalette>) {
+    operator fun get(source: Tones): TonalPalette = all[source.ordinal]
+}
+
+/** Material's Tonal Spot. It gives every seed the same chroma, so a grey one gets palettes of its own. */
+private fun ColorSeed.palettes(): Palettes {
+    val color = Hct.fromInt(argb)
+    if (isGrey) {
+        fun tinted(most: Double) = TonalPalette.fromHueAndChroma(color.hue, color.chroma.coerceAtMost(most))
+        return Palettes(listOf(tinted(1.5), tinted(2.5), tinted(6.0), tinted(4.0), tinted(6.0)))
+    }
+    // The palettes are the same for both themes, only the tones differ.
+    val scheme = SchemeTonalSpot(color, isDark = true, 0.0, SpecVersion.SPEC_2021)
+    return Palettes(
+        listOf(
+            scheme.neutralPalette,
+            scheme.neutralVariantPalette,
+            scheme.primaryPalette,
+            scheme.secondaryPalette,
+            scheme.tertiaryPalette,
+        ),
+    )
 }
 
 /** One colour per [ColorRole]. */
@@ -76,20 +100,16 @@ class PlayerColors private constructor(private val argb: IntArray, val isDark: B
     override fun hashCode() = argb.contentHashCode() * 31 + isDark.hashCode()
 
     companion object {
-        /** The colours of the design for a song without a cover and before the first one plays. */
-        const val DEFAULT_SEED = 0xFFB5B0F2.toInt()
-
         private const val CACHED_SEEDS = 32
-        private val cache = object : LinkedHashMap<Long, PlayerColors>(CACHED_SEEDS, 0.75f, true) {
-            override fun removeEldestEntry(eldest: Map.Entry<Long, PlayerColors>) = size > CACHED_SEEDS
+        private val cache = object : LinkedHashMap<Pair<ColorSeed, Boolean>, PlayerColors>(CACHED_SEEDS, 0.75f, true) {
+            override fun removeEldestEntry(eldest: Map.Entry<Pair<ColorSeed, Boolean>, PlayerColors>) = size > CACHED_SEEDS
         }
 
-        /** Material's Tonal Spot for [seed] (ARGB). Recent seeds come from a cache. */
-        fun of(seed: Int, isDark: Boolean): PlayerColors = synchronized(cache) {
-            val key = seed.toLong() shl 1 or if (isDark) 1 else 0
-            cache.getOrPut(key) {
-                val scheme = SchemeTonalSpot(Hct.fromInt(seed), isDark, 0.0, SpecVersion.SPEC_2021)
-                PlayerColors(IntArray(ColorRole.entries.size) { ColorRole.entries[it].argb(scheme, isDark) }, isDark)
+        /** The roles for [seed]. Recent seeds come from a cache. */
+        fun of(seed: ColorSeed, isDark: Boolean): PlayerColors = synchronized(cache) {
+            cache.getOrPut(seed to isDark) {
+                val palettes = seed.palettes()
+                PlayerColors(IntArray(ColorRole.entries.size) { ColorRole.entries[it].argb(palettes, isDark) }, isDark)
             }
         }
     }

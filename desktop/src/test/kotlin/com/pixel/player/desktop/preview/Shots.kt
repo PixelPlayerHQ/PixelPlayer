@@ -54,6 +54,8 @@ val Shots = listOf(
         pointer(PointerEventType.Move, 800, 500, PointerButton.Primary, isPressed = true)
         pointer(PointerEventType.Move, 1100, 540, PointerButton.Primary, isPressed = true)
     },
+    Shot("grey-cover") { app.play(listOf(library.track(0)), 0, "") },
+    Shot("grey-cover-light", isDark = false) { app.play(listOf(library.track(0)), 0, "") },
     Shot("controls", 900, 600, content = { Controls(it) }),
     Shot("controls-light", 900, 600, isDark = false, content = { Controls(it) }),
     Shot("now", playsBoutIt = true) { app.openNowPlaying() },

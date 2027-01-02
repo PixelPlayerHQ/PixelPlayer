@@ -194,7 +194,13 @@ class SampleCovers(private val library: SampleLibrary, mock: Path) : Covers {
 
     override suspend fun seedColor(trackId: Long): Int? {
         val file = library.coverFile(trackId) ?: return null
+        if (file.fileName.toString() == GREY_COVER) return null
         return seeds["covers/${file.fileName}"] ?: seeds[file.fileName.toString()]
+    }
+
+    private companion object {
+        /** The black and white one. The real library finds that out from its pixels. */
+        const val GREY_COVER = "01.jpg"
     }
 
     private fun decode(file: Path, sizePx: Int): ImageBitmap {

@@ -16,7 +16,14 @@ import kotlin.math.roundToInt
  * one selection per table, so a row at rest has no state of its own.
  */
 @Stable
-class SongTableState(private val app: AppState, val list: LazyListState, tracks: List<Track>, var source: String) {
+class SongTableState(
+    private val app: AppState,
+    val list: LazyListState,
+    tracks: List<Track>,
+    var source: String,
+    /** All files of a song that has several alike, by the id of the one that stands for them in a row. */
+    val copies: Map<Long, List<Track>> = emptyMap(),
+) {
     var tracks: List<Track> by mutableStateOf(tracks)
         private set
     private var ids: List<Long> = tracks.map { it.id }
@@ -25,7 +32,9 @@ class SongTableState(private val app: AppState, val list: LazyListState, tracks:
     internal var pointerY by mutableFloatStateOf(OUTSIDE)
 
     /** Also follows the rows when they scroll under a pointer that stands still. */
-    val hoveredIndex: Int by derivedStateOf { if (pointerY == OUTSIDE) -1 else indexAt(pointerY) }
+    val hoveredIndex: Int by derivedStateOf {
+        if (pointerY == OUTSIDE || app.drag.dragged != null) -1 else indexAt(pointerY)
+    }
 
     fun update(tracks: List<Track>, source: String) {
         this.source = source
@@ -39,6 +48,10 @@ class SongTableState(private val app: AppState, val list: LazyListState, tracks:
         val position = y.roundToInt()
         return list.layoutInfo.visibleItemsInfo.firstOrNull { position in it.offset until it.offset + it.size }?.index ?: -1
     }
+
+    /** Whether the row of [track] stands for the song with the id [playingId]. */
+    fun isPlaying(track: Track, playingId: Long?) =
+        track.id == playingId || copies[track.id]?.any { it.id == playingId } == true
 
     fun isSelected(index: Int) = index in ids.indices && ids[index] in app.selection
 

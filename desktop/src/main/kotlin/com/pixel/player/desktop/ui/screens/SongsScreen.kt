@@ -94,26 +94,27 @@ fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String
     val library by app.library.state.collectAsState()
     val settings = app.settings.value
     val sort = settings.sort
-    var tracks by remember { mutableStateOf<List<Track>?>(null) }
+    var loaded by remember { mutableStateOf<LoadedSongs?>(null) }
     // Only these two lists change with a heart.
     val favorites = if (filter == TrackFilter.Favorites || sort.column == SongColumn.Favorite) library.favorites else null
     LaunchedEffect(library.revision, query, filter, sort, favorites) {
-        tracks = app.library.sortedTracks(query, filter, sort, library.favorites)
+        loaded = LoadedSongs(app.library.sortedTracks(query, filter, sort, library.favorites), query, sort)
     }
-    val loaded = tracks
+    val songs = loaded
+    val tracks = songs?.tracks
     val list = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
-        ScreenHeading(title, summary(library, loaded)) {
-            if (!loaded.isNullOrEmpty()) {
-                PlayAllButton { app.play(loaded, 0, title) }
-                ShuffleButton { app.playShuffled(loaded, title) }
+        ScreenHeading(title, summary(library, tracks)) {
+            if (!tracks.isNullOrEmpty()) {
+                PlayAllButton { app.play(tracks, 0, title) }
+                ShuffleButton { app.playShuffled(tracks, title) }
             }
             ViewOptions(app)
         }
-        if (loaded == null) return@Column
-        val table = remember(app, list) { SongTableState(app, list, loaded, title) }
-        SideEffect { table.update(loaded, title) }
-        ScrollToTopOn(list, query, sort)
+        if (songs == null) return@Column
+        val table = remember(app, list) { SongTableState(app, list, songs.tracks, title) }
+        SideEffect { table.update(songs.tracks, title) }
+        ScrollToTopOn(list, songs)
         val metrics = LocalMetrics.current
         val width = LocalContentWidth.current
         val columns = remember(width, metrics, settings.showsAlbum, settings.showsYear, settings.showsFormat) {
@@ -132,15 +133,17 @@ private fun summary(library: LibraryState, tracks: List<Track>?): String {
     }
 }
 
-/** A new order or search starts at the top. Coming back to a screen doesn't. */
+/** Songs and what they are the answer to. */
+private class LoadedSongs(val tracks: List<Track>, val query: String, val sort: SongSort)
+
+/** A new order or search starts at the top. Coming back to a screen or a scan doesn't. */
 @Composable
-private fun ScrollToTopOn(list: LazyListState, query: String, sort: SongSort) {
-    val seen = remember { arrayOf<Any>(query, sort) }
+private fun ScrollToTopOn(list: LazyListState, songs: LoadedSongs) {
+    val shown = remember { arrayOf(songs) }
     SideEffect {
-        if (seen[0] == query && seen[1] == sort) return@SideEffect
-        seen[0] = query
-        seen[1] = sort
-        list.requestScrollToItem(0)
+        val before = shown[0]
+        shown[0] = songs
+        if (before.query != songs.query || before.sort != songs.sort) list.requestScrollToItem(0)
     }
 }
 

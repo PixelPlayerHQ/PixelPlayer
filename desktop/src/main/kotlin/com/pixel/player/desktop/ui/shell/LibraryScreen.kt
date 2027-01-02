@@ -5,27 +5,41 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.DragLabel
 import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.popupSurface
 import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.ScreenHost
+import kotlinx.coroutines.delay
 
 /** The main window: sidebar and toolbar around the library surface, the side panel, the transport. */
 @Composable
@@ -60,9 +74,28 @@ fun LibraryScreen(app: AppState) {
             app,
             Modifier.offset(y = metrics.window.height - metrics.footer).size(metrics.window.width, metrics.footer),
         )
+        PlaybackError(app, Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.footer + 16.dp))
         DragLabel(app.drag)
     }
 }
+
+/** Says for a moment which song could not be played. */
+@Composable
+private fun PlaybackError(app: AppState, modifier: Modifier) {
+    val playback by app.player.state.collectAsState()
+    var message by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(playback.error) {
+        message = playback.error
+        delay(ERROR_MS)
+        message = null
+    }
+    val text = message ?: return
+    Box(modifier.widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
+        Label(text, Type.Menu, ColorRole.Ink, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 3)
+    }
+}
+
+private const val ERROR_MS = 6_000L
 
 /** Fades and slides the panel. The surface beside it has its final width from the first frame on. */
 @Composable

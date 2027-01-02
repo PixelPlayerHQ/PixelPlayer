@@ -200,9 +200,9 @@ object Strings {
         track.year.takeIf { it > 0 }?.toString(),
         track.genre.ifEmpty { null },
         track.format.codec.uppercase(Locale.ROOT).ifEmpty { null },
-        track.format.bitDepth.takeIf { it > 0 }?.let { "$it bit" },
-        track.format.sampleRate.takeIf { it > 0 }?.let { "${kiloHertz(it)} kHz" },
-        track.format.bitrateKbps.takeIf { it > 0 }?.let { "$it kbps" },
+        track.format.bitDepth.takeIf { it > 0 }?.let { "$it\u00A0bit" },
+        track.format.sampleRate.takeIf { it > 0 }?.let { "${kiloHertz(it)}\u00A0kHz" },
+        track.format.bitrateKbps.takeIf { it > 0 }?.let { "$it\u00A0kbps" },
     ).joinToString(" · ")
 
     private fun kiloHertz(hertz: Int) = if (hertz % 1000 == 0) "${hertz / 1000}" else "${hertz / 1000.0}"

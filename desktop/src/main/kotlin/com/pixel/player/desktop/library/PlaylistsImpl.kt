@@ -90,13 +90,13 @@ internal class PlaylistsImpl(private val library: LibraryIndex) : Playlists {
 
     override suspend fun exportTo(file: Path, id: Long) {
         val playlist = state.value.all.firstOrNull { it.id == id } ?: return
-        val tracks = entries(id).map { it.track }
+        val songs = index.songs(id)
         val folders = library.folders().map { it.path }
         withContext(Dispatchers.IO) {
             val target = file.toAbsolutePath().let { it.parent.toRealPath().resolve(it.fileName) }
             val draft = Files.createTempFile(target.parent, ".playlist", null)
             try {
-                Files.writeString(draft, PlaylistFile.write(target, playlist.name, tracks, folders))
+                Files.writeString(draft, PlaylistFile.write(target, playlist.name, songs, folders))
                 Files.move(draft, target, REPLACE_EXISTING)
             } finally {
                 Files.deleteIfExists(draft)

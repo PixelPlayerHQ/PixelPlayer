@@ -56,6 +56,17 @@ internal class PlaylistIndex(private val database: Database) {
         ) { PlaylistEntry(getLong(TRACK_COLUMN_COUNT), reader.read(this)) }
     }
 
+    /** All of a playlist in its order, also what is not in the library now. */
+    suspend fun songs(id: Long): List<PlaylistFile.Song> = database.read {
+        val reader = TrackReader()
+        query(
+            """SELECT $TRACK_COLUMNS, entry_path FROM
+                (SELECT id AS entry, path AS entry_path, position FROM playlist_entries WHERE playlist_id = ?)
+                LEFT JOIN tracks ON path = entry_path ORDER BY position, entry""",
+            id,
+        ) { PlaylistFile.Song(getText(TRACK_COLUMN_COUNT), if (isNull(0)) null else reader.read(this)) }
+    }
+
     suspend fun add(id: Long, tracks: List<Track>, before: Long?, allowsCopies: Boolean): Int = database.write {
         val paths = tracks.map { it.path }
         val added = if (allowsCopies) {

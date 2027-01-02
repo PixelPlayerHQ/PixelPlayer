@@ -187,6 +187,9 @@ class SampleCovers(private val library: SampleLibrary, mock: Path) : Covers {
         return cache.getOrPut(file to sizePx) { decode(file, sizePx) }
     }
 
+    override fun release(image: ImageBitmap) = Unit
+    override suspend fun isRoundCover(trackId: Long) = trackId == SampleLibrary.BOUT_IT
+
     override suspend fun backdrop(trackId: Long): ImageBitmap? = load(trackId, 32)
 
     override suspend fun seedColor(trackId: Long): Int? {

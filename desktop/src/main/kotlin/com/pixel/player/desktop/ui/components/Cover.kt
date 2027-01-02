@@ -5,7 +5,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.asComposeShader
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.pixel.player.desktop.library.Covers
+import com.pixel.player.desktop.library.rememberCover
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
@@ -54,19 +56,35 @@ fun Cover(
     radius: Dp,
     modifier: Modifier = Modifier,
     crop: BiasAlignment = CenterCrop,
+) = Cover(trackId, side, { radius }, NoShade, modifier, crop)
+
+/** A [Cover] that changes under the pointer. [radius] and [shade], 0..1 of black, are read when it draws. */
+@Composable
+fun Cover(
+    trackId: Long?,
+    side: Dp,
+    radius: () -> Dp,
+    shade: () -> Float,
+    modifier: Modifier = Modifier,
+    crop: BiasAlignment = CenterCrop,
 ) {
-    val cover by rememberCover(trackId, side)
+    val sizePx = with(LocalDensity.current) { side.toPx().roundToInt() }
+    val cover = if (trackId == null) null else rememberCover(LocalCovers.current, trackId, sizePx)
     val palette = LocalPalette.current
     Spacer(
         modifier.drawWithCache {
             val brush = cover?.toBrush(size, crop)
-            val corner = CornerRadius(radius.toPx().coerceAtMost(size.minDimension / 2))
             onDrawBehind {
+                val corner = CornerRadius(radius().toPx().coerceAtMost(size.minDimension / 2))
                 if (brush != null) drawRoundRect(brush, cornerRadius = corner) else drawMissing(palette, corner, trackId == null)
+                val dark = shade()
+                if (dark > 0f) drawRoundRect(Color.Black, cornerRadius = corner, alpha = dark)
             }
         },
     )
 }
+
+private val NoShade = { 0f }
 
 /** Like [Cover] for large pictures of the playing song: a new one fades in over the one before. */
 @Composable
@@ -80,7 +98,7 @@ fun FadingCover(
     val covers = LocalCovers.current
     val palette = LocalPalette.current
     val sizePx = with(LocalDensity.current) { side.toPx().roundToInt() }
-    val fade = remember(covers) { CoverFade(trackId, trackId?.let { covers.cached(it, sizePx) }) }
+    val fade = remember(covers) { CoverFade(covers, trackId, trackId?.let { covers.cached(it, sizePx) }) }
     LaunchedEffect(fade, trackId, sizePx) {
         fade.show(trackId, trackId?.let { covers.cached(it, sizePx) ?: covers.load(it, sizePx) })
     }
@@ -104,7 +122,7 @@ fun FadingCover(
     )
 }
 
-private class CoverFade(private var trackId: Long?, initial: ImageBitmap?) {
+private class CoverFade(private val covers: Covers, private var trackId: Long?, initial: ImageBitmap?) : RememberObserver {
     var before: ImageBitmap? by mutableStateOf(null)
         private set
     var now: ImageBitmap? by mutableStateOf(initial)
@@ -120,33 +138,33 @@ private class CoverFade(private var trackId: Long?, initial: ImageBitmap?) {
         val isSameSong = next == trackId
         trackId = next
         if (bitmap === now) {
+            bitmap?.let(covers::release)
             isSettled = true
             return
         }
         if (isSameSong) {
+            now?.let(covers::release)
             now = bitmap
             fraction = 1f
             isSettled = true
             return
         }
+        before?.let(covers::release)
         before = now
         fraction = 0f
         now = bitmap
         isSettled = true
         animate(0f, 1f, animationSpec = tween(Motion.TRACK, easing = Motion.Easing)) { value, _ -> fraction = value }
+        before?.let(covers::release)
         before = null
     }
-}
 
-@Composable
-private fun rememberCover(trackId: Long?, side: Dp): State<ImageBitmap?> {
-    val covers = LocalCovers.current
-    val sizePx = with(LocalDensity.current) { side.toPx().roundToInt() }
-    val cover = remember(covers, trackId, sizePx) { mutableStateOf(trackId?.let { covers.cached(it, sizePx) }) }
-    if (trackId != null && cover.value == null) {
-        LaunchedEffect(cover) { cover.value = covers.load(trackId, sizePx) }
+    override fun onRemembered() = Unit
+    override fun onAbandoned() = onForgotten()
+    override fun onForgotten() {
+        before?.let(covers::release)
+        now?.let(covers::release)
     }
-    return cover
 }
 
 /** A picture as a brush: rounded corners without a clip and without a layer. */

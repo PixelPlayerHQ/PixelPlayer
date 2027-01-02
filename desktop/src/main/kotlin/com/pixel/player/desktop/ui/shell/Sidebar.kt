@@ -1,0 +1,282 @@
+package com.pixel.player.desktop.ui.shell
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.LocalMetrics
+import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
+import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.Appearance
+import com.pixel.player.desktop.ui.LocalWindowDrag
+import com.pixel.player.desktop.ui.Screen
+import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Anchor
+import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.Icon
+import com.pixel.player.desktop.ui.components.IconButton
+import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.MenuEntry
+import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.fadingColor
+import com.pixel.player.desktop.ui.components.rememberAnchor
+
+private class Destination(val screen: Screen, val glyph: Glyph, val text: String)
+
+private val Destinations = listOf(
+    Destination(Screen.Songs, Glyph.Songs, Strings.Songs),
+    Destination(Screen.Albums, Glyph.Albums, Strings.Albums),
+    Destination(Screen.Artists, Glyph.Artists, Strings.Artists),
+    Destination(Screen.Favorites, Glyph.Heart, Strings.Favorites),
+)
+
+/** The entry of the sidebar that [screen] belongs to. */
+private fun rootOf(screen: Screen): Screen = when (screen) {
+    is Screen.Album -> Screen.Albums
+    is Screen.Artist -> Screen.Artists
+    else -> screen
+}
+
+/** Navigation at the left edge. Collapsed, it keeps the icons and their names as tooltips. */
+@Composable
+fun Sidebar(app: AppState, modifier: Modifier = Modifier) {
+    val metrics = LocalMetrics.current
+    val isCollapsed = metrics.isCollapsed
+    val active = if (app.query.isNotBlank()) null else rootOf(app.navigator.current.screen)
+    Column(modifier) {
+        WindowRow(app)
+        if (isCollapsed) {
+            Spacer(Modifier.height(40.dp))
+        } else {
+            Wordmark()
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isMedium) 10.dp else 13.dp)
+                .padding(top = if (metrics.isShort) 2.dp else 8.dp, bottom = if (metrics.isShort) 2.dp else 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (!isCollapsed) {
+                Box(
+                    Modifier.fillMaxWidth().height(if (metrics.isShort) 31.dp else 36.dp),
+                    Alignment.CenterStart,
+                ) {
+                    Label(
+                        Strings.Library,
+                        Type.SidebarHeading,
+                        ColorRole.Muted,
+                        Modifier.padding(start = 13.dp).semantics { heading() },
+                    )
+                }
+            }
+            Destinations.forEach {
+                NavigationItem(it, isActive = it.screen == active, onClick = { app.go(it.screen) })
+                if (!metrics.isShort) Spacer(Modifier.height(2.dp))
+            }
+        }
+        SourceRow(app)
+    }
+}
+
+@Composable
+private fun WindowRow(app: AppState) {
+    val metrics = LocalMetrics.current
+    Box(Modifier.fillMaxWidth().height(metrics.toolbar).then(LocalWindowDrag.current)) {
+        IconButton(
+            Glyph.Sidebar,
+            Strings.ToggleSidebar,
+            onClick = { app.settings.update { copy(isSidebarCollapsed = !isSidebarCollapsed) } },
+            if (metrics.isCollapsed) {
+                Modifier.offset(x = 22.dp, y = 51.dp)
+            } else {
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp)
+            },
+            iconSize = 19.dp,
+        )
+    }
+}
+
+@Composable
+private fun Wordmark() {
+    val metrics = LocalMetrics.current
+    val (start, gap, size) = when {
+        metrics.isNarrow -> Triple(15.dp, 5.dp, 16.sp)
+        metrics.isMedium -> Triple(17.dp, 6.dp, 18.sp)
+        else -> Triple(22.dp, 8.dp, 20.sp)
+    }
+    Row(
+        Modifier.fillMaxWidth().height(if (metrics.isShort) 37.dp else 48.dp).then(LocalWindowDrag.current).padding(start = start),
+        horizontalArrangement = Arrangement.spacedBy(gap),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Glyph.Logo, 29.dp, ColorRole.Primary.producer())
+        Label(Strings.AppName, Type.Wordmark.copy(fontSize = size), ColorRole.Ink)
+    }
+}
+
+@Composable
+private fun NavigationItem(destination: Destination, isActive: Boolean, onClick: () -> Unit) {
+    val metrics = LocalMetrics.current
+    val color = fadingColor(if (isActive) ColorRole.OnTonal else ColorRole.Text)
+    val isCollapsed = metrics.isCollapsed
+    Row(
+        Modifier
+            .then(if (isCollapsed) Modifier.width(42.dp) else Modifier.fillMaxWidth())
+            .height(
+                when {
+                    metrics.isVeryShort -> 32.dp
+                    metrics.isShort -> 36.dp
+                    metrics.isNarrow -> 37.dp
+                    else -> 41.dp
+                },
+            )
+            .control(
+                onClick,
+                color,
+                label = if (isCollapsed) destination.text else null,
+                fill = fadingColor(if (isActive) ColorRole.Tonal else null),
+                isSelected = isActive,
+                role = Role.Tab,
+            )
+            .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isNarrow) 12.dp else 15.dp),
+        horizontalArrangement = if (isCollapsed) Arrangement.Center else Arrangement.spacedBy(itemGap(metrics.isMedium)),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(destination.glyph, 21.dp, color)
+        if (!isCollapsed) {
+            val style = if (isActive) Type.NavigationSelected else Type.Navigation
+            Label(destination.text, if (metrics.isNarrow) style.copy(fontSize = 14.sp) else style, color)
+        }
+    }
+}
+
+private fun itemGap(isMedium: Boolean): Dp = if (isMedium) 10.dp else 14.dp
+
+/** The music folders and the settings, at the bottom. */
+@Composable
+private fun SourceRow(app: AppState) {
+    val metrics = LocalMetrics.current
+    if (metrics.isCollapsed) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            FolderButton(app)
+            SettingsButton(app, DpSize(42.dp, 36.dp))
+        }
+        return
+    }
+    val side = when {
+        metrics.isNarrow -> 7.dp
+        metrics.isMedium -> 10.dp
+        else -> null
+    }
+    Row(
+        Modifier
+            .fillMaxWidth()
+            // In the narrowest window the gear may reach the edge, where its own margin is enough.
+            .padding(start = side ?: 16.dp, end = if (metrics.isNarrow) 0.dp else side ?: 15.dp, top = 8.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        FolderButton(app)
+        SettingsButton(app, DpSize(36.dp, 36.dp))
+    }
+}
+
+@Composable
+private fun FolderButton(app: AppState) {
+    val metrics = LocalMetrics.current
+    val library by app.library.state.collectAsState()
+    val anchor = rememberAnchor()
+    val open = { app.menus.open(anchor.bounds, folderMenu(app, library.folders, anchor)) }
+    if (metrics.isCollapsed) {
+        IconButton(Glyph.Computer, Strings.MusicFolders, open, anchor.modifier, size = DpSize(42.dp, 38.dp))
+        return
+    }
+    val color = ColorRole.Text.producer()
+    Row(
+        anchor.modifier
+            .height(38.dp)
+            .control(open, color)
+            .padding(horizontal = if (metrics.isMedium) 8.dp else 11.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Glyph.Computer, 20.dp, color)
+        Label(Strings.ThisMac, Type.Button, color)
+        Icon(Glyph.Down, 16.dp, color)
+    }
+}
+
+private fun folderMenu(app: AppState, folders: List<String>, anchor: Anchor): List<MenuEntry> = buildList {
+    add(MenuEntry.Title(Strings.MusicFolders))
+    folders.forEach { path ->
+        add(
+            MenuEntry.Item(Strings.folder(path)) {
+                app.menus.open(
+                    anchor.bounds,
+                    listOf(
+                        MenuEntry.Title(Strings.folder(path)),
+                        MenuEntry.Item(Strings.ShowInFinder) { app.showInFinder(path) },
+                        MenuEntry.Item(Strings.RemoveFolder) { app.library.removeFolder(path) },
+                    ),
+                )
+            },
+        )
+    }
+    add(MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() })
+    add(MenuEntry.Item(Strings.ScanAgain) { app.library.rescan() })
+}
+
+@Composable
+private fun SettingsButton(app: AppState, size: DpSize) {
+    val anchor = rememberAnchor()
+    IconButton(
+        Glyph.Settings,
+        Strings.Settings,
+        onClick = { app.menus.open(anchor.bounds, settingsMenu(app)) },
+        anchor.modifier,
+        size = size,
+    )
+}
+
+private fun settingsMenu(app: AppState): List<MenuEntry> {
+    fun appearance(text: String, value: Appearance) =
+        MenuEntry.Item(text, isChecked = app.settings.value.appearance == value) { app.settings.update { copy(appearance = value) } }
+    return listOf(
+        MenuEntry.Title(Strings.Appearance),
+        appearance(Strings.FollowSystem, Appearance.System),
+        appearance(Strings.LightTheme, Appearance.Light),
+        appearance(Strings.DarkTheme, Appearance.Dark),
+        MenuEntry.Title(Strings.Settings),
+        MenuEntry.Item(Strings.Equalizer) { app.go(Screen.Equalizer) },
+        MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() },
+    )
+}

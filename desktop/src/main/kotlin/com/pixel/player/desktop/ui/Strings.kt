@@ -2,6 +2,8 @@ package com.pixel.player.desktop.ui
 
 import com.pixel.player.desktop.model.AudioFormat
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.player.RepeatMode
+import com.pixel.player.desktop.player.ReplayGainMode
 import java.util.Locale
 
 /** Every text that a person reads in this app. English only for now. */
@@ -15,6 +17,7 @@ object Strings {
     const val Library = "Library"
     const val SearchResults = "Search results"
     const val SearchLibrary = "Search library"
+    const val SearchShortcut = "⌘ K"
     const val ClearSearch = "Clear search"
     const val ToggleSidebar = "Toggle sidebar"
     const val Back = "Back"
@@ -46,6 +49,8 @@ object Strings {
     const val Album = "Album"
     const val Year = "Year"
     const val Format = "Format"
+    const val Duration = "Duration"
+    const val DateAdded = "Date added"
     const val NoSongs = "No songs here"
     const val ViewOptions = "View options"
     const val ColumnsWhenSpacePermits = "Columns when space permits"
@@ -76,6 +81,24 @@ object Strings {
     const val ShowInFinder = "Show in Finder"
     const val Done = "Done"
 
+    const val FileMenu = "File"
+    const val PlaybackMenu = "Playback"
+    const val ViewMenu = "View"
+    const val WindowMenu = "Window"
+    const val Quit = "Quit PixelPlayer"
+    const val CloseWindow = "Close window"
+    const val Minimize = "Minimize"
+    const val Zoom = "Zoom"
+    const val Crossfade = "Crossfade"
+    const val EvenVolume = "Even out volume"
+
+    fun crossfade(seconds: Int) = if (seconds == 0) "No crossfade" else "$seconds seconds"
+    fun replayGain(mode: ReplayGainMode) = when (mode) {
+        ReplayGainMode.Off -> "No"
+        ReplayGainMode.Track -> "By song"
+        ReplayGainMode.Album -> "By album"
+    }
+
     const val MusicFolders = "Music folders"
     const val ThisMac = "This Mac"
     const val AddMusicFolder = "Add music folder"
@@ -86,13 +109,25 @@ object Strings {
     const val LightTheme = "Light"
     const val DarkTheme = "Dark"
 
+    fun repeat(mode: RepeatMode) = when (mode) {
+        RepeatMode.Off -> RepeatOff
+        RepeatMode.All -> RepeatQueue
+        RepeatMode.One -> RepeatSong
+    }
+
     fun songs(count: Int) = counted(count, "song")
     fun albums(count: Int) = counted(count, "album")
     fun artists(count: Int) = counted(count, "artist")
     fun selected(count: Int) = "$count selected"
     fun scanning(done: Int, total: Int) = if (total > 0) "Reading $done of $total" else "Looking for songs"
-    fun removeFolder(name: String) = "Remove “$name”"
-    fun sortBy(column: String) = "Sort by $column"
+    const val RemoveFolder = "Remove from library"
+
+    /** A path as people know it, with ~ for the home folder. */
+    fun folder(path: String): String {
+        val home = System.getProperty("user.home")
+        return if (home.isNotEmpty() && path.startsWith("$home/")) "~" + path.removePrefix(home) else path
+    }
+    fun sortBy(column: String) = "Sort by ${column.lowercase(Locale.ROOT)}"
     fun output(device: String) = "$AudioOutput: $device"
     fun position(positionMs: Long, durationMs: Long) = "${time(positionMs)} of ${time(durationMs)}"
 

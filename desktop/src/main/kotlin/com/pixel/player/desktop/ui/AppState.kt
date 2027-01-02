@@ -7,12 +7,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.Library
+import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Tooltips
+import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
@@ -28,14 +32,18 @@ class AppState(
     val settings: SettingsStore,
     private val scope: CoroutineScope,
     /** Opens the system's folder dialog. Null when it was cancelled. */
-    private val pickFolder: suspend () -> String?,
-    private val showInFinder: (path: String) -> Unit,
+    val pickFolder: suspend () -> String?,
+    val showInFinder: (path: String) -> Unit,
 ) {
     val navigator = Navigator()
     val selection = Selection()
     val clock = PlaybackClock(player)
     val menus = Menus()
     val tooltips = Tooltips()
+    val drag = DragState()
+
+    /** The song table on screen, for the keys that move in it. */
+    var table: SongTableState? = null
 
     var mode: WindowMode by mutableStateOf(WindowMode.Library)
         private set
@@ -53,17 +61,39 @@ class AppState(
     /** Where that text field is. A press anywhere else takes the keyboard from it. */
     val editor = Anchor()
 
+    private val mutableSearchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Each one puts the keyboard into the search field. */
+    val searchRequests: SharedFlow<Unit> = mutableSearchRequests
+
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME
     private var albumCovers: Map<Long, Long> by mutableStateOf(emptyMap())
 
+    /** All albums in the order of the library. Null until they were read once. */
+    var albums: List<Album>? by mutableStateOf(null)
+        private set
+
+    /** What the full window player shows. Null: the lyrics if the song has some, else the queue. */
+    var nowPlayingTab: PanelTab? by mutableStateOf(null)
+
     init {
         scope.launch {
             library.state.distinctUntilChangedBy { it.revision }.collect {
-                albumCovers = library.albums().mapNotNull { album -> album.coverTrackId?.let { album.id to it } }.toMap()
+                val loaded = library.albums()
+                albumCovers = loaded.mapNotNull { album -> album.coverTrackId?.let { album.id to it } }.toMap()
+                albums = loaded
             }
         }
     }
+
+    private val roundCovers = HashMap<Long, Boolean>()
+
+    /** [Covers.isRoundCover] if it is known already, so that a list can draw the shape at once. */
+    fun knownRoundCover(trackId: Long): Boolean? = roundCovers[trackId]
+
+    suspend fun isRoundCover(trackId: Long): Boolean =
+        roundCovers[trackId] ?: covers.isRoundCover(trackId).also { roundCovers[trackId] = it }
 
     /** The song to ask [covers] for: this one, else one of its album that has a picture. */
     fun coverOf(track: Track): Long? = if (track.hasCover) track.id else albumCovers[track.albumId]
@@ -87,6 +117,11 @@ class AppState(
         navigator.forward()
     }
 
+    fun focusSearch() {
+        mode = WindowMode.Library
+        mutableSearchRequests.tryEmit(Unit)
+    }
+
     fun search(text: String) {
         if (text == query) return
         query = text
@@ -107,13 +142,37 @@ class AppState(
         mode = if (mode == WindowMode.Mini) modeBeforeMini else WindowMode.Library
     }
 
+    fun toggleMini() = if (mode == WindowMode.Mini) restore() else openMini()
+
     fun togglePanel() = settings.update { copy(panel = if (panel == null) PanelTab.Queue else null) }
 
-    fun showPanel(tab: PanelTab) = settings.update { copy(panel = tab) }
+    fun showPanel(tab: PanelTab) {
+        if (mode == WindowMode.NowPlaying) nowPlayingTab = tab else settings.update { copy(panel = tab) }
+    }
 
     // Playback
 
-    fun setVolume(volume: Float) = player.setVolume(volume)
+    /** Replaces the queue with [tracks] in their order and starts at [index]. */
+    fun play(tracks: List<Track>, index: Int, source: String) {
+        if (tracks.isEmpty()) return
+        player.setShuffle(false)
+        player.play(tracks, index, source)
+    }
+
+    fun playShuffled(tracks: List<Track>, source: String) {
+        if (tracks.isEmpty()) return
+        player.setShuffle(true)
+        player.play(tracks, tracks.indices.random(), source)
+    }
+
+    /** With nothing to play yet, starts the library. */
+    fun togglePlay() {
+        if (player.state.value.current != null) {
+            player.togglePlay()
+        } else {
+            scope.launch { play(library.tracks(), 0, Strings.Songs) }
+        }
+    }
 
     /** Off and back to the last volume that could be heard. */
     fun toggleMute() {
@@ -142,8 +201,6 @@ class AppState(
     fun addFolder() {
         scope.launch { pickFolder()?.let(library::addFolder) }
     }
-
-    fun showInFinder(track: Track) = showInFinder(track.path)
 
     private companion object {
         const val DEFAULT_VOLUME = 0.7f

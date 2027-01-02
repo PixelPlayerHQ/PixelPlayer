@@ -29,7 +29,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
@@ -70,6 +72,10 @@ import kotlinx.coroutines.launch
  * @param label name of a control that has no text. Also its tooltip.
  * @param foreground colour of its content. Hover lays 9 % of it over [fill].
  * @param radius replaces [corners] while a shape changes. Read when it draws.
+ * @param isRevealed while it says false, the control is only visible with the keyboard on it. It
+ *   stays clickable. Read when it draws.
+ * @param hasSurface false leaves hover and press to the content and draws only the focus ring.
+ * @param onContextMenu gets the position of a secondary click in root coordinates.
  */
 fun Modifier.control(
     onClick: () -> Unit,
@@ -81,7 +87,13 @@ fun Modifier.control(
     isEnabled: Boolean = true,
     isSelected: Boolean? = null,
     role: Role = Role.Button,
-): Modifier = this then ControlElement(onClick, foreground, label, fill, corners, radius, isEnabled, isSelected, role)
+    isRevealed: (() -> Boolean)? = null,
+    onContextMenu: ((position: Offset) -> Unit)? = null,
+    hasSurface: Boolean = true,
+): Modifier = this then
+    ControlElement(
+        onClick, foreground, label, fill, corners, radius, isEnabled, isSelected, role, isRevealed, onContextMenu, hasSurface,
+    )
 
 private data class ControlElement(
     val onClick: () -> Unit,
@@ -93,6 +105,9 @@ private data class ControlElement(
     val isEnabled: Boolean,
     val isSelected: Boolean?,
     val role: Role,
+    val isRevealed: (() -> Boolean)?,
+    val onContextMenu: ((position: Offset) -> Unit)?,
+    val hasSurface: Boolean,
 ) : ModifierNodeElement<ControlNode>() {
     override fun create() = ControlNode(this)
     override fun update(node: ControlNode) = node.update(this)
@@ -179,17 +194,27 @@ private class ControlNode(private var params: ControlElement) :
         val isInside = change.position.x >= 0 && change.position.y >= 0 &&
             change.position.x < bounds.width && change.position.y < bounds.height
         when (pointerEvent.type) {
-            PointerEventType.Enter, PointerEventType.Move -> setHovered(isInside)
+            PointerEventType.Enter, PointerEventType.Move -> {
+                // Whoever consumes the move, such as a drag of the whole row, takes the press over.
+                if (change.isConsumed) isPressed = false
+                setHovered(isInside)
+            }
             PointerEventType.Exit -> setHovered(false)
-            PointerEventType.Press -> if (pointerEvent.buttons.isPrimaryPressed && !change.isConsumed) {
-                change.consume()
+            PointerEventType.Press -> if (!change.isConsumed) {
+                val onContextMenu = params.onContextMenu
                 hideTooltip()
-                isPressed = true
+                if (onContextMenu != null && pointerEvent.opensMenu) {
+                    change.consume()
+                    onContextMenu(requireLayoutCoordinates().localToRoot(change.position))
+                } else if (pointerEvent.buttons.isPrimaryPressed) {
+                    change.consume()
+                    isPressed = true
+                }
             }
             PointerEventType.Release -> if (isPressed) {
-                change.consume()
                 isPressed = false
-                if (isInside) params.onClick()
+                if (isInside && !change.isConsumed) params.onClick()
+                change.consume()
             }
         }
     }
@@ -229,10 +254,12 @@ private class ControlNode(private var params: ControlElement) :
     }
 
     override fun ContentDrawScope.draw() {
+        val isVisible = params.isRevealed?.invoke() ?: true
+        if (!isVisible && !isHovered && !focus.focusState.isFocused) return
         params.fill?.let { drawShape(it()) }
-        if (hover > 0f) drawShape(params.foreground().let { it.copy(alpha = it.alpha * HOVER_ALPHA * hover) })
+        if (params.hasSurface && hover > 0f) drawShape(params.foreground().let { it.copy(alpha = it.alpha * HOVER_ALPHA * hover) })
         drawContent()
-        if (isPressed) drawShape(PressedShade)
+        if (params.hasSurface && isPressed) drawShape(PressedShade)
         if (focus.focusState.isFocused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) {
             drawShape(currentValueOf(LocalPalette)[ColorRole.Primary], isRing = true)
         }
@@ -264,6 +291,10 @@ private class ControlNode(private var params: ControlElement) :
         }
     }
 }
+
+/** A secondary click, or Control and a click as on every Mac. */
+val PointerEvent.opensMenu: Boolean
+    get() = buttons.isSecondaryPressed || buttons.isPrimaryPressed && keyboardModifiers.isCtrlPressed
 
 private const val HOVER_ALPHA = 0.09f
 private val PressedShade = Color.Black.copy(alpha = 0.09f)

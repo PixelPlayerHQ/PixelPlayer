@@ -1,22 +1,56 @@
 package com.pixel.player.desktop.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.library.Library
+import com.pixel.player.desktop.library.LibraryState
+import com.pixel.player.desktop.library.TrackColumn
 import com.pixel.player.desktop.library.TrackFilter
+import com.pixel.player.desktop.library.TrackSort
+import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.SongColumn
+import com.pixel.player.desktop.ui.SongSort
+import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.UiSettings
+import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.MenuEntry
+import com.pixel.player.desktop.ui.components.NameLabel
+import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.songs.SongColumns
+import com.pixel.player.desktop.ui.songs.SongTable
+import com.pixel.player.desktop.ui.songs.SongTableState
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** The heading of a library screen: title, a quiet count behind it, and [actions] at the end. */
 @Composable
@@ -41,9 +75,15 @@ fun ScreenHeading(title: String, summary: String, actions: @Composable () -> Uni
             metrics.isWide -> 43.sp
             else -> 38.sp
         }
-        Label(title, Type.Section.copy(fontSize = size), ColorRole.Ink, Modifier.weight(1f, fill = false))
-        if (width > 584.dp) Label(summary, Type.Summary, ColorRole.Muted, Modifier.padding(start = 6.dp, top = 7.dp))
-        Spacer(Modifier.weight(0.001f))
+        Row(
+            Modifier.weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 11.dp else 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val style = Type.Section.copy(fontSize = size)
+            NameLabel(title, style, ColorRole.Ink.producer(), Modifier.weight(1f, fill = false).semantics { heading() })
+            if (width > 584.dp) Label(summary, Type.Summary, ColorRole.Muted, Modifier.padding(top = 7.dp))
+        }
         actions()
     }
 }
@@ -51,5 +91,140 @@ fun ScreenHeading(title: String, summary: String, actions: @Composable () -> Uni
 /** A table of songs: the library, favorites, one artist or the results for [query]. */
 @Composable
 fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String = "") {
-    ScreenHeading(title, "") {}
+    val library by app.library.state.collectAsState()
+    val settings = app.settings.value
+    val sort = settings.sort
+    var tracks by remember { mutableStateOf<List<Track>?>(null) }
+    // Only these two lists change with a heart.
+    val favorites = if (filter == TrackFilter.Favorites || sort.column == SongColumn.Favorite) library.favorites else null
+    LaunchedEffect(library.revision, query, filter, sort, favorites) {
+        tracks = app.library.sortedTracks(query, filter, sort, library.favorites)
+    }
+    val loaded = tracks
+    val list = rememberLazyListState()
+    Column(Modifier.fillMaxSize()) {
+        ScreenHeading(title, summary(library, loaded)) {
+            if (!loaded.isNullOrEmpty()) {
+                PlayAllButton { app.play(loaded, 0, title) }
+                ShuffleButton { app.playShuffled(loaded, title) }
+            }
+            ViewOptions(app)
+        }
+        if (loaded == null) return@Column
+        val table = remember(app, list) { SongTableState(app, list, loaded, title) }
+        SideEffect { table.update(loaded, title) }
+        ScrollToTopOn(list, query, sort)
+        val metrics = LocalMetrics.current
+        val width = LocalContentWidth.current
+        val columns = remember(width, metrics, settings.showsAlbum, settings.showsYear, settings.showsFormat) {
+            SongColumns.songs(width, metrics, settings)
+        }
+        SongTable(app, table, columns, sort, onSort = { app.settings.update { copy(sort = this.sort.next(it)) } }, Modifier.weight(1f))
+    }
+}
+
+private fun summary(library: LibraryState, tracks: List<Track>?): String {
+    val scan = library.scan
+    return when {
+        scan != null -> Strings.scanning(scan.done, scan.total)
+        tracks != null -> Strings.songs(tracks.size)
+        else -> ""
+    }
+}
+
+/** A new order or search starts at the top. Coming back to a screen doesn't. */
+@Composable
+private fun ScrollToTopOn(list: LazyListState, query: String, sort: SongSort) {
+    val seen = remember { arrayOf<Any>(query, sort) }
+    SideEffect {
+        if (seen[0] == query && seen[1] == sort) return@SideEffect
+        seen[0] = query
+        seen[1] = sort
+        list.requestScrollToItem(0)
+    }
+}
+
+/** The first click on a column sorts upwards, the next one the other way round. */
+private fun SongSort.next(column: SongColumn) = when {
+    column == this.column -> copy(isDescending = !isDescending)
+    column == SongColumn.Added -> SongSort()
+    else -> SongSort(column, isDescending = false)
+}
+
+private suspend fun Library.sortedTracks(query: String, filter: TrackFilter, sort: SongSort, favorites: Set<Long>): List<Track> {
+    val column = when (sort.column) {
+        SongColumn.Added -> TrackColumn.Added
+        SongColumn.Title -> TrackColumn.Title
+        SongColumn.Artist -> TrackColumn.Artist
+        SongColumn.Album -> TrackColumn.Album
+        SongColumn.Year -> TrackColumn.Year
+        SongColumn.Duration -> TrackColumn.Duration
+        SongColumn.Format, SongColumn.Favorite -> null
+    }
+    if (column != null) return tracks(query, TrackSort(column, sort.isDescending), filter)
+    val tracks = tracks(query, filter = filter)
+    return withContext(Dispatchers.Default) {
+        // Ascending puts the favorites first: that is what a click on the heart is for.
+        val order: Comparator<Track> = if (sort.column == SongColumn.Favorite) {
+            compareBy { it.id !in favorites }
+        } else {
+            compareBy({ it.format.codec }, { it.format.bitDepth }, { it.format.sampleRate })
+        }
+        tracks.sortedWith(if (sort.isDescending) order.reversed() else order)
+    }
+}
+
+/** Starts the songs of a screen in their order. */
+@Composable
+fun PlayAllButton(onClick: () -> Unit) {
+    PillButton(
+        Strings.PlayAll,
+        onClick,
+        ColorRole.OnPrimary.producer(),
+        glyph = Glyph.Play,
+        fill = ColorRole.Primary.producer(),
+        padding = headingPadding(),
+    )
+}
+
+/** Starts the songs of a screen in random order. Only an icon on a very narrow surface. */
+@Composable
+fun ShuffleButton(onClick: () -> Unit) {
+    val fill = ColorRole.Accent.producer()
+    val color = ColorRole.OnAccent.producer()
+    if (LocalContentWidth.current <= 474.dp) {
+        IconButton(Glyph.Shuffle, Strings.Shuffle, onClick, size = DpSize(38.dp, 34.dp), iconSize = 18.dp, color = color, fill = fill)
+    } else {
+        PillButton(Strings.Shuffle, onClick, color, glyph = Glyph.Shuffle, fill = fill, padding = headingPadding())
+    }
+}
+
+@Composable
+private fun headingPadding() = if (LocalContentWidth.current <= 690.dp) 12.dp else 17.dp
+
+@Composable
+private fun ViewOptions(app: AppState) {
+    val anchor = rememberAnchor()
+    IconButton(
+        Glyph.More,
+        Strings.ViewOptions,
+        onClick = {
+            val settings = app.settings.value
+            fun column(text: String, isShown: Boolean, toggle: UiSettings.() -> UiSettings) =
+                MenuEntry.Item(text, isChecked = isShown) { app.settings.update(toggle) }
+            app.menus.open(
+                anchor.bounds,
+                listOf(
+                    MenuEntry.Title(Strings.ColumnsWhenSpacePermits),
+                    column(Strings.Album, settings.showsAlbum) { copy(showsAlbum = !showsAlbum) },
+                    column(Strings.Year, settings.showsYear) { copy(showsYear = !showsYear) },
+                    column(Strings.Format, settings.showsFormat) { copy(showsFormat = !showsFormat) },
+                ),
+            )
+        },
+        anchor.modifier,
+        size = DpSize(38.dp, 38.dp),
+        iconSize = 22.dp,
+        color = ColorRole.Ink.producer(),
+    )
 }

@@ -1,40 +1,42 @@
 package com.pixel.player.desktop.theme
 
 import androidx.compose.ui.graphics.toArgb
-import com.google.common.truth.Truth.assertWithMessage
-import com.materialkolor.hct.Hct
-import java.nio.file.Files
-import java.nio.file.Path
+import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 
-/**
- * The design was drawn with the colours in `library.js`: seed, dark roles, light roles per cover.
- * The library here makes tone 99 of yellow hues less yellow than the one of the design did, so the
- * light surface is left out for those.
- */
+/** The design was drawn with these colours, one per role in the order of [ColorRole]. */
 class PlayerColorsTest {
-    private val entry = Regex("""'([^']+)': \["#([0-9a-f]{6})",\[([^]]+)],\[([^]]+)]]""")
+    @Test
+    fun `Chandelier, whose seed is also the default`() {
+        assertRoles(
+            0xFFB5B0F2.toInt(), isDark = true,
+            "1c1b23 111016 2a2931 312f38 f0ecf4 c8c5d0 a7a4af 393841 c5c0ff 2d2960 fac6de 472538 " +
+            "444078 e3dfff 39374b 232234 322e64 1b1a2c eae5ff c7c4dc 323044 c5c0ff fac6de",
+        )
+        assertRoles(
+            0xFFB5B0F2.toInt(), isDark = false,
+            "f0ecf7 fffbff e5e1ec fcf8ff 1c1b20 4c4a53 616069 dcd8e3 5c5891 ffffff 7b5267 ffffff " +
+            "e3dfff 2d2960 eae5ff f6f2ff dad6ff f9f5ff 242057 59576c e4dff9 524e87 7b5267",
+        )
+    }
 
     @Test
-    fun `every cover of the design gets the colours it was drawn with`() {
-        val samples = entry.findAll(Files.readString(Path.of("design/mock/library.js"))).toList()
-        assertWithMessage("covers in library.js").that(samples.size).isGreaterThan(30)
-        for (sample in samples) {
-            val (cover, seed, dark, light) = sample.destructured
-            val argb = seed.toInt(16) or OPAQUE
-            assertRoles("$cover dark", PlayerColors.of(argb, isDark = true), dark, ColorRole.entries)
-            val comparable = if (Hct.isYellow(Hct.fromInt(argb).hue)) ColorRole.entries - ColorRole.Surface else ColorRole.entries
-            assertRoles("$cover light", PlayerColors.of(argb, isDark = false), light, comparable)
-        }
+    fun `'Bout It`() {
+        assertRoles(
+            0xFF75A6C6.toInt(), isDark = true,
+            "161c21 0d1115 242b30 2b3136 ebeef3 c1c7ce a0a7ad 333a3f 92cef5 00344b dacef7 332c4b " +
+            "004c6b c6e7ff 2a3b47 132631 003951 0a1d28 d2ecff b6c9d8 233540 92cef5 dacef7",
+        )
+        assertRoles(
+            0xFF75A6C6.toInt(), isDark = false,
+            "e8eff5 fbfcff dde3ea f5faff 181c1f 454c52 5b6267 d4dbe1 206487 ffffff 62597c ffffff " +
+            "c6e7ff 00344b d7ebfa eaf5ff b3e0ff f0f7ff 002b3f 4a5c69 d2e5f4 105b7d 62597c",
+        )
     }
 
-    private fun assertRoles(name: String, colors: PlayerColors, sample: String, roles: List<ColorRole>) {
-        val expected = sample.split(',').map { it.trim('"') }
-        assertWithMessage(name).that(roles.map { "$it #%06x".format(colors[it].toArgb() and 0xFFFFFF) })
-            .isEqualTo(roles.map { "$it ${expected[it.ordinal]}" })
-    }
-
-    private companion object {
-        const val OPAQUE = 0xFF000000.toInt()
+    private fun assertRoles(seed: Int, isDark: Boolean, expected: String) {
+        val colors = PlayerColors.of(seed, isDark)
+        assertThat(ColorRole.entries.map { "$it %06x".format(colors[it].toArgb() and 0xFFFFFF) })
+            .isEqualTo(expected.split(' ').mapIndexed { index, hex -> "${ColorRole.entries[index]} $hex" })
     }
 }

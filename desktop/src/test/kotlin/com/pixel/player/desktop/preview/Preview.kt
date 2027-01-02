@@ -18,11 +18,14 @@ import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.AppTheme
@@ -30,6 +33,7 @@ import com.pixel.player.desktop.ui.Appearance
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.SettingsStore
 import com.pixel.player.desktop.ui.WindowMode
+import com.pixel.player.desktop.ui.onShortcut
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.system.exitProcess
@@ -93,7 +97,10 @@ class Stage(
     val scene = ImageComposeScene(width * SCALE, height * SCALE, Density(SCALE.toFloat()), Dispatchers.Unconfined) {
         CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
             AppTheme(app) { content?.invoke(app) ?: AppContent(app) }
-            if (content == null && app.mode != WindowMode.Mini) TrafficLights()
+            if (content == null && app.mode != WindowMode.Mini) {
+                val toolbar = WindowMetrics.of(DpSize(width.dp, height.dp), isSidebarCollapsed = false).toolbar
+                TrafficLights(if (app.mode == WindowMode.Library && library.state.value.folders.isNotEmpty()) toolbar / 2 else 26.dp)
+            }
         }
     }
 
@@ -126,9 +133,11 @@ class Stage(
         pointer(PointerEventType.Release, x, y, button, isPressed = false, modifiers)
     }
 
+    /** As the window does it: what the content leaves goes to the shortcuts. */
     fun press(key: Key, isMeta: Boolean = false, isShift: Boolean = false) {
         for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) {
-            scene.sendKeyEvent(KeyEvent(key, type, isMetaPressed = isMeta, isShiftPressed = isShift))
+            val event = KeyEvent(key, type, isMetaPressed = isMeta, isShiftPressed = isShift)
+            if (!scene.sendKeyEvent(event)) app.onShortcut(event)
             frame()
         }
     }
@@ -141,13 +150,13 @@ class Stage(
     }
 }
 
-/** Stand-ins for the native buttons, where the design has them. */
+/** Stand-ins for the native buttons, in the middle of the toolbar or at 26 without one. */
 @Composable
-private fun TrafficLights() {
+private fun TrafficLights(y: Dp) {
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier) {
             listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEachIndexed { index, color ->
-                drawCircle(color, 6.dp.toPx(), Offset((19 + index * 20).dp.toPx(), 31.dp.toPx()))
+                drawCircle(color, 6.dp.toPx(), Offset((19 + index * 20).dp.toPx(), y.toPx()))
             }
         }
     }

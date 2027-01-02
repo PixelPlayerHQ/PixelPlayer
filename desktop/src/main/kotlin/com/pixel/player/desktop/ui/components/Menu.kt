@@ -100,6 +100,8 @@ class Anchor {
     private var coordinates: LayoutCoordinates? = null
     val bounds: Rect get() = coordinates?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
     val modifier: Modifier = Modifier.onPlaced { coordinates = it }
+
+    fun toRoot(position: Offset): Offset = coordinates?.takeIf { it.isAttached }?.localToRoot(position) ?: position
 }
 
 @Composable

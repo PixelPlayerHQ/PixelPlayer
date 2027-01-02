@@ -54,6 +54,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")

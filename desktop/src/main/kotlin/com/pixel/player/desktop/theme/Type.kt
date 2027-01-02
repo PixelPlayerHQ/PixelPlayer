@@ -1,5 +1,11 @@
 package com.pixel.player.desktop.theme
 
+import androidx.compose.ui.text.ExperimentalTextApi
+import androidx.compose.ui.text.FontHinting
+import androidx.compose.ui.text.FontRasterizationSettings
+import androidx.compose.ui.text.FontSmoothing
+import androidx.compose.ui.text.PlatformParagraphStyle
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.platform.Typeface
@@ -52,6 +58,7 @@ object Type {
     val Lyric = words(31, 560, round = 92, line = 1.23, tracking = -0.022)
     val LyricCurrent = words(31, 780, round = 92, line = 1.23, tracking = -0.022)
 
+    val FigureHeader = figures(12.5, 575)
     val RowFigure = figures(13.0, 440)
     val Summary = figures(13.0, 450)
     val SmallTime = figures(12.0, 450)
@@ -60,6 +67,20 @@ object Type {
 }
 
 private val centered = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+
+/** Plain grey edges. The default asks macOS for its font smoothing, which makes every weight look heavier. */
+@OptIn(ExperimentalTextApi::class)
+private val plainEdges = PlatformTextStyle(
+    spanStyle = null,
+    paragraphStyle = PlatformParagraphStyle(
+        FontRasterizationSettings(
+            smoothing = FontSmoothing.AntiAlias,
+            hinting = FontHinting.None,
+            subpixelPositioning = true,
+            autoHintingForced = false,
+        ),
+    ),
+)
 
 private fun words(
     size: Number,
@@ -74,6 +95,7 @@ private fun words(
     letterSpacing = tracking.spacing,
     fontFamily = GoogleSansFlex.family("wght" to weight, "wdth" to width, "ROND" to round),
     lineHeightStyle = centered,
+    platformStyle = plainEdges,
 )
 
 private fun figures(size: Double, weight: Int, line: Double = 1.35, tracking: Double = 0.0) = TextStyle(
@@ -83,6 +105,7 @@ private fun figures(size: Double, weight: Int, line: Double = 1.35, tracking: Do
     fontFamily = RobotoFlex.family("wght" to weight, "wdth" to 100),
     fontFeatureSettings = "tnum",
     lineHeightStyle = centered,
+    platformStyle = plainEdges,
 )
 
 private val Double.spacing get() = if (this == 0.0) TextUnit.Unspecified else em

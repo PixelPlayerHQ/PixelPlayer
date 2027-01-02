@@ -20,6 +20,7 @@ import kotlinx.serialization.json.Json
 
 enum class Appearance { System, Light, Dark }
 enum class PanelTab { Queue, Lyrics }
+enum class AlbumSort { Library, Album, Artist, Year }
 
 /** How the window was left. Playback settings belong to the player. */
 @Immutable
@@ -33,6 +34,8 @@ data class UiSettings(
     val showsYear: Boolean = true,
     val showsFormat: Boolean = true,
     val sort: SongSort = SongSort(),
+    val albumSort: AlbumSort = AlbumSort.Library,
+    val hasSmallAlbums: Boolean = false,
     val window: WindowBounds? = null,
 )
 

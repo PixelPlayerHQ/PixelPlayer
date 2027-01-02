@@ -105,6 +105,12 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
     }
 }
 
+/** Draws [glyph] in the middle of this element, without an element of its own. */
+fun Modifier.glyph(glyph: Glyph, size: Dp, color: ColorProducer): Modifier = drawBehind {
+    val side = size.toPx()
+    with(glyph) { draw(color(), side, Offset((this@drawBehind.size.width - side) / 2, (this@drawBehind.size.height - side) / 2)) }
+}
+
 /** Decorative: the control around it carries the name for accessibility. */
 @Composable
 fun Icon(glyph: Glyph, size: Dp, color: ColorProducer, modifier: Modifier = Modifier) {

@@ -1,5 +1,7 @@
 // Uses the engine from many threads at once, with devices that come, go and change their sample
-// rate. A sanitizer build of it finds races and bad memory use. Arguments: audio files.
+// rate. A sanitizer build of it finds races and bad memory use. Arguments: audio files, and
+// addresses of the same on a server.
+#include <stdlib.h>
 #include <unistd.h>
 
 #include <chrono>
@@ -83,13 +85,28 @@ class FakeOutput final : public Output {
   std::thread thread_;
 };
 
+Source makeSource(int64_t token, const std::string& file, double gainDb) {
+  Source source{token, file, gainDb};
+  if (file.compare(0, 7, "http://") != 0) return source;
+  char path[] = "/tmp/pixelplayer-stress-XXXXXX";
+  ::close(mkstemp(path));
+  HttpRequest request;
+  request.url = file;
+  source.remote = std::make_shared<RemoteFile>(path, request, 4'000);
+  // What is open stays.
+  unlink(path);
+  if (token % 2) source.remote->load();
+  return source;
+}
+
 /** Plays on headphones, pulls them out, puts others in and changes their rate: the song goes on where it was. */
 bool survivesDeviceChanges(const std::string& file) {
+  const bool isRemote = file.compare(0, 7, "http://") == 0;
   auto owned = std::make_unique<FakeOutput>();
   FakeOutput* output = owned.get();
   output->change(true, 44'100);
   Engine engine(std::move(owned));
-  engine.play({1, file, 0}, 1'000, false);
+  engine.play(makeSource(1, file, 0), 1'000, false);
   const auto wait = [](int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); };
   wait(400);
   int64_t position = engine.positionMs();
@@ -99,7 +116,8 @@ bool survivesDeviceChanges(const std::string& file) {
     output->change(isPlugged, rate);
     wait(300);
     const int64_t now = engine.positionMs();
-    isGood = isGood && now > position + 100 && now < position + 400;
+    // A server may take its time to go on.
+    isGood = isGood && now >= position + (isRemote ? -5 : 100) && now < position + 400;
     position = now;
   }
   engine.setPlaying(false);
@@ -120,7 +138,7 @@ int main(int argc, char** argv) {
     return 2;
   }
   const std::vector<std::string> files(argv + 1, argv + argc);
-  if (!survivesDeviceChanges(files[0])) return 1;
+  if (!survivesDeviceChanges(files[0]) || !survivesDeviceChanges(files.back())) return 1;
   auto owned = std::make_unique<FakeOutput>();
   FakeOutput* output = owned.get();
   output->isHasty_ = true;
@@ -132,7 +150,7 @@ int main(int argc, char** argv) {
   for (unsigned seed = 0; seed < 4; seed++) {
     threads.emplace_back([&, seed] {
       std::mt19937 random(seed);
-      const auto source = [&] { return Source{static_cast<int64_t>(random() % 1000), files[random() % files.size()], random() % 12 - 6.0}; };
+      const auto source = [&] { return makeSource(static_cast<int64_t>(random() % 1000), files[random() % files.size()], random() % 12 - 6.0); };
       while (!isDone) {
         switch (random() % 12) {
           case 0: engine.play(source(), random() % 3 ? 0 : random() % 5'000, random() % 5 == 0); break;

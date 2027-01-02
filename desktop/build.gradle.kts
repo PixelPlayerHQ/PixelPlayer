@@ -24,10 +24,29 @@ val sharedSources = listOf(
     "data/equalizer/EqualizerNativeDsp.kt",
     "data/equalizer/EqualizerPreset.kt",
     "data/equalizer/NightCompressor.kt",
+    "data/jellyfin/model/JellyfinAlbum.kt",
+    "data/jellyfin/model/JellyfinArtist.kt",
+    "data/jellyfin/model/JellyfinLibrary.kt",
+    "data/jellyfin/model/JellyfinLyrics.kt",
+    "data/jellyfin/model/JellyfinPlaylist.kt",
+    "data/jellyfin/model/JellyfinSong.kt",
     "data/media/ReplayGainTags.kt",
     "data/model/Lyrics.kt",
     "data/network/lyrics/LyricsfileParser.kt",
+    "data/navidrome/model/NavidromeAlbum.kt",
+    "data/navidrome/model/NavidromeArtist.kt",
+    "data/navidrome/model/NavidromeAuthMethod.kt",
+    "data/navidrome/model/NavidromeMusicFolder.kt",
+    "data/navidrome/model/NavidromePlaylist.kt",
+    "data/navidrome/model/NavidromeSong.kt",
+    "data/navidrome/model/NavidromeSongExtras.kt",
+    "data/network/jellyfin/JellyfinResponseParser.kt",
+    "data/network/navidrome/NavidromeResponseParser.kt",
+    "data/network/navidrome/ServerCapabilities.kt",
+    "data/network/navidrome/SubsonicErrors.kt",
+    "data/network/navidrome/SubsonicModels.kt",
     "data/playlist/PlaylistFiles.kt",
+    "data/repository/ServerLyricsMapper.kt",
     "presentation/utils/DecorativeFrames.kt",
     "utils/EmbeddedLyricsInspector.kt",
     "utils/Extensions.kt",
@@ -78,6 +97,8 @@ dependencies {
     implementation("com.materialkolor:material-color-utilities:6.1.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // What the shared parsers of server answers read. Android has it built in.
+    implementation("org.json:json:20261213")
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")

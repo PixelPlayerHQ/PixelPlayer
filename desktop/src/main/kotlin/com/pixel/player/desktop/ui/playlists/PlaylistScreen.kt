@@ -84,9 +84,11 @@ fun PlaylistScreen(app: AppState, id: Long) {
         }
     }
     ListPage(
-        app, playlist.name, Strings.Playlist, Glyph.Queue, loaded, playlist.coverTrackIds, order,
+        app, playlist.name, Strings.Playlist, Glyph.Queue, loaded, playlist.coverTrackIds,
+        // The next refresh would undo what is changed here.
+        order = order.takeUnless { playlist.isFromServer },
         menu = { app.playlists.menuOf(playlist) },
-        onAddSongs = { app.playlists.pickSongs(playlist) },
+        onAddSongs = { app.playlists.pickSongs(playlist) }.takeUnless { playlist.isFromServer },
     )
 }
 

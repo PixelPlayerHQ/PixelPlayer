@@ -7,6 +7,14 @@ import com.pixel.player.desktop.engine.MediaProbe
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.server.Http
+import com.pixel.player.desktop.server.Keychain
+import com.pixel.player.desktop.server.Secrets
+import com.pixel.player.desktop.server.ServerPath
+import com.pixel.player.desktop.server.Servers
+import com.pixel.player.desktop.server.ServersImpl
+import com.pixel.player.desktop.server.SystemHttp
+import com.pixel.player.desktop.server.isOnServer
 import com.pixel.player.utils.EmbeddedLyricsInspector
 import com.pixel.player.utils.LyricsUtils
 import com.pixel.player.utils.decodeTextFile
@@ -16,6 +24,7 @@ import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -46,13 +55,18 @@ class LibraryImpl internal constructor(
     private val probe: MediaProbe,
     private val watcher: FolderWatcher,
     private val settleTime: Duration,
+    http: Http = SystemHttp,
+    secrets: Secrets = Keychain(),
+    reconnectTime: Duration = 5.seconds,
 ) : Library, AutoCloseable {
 
     constructor(directory: Path, probe: MediaProbe) : this(directory, probe, SystemFolderWatcher, 1500.milliseconds)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val index = LibraryIndex(directory.resolve("library.db"))
-    private val coversImpl = CoversImpl(index, probe, directory.resolve("covers"))
+    internal val serversImpl = ServersImpl(index, http, secrets, directory.resolve("songs"), scope, ::showServerChange, ::showSource, reconnectTime)
+    override val servers: Servers get() = serversImpl
+    private val coversImpl = CoversImpl(index, probe, directory.resolve("covers"), askServer = serversImpl::cover)
     private val scanner = LibraryScanner(index, probe, ::showProgress, ::showChange)
 
     private val scanRequests = Channel<Unit>(Channel.CONFLATED)
@@ -75,13 +89,16 @@ class LibraryImpl internal constructor(
 
     init {
         scope.launch {
+            val source = serversImpl.open(index.servers.shown())
+            index.source = source
             val folders = index.folders().map { it.path }
             val count = index.trackCount()
             val favorites = index.favorites()
             playlistsImpl.open()
-            mutableState.update { it.copy(folders = folders, trackCount = count, favorites = favorites, isReady = true) }
+            mutableState.update { it.copy(source = source, folders = folders, trackCount = count, favorites = favorites, isReady = true) }
             StartTrace.mark("library")
             watched.value = Watched(folders)
+            if (source != 0L) serversImpl.sync(source)
             scanRequests.trySend(Unit)
             for (request in scanRequests) {
                 val scan = launch { scan() }
@@ -156,10 +173,27 @@ class LibraryImpl internal constructor(
         playlistsImpl.refresh()
     }
 
+    private suspend fun showServerChange(trackIds: Collection<Long>) {
+        showChange(trackIds)
+        serversImpl.refresh()
+    }
+
+    /** Everything that is shown is about [source] from now on. */
+    private suspend fun showSource(source: Long) {
+        if (source == index.source) return
+        index.servers.setShown(source)
+        index.source = source
+        val count = index.trackCount()
+        mutableState.update { it.copy(source = source, trackCount = count, revision = it.revision + 1) }
+        playlistsImpl.refresh()
+    }
+
     override suspend fun tracks(query: String, sort: TrackSort, filter: TrackFilter): List<Track> =
         index.tracks(query, sort, filter)
 
     override suspend fun folder(path: String?): FolderContent {
+        val source = index.source
+        if (source != 0L) return index.serverFolder(path ?: ServerPath.of(source, ""))
         val paths = if (path == null) state.value.folders else listOf(path)
         val tracks = paths.map { it to index.tracks("", TrackSort(), TrackFilter.InFolder(it)) }
         // One dispatcher for both: looking at the folder may have to wait for a slow drive.
@@ -175,10 +209,16 @@ class LibraryImpl internal constructor(
     override suspend fun setFavorite(trackId: Long, favorite: Boolean) {
         index.setFavorite(trackId, favorite)
         mutableState.update { it.copy(favorites = if (favorite) it.favorites + trackId else it.favorites - trackId) }
+        val path = index.track(trackId)?.path ?: return
+        if (ServerPath.serverOf(path) != 0L) serversImpl.setFavorite(path, favorite)
     }
 
     override suspend fun lyrics(track: Track): Lyrics? = withContext(Dispatchers.IO) {
-        lyricsFile(track.path) ?: lyricsInTags(track.path)
+        if (track.isOnServer) {
+            serversImpl.lyrics(track) ?: serversImpl.fileOf(track)?.let(::lyricsInTags)
+        } else {
+            lyricsFile(track.path) ?: lyricsInTags(track.path)
+        }
     }
 
     private fun lyricsFile(songPath: String): Lyrics? = LYRICS_EXTENSIONS.firstNotNullOfOrNull { extension ->
@@ -202,6 +242,7 @@ class LibraryImpl internal constructor(
     /** Stops a scan after the files it is reading now. Nothing may be called afterwards. */
     override fun close() {
         runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
+        serversImpl.close()
         coversImpl.clearMemory()
         index.close()
     }

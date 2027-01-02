@@ -17,8 +17,18 @@ Needs macOS on Apple silicon, the Xcode command line tools and JDK 25.
 - **Nucleus instead of AWT** for the window, the traffic lights, Now Playing and media keys. It stops drawing when the window is hidden.
 - **Our own engine in C++**: FFmpeg decodes, our mixer does gapless, crossfade, ReplayGain and the equalizer, miniaudio plays. One libmpv can't crossfade and has no hook for our equalizer, GStreamer is heavy, and the Rust decoders lack Opus.
 - **The window server moves the seek bar.** A window that draws with Metal holds 140-250 MB of the graphics driver until a second after its last frame (on an M5 Max), even if all it draws is a wave. So while a song plays the window draws nothing, and Core Animation layers show the seek bar and the time (`ui/components/SystemLayers.kt`).
+- **A song on a server is a file that is still being written.** The system's own network stack (NSURLSession: its certificates, proxies and VPNs, and no TLS of our own) copies it to the disk while FFmpeg reads the same file on a thread per song. What the decoder waits for is asked for first, and a lost connection goes on where it broke off. FFmpeg's own HTTPS knows neither the proxies nor a cache, and would block the engine. `native/build.sh stress thread` also plays from a bad server.
 - **Nothing is sent without being asked for.** Looking for missing lyrics at [LRCLIB](https://lrclib.net) is off until somebody switches it on in the settings, because the server learns the names of the songs. A search by hand sends the words in its field. What is found stays in the data folder of the app, in `lyrics`.
 - **Shared code is compiled from the Android source tree** (`sharedSources` in `build.gradle.kts`), not copied.
+
+## Servers
+
+Navidrome and other Subsonic servers, and Jellyfin. Each one is a source of its own beside This Mac, with its songs, favorites, playlists and queue. What was read stays in the index, so it can be browsed offline.
+
+- Passwords (Subsonic) and tokens (Jellyfin) are only in the login keychain. A build with an ad-hoc signature is a new program to macOS each time, which may then ask before it gives them out.
+- Songs are loaded as they are on the server. The last 4 GB that were played are kept, and everything that was downloaded, in `songs` in the data folder.
+- Hearts and plays go back to the server, later if it does not answer. Its playlists can be played here but not changed.
+- `./gradlew run` reaches no server by name over `http://`: macOS allows that by the Info.plist of the app, and the JVM has none. Numeric addresses and `https://` work.
 
 ## Limits
 

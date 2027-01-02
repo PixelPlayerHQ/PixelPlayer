@@ -32,7 +32,15 @@ import com.pixel.player.desktop.ui.Strings
 
 /** A dialog over the darkened window. [symbol] stands for what it is about. A press outside closes it, and Escape does through [com.pixel.player.desktop.ui.onShortcut]. */
 @Composable
-fun Dialog(title: String, onDismiss: () -> Unit, width: Dp = DialogWidth, symbol: Glyph? = null, content: @Composable ColumnScope.() -> Unit) {
+fun Dialog(
+    title: String,
+    onDismiss: () -> Unit,
+    width: Dp = DialogWidth,
+    symbol: Glyph? = null,
+    sides: Dp = DialogPadding,
+    ends: Dp = DialogPadding,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Box(
         Modifier
             .fillMaxSize()
@@ -52,7 +60,7 @@ fun Dialog(title: String, onDismiss: () -> Unit, width: Dp = DialogWidth, symbol
                 .popupSurface(23.dp)
                 .pointerInput(Unit) { awaitEachGesture { awaitPointerEvent().changes.forEach { it.consume() } } }
                 .width(width)
-                .padding(DialogPadding),
+                .padding(horizontal = sides, vertical = ends),
         ) {
             Row(Modifier.padding(bottom = 23.dp), Arrangement.spacedBy(13.dp), Alignment.CenterVertically) {
                 if (symbol != null) Symbol(symbol)

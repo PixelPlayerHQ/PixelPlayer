@@ -103,7 +103,9 @@ fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String
     var loaded by remember { mutableStateOf<LoadedSongs?>(null) }
     // Only these two lists change with a heart.
     val favorites = if (filter == TrackFilter.Favorites || sort.column == SongColumn.Favorite) library.favorites else null
-    LaunchedEffect(library.revision, query, filter, sort, favorites) {
+    val files by app.library.servers.files.collectAsState()
+    val downloaded = if (filter == TrackFilter.Downloaded) files.downloaded else null
+    LaunchedEffect(library.revision, query, filter, sort, favorites, downloaded) {
         loaded = LoadedSongs(app.library.sortedTracks(query, filter, sort, library.favorites), query, sort)
         StartTrace.mark("songs")
     }
@@ -141,6 +143,7 @@ fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String
 private fun NoSongs(app: AppState, query: String, filter: TrackFilter) = when {
     query.isNotEmpty() -> EmptyMessage(Strings.noMatches(query), action = Strings.ClearSearch, onAction = { app.search("") })
     filter == TrackFilter.Favorites -> EmptyMessage(Strings.NoFavorites, Strings.FavoritesHint)
+    filter == TrackFilter.Downloaded -> EmptyMessage(Strings.NoDownloads, Strings.DownloadsHint)
     else -> EmptyMessage(Strings.NoSongs)
 }
 

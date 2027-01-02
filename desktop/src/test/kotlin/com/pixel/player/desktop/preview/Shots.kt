@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.preview
 
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.geometry.Offset
@@ -12,9 +13,9 @@ import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
-import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.settings.License
 import kotlinx.coroutines.flow.update
 
@@ -291,8 +292,73 @@ val Shots = listOf(
         library.unreachable = SampleLibrary.DOWNLOADS
         open(Screen.Folder(SampleLibrary.DOWNLOADS))
     },
+    Shot("sources") {
+        library.servers.fill(DOWNLOADED)
+        openSources()
+    },
+    Shot("sources-light", isDark = false) {
+        library.servers.fill(DOWNLOADED)
+        openSources()
+    },
+    Shot("server") { openServer(1) },
+    Shot("server-light", isDark = false) { openServer(1) },
+    Shot("server-menu") {
+        openServer(1)
+        settle()
+        openSources()
+    },
+    Shot("server-waiting") {
+        openServer(1)
+        settle()
+        player.state.update { it.copy(isLoading = true) }
+        Thread.sleep(600)
+    },
+    Shot("server-offline") { openServer(2) },
+    Shot("server-small", 900, 600) { openServer(2) },
+    Shot("server-song-menu") {
+        openServer(1)
+        settle()
+        click(600, 400, PointerButton.Secondary)
+    },
+    Shot("server-add") { addServer("secret") },
+    Shot("server-add-light", isDark = false) { addServer("secret") },
+    Shot("server-add-small", 900, 600) { addServer("secret") },
+    Shot("server-add-wrong") { addServer("wrong") },
+    Shot("server-sign-in") {
+        library.servers.fill(DOWNLOADED)
+        app.servers.startSignIn(library.servers.state.value.all.first().server)
+    },
+    Shot("server-settings") {
+        library.servers.fill(DOWNLOADED)
+        showSettings()
+    },
     Shot("sidebar-collapsed") { app.settings.update { copy(isSidebarCollapsed = true) } },
 )
+
+private val DOWNLOADED = setOf<Long>(1, 4, 5, 34, 17, 14, 28, 23)
+
+private fun Stage.openServer(id: Long) {
+    library.servers.fill(DOWNLOADED)
+    library.servers.select(id)
+}
+
+private fun Stage.openSources() = click(70, 690)
+
+private fun Stage.addServer(password: String) {
+    app.servers.startAdding()
+    settle()
+    type("https://listen.example.com")
+    press(Key.Tab)
+    type("alex")
+    press(Key.Tab)
+    type(password)
+    press(Key.Enter)
+}
+
+private fun Stage.type(text: String) {
+    app.editor!!.text.setTextAndPlaceCursorAtEnd(text)
+    settle()
+}
 
 private const val LATE_NIGHT = 1L
 private const val EMPTY = 3L

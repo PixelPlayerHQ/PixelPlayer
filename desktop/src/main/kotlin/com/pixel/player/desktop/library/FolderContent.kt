@@ -21,13 +21,13 @@ class FolderContent(
     data class Folder(val path: String, val name: String, val trackCount: Int, val folderCount: Int, val coverTrackIds: List<Long>)
 
     companion object {
-        /** [tracks] is everything below [path], in any order. */
-        fun of(path: String, tracks: List<Track>, isReachable: Boolean = true): FolderContent {
+        /** [tracks] is everything below [path], in any order. [pathOf] tells where each of them is. */
+        fun of(path: String, tracks: List<Track>, isReachable: Boolean = true, pathOf: (Track) -> String = Track::path): FolderContent {
             val start = path.trimEnd('/').length + 1
-            val all = tracks.sortedWith { a, b -> comparePaths(a.path, b.path, start) }
-            val (here, below) = all.partition { it.path.indexOf('/', start) < 0 }
-            val folders = below.groupBy { it.path.substring(start, it.path.indexOf('/', start)) }
-                .map { (name, songs) -> folder(path.take(start - 1) + "/" + name, songs) }
+            val all = tracks.sortedWith { a, b -> comparePaths(pathOf(a), pathOf(b), start) }
+            val (here, below) = all.partition { pathOf(it).indexOf('/', start) < 0 }
+            val folders = below.groupBy { track -> pathOf(track).let { it.substring(start, it.indexOf('/', start)) } }
+                .map { (name, songs) -> folder(path.take(start - 1) + "/" + name, songs, pathOf) }
             return FolderContent(folders, here, all, isReachable)
         }
 
@@ -38,14 +38,14 @@ class FolderContent(
             return FolderContent(contents.map { (path, content) -> folder(path, content.all) }, emptyList(), contents.flatMap { it.second.all })
         }
 
-        private fun folder(path: String, tracks: List<Track>): Folder {
+        private fun folder(path: String, tracks: List<Track>, pathOf: (Track) -> String = Track::path): Folder {
             val start = path.trimEnd('/').length + 1
             val folders = HashSet<String>()
-            for (track in tracks) track.path.indexOf('/', start).let { if (it >= 0) folders += track.path.substring(start, it) }
+            for (track in tracks) pathOf(track).let { place -> place.indexOf('/', start).let { if (it >= 0) folders += place.substring(start, it) } }
             return Folder(
                 path,
                 path.substringAfterLast('/').ifEmpty { path },
-                trackCount = tracks.count { it.path.indexOf('/', start) < 0 },
+                trackCount = tracks.count { pathOf(it).indexOf('/', start) < 0 },
                 folderCount = folders.size,
                 tracks.asSequence().filter { it.hasCover }.distinctBy { it.albumId }.take(FOLDER_COVERS).map { it.id }.toList(),
             )

@@ -65,6 +65,8 @@ data class Playlist(
     /** The first songs with a cover, one of each album, [MAX_COVERS] at most. */
     val coverTrackIds: List<Long>,
     val awayCount: Int = 0,
+    /** Kept in step with the server it is from. It can't be changed here. */
+    val isFromServer: Boolean = false,
 ) {
     companion object {
         const val MAX_COVERS = 4

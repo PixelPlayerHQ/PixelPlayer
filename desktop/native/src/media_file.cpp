@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstring>
 
+#include "remote_file.h"
+
 namespace pixelplayer {
 
 namespace {
@@ -29,6 +31,30 @@ bool needsPackets(const AVStream* stream, const AVFormatContext* format) {
   return audio->sample_rate <= 0 || audio->ch_layout.nb_channels <= 0 || audio->codec_id == AV_CODEC_ID_AAC || !hasDuration;
 }
 
+constexpr int kInputBuffer = 32 << 10;
+
+int readRemote(void* reader, uint8_t* buffer, int size) {
+  const int count = static_cast<RemoteReader*>(reader)->read(buffer, size);
+  if (count > 0) return count;
+  return count == 0 ? AVERROR_EOF : count == RemoteReader::kInterrupted ? AVERROR_EXIT : AVERROR(EIO);
+}
+
+int64_t seekRemote(void* opaque, int64_t offset, int whence) {
+  RemoteReader& reader = *static_cast<RemoteReader*>(opaque);
+  if (whence & AVSEEK_SIZE) {
+    const int64_t size = reader.size();
+    return size < 0 ? AVERROR(ENOSYS) : size;
+  }
+  switch (whence & ~AVSEEK_FORCE) {
+    case SEEK_SET: break;
+    case SEEK_CUR: offset += reader.position(); break;
+    default: return AVERROR(EINVAL);
+  }
+  if (offset < 0) return AVERROR(EINVAL);
+  reader.seek(offset);
+  return offset;
+}
+
 }  // namespace
 
 std::string errorText(int error) {
@@ -37,11 +63,34 @@ std::string errorText(int error) {
   return text;
 }
 
+MediaFile::~MediaFile() {
+  avformat_close_input(&format_);
+  if (input_) av_freep(&input_->buffer);
+  avio_context_free(&input_);
+}
+
 std::string MediaFile::open(const char* path) {
   const std::string url = std::string("file:") + path;
-  int result = avformat_open_input(&format_, url.c_str(), nullptr, nullptr);
-  if (result < 0) return errorText(result);
+  const int result = avformat_open_input(&format_, url.c_str(), nullptr, nullptr);
+  return result < 0 ? errorText(result) : findAudio(0);
+}
 
+std::string MediaFile::open(RemoteReader& reader) {
+  input_ = avio_alloc_context(static_cast<unsigned char*>(av_malloc(kInputBuffer)), kInputBuffer, 0, &reader, readRemote, nullptr, seekRemote);
+  format_ = avformat_alloc_context();
+  format_->pb = input_;
+  // The name only tells the kind of file.
+  const int result = avformat_open_input(&format_, reader.file().path().c_str(), nullptr, nullptr);
+  return result < 0 ? errorText(result) : findAudio(reader.file().durationMs());
+}
+
+void MediaFile::forgetInterruption() {
+  if (!input_) return;
+  input_->error = 0;
+  input_->eof_reached = 0;
+}
+
+std::string MediaFile::findAudio(int64_t knownDurationMs) {
   // Not av_find_best_stream: it skips streams whose header does not tell the sample rate.
   for (unsigned i = 0; i < format_->nb_streams; i++) {
     AVStream* stream = format_->streams[i];
@@ -67,9 +116,16 @@ std::string MediaFile::open(const char* path) {
     }
   }
   if (needsPackets(stream_, format_)) {
-    result = avformat_find_stream_info(format_, nullptr);
+    const int result = avformat_find_stream_info(format_, nullptr);
     if (result < 0) return errorText(result);
-    if (format_->duration_estimation_method == AVFMT_DURATION_FROM_BITRATE) measureDuration();
+    if (format_->duration_estimation_method == AVFMT_DURATION_FROM_BITRATE) {
+      if (input_) {
+        // Measuring would load all of it first.
+        measuredDuration_ = av_rescale_q(knownDurationMs, {1, 1000}, stream_->time_base);
+      } else {
+        measureDuration();
+      }
+    }
   }
   return {};
 }

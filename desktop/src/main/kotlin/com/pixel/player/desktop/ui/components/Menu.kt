@@ -71,7 +71,8 @@ sealed interface MenuEntry {
 
     /**
      * [isChecked] marks the current choice, null is for what is no choice. [hint] is a short fact at
-     * the end, [detail] one below.
+     * the end, [detail] one below. [isSource] is for one of the places that music comes from, which
+     * look like the destinations in the sidebar.
      */
     class Item(
         val text: String,
@@ -79,6 +80,7 @@ sealed interface MenuEntry {
         val hint: String? = null,
         val detail: String? = null,
         val glyph: Glyph? = null,
+        val isSource: Boolean = false,
         val onClick: () -> Unit,
     ) : MenuEntry
 }
@@ -219,31 +221,40 @@ private fun MenuDivider() {
 
 @Composable
 private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifier) {
-    val ink = ColorRole.Ink.producer()
+    val isCurrentSource = item.isSource && item.isChecked == true
+    val ink = (if (isCurrentSource) ColorRole.OnTonal else ColorRole.Ink).producer()
     Row(
         modifier
             .fillMaxWidth()
             .control(
                 onClick,
                 ink,
+                fill = if (isCurrentSource) ColorRole.Tonal.producer() else null,
                 corners = MenuItemCorners,
                 isSelected = item.isChecked,
                 role = Role.Button,
                 feedback = Feedback.Row,
             )
-            .padding(horizontal = 12.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = if (item.isSource) 10.dp else 9.dp),
         horizontalArrangement = Arrangement.spacedBy(if (item.isChecked != null || item.glyph != null) 12.dp else 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (item.glyph != null) Icon(item.glyph, 18.dp, ink)
+        if (item.glyph != null) Icon(item.glyph, if (item.isSource) 21.dp else 18.dp, ink)
         Column(Modifier.weight(1f)) {
-            Label(item.text, Type.Menu, ink, maxLines = 2)
-            if (item.detail != null) Label(item.detail, Type.MenuHint, ColorRole.Muted)
+            Label(item.text, if (item.isSource) Type.MenuSource else Type.Menu, ink, maxLines = if (item.isSource) 1 else 2)
+            if (item.detail != null) {
+                Label(
+                    item.detail,
+                    if (item.isSource) Type.SettingsDetail else Type.MenuHint,
+                    if (isCurrentSource) ink else ColorRole.Muted.producer(),
+                    Modifier.padding(top = if (item.isSource) 2.dp else 0.dp),
+                )
+            }
         }
         if (item.hint != null) Label(item.hint, Type.MenuHint, ColorRole.Muted)
         // The room for the check is there without one too, so that a choice moves no text.
         if (item.isChecked != null) {
-            Box(Modifier.size(20.dp), Alignment.Center) { if (item.isChecked) Icon(Glyph.Check, 17.dp, ink) }
+            Box(Modifier.size(20.dp), Alignment.Center) { if (item.isChecked) Icon(Glyph.Check, if (item.isSource) 19.dp else 17.dp, ink) }
         }
     }
 }

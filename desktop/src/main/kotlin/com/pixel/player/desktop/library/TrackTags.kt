@@ -102,7 +102,7 @@ private fun joinedCredit(credit: String): String =
 private fun firstNumber(text: String?): Int? = text?.let(NUMBER::find)?.value?.toIntOrNull()
 
 /** FNV-1a. Album ids are stored and compared across runs, so the function may not change. */
-private fun stableHash(text: String): Long {
+internal fun stableHash(text: String): Long {
     var hash = -0x340d631b7bdddcdbL
     for (char in text) {
         hash = (hash xor char.code.toLong()) * 0x100000001b3L
@@ -132,7 +132,7 @@ private class FileName(val title: String, val artist: String?, val track: Int, v
 }
 
 /** As the Android app splits by default. */
-private val ARTIST_DELIMITERS = listOf(";", ",", "&")
+internal val ARTIST_DELIMITERS = listOf(";", ",", "&")
 private val YEAR_TAGS = listOf("date", "year", "tdrc", "tyer", "\u00A9day", "tdrl", "originaldate", "originalyear", "tdor")
 private val PLAUSIBLE_YEARS = 1000..2999
 private val NUMBER = Regex("""\d+""")

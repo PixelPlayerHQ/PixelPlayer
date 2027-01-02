@@ -10,16 +10,22 @@ extern "C" {
 
 namespace pixelplayer {
 
+class RemoteReader;
+
 /** An opened file and the audio stream to play in it. Everything else in it is skipped on reading. */
 class MediaFile {
  public:
   MediaFile() = default;
-  ~MediaFile() { avformat_close_input(&format_); }
+  ~MediaFile();
   MediaFile(const MediaFile&) = delete;
   MediaFile& operator=(const MediaFile&) = delete;
 
   /** Returns an empty string, or why the file cannot be played. */
   std::string open(const char* path);
+  /** The same for a song that is still being loaded. [reader] has to outlast this. */
+  std::string open(RemoteReader& reader);
+  /** After a read of the reader was interrupted, before the next seek. */
+  void forgetInterruption();
 
   AVFormatContext* format() const { return format_; }
   AVStream* stream() const { return stream_; }
@@ -31,9 +37,12 @@ class MediaFile {
   int64_t audioBytes() const { return audioBytes_; }
 
  private:
+  std::string findAudio(int64_t knownDurationMs);
   void measureDuration();
 
   AVFormatContext* format_ = nullptr;
+  /** Only for a reader; files have their own. */
+  AVIOContext* input_ = nullptr;
   AVStream* stream_ = nullptr;
   const AVCodec* codec_ = nullptr;
   int64_t audioBytes_ = 0;

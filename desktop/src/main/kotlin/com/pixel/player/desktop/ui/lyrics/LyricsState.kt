@@ -160,7 +160,7 @@ internal fun List<SyncedLine>.lastStartedAt(positionMs: Long): Int {
 @Composable
 fun rememberLyrics(app: AppState, track: Track?): LyricsState {
     val playback by app.player.state.collectAsState()
-    val isPlaying = playback.isPlaying
+    val isPlaying = playback.isPlaying && !playback.isLoading
     val state = remember(track?.id, app.lyricsVersion) { LyricsState(track) }
     // Switching the search off also ends one that is under way.
     LaunchedEffect(state, app.settings.value.searchesLyrics) { state.load(app) }

@@ -11,8 +11,6 @@ namespace {
 constexpr double kFadeSeconds = 0.02;
 /** How long the equalizer rings on after the last sample. */
 constexpr double kTailSeconds = 0.1;
-/** A voice that ran dry waits for this much before it goes on. */
-constexpr double kRecoverySeconds = 0.1;
 
 double shape(double level) { return level * level * (3 - 2 * level); }
 
@@ -203,7 +201,7 @@ int Mixer::play(Playing& playing, double* output, int frames, const double* leve
   const bool isComplete = voice.endFrame.load(std::memory_order_acquire) >= 0;
   const auto ready = static_cast<int>(std::min<size_t>(voice.ring.readable(), INT32_MAX));
   if (playing.isStarved) {
-    if (!isComplete && ready < sampleRate_ * kRecoverySeconds) return 0;
+    if (!isComplete && ready < sampleRate_ * voice.recoverySeconds) return 0;
     playing.isStarved = false;
     playing.fade = {0, fadeStep_};
   }

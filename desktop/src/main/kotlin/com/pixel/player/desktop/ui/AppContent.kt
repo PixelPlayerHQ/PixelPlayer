@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
+import com.pixel.player.desktop.server.serverId
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.theme.LocalMetrics
@@ -37,6 +38,7 @@ import com.pixel.player.desktop.ui.components.MenuHost
 import com.pixel.player.desktop.ui.components.NoticeHost
 import com.pixel.player.desktop.ui.components.TooltipHost
 import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
+import com.pixel.player.desktop.ui.servers.ServerDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
 import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
 import com.pixel.player.desktop.ui.screens.NowPlayingScreen
@@ -87,7 +89,7 @@ fun AppContent(app: AppState) {
     val smallest = if (app.mode == WindowMode.Mini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
     val window = LocalWindowInfo.current.containerDpSize.let { DpSize(maxOf(it.width, smallest.width), maxOf(it.height, smallest.height)) }
     val isCollapsed = app.settings.value.isSidebarCollapsed
-    RunPlaybackClock(app.clock, playback.isPlaying, playback.currentKey)
+    RunPlaybackClock(app.clock, playback.isPlaying && !playback.isLoading, playback.currentKey)
     Box(
         Modifier
             .fillMaxSize()
@@ -106,12 +108,13 @@ fun AppContent(app: AppState) {
             when {
                 app.mode == WindowMode.Mini -> MiniPlayerScreen(app)
                 !library.isReady -> Unit
-                library.folders.isEmpty() -> FirstRunScreen(app)
+                !app.hasMusic() -> FirstRunScreen(app)
                 app.mode == WindowMode.NowPlaying -> NowPlayingScreen(app)
                 else -> LibraryScreen(app)
             }
-            app.info?.let { SongInfoDialog(it, onDismiss = { app.info = null }) }
+            app.info?.let { SongInfoDialog(it, app.library.servers.state.value[it.serverId]?.server, onDismiss = { app.info = null }) }
             PlaylistDialogs(app)
+            ServerDialogs(app)
             SleepPopover(app)
             NoticeHost(app.notices)
             MenuHost(app.menus)

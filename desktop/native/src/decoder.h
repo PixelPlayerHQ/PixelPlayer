@@ -18,32 +18,52 @@ struct Span {
   int frames = 0;
 };
 
+enum class ReadResult { kSamples, kPending, kEnd, kFailed };
+
+/** Where a voice gets its samples from: stereo floats at their own rate. For one thread. */
+class SampleSource {
+ public:
+  virtual ~SampleSource() = default;
+
+  virtual int rate() const = 0;
+  /** See MediaFile::duration(). */
+  virtual int64_t totalFrames() const = 0;
+  virtual int64_t durationMs() const = 0;
+  /** Sets [span] to what comes next. [kPending] when that has to be waited for; the engine is woken then. */
+  virtual ReadResult read(Span& span) = 0;
+};
+
 /**
  * A file as stereo float samples at its own rate, without the padding that its encoder added.
  * Positions are sample-exact in every format.
  */
-class Decoder {
+class Decoder final : public SampleSource {
  public:
   Decoder() = default;
-  ~Decoder();
+  ~Decoder() override;
   Decoder(const Decoder&) = delete;
   Decoder& operator=(const Decoder&) = delete;
 
   /** Returns an empty string, or why the file cannot be played. */
   std::string open(const char* path);
+  std::string open(RemoteReader& reader);
 
-  int rate() const { return rate_; }
-  /** See MediaFile::duration(). */
-  int64_t totalFrames() const { return totalFrames_; }
-  int64_t durationMs() const { return file_.duration({1, 1000}); }
+  int rate() const override { return rate_; }
+  int64_t totalFrames() const override { return totalFrames_; }
+  int64_t durationMs() const override { return file_.duration({1, 1000}); }
 
   /** What read() returns next starts at [frame]. A frame after the end leads to the end. */
   void seek(int64_t frame);
 
   /** Empty at the end. Damaged parts are left out. */
   Span read();
+  ReadResult read(Span& span) override {
+    span = read();
+    return span.frames > 0 ? ReadResult::kSamples : ReadResult::kEnd;
+  }
 
  private:
+  std::string start();
   bool decodeFrame();
   bool seekWithMargin(int64_t frame, int64_t margin);
   Span convert();

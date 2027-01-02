@@ -17,6 +17,7 @@ import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.model.AudioFormat
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.server.ServerPath
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -105,6 +106,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     )
 
     override val playlists = SamplePlaylists(this)
+    override val servers = SampleServers { id -> state.update { it.copy(source = id, revision = it.revision + 1) } }
 
     /** A folder on a drive that is not there. */
     var unreachable: String? = null
@@ -124,6 +126,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
                 TrackFilter.Favorites -> track.id in state.value.favorites
                 is TrackFilter.OfAlbum -> track.albumId == filter.albumId
                 is TrackFilter.OfArtist -> track.artist == filter.name
+                TrackFilter.Downloaded -> track.id in servers.files.value.downloaded
                 is TrackFilter.InFolder -> isInFolder(track.path, filter.path)
             }
             isIn && words.all { it in track.title.lowercase() || it in track.artist.lowercase() || it in track.album.lowercase() }
@@ -137,7 +140,12 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
             TrackColumn.Added -> compareBy { it.addedAtMs }
             TrackColumn.TrackNumber -> compareBy { it.trackNumber }
         }
-        return found.sortedWith(if (sort.descending) order.reversed() else order)
+        return found.sortedWith(if (sort.descending) order.reversed() else order).ofSource()
+    }
+
+    private fun List<Track>.ofSource(): List<Track> {
+        val source = state.value.source
+        return if (source == 0L) this else map { it.copy(path = ServerPath.of(source, it.id.toString())) }
     }
 
     override suspend fun folder(path: String?): FolderContent {

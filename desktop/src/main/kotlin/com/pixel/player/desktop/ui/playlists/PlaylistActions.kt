@@ -171,7 +171,12 @@ class PlaylistActions(
                 add(MenuEntry.Item(Strings.Shuffle, glyph = Glyph.Shuffle, onClick = songs { app.playShuffled(it, playlist.name) }))
                 add(MenuEntry.Item(Strings.PlayNext, glyph = Glyph.Queue, onClick = songs(app.player::playNext)))
                 add(MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong, onClick = songs(app.player::addToQueue)))
+                addAll(app.servers.entriesFor { playlists.entries(playlist.id).map { it.track } })
                 add(MenuEntry.Divider)
+            }
+            if (playlist.isFromServer) {
+                add(MenuEntry.Item(Strings.ExportPlaylist, glyph = Glyph.Expand) { export(playlist) })
+                return@buildList
             }
             add(MenuEntry.Item(Strings.Rename, glyph = Glyph.Edit) { startRename(playlist) })
             add(MenuEntry.Item(Strings.ExportPlaylist, glyph = Glyph.Expand) { export(playlist) })
@@ -189,7 +194,7 @@ class PlaylistActions(
             MenuEntry.Item(Strings.Shuffle, glyph = Glyph.Shuffle, onClick = songs { app.playShuffled(it, name) }),
             MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong, onClick = songs(app.player::addToQueue)),
             MenuEntry.Item(Strings.SaveAsPlaylist, glyph = Glyph.Queue, onClick = songs { startNew(it, name) }),
-        )
+        ) + app.servers.entriesFor { playlists.tracks(list) }
     }
 
     /** In the order of the screen that shows them. */
@@ -209,6 +214,6 @@ class PlaylistActions(
             MenuEntry.Item(Strings.PlayNext, glyph = Glyph.Queue, onClick = songs(app.player::playNext)),
             MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong, onClick = songs(app.player::addToQueue)),
             MenuEntry.Item(Strings.AddToPlaylist, glyph = Glyph.Add, onClick = songs(::choose)),
-        )
+        ) + app.servers.entriesFor { songsOf(filter) }
     }
 }

@@ -101,7 +101,7 @@ private fun PlayingSong(app: AppState, track: Track, songKey: Long?) {
             val title = if (metrics.isNarrow) Type.FooterTitle.copy(fontSize = 15.sp) else Type.FooterTitle
             val artist = if (metrics.isNarrow) Type.FooterArtist.copy(fontSize = 13.sp) else Type.FooterArtist
             PlayingTitle(track.title, songKey, app.clock, title, ColorRole.Ink.producer())
-            NameLabel(Strings.artist(track), artist, ColorRole.Text.producer())
+            NameLabel(if (app.isWaitingForSong) Strings.LoadingSong else Strings.artist(track), artist, ColorRole.Text.producer())
         }
         HeartButton(isFavorite, { app.toggleFavorite(track.id) })
     }

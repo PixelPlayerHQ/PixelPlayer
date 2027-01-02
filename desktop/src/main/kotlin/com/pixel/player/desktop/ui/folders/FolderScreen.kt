@@ -48,6 +48,7 @@ import com.pixel.player.desktop.library.FolderContent
 import com.pixel.player.desktop.library.PlaylistEntry
 import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.library.isInFolder
+import com.pixel.player.desktop.server.ServerPath
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
@@ -79,19 +80,29 @@ import com.pixel.player.desktop.ui.songs.SongColumns
 import com.pixel.player.desktop.ui.songs.SongTable
 import com.pixel.player.desktop.ui.songs.SongTableState
 
-/** The library as it lies on the disk. [path] is null for the music folders; the only one opens by itself. */
+/** The library as it lies on the disk or the server. [path] is null for the music folders; the only one opens by itself. */
 @Composable
 fun FolderScreen(app: AppState, path: String?) {
     val library by app.library.state.collectAsState()
-    val roots = remember(library.folders) { library.folders.filter { folder -> library.folders.none { it != folder && isInFolder(folder, it) } } }
+    val server = app.library.servers.state.collectAsState().value[library.source]?.server
+    val serverRoot = server?.let { ServerPath.of(it.id, "").trimEnd('/') }
+    val roots = remember(library.folders, serverRoot) { if (serverRoot != null) listOf(serverRoot) else library.folders.filter { folder -> library.folders.none { it != folder && isInFolder(folder, it) } } }
     val shown = path ?: roots.singleOrNull()
     var content: FolderContent? by remember { mutableStateOf(null) }
     var attempt by remember { mutableIntStateOf(0) }
-    LaunchedEffect(shown, library.revision, library.folders, attempt) { content = app.library.folder(shown) }
+    LaunchedEffect(shown, library.revision, library.folders, attempt) {
+        var next = app.library.folder(shown)
+        // A server may keep everything deep down, where the folders above say nothing.
+        while (serverRoot != null && path == null && next.tracks.isEmpty() && next.folders.size == 1) {
+            next = app.library.folder(next.folders.single().path)
+        }
+        content = next
+    }
     val loaded = content ?: return
+    fun nameOf(folder: String) = if (folder == serverRoot) server.name else folder.trimEnd('/').substringAfterLast('/').ifEmpty { folder }
     val name = if (shown == null) Strings.Folders else nameOf(shown)
     Column(Modifier.fillMaxSize()) {
-        FolderHeading(app, crumbsOf(shown, roots), name, loaded)
+        FolderHeading(app, isLocal = server == null, crumbsOf(shown, roots, ::nameOf), name, loaded)
         when {
             !loaded.isReachable -> EmptyMessage(Strings.FolderAway, Strings.FolderAwayHint, Strings.Reconnect) {
                 attempt++
@@ -110,7 +121,7 @@ fun FolderScreen(app: AppState, path: String?) {
 private class Crumb(val path: String?, val name: String)
 
 /** The way down to [path], without itself. It begins at the music folder, or with several of them before it. */
-private fun crumbsOf(path: String?, roots: List<String>): List<Crumb> {
+private fun crumbsOf(path: String?, roots: List<String>, nameOf: (String) -> String): List<Crumb> {
     if (path == null) return emptyList()
     val root = roots.firstOrNull { isInFolder(path, it) } ?: return emptyList()
     return buildList {
@@ -123,10 +134,8 @@ private fun crumbsOf(path: String?, roots: List<String>): List<Crumb> {
     }
 }
 
-private fun nameOf(path: String) = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
-
 @Composable
-private fun FolderHeading(app: AppState, crumbs: List<Crumb>, name: String, content: FolderContent) {
+private fun FolderHeading(app: AppState, isLocal: Boolean, crumbs: List<Crumb>, name: String, content: FolderContent) {
     val isNarrow = LocalContentWidth.current < 650.dp
     val side = if (LocalContentWidth.current < 860.dp) 20.dp else 30.dp
     Row(
@@ -143,6 +152,7 @@ private fun FolderHeading(app: AppState, crumbs: List<Crumb>, name: String, cont
             PlayAllButton { app.play(content.all, 0, name) }
             ShuffleButton { app.playShuffled(content.all, name) }
         }
+        if (!isLocal) return@Row
         val add = { app.addFolder() }
         if (isNarrow) {
             IconButton(Glyph.Add, Strings.AddFolder, add, size = DpSize(38.dp, 38.dp), iconSize = 18.dp, fill = ColorRole.Raised.producer())

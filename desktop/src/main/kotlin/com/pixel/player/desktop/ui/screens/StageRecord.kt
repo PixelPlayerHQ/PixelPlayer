@@ -238,7 +238,7 @@ private fun Identity(app: AppState, track: Track?, songKey: Long?, sizes: StageS
         val artist = Type.FooterArtist.copy(fontSize = (sizes.width.value * 0.0163f).coerceIn(18f, 28f).sp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
             PlayingTitle(track?.title ?: Strings.NothingPlaying, songKey, app.clock, title, text)
-            NameLabel(track?.let(Strings::artist).orEmpty(), artist, text)
+            NameLabel(if (app.isWaitingForSong) Strings.LoadingSong else track?.let(Strings::artist).orEmpty(), artist, text)
         }
         if (track == null) return@Row
         val library by app.library.state.collectAsState()

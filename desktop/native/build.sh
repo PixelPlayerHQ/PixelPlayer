@@ -79,7 +79,7 @@ compile() {
 }
 
 LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
-SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -framework QuartzCore -framework Metal -framework IOSurface -lobjc)
+SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -framework QuartzCore -framework Metal -framework IOSurface -framework Security -lobjc)
 
 build_engine() {
   local library=$BUILD/lib/libpixelplayer_engine.dylib
@@ -94,7 +94,7 @@ build_engine() {
   mv "$library.part" "$library"
 }
 
-# The songs are short and made up, one of them is broken.
+# The songs are short and made up, one of them is broken. They play from files and from a server.
 run_stress() {
   compile "$BUILD/stress-$1" -O1 -fsanitize="$1" -fno-omit-frame-pointer
   clang++ "${TARGET[@]}" -std=c++17 -g -O1 -fsanitize="$1" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp "$BUILD/stress-$1"/*.o \
@@ -110,7 +110,11 @@ run_stress() {
     ffmpeg "${input[@]}" -c:a aac "$songs/e.m4a"
     echo broken >"$songs/f.flac"
   fi
-  "$BUILD/stress-$1/stress" "$songs"/*
+  exec 3< <(exec python3 test/server.py "$songs")
+  local server=$! port
+  trap "kill $server" EXIT
+  read -r port <&3
+  "$BUILD/stress-$1/stress" "$songs"/* "http://127.0.0.1:$port"/{f.flac,b.mp3,c.opus,d.wav,e.m4a,a.flac}
 }
 
 download "https://raw.githubusercontent.com/mackron/miniaudio/$MINIAUDIO_VERSION/miniaudio.h" \

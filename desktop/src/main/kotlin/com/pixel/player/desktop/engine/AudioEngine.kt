@@ -41,8 +41,11 @@ interface AudioEngine : AutoCloseable {
     fun selectOutput(deviceId: String?)
 }
 
-/** [token] comes back in the events. [gainDb] is the ReplayGain adjustment chosen for it. */
-data class EngineSource(val token: Long, val path: String, val gainDb: Float = 0f)
+/**
+ * [token] comes back in the events. [gainDb] is the ReplayGain adjustment chosen for it. With a
+ * [stream] the song comes from there instead of from [path], and may have to wait for its server.
+ */
+data class EngineSource(val token: Long, val path: String, val gainDb: Float = 0f, val stream: SongStream? = null)
 
 data class EngineSettings(
     /** 0..1, applied with a curve that matches how loudness is heard. */
@@ -69,6 +72,8 @@ sealed interface EngineEvent {
     /** Nothing was queued after the last source. */
     data object Ended : EngineEvent
     data class Failed(val token: Long, val message: String) : EngineEvent
+    /** Whether the music waits for a server. */
+    data class LoadingChanged(val isLoading: Boolean) : EngineEvent
     data class DeviceChanged(val device: OutputDevice?) : EngineEvent
 }
 

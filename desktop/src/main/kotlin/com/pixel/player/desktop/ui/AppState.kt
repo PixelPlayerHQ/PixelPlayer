@@ -24,12 +24,16 @@ import com.pixel.player.desktop.ui.components.TextEditor
 import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.lyrics.LyricsSearch
 import com.pixel.player.desktop.ui.playlists.PlaylistActions
+import com.pixel.player.desktop.ui.servers.ServerActions
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -59,6 +63,7 @@ class AppState(
     val drag = DragState()
     val notices = Notices()
     val playlists = PlaylistActions(this, scope, pickPlaylist, pickPlaylistTarget)
+    val servers = ServerActions(this, scope)
 
     /** The song table on screen, for the keys that move in it. */
     var table: SongTableState? = null
@@ -107,7 +112,7 @@ class AppState(
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
-    fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
+    fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null || drag.dragged != null || tooltips.covers(place)
 
     /** "Reduce motion" of the system, which [MotionChoice.System] follows. */
     var isSystemMotionReduced: Boolean by mutableStateOf(false)
@@ -118,6 +123,10 @@ class AppState(
             MotionChoice.Full -> false
             MotionChoice.Reduced -> true
         }
+
+    /** The song should play and waits for its server, for longer than a moment. */
+    var isWaitingForSong: Boolean by mutableStateOf(false)
+        private set
 
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME
@@ -161,6 +170,15 @@ class AppState(
             player.state.map { it.current?.id }.distinctUntilChanged().collect { if (lyricsSearch?.track?.id != it) closeLyricsSearch() }
         }
         scope.launch {
+            player.state.map { it.isPlaying && it.isLoading }.distinctUntilChanged().collectLatest {
+                if (it) delay(WAIT_MS)
+                isWaitingForSong = it
+            }
+        }
+        scope.launch {
+            library.state.map { it.source }.distinctUntilChanged().drop(1).collect { startOver() }
+        }
+        scope.launch {
             library.state.distinctUntilChangedBy { it.revision }.collect {
                 val loaded = library.albums()
                 albumCovers = loaded.mapNotNull { album -> album.coverTrackId?.let { album.id to it } }.toMap()
@@ -195,6 +213,14 @@ class AppState(
         query = ""
         selection.clear()
         navigator.go(screen)
+    }
+
+    /** For the songs of another source, where nothing of the one before exists. */
+    private fun startOver() {
+        query = ""
+        selection.clear()
+        servers.showsDownloaded = false
+        navigator.restart(if (navigator.current.screen == Screen.Settings) Screen.Settings else Screen.Songs)
     }
 
     fun back() {
@@ -233,9 +259,13 @@ class AppState(
         mode = if (mode == WindowMode.Mini) modeBeforeMini else WindowMode.Library
     }
 
-    /** Observes the library, so a composable that calls this follows it. */
+    /** A folder or a server. Observes the library, so a composable that calls this follows it. */
     @Composable
-    fun hasFolder(): Boolean = library.state.collectAsState().value.folders.isNotEmpty()
+    fun hasMusic(): Boolean {
+        val local by library.state.collectAsState()
+        val servers by library.servers.state.collectAsState()
+        return local.folders.isNotEmpty() || servers.all.isNotEmpty()
+    }
 
     fun toggleMini() = if (mode == WindowMode.Mini) restore() else openMini()
 
@@ -252,6 +282,11 @@ class AppState(
         if (tracks.isEmpty()) return
         player.setShuffle(false)
         player.play(tracks, index, source)
+    }
+
+    /** [track] is at [index]. */
+    fun playQueueItem(index: Int, track: Track) {
+        if (servers.checkPlayable(track)) player.playQueueItem(index)
     }
 
     fun playShuffled(tracks: List<Track>, source: String) {
@@ -293,6 +328,12 @@ class AppState(
 
     // Files
 
+    /** Looks for what is new in the source that is shown. */
+    fun refresh() {
+        val source = library.state.value.source
+        if (source == 0L) library.rescan() else library.servers.sync(source)
+    }
+
     fun addFolder() {
         scope.launch { pickFolder()?.let(library::addFolder) }
     }
@@ -300,6 +341,7 @@ class AppState(
     private companion object {
         const val DEFAULT_VOLUME = 0.7f
         const val MEAN_SIZE_PX = 32
+        const val WAIT_MS = 400L
     }
 }
 

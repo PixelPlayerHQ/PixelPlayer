@@ -8,6 +8,7 @@ import com.pixel.player.desktop.lyrics.OnlineLyrics
 import com.pixel.player.desktop.player.PlayCounter
 import com.pixel.player.desktop.player.PlayerImpl
 import com.pixel.player.desktop.player.SystemMedia
+import com.pixel.player.desktop.server.PlayReporter
 import com.pixel.player.desktop.server.SystemHttp
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
@@ -17,6 +18,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
 /** Everything that lives as long as the app, created in the order in which it is needed. */
@@ -26,7 +30,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     }
 
     private val library = LibraryImpl(dataFolder, NativeMediaProbe)
-    private val player = PlayerImpl(NativeAudioEngine(), dataFolder)
+    private val player = PlayerImpl(NativeAudioEngine(), dataFolder, songs = library.serversImpl)
     private val settings = SettingsStore(dataFolder.resolve("window.json"), scope)
     private val systemCover = SystemCover(library.covers, dataFolder.resolve("now-playing"))
 
@@ -39,12 +43,32 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
         SystemMedia(player) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
     }
 
+    private var accounts: List<String> = emptyList()
+
     init {
         StartTrace.mark("graph")
         scope.launch { app.isSystemMotionReduced = isMotionReduced() }
         scope.launch { snapshotFlow { app.isMotionReduced }.collect { Motion.isReduced = it } }
-        scope.launch(Dispatchers.Default) { PlayCounter(player.state, player.jumps, player::positionMs, onPlayed = library.playlists::addPlay).run() }
+        val reporter = PlayReporter(player.state, player.jumps, player::positionMs, library.serversImpl::report)
+        scope.launch(Dispatchers.Default) { reporter.run() }
+        val counter = PlayCounter(player.state, player.jumps, player::positionMs) { track ->
+            library.playlists.addPlay(track)
+            library.serversImpl.countPlay(track, reporter.isReported(track))
+        }
+        scope.launch(Dispatchers.Default) { counter.run() }
+        scope.launch {
+            combine(library.state, library.servers.state) { shown, servers ->
+                if (shown.isReady) Sources(servers[shown.source]?.server?.account.orEmpty(), servers.all.map { it.server.account }) else null
+            }.filterNotNull().distinctUntilChanged().collect { sources ->
+                (accounts - sources.all.toSet()).forEach(player::forgetSession)
+                accounts = sources.all
+                player.openSession(sources.shown)
+            }
+        }
     }
+
+    /** By the accounts of the servers, whose names nothing else ever gets. This Mac has an empty one. */
+    private data class Sources(val shown: String, val all: List<String>)
 
     override fun close() {
         settings.flush()

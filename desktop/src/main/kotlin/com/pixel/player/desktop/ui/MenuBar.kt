@@ -29,8 +29,7 @@ fun MenuBar(
 ) {
     val playback by app.player.state.collectAsState()
     val playerSettings by app.player.settings.collectAsState()
-    val library by app.library.state.collectAsState()
-    val hasFolder = library.folders.isNotEmpty()
+    val hasFolder = app.hasMusic()
     val isLibrary = hasFolder && app.mode == WindowMode.Library
     val hasSong = playback.current != null
     // In a text field, Command and an arrow move the cursor.
@@ -53,7 +52,8 @@ fun MenuBar(
             Item(Strings.ImportPlaylist, enabled = isLibrary) { app.playlists.import() }
             Separator()
             Item(Strings.AddMusicFolder, shortcut = NativeKeyShortcut("o")) { app.addFolder() }
-            Item(Strings.ScanAgain, enabled = hasFolder, shortcut = NativeKeyShortcut("r")) { app.library.rescan() }
+            Item(Strings.AddServerMenu) { app.servers.startAdding() }
+            Item(Strings.ScanAgain, enabled = hasFolder, shortcut = NativeKeyShortcut("r")) { app.refresh() }
             Separator()
             Item(Strings.CloseWindow, shortcut = NativeKeyShortcut("w"), onClick = onClose)
         }
@@ -63,8 +63,8 @@ fun MenuBar(
             Item(Strings.Undo, enabled = isEditing, shortcut = NativeKeyShortcut("z")) { editor?.undo() }
             Item(Strings.Redo, enabled = isEditing, shortcut = NativeKeyShortcut("z", shift = true)) { editor?.redo() }
             Separator()
-            Item(Strings.Cut, enabled = isEditing, shortcut = NativeKeyShortcut("x")) { editor?.cut() }
-            Item(Strings.Copy, enabled = isEditing, shortcut = NativeKeyShortcut("c")) { editor?.copy() }
+            Item(Strings.Cut, enabled = isEditing && !editor.isSecret, shortcut = NativeKeyShortcut("x")) { editor?.cut() }
+            Item(Strings.Copy, enabled = isEditing && !editor.isSecret, shortcut = NativeKeyShortcut("c")) { editor?.copy() }
             Item(Strings.Paste, enabled = isEditing, shortcut = NativeKeyShortcut("v")) { editor?.paste() }
             Item(Strings.SelectAll, enabled = isEditing || isLibrary, shortcut = NativeKeyShortcut("a")) {
                 if (editor != null) editor.selectAll() else app.table?.selectAll()

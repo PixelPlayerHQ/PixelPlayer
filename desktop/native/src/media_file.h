@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <memory>
 #include <string>
 
 extern "C" {
@@ -50,8 +51,10 @@ class MediaFile {
   std::string findAudio(int64_t knownDurationMs);
 
   AVFormatContext* format_ = nullptr;
-  /** Only for a reader; files have their own. */
+  /** Null for a file that FFmpeg reads by itself. */
   AVIOContext* input_ = nullptr;
+  /** What [input_] reads from, if nobody else has it. */
+  std::shared_ptr<void> reader_;
   AVStream* stream_ = nullptr;
   const AVCodec* codec_ = nullptr;
   int64_t audioBytes_ = 0;

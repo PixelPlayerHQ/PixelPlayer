@@ -194,28 +194,6 @@ PixelPlayerHttp *http() {
 
 }  // namespace
 
-std::string HttpResponse::header(const std::string &name) const {
-  for (const auto &[key, value] : headers) {
-    if (key == name) return value;
-  }
-  return {};
-}
-
-const char *errorText(HttpError error) {
-  switch (error) {
-    case HttpError::kNone: return "no error";
-    case HttpError::kOffline: return "this Mac is offline";
-    case HttpError::kNoHost: return "the server was not found";
-    case HttpError::kNoConnection: return "the server does not answer";
-    case HttpError::kTimeout: return "the server takes too long";
-    case HttpError::kLost: return "the connection was lost";
-    case HttpError::kUntrusted: return "no trusted secure connection";
-    case HttpError::kInvalidUrl: return "not a valid address";
-    case HttpError::kCancelled: return "cancelled";
-    case HttpError::kOther: return "the request failed";
-  }
-}
-
 std::shared_ptr<HttpTransfer> startHttp(const HttpRequest &request, HttpHandler handler) {
   @autoreleasepool {
     NSURL *url = [NSURL URLWithString:textOf(request.url)];

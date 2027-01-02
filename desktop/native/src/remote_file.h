@@ -11,6 +11,7 @@
 #include <string>
 
 #include "http.h"
+#include "platform.h"
 
 namespace pixelplayer {
 
@@ -95,7 +96,7 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   const std::string path_;
   const int64_t durationMs_;
   const Limits limits_;
-  int file_ = -1;
+  LocalFile file_;
 
   mutable std::mutex mutex_;
   std::condition_variable changed_;

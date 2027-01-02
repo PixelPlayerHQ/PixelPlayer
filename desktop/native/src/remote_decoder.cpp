@@ -1,7 +1,5 @@
 #include "remote_decoder.h"
 
-#include <pthread.h>
-
 #include <algorithm>
 
 namespace pixelplayer {
@@ -106,8 +104,7 @@ bool RemoteDecoder::store(Span span) {
 }
 
 void RemoteDecoder::run() {
-  pthread_setname_np("PixelPlayer stream");
-  pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
+  prepareThread("PixelPlayer stream");
   if (!open()) return;
   bool isFresh = true;
   for (;;) {

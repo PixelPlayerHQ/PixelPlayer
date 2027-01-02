@@ -1,14 +1,8 @@
 #include "remote_file.h"
 
-#include <dispatch/dispatch.h>
-#include <fcntl.h>
-#include <sys/statvfs.h>
-#include <time.h>
-#include <unistd.h>
-
 #include <algorithm>
-#include <cerrno>
 #include <chrono>
+#include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
 #include <optional>
@@ -33,8 +27,6 @@ constexpr size_t kMaxAnswer = 4096;
 /** Others fill the disk too, so its free space is looked at again after so much. */
 constexpr int64_t kRoomStep = 16 << 20;
 
-int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
-
 /** What servers send instead of a song when something is wrong, with any status. */
 bool isMessage(const std::string& contentType) {
   return contentType.find("json") != std::string::npos || contentType.find("xml") != std::string::npos ||
@@ -52,7 +44,7 @@ std::optional<Range> rangeOf(const HttpResponse& response) {
   const std::string text = response.header("content-range");
   Range range;
   char total[24] = {};
-  if (sscanf(text.c_str(), "bytes %lld-%lld/%23[0-9*]", &range.from, &range.to, total) != 3) return std::nullopt;
+  if (sscanf(text.c_str(), "bytes %" SCNd64 "-%" SCNd64 "/%23[0-9*]", &range.from, &range.to, total) != 3) return std::nullopt;
   if (total[0] != '*') range.total = strtoll(total, nullptr, 10);
   const bool isInside = range.from >= 0 && range.to >= range.from && (range.total < 0 || range.to < range.total);
   const bool isWhole = response.length < 0 || response.length == range.to - range.from + 1;
@@ -63,8 +55,7 @@ std::optional<Range> rangeOf(const HttpResponse& response) {
 
 RemoteFile::RemoteFile(std::string path, int64_t durationMs, Limits limits)
     : path_(std::move(path)), durationMs_(durationMs), limits_(limits) {
-  file_ = ::open(path_.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
-  if (file_ < 0) {
+  if (file_.create(path_) != 0) {
     state_.status = kFailed;
     state_.failure = kDisk;
   }
@@ -72,7 +63,6 @@ RemoteFile::RemoteFile(std::string path, int64_t durationMs, Limits limits)
 
 RemoteFile::~RemoteFile() {
   if (transfer_) transfer_->cancel();
-  if (file_ >= 0) ::close(file_);
 }
 
 void RemoteFile::provide(HttpRequest request) {
@@ -84,7 +74,7 @@ void RemoteFile::provide(HttpRequest request) {
 void RemoteFile::load() {
   const std::lock_guard<std::mutex> lock(mutex_);
   isWanted_ = true;
-  if (state_.status == kFailed && file_ >= 0) {
+  if (state_.status == kFailed && file_.isOpen()) {
     state_.status = kLoading;
     state_.failure = kNoFailure;
     state_.error = HttpError::kNone;
@@ -152,10 +142,8 @@ bool RemoteFile::isServed(int64_t position) const {
 }
 
 bool RemoteFile::hasRoomFor(int64_t bytes) const {
-  struct statvfs disk;
-  if (fstatvfs(file_, &disk) != 0) return true;
-  const auto free = static_cast<int64_t>(disk.f_bavail) * static_cast<int64_t>(disk.f_frsize);
-  return free > limits_.reservedBytes && free - limits_.reservedBytes >= bytes;
+  const int64_t free = file_.freeBytes();
+  return free < 0 || (free > limits_.reservedBytes && free - limits_.reservedBytes >= bytes);
 }
 
 void RemoteFile::start(int64_t from, bool isJump) {
@@ -215,7 +203,7 @@ void RemoteFile::retry(HttpError error) {
   attempts_++;
   isRetrying_ = true;
   const std::weak_ptr<RemoteFile> file = weak_from_this();
-  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delayMs * 1'000'000), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+  runLater(delayMs, [file] {
     const auto self = file.lock();
     if (!self) return;
     const std::lock_guard<std::mutex> lock(self->mutex_);
@@ -329,14 +317,9 @@ void RemoteFile::onData(uint64_t id, const char* data, size_t size) {
     return;
   }
   room_ -= bytes;
-  for (size_t done = 0; done < size;) {
-    const ssize_t written = pwrite(file_, data + done, size - done, position_ + static_cast<int64_t>(done));
-    if (written < 0) {
-      if (errno == EINTR) continue;
-      fail(kDisk, HttpError::kNone);
-      return;
-    }
-    done += static_cast<size_t>(written);
+  if (!file_.write(data, size, position_)) {
+    fail(kDisk, HttpError::kNone);
+    return;
   }
   if (size == 0) return;
   const int64_t before = state_.loaded;
@@ -411,7 +394,7 @@ int RemoteReader::read(uint8_t* buffer, int size) {
     }
     size = static_cast<int>(std::min<int64_t>(size, ready));
   }
-  const ssize_t count = pread(file_->file_, buffer, static_cast<size_t>(size), position_);
+  const int64_t count = file_->file_.read(buffer, static_cast<size_t>(size), position_);
   if (count < 0) return kFailed;
   position_ += count;
   return static_cast<int>(count);

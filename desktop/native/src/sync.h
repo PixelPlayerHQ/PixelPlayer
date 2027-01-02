@@ -1,7 +1,5 @@
 #pragma once
 
-#include <dispatch/dispatch.h>
-
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -9,6 +7,8 @@
 #include <cstring>
 #include <memory>
 #include <optional>
+
+#include "platform.h"
 
 // What the threads of the engine share. The audio callback is always on one side, so nothing here
 // locks or allocates once it is made.
@@ -120,30 +120,6 @@ class FrameRing {
   std::unique_ptr<float[]> samples_;
   alignas(64) std::atomic<int64_t> head_{0};
   alignas(64) std::atomic<int64_t> tail_{0};
-};
-
-/** Wakes the worker. Signalling neither locks nor allocates, so the audio callback may do it. */
-class Semaphore {
- public:
-  Semaphore() : semaphore_(dispatch_semaphore_create(0)) {}
-  ~Semaphore() { dispatch_release(semaphore_); }
-  Semaphore(const Semaphore&) = delete;
-  Semaphore& operator=(const Semaphore&) = delete;
-
-  void signal() {
-    // One pending wake-up is enough for any number of reasons.
-    if (!isSignalled_.exchange(true, std::memory_order_acq_rel)) dispatch_semaphore_signal(semaphore_);
-  }
-
-  /** Waits for a signal, at most [ms] unless it is negative. */
-  void wait(int64_t ms) {
-    dispatch_semaphore_wait(semaphore_, ms < 0 ? DISPATCH_TIME_FOREVER : dispatch_time(DISPATCH_TIME_NOW, ms * 1'000'000));
-    isSignalled_.exchange(false, std::memory_order_acq_rel);
-  }
-
- private:
-  dispatch_semaphore_t semaphore_;
-  std::atomic<bool> isSignalled_{false};
 };
 
 }  // namespace pixelplayer

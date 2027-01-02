@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 
+#include "platform.h"
 #include "remote_file.h"
 
 namespace pixelplayer {
@@ -33,14 +34,36 @@ bool needsPackets(const AVStream* stream, const AVFormatContext* format) {
 
 constexpr int kInputBuffer = 32 << 10;
 
-int readRemote(void* reader, uint8_t* buffer, int size) {
-  const int count = static_cast<RemoteReader*>(reader)->read(buffer, size);
+#ifdef _WIN32
+/** As long as FFmpeg itself has a file open, nobody can rename or delete it. */
+class FileReader {
+ public:
+  int open(const char* path) { return file_.open(path); }
+  int read(uint8_t* buffer, int size) {
+    const auto count = static_cast<int>(file_.read(buffer, static_cast<size_t>(size), position_));
+    if (count > 0) position_ += count;
+    return count < 0 ? RemoteReader::kFailed : count;
+  }
+  int64_t size() const { return file_.size(); }
+  int64_t position() const { return position_; }
+  void seek(int64_t position) { position_ = position; }
+
+ private:
+  LocalFile file_;
+  int64_t position_ = 0;
+};
+#endif
+
+template <typename Reader>
+int readFrom(void* reader, uint8_t* buffer, int size) {
+  const int count = static_cast<Reader*>(reader)->read(buffer, size);
   if (count > 0) return count;
   return count == 0 ? AVERROR_EOF : count == RemoteReader::kInterrupted ? AVERROR_EXIT : AVERROR(EIO);
 }
 
-int64_t seekRemote(void* opaque, int64_t offset, int whence) {
-  RemoteReader& reader = *static_cast<RemoteReader*>(opaque);
+template <typename Reader>
+int64_t seekIn(void* opaque, int64_t offset, int whence) {
+  Reader& reader = *static_cast<Reader*>(opaque);
   if (whence & AVSEEK_SIZE) {
     const int64_t size = reader.size();
     return size < 0 ? AVERROR(ENOSYS) : size;
@@ -53,6 +76,12 @@ int64_t seekRemote(void* opaque, int64_t offset, int whence) {
   if (offset < 0) return AVERROR(EINVAL);
   reader.seek(offset);
   return offset;
+}
+
+template <typename Reader>
+AVIOContext* inputFrom(Reader& reader) {
+  auto* buffer = static_cast<unsigned char*>(av_malloc(kInputBuffer));
+  return avio_alloc_context(buffer, kInputBuffer, 0, &reader, readFrom<Reader>, nullptr, seekIn<Reader>);
 }
 
 }  // namespace
@@ -70,13 +99,21 @@ MediaFile::~MediaFile() {
 }
 
 std::string MediaFile::open(const char* path, int64_t knownDurationMs) {
+#ifdef _WIN32
+  auto reader = std::make_shared<FileReader>();
+  if (const int error = reader->open(path)) return errorText(AVERROR(error));
+  input_ = inputFrom(*reader);
+  reader_ = std::move(reader);
+  format_ = avformat_alloc_context();
+  format_->pb = input_;
+#endif
   const std::string url = std::string("file:") + path;
   const int result = avformat_open_input(&format_, url.c_str(), nullptr, nullptr);
   return result < 0 ? errorText(result) : findAudio(knownDurationMs);
 }
 
 std::string MediaFile::open(RemoteReader& reader) {
-  input_ = avio_alloc_context(static_cast<unsigned char*>(av_malloc(kInputBuffer)), kInputBuffer, 0, &reader, readRemote, nullptr, seekRemote);
+  input_ = inputFrom(reader);
   format_ = avformat_alloc_context();
   format_->pb = input_;
   // The name only tells the kind of file.

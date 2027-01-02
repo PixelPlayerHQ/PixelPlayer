@@ -1,8 +1,5 @@
 #include "engine.h"
 
-#include <pthread.h>
-#include <time.h>
-
 #include <cmath>
 #include <utility>
 
@@ -29,8 +26,6 @@ constexpr float kInaudible = 1e-3f;
 constexpr int64_t kStuckNs = 3'000'000'000;
 constexpr int kPositionBits = 44;
 constexpr uint32_t kRequestMask = (1u << (64 - kPositionBits)) - 1;
-
-int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
 
 /** What is no plausible ReplayGain counts as none. */
 double linearGain(double gainDb) { return std::abs(gainDb) <= kPlausibleGainDb ? std::pow(10.0, gainDb / 20) : 1; }
@@ -193,8 +188,7 @@ void Engine::render(float* output, int frames) {
 // The worker.
 
 void Engine::run() {
-  pthread_setname_np("PixelPlayer engine");
-  pthread_set_qos_class_self_np(QOS_CLASS_USER_INITIATED, 0);
+  prepareThread("PixelPlayer engine");
   knownDevices_ = output_->devices();
   const int sampleRate = targetDevice().sampleRate;
   if (sampleRate > 0) rate_ = sampleRate;

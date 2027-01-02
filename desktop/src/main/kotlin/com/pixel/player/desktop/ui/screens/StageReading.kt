@@ -1,0 +1,163 @@
+package com.pixel.player.desktop.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.coerceIn
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.player.PlayerState
+import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
+import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.LocalWindowDrag
+import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.Screen
+import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.IconButton
+import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.Tabs
+import com.pixel.player.desktop.ui.components.VolumeSlider
+import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.lyrics.FollowButton
+import com.pixel.player.desktop.ui.lyrics.LyricsStyle
+import com.pixel.player.desktop.ui.lyrics.LyricsView
+import com.pixel.player.desktop.ui.lyrics.rememberLyrics
+import com.pixel.player.desktop.ui.queue.QueueList
+import com.pixel.player.desktop.ui.queue.QueueSizes
+import com.pixel.player.desktop.ui.queue.UpNextHeader
+import com.pixel.player.desktop.ui.shell.MuteButton
+import com.pixel.player.desktop.ui.shell.outputMenu
+import com.pixel.player.desktop.ui.shell.outputName
+
+/** The right half: lyrics or the queue on a flat background, with output and volume around it. */
+@Composable
+internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
+    val palette = LocalPalette.current
+    val lyrics = rememberLyrics(app, playback.current)
+    // Until a person chooses, a song without lyrics shows the queue.
+    val tab = app.nowPlayingTab ?: if (!lyrics.isLoading && lyrics.isEmpty) PanelTab.Queue else PanelTab.Lyrics
+    Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage]) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
+        Header(app, playback, tab, sizes)
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (tab) {
+                PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
+                PanelTab.Queue -> StageQueue(app, sizes)
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(bottom = sizes.bottom).height(sizes.transport),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (tab == PanelTab.Lyrics && lyrics.isSynced) FollowButton(lyrics, height = 36.dp)
+            Spacer(Modifier.weight(1f))
+            Volume(app, sizes)
+            IconButton(Glyph.Equalizer, Strings.Equalizer, { app.go(Screen.Equalizer) }, size = SmallTarget, color = ColorRole.StageText.producer())
+        }
+    }
+}
+
+@Composable
+private fun Header(app: AppState, playback: PlayerState, tab: PanelTab, sizes: StageSizes) {
+    val text = ColorRole.StageText.producer()
+    val fill = ColorRole.StageButton.producer()
+    Row(
+        Modifier.fillMaxWidth().height(sizes.header).then(LocalWindowDrag.current),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Tabs(
+            TabNames,
+            tab,
+            { app.nowPlayingTab = it },
+            height = 40.dp,
+            padding = if (sizes.metrics.isNarrow) 18.dp else 24.dp,
+            style = Type.Tab.copy(fontSize = 15.sp),
+            selectedStyle = Type.TabSelected.copy(fontSize = 15.sp),
+        )
+        val output = playback.outputName
+        val anchor = rememberAnchor()
+        val openOutputs = { app.menus.open(anchor.bounds, app.outputMenu()) }
+        Row(Modifier.weight(1f), Arrangement.spacedBy(10.dp, Alignment.End), Alignment.CenterVertically) {
+            if (sizes.metrics.isMedium) {
+                IconButton(
+                    Glyph.Computer, Strings.output(output), openOutputs, anchor.modifier,
+                    size = DpSize(40.dp, 38.dp), iconSize = 18.dp, color = text, fill = fill,
+                )
+            } else {
+                PillButton(output, openOutputs, text, anchor.modifier.weight(1f, fill = false), glyph = Glyph.Computer, fill = fill)
+            }
+            IconButton(Glyph.Mini, Strings.MiniPlayer, app::openMini, size = SmallTarget, iconSize = 21.dp, color = text, fill = fill)
+        }
+    }
+}
+
+@Composable
+private fun Volume(app: AppState, sizes: StageSizes) {
+    val settings by app.player.settings.collectAsState()
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(if (sizes.metrics.isMedium) 0.dp else 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(SmallTarget), Alignment.Center) { MuteButton(app, settings.volume, ColorRole.StageText.producer()) }
+        VolumeSlider(settings.volume, app.player::setVolume, ColorRole.Primary.producer(), Modifier.width((sizes.width * 0.1f).coerceIn(100.dp, 180.dp)))
+    }
+}
+
+@Composable
+private fun StageQueue(app: AppState, sizes: StageSizes) {
+    val queue = remember(sizes) { queueSizes(sizes) }
+    Column {
+        UpNextHeader(app, UpNextTitle, Modifier.fillMaxWidth().height(48.dp))
+        QueueList(app, queue, Modifier.weight(1f))
+    }
+}
+
+private fun queueSizes(sizes: StageSizes) = QueueSizes(
+    row = (sizes.height * 0.09f).coerceIn(64.dp, 84.dp),
+    rowRadius = 12.dp,
+    rowStart = 0.dp,
+    rowEnd = 6.dp,
+    rowGap = 9.dp,
+    art = 50.dp,
+    artRadius = 10.dp,
+    artGap = 11.dp,
+    title = Type.QueueItem.copy(fontSize = 20.sp),
+    artist = Type.QueueArtist.copy(fontSize = 16.sp),
+    time = Type.SmallTime.copy(fontSize = 16.sp),
+)
+
+private fun lyricsStyle(sizes: StageSizes): LyricsStyle {
+    val size = (sizes.width.value * 0.0246f).coerceIn(24f, 54f).sp
+    return LyricsStyle(
+        line = Type.Lyric.copy(fontSize = size),
+        current = Type.LyricCurrent.copy(fontSize = size),
+        inset = 0.dp,
+        linePadding = (sizes.height * 0.022f).coerceIn(13.dp, 28.dp),
+        background = ColorRole.Stage,
+        hasButton = false,
+    )
+}
+
+private val UpNextTitle = Type.UpNext.copy(fontSize = 20.sp)
+private val TabNames = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)
+private val SmallTarget = DpSize(40.dp, 40.dp)

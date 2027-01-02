@@ -125,6 +125,17 @@ class Stage(
         frame()
     }
 
+    /** [lines] of a mouse wheel. */
+    fun scroll(x: Number, y: Number, lines: Float) {
+        scene.sendPointerEvent(
+            PointerEventType.Scroll,
+            Offset(x.toFloat() * SCALE, y.toFloat() * SCALE),
+            scrollDelta = Offset(0f, lines),
+            timeMillis = nanos / 1_000_000,
+        )
+        frame()
+    }
+
     fun hover(x: Number, y: Number) = pointer(PointerEventType.Move, x, y)
 
     fun click(x: Number, y: Number, button: PointerButton = PointerButton.Primary, modifiers: PointerKeyboardModifiers = PointerKeyboardModifiers()) {

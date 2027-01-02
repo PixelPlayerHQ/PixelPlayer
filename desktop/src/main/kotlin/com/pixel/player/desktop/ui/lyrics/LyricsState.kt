@@ -24,8 +24,8 @@ import kotlinx.coroutines.flow.collectLatest
 
 /** The lyrics of one song, where it is in them and whether the list follows it. */
 @Stable
-class LyricsState internal constructor() {
-    var isLoading by mutableStateOf(true)
+class LyricsState internal constructor(private val track: Track?) {
+    var isLoading by mutableStateOf(track != null)
         private set
 
     /** Lines with a time. Empty when the song has none. */
@@ -51,7 +51,8 @@ class LyricsState internal constructor() {
         private set
     internal val list = LazyListState()
 
-    internal suspend fun load(app: AppState, track: Track) {
+    internal suspend fun load(app: AppState) {
+        if (track == null || !isLoading) return
         val lyrics = app.library.lyrics(track)
         cues = lyrics?.synced.orEmpty().filter { it.line.isNotBlank() }
         plain = if (isSynced) emptyList() else lyrics?.plain.orEmpty().dropWhile { it.isBlank() }.dropLastWhile { it.isBlank() }
@@ -135,8 +136,8 @@ internal fun List<SyncedLine>.lastStartedAt(positionMs: Long): Int {
 fun rememberLyrics(app: AppState, track: Track?): LyricsState {
     val playback by app.player.state.collectAsState()
     val isPlaying = playback.isPlaying
-    val state = remember(track?.id) { LyricsState() }
-    LaunchedEffect(state) { if (track != null) state.load(app, track) }
+    val state = remember(track?.id) { LyricsState(track) }
+    LaunchedEffect(state) { state.load(app) }
     val seeks = app.clock.seeks
     LaunchedEffect(state, state.isLoading, isPlaying, seeks) { if (!state.isLoading) state.track(app.player, isPlaying) }
     return state

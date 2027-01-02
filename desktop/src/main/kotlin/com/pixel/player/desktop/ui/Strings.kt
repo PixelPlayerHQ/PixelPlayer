@@ -142,6 +142,8 @@ object Strings {
     const val Preamp = "Preamp"
     const val FrequencyUnit = "Frequency (Hz)"
 
+    fun albumFacts(year: Int, songs: Int, durationMs: Long) =
+        listOfNotNull(year.takeIf { it > 0 }?.toString(), songs(songs), time(durationMs)).joinToString("\u3000·\u3000")
     fun cannotRead(folder: String) = "PixelPlayer can't read “$folder”. Choose another folder or allow access in System Settings."
     fun files(count: Int) = counted(count, "file")
     fun playFile(number: Int) = "Play file $number"

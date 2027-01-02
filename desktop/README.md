@@ -23,15 +23,17 @@ Needs macOS on Apple silicon, the Xcode command line tools and JDK 25.
 
 The trial fails if the native app can't keep these with a real library:
 
-| | Limit |
-|---|---|
-| Memory (physical footprint), playing, after scrolling the library | 250 MB |
-| CPU, paused or stopped | 0 % |
-| CPU, playing, window hidden | 2 % of one core |
-| CPU, playing, window visible | 10 % of one core |
-| Start to first frame | 500 ms |
-| App size | 120 MB |
-| Scrolling the song list | no frame over 16.7 ms, 95 % under 8.3 ms |
+| | Limit | Measured in the real window |
+|---|---|---|
+| Memory (physical footprint), playing, after scrolling the library | 250 MB | 117 MB on songs, 185 MB after scrolling everything |
+| CPU, paused or stopped | 0 % | 0 % paused |
+| CPU, playing, window hidden | 2 % of one core | not measured |
+| CPU, playing, window visible | 10 % of one core | 0.5-1.4 % |
+| Start to first frame | 500 ms | 326 ms, but 650-810 ms at the first launch of a new build |
+| App size | 120 MB | 88 MB |
+| Scrolling the song list | no frame over 16.7 ms, 95 % under 8.3 ms | not measured in the window |
+
+M5 Max, 926 songs, 2 January 2027. While the window draws, as in scrolling or at the start, memory goes up to about 500 MB and comes back within seconds. Part of the low numbers comes from `MallocSpaceEfficient=1`: freed pages no longer count, although macOS takes them back only when it needs them.
 
 ## Measuring
 

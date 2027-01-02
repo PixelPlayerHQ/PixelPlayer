@@ -4,10 +4,17 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.desktop.engine.EngineEvent
 import com.pixel.player.desktop.engine.EngineSource
 import com.pixel.player.desktop.engine.EqualizerSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.concurrent.thread
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.random.Random
 
@@ -228,6 +235,96 @@ class PlayerImplTest {
         assertThat(engine.current!!.id).isEqualTo(2)
     }
 
+    @Test
+    fun `the place in a song stays while its drive is away`() {
+        val first = FakeEngine()
+        player(first).run {
+            play(tracks(1, 2))
+            first.position = 777
+            close()
+        }
+        player(FakeEngine().apply { broken = setOf("/1.flac") }).run {
+            assertThat(positionMs()).isEqualTo(777)
+            close()
+        }
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.togglePlay()
+        assertThat(engine.startMs).isEqualTo(777)
+
+        // The same for one that was paused when it went away.
+        engine.position = 900
+        player.togglePlay()
+        engine.position = 0
+        engine.post(EngineEvent.Failed(engine.current!!.token, "gone"))
+        assertThat(player.positionMs()).isEqualTo(900)
+    }
+
+    @Test
+    fun `songs land in the queue at once and where they were dropped`() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.play(tracks(1, 2, 3), startIndex = 1)
+        val seen = mutableListOf<List<Long>>()
+        runBlocking {
+            val watching = launch(Dispatchers.Unconfined) { player.state.collect { seen += player.ids } }
+            player.insertIntoQueue(tracks(7, 8, 9), at = 1)
+            watching.cancel()
+        }
+        assertThat(seen.distinct()).containsExactly(listOf(1L, 2L, 3L), listOf(1L, 7L, 8L, 9L, 2L, 3L)).inOrder()
+        assertThat(player.currentId).isEqualTo(2)
+        assertThat(engine.following!!.id).isEqualTo(3)
+        player.insertIntoQueue(tracks(5), at = 5)
+        assertThat(engine.following!!.id).isEqualTo(5)
+        player.insertIntoQueue(tracks(6), at = 99)
+        assertThat(player.ids).containsExactly(1L, 7L, 8L, 9L, 2L, 5L, 3L, 6L).inOrder()
+        assertThat(player.currentId).isEqualTo(2)
+    }
+
+    /** A file that is as slow as the test wants: it blocks who opens it until somebody opens the other end. */
+    private fun slowFile(name: String) = folder.resolve(name).also {
+        it.deleteIfExists()
+        check(ProcessBuilder("/usr/bin/mkfifo", it.toString()).start().waitFor() == 0)
+    }
+
+    @Test
+    fun `closing waits for what is still being written`() {
+        val player = player(FakeEngine())
+        player.play(tracks(1, 2))
+        player.openSession("server")
+        val slow = slowFile("queue-paused.json.part")
+        player.play(tracks(7, 8))
+        val closing = thread { player.close() }
+        closing.join(1_500)
+        assertThat(closing.isAlive).isTrue()
+        slow.readText()
+        closing.join()
+        assertThat(folder.resolve("queue.json").readText()).contains("/7.flac")
+    }
+
+    @Test
+    fun `closing before the last queue is back keeps its place`() {
+        val first = FakeEngine()
+        player(first).run {
+            play(tracks(1, 2), startIndex = 1)
+            first.position = 777
+            close()
+        }
+        val saved = folder.resolve("queue.json").readText()
+        val slow = slowFile("queue.json")
+        val player = PlayerImpl(FakeEngine(), folder).also { players += it }
+        val closing = thread { player.close() }
+        closing.join(300)
+        slow.writeText(saved)
+        closing.join()
+        slow.deleteExisting()
+        slow.writeText(saved)
+
+        val again = player(FakeEngine())
+        assertThat(again.currentId).isEqualTo(2)
+        assertThat(again.positionMs()).isEqualTo(777)
+    }
+
     /** What [PlayerImpl.openSession] does runs behind the calls. */
     private fun waitFor(condition: () -> Boolean) {
         val end = System.nanoTime() + 5_000_000_000
@@ -276,6 +373,33 @@ class PlayerImplTest {
         again.openSession("")
         waitFor { again.ids.size == 3 }
         assertThat(again.state.value.source).isEqualTo("Mac")
+    }
+
+    @Test
+    fun `every source keeps its own shuffled order`() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.play((1L..9L).map { track(it) }, shuffle = true)
+        val shuffled = player.ids
+        assertThat(shuffled).isNotEqualTo(shuffled.sorted())
+
+        // The music of the Mac still plays when the server takes over.
+        player.openSession("server")
+        player.play(tracks(11, 12), shuffle = false)
+        assertThat(player.ids).containsExactly(11L, 12L).inOrder()
+        player.togglePlay()
+        player.openSession("")
+        waitFor { player.ids.size == 9 }
+        assertThat(player.ids).isEqualTo(shuffled)
+        assertThat(player.state.value.shuffle).isTrue()
+
+        player.openSession("server")
+        waitFor { player.ids.size == 2 }
+        assertThat(player.state.value.shuffle).isFalse()
+        player.openSession("")
+        waitFor { player.ids.size == 9 }
+        player.setShuffle(false)
+        assertThat(player.ids).isEqualTo((1L..9L).toList())
     }
 
     @Test

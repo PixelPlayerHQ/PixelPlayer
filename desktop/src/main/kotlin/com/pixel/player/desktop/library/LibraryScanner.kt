@@ -2,6 +2,8 @@ package com.pixel.player.desktop.library
 
 import com.pixel.player.desktop.engine.MediaProbe
 import com.pixel.player.desktop.engine.ProbeResult
+import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
@@ -10,6 +12,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -26,7 +29,7 @@ internal class LibraryScanner(
 
     suspend fun scan() {
         val folders = index.folders()
-        val found = withContext(Dispatchers.IO) { find(folders) }
+        val found = withContext(Dispatchers.IO) { find(folders) { ensureActive() } }
         val known = index.knownFiles().associateBy { it.path }
         val readings = ArrayList<Reading>()
         val changes = ArrayList<ScanChange>()
@@ -73,9 +76,9 @@ internal class LibraryScanner(
     private class FolderResult(val folder: String, val isNewFolder: Boolean, val files: FoundFiles)
 
     /** The innermost folder first, because its songs follow its state and not that of the outer one. */
-    private fun find(folders: List<MusicFolder>): List<FolderResult> = folders
+    private fun find(folders: List<MusicFolder>, checkActive: () -> Unit): List<FolderResult> = folders
         .sortedByDescending { it.path.length }
-        .map { FolderResult(it.path, !it.isScanned, findMusic(it.path)) }
+        .map { FolderResult(it.path, !it.isScanned, findMusic(it.path, checkActive)) }
 
     /**
      * Which of the new files is which of the missing ones. Only where size and modification time to
@@ -138,6 +141,8 @@ internal class LibraryScanner(
     private fun read(reading: Reading): List<ScanChange> {
         val file = reading.file
         val result = probe(file.path)
+        // Nothing is known about a file on a drive that is gone by now. The next scan reads it.
+        if (result == null && !canRead(file.path)) return emptyList()
         val before = reading.known
         val isSameSong = before?.id != null && (!reading.isMove || result?.durationMs == before.durationMs)
         return buildList {
@@ -157,6 +162,13 @@ internal class LibraryScanner(
     } catch (e: Exception) {
         logWarning("Can't read $path: $e")
         null
+    }
+
+    private fun canRead(path: String): Boolean = try {
+        Files.newInputStream(Path.of(path)).use { it.read() }
+        true
+    } catch (_: IOException) {
+        false
     }
 
     private companion object {

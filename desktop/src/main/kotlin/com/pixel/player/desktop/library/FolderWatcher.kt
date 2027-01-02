@@ -30,13 +30,14 @@ internal object SystemFolderWatcher : FolderWatcher {
 
     override fun changes(folders: List<String>): Flow<Unit> = channelFlow {
         if (folders.isEmpty() || !FsWatchers.isSupported(config)) return@channelFlow
+        val paths = folders.map { Path.of(it) }
         FsWatchers.create(config).use { watcher ->
             launch(start = CoroutineStart.UNDISPATCHED) {
-                watcher.events.collect { if (isRelevant(it)) send(Unit) }
+                watcher.events.collect { if (isRelevant(it, paths)) send(Unit) }
             }
-            for (folder in folders) {
+            for (folder in paths) {
                 try {
-                    watcher.watch(Path.of(folder), recursive = true)
+                    watcher.watch(folder, recursive = true)
                 } catch (e: FsWatchException) {
                     logWarning("Can't watch $folder: ${e.message}")
                 }
@@ -45,19 +46,22 @@ internal object SystemFolderWatcher : FolderWatcher {
         }
     }
 
-    private fun isRelevant(event: FsWatchEvent): Boolean = event.needsRescan || when (event) {
-        is FsWatchEvent.Created -> isRelevant(event.path, event.isDirectory)
-        is FsWatchEvent.Modified -> isRelevant(event.path, event.isDirectory)
-        is FsWatchEvent.Removed -> isRelevant(event.path, event.isDirectory)
-        is FsWatchEvent.Moved -> isRelevant(event.from, event.isDirectory) || isRelevant(event.to, event.isDirectory)
-        is FsWatchEvent.Other -> event.paths.any { isRelevant(it, event.isDirectory) }
+    private fun isRelevant(event: FsWatchEvent, folders: List<Path>): Boolean = event.needsRescan || when (event) {
+        is FsWatchEvent.Created -> isRelevant(event.path, event.isDirectory, folders)
+        is FsWatchEvent.Modified -> isRelevant(event.path, event.isDirectory, folders)
+        is FsWatchEvent.Removed -> isRelevant(event.path, event.isDirectory, folders)
+        is FsWatchEvent.Moved -> isRelevant(event.from, event.isDirectory, folders) || isRelevant(event.to, event.isDirectory, folders)
+        is FsWatchEvent.Other -> event.paths.any { isRelevant(it, event.isDirectory, folders) }
         is FsWatchEvent.Overflow -> true
     }
 
-    private fun isRelevant(path: Path, isDirectory: Boolean?): Boolean {
+    private fun isRelevant(path: Path, isDirectory: Boolean?, folders: List<Path>): Boolean {
         val name = path.fileName?.toString() ?: return true
+        val folder = folders.filter(path::startsWith).maxByOrNull { it.nameCount }
+        // Apple Music writes into its library all the time.
+        if ((folder?.relativize(path) ?: path.fileName).any { isLeftOut(it.toString()) }) return false
         // What was removed may have been a folder, which null stands for.
-        return !name.startsWith('.') && (isDirectory != false || isMusicFile(name) || isCoverFile(name))
+        return isDirectory != false || isMusicFile(name) || isCoverFile(name)
     }
 }
 

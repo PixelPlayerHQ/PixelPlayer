@@ -31,7 +31,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,13 +38,16 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The library with its index and scaled covers in [directory], which it creates and owns.
@@ -62,6 +64,8 @@ class LibraryImpl internal constructor(
     secrets: Secrets = Keychain(),
     reconnectTime: Duration = 5.seconds,
     dispatcher: CoroutineDispatcher = Dispatchers.Default,
+    /** How long [close] waits for a drive that does not answer. */
+    private val closePatience: Duration = 5.seconds,
 ) : Library, AutoCloseable {
 
     constructor(directory: Path, probe: MediaProbe) : this(directory, probe, SystemFolderWatcher, 1500.milliseconds)
@@ -102,9 +106,9 @@ class LibraryImpl internal constructor(
             val count = index.trackCount()
             val favorites = index.favorites()
             playlistsImpl.open()
+            watched.value = Watched(folders)
             mutableState.update { it.copy(source = source, folders = folders, trackCount = count, favorites = favorites, isReady = true) }
             StartTrace.mark("library")
-            watched.value = Watched(folders)
             serversImpl.start(source)
             scanRequests.trySend(Unit)
             for (request in scanRequests) {
@@ -144,8 +148,12 @@ class LibraryImpl internal constructor(
 
     override fun rescan() = changeFolders { readBrokenAgain.set(true) }
 
+    /** What was read at the start must not take the place of a change that came meanwhile. */
+    private suspend fun awaitReady() = state.first { it.isReady }
+
     private fun changeFolders(change: suspend () -> Unit) {
         scope.launch {
+            awaitReady()
             change()
             val folders = index.folders().map { it.path }
             mutableState.update { it.copy(folders = folders) }
@@ -186,13 +194,16 @@ class LibraryImpl internal constructor(
     }
 
     /** Everything that is shown is about [source] from now on. */
-    private suspend fun showSource(source: Long): Unit = sourceLock.withLock {
-        if (source == index.source) return
-        index.servers.setShown(source)
-        index.source = source
-        val count = index.trackCount()
-        mutableState.update { it.copy(source = source, trackCount = count, revision = it.revision + 1) }
-        playlistsImpl.refresh()
+    private suspend fun showSource(source: Long) {
+        awaitReady()
+        sourceLock.withLock {
+            if (source == index.source) return
+            index.servers.setShown(source)
+            index.source = source
+            val count = index.trackCount()
+            mutableState.update { it.copy(source = source, trackCount = count, revision = it.revision + 1) }
+            playlistsImpl.refresh()
+        }
     }
 
     override suspend fun tracks(query: String, sort: TrackSort, filter: TrackFilter): List<Track> =
@@ -246,9 +257,14 @@ class LibraryImpl internal constructor(
         return (EmbeddedLyricsInspector.inspect(fields) as? EmbeddedLyricsInspector.Result.Usable)?.lyrics
     }
 
-    /** Stops a scan after the files it is reading now. Nothing may be called afterwards. */
+    /**
+     * Stops a scan after the files it is reading now, and leaves it behind when that takes longer than
+     * [closePatience]: cancelled, it does not come back to the index. Nothing may be called afterwards.
+     */
     override fun close() {
-        runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
+        val work = scope.coroutineContext.job
+        work.cancel()
+        runBlocking { withTimeoutOrNull(closePatience) { work.join() } }
         serversImpl.close()
         coversImpl.clearMemory()
         index.close()

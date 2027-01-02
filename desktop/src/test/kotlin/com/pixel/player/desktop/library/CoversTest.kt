@@ -3,11 +3,13 @@ package com.pixel.player.desktop.library
 import androidx.compose.ui.graphics.asSkiaBitmap
 import com.google.common.truth.Truth.assertThat
 import java.nio.file.Path
+import java.util.concurrent.locks.LockSupport
 import kotlin.io.path.listDirectoryEntries
 import kotlin.math.abs
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -78,6 +80,22 @@ class CoversTest {
     }
 
     @Test
+    fun `reads every song once, however many ask for it at the same time`() = runBlocking<Unit> {
+        val names = List(60) { "gray $it" }
+        names.forEachIndexed { i, name -> probe.covers[name] = picture(100) { clear(Color.makeRGB(i, i, i)) } }
+        for (id in songs(*names.toTypedArray())) {
+            coroutineScope {
+                // Spread over the time that the first one takes.
+                repeat(200) {
+                    launch { covers.load(id, 80) }
+                    LockSupport.parkNanos(10_000)
+                }
+            }
+        }
+        assertThat(probe.coversRead).containsNoDuplicates()
+    }
+
+    @Test
     fun `follows a song that gets another picture`() = runBlocking<Unit> {
         probe.covers["red"] = picture { clear(red) }
         probe.covers["blue"] = picture { clear(Color.BLUE) }
@@ -140,6 +158,28 @@ class CoversTest {
         covers.release(image)
         covers.clearMemory()
         assertThat(image.asSkiaBitmap().isClosed).isTrue()
+    }
+
+    @Test
+    fun `a picture that takes too much memory is no cover`() {
+        assertThat(CoverImages.decode(picture(6000) { clear(red) })).isNull()
+    }
+
+    @Test
+    fun `a photo from a turned camera is scaled while it is decoded`() {
+        val photo = Surface.makeRasterN32Premul(1600, 800).run {
+            canvas.clear(Color.BLUE)
+            canvas.drawRect(org.jetbrains.skia.Rect.makeWH(800f, 800f), Paint().apply { color = red })
+            makeImageSnapshot().encodeToData(EncodedImageFormat.JPEG, 90)!!.bytes
+        }
+        // Says that its left edge is the top of the picture.
+        val exif = "ffe1002245786966" + "00004d4d002a00000008" + "0001" + "011200030000000100060000" + "00000000"
+        val turned = photo.copyOfRange(0, 2) + exif.hexToByteArray() + photo.copyOfRange(2, photo.size)
+
+        val decoded = CoverImages.decode(turned, minSide = 200)!!
+        assertThat(decoded.width to decoded.height).isEqualTo(200 to 400)
+        assertThat(Color.getR(decoded.getColor(100, 50))).isGreaterThan(150)
+        assertThat(Color.getB(decoded.getColor(100, 350))).isGreaterThan(200)
     }
 
     @Test

@@ -72,6 +72,22 @@ class PlayCounterTest {
     }
 
     @Test
+    fun `waiting for a server is no listening`() = test(track(1, 100)) {
+        change { it.copy(isLoading = true) }
+        pass(60.minutes)
+        assertThat(played).isEmpty()
+        change { it.copy(isLoading = false) }
+        pass(30.seconds)
+        change { it.copy(isLoading = true) }
+        pass(60.minutes)
+        change { it.copy(isLoading = false) }
+        pass(19.seconds)
+        assertThat(played).isEmpty()
+        pass(1.seconds)
+        assertThat(played).containsExactly(1L)
+    }
+
+    @Test
     fun `four minutes are enough, and a repeated song counts again`() = test(track(1, 3600)) {
         position = 240_000
         pass(4.minutes)

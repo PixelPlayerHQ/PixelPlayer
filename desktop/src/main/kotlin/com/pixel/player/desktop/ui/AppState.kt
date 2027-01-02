@@ -295,8 +295,7 @@ class AppState(
     /** Replaces the queue with [tracks] in their order and starts at [index]. */
     fun play(tracks: List<Track>, index: Int, source: String) {
         if (tracks.isEmpty()) return
-        player.setShuffle(false)
-        player.play(tracks, index, source)
+        player.play(tracks, index, source, shuffle = false)
     }
 
     /** [track] is at [index]. */
@@ -306,8 +305,7 @@ class AppState(
 
     fun playShuffled(tracks: List<Track>, source: String) {
         if (tracks.isEmpty()) return
-        player.setShuffle(true)
-        player.play(tracks, tracks.indices.random(), source)
+        player.play(tracks, tracks.indices.random(), source, shuffle = true)
     }
 
     /** With nothing to play yet, starts the library. */
@@ -332,13 +330,6 @@ class AppState(
 
     fun toggleFavorite(trackId: Long) {
         scope.launch { library.setFavorite(trackId, trackId !in library.state.value.favorites) }
-    }
-
-    /** Puts [tracks] in front of the queue entry at [at], or at the end when it is beyond the last one. */
-    fun insertIntoQueue(tracks: List<Track>, at: Int) {
-        val end = player.state.value.queue.size
-        player.addToQueue(tracks)
-        if (at < end) tracks.indices.forEach { player.moveInQueue(end + it, at + it) }
     }
 
     // Files

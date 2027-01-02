@@ -210,6 +210,24 @@ class PlaylistsTest {
     }
 
     @Test
+    fun `an exported file also has the songs that are away`() = runBlocking<Unit> {
+        addSongs("A", "B", "C")
+        val id = playlists.create("Mix", songs("B", "A", "C"))
+        val file = music.resolve("mix.m3u8")
+        music.resolve("A.flac").deleteExisting()
+        scan()
+        playlists.exportTo(file, id)
+        assertThat(file.readLines()).containsExactly(
+            "#EXTM3U", "#PLAYLIST:Mix", "#EXTINF:1,X - B", "B.flac", "A.flac", "#EXTINF:1,X - C", "C.flac",
+        ).inOrder()
+
+        index.removeFolder(music.toString())
+        scan()
+        playlists.exportTo(file, id)
+        assertThat(file.readLines()).containsExactly("#EXTM3U", "#PLAYLIST:Mix", "$music/B.flac", "$music/A.flac", "$music/C.flac").inOrder()
+    }
+
+    @Test
     fun `reads what other apps write`() = runBlocking<Unit> {
         music.song("Beyoncé/Lemonade/01.flac", "title" to "Pray You Catch Me", "artist" to "Beyoncé", duration = 196_000)
         music.song("Abba/Gold/01.flac", "title" to "Dancing Queen", "artist" to "ABBA", duration = 230_000)

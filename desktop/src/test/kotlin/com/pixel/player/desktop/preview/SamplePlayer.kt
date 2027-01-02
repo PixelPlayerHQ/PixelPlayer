@@ -37,10 +37,12 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
     override fun positionMs() = position
     override val jumps = MutableStateFlow(0)
 
-    override fun play(tracks: List<Track>, startIndex: Int, source: String) {
+    override fun play(tracks: List<Track>, startIndex: Int, source: String, shuffle: Boolean?) {
         position = 0
         jumps.value++
-        state.update { it.copy(queue = items(tracks), index = startIndex, isPlaying = true, source = source) }
+        state.update {
+            it.copy(queue = items(tracks), index = startIndex, isPlaying = true, source = source, shuffle = shuffle ?: it.shuffle)
+        }
     }
 
     override fun playQueueItem(index: Int) {
@@ -54,6 +56,11 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
     }
 
     override fun addToQueue(tracks: List<Track>) = state.update { it.copy(queue = it.queue + items(tracks)) }
+
+    override fun insertIntoQueue(tracks: List<Track>, at: Int) = state.update {
+        val index = if (at <= it.index) it.index + tracks.size else it.index
+        it.copy(queue = it.queue.take(at) + items(tracks) + it.queue.drop(at), index = index)
+    }
 
     override fun removeFromQueue(indices: Set<Int>) = state.update { now ->
         now.copy(queue = now.queue.filterIndexed { index, _ -> index !in indices }, index = now.index - indices.count { it < now.index })

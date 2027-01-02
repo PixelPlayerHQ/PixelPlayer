@@ -42,7 +42,7 @@ interface Playlists {
     @Throws(IOException::class)
     suspend fun importFrom(file: Path): ImportedPlaylist
 
-    /** Writes an M3U8 file. Songs in the same music folder as [file] get relative paths. */
+    /** Writes an M3U8 file, also with the songs that are not in the library now. Songs in the same music folder as [file] get relative paths. */
     @Throws(IOException::class)
     suspend fun exportTo(file: Path, id: Long)
 }

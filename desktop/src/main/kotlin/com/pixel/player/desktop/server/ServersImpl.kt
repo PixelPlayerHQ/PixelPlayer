@@ -24,7 +24,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -351,10 +354,10 @@ internal class ServersImpl(
     private suspend fun readPlaylists(id: Long, client: ServerClient) {
         val known = servers.playlistStamps(id)
         val playlists = client.playlists()
-        for (playlist in playlists) {
-            if (playlist.stamp != null && known[playlist.id] == playlist.stamp) continue
-            val songs = client.playlistSongs(playlist.id).map { ServerPath.of(id, it) }
-            servers.savePlaylist(id, playlist.id, playlist.name, playlist.stamp, songs)
+        val changed = playlists.filter { it.stamp == null || known[it.id] != it.stamp }
+        for (some in changed.chunked(PARALLEL_PLAYLISTS)) {
+            val songs = coroutineScope { some.map { async { client.playlistSongs(it.id) } }.awaitAll() }
+            some.zip(songs) { playlist, ids -> servers.savePlaylist(id, playlist.id, playlist.name, playlist.stamp, ids.map { ServerPath.of(id, it) }) }
         }
         servers.removePlaylists(id, known.keys - playlists.mapTo(HashSet()) { it.id })
     }
@@ -478,6 +481,7 @@ internal class ServersImpl(
 
     private companion object {
         const val PARALLEL_COVERS = 6
+        const val PARALLEL_PLAYLISTS = 5
         val CHANGE_INTERVAL = 1.seconds
         /** What was read so recently is not read again just because the server is shown. */
         val FRESH = 10.minutes

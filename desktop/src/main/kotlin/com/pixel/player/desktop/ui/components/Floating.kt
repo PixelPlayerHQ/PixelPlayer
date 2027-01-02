@@ -51,6 +51,9 @@ internal class FloatingMotion(
         val Dialog = FloatingMotion(0.965f, 8.dp, 175, 115, 0.98f, 105, { Motion.exit(105).orFade(105) }, hasShade = true)
         val Notice = FloatingMotion(1f, 8.dp, 140, 95, 1f, 95, { Motion.fade(95) })
 
+        /** What a drag picks up. */
+        val Tag = FloatingMotion(0.982f, 3.dp, 95, 70, 1f, 75, { Motion.fade(75) })
+
         /** Opacity still changes softly where everything else jumps. */
         private fun FiniteAnimationSpec<Float>.orFade(ms: Int) = if (Motion.isReduced) Motion.fade(ms) else this
     }

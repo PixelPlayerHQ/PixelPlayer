@@ -15,10 +15,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /**
  * What the rows of a list do when its content changes: one that comes, goes or changes its place by
@@ -58,9 +60,9 @@ class ListMotion internal constructor() {
         return isSmall
     }
 
-    internal suspend fun dissolve() {
+    internal suspend fun dissolve(ms: Int) {
         light.snapTo(0f)
-        light.animateTo(1f, Motion.fade(105))
+        light.animateTo(1f, Motion.fade(ms))
     }
 
     private companion object {
@@ -71,12 +73,28 @@ class ListMotion internal constructor() {
 
 /** [keys] are those of all rows, in their order. */
 @Composable
-fun rememberListMotion(list: LazyListState, keys: List<Any>, moveMs: Int = 155): ListMotion {
+fun rememberListMotion(list: LazyListState, keys: List<Any>, moveMs: Int = 155, dissolveMs: Int = 105): ListMotion {
     val motion = remember(list) { ListMotion() }
     val before = remember(list) { arrayOf(keys) }
     val isSmall = remember(list, keys) { motion.isSmallStep(list, before[0], keys, moveMs).also { before[0] = keys } }
-    LaunchedEffect(motion, keys) { if (!isSmall) motion.dissolve() }
+    LaunchedEffect(motion, keys) { if (!isSmall) motion.dissolve(dissolveMs) }
     return motion
+}
+
+/** For what comes up a little in an empty place, such as the message that there is nothing. */
+@Composable
+internal fun appearing(rise: Dp = 4.dp, ms: Int = 125): Modifier {
+    val light = remember { AnimatedFloat(0f) }
+    val way = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        launch { way.animateTo(1f, Motion.enter(ms)) }
+        light.animateTo(1f, Motion.fade(ms))
+    }
+    return Modifier.graphicsLayer {
+        alpha = light.value
+        translationY = rise.toPx() * (1f - way.value)
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
 }
 
 /**

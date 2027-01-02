@@ -62,6 +62,12 @@ class SwapMotion(val leave: Passage, val come: Passage) {
             Passage(move = { Motion.fade(130) }, fade = { Motion.fade(130, after = 55) }),
         )
 
+        /** For a small thing that takes the place of another one. */
+        val Dissolve = SwapMotion(
+            Passage(move = { Motion.fade(75) }, fade = { Motion.fade(75) }),
+            Passage(move = { Motion.fade(75) }, fade = { Motion.fade(75) }),
+        )
+
         /** Other results for other words in the same place. */
         val Results = SwapMotion(
             Passage(move = { Motion.fade(55) }, fade = { Motion.fade(55) }),

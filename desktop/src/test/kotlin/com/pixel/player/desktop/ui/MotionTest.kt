@@ -56,6 +56,15 @@ class MotionTest {
         Step("switch it off") { app.player.setEqualizer(app.player.settings.value.equalizer.copy(isEnabled = false)) },
         Step("songs") { app.go(Screen.Songs) },
         Step("sort") { click(510, 160) },
+        Step("select") { click(600, 286) },
+        Step("drag") {
+            pointer(PointerEventType.Press, 600, 245, PointerButton.Primary, isPressed = true)
+            pointer(PointerEventType.Move, 640, 290, PointerButton.Primary, isPressed = true)
+        },
+        Step("cancel the drag") {
+            press(Key.Escape)
+            pointer(PointerEventType.Release, 640, 290, PointerButton.Primary)
+        },
         Step("menu") { click(600, 245, PointerButton.Secondary) },
         Step("close the menu") { press(Key.Escape) },
         Step("song info") { app.info = library.track(5) },
@@ -76,6 +85,7 @@ class MotionTest {
         Step("leave it") { app.restore() },
         Step("mini player") { app.openMini() },
         Step("main window") { app.restore() },
+        Step("first run") { library.state.value.folders.forEach(library::removeFolder) },
     )
 
     @AfterEach

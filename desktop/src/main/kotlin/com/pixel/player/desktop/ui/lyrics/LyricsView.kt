@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
+import com.pixel.player.desktop.ui.components.appearing
 import com.pixel.player.desktop.ui.components.fadingColor
 
 /** [background] is what lies under the lyrics: the lines fade into it at both ends. */
@@ -117,7 +118,7 @@ private data class Shown(val body: Body, val lyrics: LyricsState, val search: Ly
 private fun Message(text: String, actions: @Composable () -> Unit = {}) {
     val color = ColorRole.StageSub.producer()
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().then(appearing()).padding(horizontal = 16.dp),
         Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {
@@ -218,6 +219,8 @@ private fun Modifier.edgeFade(background: ColorRole, lyrics: LyricsState): Modif
         }
         onDrawWithContent {
             drawContent()
+            val light = lyrics.light.value
+            if (light < 1f) drawRect(color, Offset(-outset, 0f), Size(width, size.height), alpha = 1f - light)
             val active = lyrics.activeItem()
             if (active == null) {
                 fade()

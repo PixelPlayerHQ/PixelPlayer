@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.ui.songs
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
@@ -17,9 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.SongSort
@@ -130,7 +132,8 @@ private fun HeaderCell(
         if (glyph != null) Icon(glyph, 16.dp, color) else Label(text, Type.ColumnHeader, color)
         if (sort != null && isSorted && column != SongColumn.Favorite && column != SongColumn.Added) {
             Spacer(Modifier.size(if (glyph != null) 1.dp else 4.dp))
-            Icon(Glyph.Arrow, 14.dp, color, if (sort.isDescending) Modifier else Modifier.rotate(180f))
+            val turn = animateFloatAsState(if (sort.isDescending) 0f else 180f, Motion.move(125))
+            Icon(Glyph.Arrow, 14.dp, color, Modifier.graphicsLayer { rotationZ = turn.value })
         }
     }
 }

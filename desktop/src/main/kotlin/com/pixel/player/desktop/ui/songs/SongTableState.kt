@@ -7,11 +7,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.components.MenuEntry
+import com.pixel.player.desktop.ui.components.RowLight
 import com.pixel.player.desktop.ui.songMenu
 import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /**
  * The rows of one table and everything that pointer and keyboard do to them. There is one hover and
@@ -47,6 +53,16 @@ class SongTableState(
     /** Also follows the rows when they scroll under a pointer that stands still. */
     val hoveredIndex: Int by derivedStateOf {
         if (pointerY == OUTSIDE || app.drag.dragged != null) -1 else indexAt(pointerY)
+    }
+
+    /** The light of the pointer and that of the selection on the rows. */
+    internal val hover = RowLight(-1)
+    internal val picked = RowLight(app.selection.ids)
+
+    /** Keeps both where they belong. */
+    internal suspend fun light() = coroutineScope {
+        launch { snapshotFlow { hoveredIndex }.collectLatest { hover.moveTo(it, Motion.fade(75)) } }
+        snapshotFlow { app.selection.ids }.collectLatest { picked.moveTo(it, Motion.react) }
     }
 
     fun update(tracks: List<Track>, source: String, places: List<Long>? = null) {

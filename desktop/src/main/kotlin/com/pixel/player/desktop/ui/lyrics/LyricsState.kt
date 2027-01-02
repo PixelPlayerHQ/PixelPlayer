@@ -18,6 +18,7 @@ import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
 import kotlinx.coroutines.delay
@@ -55,6 +56,9 @@ class LyricsState internal constructor(internal val track: Track?) {
     internal var isPlaced by mutableStateOf(false)
         private set
     internal val list = LazyListState()
+
+    /** Goes up from 0 after a jump beyond what is on screen. */
+    internal val light = AnimatedFloat(1f)
 
     internal suspend fun load(app: AppState) {
         if (track == null || !isLoading && !isEmpty) return
@@ -99,8 +103,11 @@ class LyricsState internal constructor(internal val track: Track?) {
             // A new size of the list keeps the line where it is, without an animation.
             val isAdvance = isPlaced && active != line
             line = active
+            val isFar = isAdvance && distance(active.coerceAtLeast(0) + 1) == null
+            if (isFar) light.snapTo(0f)
             centre(active.coerceAtLeast(0), isAdvance)
             isPlaced = true
+            if (light.value < 1f) light.animateTo(1f, Motion.fade(95))
         }
     }
 

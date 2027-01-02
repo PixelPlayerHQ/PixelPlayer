@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -128,6 +129,8 @@ private fun SongRows(
     val rowLayout = remember(edges, columns) { rowPolicy(columns, edges) }
     val motion = rememberListMotion(table.list, remember(table.tracks) { table.ids })
     val entrance = rememberEntrance(isLoaded = true)
+    LaunchedEffect(table) { table.light() }
+    val dragged = (app.drag.dragged as? Dragged.Songs)?.takeIf { it.table === table }?.rows.orEmpty()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier
@@ -212,7 +215,7 @@ private fun SongRows(
                     isPaused = !playback.isPlaying,
                     isFavorite = track.id in library.favorites,
                     titleEnd = if (track.id in table.copies) titleEnd else null,
-                    modifier = motion.row(this).then(entrance.row(index)),
+                    modifier = motion.row(this).then(entrance.row(index)).then(if (table.rowAt(index) in dragged) app.drag.source else Modifier),
                 )
             }
         }
@@ -228,11 +231,20 @@ private class SongRowState(
     private val index: Int,
     private val isPlaying: Boolean,
 ) : RowState {
-    override val isHovered get() = table.hoveredIndex == index
-    override val isSelected get() = id in app.selection
+    override val hover get() = table.hover.of { it == index }
+    override val selection get() = table.picked.of { id in it }
+    val isSelected get() = id in app.selection
     override val isLead get() = app.selection.lead == id
     override val joinsAbove get() = table.isSelected(index - 1)
     override val joinsBelow get() = table.isSelected(index + 1)
+
+    val number = ColorProducer { palette[ColorRole.Muted].let { it.copy(alpha = it.alpha * (1f - hover)) } }
+
+    /** What only shows with the pointer on the row, or with the keyboard on itself: then there is no such light. */
+    val quiet = ColorProducer { palette[ColorRole.Text].faded() }
+    val more = ColorProducer { text().faded() }
+
+    private fun Color.faded() = hover.let { if (it > 0f) copy(alpha = alpha * it) else this }
 
     val title = ColorProducer { palette[if (isPlaying) ColorRole.Primary else ColorRole.Ink] }
     val text = ColorProducer {
@@ -260,7 +272,6 @@ private fun SongRow(
         SongRowState(app, table, palette, row, index, isPlaying)
     }
     val heart = remember { Contact() }
-    val quiet = palette.producer(ColorRole.Text)
     Layout(
         content = {
             Box(
@@ -272,20 +283,20 @@ private fun SongRow(
                         feedback = Feedback.None,
                     )
                     .drawWithContent {
-                        when {
-                            state.isHovered -> with(if (isPlaying && !isPaused) Glyph.Pause else Glyph.Play) {
+                        val hover = state.hover
+                        if (hover > 0f) {
+                            with(if (isPlaying && !isPaused) Glyph.Pause else Glyph.Play) {
                                 val side = 17.dp.toPx()
-                                draw(palette[ColorRole.Ink], side, Offset((size.width - side) / 2, (size.height - side) / 2))
+                                draw(palette[ColorRole.Ink].copy(alpha = hover), side, Offset((size.width - side) / 2, (size.height - side) / 2))
                             }
-                            isPlaying -> drawBars(palette[ColorRole.Primary])
-                            else -> drawContent()
                         }
+                        if (hover < 1f) if (isPlaying) drawBars(palette[ColorRole.Primary].copy(alpha = 1f - hover)) else drawContent()
                     },
                 Alignment.Center,
             ) {
                 if (!isPlaying) {
                     val number = if (columns.hasTrackNumbers) track.trackNumber else index + 1
-                    Label(number.toString(), Type.RowFigure, ColorRole.Muted)
+                    Label(number.toString(), Type.RowFigure, state.number)
                 }
             }
             if (columns.hasArt) Cover(app.coverOf(track), columns.art, 6.dp, Modifier.size(columns.art))
@@ -310,13 +321,13 @@ private fun SongRow(
                     .size(28.dp)
                     .control(
                         onClick = { app.toggleFavorite(track.id) },
-                        foreground = quiet,
+                        foreground = state.quiet,
                         label = if (isFavorite) Strings.RemoveFromFavorites else Strings.AddToFavorites,
-                        isRevealed = { isFavorite || state.isHovered },
+                        isRevealed = { isFavorite || state.hover > 0f },
                         feedback = Feedback.Icon,
                         contact = heart,
                     )
-                    .heart(isFavorite, 16.dp, quiet, palette.producer(ColorRole.Accent), heart),
+                    .heart(isFavorite, 16.dp, state.quiet, palette.producer(ColorRole.Accent), heart),
             )
             Label(Strings.time(track.durationMs), Type.RowFigure, state.text)
             MoreButton(app, table, state, index)
@@ -349,12 +360,12 @@ private fun MoreButton(app: AppState, table: SongTableState, row: SongRowState, 
                     if (!table.isSelected(index)) table.select(index, isRange = false, isToggle = false)
                     app.menus.open(anchor.bounds, table.menuFor(index))
                 },
-                foreground = row.text,
+                foreground = row.more,
                 label = Strings.SongOptions,
-                isRevealed = { row.isHovered },
+                isRevealed = { row.hover > 0f },
                 feedback = Feedback.Icon,
             )
-            .glyph(Glyph.More, 17.dp, row.text),
+            .glyph(Glyph.More, 17.dp, row.more),
     )
 }
 

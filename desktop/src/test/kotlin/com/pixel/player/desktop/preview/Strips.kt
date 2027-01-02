@@ -102,6 +102,17 @@ val Strips = listOf(
     Strip("dialog-close", Whole, stepMs = 16, count = 8, columns = 4, arrange = { app.info = library.track(5) }) { app.info = null },
     Strip("sleep", Whole, stepMs = 16, count = 12, columns = 4) { app.openSleepTimer(Rect(1000f, 1500f, 1060f, 1560f)) },
     Strip("notice", Well, stepMs = 16, count = 12, columns = 4) { app.notices.show(Notice("Removed from the playlist", "Undo")) },
+    Strip("rows", Rect(212f, 150f, 800f, 420f), stepMs = 16, count = 8, columns = 4, arrange = { click(600, 204) }) {
+        hover(600, 286)
+        app.table?.select(3, isRange = false, isToggle = false)
+    },
+    Strip("drag", Well, stepMs = 16, count = 12, columns = 4) {
+        pointer(PointerEventType.Press, 600, 245, PointerButton.Primary, isPressed = true)
+        for (y in 250..300 step 10) pointer(PointerEventType.Move, 640, y, PointerButton.Primary, isPressed = true)
+    },
+    Strip("first-run", Whole, stepMs = 24, count = 12, columns = 4) { library.state.value.folders.forEach(library::removeFolder) },
+    Strip("clear-queue", Rect(940f, 56f, 1280f, 730f), stepMs = 24, count = 12, columns = 6) { app.player.clearUpcoming() },
+    Strip("lyrics-jump", Whole, stepMs = 16, count = 16, columns = 4, playsBoutIt = true, arrange = { app.openNowPlaying() }) { app.clock.seekTo(190_000) },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

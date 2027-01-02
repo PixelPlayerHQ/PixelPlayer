@@ -65,6 +65,7 @@ import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
+import com.pixel.player.desktop.ui.components.appearing
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.components.rememberListMotion
@@ -145,12 +146,13 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
     }
 
     if (upcoming.isEmpty()) {
-        Box(modifier.then(anchor.modifier).fillMaxSize().padding(horizontal = 16.dp), Alignment.Center) {
+        Box(modifier.then(anchor.modifier).fillMaxSize().then(appearing()).padding(horizontal = 16.dp), Alignment.Center) {
             Label(Strings.EmptyQueue, Type.StageMessage, ColorRole.StageSub)
         }
         return
     }
-    val motion = rememberListMotion(list, remember(upcoming) { upcoming.map { it.key } }, moveMs = 175)
+    val motion = rememberListMotion(list, remember(upcoming) { upcoming.map { it.key } }, moveMs = 175, dissolveMs = 115)
+    val dragged = (app.drag.dragged as? Dragged.QueueEntry)?.index
     LazyColumn(
         modifier
             .then(anchor.modifier)
@@ -191,7 +193,7 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(bottom = 8.dp),
     ) {
         itemsIndexed(upcoming, key = { _, item -> item.key }, contentType = { _, _ -> 0 }) { index, item ->
-            QueueRow(app, item, sizes, index = first + index, motion.row(this))
+            QueueRow(app, item, sizes, index = first + index, motion.row(this).then(if (first + index == dragged) app.drag.source else Modifier))
         }
     }
 }

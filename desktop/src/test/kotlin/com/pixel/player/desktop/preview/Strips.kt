@@ -85,6 +85,9 @@ val Strips = listOf(
         settle()
         click(700, 300)
     }) { app.back() },
+    Strip("now-open", Whole, stepMs = 24, count = 16, columns = 4) { click(53, 770) },
+    Strip("now-back", Whole, stepMs = 24, count = 16, columns = 4, arrange = { click(53, 770) }) { app.restore() },
+    Strip("now-open-round", Whole, stepMs = 24, count = 16, columns = 4, playsBoutIt = true) { click(53, 770) },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

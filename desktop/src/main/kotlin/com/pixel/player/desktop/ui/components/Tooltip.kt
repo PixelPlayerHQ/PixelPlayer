@@ -71,6 +71,11 @@ class Tooltips {
         if (current?.owner === owner) current = null
     }
 
+    /** When what it belongs to goes away below a pointer that stands still. */
+    fun hide() {
+        current = null
+    }
+
     internal class Tooltip(val owner: Any, val text: String, val anchor: Rect, val isName: Boolean)
 
     companion object {

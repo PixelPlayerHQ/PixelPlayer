@@ -20,6 +20,7 @@ import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Notices
 import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.playlists.PlaylistActions
+import com.pixel.player.desktop.ui.screens.StageDoor
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -50,6 +51,10 @@ class AppState(
     val menus = Menus()
     val tooltips = Tooltips()
     val drag = DragState()
+
+    /** The cover of the playing song in the footer, from which the full window player opens. */
+    val footerCover = Anchor()
+    val door = StageDoor(isOpen = false)
     val notices = Notices()
     val playlists = PlaylistActions(this, scope, pickPlaylist, pickPlaylistTarget)
 
@@ -88,8 +93,11 @@ class AppState(
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
-    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
+    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || door.isMoving || tooltips.covers(place)
 
+    /** The next window comes up softly, unlike the first one of the app. */
+    var hasChangedWindow = false
+        private set
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME
     private var albumCovers: Map<Long, Long> by mutableStateOf(emptyMap())
@@ -161,16 +169,21 @@ class AppState(
     }
 
     fun openNowPlaying() {
+        tooltips.hide()
+        door.from = footerCover.bounds.takeIf { !it.isEmpty }
         mode = WindowMode.NowPlaying
     }
 
     fun openMini() {
+        tooltips.hide()
+        hasChangedWindow = true
         modeBeforeMini = mode
         mode = WindowMode.Mini
     }
 
     /** From the full window player to the library, from the mini player to where it was opened. */
     fun restore() {
+        tooltips.hide()
         mode = if (mode == WindowMode.Mini) modeBeforeMini else WindowMode.Library
     }
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -34,6 +35,7 @@ import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
@@ -111,14 +113,15 @@ private fun PlayingSong(app: AppState, track: Track, songKey: Long?) {
 @Composable
 private fun CoverButton(app: AppState, track: Track) {
     val metrics = LocalMetrics.current
-    val side = if (metrics.isWide) 68.dp else if (metrics.isMedium) 54.dp else 62.dp
+    val side = metrics.footerCover
     val cover = app.coverOf(track)
-    val radius = if (rememberIsRound(app, cover)) side / 2 else 14.dp
+    val radius = footerCoverRadius(side, rememberIsRound(app, cover))
     val interactions = remember { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
     Box(
         Modifier
             .size(side)
+            .then(app.footerCover.modifier)
             .hoverable(interactions)
             .control(
                 app::openNowPlaying,
@@ -140,6 +143,9 @@ private fun CoverButton(app: AppState, track: Track) {
         }
     }
 }
+
+internal val WindowMetrics.footerCover get() = if (isWide) 68.dp else if (isMedium) 54.dp else 62.dp
+internal fun footerCoverRadius(side: Dp, isRound: Boolean) = if (isRound) side / 2 else 14.dp
 
 private val White = ColorProducer { Color.White }
 

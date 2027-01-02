@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -24,14 +23,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -47,13 +52,15 @@ import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Strings
-import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.Anchor
+import com.pixel.player.desktop.ui.components.CoverPlace
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.PlacedCover
 import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
@@ -61,32 +68,37 @@ import com.pixel.player.desktop.ui.components.TimeLabel
 import com.pixel.player.desktop.ui.components.ToggleIconButton
 import com.pixel.player.desktop.ui.components.TransportGroup
 import com.pixel.player.desktop.ui.components.TransportSizes
+import com.pixel.player.desktop.ui.components.lerp
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.shell.QualityChip
+import com.pixel.player.desktop.ui.shell.footerCover
+import com.pixel.player.desktop.ui.shell.footerCoverRadius
 import com.pixel.player.desktop.ui.songMenu
 import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** The left half: the cover, which melts into the hero colour or lies on a cookie, and every control. */
 @Composable
-internal fun StageRecord(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
+internal fun StageRecord(app: AppState, playback: PlayerState, sizes: StageSizes, door: StageDoor, modifier: Modifier) {
     val palette = LocalPalette.current
     val track = playback.current
     val side = with(LocalDensity.current) { maxOf(sizes.record, sizes.height * ART_HEIGHT).toPx().roundToInt() }
-    val sleeves = remember(app) { SleeveFade() }
     val coverId = track?.let(app::coverOf)
+    // There from the first frame on, as it comes out of the footer.
+    val sleeves = remember(app) { SleeveFade(Sleeve(coverId, coverId?.let(app::knownRoundCover) == true)) }
+    val start = footerCoverRadius(sizes.metrics.footerCover, sleeves.now.isRound)
     LaunchedEffect(coverId, track == null) { sleeves.show(app, coverId, side) }
     Layout(
         content = {
             for (sleeve in listOfNotNull(sleeves.before, sleeves.now)) key(sleeve) {
                 val fade = Modifier.graphicsLayer { alpha = sleeves.alphaOf(sleeve) }
                 if (sleeve.isRound) {
-                    RoundSleeve(sleeve.coverId, sizes, fade.layoutId(Part.Round))
+                    RoundSleeve(sleeve.coverId, sizes, door, fade.layoutId(Part.Round))
                 } else {
-                    SquareSleeve(sleeve.coverId, sizes, fade.layoutId(Part.Square))
+                    SquareSleeve(sleeve.coverId, sizes, door, fade.layoutId(Part.Square))
                 }
             }
-            Box(Modifier.layoutId(Part.Header).then(LocalWindowDrag.current).padding(end = 22.dp), Alignment.CenterEnd) {
+            Box(Modifier.layoutId(Part.Header).arriving(door.header).then(LocalWindowDrag.current).padding(end = 22.dp), Alignment.CenterEnd) {
                 PillButton(
                     Strings.Library,
                     app::restore,
@@ -95,9 +107,19 @@ internal fun StageRecord(app: AppState, playback: PlayerState, sizes: StageSizes
                     fill = ColorRole.StageButton.producer(),
                 )
             }
-            Controls(app, playback, sizes, Modifier.layoutId(Part.Base).padding(horizontal = sizes.edge))
+            Controls(app, playback, sizes, Modifier.layoutId(Part.Base).arriving(door.words, door.rise).padding(horizontal = sizes.edge))
         },
-        modifier = modifier.drawBehind { drawRect(palette[ColorRole.Hero]) },
+        modifier = modifier.drawWithContent {
+            if (door.room.value >= 1f) {
+                drawRect(palette[ColorRole.Hero])
+                drawContent()
+            } else {
+                clipPath(door.clip(size, start.toPx())) {
+                    drawRect(palette[ColorRole.Hero])
+                    this@drawWithContent.drawContent()
+                }
+            }
+        },
     ) { measurables, constraints ->
         val width = constraints.maxWidth
         val height = constraints.maxHeight
@@ -126,24 +148,25 @@ private class Sleeve(val coverId: Long?, val isRound: Boolean)
 
 /** Brings in the cover of a new song once it is decoded, over the one before. */
 @Stable
-private class SleeveFade {
+private class SleeveFade(first: Sleeve) {
     var before: Sleeve? by mutableStateOf(null)
         private set
-    var now: Sleeve? by mutableStateOf(null)
+    var now: Sleeve by mutableStateOf(first)
         private set
     private var fraction by mutableFloatStateOf(1f)
 
     suspend fun show(app: AppState, coverId: Long?, sidePx: Int) {
-        if (now?.coverId == coverId && now != null) {
+        val isRound = coverId != null && app.isRoundCover(coverId)
+        if (now.coverId == coverId) {
+            if (now.isRound != isRound) now = Sleeve(coverId, isRound)
             before = null
             fraction = 1f
             return
         }
-        val isRound = coverId != null && app.isRoundCover(coverId)
         // Only to have it in memory: the composable takes its own hold of it.
         if (coverId != null) app.covers.load(coverId, sidePx)?.let(app.covers::release)
         before = now
-        fraction = if (before == null) 1f else 0f
+        fraction = 0f
         now = Sleeve(coverId, isRound)
         animate(fraction, 1f, animationSpec = Motion.fade(165)) { value, _ -> fraction = value }
         before = null
@@ -152,38 +175,62 @@ private class SleeveFade {
     /** A square cover hides the one before, so that one only has to go when a round one comes. */
     fun alphaOf(sleeve: Sleeve): Float = when {
         sleeve === now -> fraction
-        now?.isRound == true -> 1f - fraction
+        now.isRound -> 1f - fraction
         else -> 1f
     }
 }
 
+/** Square and as large as its side, melting into the hero colour. */
 @Composable
-private fun SquareSleeve(coverId: Long?, sizes: StageSizes, modifier: Modifier) {
+private fun SquareSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, modifier: Modifier) {
     val palette = LocalPalette.current
-    Box(modifier) {
-        Cover(coverId, maxOf(sizes.record, sizes.height * ART_HEIGHT), 0.dp, Modifier.fillMaxSize())
-        Spacer(
-            Modifier.fillMaxSize().drawWithCache {
-                val hero = palette[ColorRole.Hero]
-                val melt = Brush.verticalGradient(0.48f to hero.copy(alpha = 0f), 0.88f to hero)
-                onDrawBehind { drawRect(melt) }
-            },
-        )
+    val anchor = rememberAnchor()
+    StageCover(
+        coverId, sizes, door, isRound = false, anchor,
+        modifier.drawWithCache {
+            val hero = palette[ColorRole.Hero]
+            val melt = Brush.verticalGradient(0.48f to hero.copy(alpha = 0f), 0.88f to hero)
+            onDrawWithContent {
+                drawContent()
+                // Over the lower part of the picture, wherever that is.
+                val picture = placeOf(door, size, anchor, sizes, isRound = false).bounds
+                withTransform({
+                    translate(picture.left, picture.top)
+                    scale(picture.width / size.width, picture.height / size.height, Offset.Zero)
+                }) { drawRect(melt, alpha = door.melt.value) }
+            }
+        },
+    )
+}
+
+/** Fills its element, or is on its way there from the footer. */
+@Composable
+private fun StageCover(coverId: Long?, sizes: StageSizes, door: StageDoor, isRound: Boolean, anchor: Anchor, modifier: Modifier) {
+    PlacedCover(coverId, maxOf(sizes.record, sizes.height * ART_HEIGHT), sizes.metrics.footerCover, modifier.then(anchor.modifier)) { size ->
+        placeOf(door, size, anchor, sizes, isRound)
     }
 }
 
+private fun Density.placeOf(door: StageDoor, size: Size, anchor: Anchor, sizes: StageSizes, isRound: Boolean): CoverPlace {
+    val end = CoverPlace(Rect(Offset.Zero, size), if (isRound) size.width / 2 else 0f)
+    val from = door.from
+    if (door.art.value >= 1f || from == null) return end
+    val radius = footerCoverRadius(sizes.metrics.footerCover, isRound).toPx()
+    return lerp(CoverPlace(from.translate(-anchor.bounds.topLeft), radius), end, door.art.value)
+}
+
 @Composable
-private fun RoundSleeve(coverId: Long?, sizes: StageSizes, modifier: Modifier) {
+private fun RoundSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, modifier: Modifier) {
     val palette = LocalPalette.current
     Layout(
         content = {
             Spacer(
                 Modifier.drawWithCache {
                     val cookie = cookiePath(size.width)
-                    onDrawBehind { drawPath(cookie, palette[ColorRole.StageAlt]) }
+                    onDrawBehind { drawPath(cookie, palette[ColorRole.StageAlt], alpha = door.cookie.value) }
                 },
             )
-            Cover(coverId, maxOf(sizes.record, sizes.height * ART_HEIGHT), sizes.record, Modifier)
+            StageCover(coverId, sizes, door, isRound = true, rememberAnchor(), Modifier)
         },
         modifier = modifier,
     ) { (cookie, photo), constraints ->

@@ -3,6 +3,7 @@ package com.pixel.player.desktop.ui.components
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
@@ -169,6 +170,38 @@ fun FadingCover(trackId: Long?, side: Dp, modifier: Modifier = Modifier, place: 
                 drawRoundRect(brush, area.topLeft, area.size, corner, alpha = fraction)
             } else {
                 drawMissing(palette, corner, isEmpty = fade.isSettled, alpha = fraction, area = area)
+            }
+        },
+    )
+}
+
+/**
+ * A cover at its [place], which is read when it draws and may be outside of the element. Until the
+ * picture for [side] is loaded, the one for [smallSide] stands in, if there is one.
+ */
+@Composable
+fun PlacedCover(trackId: Long?, side: Dp, smallSide: Dp, modifier: Modifier = Modifier, place: Density.(size: Size) -> CoverPlace) {
+    val covers = LocalCovers.current
+    val palette = LocalPalette.current
+    val density = LocalDensity.current
+    val large = trackId?.let { rememberCover(covers, it, with(density) { side.toPx().roundToInt() }) }
+    val small = if (trackId == null || large != null) {
+        null
+    } else {
+        val held = remember(covers, trackId) { covers.cached(trackId, with(density) { smallSide.toPx().roundToInt() }) }
+        DisposableEffect(held) { onDispose { held?.let(covers::release) } }
+        held
+    }
+    val brush = remember { CoverBrush() }
+    Spacer(
+        modifier.drawBehind {
+            val to = place(size)
+            val corner = CornerRadius(to.radius.coerceAtMost(to.bounds.minDimension / 2))
+            val picture = brush.of(large ?: small, to)
+            if (picture != null) {
+                drawRoundRect(picture, to.bounds.topLeft, to.bounds.size, corner)
+            } else {
+                drawMissing(palette, corner, isEmpty = trackId == null, area = to.bounds)
             }
         },
     )

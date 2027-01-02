@@ -12,6 +12,9 @@ private object SystemBridge {
     }
 
     @JvmStatic external fun isMotionReduced(): Boolean
+    @JvmStatic external fun setIcon(path: ByteArray)
+    @JvmStatic external fun hide(what: Int)
+    @JvmStatic external fun timeOfDay(ms: Long): ByteArray
     @JvmStatic external fun chooseFolder(message: ByteArray): ByteArray?
     @JvmStatic external fun choosePlaylist(message: ByteArray): ByteArray?
     @JvmStatic external fun choosePlaylistTarget(name: ByteArray): ByteArray?
@@ -19,6 +22,17 @@ private object SystemBridge {
 
 /** "Reduce motion" in the accessibility settings of macOS. */
 internal suspend fun isMotionReduced(): Boolean = withContext(Dispatchers.IO) { SystemBridge.isMotionReduced() }
+
+/** Shows the picture at [path] in the Dock. Only for a process without a bundle, which has one of its own. */
+internal fun showInDock(path: String) = SystemBridge.setIcon(path.encodeToByteArray())
+
+/** What the app menu of every Mac app can do. */
+internal fun hideApp() = SystemBridge.hide(0)
+internal fun hideOtherApps() = SystemBridge.hide(1)
+internal fun showAllApps() = SystemBridge.hide(2)
+
+/** "23:40" or "11:40 PM", as the system shows it. [timeMs] counts from 1970. */
+internal fun timeOfDay(timeMs: Long): String = SystemBridge.timeOfDay(timeMs).decodeToString()
 
 /** The system's dialog for an M3U file to read. Null when it was cancelled. */
 suspend fun pickPlaylist(): String? = withContext(Dispatchers.IO) {

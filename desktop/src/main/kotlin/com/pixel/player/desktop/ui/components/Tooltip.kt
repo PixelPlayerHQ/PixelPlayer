@@ -15,7 +15,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusEventModifierNode
 import androidx.compose.ui.focus.FocusState
 import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -50,6 +52,11 @@ import kotlin.math.roundToInt
 class Tooltips {
     internal var current: Tooltip? by mutableStateOf(null)
         private set
+
+    /** Where it is, in root coordinates. */
+    internal var bounds: Rect by mutableStateOf(Rect.Zero)
+
+    fun covers(place: Rect): Boolean = current != null && bounds.overlaps(place)
 
     /** What no tooltip may cover. */
     internal val obstacles = ArrayList<Anchor>()
@@ -179,7 +186,10 @@ fun TooltipHost(tooltips: Tooltips) {
                 val y = if (isBelow) below else anchor.top.roundToInt() - placeable.height - gap
                 val size = IntSize(placeable.width, placeable.height)
                 val place = tooltips.clearOfObstacles(IntRect(IntOffset(x, y), size), anchor, gap, margin..last)
-                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(place) }
+                layout(constraints.maxWidth, constraints.maxHeight) {
+                    placeable.place(place)
+                    tooltips.bounds = Rect(Offset(place.x.toFloat(), place.y.toFloat()), Size(placeable.width.toFloat(), placeable.height.toFloat()))
+                }
             }
             .widthIn(max = 340.dp)
             .drawBehind {

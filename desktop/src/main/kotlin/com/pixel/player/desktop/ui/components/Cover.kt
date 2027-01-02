@@ -3,6 +3,7 @@ package com.pixel.player.desktop.ui.components
 import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
@@ -13,10 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.ShaderBrush
@@ -26,21 +30,23 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.rememberCover
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Palette
+import kotlin.math.max
+import kotlin.math.roundToInt
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.FilterTileMode
 import org.jetbrains.skia.Matrix33
 import org.jetbrains.skia.MipmapMode
-import kotlin.math.max
-import kotlin.math.roundToInt
 
 val LocalCovers = staticCompositionLocalOf<Covers> { error("No covers") }
 
@@ -109,6 +115,20 @@ private const val HOVER_SHADE = 0.12f
 private const val LINE_ALPHA = 0.12f
 private const val HOVER_LINE_ALPHA = 0.4f
 
+/** Where in its element a cover is drawn, in pixels, and which part of it. */
+@Immutable
+data class CoverPlace(val bounds: Rect, val radius: Float, val crop: BiasAlignment = CenterCrop)
+
+/** On the way between two places the picture keeps its proportions, and only its crop changes. */
+fun lerp(from: CoverPlace, to: CoverPlace, fraction: Float) = CoverPlace(
+    lerp(from.bounds, to.bounds, fraction),
+    lerp(from.radius, to.radius, fraction),
+    BiasAlignment(
+        lerp(from.crop.horizontalBias, to.crop.horizontalBias, fraction),
+        lerp(from.crop.verticalBias, to.crop.verticalBias, fraction),
+    ),
+)
+
 /** Like [Cover] for large pictures of the playing song: a new one fades in over the one before. */
 @Composable
 fun FadingCover(
@@ -117,7 +137,11 @@ fun FadingCover(
     radius: Dp,
     modifier: Modifier = Modifier,
     crop: BiasAlignment = CenterCrop,
-) {
+) = FadingCover(trackId, side, modifier) { size -> CoverPlace(Rect(Offset.Zero, size), radius.toPx(), crop) }
+
+/** A [FadingCover] that [place] puts somewhere in the element. Read when it draws. */
+@Composable
+fun FadingCover(trackId: Long?, side: Dp, modifier: Modifier = Modifier, place: Density.(size: Size) -> CoverPlace) {
     val covers = LocalCovers.current
     val palette = LocalPalette.current
     val sizePx = with(LocalDensity.current) { side.toPx().roundToInt() }
@@ -125,24 +149,46 @@ fun FadingCover(
     LaunchedEffect(fade, trackId, sizePx) {
         fade.show(trackId, trackId?.let { covers.cached(it, sizePx) ?: covers.load(it, sizePx) })
     }
+    val before = remember { CoverBrush() }
+    val now = remember { CoverBrush() }
     Spacer(
-        modifier.drawWithCache {
-            val before = fade.before?.toBrush(size, crop)
-            val now = fade.now?.toBrush(size, crop)
-            val corner = CornerRadius(radius.toPx().coerceAtMost(size.minDimension / 2))
-            onDrawBehind {
-                val fraction = fade.fraction
-                if (fraction < 1f) {
-                    if (before != null) drawRoundRect(before, cornerRadius = corner) else drawMissing(palette, corner, isEmpty = true)
-                }
-                if (now != null) {
-                    drawRoundRect(now, cornerRadius = corner, alpha = fraction)
+        modifier.drawBehind {
+            val to = place(size)
+            val area = to.bounds
+            val corner = CornerRadius(to.radius.coerceAtMost(area.minDimension / 2))
+            val fraction = fade.fraction
+            if (fraction < 1f) {
+                val brush = before.of(fade.before, to)
+                if (brush != null) {
+                    drawRoundRect(brush, area.topLeft, area.size, corner)
                 } else {
-                    drawMissing(palette, corner, isEmpty = fade.isSettled, alpha = fraction)
+                    drawMissing(palette, corner, isEmpty = true, area = area)
                 }
+            }
+            val brush = now.of(fade.now, to)
+            if (brush != null) {
+                drawRoundRect(brush, area.topLeft, area.size, corner, alpha = fraction)
+            } else {
+                drawMissing(palette, corner, isEmpty = fade.isSettled, alpha = fraction, area = area)
             }
         },
     )
+}
+
+/** The last brush that was made, as most frames need the same again. */
+internal class CoverBrush {
+    private var bitmap: ImageBitmap? = null
+    private var place: CoverPlace? = null
+    private var brush: ShaderBrush? = null
+
+    fun of(bitmap: ImageBitmap?, place: CoverPlace): ShaderBrush? {
+        if (bitmap !== this.bitmap || place.bounds != this.place?.bounds || place.crop != this.place?.crop) {
+            this.bitmap = bitmap
+            this.place = place
+            brush = bitmap?.toBrush(place.bounds.size, place.crop, place.bounds.topLeft)
+        }
+        return brush
+    }
 }
 
 private class CoverFade(private val covers: Covers, private var trackId: Long?, initial: ImageBitmap?) : RememberObserver {
@@ -177,7 +223,7 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
         fraction = 0f
         now = bitmap
         isSettled = true
-        animate(0f, 1f, animationSpec = Motion.tween(Motion.TRACK)) { value, _ -> fraction = value }
+        animate(0f, 1f, animationSpec = Motion.fade(165)) { value, _ -> fraction = value }
         before?.let(covers::release)
         before = null
     }
@@ -191,10 +237,10 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
 }
 
 /** A picture as a brush: rounded corners without a clip and without a layer. */
-private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment): ShaderBrush {
+private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment, corner: Offset = Offset.Zero): ShaderBrush {
     val scale = max(size.width / width, size.height / height)
-    val x = (size.width - width * scale) * (crop.horizontalBias + 1) / 2
-    val y = (size.height - height * scale) * (crop.verticalBias + 1) / 2
+    val x = corner.x + (size.width - width * scale) * (crop.horizontalBias + 1) / 2
+    val y = corner.y + (size.height - height * scale) * (crop.verticalBias + 1) / 2
     val shader = asSkiaBitmap().makeShader(
         FilterTileMode.CLAMP,
         FilterTileMode.CLAMP,
@@ -206,15 +252,21 @@ private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment): ShaderBrush {
     return ShaderBrush(shader.asComposeShader())
 }
 
-private fun DrawScope.drawMissing(palette: Palette, corner: CornerRadius, isEmpty: Boolean, alpha: Float = 1f) {
-    drawRoundRect(palette[ColorRole.Raised], cornerRadius = corner, alpha = alpha)
+internal fun DrawScope.drawMissing(
+    palette: Palette,
+    corner: CornerRadius,
+    isEmpty: Boolean,
+    alpha: Float = 1f,
+    area: Rect = Rect(Offset.Zero, size),
+) {
+    drawRoundRect(palette[ColorRole.Raised], area.topLeft, area.size, corner, alpha = alpha)
     if (!isEmpty) return
-    val side = size.minDimension * if (size.minDimension > LARGE_MISSING.toPx()) 0.36f else 0.53f
+    val side = area.minDimension * if (area.minDimension > LARGE_MISSING.toPx()) 0.36f else 0.53f
     with(Glyph.Albums) {
         draw(
             palette[ColorRole.Muted].let { it.copy(alpha = it.alpha * alpha) },
             side,
-            Offset((size.width - side) / 2, (size.height - side) / 2),
+            Offset(area.center.x - side / 2, area.center.y - side / 2),
         )
     }
 }

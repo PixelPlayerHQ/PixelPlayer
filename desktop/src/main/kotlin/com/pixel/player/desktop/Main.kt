@@ -20,6 +20,7 @@ private fun NucleusApplicationScope.Application() {
     StartTrace.mark("application")
     val scope = rememberCoroutineScope()
     val graph = remember { AppGraph(dataFolder(), scope) }
+    LaunchedEffect(Unit) { System.getenv("PIXELPLAYER_ICON")?.let(::showInDock) }
     LaunchedEffect(graph) { System.getenv("PIXELPLAYER_TRIAL")?.let { Trial(graph.app).run(it.split(' ')) } }
     AppWindow(
         graph.app,

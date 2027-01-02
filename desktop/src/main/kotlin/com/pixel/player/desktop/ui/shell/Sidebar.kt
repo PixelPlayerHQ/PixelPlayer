@@ -17,8 +17,9 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -35,11 +37,11 @@ import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
-import com.pixel.player.desktop.ui.Appearance
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Anchor
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -67,6 +69,7 @@ private fun rootOf(screen: Screen): Screen = when (screen) {
     is Screen.Album -> Screen.Albums
     is Screen.Artist -> Screen.Artists
     is Screen.Folder -> Screen.Folder(null)
+    Screen.About, is Screen.LicenseText -> Screen.Settings
     else -> screen
 }
 
@@ -76,36 +79,40 @@ fun Sidebar(app: AppState, modifier: Modifier = Modifier) {
     val metrics = LocalMetrics.current
     val isCollapsed = metrics.isCollapsed
     val active = if (app.query.isNotBlank()) null else rootOf(app.navigator.current.screen)
-    Column(modifier) {
-        WindowRow(app)
-        if (isCollapsed) {
-            Spacer(Modifier.height(40.dp))
-        } else {
-            Wordmark()
-        }
-        val playlists by app.library.playlists.state.collectAsState()
-        val list = rememberLazyListState()
-        val place = playlistPlace(active, playlists.all)
-        LaunchedEffect(list, place, metrics.contentHeight) {
-            if (place != null) list.reveal(place + Destinations.size + if (isCollapsed) 0 else 1)
-        }
-        LazyColumn(
-            Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isMedium) 10.dp else 13.dp),
-            list,
-            contentPadding = PaddingValues(top = if (metrics.isShort) 2.dp else 8.dp, bottom = if (metrics.isShort) 2.dp else 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (!isCollapsed) item(key = "library", contentType = "heading") { LibraryHeading() }
-            items(Destinations, key = { it.text }, contentType = { "destination" }) {
-                NavigationItem(it, isActive = it.screen == active, onClick = { app.go(it.screen) })
-                if (!metrics.isShort) Spacer(Modifier.height(2.dp))
+    CompositionLocalProvider(LocalWords provides rememberWords(isCollapsed)) {
+        Column(modifier) {
+            WindowRow(app)
+            if (isCollapsed) {
+                Spacer(Modifier.height(40.dp))
+            } else {
+                Wordmark()
             }
-            sidebarPlaylists(app, playlists.all, active)
+            val playlists by app.library.playlists.state.collectAsState()
+            val list = rememberLazyListState()
+            val place = playlistPlace(active, playlists.all)
+            LaunchedEffect(list, place, metrics.contentHeight) {
+                if (place != null) list.reveal(place + Destinations.size + if (isCollapsed) 0 else 1)
+            }
+            val pill = rememberSidebarPill(list, active?.let(::entryKey))
+            LazyColumn(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isMedium) 10.dp else 13.dp)
+                    .then(pill),
+                list,
+                contentPadding = PaddingValues(top = if (metrics.isShort) 2.dp else 8.dp, bottom = if (metrics.isShort) 2.dp else 4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (!isCollapsed) item(key = "library", contentType = "heading") { LibraryHeading() }
+                items(Destinations, key = { entryKey(it.screen) }, contentType = { "destination" }) {
+                    NavigationItem(it, isActive = it.screen == active, onClick = { app.go(it.screen) })
+                    if (!metrics.isShort) Spacer(Modifier.height(2.dp))
+                }
+                sidebarPlaylists(app, playlists.all, active)
+            }
+            SourceRow(app)
         }
-        SourceRow(app)
     }
 }
 
@@ -124,7 +131,7 @@ private suspend fun LazyListState.reveal(index: Int) {
 @Composable
 private fun LibraryHeading() {
     Box(Modifier.fillMaxWidth().height(if (LocalMetrics.current.isShort) 31.dp else 32.dp), Alignment.CenterStart) {
-        Label(Strings.Library, Type.SidebarHeading, ColorRole.Muted, Modifier.padding(start = 13.dp).semantics { heading() })
+        Label(Strings.Library, Type.SidebarHeading, ColorRole.Muted, Modifier.words().padding(start = 13.dp).semantics { heading() })
     }
 }
 
@@ -137,9 +144,9 @@ private fun WindowRow(app: AppState) {
             Strings.ToggleSidebar,
             onClick = { app.settings.update { copy(isSidebarCollapsed = !isSidebarCollapsed) } },
             if (metrics.isCollapsed) {
-                Modifier.offset(x = 22.dp, y = 51.dp)
+                Modifier.offset(x = 22.dp, y = 51.dp).words()
             } else {
-                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp)
+                Modifier.align(Alignment.CenterEnd).padding(end = 14.dp).words()
             },
             iconSize = 19.dp,
         )
@@ -155,7 +162,7 @@ private fun Wordmark() {
         else -> Triple(22.dp, 8.dp, 20.sp)
     }
     Row(
-        Modifier.fillMaxWidth().height(if (metrics.isShort) 37.dp else 48.dp).then(LocalWindowDrag.current).padding(start = start),
+        Modifier.words().fillMaxWidth().height(if (metrics.isShort) 37.dp else 48.dp).then(LocalWindowDrag.current).padding(start = start),
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -167,7 +174,7 @@ private fun Wordmark() {
 @Composable
 private fun NavigationItem(destination: Destination, isActive: Boolean, onClick: () -> Unit) {
     val metrics = LocalMetrics.current
-    val color = fadingColor(if (isActive) ColorRole.OnTonal else ColorRole.Text)
+    val color = rememberChosen(isActive)
     val isCollapsed = metrics.isCollapsed
     Row(
         Modifier
@@ -184,9 +191,9 @@ private fun NavigationItem(destination: Destination, isActive: Boolean, onClick:
                 onClick,
                 color,
                 label = if (isCollapsed) destination.text else null,
-                fill = fadingColor(if (isActive) ColorRole.Tonal else null),
                 isSelected = isActive,
                 role = Role.Tab,
+                feedback = Feedback.Row,
             )
             .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isNarrow) 12.dp else 15.dp),
         horizontalArrangement = if (isCollapsed) Arrangement.Center else Arrangement.spacedBy(itemGap(metrics.isMedium)),
@@ -194,8 +201,8 @@ private fun NavigationItem(destination: Destination, isActive: Boolean, onClick:
     ) {
         Icon(destination.glyph, 21.dp, color)
         if (!isCollapsed) {
-            val style = if (isActive) Type.NavigationSelected else Type.Navigation
-            Label(destination.text, if (metrics.isNarrow) style.copy(fontSize = 14.sp) else style, color)
+            fun TextStyle.fitting() = if (metrics.isNarrow) copy(fontSize = 14.sp) else this
+            ChosenLabel(destination.text, Type.Navigation.fitting(), Type.NavigationSelected.fitting(), color)
         }
     }
 }
@@ -254,7 +261,7 @@ private fun FolderButton(app: AppState) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Glyph.Computer, 20.dp, color)
-        Label(Strings.ThisMac, Type.Button, color)
+        Label(Strings.ThisMac, Type.Button, color, Modifier.words())
         Icon(Glyph.Down, 16.dp, color)
     }
 }
@@ -282,27 +289,14 @@ private fun folderMenu(app: AppState, folders: List<String>, anchor: Anchor): Li
 
 @Composable
 private fun SettingsButton(app: AppState, size: DpSize) {
-    val anchor = rememberAnchor()
+    val isActive = app.query.isBlank() && rootOf(app.navigator.current.screen) == Screen.Settings
     IconButton(
         Glyph.Settings,
         Strings.Settings,
-        onClick = { app.menus.open(anchor.bounds, settingsMenu(app)) },
-        anchor.modifier,
+        onClick = { app.go(Screen.Settings) },
         size = size,
-    )
-}
-
-private fun settingsMenu(app: AppState): List<MenuEntry> {
-    fun appearance(text: String, value: Appearance) =
-        MenuEntry.Item(text, isChecked = app.settings.value.appearance == value) { app.settings.update { copy(appearance = value) } }
-    return listOf(
-        MenuEntry.Title(Strings.Appearance),
-        appearance(Strings.FollowSystem, Appearance.System),
-        appearance(Strings.LightTheme, Appearance.Light),
-        appearance(Strings.DarkTheme, Appearance.Dark),
-        MenuEntry.Divider,
-        MenuEntry.Title(Strings.Settings),
-        MenuEntry.Item(Strings.Equalizer) { app.go(Screen.Equalizer) },
-        MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() },
+        color = fadingColor(if (isActive) ColorRole.OnTonal else ColorRole.Text),
+        fill = fadingColor(if (isActive) ColorRole.Tonal else null),
+        isSelected = isActive,
     )
 }

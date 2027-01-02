@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,10 +35,13 @@ import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.VolumeSlider
+import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.lyrics.FollowButton
+import com.pixel.player.desktop.ui.lyrics.LyricsSearchStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
 import com.pixel.player.desktop.ui.lyrics.rememberLyrics
@@ -45,6 +49,8 @@ import com.pixel.player.desktop.ui.queue.QueueList
 import com.pixel.player.desktop.ui.queue.QueueSizes
 import com.pixel.player.desktop.ui.queue.UpNextHeader
 import com.pixel.player.desktop.ui.shell.MuteButton
+import com.pixel.player.desktop.ui.shell.ToLyrics
+import com.pixel.player.desktop.ui.shell.ToQueue
 import com.pixel.player.desktop.ui.shell.outputMenu
 import com.pixel.player.desktop.ui.shell.outputName
 
@@ -61,18 +67,21 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
     Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage]) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
         Header(app, playback, tab, sizes)
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (tab) {
-                PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
-                PanelTab.Queue -> StageQueue(app, sizes)
+            Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+                when (shown) {
+                    PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
+                    PanelTab.Queue -> StageQueue(app, sizes)
+                }
             }
         }
         Row(
             Modifier.fillMaxWidth().padding(bottom = sizes.bottom).height(sizes.transport),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            horizontalArrangement = Arrangement.spacedBy(if (sizes.metrics.isMedium) 6.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (tab == PanelTab.Lyrics && lyrics.isSynced) FollowButton(lyrics, height = 36.dp)
+            if (tab == PanelTab.Lyrics && lyrics.isSynced && app.lyricsSearch == null) FollowButton(lyrics, height = 36.dp)
             Spacer(Modifier.weight(1f))
+            SleepButton(app, isSet = playback.sleepTimer != null)
             Volume(app, sizes)
             IconButton(Glyph.Equalizer, Strings.Equalizer, { app.go(Screen.Equalizer) }, size = SmallTarget, color = ColorRole.StageText.producer())
         }
@@ -112,6 +121,24 @@ private fun Header(app: AppState, playback: PlayerState, tab: PanelTab, sizes: S
             IconButton(Glyph.Mini, Strings.MiniPlayer, app::openMini, size = SmallTarget, iconSize = 21.dp, color = text, fill = fill)
         }
     }
+}
+
+/** The moon is filled while the timer runs, and while its settings are open. */
+@Composable
+private fun SleepButton(app: AppState, isSet: Boolean) {
+    val anchor = rememberAnchor()
+    val isOn = isSet || app.sleepAnchor != null
+    IconButton(
+        Glyph.Moon,
+        Strings.SleepTimer,
+        { app.openSleepTimer(anchor.bounds) },
+        anchor.modifier,
+        size = SmallTarget,
+        iconSize = 21.dp,
+        color = fadingColor(if (isOn) ColorRole.OnTonal else ColorRole.StageText),
+        fill = fadingColor(if (isOn) ColorRole.Tonal else null),
+        isSelected = isSet,
+    )
 }
 
 @Composable
@@ -155,6 +182,18 @@ private fun lyricsStyle(sizes: StageSizes) = LyricsStyle(
     linePadding = (sizes.height * 0.022f).coerceIn(13.dp, 28.dp),
     background = ColorRole.Stage,
     hasButton = false,
+    search = LyricsSearchStyle(
+        top = if (sizes.isShort) 8.dp else (sizes.height * 0.05f).coerceAtMost(54.dp),
+        inset = 0.dp,
+        heading = (sizes.width.value * 0.026f).coerceIn(26f, 42f).sp,
+        field = 48.dp,
+        submit = 38.dp,
+        text = 17.sp,
+        gap = if (sizes.isShort) 16.dp else 30.dp,
+        row = if (sizes.isShort) 62.dp else 76.dp,
+        title = 16.5.sp,
+        isNarrow = false,
+    ),
 )
 
 private val UpNextTitle = Type.UpNext.copy(fontSize = 20.sp)

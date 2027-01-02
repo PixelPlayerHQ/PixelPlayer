@@ -1,8 +1,6 @@
 package com.pixel.player.desktop.ui.screens
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -18,22 +15,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.engine.EqualizerSettings
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
-import com.pixel.player.desktop.theme.LocalPalette
-import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
@@ -44,8 +35,8 @@ import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.Switch
 import com.pixel.player.desktop.ui.components.control
-import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
 
 /** The mixer on the library surface. */
@@ -56,14 +47,13 @@ fun EqualizerScreen(app: AppState) {
     val window = LocalMetrics.current.window
     val width = LocalContentWidth.current
     val inset = (width * 0.033f).coerceIn(20.dp, 50.dp)
-    val size = if (width <= 474.dp) 28.sp else if (width <= 690.dp) 33.sp else if (LocalMetrics.current.isWide) 43.sp else 38.sp
     Column(Modifier.fillMaxSize().padding(horizontal = inset)) {
         Row(
             Modifier.fillMaxWidth().height((window.height * 0.12f).coerceIn(76.dp, 110.dp)),
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
-            Label(Strings.Equalizer, Type.Section.copy(fontSize = size), ColorRole.Ink, Modifier.semantics { heading() })
+            Label(Strings.Equalizer, Type.Section.copy(fontSize = sectionSize()), ColorRole.Ink, Modifier.semantics { heading() })
             PowerSwitch(equalizer.isEnabled) { app.player.setEqualizer(equalizer.copy(isEnabled = !equalizer.isEnabled)) }
         }
         PresetRow(app, equalizer)
@@ -82,6 +72,13 @@ fun EqualizerScreen(app: AppState) {
                 .padding(top = (window.height * 0.035f).coerceIn(10.dp, 38.dp), bottom = (window.height * 0.04f).coerceIn(16.dp, 52.dp)),
         )
     }
+}
+
+/** The heading of a page with settings, in the width that the library surface has. */
+@Composable
+internal fun sectionSize(): TextUnit {
+    val width = LocalContentWidth.current
+    return if (width <= 474.dp) 28.sp else if (width <= 690.dp) 33.sp else if (LocalMetrics.current.isWide) 43.sp else 38.sp
 }
 
 @Composable
@@ -123,36 +120,14 @@ private fun PresetRow(app: AppState, equalizer: EqualizerSettings) {
 /** The state in words and the switch. Everything that reacts to the pointer stays within the track. */
 @Composable
 private fun PowerSwitch(isOn: Boolean, onToggle: () -> Unit) {
-    val palette = LocalPalette.current
-    val position = animateFloatAsState(if (isOn) 1f else 0f, Motion.tween(Motion.STATE))
-    val track = fadingColor(if (isOn) ColorRole.Primary else ColorRole.Raised)
-    val thumb = fadingColor(if (isOn) ColorRole.OnPrimary else ColorRole.Muted)
-    val ink = ColorRole.Ink.producer()
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Label(
             if (isOn) Strings.On else Strings.Off,
             Type.Button.copy(fontSize = 15.sp),
-            ink,
+            ColorRole.Ink,
             Modifier.clearAndSetSemantics {},
         )
-        Box(
-            Modifier
-                .size(50.dp, 30.dp)
-                .control(onToggle, ink, label = Strings.Equalizer, fill = track, role = Role.Switch)
-                .semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off }
-                .drawBehind {
-                    val radius = 11.dp.toPx()
-                    val start = 4.dp.toPx() + radius
-                    val x = start + (size.width - start * 2) * position.value
-                    drawCircle(thumb(), radius, Offset(x, size.height / 2))
-                    if (isOn) {
-                        val side = 16.dp.toPx()
-                        with(Glyph.Check) {
-                            draw(palette[ColorRole.Primary].copy(alpha = position.value), side, Offset(x - side / 2, (size.height - side) / 2))
-                        }
-                    }
-                },
-        )
+        Switch(isOn, Strings.Equalizer, onToggle)
     }
 }
 

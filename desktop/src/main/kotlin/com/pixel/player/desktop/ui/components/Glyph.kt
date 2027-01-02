@@ -3,6 +3,8 @@ package com.pixel.player.desktop.ui.components
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -18,7 +20,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.theme.AnimatedFloat
+import com.pixel.player.desktop.theme.Motion
 
 /** The icons of the design, on a grid of 24 units. Each path is parsed once, when it is first drawn. */
 enum class Glyph(private val data: String, private val isFilled: Boolean = false) {
@@ -41,6 +44,9 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
     Artists("M15.5 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0ZM5 19.3C5 12.4 19 12.4 19 19.3Q19 20.5 17.8 20.5H6.2Q5 20.5 5 19.3Z"),
     Folders("M3 6.5A2 2 0 0 1 5 4.5h5L12.4 7H19a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 9h17"),
     AddSong("M3 5h13M3 10h10M3 15h6m8-4v10m-5-5h10"),
+    Appearance("M12 21a9 9 0 1 1 9-9q0 3-3 3h-3q-2 0-1.5 2l.6 1q1 3-2.1 3ZM7 12h.2M9 8h.2M13 7h.2m3.8 3h.2"),
+    Sun("M16.5 12a4.5 4.5 0 1 1-9 0 4.5 4.5 0 1 1 9 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"),
+    Moon("M20.5 14.1A8.8 8.8 0 0 1 10 3.5a8.7 8.7 0 1 0 10.5 10.6ZM17 3v6m-3-3h6"),
     Edit("M4 16 16.5 3.5q1-1 2 0l2 2q1 1 0 2L8 20l-5 1Zm10-10 4 4"),
     Trash("M4 6h16M9 6V3h6v3m-9 0 1 13q0 2 2 2h6q2 0 2-2l1-13m-8 4v7m4-7v7"),
     Minus("M5 12h14"),
@@ -92,7 +98,7 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
     Info("M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.2"),
     Grid("M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z");
 
-    private val path: Path by lazy(LazyThreadSafetyMode.NONE) {
+    internal val path: Path by lazy(LazyThreadSafetyMode.NONE) {
         PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd }
     }
 
@@ -117,6 +123,38 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
 fun Modifier.glyph(glyph: Glyph, size: Dp, color: ColorProducer): Modifier = drawBehind {
     val side = size.toPx()
     with(glyph) { draw(color(), side, Offset((this@drawBehind.size.width - side) / 2, (this@drawBehind.size.height - side) / 2)) }
+}
+
+/** An [Icon] that dissolves into another one. */
+@Composable
+fun FadingIcon(glyph: Glyph, size: Dp, color: ColorProducer, modifier: Modifier = Modifier) {
+    val fade = remember { GlyphFade(glyph) }
+    LaunchedEffect(glyph) { fade.to(glyph) }
+    Spacer(
+        modifier.size(size).drawBehind {
+            val side = this.size.width
+            val fraction = fade.fraction.value
+            val tint = color()
+            if (fraction < 1f) with(fade.before) { draw(tint.copy(alpha = tint.alpha * (1f - fraction)), side) }
+            with(fade.now) { draw(tint.copy(alpha = tint.alpha * fraction), side) }
+        },
+    )
+}
+
+private class GlyphFade(glyph: Glyph) {
+    var before = glyph
+        private set
+    var now = glyph
+        private set
+    val fraction = AnimatedFloat(1f)
+
+    suspend fun to(glyph: Glyph) {
+        if (glyph == now) return
+        before = now
+        now = glyph
+        fraction.snapTo(0f)
+        fraction.animateTo(1f, Motion.fade(85))
+    }
 }
 
 /** Decorative: the control around it carries the name for accessibility. */

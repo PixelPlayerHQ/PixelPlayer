@@ -58,7 +58,9 @@ import com.pixel.player.desktop.ui.Dragged
 import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.SongSort
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Contact
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.ListScrollbar
@@ -66,8 +68,11 @@ import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.RowState
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.glyph
+import com.pixel.player.desktop.ui.components.heart
 import com.pixel.player.desktop.ui.components.opensMenu
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberEntrance
+import com.pixel.player.desktop.ui.components.rememberListMotion
 import com.pixel.player.desktop.ui.components.rowSurface
 
 /**
@@ -121,10 +126,13 @@ private fun SongRows(
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
     val rowLayout = remember(edges, columns) { rowPolicy(columns, edges) }
+    val motion = rememberListMotion(table.list, remember(table.tracks) { table.ids })
+    val entrance = rememberEntrance(isLoaded = true)
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier
                 .fillMaxSize()
+                .then(motion.list)
                 .then(anchor.modifier)
                 .semantics {
                     contentDescription = Strings.Songs
@@ -204,6 +212,7 @@ private fun SongRows(
                     isPaused = !playback.isPlaying,
                     isFavorite = track.id in library.favorites,
                     titleEnd = if (track.id in table.copies) titleEnd else null,
+                    modifier = motion.row(this).then(entrance.row(index)),
                 )
             }
         }
@@ -245,11 +254,13 @@ private fun SongRow(
     isPaused: Boolean,
     isFavorite: Boolean,
     titleEnd: (@Composable (Track) -> Unit)?,
+    modifier: Modifier,
 ) {
     val state = remember(table, palette, row, index, isPlaying) {
         SongRowState(app, table, palette, row, index, isPlaying)
     }
-    val favorite = palette.producer(if (isFavorite) ColorRole.Accent else ColorRole.Text)
+    val heart = remember { Contact() }
+    val quiet = palette.producer(ColorRole.Text)
     Layout(
         content = {
             Box(
@@ -258,7 +269,7 @@ private fun SongRow(
                         onClick = { if (isPlaying) app.player.togglePlay() else table.play(index) },
                         foreground = state.text,
                         label = if (isPlaying && !isPaused) Strings.Pause else Strings.Play,
-                        hasSurface = false,
+                        feedback = Feedback.None,
                     )
                     .drawWithContent {
                         when {
@@ -293,22 +304,24 @@ private fun SongRow(
             NameLabel(Strings.artist(track), columns.textStyle, state.text)
             if (columns.hasAlbum) NameLabel(track.album, columns.textStyle, state.text)
             if (columns.hasYear) Label(Strings.year(track.year), Type.RowFigure, state.text)
-            if (columns.hasFormat) Label(Strings.quality(track.format), Type.RowFigure, state.text)
+            if (columns.hasFormat) Label(Strings.quality(track.format), Type.RowFormat, state.text)
             Box(
                 Modifier
                     .size(28.dp)
                     .control(
                         onClick = { app.toggleFavorite(track.id) },
-                        foreground = favorite,
+                        foreground = quiet,
                         label = if (isFavorite) Strings.RemoveFromFavorites else Strings.AddToFavorites,
                         isRevealed = { isFavorite || state.isHovered },
+                        feedback = Feedback.Icon,
+                        contact = heart,
                     )
-                    .glyph(if (isFavorite) Glyph.HeartFilled else Glyph.Heart, 16.dp, favorite),
+                    .heart(isFavorite, 16.dp, quiet, palette.producer(ColorRole.Accent), heart),
             )
             Label(Strings.time(track.durationMs), Type.RowFigure, state.text)
             MoreButton(app, table, state, index)
         },
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(columns.row)
             .semantics {
@@ -339,6 +352,7 @@ private fun MoreButton(app: AppState, table: SongTableState, row: SongRowState, 
                 foreground = row.text,
                 label = Strings.SongOptions,
                 isRevealed = { row.isHovered },
+                feedback = Feedback.Icon,
             )
             .glyph(Glyph.More, 17.dp, row.text),
     )

@@ -26,6 +26,7 @@ val sharedSources = listOf(
     "data/equalizer/NightCompressor.kt",
     "data/media/ReplayGainTags.kt",
     "data/model/Lyrics.kt",
+    "data/network/lyrics/LyricsfileParser.kt",
     "data/playlist/PlaylistFiles.kt",
     "presentation/utils/DecorativeFrames.kt",
     "utils/EmbeddedLyricsInspector.kt",
@@ -80,6 +81,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.launcher-macos:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
     if (isPerf) implementation("dev.nucleusframework:nucleus.graalvm-runtime:$nucleusVersion")
 
@@ -131,7 +133,8 @@ tasks.processResources {
 
 tasks.test {
     useJUnitPlatform()
-    jvmArgs("--enable-native-access=ALL-UNNAMED")
+    // Headless, or the first class of AWT puts the icon of Java into the Dock.
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
     environment("PIXELPLAYER_AUDIO", "null")
 }
 
@@ -142,9 +145,13 @@ tasks.register<JavaExec>("libraryTool") {
     args(listOf("music", "samples").mapNotNull { providers.gradleProperty(it).orNull })
 }
 
-// The fonts of the Android app, read from where they are.
+// The font and the licence texts of the Android app, read from where they are.
 tasks.processResources {
-    from("../app/src/main/res/font") { into("font") }
+    from("../app/src/main/res/font/gflex_variable.ttf") { into("font") }
+    from("../app/src/main/assets/licenses/texts") {
+        into("licenses")
+        exclude("CC0-1.0.txt")
+    }
 }
 
 // Renders screens with sample data to PNG, without a window: ./gradlew preview --args="build/preview songs"
@@ -153,6 +160,28 @@ tasks.register<JavaExec>("preview") {
     mainClass = "com.pixel.player.desktop.preview.PreviewKt"
     jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// All the sizes that macOS draws the icon in, from the one picture of 1024 pixels.
+val appIcon = tasks.register<Exec>("appIcon") {
+    description = "Makes the .icns of the app."
+    val source = layout.projectDirectory.file("src/main/icon/icon.png").asFile
+    val iconset = temporaryDir.resolve("PixelPlayer.iconset")
+    val icon = layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile
+    inputs.file(source).withPathSensitivity(PathSensitivity.NONE)
+    outputs.file(icon)
+    val sizes = listOf(16, 32, 128, 256, 512).joinToString("\n") { side ->
+        "sips -z $side $side \"$1\" --out \"$2/icon_${side}x$side.png\"\n" +
+            "sips -z ${side * 2} ${side * 2} \"$1\" --out \"$2/icon_${side}x$side@2x.png\""
+    }
+    val script = "set -e\nrm -rf \"$2\"\nmkdir -p \"$2\" \"$(dirname \"$3\")\"\n{\n$sizes\n} >/dev/null\niconutil -c icns -o \"$3\" \"$2\""
+    commandLine("/bin/bash", "-c", script, "appIcon", source.path, iconset.path, icon.path)
+}
+
+// The packaged apps have it in their bundle. From here the process sets it itself.
+tasks.withType<JavaExec>().named { it == "run" }.configureEach {
+    dependsOn(appIcon)
+    environment("PIXELPLAYER_ICON", layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile.path)
 }
 
 nucleus.application {
@@ -165,9 +194,13 @@ nucleus.application {
         macOS {
             bundleID = "com.pixel.player.desktop"
             appCategory = "public.app-category.music"
+            iconFile.fileProvider(appIcon.map { it.outputs.files.singleFile })
             // Without it macOS keeps up to 200 MB of freed covers for the next ones.
             infoPlist {
-                extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>"
+                extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>" +
+                    // Music servers at home often have no certificate, and macOS asks once before it lets an app reach them.
+                    "<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>" +
+                    "<key>NSLocalNetworkUsageDescription</key><string>PixelPlayer plays from music servers in your network.</string>"
             }
         }
     }

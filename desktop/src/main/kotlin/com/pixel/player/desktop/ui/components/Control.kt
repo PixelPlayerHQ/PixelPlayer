@@ -1,9 +1,5 @@
 package com.pixel.player.desktop.ui.components
 
-import androidx.compose.animation.core.animate
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusTargetModifierNode
 import androidx.compose.ui.focus.Focusability
@@ -15,6 +11,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -31,10 +28,14 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
 import androidx.compose.ui.node.DelegatingNode
 import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.LayoutModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.SemanticsModifierNode
@@ -51,9 +52,10 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
@@ -63,17 +65,18 @@ import kotlinx.coroutines.launch
 
 /**
  * Everything a button of this app does, in one node: fill, hover, press, keyboard focus, click,
- * accessibility and the tooltip. At rest it holds no animation and no coroutine.
+ * accessibility, the tooltip, and the paleness of one that is disabled. At rest it holds no
+ * animation and no coroutine.
  *
  * A click never moves the keyboard focus here, as in other Mac apps: Space keeps playing and
  * pausing after a button was clicked. Tab reaches every control.
  *
  * @param label name of a control that has no text. Also its tooltip.
  * @param foreground colour of its content. Hover lays 9 % of it over [fill].
- * @param radius replaces [corners] while a shape changes. Read when it draws.
+ * @param feedback how hover and press look.
+ * @param contact shows hover, press and focus outside of this control, or to its content.
  * @param isRevealed while it says false, the control is only visible with the keyboard on it. It
  *   stays clickable. Read when it draws.
- * @param hasSurface false leaves hover and press to the content and draws only the focus ring.
  * @param onContextMenu gets the position of a secondary click in root coordinates.
  */
 fun Modifier.control(
@@ -82,17 +85,15 @@ fun Modifier.control(
     label: String? = null,
     fill: ColorProducer? = null,
     corners: Corners = Corners.Pill,
-    radius: (() -> Dp)? = null,
     isEnabled: Boolean = true,
     isSelected: Boolean? = null,
     role: Role = Role.Button,
     isRevealed: (() -> Boolean)? = null,
     onContextMenu: ((position: Offset) -> Unit)? = null,
-    hasSurface: Boolean = true,
-): Modifier = this then
-    ControlElement(
-        onClick, foreground, label, fill, corners, radius, isEnabled, isSelected, role, isRevealed, onContextMenu, hasSurface,
-    )
+    feedback: Feedback = Feedback.Pill,
+    contact: Contact? = null,
+): Modifier = this.dimmed(!isEnabled) then
+    ControlElement(onClick, foreground, label, fill, corners, isEnabled, isSelected, role, isRevealed, onContextMenu, feedback, contact)
 
 private data class ControlElement(
     val onClick: () -> Unit,
@@ -100,13 +101,13 @@ private data class ControlElement(
     val label: String?,
     val fill: ColorProducer?,
     val corners: Corners,
-    val radius: (() -> Dp)?,
     val isEnabled: Boolean,
     val isSelected: Boolean?,
     val role: Role,
     val isRevealed: (() -> Boolean)?,
     val onContextMenu: ((position: Offset) -> Unit)?,
-    val hasSurface: Boolean,
+    val feedback: Feedback,
+    val contact: Contact?,
 ) : ModifierNodeElement<ControlNode>() {
     override fun create() = ControlNode(this)
     override fun update(node: ControlNode) = node.update(this)
@@ -123,18 +124,23 @@ private class ControlNode(private var params: ControlElement) :
     SemanticsModifierNode,
     CompositionLocalConsumerModifierNode {
 
-    private val focus = delegate(FocusTargetModifierNode(focusability(), onFocusChange = { _, _ -> invalidateDraw() }))
+    private val focus = delegate(FocusTargetModifierNode(focusability(), onFocusChange = { _, _ -> onFocusChange() }))
     private val shape = CornersCache()
-    private var hover by mutableFloatStateOf(0f)
-    private var hoverJob: Job? = null
     private var tooltipJob: Job? = null
     private var isHovered = false
-    private var isPressed = false
-        set(value) {
-            if (field == value) return
-            field = value
+
+    /** Null until something happens to the control, as most of those in a list never have one. */
+    private var ownContact: Contact? = null
+    private val shown: Contact? get() = params.contact ?: ownContact
+    private val contact: Contact
+        get() = shown ?: Contact().also {
+            ownContact = it
             invalidateDraw()
         }
+
+    /** The pointer or a key went down here and is still down. */
+    private var isHeld = false
+    private var hadRing = false
 
     fun update(next: ControlElement) {
         val old = params
@@ -153,25 +159,40 @@ private class ControlNode(private var params: ControlElement) :
 
     override fun onDetach() {
         release()
-        hover = 0f
+        shown?.reset()
+        hadRing = false
     }
 
     private fun release() {
         setHovered(false)
-        isPressed = false
+        hold(false)
     }
+
+    private fun hold(isHeld: Boolean) {
+        if (this.isHeld == isHeld) return
+        this.isHeld = isHeld
+        press(isHeld)
+    }
+
+    private fun press(isDown: Boolean) {
+        if (isAttached) contact.press(coroutineScope, isDown)
+    }
+
+    private fun onFocusChange() {
+        invalidateDraw()
+        if (hasRing() == hadRing) return
+        hadRing = !hadRing
+        contact.ring(coroutineScope, hadRing)
+    }
+
+    private fun hasRing() = isAttached && focus.focusState.isFocused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard
 
     private fun setHovered(value: Boolean) {
         if (isHovered == value) return
         isHovered = value
-        hoverJob?.cancel()
         hideTooltip()
         if (!isAttached) return
-        hoverJob = coroutineScope.launch {
-            animate(hover, if (value) 1f else 0f, animationSpec = Motion.tween(Motion.STATE)) { now, _ ->
-                hover = now
-            }
-        }
+        contact.hover(coroutineScope, value)
         val label = params.label
         if (value && label != null) {
             tooltipJob = coroutineScope.launch {
@@ -195,10 +216,14 @@ private class ControlNode(private var params: ControlElement) :
         when (pointerEvent.type) {
             PointerEventType.Enter, PointerEventType.Move -> {
                 // Whoever consumes the move, such as a drag of the whole row, takes the press over.
-                if (change.isConsumed) isPressed = false
+                if (change.isConsumed) hold(false)
                 setHovered(isInside)
+                if (isHeld) press(isInside)
             }
-            PointerEventType.Exit -> setHovered(false)
+            PointerEventType.Exit -> {
+                setHovered(false)
+                if (isHeld) press(false)
+            }
             PointerEventType.Press -> if (!change.isConsumed) {
                 val onContextMenu = params.onContextMenu
                 hideTooltip()
@@ -207,12 +232,12 @@ private class ControlNode(private var params: ControlElement) :
                     onContextMenu(requireLayoutCoordinates().localToRoot(change.position))
                 } else if (pointerEvent.buttons.isPrimaryPressed) {
                     change.consume()
-                    isPressed = true
+                    hold(true)
                 }
             }
-            PointerEventType.Release -> if (isPressed) {
-                isPressed = false
-                if (isInside && !change.isConsumed) params.onClick()
+            PointerEventType.Release -> if (isHeld) {
+                hold(false)
+                if (isInside && !change.isConsumed) click()
                 change.consume()
             }
         }
@@ -220,15 +245,20 @@ private class ControlNode(private var params: ControlElement) :
 
     override fun onCancelPointerInput() = release()
 
+    private fun click() {
+        shown?.let { it.clicks++ }
+        params.onClick()
+    }
+
     override fun onKeyEvent(event: KeyEvent): Boolean {
         if (!params.isEnabled || !focus.focusState.isFocused) return false
         if (event.key != Key.Spacebar && event.key != Key.Enter && event.key != Key.NumPadEnter) return false
         if (event.isMetaPressed || event.isCtrlPressed || event.isAltPressed) return false
         when (event.type) {
-            KeyEventType.KeyDown -> isPressed = true
-            KeyEventType.KeyUp -> if (isPressed) {
-                isPressed = false
-                params.onClick()
+            KeyEventType.KeyDown -> hold(true)
+            KeyEventType.KeyUp -> if (isHeld) {
+                hold(false)
+                click()
             }
         }
         return true
@@ -244,7 +274,8 @@ private class ControlNode(private var params: ControlElement) :
         params.isSelected?.let { selected = it }
         if (params.isEnabled) {
             onClick {
-                params.onClick()
+                contact.tap(coroutineScope)
+                click()
                 true
             }
         } else {
@@ -255,20 +286,39 @@ private class ControlNode(private var params: ControlElement) :
     override fun ContentDrawScope.draw() {
         val isVisible = params.isRevealed?.invoke() ?: true
         if (!isVisible && !isHovered && !focus.focusState.isFocused) return
-        params.fill?.let { drawShape(it()) }
-        if (params.hasSurface && hover > 0f) drawShape(params.foreground().let { it.copy(alpha = it.alpha * HOVER_ALPHA * hover) })
-        drawContent()
-        if (params.hasSurface && isPressed) drawShape(PressedShade)
-        if (focus.focusState.isFocused && currentValueOf(LocalInputModeManager).inputMode == InputMode.Keyboard) {
-            drawShape(currentValueOf(LocalPalette)[ColorRole.Primary], isRing = true)
+        val shown = shown
+        val press = shown?.press ?: 0f
+        val feedback = params.feedback
+        params.fill?.let { drawShape(it(), press) }
+        if (shown != null) {
+            val hover = if (feedback == Feedback.Row) ROW_HOVER_ALPHA else HOVER_ALPHA
+            if (feedback != Feedback.Art && feedback != Feedback.None) drawShape(params.foreground().faded(hover * shown.hover), press)
+            if (feedback == Feedback.Row) drawShape(params.foreground().faded(ROW_PRESS_ALPHA * shown.shade), press)
         }
+        val small = when (feedback) {
+            Feedback.Pill -> 0.03f
+            Feedback.Icon -> 0.08f
+            Feedback.Art -> 0.02f
+            Feedback.Row, Feedback.None -> 0f
+        } * press
+        if (small == 0f) drawContent() else scale(1f - small) { this@draw.drawContent() }
+        if (shown != null && (feedback == Feedback.Pill || feedback == Feedback.Icon)) {
+            drawShape(Color.Black.copy(alpha = PRESS_ALPHA * shown.shade), press)
+        }
+        if (params.contact != null && feedback == Feedback.None) return
+        // The first key that is pressed turns the focus that a click left into a visible one.
+        val ring = if (hasRing()) 1f else shown?.ring ?: 0f
+        if (ring == 1f) hadRing = true
+        drawShape(currentValueOf(LocalPalette)[ColorRole.Primary].copy(alpha = ring), press, isRing = true)
     }
 
-    private fun DrawScope.drawShape(color: Color, isRing: Boolean = false) {
+    private fun Color.faded(by: Float) = copy(alpha = alpha * by)
+
+    /** The corners that [press] has them at: a button that is held has almost square ones. */
+    private fun DrawScope.drawShape(color: Color, press: Float, isRing: Boolean = false) {
         if (color.alpha == 0f) return
         val corners = params.corners
-        val radius = params.radius?.invoke() ?: corners.topStart
-        if (params.radius == null && !corners.isUniform) {
+        if (!corners.isUniform) {
             if (isRing) {
                 drawPath(shape.ring(this, corners, size), color, style = Stroke(2.dp.toPx()))
             } else {
@@ -276,17 +326,55 @@ private class ControlNode(private var params: ControlElement) :
             }
             return
         }
+        val side = size.minDimension
+        val rest = corners.topStart.toPx().coerceAtMost(side / 2)
+        val held = when (params.feedback) {
+            Feedback.Pill -> side * 0.28f
+            Feedback.Icon -> side * 0.3f
+            else -> rest
+        }
+        val radius = (rest + (held - rest) * press).coerceIn(0f, side / 2)
         if (isRing) {
             val inset = 1.dp.toPx()
             drawRoundRect(
                 color,
                 topLeft = Offset(inset, inset),
                 size = Size(size.width - inset * 2, size.height - inset * 2),
-                cornerRadius = CornerRadius((radius.toPx().coerceAtMost(size.minDimension / 2) - inset).coerceAtLeast(0f)),
+                cornerRadius = CornerRadius((radius - inset).coerceAtLeast(0f)),
                 style = Stroke(2.dp.toPx()),
             )
         } else {
-            drawRoundRect(color, cornerRadius = CornerRadius(radius.toPx().coerceAtMost(size.minDimension / 2)))
+            drawRoundRect(color, cornerRadius = CornerRadius(radius))
+        }
+    }
+}
+
+/** Pale while it can't be used. Needs no layer otherwise. */
+fun Modifier.dimmed(isDimmed: Boolean): Modifier = this then DimElement(isDimmed)
+
+private data class DimElement(val isDimmed: Boolean) : ModifierNodeElement<DimNode>() {
+    override fun create() = DimNode(isDimmed)
+    override fun update(node: DimNode) = node.update(isDimmed)
+    override fun InspectorInfo.inspectableProperties() {
+        name = "dimmed"
+    }
+}
+
+private class DimNode(private var isDimmed: Boolean) : Modifier.Node(), LayoutModifierNode {
+    private val light = AnimatedFloat(if (isDimmed) 0f else 1f)
+
+    fun update(isDimmed: Boolean) {
+        if (this.isDimmed == isDimmed) return
+        this.isDimmed = isDimmed
+        light.animateTo(coroutineScope, if (isDimmed) 0f else 1f, Motion.tint)
+    }
+
+    override fun onReset() = light.snapTo(if (isDimmed) 0f else 1f)
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            if (light.value == 1f) placeable.place(0, 0) else placeable.placeWithLayer(0, 0) { alpha = DISABLED_ALPHA + (1f - DISABLED_ALPHA) * light.value }
         }
     }
 }
@@ -295,6 +383,7 @@ private class ControlNode(private var params: ControlElement) :
 val PointerEvent.opensMenu: Boolean
     get() = buttons.isSecondaryPressed || buttons.isPrimaryPressed && keyboardModifiers.isCtrlPressed
 
-private const val HOVER_ALPHA = 0.09f
-private val PressedShade = Color.Black.copy(alpha = 0.09f)
-const val DISABLED_ALPHA = 0.4f
+internal const val HOVER_ALPHA = 0.09f
+internal const val PRESS_ALPHA = 0.09f
+private const val ROW_PRESS_ALPHA = 0.12f
+private const val DISABLED_ALPHA = 0.4f

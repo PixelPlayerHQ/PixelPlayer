@@ -37,7 +37,9 @@ class SongTableState(
 ) {
     var tracks: List<Track> by mutableStateOf(tracks)
         private set
-    private var ids: List<Long> = places ?: tracks.map { it.id }
+    /** The ids of all rows. */
+    internal var ids: List<Long> = places ?: tracks.map { it.id }
+        private set
 
     /** Where the pointer is over the rows, or [OUTSIDE]. */
     internal var pointerY by mutableFloatStateOf(OUTSIDE)

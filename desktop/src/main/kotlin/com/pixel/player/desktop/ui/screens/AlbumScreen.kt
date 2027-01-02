@@ -47,6 +47,7 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -165,7 +166,7 @@ private fun ArtistLink(app: AppState, artist: String, isNarrow: Boolean) {
     val isHovered by interactions.collectIsHoveredAsState()
     val color = ColorRole.StageAlt.producer()
     Row(
-        Modifier.hoverable(interactions).control({ app.go(Screen.Artist(artist)) }, color, hasSurface = false),
+        Modifier.hoverable(interactions).control({ app.go(Screen.Artist(artist)) }, color, feedback = Feedback.None),
         Arrangement.spacedBy(8.dp),
         Alignment.CenterVertically,
     ) {

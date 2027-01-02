@@ -1,14 +1,24 @@
 package com.pixel.player.desktop.ui.screens
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.HistoryEntry
+import com.pixel.player.desktop.ui.PageStep
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.Swap
+import com.pixel.player.desktop.ui.components.SwapMotion
+import com.pixel.player.desktop.ui.settings.AboutScreen
+import com.pixel.player.desktop.ui.settings.LicenseScreen
+import com.pixel.player.desktop.ui.settings.SettingsScreen
 import com.pixel.player.desktop.ui.folders.FolderScreen
 import com.pixel.player.desktop.ui.playlists.PlaylistScreen
 import com.pixel.player.desktop.ui.playlists.SmartListScreen
@@ -27,23 +37,50 @@ fun ScreenHost(app: AppState) {
         app.navigator.onForget = { keys -> keys.forEach(saved::removeState) }
         onDispose { app.navigator.onForget = {} }
     }
-    if (app.query.isNotBlank()) {
-        SongsScreen(app, Strings.SearchResults, TrackFilter.All, query = app.query.trim())
-        return
-    }
-    val entry = app.navigator.current
-    saved.SaveableStateProvider(entry.key) {
-        when (val screen = entry.screen) {
-            Screen.Songs -> SongsScreen(app, Strings.Songs, TrackFilter.All)
-            Screen.Favorites -> SongsScreen(app, Strings.Favorites, TrackFilter.Favorites)
-            is Screen.Artist -> SongsScreen(app, Strings.artist(screen.name), TrackFilter.OfArtist(screen.name))
-            Screen.Albums -> AlbumsScreen(app)
-            is Screen.Album -> AlbumScreen(app, screen.albumId)
-            Screen.Artists -> ArtistsScreen(app)
-            Screen.Equalizer -> EqualizerScreen(app)
-            is Screen.Folder -> FolderScreen(app, screen.path)
-            is Screen.Playlist -> PlaylistScreen(app, screen.id)
-            is Screen.Smart -> SmartListScreen(app, screen.list)
+    val page = if (app.query.isNotBlank()) Page.Results(app.query.trim()) else Page.Entry(app.navigator.current)
+    Swap(page, { from, to -> app.motionOf(from, to) }, Modifier.fillMaxSize(), keyOf = { it.key }) { shown ->
+        when (shown) {
+            is Page.Results -> SongsScreen(app, Strings.SearchResults, TrackFilter.All, query = shown.query)
+            is Page.Entry -> saved.SaveableStateProvider(shown.entry.key) { Screen(app, shown.entry.screen) }
         }
     }
+}
+
+@Composable
+private fun Screen(app: AppState, screen: Screen) {
+    when (screen) {
+        Screen.Songs -> SongsScreen(app, Strings.Songs, TrackFilter.All)
+        Screen.Favorites -> SongsScreen(app, Strings.Favorites, TrackFilter.Favorites)
+        is Screen.Artist -> SongsScreen(app, Strings.artist(screen.name), TrackFilter.OfArtist(screen.name))
+        Screen.Albums -> AlbumsScreen(app)
+        is Screen.Album -> AlbumScreen(app, screen.albumId)
+        Screen.Artists -> ArtistsScreen(app)
+        Screen.Equalizer -> EqualizerScreen(app)
+        Screen.Settings -> SettingsScreen(app)
+        Screen.About -> AboutScreen(app)
+        is Screen.LicenseText -> LicenseScreen(screen.license, screen.notice)
+        is Screen.Folder -> FolderScreen(app, screen.path)
+        is Screen.Playlist -> PlaylistScreen(app, screen.id)
+        is Screen.Smart -> SmartListScreen(app, screen.list)
+    }
+}
+
+@Immutable
+private sealed interface Page {
+    val key: Any
+
+    data class Results(val query: String) : Page {
+        override val key get() = "results"
+    }
+
+    data class Entry(val entry: HistoryEntry) : Page {
+        override val key get() = entry.key
+    }
+}
+
+private fun AppState.motionOf(from: Page, to: Page): SwapMotion = when {
+    from is Page.Results || to is Page.Results -> SwapMotion.Results
+    navigator.lastStep == PageStep.Deeper -> SwapMotion.Deeper
+    navigator.lastStep == PageStep.Back -> SwapMotion.Back
+    else -> SwapMotion.Peer
 }

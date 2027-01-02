@@ -255,7 +255,7 @@ fun QualityChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!isSmall) Icon(Glyph.Bars, 14.dp, color)
-        Label(text, if (isSmall) Type.Quality.copy(fontSize = 11.sp) else Type.Quality, color)
+        Label(text, if (LocalMetrics.current.isNarrow) Type.Quality.copy(fontSize = 11.5.sp) else Type.Quality, color)
     }
 }
 

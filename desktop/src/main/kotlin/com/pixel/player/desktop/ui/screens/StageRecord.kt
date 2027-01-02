@@ -215,12 +215,12 @@ private fun Progress(app: AppState, track: Track, isPlaying: Boolean) {
     val background = ColorRole.Hero.producer()
     SeekBar(app.clock, track.durationMs, isPlaying, text, background, Modifier.fillMaxWidth(), StageSeekBar)
     Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-        TimeLabel(app.clock, Type.EqualizerFigure, text, background, 72.dp, isEndAligned = false)
+        TimeLabel(app.clock, Type.LargeFigure, text, background, 72.dp, isEndAligned = false)
         // Taller than the line of the times and centred on it, without a say in its height.
         Box(Modifier.matchParentSize().wrapContentSize(unbounded = true)) {
             QualityChip(app, track, color = text, fill = ColorRole.Ink.producer(SHADE_ALPHA))
         }
-        Label(Strings.time(track.durationMs), Type.EqualizerFigure, text, Modifier.align(Alignment.TopEnd))
+        Label(Strings.time(track.durationMs), Type.LargeFigure, text, Modifier.align(Alignment.TopEnd))
     }
 }
 
@@ -233,7 +233,7 @@ private fun Identity(app: AppState, track: Track?, songKey: Long?, sizes: StageS
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val title = Type.SongTitle.copy(fontSize = (sizes.width.value * 0.026f).coerceIn(26f, 48f).sp)
+        val title = Type.SongTitle.copy(fontSize = (sizes.width.value * 0.028f).coerceIn(26f, 52f).sp)
         val artist = Type.FooterArtist.copy(fontSize = (sizes.width.value * 0.0163f).coerceIn(18f, 28f).sp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
             PlayingTitle(track?.title ?: Strings.NothingPlaying, songKey, app.clock, title, text)

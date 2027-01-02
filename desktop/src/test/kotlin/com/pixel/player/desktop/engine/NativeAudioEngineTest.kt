@@ -251,6 +251,21 @@ class NativeAudioEngineTest {
     }
 
     @Test
+    fun `a ReplayGain that can not be one is left out`() {
+        val sine = make("sine.flac", "0.5*sin(2*PI*300*t)", 1)
+        fun play(gainDb: Float) = NativeAudioEngine.offline(44_100).use { engine ->
+            engine.play(source(1, sine, gainDb))
+            engine.take(44_100)
+        }
+
+        val plain = play(0f)
+        for (gainDb in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, 1e6f, -1e6f, 61f)) {
+            assertWithMessage("$gainDb dB").that(play(gainDb).contentEquals(plain)).isTrue()
+        }
+        assertThat(level(play(-60f), 0, 44_100)).isWithin(1e-5).of(0.5 / sqrt(2.0) / 1_000)
+    }
+
+    @Test
     fun `a song at a rate that nobody can hear fails and the next one plays`() {
         val sine = make("sine.flac", "0.5*sin(2*PI*300*t)", 1)
         for (rate in listOf(1, 2_000_000_000)) {

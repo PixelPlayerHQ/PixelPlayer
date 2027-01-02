@@ -21,6 +21,8 @@ constexpr double kRemoteRecoverySeconds = 1.5;
 /** A resampled song without a follower waits this close to its end for one, to join it seamlessly. */
 constexpr int kJoinSeconds = 1;
 constexpr int kSliceFrames = 4096;
+/** As in ReplayGainTags.kt: more is a mistake of a tagger or a server. */
+constexpr double kPlausibleGainDb = 60;
 /** A first sample this quiet does not click. */
 constexpr float kInaudible = 1e-3f;
 /** A device that does not ask for sound for so long is gone. */
@@ -29,6 +31,9 @@ constexpr int kPositionBits = 44;
 constexpr uint32_t kRequestMask = (1u << (64 - kPositionBits)) - 1;
 
 int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
+
+/** What is no plausible ReplayGain counts as none. */
+double linearGain(double gainDb) { return std::abs(gainDb) <= kPlausibleGainDb ? std::pow(10.0, gainDb / 20) : 1; }
 
 void renderMixer(void* mixer, float* output, int frames) { static_cast<Mixer*>(mixer)->render(output, frames, nowNs()); }
 
@@ -416,7 +421,7 @@ Voice* Engine::makeVoice(const Source& source, std::unique_ptr<Decoder> decoder,
   const SampleSource& samples = voice.samples();
   voice.durationMs = samples.durationMs();
   voice.durationFrames = av_rescale(samples.totalFrames(), rate_, samples.rate());
-  voice.gain = std::pow(10.0, source.gainDb / 20);
+  voice.gain = linearGain(source.gainDb);
   voice.epoch = epoch_;
   if (samples.rate() != rate_) voice.resampler = std::make_unique<Resampler>(samples.rate(), rate_);
   if (voice.remote) {

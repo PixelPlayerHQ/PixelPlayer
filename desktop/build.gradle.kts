@@ -1,5 +1,6 @@
 import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
@@ -179,6 +180,8 @@ tasks.test {
     // Headless, or the first class of AWT puts the icon of Java into the Dock.
     jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
     environment("PIXELPLAYER_AUDIO", "null")
+    // The log of a CI machine is all there is when it goes away.
+    testLogging { exceptionFormat = TestExceptionFormat.FULL }
 }
 
 // Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]

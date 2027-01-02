@@ -207,11 +207,15 @@ internal class ServersImpl(
         return added.id
     }
 
-    override suspend fun change(id: Long, tested: TestedLogin) {
-        val account = accounts[id] ?: return
+    override suspend fun change(id: Long, tested: TestedLogin, mayLose: Boolean): ServerLoss? {
+        val account = accounts[id] ?: return null
         val (server, secret) = tested.signedIn
         if (isKnown(server, besides = id)) throw ServerException(ServerProblem.Duplicate)
-        if (!isSameAccount(account.server, tested.signedIn)) return replace(account.server, server, secret)
+        if (!isSameAccount(account.server, tested.signedIn)) {
+            if (!mayLose) lossOf(id)?.let { return it }
+            replace(account.server, server, secret)
+            return null
+        }
         store(account.server, secret)
         account.syncing?.cancelAndJoin()
         account.client?.let(::signOut)
@@ -220,6 +224,13 @@ internal class ServersImpl(
         servers.update(account.server)
         setStatus(id) { it.copy(server = account.server, problem = null) }
         sync(id)
+        return null
+    }
+
+    private suspend fun lossOf(id: Long): ServerLoss? {
+        val (downloads, bytes) = songFiles.downloadsOf(id)
+        val favorites = servers.messages(id).count { it.kind == Message.Kind.Favorite }
+        return if (downloads > 0 || favorites > 0) ServerLoss(downloads, bytes, favorites) else null
     }
 
     /** Hearts, plays and downloads of one person are nothing for the account of another. */

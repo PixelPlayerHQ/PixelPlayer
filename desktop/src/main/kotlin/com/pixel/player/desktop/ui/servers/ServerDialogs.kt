@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
@@ -57,6 +58,7 @@ fun ServerDialogs(app: AppState) = DialogHost(app.servers.dialog) { dialog ->
         is ServerDialog.Login -> LoginDialog(app, dialog)
         is ServerDialog.Rename -> RenameDialog(app, dialog.server)
         is ServerDialog.Remove -> RemoveDialog(app, dialog)
+        is ServerDialog.ChangeAccount -> ChangeAccountDialog(app, dialog)
     }
 }
 
@@ -237,6 +239,23 @@ private fun RemoveDialog(app: AppState, dialog: ServerDialog.Remove) {
         DialogButtons {
             PillButton(Strings.Cancel, app.servers::dismiss, ColorRole.Ink.producer())
             PillButton(Strings.Remove, { app.servers.remove(dialog.server) }, ColorRole.OnPrimary.producer(), fill = ColorRole.Primary.producer())
+        }
+    }
+}
+
+/** Return cancels: what would be deleted does not come back. */
+@Composable
+private fun ChangeAccountDialog(app: AppState, dialog: ServerDialog.ChangeAccount) {
+    val cancel = remember { FocusRequester() }
+    LaunchedEffect(dialog) { cancel.requestFocus() }
+    Dialog(Strings.ChangeAccountTitle, app.servers::dismiss) {
+        Label(Strings.changeAccountText(dialog.loss), Type.Note, ColorRole.Text, Modifier.padding(bottom = 22.dp), maxLines = 6)
+        DialogButtons {
+            PillButton(Strings.ChangeAccount, { app.servers.changeAccount(dialog) }, ColorRole.Ink.producer())
+            PillButton(
+                Strings.Cancel, app.servers::dismiss, ColorRole.OnPrimary.producer(), Modifier.focusRequester(cancel),
+                fill = ColorRole.Primary.producer(),
+            )
         }
     }
 }

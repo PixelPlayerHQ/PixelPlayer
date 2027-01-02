@@ -23,7 +23,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import com.pixel.player.desktop.theme.AnimatedFloat
@@ -35,12 +34,14 @@ import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.PlayerTheme
 import com.pixel.player.desktop.theme.WindowMetrics
+import com.pixel.player.desktop.ui.components.DialogHost
 import com.pixel.player.desktop.ui.components.LocalCovers
 import com.pixel.player.desktop.ui.components.LocalMenus
 import com.pixel.player.desktop.ui.components.LocalTooltips
 import com.pixel.player.desktop.ui.components.MenuHost
 import com.pixel.player.desktop.ui.components.NoticeHost
 import com.pixel.player.desktop.ui.components.TooltipHost
+import com.pixel.player.desktop.ui.components.inert
 import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
 import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
@@ -121,7 +122,7 @@ fun AppContent(app: AppState) {
                 library.folders.isEmpty() -> FirstRunScreen(app)
                 else -> MainScreens(app)
             }
-            app.info?.let { SongInfoDialog(it, onDismiss = { app.info = null }) }
+            DialogHost(app.info) { SongInfoDialog(it, onDismiss = { app.info = null }) }
             PlaylistDialogs(app)
             SleepPopover(app)
             NoticeHost(app.notices)
@@ -150,15 +151,6 @@ private fun MainScreens(app: AppState) {
         ) { saved.SaveableStateProvider("library") { LibraryScreen(app) } }
     }
     if (door.hasPlayer) Box(Modifier.fillMaxSize().inert(!isOpen)) { NowPlayingScreen(app, door) }
-}
-
-/** Takes the pointer from a screen that is on its way out. */
-private fun Modifier.inert(isInert: Boolean): Modifier = if (!isInert) {
-    this
-} else {
-    clearAndSetSemantics {}.pointerInput(Unit) {
-        awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
-    }
 }
 
 /**

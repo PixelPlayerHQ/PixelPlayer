@@ -31,12 +31,14 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
+import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.MenuArrow
 import com.pixel.player.desktop.ui.components.Switch
 import com.pixel.player.desktop.ui.components.control
 
@@ -146,15 +148,15 @@ fun RowButton(glyph: Glyph, label: String, modifier: Modifier = Modifier, onClic
 
 /** The current one of several choices. A click opens the others. */
 @Composable
-fun ChoiceButton(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun ChoiceButton(text: String, anchor: Anchor, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val color = ColorRole.Text.producer()
     Row(
-        modifier.control(onClick, color).height(36.dp).padding(start = 12.dp, end = 9.dp),
+        modifier.then(anchor.modifier).control(onClick, color).height(36.dp).padding(start = 12.dp, end = 9.dp),
         Arrangement.spacedBy(11.dp),
         Alignment.CenterVertically,
     ) {
         Label(text, Type.Body, color, Modifier.weight(1f, fill = false))
-        Icon(Glyph.Down, 16.dp, color)
+        MenuArrow(anchor, 16.dp, color)
     }
 }
 

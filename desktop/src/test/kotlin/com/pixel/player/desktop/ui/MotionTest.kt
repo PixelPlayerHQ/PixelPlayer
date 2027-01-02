@@ -1,12 +1,14 @@
 package com.pixel.player.desktop.ui
 
 import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.preview.Stage
 import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.ui.components.Notice
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 
@@ -58,6 +60,12 @@ class MotionTest {
         Step("close the menu") { press(Key.Escape) },
         Step("song info") { app.info = library.track(5) },
         Step("close the song info") { app.info = null },
+        Step("new playlist") { app.playlists.startNew() },
+        Step("close that") { app.playlists.dismiss() },
+        Step("sleep timer") { app.openSleepTimer(Rect(1000f, 1500f, 1060f, 1560f)) },
+        Step("close the sleep timer") { app.closeSleepTimer() },
+        Step("notice") { app.notices.show(Notice("Something happened", "Undo")) },
+        Step("close the notice") { app.notices.dismiss() },
         Step("collapse the sidebar") { app.settings.update { copy(isSidebarCollapsed = true) } },
         Step("expand the sidebar") { app.settings.update { copy(isSidebarCollapsed = false) } },
         Step("search") { app.search("the") },

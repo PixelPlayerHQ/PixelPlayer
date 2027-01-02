@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import com.pixel.player.desktop.ui.Screen
+import com.pixel.player.desktop.ui.components.Notice
 import java.nio.file.Files
 import java.nio.file.Path
 import org.jetbrains.skia.EncodedImageFormat
@@ -94,6 +95,13 @@ val Strips = listOf(
     Strip("preset", Well, stepMs = 24, count = 12, columns = 3, arrange = { openWide(Screen.Equalizer) }) {
         app.player.setEqualizer(app.player.settings.value.equalizer.copy(preampDb = -4f, bandsDb = listOf(-2f, -1f, 0f, 2f, 3f, 4f, 3f, 1f, 0f, -1f)))
     },
+    Strip("menu-open", Well, stepMs = 16, count = 12, columns = 4) { click(600, 245, PointerButton.Secondary) },
+    Strip("menu-close", Well, stepMs = 16, count = 8, columns = 4, arrange = { click(600, 245, PointerButton.Secondary) }) { app.menus.dismiss() },
+    Strip("preset-open", Well, stepMs = 16, count = 12, columns = 4, arrange = { openWide(Screen.Equalizer) }) { click(384, 171) },
+    Strip("dialog-open", Whole, stepMs = 16, count = 12, columns = 4) { app.info = library.track(5) },
+    Strip("dialog-close", Whole, stepMs = 16, count = 8, columns = 4, arrange = { app.info = library.track(5) }) { app.info = null },
+    Strip("sleep", Whole, stepMs = 16, count = 12, columns = 4) { app.openSleepTimer(Rect(1000f, 1500f, 1060f, 1560f)) },
+    Strip("notice", Well, stepMs = 16, count = 12, columns = 4) { app.notices.show(Notice("Removed from the playlist", "Undo")) },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

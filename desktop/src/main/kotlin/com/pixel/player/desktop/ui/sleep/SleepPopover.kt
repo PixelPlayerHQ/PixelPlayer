@@ -39,6 +39,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.player.SleepTimer
@@ -49,6 +52,8 @@ import com.pixel.player.desktop.timeOfDay
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Feedback
+import com.pixel.player.desktop.ui.components.Floating
+import com.pixel.player.desktop.ui.components.FloatingMotion
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
@@ -57,6 +62,7 @@ import com.pixel.player.desktop.ui.components.TextInput
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.popupSurface
+import com.pixel.player.desktop.ui.components.rememberFloating
 import com.pixel.player.desktop.ui.screens.SHADE_ALPHA
 import com.pixel.player.desktop.ui.screens.producer
 import kotlin.math.roundToInt
@@ -75,9 +81,13 @@ private sealed interface Choice {
 /** The sleep timer over the button or the menu that opened it. A press outside and Escape close it. */
 @Composable
 fun SleepPopover(app: AppState) {
-    val anchor = app.sleepAnchor ?: return
+    val floating = rememberFloating(app.sleepAnchor, FloatingMotion.Popover) ?: return
+    val playback by app.player.state.collectAsState()
+    // What it shows stays as it is when the choice in it closes it.
+    val timer = remember(floating) { arrayOf(playback.sleepTimer) }
+    if (!floating.isLeaving) timer[0] = playback.sleepTimer
     Box(
-        Modifier.fillMaxSize().pointerInput(app) {
+        if (floating.isLeaving) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(app) {
             awaitEachGesture {
                 val event = awaitPointerEvent(PointerEventPass.Main)
                 if (event.type == PointerEventType.Press && event.changes.none { it.isConsumed }) {
@@ -89,7 +99,8 @@ fun SleepPopover(app: AppState) {
     ) {
         Column(
             Modifier
-                .above(anchor)
+                .above(floating)
+                .then(floating.modifier())
                 .popupSurface(26.dp)
                 .pointerInput(Unit) { awaitEachGesture { awaitPointerEvent().changes.forEach { it.consume() } } }
                 .focusProperties { onExit = { cancelFocusChange() } }
@@ -97,27 +108,26 @@ fun SleepPopover(app: AppState) {
                 .width(326.dp)
                 .padding(start = 21.dp, end = 21.dp, top = 22.dp, bottom = 21.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) { Content(app) }
+        ) { Content(app, timer[0]) }
     }
 }
 
 /** Ends at the right edge of [anchor], above it if there is room, and always inside the window. */
-private fun Modifier.above(anchor: Rect) = layout { measurable, constraints ->
+private fun Modifier.above(floating: Floating<Rect>) = layout { measurable, constraints ->
+    val anchor = floating.value
     val margin = 8.dp.roundToPx()
     val gap = 7.dp.roundToPx()
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     val x = (anchor.right.roundToInt() - placeable.width).coerceIn(margin, (constraints.maxWidth - placeable.width - margin).coerceAtLeast(margin))
     val over = anchor.top.roundToInt() - placeable.height - gap
     val y = if (over >= margin) over else anchor.bottom.roundToInt() + gap
-    layout(constraints.maxWidth, constraints.maxHeight) {
-        placeable.place(x, y.coerceIn(margin, (constraints.maxHeight - placeable.height - margin).coerceAtLeast(margin)))
-    }
+    val place = IntOffset(x, y.coerceIn(margin, (constraints.maxHeight - placeable.height - margin).coerceAtLeast(margin)))
+    floating.growFrom(anchor.center, IntRect(place, IntSize(placeable.width, placeable.height)))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(place) }
 }
 
 @Composable
-private fun ColumnScope.Content(app: AppState) {
-    val playback by app.player.state.collectAsState()
-    val timer = playback.sleepTimer
+private fun ColumnScope.Content(app: AppState, timer: SleepTimer?) {
     var choice: Choice by remember { mutableStateOf(if (timer == SleepTimer.EndOfSong) Choice.EndOfSong else Choice.Minutes(DEFAULT_MINUTES)) }
     val typed = rememberTextFieldState()
     val minutes = when (val chosen = choice) {

@@ -46,8 +46,10 @@ import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.DragLabel
 import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.components.FloatingMotion
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.popupSurface
+import com.pixel.player.desktop.ui.components.rememberFloating
 import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.ScreenHost
 import kotlinx.coroutines.delay
@@ -125,8 +127,9 @@ private fun PlaybackError(app: AppState, modifier: Modifier) {
         delay(ERROR_MS)
         message = null
     }
-    val text = message ?: return
-    Box(modifier.widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
+    val floating = rememberFloating(message, FloatingMotion.Notice) ?: return
+    val text = floating.value
+    Box(modifier.then(floating.modifier()).widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
         Label(text, Type.Menu, ColorRole.Ink, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 3)
     }
 }

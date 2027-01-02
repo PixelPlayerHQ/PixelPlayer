@@ -79,8 +79,7 @@ class Tooltips {
     internal class Tooltip(val owner: Any, val text: String, val anchor: Rect, val isName: Boolean)
 
     companion object {
-        const val DELAY_MS = 600L
-        const val NAME_DELAY_MS = 400L
+        const val DELAY_MS = 400L
     }
 }
 
@@ -147,7 +146,7 @@ private open class TooltipNode(private var text: () -> String?) :
         val name = text() ?: return
         job?.cancel()
         job = coroutineScope.launch {
-            delay(Tooltips.NAME_DELAY_MS)
+            delay(Tooltips.DELAY_MS)
             currentValueOf(LocalTooltips).show(this@TooltipNode, name, requireLayoutCoordinates().boundsInRoot(), isName = true)
         }
     }
@@ -175,7 +174,8 @@ private class FocusTooltipNode(text: () -> String?) : TooltipNode(text), FocusEv
 /** Draws the tooltip over everything. Goes last into the root box of the window. */
 @Composable
 fun TooltipHost(tooltips: Tooltips) {
-    val tooltip = tooltips.current ?: return
+    val floating = rememberFloating(tooltips.current, FloatingMotion.Tip) ?: return
+    val tooltip = floating.value
     val palette = LocalPalette.current
     Box(
         Modifier
@@ -196,6 +196,7 @@ fun TooltipHost(tooltips: Tooltips) {
                     tooltips.bounds = Rect(Offset(place.x.toFloat(), place.y.toFloat()), Size(placeable.width.toFloat(), placeable.height.toFloat()))
                 }
             }
+            .then(floating.modifier())
             .widthIn(max = 340.dp)
             .drawBehind {
                 val radius = CornerRadius(8.dp.toPx())

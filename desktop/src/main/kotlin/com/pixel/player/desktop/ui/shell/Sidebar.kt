@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.MenuArrow
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
@@ -262,7 +263,7 @@ private fun FolderButton(app: AppState) {
     ) {
         Icon(Glyph.Computer, 20.dp, color)
         Label(Strings.ThisMac, Type.Button, color, Modifier.words())
-        Icon(Glyph.Down, 16.dp, color)
+        MenuArrow(anchor, 16.dp, color)
     }
 }
 

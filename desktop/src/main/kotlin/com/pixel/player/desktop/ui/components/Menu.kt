@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.ui.components
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,8 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -36,7 +37,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
@@ -55,9 +58,13 @@ import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import kotlin.math.roundToInt
@@ -91,6 +98,24 @@ class Menus {
 
     val isOpen get() = current != null
 
+    /** True while the open menu belongs to what [anchor] is on. */
+    fun isOpenAt(anchor: Anchor) = current?.anchor?.let { !it.isEmpty && it == anchor.bounds } == true
+
+    private var chosenAt = 0L
+
+    /** For what an item opens as soon as it is chosen: where its menu belonged to. */
+    internal fun takeOrigin(): Offset? {
+        val isFresh = System.nanoTime() - chosenAt < FRESH_NANOS
+        chosenAt = 0L
+        return if (isFresh) lastAnchor.center else null
+    }
+
+    internal fun choose(item: MenuEntry.Item) {
+        dismiss()
+        chosenAt = System.nanoTime()
+        item.onClick()
+    }
+
     /** Where the last menu was opened, for what one of its items opens. */
     var lastAnchor: Rect = Rect.Zero
         private set
@@ -108,6 +133,10 @@ class Menus {
     }
 
     internal class Menu(val anchor: Rect, val entries: List<MenuEntry>)
+
+    private companion object {
+        const val FRESH_NANOS = 300_000_000L
+    }
 }
 
 val LocalMenus = staticCompositionLocalOf { Menus() }
@@ -127,9 +156,9 @@ fun rememberAnchor(): Anchor = remember { Anchor() }
 /** Draws the open menu over everything and closes it on a press outside and on Escape. */
 @Composable
 fun MenuHost(menus: Menus) {
-    val menu = menus.current ?: return
+    val floating = rememberFloating(menus.current, FloatingMotion.Menu) ?: return
     Box(
-        Modifier.fillMaxSize().pointerInput(menus) {
+        if (floating.isLeaving) Modifier.fillMaxSize() else Modifier.fillMaxSize().pointerInput(menus) {
             awaitEachGesture {
                 val event = awaitPointerEvent(PointerEventPass.Main)
                 if (event.type == PointerEventType.Press && event.changes.none { it.isConsumed }) {
@@ -139,12 +168,13 @@ fun MenuHost(menus: Menus) {
             }
         },
     ) {
-        MenuSurface(menu, menus::dismiss)
+        MenuSurface(floating, menus::choose, menus::dismiss)
     }
 }
 
 @Composable
-private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
+private fun MenuSurface(floating: Floating<Menus.Menu>, onChoose: (MenuEntry.Item) -> Unit, onDismiss: () -> Unit) {
+    val menu = floating.value
     val items = remember(menu) { menu.entries.filterIsInstance<MenuEntry.Item>() }
     val requesters = remember(menu) { List(items.size) { FocusRequester() } }
     val focused = remember(menu) { intArrayOf(0) }
@@ -164,8 +194,11 @@ private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
                 val below = menu.anchor.bottom.roundToInt() + gap
                 val fitsBelow = below + placeable.height + margin <= constraints.maxHeight
                 val y = if (fitsBelow) below else menu.anchor.top.roundToInt() - placeable.height - gap
-                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y.coerceAtLeast(margin)) }
+                val place = IntOffset(x, y.coerceAtLeast(margin))
+                floating.growFrom(menu.anchor.center, IntRect(place, IntSize(placeable.width, placeable.height)))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(place) }
             }
+            .then(floating.modifier(isUnrolled = !menu.anchor.isEmpty))
             .onPreviewKeyEvent { event ->
                 val step = when (event.key) {
                     Key.DirectionDown, Key.Tab -> 1
@@ -197,10 +230,7 @@ private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
                 MenuEntry.Divider -> MenuDivider()
                 is MenuEntry.Item -> MenuRow(
                     entry,
-                    onClick = {
-                        onDismiss()
-                        entry.onClick()
-                    },
+                    onClick = { onChoose(entry) },
                     Modifier.focusRequester(requesters[items.indexOf(entry)]),
                 )
             }
@@ -246,6 +276,13 @@ private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifie
             Box(Modifier.size(20.dp), Alignment.Center) { if (item.isChecked) Icon(Glyph.Check, 17.dp, ink) }
         }
     }
+}
+
+/** The arrow of a button that opens a menu. It is turned round while that is open. [anchor] is on the button. */
+@Composable
+fun MenuArrow(anchor: Anchor, size: Dp, color: ColorProducer) {
+    val turn = animateFloatAsState(if (LocalMenus.current.isOpenAt(anchor)) 180f else 0f, Motion.move(130))
+    Icon(Glyph.Down, size, color, Modifier.graphicsLayer { rotationZ = turn.value })
 }
 
 /** The surface of menus and dialogs: fill, line and two static shadows. */

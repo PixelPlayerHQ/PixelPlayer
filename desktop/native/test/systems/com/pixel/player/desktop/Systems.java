@@ -354,6 +354,7 @@ public class Systems {
                 Thread.sleep(250);
                 way.append(NativeBridge.position(engine)).append(" ");
             }
+            if (IS_LINUX && IS_CI) System.out.println(run("pactl", "list", "sink-inputs") + run("pactl", "list", "sinks") + run("pactl", "list", "clients"));
             long position = NativeBridge.position(engine);
             String result = before + "at " + way + "ms after " + (System.nanoTime() - start) / 1_000_000 + ", " + events(engine);
             check(position > 900 && position < 1_600, result);

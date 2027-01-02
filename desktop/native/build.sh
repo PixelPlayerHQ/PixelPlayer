@@ -183,7 +183,9 @@ compile() {
   for pid in "${pids[@]}"; do wait "$pid"; done
 }
 
-LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}."$([[ $SYSTEM == windows ]] && echo lib || echo a)")
+LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
+# FFmpeg calls them like this for compilers that link with the libraries of Microsoft.
+[[ $SYSTEM == windows ]] && LIBRARIES=("$BUILD"/ffmpeg/lib/{avformat,avcodec,swresample,avutil}.lib)
 
 build_engine() {
   local library=$BUILD/lib/$LIBRARY

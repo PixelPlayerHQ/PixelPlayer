@@ -260,6 +260,27 @@ class PlayerImplTest {
         assertThat(player.positionMs()).isEqualTo(900)
     }
 
+    @Test
+    fun `songs land in the queue at once and where they were dropped`() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.play(tracks(1, 2, 3), startIndex = 1)
+        val seen = mutableListOf<List<Long>>()
+        runBlocking {
+            val watching = launch(Dispatchers.Unconfined) { player.state.collect { seen += player.ids } }
+            player.insertIntoQueue(tracks(7, 8, 9), at = 1)
+            watching.cancel()
+        }
+        assertThat(seen.distinct()).containsExactly(listOf(1L, 2L, 3L), listOf(1L, 7L, 8L, 9L, 2L, 3L)).inOrder()
+        assertThat(player.currentId).isEqualTo(2)
+        assertThat(engine.following!!.id).isEqualTo(3)
+        player.insertIntoQueue(tracks(5), at = 5)
+        assertThat(engine.following!!.id).isEqualTo(5)
+        player.insertIntoQueue(tracks(6), at = 99)
+        assertThat(player.ids).containsExactly(1L, 7L, 8L, 9L, 2L, 5L, 3L, 6L).inOrder()
+        assertThat(player.currentId).isEqualTo(2)
+    }
+
     /** What [PlayerImpl.openSession] does runs behind the calls. */
     private fun waitFor(condition: () -> Boolean) {
         val end = System.nanoTime() + 5_000_000_000

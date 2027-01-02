@@ -54,6 +54,11 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
 
     override fun addToQueue(tracks: List<Track>) = state.update { it.copy(queue = it.queue + items(tracks)) }
 
+    override fun insertIntoQueue(tracks: List<Track>, at: Int) = state.update {
+        val index = if (at <= it.index) it.index + tracks.size else it.index
+        it.copy(queue = it.queue.take(at) + items(tracks) + it.queue.drop(at), index = index)
+    }
+
     override fun removeFromQueue(indices: Set<Int>) = state.update { now ->
         now.copy(queue = now.queue.filterIndexed { index, _ -> index !in indices }, index = now.index - indices.count { it < now.index })
     }

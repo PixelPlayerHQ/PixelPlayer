@@ -317,13 +317,6 @@ class AppState(
         scope.launch { library.setFavorite(trackId, trackId !in library.state.value.favorites) }
     }
 
-    /** Puts [tracks] in front of the queue entry at [at], or at the end when it is beyond the last one. */
-    fun insertIntoQueue(tracks: List<Track>, at: Int) {
-        val end = player.state.value.queue.size
-        player.addToQueue(tracks)
-        if (at < end) tracks.indices.forEach { player.moveInQueue(end + it, at + it) }
-    }
-
     // Files
 
     /** Looks for what is new in the source that is shown. */

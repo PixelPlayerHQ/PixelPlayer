@@ -20,6 +20,9 @@ interface Player {
     fun playQueueItem(index: Int)
     fun playNext(tracks: List<Track>)
     fun addToQueue(tracks: List<Track>)
+
+    /** Puts [tracks] in front of the queue entry at [at], or at the end when it is beyond the last one. */
+    fun insertIntoQueue(tracks: List<Track>, at: Int)
     fun removeFromQueue(indices: Set<Int>)
     fun moveInQueue(from: Int, to: Int)
     fun clearUpcoming()

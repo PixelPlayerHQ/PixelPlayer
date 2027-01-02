@@ -145,6 +145,8 @@ class PlayerImpl internal constructor(
 
     override fun addToQueue(tracks: List<Track>) = insert(tracks) { queue.size }
 
+    override fun insertIntoQueue(tracks: List<Track>, at: Int) = insert(tracks) { at.coerceIn(0, queue.size) }
+
     private fun insert(tracks: List<Track>, place: PlayerState.() -> Int) = change {
         if (tracks.isEmpty()) return@change
         val items = newItems(tracks)
@@ -156,7 +158,8 @@ class PlayerImpl internal constructor(
             val target = if (before == null) unshuffled.size else unshuffled.indexOf(before) + 1
             unshuffled = unshuffled.take(target) + items.map { it.key } + unshuffled.drop(target)
         }
-        setQueue(old.queue.take(at) + items + old.queue.drop(at), old.index.coerceAtLeast(0))
+        val index = if (at <= old.index) old.index + items.size else old.index.coerceAtLeast(0)
+        setQueue(old.queue.take(at) + items + old.queue.drop(at), index)
         if (old.queue.isEmpty()) load(play = false)
     }
 

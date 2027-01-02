@@ -78,7 +78,7 @@ compile() {
 }
 
 LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
-SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework QuartzCore -lobjc)
+SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework QuartzCore -framework Security -lobjc)
 
 build_engine() {
   local library=$BUILD/lib/libpixelplayer_engine.dylib

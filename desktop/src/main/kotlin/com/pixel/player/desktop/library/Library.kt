@@ -55,15 +55,31 @@ sealed interface TrackFilter {
     data class OfArtist(val name: String) : TrackFilter
 }
 
-/** Covers, scaled on the way in and kept in a cache with a fixed limit in bytes. */
+/** Square covers, cropped and scaled on the way in and kept in a cache with a fixed limit in bytes. */
 interface Covers {
-    /** What is in memory for this size now, so that a list draws it without a frame of delay. */
+    /**
+     * What is in memory for this size now, so that a list draws it without a frame of delay.
+     *
+     * Rows get exactly [sizePx]. Anything larger comes in one of two fixed sizes, so that resizing
+     * the window does not load again: draw those with FilterQuality.Medium. A cover that is smaller
+     * than asked for is not enlarged.
+     */
     fun cached(trackId: Long, sizePx: Int): ImageBitmap?
     suspend fun load(trackId: Long, sizePx: Int): ImageBitmap?
+
+    /**
+     * Gives back one bitmap from [cached], [load] or [backdrop] that is not drawn again. It is then
+     * freed as soon as it leaves the cache; without this call that waits for the garbage collector.
+     * `rememberCover` takes care of it.
+     */
+    fun release(image: ImageBitmap)
 
     /** A small, strongly blurred version for backdrops. */
     suspend fun backdrop(trackId: Long): ImageBitmap?
 
     /** ARGB seed colour for the theme, or null when the cover is grey or missing. */
     suspend fun seedColor(trackId: Long): Int?
+
+    /** Whether the cover is a circle on a flat or transparent background, such as a record. */
+    suspend fun isRoundCover(trackId: Long): Boolean
 }

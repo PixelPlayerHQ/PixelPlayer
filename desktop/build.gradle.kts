@@ -22,9 +22,12 @@ val sharedSources = listOf(
     "data/equalizer/EqualizerNativeDsp.kt",
     "data/equalizer/EqualizerPreset.kt",
     "data/equalizer/NightCompressor.kt",
+    "data/media/ReplayGainTags.kt",
     "data/model/Lyrics.kt",
     "presentation/utils/DecorativeFrames.kt",
+    "utils/EmbeddedLyricsInspector.kt",
     "utils/Extensions.kt",
+    "utils/GenreParser.kt",
     "utils/LegacyTextDecoder.kt",
     "utils/LyricsUtils.kt",
     "utils/TextFolding.kt",
@@ -50,6 +53,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
@@ -59,6 +63,13 @@ dependencies {
 }
 
 tasks.test { useJUnitPlatform() }
+
+// Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]
+tasks.register<JavaExec>("libraryTool") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.library.LibraryToolKt"
+    args(listOf("music", "samples").mapNotNull { providers.gradleProperty(it).orNull })
+}
 
 nucleus.application {
     mainClass = "com.pixel.player.desktop.MainKt"

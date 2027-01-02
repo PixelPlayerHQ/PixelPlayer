@@ -34,9 +34,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
@@ -44,12 +47,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.Host
+import com.pixel.player.desktop.WindowsHost
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.theme.well
 import com.pixel.player.desktop.ui.LocalApp
+import com.pixel.player.desktop.ui.menu
 
 /**
  * One line of text. While it has the keyboard, letters, Space and the arrows are its own.
@@ -118,6 +124,7 @@ fun TextInput(
                     )
                 }
             }
+            .then(if (Host.isMac) Modifier else Modifier.editorMenu(editor, app.menus, focus))
             // The icon and the edges belong to the field too.
             .pointerInput(focus) {
                 awaitEachGesture {
@@ -140,6 +147,10 @@ fun TextInput(
                     if (it.isFocused) app.startEditing(editor) else app.stopEditing(editor)
                 }
                 .onPreviewKeyEvent { event ->
+                    if (Host.current === WindowsHost && event.type == KeyEventType.KeyDown && event.isCtrlPressed && event.key == Key.Y) {
+                        editor.redo()
+                        return@onPreviewKeyEvent true
+                    }
                     val isEnter = onEnter != null && (event.key == Key.Enter || event.key == Key.NumPadEnter)
                     if (isEnter && event.type == KeyEventType.KeyDown) onEnter()
                     isEnter
@@ -169,5 +180,18 @@ fun TextInput(
             if (text.text.isEmpty() && hint.isNotEmpty()) Label(hint, style, ColorRole.Muted)
         }
         end()
+    }
+}
+
+/** The menu of the app on a secondary click, before the field shows one of its own. */
+private fun Modifier.editorMenu(editor: TextEditor, menus: Menus, focus: FocusRequester) = pointerInput(editor) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            if (event.type != PointerEventType.Press || !event.opensMenu) continue
+            event.changes.forEach { it.consume() }
+            focus.requestFocus()
+            menus.openAt(editor.place.toRoot(event.changes.first().position), editor.menu())
+        }
     }
 }

@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.io.TempDir
@@ -30,7 +30,7 @@ class LibraryImplTest {
     private fun open() = LibraryImpl(temp.resolve("data"), FakeProbe(), SystemFolderWatcher, settleTime = 50.milliseconds)
 
     private suspend fun LibraryImpl.await(condition: (LibraryState) -> Boolean) =
-        withTimeout(20.seconds) { state.first { it.isReady && it.scan == null && condition(it) } }
+        checkNotNull(withTimeoutOrNull(20.seconds) { state.first { it.isReady && it.scan == null && condition(it) } }) { "Stays at ${state.value}" }
 
     @Test
     fun `follows its folders while open and remembers them`() = runBlocking<Unit> {

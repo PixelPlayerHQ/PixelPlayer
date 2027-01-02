@@ -90,6 +90,7 @@ class PlaybackClock(private val player: Player) {
     private var watchers by mutableIntStateOf(0)
     private var waveMovedAt = 0L
     private var attendedAt = 0L
+    private var isAttended = false
     private var sampledAt = System.nanoTime()
 
     fun addWatcher() {
@@ -132,12 +133,12 @@ class PlaybackClock(private val player: Player) {
 
     /** Somebody is here: the pointer moved, or a key was pressed. */
     fun attend() {
-        attendedAt = System.nanoTime()
+        isAttended = true
     }
 
     /** Until the next frame. The [seconds] change on time also when nothing else does. */
     private fun pauseMs(): Long = when {
-        !Motion.isReduced && (Host.isMac || waveSpeed(System.nanoTime()) > 0f) -> FRAME_PAUSE_MS
+        !Motion.isReduced && (Host.isMac || isAttended || waveSpeed(waveMovedAt) > 0f) -> FRAME_PAUSE_MS
         Host.isMac -> STILL_PAUSE_MS
         else -> minOf(STILL_PAUSE_MS, 1000 - playedMs % 1000 + 1)
     }
@@ -151,6 +152,10 @@ class PlaybackClock(private val player: Player) {
     private fun moveWave(nanos: Long) {
         wave = waveAt(nanos)
         waveMovedAt = nanos
+        if (isAttended) {
+            isAttended = false
+            attendedAt = nanos
+        }
     }
 
     /** Shows [positionMs] without playing from there. */

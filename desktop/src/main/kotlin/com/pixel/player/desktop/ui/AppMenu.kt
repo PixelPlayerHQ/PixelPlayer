@@ -2,6 +2,7 @@ package com.pixel.player.desktop.ui
 
 import androidx.compose.runtime.Immutable
 import com.pixel.player.desktop.ui.components.MenuEntry
+import com.pixel.player.desktop.ui.components.TextEditor
 
 /** What only the window itself can do. */
 @Immutable
@@ -34,4 +35,17 @@ private fun AppState.appMenu(): List<MenuEntry> = buildList {
         add(MenuEntry.Divider)
         add(MenuEntry.Item(Strings.Quit, hint = Strings.command("Q"), onClick = it.quit))
     }
+}
+
+/** What a secondary click on a text field offers where no menu bar has it: only what it can do now. */
+internal fun TextEditor.menu(): List<MenuEntry> = buildList {
+    if (text.undoState.canUndo) add(MenuEntry.Item(Strings.Undo, hint = Strings.command("Z"), onClick = ::undo))
+    if (text.undoState.canRedo) add(MenuEntry.Item(Strings.Redo, hint = Strings.command("Shift+Z"), onClick = ::redo))
+    if (isNotEmpty()) add(MenuEntry.Divider)
+    if (!isSecret && !text.selection.collapsed) {
+        add(MenuEntry.Item(Strings.Cut, hint = Strings.command("X"), onClick = ::cut))
+        add(MenuEntry.Item(Strings.Copy, hint = Strings.command("C"), onClick = ::copy))
+    }
+    add(MenuEntry.Item(Strings.Paste, hint = Strings.command("V"), onClick = ::paste))
+    if (text.text.isNotEmpty()) add(MenuEntry.Item(Strings.SelectAll, hint = Strings.command("A"), onClick = ::selectAll))
 }

@@ -1,6 +1,8 @@
 package com.pixel.player.desktop.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.desktop.Host
+import com.pixel.player.desktop.LinuxHost
 import com.pixel.player.desktop.preview.Stage
 import org.junit.jupiter.api.Test
 
@@ -11,6 +13,29 @@ class PlaybackClockTest {
         it.app.togglePlay()
         it.settle()
         it.test()
+    }
+
+    @Test
+    fun `without a window server the wave lies still when nobody does anything, until somebody does`() = stage {
+        Host.current = LinuxHost
+        app.togglePlay()
+        val moving = List(6) { waveAfter(100) }
+        assertThat(moving.toSet().size).isGreaterThan(3)
+        repeat(10) { waveAfter(1000) }
+        val still = app.clock.wave
+        Thread.sleep(300)
+        assertThat(waveAfter(1000)).isEqualTo(still)
+        app.clock.attend()
+        Thread.sleep(300)
+        repeat(6) { waveAfter(100) }
+        assertThat(app.clock.wave).isNotEqualTo(still)
+    }
+
+    /** The clock waits in real time between two frames, whose own time is made up. */
+    private fun Stage.waveAfter(ms: Long): Float {
+        Thread.sleep(20)
+        frame(ms)
+        return app.clock.wave
     }
 
     private fun Stage.shown(frames: Int = 16) = List(frames) {

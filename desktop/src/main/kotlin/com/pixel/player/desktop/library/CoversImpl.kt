@@ -17,6 +17,7 @@ import kotlin.io.path.name
 import kotlin.io.path.useDirectoryEntries
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -49,16 +50,14 @@ internal class CoversImpl(
     }
 
     override suspend fun load(trackId: Long, sizePx: Int): ImageBitmap? = lend {
-        val cover = coverOf(trackId)
         val size = memorySize(sizePx)
-        cover?.let { image(cover.key or size) { scaledCover(trackId, cover, size.toInt()) } }
+        withCover(trackId) { cover -> image(cover.key or size) { scaledCover(trackId, cover, size.toInt()) } }
     }
 
     override fun release(image: ImageBitmap) = memory.release(image)
 
     override suspend fun backdrop(trackId: Long): ImageBitmap? = lend {
-        val cover = coverOf(trackId)
-        cover?.let { image(cover.key or BACKDROP) { scaledCover(trackId, cover, SMALL)?.use(CoverImages::blurred) } }
+        withCover(trackId) { cover -> image(cover.key or BACKDROP) { scaledCover(trackId, cover, SMALL)?.use(CoverImages::blurred) } }
     }
 
     override suspend fun seedColor(trackId: Long): Int? = lookOf(trackId)?.seedColor
@@ -66,10 +65,11 @@ internal class CoversImpl(
     override suspend fun isRoundCover(trackId: Long): Boolean = lookOf(trackId)?.isRound == true
 
     private suspend fun lookOf(trackId: Long): CoverLook? = withContext(dispatcher) {
-        val cover = coverOf(trackId) ?: return@withContext null
-        index.coverLook(cover.key) ?: loads.withLock(cover.key) {
-            index.coverLook(cover.key) ?: scaledCover(trackId, cover, SMALL)?.use(CoverImages::lookOf)
-                ?.also { index.setCoverLook(cover.key, it) }
+        withCover(trackId) { cover ->
+            index.coverLook(cover.key) ?: loads.withLock(cover.key) {
+                index.coverLook(cover.key) ?: scaledCover(trackId, cover, SMALL)?.use(CoverImages::lookOf)
+                    ?.also { index.setCoverLook(cover.key, it) }
+            }
         }
     }
 
@@ -105,10 +105,22 @@ internal class CoversImpl(
     /** [encoded] is there if the cover had to be read to find its key. */
     private class Cover(val key: Long, val source: CoverSource?, val encoded: ByteArray?)
 
-    private suspend fun coverOf(trackId: Long): Cover? {
+    /**
+     * The key of a new cover becomes known when [use] has made something of it. Whoever knew it before
+     * would find no copy yet and read the song once more.
+     */
+    private suspend fun <T : Any> withCover(trackId: Long, use: suspend (Cover) -> T?): T? {
         val known = coverKeys[trackId]
-        if (known != null) return if (known == NO_COVER) null else Cover(known, null, null)
-        return loads.withLock(-trackId) { identify(trackId) }
+        if (known != null) return if (known == NO_COVER) null else use(Cover(known, null, null))
+        return loads.withLock(-trackId) {
+            val cover = identify(trackId) ?: return@withLock null
+            val result = use(cover) ?: return@withLock null
+            // To its end, so that the caller gets the result and can give it back.
+            if (cover.source != null && cover.encoded != null) {
+                withContext(NonCancellable) { remember(trackId, cover.source, cover.key) }
+            }
+            result
+        }
     }
 
     private suspend fun identify(trackId: Long): Cover? {
@@ -122,9 +134,9 @@ internal class CoversImpl(
         val encoded = read(source)
         // A file that can't be read now, say on a drive that is gone, may still have a cover later.
         if (encoded == null && !Files.exists(Path.of(source.path))) return null
-        val key = if (encoded == null) NO_COVER else hash(encoded)
-        remember(trackId, source, key)
-        return if (encoded == null) null else Cover(key, source, encoded)
+        if (encoded != null) return Cover(hash(encoded), source, encoded)
+        remember(trackId, source, NO_COVER)
+        return null
     }
 
     private suspend fun remember(trackId: Long, source: CoverSource, key: Long) {

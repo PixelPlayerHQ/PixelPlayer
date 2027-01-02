@@ -80,6 +80,22 @@ class CoversTest {
     }
 
     @Test
+    fun `reads every song once, however many ask for it at the same time`() = runBlocking<Unit> {
+        val names = List(60) { "gray $it" }
+        names.forEachIndexed { i, name -> probe.covers[name] = picture(100) { clear(Color.makeRGB(i, i, i)) } }
+        for (id in songs(*names.toTypedArray())) {
+            coroutineScope {
+                // Spread over the time that the first one takes.
+                repeat(200) {
+                    launch { covers.load(id, 80) }
+                    LockSupport.parkNanos(10_000)
+                }
+            }
+        }
+        assertThat(probe.coversRead).containsNoDuplicates()
+    }
+
+    @Test
     fun `follows a song that gets another picture`() = runBlocking<Unit> {
         probe.covers["red"] = picture { clear(red) }
         probe.covers["blue"] = picture { clear(Color.BLUE) }

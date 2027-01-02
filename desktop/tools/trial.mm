@@ -84,6 +84,7 @@ NSView *content() {
 /** The point at these fractions of the view, in the window. */
 NSPoint point(NSView *view, double x, double y) {
   const NSSize size = view.bounds.size;
+  if (y < 0) y = 1 + y / size.height;
   return [view convertPoint:NSMakePoint(x * size.width, view.isFlipped ? y * size.height : (1 - y) * size.height) toView:nil];
 }
 }  // namespace
@@ -148,7 +149,7 @@ TRIAL(void, scroll)(JNIEnv *, jclass, jdouble speed, jdouble seconds) {
   });
 }
 
-/** The pointer goes to these fractions of the window. */
+/** The pointer goes to these fractions of the window, or so many points above its lower edge if [y] is negative. */
 TRIAL(void, move)(JNIEnv *, jclass, jdouble x, jdouble y) {
   dispatch_async(dispatch_get_main_queue(), ^{
     NSView *view = content();

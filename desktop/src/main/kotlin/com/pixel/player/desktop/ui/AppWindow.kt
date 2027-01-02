@@ -81,6 +81,7 @@ fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
 
 @Composable
 private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColors) {
+    StartTrace.mark("window")
     LaunchedEffect(Unit) {
         StartTrace.mark("composition")
         // The next frame begins when this one is on the screen.

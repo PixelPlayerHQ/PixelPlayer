@@ -48,9 +48,9 @@ for i, (start, name) in enumerate(marks[:-1]):
     gaps = sorted(g for g in (1000 * (b - a) for a, b in zip(shown, shown[1:])) if g < 120)
     spent = {k: threads[i + 1].get(k, 0) - v for k, v in threads[i].items()}
     main = max((v for k, v in spent.items() if k.startswith(("main", "MainThread", "other"))), default=0)
-    render = sum(v for k, v in spent.items() if "TaoMetalRender" in k)
+    render = sum(max(v, 0) for k, v in spent.items() if "TaoMetalRender" in k)
     count = max(len(shown), 1)
-    costs = f"{main / 1000 / count:6.2f}{render / 1000 / count:6.2f}{sum(spent.values()) / 1000 / count:6.2f}" if len(shown) > 60 else ""
+    costs = f"{main / 1000 / count:6.2f}{render / 1000 / count:6.2f}{sum(max(v, 0) for v in spent.values()) / 1000 / count:6.2f}" if len(shown) > 60 else ""
     print(
         f"  {name:14}{end - start:8.1f}{max(memory):6.0f}{sum(memory) / len(memory):6.0f}{memory[-1]:6.0f}{cpu:7.1f}% |"
         f"{len(shown):7}{percentile(gaps, .5):7.1f}{percentile(gaps, .95):7.1f}{percentile(gaps, .99):7.1f}{max(gaps, default=0):7.1f}"

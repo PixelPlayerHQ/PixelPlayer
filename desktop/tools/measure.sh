@@ -89,7 +89,7 @@ USE="wait=5 say=opened wait=2
   say=panels queue wait=2 lyrics wait=4 equalizer wait=3 songs wait=1
   say=mini mini wait=4 back wait=2
   say=again scroll=3 wait=1 albums wait=1 scroll=-3 wait=4 songs say=used wait=3
-  say=visible wait=10 say=seekbar point=0.5,0.925 wait=8 point=0.5,0.4 say=rest wait=30 say=rested wait=3
+  say=visible wait=10 say=seekbar point=0.5,-38 wait=8 point=0.5,0.4 say=rest wait=30 say=rested wait=3
   say=paused-soon pause wait=3 say=paused wait=10 say=end wait=60"
 
 for SIZE in $SIZES; do

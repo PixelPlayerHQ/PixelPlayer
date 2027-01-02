@@ -19,7 +19,7 @@ import kotlinx.coroutines.delay
  *     album=3        opens the third album
  *     search=words   types them into the search, or clears it
  *     scroll=5       moves two fingers on the trackpad for so many seconds, down or up (-5)
- *     point=0.5,0.9  puts the pointer on this part of the window
+ *     point=0.5,0.9  puts the pointer on this part of the window, or 40 points above its lower edge (0.5,-40)
  *     wait=5         lets seconds pass
  *     say=word       prints the word, for the script that waits for it, and marks it among the numbers
  *

@@ -17,6 +17,7 @@ fun main(args: Array<String>) {
 
 @Composable
 private fun NucleusApplicationScope.Application() {
+    StartTrace.mark("application")
     val scope = rememberCoroutineScope()
     val graph = remember { AppGraph(dataFolder(), scope) }
     LaunchedEffect(graph) { System.getenv("PIXELPLAYER_TRIAL")?.let { Trial(graph.app).run(it.split(' ')) } }

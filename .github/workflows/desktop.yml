@@ -59,7 +59,20 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -qy --no-install-recommends nasm patchelf xvfb ffmpeg
+          # Of the libraries only the headers: the engine looks for them at run time.
+          sudo apt-get install -qy --no-install-recommends clang nasm patchelf \
+            libpulse-dev libglib2.0-dev libcurl4-openssl-dev libx11-dev libxtst-dev \
+            ffmpeg python3 pulseaudio gnome-keyring dbus-x11
+
+      - name: Install what the build and the tests need
+        if: runner.os == 'Windows'
+        run: |
+          /c/msys64/usr/bin/bash.exe -lc 'pacman -S --noconfirm --needed make nasm diffutils'
+          choco install ffmpeg -y --no-progress
+
+      - name: Install what the tests need
+        if: runner.os == 'macOS'
+        run: command -v ffmpeg || brew install --quiet ffmpeg
 
       - name: Restore FFmpeg
         uses: actions/cache@v6
@@ -72,9 +85,23 @@ jobs:
       - name: Build the engine
         run: native/build.sh
 
+      # On the branch of the engine only: they take minutes, and nothing else changes what they look at.
+      - name: Stress the engine
+        if: ${{ github.ref_name == 'spike/desktop-platforms-native' && runner.os != 'macOS' }}
+        run: |
+          [[ $RUNNER_OS == Windows ]] || native/build.sh stress thread
+          native/build.sh stress address
+          native/build.sh systems
+
       - name: Run the tests
         if: ${{ !cancelled() }}
-        run: ./gradlew test --stacktrace
+        run: |
+          if [[ $RUNNER_OS == Linux ]]; then
+            # A session with a place for passwords, as every desktop has it.
+            dbus-run-session -- bash -c 'echo -n test | gnome-keyring-daemon --unlock --components=secrets >/dev/null; ./gradlew test --stacktrace'
+          else
+            ./gradlew test --stacktrace
+          fi
 
       - name: Keep the test reports
         if: failure()

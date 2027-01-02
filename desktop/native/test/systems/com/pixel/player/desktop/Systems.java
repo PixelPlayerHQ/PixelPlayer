@@ -295,7 +295,14 @@ public class Systems {
             Thread.sleep(500);
             Files.move(song, other, StandardCopyOption.ATOMIC_MOVE);
             Files.copy(songs.resolve("a.flac"), song);
-            Files.move(song, other, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            String replaced = "was replaced";
+            try {
+                Files.move(song, other, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AccessDeniedException e) {
+                // Windows lets nobody put another file in the place of an open one.
+                check(IS_WINDOWS, e);
+                replaced = "was not replaced";
+            }
             Files.delete(other);
             check(!Files.exists(other), "a deleted file");
             Thread.sleep(500);
@@ -303,7 +310,7 @@ public class Systems {
             check(position > 500, position);
             NativeBridge.close(engine);
             NativeBridge.free(engine);
-            return "at " + position + " ms";
+            return "at " + position + " ms, a playing song " + replaced;
         });
     }
 

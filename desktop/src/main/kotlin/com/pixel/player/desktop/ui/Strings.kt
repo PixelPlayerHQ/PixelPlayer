@@ -1,0 +1,139 @@
+package com.pixel.player.desktop.ui
+
+import com.pixel.player.desktop.model.AudioFormat
+import com.pixel.player.desktop.model.Track
+import java.util.Locale
+
+/** Every text that a person reads in this app. English only for now. */
+object Strings {
+    const val AppName = "PixelPlayer"
+
+    const val Songs = "Songs"
+    const val Albums = "Albums"
+    const val Artists = "Artists"
+    const val Favorites = "Favorites"
+    const val Library = "Library"
+    const val SearchResults = "Search results"
+    const val SearchLibrary = "Search library"
+    const val ClearSearch = "Clear search"
+    const val ToggleSidebar = "Toggle sidebar"
+    const val Back = "Back"
+    const val Forward = "Forward"
+    const val Equalizer = "Equalizer"
+    const val MiniPlayer = "Mini player"
+    const val SidePanel = "Toggle side panel"
+    const val NowPlaying = "Now playing"
+
+    const val Play = "Play"
+    const val Pause = "Pause"
+    const val PreviousSong = "Previous song"
+    const val NextSong = "Next song"
+    const val Shuffle = "Shuffle"
+    const val PlayAll = "Play all"
+    const val Seek = "Seek"
+    const val Volume = "Volume"
+    const val Mute = "Mute"
+    const val Unmute = "Unmute"
+    const val RepeatOff = "Repeat is off"
+    const val RepeatQueue = "Repeat queue"
+    const val RepeatSong = "Repeat song"
+    const val AudioOutput = "Audio output"
+    const val SystemDefault = "System default"
+
+    const val Number = "#"
+    const val Title = "Title"
+    const val Artist = "Artist"
+    const val Album = "Album"
+    const val Year = "Year"
+    const val Format = "Format"
+    const val NoSongs = "No songs here"
+    const val ViewOptions = "View options"
+    const val ColumnsWhenSpacePermits = "Columns when space permits"
+    const val SongOptions = "Song options"
+    const val Playing = "Playing"
+
+    const val Queue = "Queue"
+    const val Lyrics = "Lyrics"
+    const val ClosePanel = "Close panel"
+    const val UpNext = "Up next"
+    const val QueueOptions = "Queue options"
+    const val ClearUpNext = "Clear up next"
+    const val EmptyQueue = "The queue is empty"
+    const val NoLyrics = "No lyrics for this song"
+    const val Synced = "Synced"
+    const val FollowLyrics = "Follow lyrics"
+    const val PlayNow = "Play now"
+    const val RemoveFromQueue = "Remove from queue"
+    const val Reorder = "Drag to move"
+
+    const val PlayNext = "Play next"
+    const val AddToQueue = "Add to queue"
+    const val GoToAlbum = "Go to album"
+    const val GoToArtist = "Go to artist"
+    const val AddToFavorites = "Add to favorites"
+    const val RemoveFromFavorites = "Remove from favorites"
+    const val SongInfo = "Song info"
+    const val ShowInFinder = "Show in Finder"
+    const val Done = "Done"
+
+    const val MusicFolders = "Music folders"
+    const val ThisMac = "This Mac"
+    const val AddMusicFolder = "Add music folder"
+    const val ScanAgain = "Look for new songs"
+    const val Settings = "Settings"
+    const val Appearance = "Appearance"
+    const val FollowSystem = "Same as the system"
+    const val LightTheme = "Light"
+    const val DarkTheme = "Dark"
+
+    fun songs(count: Int) = counted(count, "song")
+    fun albums(count: Int) = counted(count, "album")
+    fun artists(count: Int) = counted(count, "artist")
+    fun selected(count: Int) = "$count selected"
+    fun scanning(done: Int, total: Int) = if (total > 0) "Reading $done of $total" else "Looking for songs"
+    fun removeFolder(name: String) = "Remove “$name”"
+    fun sortBy(column: String) = "Sort by $column"
+    fun output(device: String) = "$AudioOutput: $device"
+    fun position(positionMs: Long, durationMs: Long) = "${time(positionMs)} of ${time(durationMs)}"
+
+    /** Minutes and seconds, with hours once there are some. */
+    fun time(ms: Long): String {
+        val seconds = ms / 1000
+        val minutes = seconds / 60
+        val rest = (seconds % 60).toString().padStart(2, '0')
+        if (minutes < 60) return "$minutes:$rest"
+        return "${minutes / 60}:${(minutes % 60).toString().padStart(2, '0')}:$rest"
+    }
+
+    /** Several artists in one tag, with a comma and a space between them. */
+    fun artist(track: Track) = artist(track.artist)
+    fun artist(tag: String) = if (';' in tag) tag.split(';').joinToString(", ") { it.trim() } else tag
+
+    fun year(year: Int) = if (year > 0) year.toString() else "—"
+
+    /** "FLAC 16/44.1". Empty when the codec is unknown, without the depth when that is. */
+    fun quality(format: AudioFormat): String {
+        if (format.codec.isEmpty()) return ""
+        return buildString {
+            append(format.codec.uppercase(Locale.ROOT))
+            if (format.sampleRate <= 0) return@buildString
+            append(' ')
+            if (format.bitDepth > 0) append(format.bitDepth).append('/')
+            append(kiloHertz(format.sampleRate))
+        }
+    }
+
+    fun songFacts(track: Track) = listOfNotNull(
+        artist(track).ifEmpty { null },
+        track.album.ifEmpty { null },
+        track.year.takeIf { it > 0 }?.toString(),
+        track.genre.ifEmpty { null },
+        track.format.codec.uppercase(Locale.ROOT).ifEmpty { null },
+        track.format.bitDepth.takeIf { it > 0 }?.let { "$it bit" },
+        track.format.sampleRate.takeIf { it > 0 }?.let { "${kiloHertz(it)} kHz" },
+        track.format.bitrateKbps.takeIf { it > 0 }?.let { "$it kbps" },
+    ).joinToString(" · ")
+
+    private fun kiloHertz(hertz: Int) = if (hertz % 1000 == 0) "${hertz / 1000}" else "${hertz / 1000.0}"
+    private fun counted(count: Int, noun: String) = if (count == 1) "1 $noun" else "$count ${noun}s"
+}

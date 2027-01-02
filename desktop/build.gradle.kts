@@ -60,6 +60,19 @@ dependencies {
 
 tasks.test { useJUnitPlatform() }
 
+// The fonts of the Android app, read from where they are.
+tasks.processResources {
+    from("../app/src/main/res/font") { into("font") }
+}
+
+// Renders screens with sample data to PNG, without a window: ./gradlew preview --args="build/preview songs"
+tasks.register<JavaExec>("preview") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.PreviewKt"
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 nucleus.application {
     mainClass = "com.pixel.player.desktop.MainKt"
     nucleusOptimization { partialRedraw = true }

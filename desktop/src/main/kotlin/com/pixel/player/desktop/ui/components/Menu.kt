@@ -1,0 +1,240 @@
+package com.pixel.player.desktop.ui.components
+
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
+import kotlin.math.roundToInt
+
+sealed interface MenuEntry {
+    /** A quiet line over the items that follow it. */
+    class Title(val text: String) : MenuEntry
+
+    /** [isChecked] marks the current choice. [hint] is a short fact at the end. */
+    class Item(
+        val text: String,
+        val isChecked: Boolean = false,
+        val hint: String? = null,
+        val onClick: () -> Unit,
+    ) : MenuEntry
+}
+
+/** The one open menu of the window: dropdowns and context menus. */
+@Stable
+class Menus {
+    internal var current: Menu? by mutableStateOf(null)
+        private set
+
+    val isOpen get() = current != null
+
+    /** [anchor] in root coordinates. An empty rectangle at the pointer makes a context menu. */
+    fun open(anchor: Rect, entries: List<MenuEntry>) {
+        current = Menu(anchor, entries)
+    }
+
+    fun openAt(position: Offset, entries: List<MenuEntry>) = open(Rect(position, Size.Zero), entries)
+
+    fun dismiss() {
+        current = null
+    }
+
+    internal class Menu(val anchor: Rect, val entries: List<MenuEntry>)
+}
+
+val LocalMenus = staticCompositionLocalOf { Menus() }
+
+/** Remembers where something is, such as a button for the menu that it opens. */
+class Anchor {
+    private var coordinates: LayoutCoordinates? = null
+    val bounds: Rect get() = coordinates?.takeIf { it.isAttached }?.boundsInRoot() ?: Rect.Zero
+    val modifier: Modifier = Modifier.onPlaced { coordinates = it }
+}
+
+@Composable
+fun rememberAnchor(): Anchor = remember { Anchor() }
+
+/** Draws the open menu over everything and closes it on a press outside and on Escape. */
+@Composable
+fun MenuHost(menus: Menus) {
+    val menu = menus.current ?: return
+    Box(
+        Modifier.fillMaxSize().pointerInput(menus) {
+            awaitEachGesture {
+                val event = awaitPointerEvent(PointerEventPass.Main)
+                if (event.type == PointerEventType.Press && event.changes.none { it.isConsumed }) {
+                    event.changes.forEach { it.consume() }
+                    menus.dismiss()
+                }
+            }
+        },
+    ) {
+        MenuSurface(menu, menus::dismiss)
+    }
+}
+
+@Composable
+private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
+    val items = remember(menu) { menu.entries.filterIsInstance<MenuEntry.Item>() }
+    val requesters = remember(menu) { List(items.size) { FocusRequester() } }
+    val focused = remember(menu) { intArrayOf(0) }
+    val inputMode = LocalInputModeManager.current
+    LaunchedEffect(menu) { requesters.firstOrNull()?.requestFocus() }
+    Column(
+        Modifier
+            .layout { measurable, constraints ->
+                val margin = 8.dp.roundToPx()
+                val gap = 5.dp.roundToPx()
+                val placeable = measurable.measure(
+                    constraints.copy(minWidth = 0, minHeight = 0, maxHeight = constraints.maxHeight * 9 / 10),
+                )
+                val x = menu.anchor.left.roundToInt()
+                    .coerceIn(margin, (constraints.maxWidth - placeable.width - margin).coerceAtLeast(margin))
+                val below = menu.anchor.bottom.roundToInt() + gap
+                val fitsBelow = below + placeable.height + margin <= constraints.maxHeight
+                val y = if (fitsBelow) below else menu.anchor.top.roundToInt() - placeable.height - gap
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(x, y.coerceAtLeast(margin)) }
+            }
+            .onPreviewKeyEvent { event ->
+                val step = when (event.key) {
+                    Key.DirectionDown, Key.Tab -> 1
+                    Key.DirectionUp -> -1
+                    Key.Escape -> 0
+                    else -> return@onPreviewKeyEvent false
+                }
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent true
+                if (step == 0) {
+                    onDismiss()
+                } else {
+                    inputMode.requestInputMode(InputMode.Keyboard)
+                    focused[0] = (focused[0] + step).mod(items.size)
+                    requesters[focused[0]].requestFocus()
+                }
+                true
+            }
+            .popupSurface()
+            .pointerInput(Unit) { awaitEachGesture { awaitPointerEvent().changes.forEach { it.consume() } } }
+            .padding(6.dp)
+            .width(IntrinsicSize.Max)
+            .widthIn(min = 178.dp, max = 328.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        menu.entries.forEach { entry ->
+            when (entry) {
+                is MenuEntry.Title ->
+                    Label(entry.text, Type.MenuHint, ColorRole.Muted, Modifier.padding(horizontal = 12.dp, vertical = 7.dp))
+                is MenuEntry.Item -> MenuRow(
+                    entry,
+                    onClick = {
+                        onDismiss()
+                        entry.onClick()
+                    },
+                    Modifier.focusRequester(requesters[items.indexOf(entry)]),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifier) {
+    val ink = ColorRole.Ink.producer()
+    Row(
+        modifier
+            .fillMaxWidth()
+            .control(
+                onClick,
+                ink,
+                corners = MenuItemCorners,
+                isSelected = if (item.isChecked) true else null,
+                role = Role.Button,
+            )
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(item.text, Type.Menu, ink, Modifier.weight(1f), maxLines = 2)
+        if (item.isChecked) {
+            Icon(Glyph.Check, 17.dp, ink)
+        } else if (item.hint != null) {
+            Label(item.hint, Type.MenuHint, ColorRole.Muted)
+        }
+    }
+}
+
+/** The surface of menus and dialogs: fill, line and two static shadows. */
+@Composable
+fun Modifier.popupSurface(): Modifier {
+    val palette = LocalPalette.current
+    return this
+        .dropShadow(PopupShape, PopupShadow)
+        .dropShadow(PopupShape, PopupEdgeShadow)
+        .drawBehind {
+            val radius = CornerRadius(16.dp.toPx())
+            drawRoundRect(palette[ColorRole.Popup], cornerRadius = radius)
+            val line = 1.dp.toPx()
+            drawRoundRect(
+                palette[ColorRole.Line],
+                Offset(line / 2, line / 2),
+                Size(size.width - line, size.height - line),
+                CornerRadius(radius.x - line / 2),
+                Stroke(line),
+            )
+        }
+}
+
+private val MenuItemCorners = Corners(10.dp)
+private val PopupShape = RoundedCornerShape(16.dp)
+private val PopupShadow = Shadow(radius = 32.dp, color = Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 10.dp))
+private val PopupEdgeShadow = Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.07f), offset = DpOffset(0.dp, 1.dp))

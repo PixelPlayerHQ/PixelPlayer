@@ -1,0 +1,172 @@
+package com.pixel.player.desktop.preview
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.pointer.PointerButton
+import androidx.compose.ui.input.pointer.PointerButtons
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pixel.player.desktop.ui.AppContent
+import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.AppTheme
+import com.pixel.player.desktop.ui.Appearance
+import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.SettingsStore
+import com.pixel.player.desktop.ui.WindowMode
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.system.exitProcess
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
+
+/**
+ * One picture: a window size in dp, a theme and [arrange], which brings the app into the state to
+ * show. It may move the pointer and press keys as a person would.
+ */
+class Shot(
+    val name: String,
+    val width: Int = 1280,
+    val height: Int = 820,
+    val isDark: Boolean = true,
+    val playsBoutIt: Boolean = false,
+    val content: (@Composable (AppState) -> Unit)? = null,
+    val arrange: Stage.() -> Unit = {},
+)
+
+/** A running app without a window, for [Shot.arrange], benchmarks and tests. */
+@OptIn(InternalComposeUiApi::class)
+class Stage(
+    val width: Int,
+    val height: Int,
+    isDark: Boolean,
+    playsBoutIt: Boolean = false,
+    copies: Int = 1,
+    content: (@Composable (AppState) -> Unit)? = null,
+) : AutoCloseable {
+    private val mock = Path.of("design/mock")
+    val library = SampleLibrary(mock, copies)
+    val player = run {
+        val current = if (playsBoutIt) library.boutIt else library.track(5)
+        val third = if (playsBoutIt) library.track(5) else library.boutIt
+        val upcoming = listOf(16, 1, -1, 10, 4, 6, 34, 25, 2, 14, 33, 21, 17, 22, 0).map { if (it < 0) third else library.track(it) }
+        SamplePlayer(listOf(current) + upcoming, if (playsBoutIt) 76_000 else 54_000)
+    }
+    val app = AppState(
+        player = player,
+        library = library,
+        covers = SampleCovers(library, mock),
+        settings = SettingsStore(null, scope),
+        scope = scope,
+        pickFolder = { "/Users/me/More music" },
+        showInFinder = {},
+    )
+
+    private val lifecycle = object : LifecycleOwner {
+        override val lifecycle = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
+    }
+    private var nanos = 0L
+
+    init {
+        app.settings.update { copy(appearance = if (isDark) Appearance.Dark else Appearance.Light, panel = PanelTab.Queue) }
+    }
+
+    val scene = ImageComposeScene(width * SCALE, height * SCALE, Density(SCALE.toFloat()), Dispatchers.Unconfined) {
+        CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
+            AppTheme(app) { content?.invoke(app) ?: AppContent(app) }
+            if (content == null && app.mode != WindowMode.Mini) TrafficLights()
+        }
+    }
+
+    /** Draws the next frame, [ms] after the one before. */
+    fun frame(ms: Long = 16): Image {
+        nanos += ms * 1_000_000
+        return scene.render(nanos)
+    }
+
+    /** Lets effects run and animations end. */
+    fun settle() = repeat(40) { frame(20) }
+
+    fun pointer(type: PointerEventType, x: Number, y: Number, button: PointerButton? = null, isPressed: Boolean = false, modifiers: PointerKeyboardModifiers = PointerKeyboardModifiers()) {
+        scene.sendPointerEvent(
+            type,
+            Offset(x.toFloat() * SCALE, y.toFloat() * SCALE),
+            timeMillis = nanos / 1_000_000,
+            buttons = PointerButtons(isPrimaryPressed = isPressed && button != PointerButton.Secondary, isSecondaryPressed = isPressed && button == PointerButton.Secondary),
+            keyboardModifiers = modifiers,
+            button = button,
+        )
+        frame()
+    }
+
+    fun hover(x: Number, y: Number) = pointer(PointerEventType.Move, x, y)
+
+    fun click(x: Number, y: Number, button: PointerButton = PointerButton.Primary, modifiers: PointerKeyboardModifiers = PointerKeyboardModifiers()) {
+        hover(x, y)
+        pointer(PointerEventType.Press, x, y, button, isPressed = true, modifiers)
+        pointer(PointerEventType.Release, x, y, button, isPressed = false, modifiers)
+    }
+
+    fun press(key: Key, isMeta: Boolean = false, isShift: Boolean = false) {
+        for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) {
+            scene.sendKeyEvent(KeyEvent(key, type, isMetaPressed = isMeta, isShiftPressed = isShift))
+            frame()
+        }
+    }
+
+    override fun close() = scene.close()
+
+    companion object {
+        const val SCALE = 2
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    }
+}
+
+/** Stand-ins for the native buttons, where the design has them. */
+@Composable
+private fun TrafficLights() {
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier) {
+            listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEachIndexed { index, color ->
+                drawCircle(color, 6.dp.toPx(), Offset((19 + index * 20).dp.toPx(), 31.dp.toPx()))
+            }
+        }
+    }
+}
+
+/** Arguments: the folder for the pictures, then the names of the shots, all of them by default. */
+fun main(args: Array<String>) {
+    val folder = Path.of(args.firstOrNull() ?: "build/preview")
+    Files.createDirectories(folder)
+    val wanted = args.drop(1)
+    for (shot in Shots.filter { wanted.isEmpty() || it.name in wanted }) {
+        Stage(shot.width, shot.height, shot.isDark, shot.playsBoutIt, content = shot.content).use { stage ->
+            stage.settle()
+            shot.arrange(stage)
+            stage.settle()
+            val png = checkNotNull(stage.frame().encodeToData(EncodedImageFormat.PNG))
+            Files.write(folder.resolve("${shot.name}.png"), png.bytes)
+            println(shot.name)
+        }
+    }
+    exitProcess(0)
+}

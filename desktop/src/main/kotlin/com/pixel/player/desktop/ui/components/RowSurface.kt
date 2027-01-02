@@ -1,0 +1,106 @@
+package com.pixel.player.desktop.ui.components
+
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.Palette
+
+/** The state of one row of a list. Its members are read when the row draws, so they compose nothing. */
+interface RowState {
+    val isHovered: Boolean
+    val isSelected: Boolean get() = false
+    /** The keyboard lead. Only shown on a selected row. */
+    val isLead: Boolean get() = false
+    /** Selected neighbours join: the corners between them nearly close. */
+    val joinsAbove: Boolean get() = false
+    val joinsBelow: Boolean get() = false
+}
+
+/** Background of a list row: hover, selection that joins with its neighbours, and the keyboard lead. */
+fun Modifier.rowSurface(state: RowState, palette: Palette, radius: Dp = 9.dp): Modifier =
+    this then RowSurfaceElement(state, palette, radius)
+
+private data class RowSurfaceElement(val state: RowState, val palette: Palette, val radius: Dp) :
+    ModifierNodeElement<RowSurfaceNode>() {
+    override fun create() = RowSurfaceNode(state, palette, radius)
+    override fun update(node: RowSurfaceNode) {
+        node.state = state
+        node.palette = palette
+        node.radius = radius
+    }
+    override fun InspectorInfo.inspectableProperties() {
+        name = "rowSurface"
+    }
+}
+
+private class RowSurfaceNode(var state: RowState, var palette: Palette, var radius: Dp) :
+    Modifier.Node(),
+    DrawModifierNode {
+    /** Only selected rows need a path, for corners that differ. */
+    private var path: Path? = null
+
+    override fun ContentDrawScope.draw() {
+        val isSelected = state.isSelected
+        val outer = radius.toPx()
+        if (isSelected) {
+            val top = if (state.joinsAbove) JOINED.toPx() else outer
+            val bottom = if (state.joinsBelow) JOINED.toPx() else outer
+            drawCorners(ColorRole.Select, top, bottom, inset = 0f, isOutline = false)
+            if (state.isHovered) {
+                drawCorners(ColorRole.Ink, top, bottom, inset = 0f, isOutline = false, alpha = ROW_HOVER_ALPHA)
+            }
+            if (state.isLead) {
+                drawCorners(ColorRole.Primary, top, bottom, inset = LEAD.toPx() / 2, isOutline = true)
+            }
+        } else if (state.isHovered) {
+            drawRoundRect(palette[ColorRole.Ink], cornerRadius = CornerRadius(outer), alpha = ROW_HOVER_ALPHA)
+        }
+        drawContent()
+    }
+
+    private fun ContentDrawScope.drawCorners(
+        role: ColorRole,
+        top: Float,
+        bottom: Float,
+        inset: Float,
+        isOutline: Boolean,
+        alpha: Float = 1f,
+    ) {
+        val style = if (isOutline) Stroke(LEAD.toPx()) else Fill
+        if (top == bottom) {
+            drawRoundRect(
+                palette[role],
+                Offset(inset, inset),
+                Size(size.width - inset * 2, size.height - inset * 2),
+                CornerRadius((top - inset).coerceAtLeast(0f)),
+                style,
+                alpha,
+            )
+            return
+        }
+        val path = path ?: Path().also { path = it }
+        path.rewind()
+        val upper = CornerRadius((top - inset).coerceAtLeast(0f))
+        val lower = CornerRadius((bottom - inset).coerceAtLeast(0f))
+        path.addRoundRect(
+            RoundRect(inset, inset, size.width - inset, size.height - inset, upper, upper, lower, lower),
+        )
+        drawPath(path, palette[role], alpha, style)
+    }
+}
+
+const val ROW_HOVER_ALPHA = 0.08f
+private val JOINED = 3.dp
+private val LEAD = 1.5.dp

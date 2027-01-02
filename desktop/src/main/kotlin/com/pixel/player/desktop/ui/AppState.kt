@@ -96,7 +96,7 @@ class AppState(
         if (coverId == null) return ColorSeed.Default
         covers.seedColor(coverId)?.let { return ColorSeed(it) }
         val cover = covers.load(coverId, MEAN_SIZE_PX) ?: return ColorSeed.Default
-        return ColorSeed(cover.meanColor(), isGrey = true).also { covers.release(cover) }
+        return ColorSeed(cover.meanColor()).also { covers.release(cover) }
     }
 
     private val roundCovers = HashMap<Long, Boolean>()

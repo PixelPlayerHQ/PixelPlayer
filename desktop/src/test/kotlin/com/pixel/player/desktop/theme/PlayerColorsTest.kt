@@ -34,6 +34,26 @@ class PlayerColorsTest {
         )
     }
 
+    @Test
+    fun `a grey cover keeps grey surfaces and gets the default colours for its controls`() {
+        val controls = listOf(
+            ColorRole.Primary, ColorRole.OnPrimary, ColorRole.Accent, ColorRole.OnAccent, ColorRole.Tonal, ColorRole.OnTonal,
+            ColorRole.StageAlt, ColorRole.StageAccent,
+        )
+        for (isDark in listOf(true, false)) {
+            val grey = PlayerColors.of(ColorSeed(0xFF5A5A5C.toInt()), isDark)
+            val default = PlayerColors.of(ColorSeed.Default, isDark)
+            for (role in ColorRole.entries) {
+                if (role in controls) {
+                    assertThat(grey[role]).isEqualTo(default[role])
+                } else {
+                    val channels = grey[role].run { listOf(red, green, blue) }
+                    assertThat(channels.max() - channels.min()).isLessThan(0.05f)
+                }
+            }
+        }
+    }
+
     private fun assertRoles(seed: Int, isDark: Boolean, expected: String) {
         val colors = PlayerColors.of(ColorSeed(seed), isDark)
         assertThat(ColorRole.entries.map { "$it %06x".format(colors[it].toArgb() and 0xFFFFFF) })

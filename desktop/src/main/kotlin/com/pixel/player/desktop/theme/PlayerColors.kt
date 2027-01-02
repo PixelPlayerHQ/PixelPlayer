@@ -8,7 +8,8 @@ import com.materialkolor.palettes.TonalPalette
 import com.materialkolor.scheme.SchemeTonalSpot
 import kotlin.math.roundToInt
 
-internal enum class Tones { Neutral, NeutralVariant, Primary, Secondary, Tertiary }
+/** [Ground] is the primary palette of the cover. Unlike [Primary] it stays grey with a grey cover. */
+internal enum class Tones { Neutral, NeutralVariant, Primary, Secondary, Tertiary, Ground }
 
 /** The colour tokens of the design, each a tone of one of the five palettes of a cover. */
 enum class ColorRole(private val source: Tones, private val dark: Int, private val light: Int) {
@@ -36,10 +37,10 @@ enum class ColorRole(private val source: Tones, private val dark: Int, private v
     /** Queue and lyrics background, end of the album wash. */
     Dock(Tones.Secondary, 14, 96),
     /** Record side, mini window, start of the album wash. */
-    Hero(Tones.Primary, 22, 87),
+    Hero(Tones.Ground, 22, 87),
     /** Reading side of the full window player. */
     Stage(Tones.Secondary, 10, 97),
-    StageText(Tones.Primary, 92, 16),
+    StageText(Tones.Ground, 92, 16),
     StageSub(Tones.Secondary, 80, 38),
     StageButton(Tones.Secondary, 21, 90),
     /** Current lyric, cookie edge, album artist. */
@@ -52,7 +53,7 @@ enum class ColorRole(private val source: Tones, private val dark: Int, private v
 
 /** What the colours of the app are made from: the main colour of a cover (ARGB). */
 @Immutable
-data class ColorSeed(val argb: Int, /** A cover without a colour of its own. */ val isGrey: Boolean = false) {
+data class ColorSeed(val argb: Int) {
     companion object {
         /** The colours of the design for a song without a cover and before the first one plays. */
         val Default = ColorSeed(0xFFB5B0F2.toInt())
@@ -63,12 +64,18 @@ internal class Palettes(private val all: List<TonalPalette>) {
     operator fun get(source: Tones): TonalPalette = all[source.ordinal]
 }
 
-/** Material's Tonal Spot. It gives every seed the same chroma, so a grey one gets palettes of its own. */
+/**
+ * Material's Tonal Spot. It gives every seed the same chroma, so a grey one gets neutral surfaces of
+ * its own and the default colours for what can be clicked and what plays.
+ */
 private fun ColorSeed.palettes(): Palettes {
     val color = Hct.fromInt(argb)
-    if (isGrey) {
+    if (color.chroma < MIN_CHROMA) {
         fun tinted(most: Double) = TonalPalette.fromHueAndChroma(color.hue, color.chroma.coerceAtMost(most))
-        return Palettes(listOf(tinted(1.5), tinted(2.5), tinted(6.0), tinted(4.0), tinted(6.0)))
+        val default = ColorSeed.Default.palettes()
+        return Palettes(
+            listOf(tinted(1.5), tinted(2.5), default[Tones.Primary], tinted(4.0), default[Tones.Tertiary], tinted(6.0)),
+        )
     }
     // The palettes are the same for both themes, only the tones differ.
     val scheme = SchemeTonalSpot(color, isDark = true, 0.0, SpecVersion.SPEC_2021)
@@ -79,9 +86,13 @@ private fun ColorSeed.palettes(): Palettes {
             scheme.primaryPalette,
             scheme.secondaryPalette,
             scheme.tertiaryPalette,
+            scheme.primaryPalette,
         ),
     )
 }
+
+/** Below this a seed is grey. */
+private const val MIN_CHROMA = 8.0
 
 /** One colour per [ColorRole]. */
 @Immutable

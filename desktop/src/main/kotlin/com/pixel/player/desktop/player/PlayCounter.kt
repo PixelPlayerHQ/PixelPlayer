@@ -17,7 +17,7 @@ import kotlinx.coroutines.withContext
  * Finds out when a song was heard: half of it, or four minutes. It counts the time that played and
  * not the position, so that a jump to the end is no play.
  *
- * It waits only while music plays. Paused or stopped there is no timer, and nothing wakes the app.
+ * It waits only while music plays. Paused, stopped or without an answer of the server there is no timer, and nothing wakes the app.
  */
 internal class PlayCounter(
     private val state: StateFlow<PlayerState>,
@@ -27,22 +27,22 @@ internal class PlayCounter(
     private val time: TimeSource = TimeSource.Monotonic,
     private val onPlayed: suspend (Track) -> Unit,
 ) {
-    private data class Now(val item: QueueItem?, val isPlaying: Boolean, val jump: Int)
+    private data class Now(val item: QueueItem?, val isHeard: Boolean, val jump: Int)
 
     suspend fun run() {
         var key: Long? = null
         var heard = Duration.ZERO
         var isCounted = false
-        combine(state, jumps) { state, jump -> Now(state.queue.getOrNull(state.index), state.isPlaying, jump) }
+        combine(state, jumps) { state, jump -> Now(state.queue.getOrNull(state.index), state.isPlaying && !state.isLoading, jump) }
             .distinctUntilChanged()
-            .collectLatest { (item, isPlaying) ->
+            .collectLatest { (item, isHeard) ->
                 // Back at its start, a song is heard once more: by repeat, or because somebody wants it again.
                 if (item?.key != key || isCounted && positionMs() < START_MS) {
                     key = item?.key
                     heard = Duration.ZERO
                     isCounted = false
                 }
-                if (item == null || !isPlaying || isCounted) return@collectLatest
+                if (item == null || !isHeard || isCounted) return@collectLatest
                 val start = time.markNow()
                 try {
                     delay(neededFor(item.track) - heard)

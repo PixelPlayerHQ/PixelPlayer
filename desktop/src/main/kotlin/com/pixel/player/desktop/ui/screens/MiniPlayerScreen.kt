@@ -38,13 +38,13 @@ import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.LeftToRight
-import com.pixel.player.desktop.ui.components.NameLabel
-import com.pixel.player.desktop.ui.components.PlayingTitle
+import com.pixel.player.desktop.ui.components.PlayingText
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
 import com.pixel.player.desktop.ui.components.TransportGroup
 import com.pixel.player.desktop.ui.components.TransportSizes
+import com.pixel.player.desktop.ui.components.rememberSongDirection
 
 /** The content of the small window, which is exactly `WindowMetrics.MiniWindow`. */
 @Composable
@@ -58,6 +58,7 @@ fun MiniPlayerScreen(app: AppState) {
             0.dp,
             Modifier.width(126.dp).fillMaxHeight().then(LocalWindowDrag.current),
             ArtCrop,
+            rememberSongDirection(playback),
         )
         Column(
             Modifier.weight(1f).fillMaxHeight().padding(start = 15.dp, top = 12.dp, end = 15.dp, bottom = 8.dp),
@@ -81,10 +82,7 @@ private fun Identity(app: AppState, playback: PlayerState) {
     val text = ColorRole.StageText.producer()
     val track = playback.current
     Row(Modifier.fillMaxWidth().then(LocalWindowDrag.current), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            PlayingTitle(track?.title ?: Strings.NothingPlaying, playback.currentKey, app.clock, Type.MiniTitle, text)
-            NameLabel(track?.let(Strings::artist).orEmpty(), Type.QueueArtist, text)
-        }
+        PlayingText(playback, app.clock, Type.MiniTitle, Type.QueueArtist, text, text, Modifier.weight(1f), distance = 5.dp)
         if (track != null) {
             val library by app.library.state.collectAsState()
             val isFavorite = track.id in library.favorites

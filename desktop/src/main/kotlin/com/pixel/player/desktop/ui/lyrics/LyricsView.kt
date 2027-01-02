@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
+import com.pixel.player.desktop.ui.components.appearing
 import com.pixel.player.desktop.ui.components.fadingColor
 
 /** [background] is what lies under the lyrics: the lines fade into it at both ends. */
@@ -93,12 +94,12 @@ fun LyricsView(app: AppState, lyrics: LyricsState, style: LyricsStyle, modifier:
         else -> Body.Lines
     }
     Column(modifier) {
-        Swap(Shown(body, lyrics, search), { _, _ -> SwapMotion.Results }, Modifier.weight(1f).fillMaxWidth()) { shown ->
+        Swap(Shown(body, lyrics, search), { _, _ -> SwapMotion.Results }, Modifier.weight(1f).fillMaxWidth(), ground = style.background) { shown ->
             when (shown.body) {
                 Body.Search -> shown.search?.let { LyricsSearchView(app, it, style.search) }
-                Body.Waiting -> Message(Strings.SearchingLyrics)
+                Body.Waiting -> Message(Strings.SearchingLyrics, style.background)
                 Body.Loading -> Unit
-                Body.Nothing -> NoLyrics(app, shown.lyrics.track)
+                Body.Nothing -> NoLyrics(app, shown.lyrics.track, style.background)
                 Body.Lines -> if (shown.lyrics.isSynced) SyncedLines(app, shown.lyrics, style) else PlainLines(shown.lyrics, style)
             }
         }
@@ -114,10 +115,10 @@ private enum class Body { Search, Waiting, Loading, Nothing, Lines }
 private data class Shown(val body: Body, val lyrics: LyricsState, val search: LyricsSearch?)
 
 @Composable
-private fun Message(text: String, actions: @Composable () -> Unit = {}) {
+private fun Message(text: String, ground: ColorRole, actions: @Composable () -> Unit = {}) {
     val color = ColorRole.StageSub.producer()
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 16.dp),
+        Modifier.fillMaxSize().then(appearing(ground)).padding(horizontal = 16.dp),
         Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         Alignment.CenterHorizontally,
     ) {
@@ -129,7 +130,7 @@ private fun Message(text: String, actions: @Composable () -> Unit = {}) {
 
 /** Looking for some by hand is always possible. Without the search on its own, this is also where to switch that on. */
 @Composable
-private fun NoLyrics(app: AppState, track: Track?) = Message(Strings.NoLyrics) {
+private fun NoLyrics(app: AppState, track: Track?, ground: ColorRole) = Message(Strings.NoLyrics, ground) {
     if (track == null) return@Message
     PillButton(
         Strings.SearchOnline,
@@ -218,6 +219,8 @@ private fun Modifier.edgeFade(background: ColorRole, lyrics: LyricsState): Modif
         }
         onDrawWithContent {
             drawContent()
+            val light = lyrics.light.value
+            if (light < 1f) drawRect(color, Offset(-outset, 0f), Size(width, size.height), alpha = 1f - light)
             val active = lyrics.activeItem()
             if (active == null) {
                 fade()

@@ -44,8 +44,8 @@ class Decoder final : public SampleSource {
   Decoder(const Decoder&) = delete;
   Decoder& operator=(const Decoder&) = delete;
 
-  /** Returns an empty string, or why the file cannot be played. */
-  std::string open(const char* path);
+  /** See MediaFile::open(). */
+  std::string open(const char* path, int64_t knownDurationMs);
   std::string open(RemoteReader& reader);
 
   int rate() const override { return rate_; }
@@ -83,6 +83,7 @@ class Decoder final : public SampleSource {
   int64_t framePosition_ = 0;  // of frame_, in frames at rate_
   bool isPositionKnown_ = true;
   bool isOgg_ = false;
+  bool isEndKnown_ = false;
   Span pending_;
   std::vector<float> samples_;
 };
@@ -96,12 +97,17 @@ class Resampler {
   Resampler& operator=(const Resampler&) = delete;
 
   int inputRate() const { return inputRate_; }
-  Span convert(Span input);
+  /** False when FFmpeg can not do it. */
+  bool convert(Span input, Span& output) { return run(input.samples, input.frames, output); }
   /** The last frames that waited for more input. Nothing may be converted afterwards. */
-  Span finish() { return run(nullptr, 0); }
+  Span finish() {
+    Span output;
+    run(nullptr, 0, output);
+    return output;
+  }
 
  private:
-  Span run(const float* input, int frames);
+  bool run(const float* input, int frames, Span& output);
 
   SwrContext* context_ = nullptr;
   int inputRate_;

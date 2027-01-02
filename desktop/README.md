@@ -16,7 +16,7 @@ Needs macOS on Apple silicon, the Xcode command line tools and JDK 25.
 - **Kotlin and Compose, compiled to a native image.** SimpMusic, the largest Kotlin music player, moved its desktop app from Compose on the JVM to Rust: [1.5 GB of memory with a song playing became about 200 MB](https://github.com/maxrave-dev/SimpMusic#desktop-app). [Nucleus measured](https://nucleusframework.dev/en/docs/performance/benchmarks) the same Compose app at 616-695 MB on the JVM and 269-326 MB as a GraalVM native image, next to 268 MB for SwiftUI. So the JVM is only for development.
 - **Nucleus instead of AWT** for the window, the traffic lights, Now Playing and media keys. It stops drawing when the window is hidden.
 - **Our own engine in C++**: FFmpeg decodes, our mixer does gapless, crossfade, ReplayGain and the equalizer, miniaudio plays. One libmpv can't crossfade and has no hook for our equalizer, GStreamer is heavy, and the Rust decoders lack Opus.
-- **The window server moves the seek bar.** A window that draws with Metal holds 140-250 MB of the graphics driver until a second after its last frame (on an M5 Max), even if all it draws is a wave. So while a song plays the window draws nothing, and Core Animation layers show the seek bar and the time (`ui/components/SystemLayers.kt`).
+- **The window server moves the seek bar.** A window that draws with Metal holds at least 136 MB of the graphics driver until a second after its last frame (on an M5 Max), even if all it draws is a wave. So while a song plays the window draws nothing, and Core Animation layers show the seek bar and the time (`ui/components/SystemLayers.kt`).
 - **A song on a server is a file that is still being written.** The system's own network stack (NSURLSession: its certificates, proxies and VPNs, and no TLS of our own) copies it to the disk while FFmpeg reads the same file on a thread per song. What the decoder waits for is asked for first, and a lost connection goes on where it broke off. FFmpeg's own HTTPS knows neither the proxies nor a cache, and would block the engine. `native/build.sh stress thread` also plays from a bad server.
 - **Nothing is sent without being asked for.** Looking for missing lyrics at [LRCLIB](https://lrclib.net) is off until somebody switches it on in the settings, because the server learns the names of the songs. A search by hand sends the words in its field. What is found stays in the data folder of the app, in `lyrics`.
 - **Shared code is compiled from the Android source tree** (`sharedSources` in `build.gradle.kts`), not copied.
@@ -45,26 +45,32 @@ The trial fails if the native app can't keep these with a real library:
 
 | | Limit | Measured in the real window |
 |---|---|---|
-| Memory (physical footprint), playing, after scrolling the library | 250 MB | 117 MB on songs, 185 MB after scrolling everything |
-| CPU, paused or stopped | 0 % | 0 % paused |
-| CPU, playing, window hidden | 2 % of one core | not measured |
-| CPU, playing, window visible | 10 % of one core | 0.5-1.4 % |
-| Start to first frame | 500 ms | 326 ms, but 650-810 ms at the first launch of a new build |
-| App size | 120 MB | 88 MB |
-| Scrolling the song list | no frame over 16.7 ms, 95 % under 8.3 ms | not measured in the window |
+| Memory (physical footprint), a song playing, 30 s after two minutes of use | 150 MB | 91 MB at 1280x820, 162 MB at 2056x1290 |
+| Its peak in those two minutes | 300 MB | 427 MB and 509 MB |
+| CPU, paused or stopped | 0 % | 0.0 % |
+| CPU, playing, window hidden | 2 % of one core | 0.7 % |
+| CPU, playing, window visible | 10 % of one core | 0.6-0.8 %, and 13 % while the pointer rests on the seek bar |
+| Start to first frame | 250 ms | 214 ms without a Dock icon, about 240 ms with one, 800-1100 ms at the first launch of a new build |
+| App size | 120 MB | 93 MB |
+| Scrolling songs and albums at 120 Hz | 95 % of the frames within 8.3 ms | 95 % do, 2-4 % come one refresh late |
 
-M5 Max, 926 songs, 2 January 2027. While the window draws, as in scrolling or at the start, memory goes up to about 500 MB and comes back within seconds. Part of the low numbers comes from `MallocSpaceEfficient=1`: freed pages no longer count, although macOS takes them back only when it needs them.
+M5 Max, 926 songs, points at two pixels each, 2 January 2027, from `tools/measure.sh`. What is behind the numbers:
+
+- While a window draws, the graphics driver holds 136 MB for render passes, whatever they draw, until a second after the last one. A blit encoder takes another 105 MB, so there is none: `native/src/graphics.mm` makes render passes of Skia's uploads. That file also keeps two drawables instead of three and, at rest, only the one on the screen. It changes methods of Metal at run time, because neither Skia nor Nucleus has a setting for this. `native/build.sh uploads` checks on any Mac that the pixels are the same.
+- In a window of 2056x1290 two drawables are 84 MB. With the driver and the 55 MB of the app that makes 275 MB before the first cover, so 300 MB is out of reach there. Layers with transparency cost as much as the area they cover, in every frame: no page, list or window may fade with `alpha`. Draw the colour of the ground over it, or use `CompositingStrategy.ModulateAlpha`.
+- `MallocSpaceEfficient=1` hides memory: pages that were freed once don't count, even when they are used again. Dirty and swapped memory together is 35-40 MB more than the footprint. `tools/measure.sh` prints both.
+- The first launch of a build waits for macOS, which asks Apple about a program without a notarized signature.
 
 ## Measuring
 
 ```sh
-tools/measure.sh                            # the packaged app in its real window, about 90 seconds
+tools/measure.sh                            # two minutes of use in the real window, in two sizes
 perf/build.sh                               # a harness that draws the same content without a window:
 ./gradlew -Pperf createGraalvmNativeDistributable
 perf/run.sh /tmp/index scan=$HOME/Music     # once, songs are only read
 perf/run.sh /tmp/index play wait=8 measure=songs scroll=5 wait=8 measure=after now wait=8 measure=now
 ```
 
-The steps are described in `Trial.kt` and `perf/kotlin/.../Perf.kt`. `PIXELPLAYER_TRACE=1` prints when the start of the app got where.
+The steps are described in `Trial.kt` and `perf/kotlin/.../Perf.kt`. `PIXELPLAYER_TRACE=1` prints when the start of the app got where. `-Psymbols` gives the functions in the native image names for Instruments. Attach it by process id: with `--launch` it may start another copy with the same bundle id.
 
 With synced lyrics on screen every new line is drawn by the window, which brings back the memory of the driver for about a second.

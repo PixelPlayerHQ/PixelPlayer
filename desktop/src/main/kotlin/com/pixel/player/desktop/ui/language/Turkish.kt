@@ -128,6 +128,7 @@ internal object TurkishTexts : Texts() {
     override fun exported(file: String) = "$file kaydedildi"
     override fun cannotReadPlaylist(file: String) = "$file okunamıyor"
     override fun cannotWritePlaylist(file: String) = "$file oraya kaydedilemiyor"
+    override fun cannotPlay(title: String) = "“$title” oynatılamıyor"
 
     override val Search get() = "Ara"
     override val SearchOnline get() = "İnternette ara"

@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.producer
 
 /** Text whose colour is read when it draws. One line with an ellipsis unless [maxLines] says more. */
@@ -26,6 +27,16 @@ fun Label(
 fun Label(text: String, style: TextStyle, color: ColorRole, modifier: Modifier = Modifier, maxLines: Int = 1) {
     Label(text, style, color.producer(), modifier, maxLines)
 }
+
+/** A [Label] whose text dissolves into another one. */
+@Composable
+fun FadingLabel(text: String, style: TextStyle, color: ColorProducer, modifier: Modifier = Modifier) =
+    Swap(text, { _, _ -> TextDissolve }, modifier) { Label(it, style, color) }
+
+private val TextDissolve = SwapMotion(
+    Passage(move = { Motion.fade(90) }, fade = { Motion.fade(90) }),
+    Passage(move = { Motion.fade(90) }, fade = { Motion.fade(90) }),
+)
 
 /** A [Label] for names from the library. When it had to be cut, pointing at it shows all of it. */
 @Composable

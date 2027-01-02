@@ -25,6 +25,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +43,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
@@ -58,11 +61,12 @@ class LibraryImpl internal constructor(
     http: Http = SystemHttp,
     secrets: Secrets = Keychain(),
     reconnectTime: Duration = 5.seconds,
+    dispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) : Library, AutoCloseable {
 
     constructor(directory: Path, probe: MediaProbe) : this(directory, probe, SystemFolderWatcher, 1500.milliseconds)
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
     private val index = LibraryIndex(directory.resolve("library.db"))
     internal val serversImpl = ServersImpl(index, http, secrets, directory.resolve("songs"), scope, ::showServerChange, ::showSource, reconnectTime)
     override val servers: Servers get() = serversImpl
@@ -78,6 +82,9 @@ class LibraryImpl internal constructor(
 
     @Volatile
     private var currentScan: Job? = null
+
+    /** The index and the state change to another source together. */
+    private val sourceLock = Mutex()
 
     private val mutableState = MutableStateFlow(LibraryState())
     override val state: StateFlow<LibraryState> = mutableState.asStateFlow()
@@ -98,7 +105,7 @@ class LibraryImpl internal constructor(
             mutableState.update { it.copy(source = source, folders = folders, trackCount = count, favorites = favorites, isReady = true) }
             StartTrace.mark("library")
             watched.value = Watched(folders)
-            if (source != 0L) serversImpl.sync(source)
+            serversImpl.start(source)
             scanRequests.trySend(Unit)
             for (request in scanRequests) {
                 val scan = launch { scan() }
@@ -179,7 +186,7 @@ class LibraryImpl internal constructor(
     }
 
     /** Everything that is shown is about [source] from now on. */
-    private suspend fun showSource(source: Long) {
+    private suspend fun showSource(source: Long): Unit = sourceLock.withLock {
         if (source == index.source) return
         index.servers.setShown(source)
         index.source = source

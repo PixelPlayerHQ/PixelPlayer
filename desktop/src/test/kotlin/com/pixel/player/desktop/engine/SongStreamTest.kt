@@ -86,6 +86,21 @@ class SongStreamTest {
     }
 
     @Test
+    fun `an Ogg song plays to its end when nobody knows how long it is`() {
+        for ((name, options) in listOf("song.opus" to arrayOf("-c:a", "libopus"), "song.ogg" to arrayOf("-c:a", "vorbis", "-strict", "-2"))) {
+            val expected = TestAudio.decode(make(name, NOISE, 5, *options), 48_000)
+            server.hasRanges = false
+            server.hasLength = false
+            NativeAudioEngine.offline(48_000).use { engine ->
+                engine.play(source(1, name))
+                val played = engine.take(expected.size / 2 + 4_800)
+                val length = (played.indexOfLast { it != 0f } + 1) / 2
+                assertWithMessage(name).that(length).isIn(expected.size / 2 - 480..expected.size / 2 + 480)
+            }
+        }
+    }
+
+    @Test
     fun `a jump loads the new place first and lands on the very sample`() {
         for ((name, options) in listOf(
             "song.flac" to emptyArray(),

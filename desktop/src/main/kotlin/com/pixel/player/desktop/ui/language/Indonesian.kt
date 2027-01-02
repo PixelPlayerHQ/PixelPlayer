@@ -127,6 +127,7 @@ internal object IndonesianTexts : Texts() {
     override fun exported(file: String) = "$file disimpan"
     override fun cannotReadPlaylist(file: String) = "Tidak dapat membaca $file"
     override fun cannotWritePlaylist(file: String) = "Tidak dapat menyimpan $file di sana"
+    override fun cannotPlay(title: String) = "Tidak dapat memutar “$title”"
 
     override val Search get() = "Cari"
     override val SearchOnline get() = "Cari online"

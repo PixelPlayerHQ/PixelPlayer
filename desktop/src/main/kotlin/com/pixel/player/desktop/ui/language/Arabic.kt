@@ -129,6 +129,7 @@ internal object ArabicTexts : Texts() {
     override fun exported(file: String) = "تم حفظ $file"
     override fun cannotReadPlaylist(file: String) = "تعذرت قراءة $file"
     override fun cannotWritePlaylist(file: String) = "تعذر حفظ $file هناك"
+    override fun cannotPlay(title: String) = "تعذر تشغيل «$title»"
 
     override val Search get() = "بحث"
     override val SearchOnline get() = "البحث عبر الإنترنت"

@@ -127,6 +127,7 @@ internal object VietnameseTexts : Texts() {
     override fun exported(file: String) = "Đã lưu $file"
     override fun cannotReadPlaylist(file: String) = "Không thể đọc $file"
     override fun cannotWritePlaylist(file: String) = "Không thể lưu $file tại đó"
+    override fun cannotPlay(title: String) = "Không thể phát “$title”"
 
     override val Search get() = "Tìm kiếm"
     override val SearchOnline get() = "Tìm trên mạng"

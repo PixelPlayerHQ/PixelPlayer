@@ -130,6 +130,7 @@ internal object SlovakTexts : Texts() {
     override fun exported(file: String) = "Uložené: $file"
     override fun cannotReadPlaylist(file: String) = "Súbor $file sa nedá prečítať"
     override fun cannotWritePlaylist(file: String) = "Súbor $file sa tam nedá uložiť"
+    override fun cannotPlay(title: String) = "Skladba „$title“ sa nedá prehrať"
 
     override val Search get() = "Hľadať"
     override val SearchOnline get() = "Hľadať na internete"

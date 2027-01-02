@@ -44,7 +44,7 @@ fun TimeLabel(
     fun DrawScope.drawTime(layout: TextLayoutResult, color: Color) {
         drawText(layout, color, Offset(if (isEndAligned) size.width - layout.size.width else 0f, 0f))
     }
-    val handover = rememberHandover(clock, { if (clock.isRunning && !clock.isScrubbing) SteadyLook(background(), color(), style) else null }) { look ->
+    val handover = rememberHandover(clock, { if (clock.isRunning && !clock.isScrubbing && !clock.isGliding) SteadyLook(background(), color(), style) else null }) { look ->
         while (true) {
             val position = clock.now()
             val layout = measurer.measure(Strings.time(position / 1000 * 1000), style)

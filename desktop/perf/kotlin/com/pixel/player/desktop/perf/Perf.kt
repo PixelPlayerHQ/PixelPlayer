@@ -10,9 +10,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.pollSystemTheme
 import com.pixel.player.desktop.AppGraph
+import com.pixel.player.desktop.Graphics
 import com.pixel.player.desktop.StartTrace
 import com.pixel.player.desktop.Trial
-import com.pixel.player.desktop.limitGraphicsMemory
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppTheme
 import com.pixel.player.desktop.ui.components.LocalSystemLayers
@@ -44,13 +44,13 @@ import kotlinx.coroutines.launch
  *                    the pointer, in dp
  *     film=900,1560,760,60 cut=a.png
  *                    every frame of this part of the screen in between, in pixels, below each other
- *     size=1100,760  the size of the window, in dp
+ *     window=1100,760  the size of the window, in dp
  *     sleep=300      waits milliseconds, for the steps between film and cut
  *     hold           keeps the process until it is killed, for footprint and vmmap
  */
 fun main(args: Array<String>) {
     mark("main")
-    limitGraphicsMemory()
+    Graphics.prepareInBackground()
     // From here on as in nucleusApplication, up to the first window.
     System.load(checkNotNull(System.getenv("PERF_LIBRARY")))
     System.getenv("PERF_ALLOCATIONS")?.let { PerfNative.trackMetal(prints = it == "print") }
@@ -118,7 +118,7 @@ private class Run(private val scope: CoroutineScope) {
                 "menu" -> app.menus.open(Rect.Zero, emptyList())
                 "close" -> app.menus.dismiss()
                 "snapshot" -> PerfNative.snapshot(window.view, value)
-                "size" -> value.split(',').map(String::toInt).let { (width, height) -> window.resize(width, height) }
+                "window" -> value.split(',').map(String::toInt).let { (width, height) -> window.resize(width, height) }
                 "sleep" -> delay(value.toLong().milliseconds)
                 "move" -> {
                     val (x, y) = value.split(',').map(String::toFloat)

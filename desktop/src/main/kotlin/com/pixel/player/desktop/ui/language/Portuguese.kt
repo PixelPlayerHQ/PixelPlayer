@@ -128,6 +128,7 @@ internal object PortugueseTexts : Texts() {
     override fun exported(file: String) = "$file salvo"
     override fun cannotReadPlaylist(file: String) = "Não é possível ler $file"
     override fun cannotWritePlaylist(file: String) = "Não é possível salvar $file nesse local"
+    override fun cannotPlay(title: String) = "Não é possível reproduzir “$title”"
 
     override val Search get() = "Buscar"
     override val SearchOnline get() = "Buscar na internet"

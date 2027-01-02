@@ -23,6 +23,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.ResolvedTextDirection
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.Motion
@@ -64,7 +66,9 @@ fun PlayingTitle(
 ) {
     val layers = LocalSystemLayers.current
     val measurer = rememberTextMeasurer(cacheSize = 1)
-    val textStyle = style.forWindow()
+    val windowStyle = style.forWindow()
+    // From its own start, whichever way the window runs: that is where it begins to move.
+    val textStyle = remember(windowStyle) { windowStyle.copy(textDirection = TextDirection.Content, textAlign = TextAlign.Start) }
     val title = remember(songKey, text, textStyle, rank) { TitleState(rank) }
     val cut = remember { CutNames() }
     val interactions = remember { MutableInteractionSource() }

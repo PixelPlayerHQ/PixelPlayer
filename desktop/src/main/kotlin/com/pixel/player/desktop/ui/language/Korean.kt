@@ -127,6 +127,7 @@ internal object KoreanTexts : Texts() {
     override fun exported(file: String) = "$file 저장됨"
     override fun cannotReadPlaylist(file: String) = "$file 파일을 읽을 수 없습니다"
     override fun cannotWritePlaylist(file: String) = "해당 위치에 $file 파일을 저장할 수 없습니다"
+    override fun cannotPlay(title: String) = "‘$title’ 곡을 재생할 수 없습니다"
 
     override val Search get() = "검색"
     override val SearchOnline get() = "온라인에서 검색"

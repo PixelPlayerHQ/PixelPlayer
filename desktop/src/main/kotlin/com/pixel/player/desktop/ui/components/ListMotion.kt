@@ -13,15 +13,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.AnimatedFloat
+import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.theme.producer
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 
 /**
  * What the rows of a list do when its content changes: one that comes, goes or changes its place by
- * up to two rows moves the others along, anything more dissolves. Put [list] on the list and [row]
+ * up to two rows moves the others along, anything more comes out of the ground. Put [list] on the list and [row]
  * on each row, whose key has to stay the same.
  */
 @Stable
@@ -30,7 +35,7 @@ class ListMotion internal constructor() {
     private var isSmall by mutableStateOf(true)
     private var moveMs = MOVE
 
-    val list: Modifier = Modifier.graphicsLayer { alpha = light.value }
+    fun list(ground: ColorProducer): Modifier = Modifier.veiled(ground) { light.value }
 
     @Composable
     fun row(scope: LazyItemScope): Modifier = with(scope) {
@@ -53,9 +58,9 @@ class ListMotion internal constructor() {
         return isSmall
     }
 
-    internal suspend fun dissolve() {
+    internal suspend fun dissolve(ms: Int) {
         light.snapTo(0f)
-        light.animateTo(1f, Motion.fade(105))
+        light.animateTo(1f, Motion.fade(ms))
     }
 
     private companion object {
@@ -66,12 +71,25 @@ class ListMotion internal constructor() {
 
 /** [keys] are those of all rows, in their order. */
 @Composable
-fun rememberListMotion(list: LazyListState, keys: List<Any>, moveMs: Int = 155): ListMotion {
+fun rememberListMotion(list: LazyListState, keys: List<Any>, moveMs: Int = 155, dissolveMs: Int = 105): ListMotion {
     val motion = remember(list) { ListMotion() }
     val before = remember(list) { arrayOf(keys) }
     val isSmall = remember(list, keys) { motion.isSmallStep(list, before[0], keys, moveMs).also { before[0] = keys } }
-    LaunchedEffect(motion, keys) { if (!isSmall) motion.dissolve() }
+    LaunchedEffect(motion, keys) { if (!isSmall) motion.dissolve(dissolveMs) }
     return motion
+}
+
+/** For what comes up a little in an empty place, such as the message that there is nothing. */
+@Composable
+internal fun appearing(ground: ColorRole, rise: Dp = 4.dp, ms: Int = 125): Modifier {
+    val color = ground.producer()
+    val light = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
+    val way = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        launch { way.animateTo(1f, Motion.enter(ms)) }
+        light.animateTo(1f, Motion.fade(ms))
+    }
+    return Modifier.veiled(color, rise) { light.value }.graphicsLayer { translationY = rise.toPx() * (1f - way.value) }
 }
 
 /**
@@ -86,21 +104,22 @@ class Entrance internal constructor(hasEntered: Boolean) {
     internal val time = AnimatedFloat(if (hasEntered) END else 0f)
 
     /** For the row or the group at [index]. */
-    fun row(index: Int): Modifier {
+    fun row(index: Int, ground: ColorProducer): Modifier {
         if (index >= ROWS || isOver) return Modifier
-        return Modifier.graphicsLayer {
-            val linear = ((time.value - index * STEP) / LENGTH).coerceIn(0f, 1f)
+        return Modifier.veiled(ground, RISE) { lightOf(index) }.graphicsLayer {
             // Fast at first, like the curve of everything that comes in.
-            val fraction = 1f - (1f - linear) * (1f - linear) * (1f - linear)
-            alpha = linear
-            translationY = 5.dp.toPx() * (1f - fraction)
+            val left = 1f - lightOf(index)
+            translationY = RISE.toPx() * left * left * left
         }
     }
+
+    private fun lightOf(index: Int) = ((time.value - index * STEP) / LENGTH).coerceIn(0f, 1f)
 
     internal companion object {
         const val ROWS = 5
         const val STEP = 14f
         const val LENGTH = 125f
+        val RISE = 5.dp
         const val END = (ROWS - 1) * STEP + LENGTH
     }
 }

@@ -16,9 +16,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.pixel.player.desktop.player.Player
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -34,8 +41,24 @@ class PlaybackClock(private val player: Player) {
     private var playedMs by mutableLongStateOf(0L)
     private var scrubMs by mutableLongStateOf(NONE)
 
-    /** What to show: where the thumb is held during a drag, else where playback is. */
-    val positionMs: Long get() = if (scrubMs != NONE) scrubMs else playedMs
+    /** From 1 to 0 after a jump, while the thumb goes from [glideMs] away from the song to where that is. */
+    private val glide = AnimatedFloat(0f)
+    private var glideMs = 0L
+    private var glides by mutableIntStateOf(0)
+    private var itemKey = player.state.value.currentKey
+    private var seenJump = player.jumps.value
+
+    /** True while the thumb is on its way to where the song jumped. */
+    var isGliding by mutableStateOf(false)
+        private set
+
+    /** What to show: where the thumb is held during a drag or on its way to, else where playback is. */
+    val positionMs: Long
+        get() = when {
+            scrubMs != NONE -> scrubMs
+            isGliding -> playedMs + (glideMs * glide.value).toLong()
+            else -> playedMs
+        }
 
     /** True while a person holds the thumb. */
     val isScrubbing: Boolean get() = scrubMs != NONE
@@ -55,9 +78,13 @@ class PlaybackClock(private val player: Player) {
     var isRunning by mutableStateOf(false)
         private set
 
+    /** The [run] that counts. When two windows change places, the old one ends after the new one began. */
+    private var runs = 0
+
     /** How many elements draw themselves anew for this clock. */
     private var watchers by mutableIntStateOf(0)
     private var waveMovedAt = 0L
+    private var sampledAt = System.nanoTime()
 
     fun addWatcher() {
         watchers++
@@ -67,11 +94,21 @@ class PlaybackClock(private val player: Player) {
         watchers--
     }
 
-    fun sample() {
-        playedMs = player.positionMs()
+    /** The song with [key] plays from now on. Whether its start or its jump is heard of first, nothing glides to it. */
+    fun start(key: Long?) {
+        if (key != itemKey) {
+            itemKey = key
+            isGliding = false
+        }
+        sample()
     }
 
-    /** [positionMs] at this moment, also when nothing watches. */
+    fun sample() {
+        playedMs = player.positionMs()
+        sampledAt = System.nanoTime()
+    }
+
+    /** Where the song is at this moment, also when nothing watches, or where the thumb is held. */
     fun now(): Long = if (scrubMs != NONE) scrubMs else player.positionMs()
 
     /** [wave] at this moment, also when nothing watches. */
@@ -97,15 +134,53 @@ class PlaybackClock(private val player: Player) {
     }
 
     fun cancelScrub() {
+        val from = positionMs
         scrubMs = NONE
+        glideFrom(from, player.positionMs())
     }
 
     fun seekTo(positionMs: Long) {
+        val from = if (isGliding) this.positionMs else now()
         player.seekTo(positionMs)
-        playedMs = positionMs
+        seenJump = player.jumps.value
         scrubMs = NONE
+        glideFrom(from, positionMs)
         seeks++
     }
+
+    private fun glideFrom(from: Long, to: Long) {
+        playedMs = to
+        glideMs = from - to
+        glide.snapTo(1f)
+        isGliding = glideMs != 0L && !Motion.isReduced
+        glides++
+    }
+
+    /** Takes the thumb to where the song jumped, also when something else than this clock made it jump. */
+    suspend fun followJumps() = coroutineScope {
+        launch {
+            player.jumps.collect { jump ->
+                if (jump == seenJump) return@collect
+                seenJump = jump
+                val state = player.state.value
+                val to = player.positionMs()
+                // Another song starts at its start and not where the one before was.
+                if (state.currentKey != itemKey) glideFrom(to, to) else glideFrom(if (isGliding) positionMs else expected(), to)
+                itemKey = state.currentKey
+                seeks++
+            }
+        }
+        snapshotFlow { glides }.collectLatest {
+            if (!isGliding) return@collectLatest
+            val duration = player.state.value.current?.durationMs?.coerceAtLeast(1) ?: return@collectLatest
+            val way = (abs(glideMs).toFloat() / duration).coerceAtMost(1f)
+            glide.animateTo(0f, Motion.move((90 + 95 * sqrt(way)).roundToInt()))
+            isGliding = false
+        }
+    }
+
+    /** Where the song would be without the jump. */
+    private fun expected() = if (isRunning) playedMs + (System.nanoTime() - sampledAt) / 1_000_000 else playedMs
 
     /** Waits for the next seek from this app, or for so long. */
     suspend fun awaitSeek(timeoutMs: Long) {
@@ -120,6 +195,7 @@ class PlaybackClock(private val player: Player) {
 
     suspend fun run() {
         waveMovedAt = withFrameNanos { it }
+        val current = ++runs
         isRunning = true
         try {
             while (true) {
@@ -132,7 +208,7 @@ class PlaybackClock(private val player: Player) {
                 delay(if (Motion.isReduced) STILL_PAUSE_MS else FRAME_PAUSE_MS)
             }
         } finally {
-            isRunning = false
+            if (current == runs) isRunning = false
         }
     }
 
@@ -150,8 +226,9 @@ class PlaybackClock(private val player: Player) {
 @Composable
 fun RunPlaybackClock(clock: PlaybackClock, isPlaying: Boolean, itemKey: Long?) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(clock) { clock.followJumps() }
     LaunchedEffect(clock, isPlaying, itemKey, lifecycle) {
-        clock.sample()
+        clock.start(itemKey)
         if (isPlaying) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { clock.run() }
     }
 }

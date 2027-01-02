@@ -61,14 +61,15 @@ class Notices {
 /** Shows the notice for a while over the lower edge of the library. Time stands still while the pointer or the keyboard is on it. */
 @Composable
 fun NoticeHost(notices: Notices) {
-    val notice = notices.current ?: return
+    val floating = rememberFloating(notices.current, FloatingMotion.Notice) ?: return
+    val notice = floating.value
     val palette = LocalPalette.current
     val interactions = remember(notice) { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
     var isFocused by remember(notice) { mutableStateOf(false) }
     val left = remember(notice) { longArrayOf(if (notice.action == null) PLAIN_MS else ACTION_MS) }
-    LaunchedEffect(notice, isHovered, isFocused) {
-        if (isHovered || isFocused) return@LaunchedEffect
+    LaunchedEffect(notice, isHovered, isFocused, floating.isLeaving) {
+        if (isHovered || isFocused || floating.isLeaving) return@LaunchedEffect
         val start = TimeSource.Monotonic.markNow()
         try {
             delay(left[0])
@@ -80,6 +81,7 @@ fun NoticeHost(notices: Notices) {
     Box(Modifier.fillMaxSize().padding(bottom = LocalMetrics.current.footer + 16.dp), Alignment.BottomCenter) {
         Row(
             Modifier
+                .then(floating.modifier())
                 .hoverable(interactions)
                 .onFocusChanged { isFocused = it.hasFocus }
                 .dropShadow(NoticeShape, NoticeShadow)

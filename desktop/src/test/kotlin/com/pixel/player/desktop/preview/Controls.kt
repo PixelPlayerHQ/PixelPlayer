@@ -72,10 +72,10 @@ fun Controls(app: AppState) {
         }
         listOf(
             "Rest" to Row(),
-            "Hover" to Row(isHovered = true),
-            "Selected" to Row(isSelected = true, joinsBelow = true),
-            "Selected, hover" to Row(isHovered = true, isSelected = true, joinsAbove = true, joinsBelow = true),
-            "Selected, lead" to Row(isSelected = true, isLead = true, joinsAbove = true),
+            "Hover" to Row(hover = 1f),
+            "Selected" to Row(selection = 1f, joinsBelow = true),
+            "Selected, hover" to Row(hover = 1f, selection = 1f, joinsAbove = true, joinsBelow = true),
+            "Selected, lead" to Row(selection = 1f, isLead = true, joinsAbove = true),
         ).let { rows ->
             Column {
                 rows.forEach { (name, state) ->
@@ -89,8 +89,8 @@ fun Controls(app: AppState) {
 }
 
 private class Row(
-    override val isHovered: Boolean = false,
-    override val isSelected: Boolean = false,
+    override val hover: Float = 0f,
+    override val selection: Float = 0f,
     override val isLead: Boolean = false,
     override val joinsAbove: Boolean = false,
     override val joinsBelow: Boolean = false,

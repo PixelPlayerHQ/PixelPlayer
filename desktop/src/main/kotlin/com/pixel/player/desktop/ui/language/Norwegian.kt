@@ -127,6 +127,7 @@ internal object NorwegianTexts : Texts() {
     override fun exported(file: String) = "Lagret $file"
     override fun cannotReadPlaylist(file: String) = "Kan ikke lese $file"
     override fun cannotWritePlaylist(file: String) = "Kan ikke lagre $file der"
+    override fun cannotPlay(title: String) = "Kan ikke spille av «$title»"
 
     override val Search get() = "Søk"
     override val SearchOnline get() = "Søk på nettet"

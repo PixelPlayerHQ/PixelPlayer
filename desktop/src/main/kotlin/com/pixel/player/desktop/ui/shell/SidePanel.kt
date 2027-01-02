@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -52,15 +53,16 @@ import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
-import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.Passage
-import com.pixel.player.desktop.ui.components.PlayingTitle
-import com.pixel.player.desktop.ui.components.Swap
+import com.pixel.player.desktop.ui.components.PlayingText
 import com.pixel.player.desktop.ui.components.SwapMotion
+import com.pixel.player.desktop.ui.components.SwapParts
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.isMirrored
 import com.pixel.player.desktop.ui.components.lerp
+import com.pixel.player.desktop.ui.components.rememberSongDirection
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
 import com.pixel.player.desktop.ui.lyrics.rememberLyrics
@@ -80,26 +82,29 @@ fun SidePanel(app: AppState, tab: PanelTab, modifier: Modifier = Modifier) {
     val reading = remember { AnimatedFloat(if (tab == PanelTab.Lyrics) 1f else 0f) }
     LaunchedEffect(tab) { reading.animateTo(if (tab == PanelTab.Lyrics) 1f else 0f, Motion.move(190)) }
     Box(modifier.clip(RoundedCornerShape(metrics.corner)).drawBehind { drawRect(palette[ColorRole.Dock]) }) {
-        PanelArt(app, track, reading)
-        Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+        PanelArt(app, track, reading, rememberSongDirection(playback))
+        val dock = ColorRole.Dock.producer()
+        // The names lie on the picture. What is below them is large and lies on the plain panel.
+        SwapParts(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown, light, lightAlone ->
+            val names = Modifier.graphicsLayer { alpha = light() }
             Column(Modifier.fillMaxSize()) {
                 when (shown) {
                     PanelTab.Queue -> {
-                        QueueHeader(app, track)
+                        Box(names) { QueueHeader(app, track) }
                         val isNarrow = metrics.isNarrowPanel
                         UpNextHeader(
                             app,
                             Type.UpNext,
-                            Modifier
+                            names
                                 .fillMaxWidth()
                                 .height(if (isNarrow) 41.dp else 48.dp)
                                 .padding(start = if (isNarrow) 16.dp else 20.dp, end = 14.dp),
                         )
-                        QueueList(app, queueSizes(metrics), Modifier.weight(1f).padding(horizontal = 10.dp))
+                        QueueList(app, queueSizes(metrics), Modifier.weight(1f).veiled(dock, light = lightAlone).padding(horizontal = 10.dp))
                     }
                     PanelTab.Lyrics -> {
-                        LyricsHeader(app, track)
-                        LyricsView(app, rememberLyrics(app, track), LyricsStyle.Panel, Modifier.weight(1f).fillMaxWidth())
+                        Box(names) { LyricsHeader(app, track) }
+                        LyricsView(app, rememberLyrics(app, track), LyricsStyle.Panel, Modifier.weight(1f).fillMaxWidth().veiled(dock, light = lightAlone))
                     }
                 }
             }
@@ -119,7 +124,7 @@ private fun panelMotion(from: Dp) = SwapMotion(
 
 /** The cover of the playing song: at the top of the queue, and small beside the title over the lyrics. */
 @Composable
-private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
+private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat, direction: Int) {
     val metrics = LocalMetrics.current
     val palette = LocalPalette.current
     val cover = track?.let(app::coverOf)
@@ -143,6 +148,7 @@ private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
                 if (reading.value < 1f) drawRect(blend, size = size.copy(height = height.toPx()), alpha = 1f - reading.value)
             }
         },
+        direction,
     ) { size ->
         val side = (height * 0.88f).toPx()
         val queue = if (isRound) {
@@ -165,6 +171,7 @@ private val WindowMetrics.isNarrowPanel get() = panel <= 268.dp
 private fun queueSizes(metrics: WindowMetrics): QueueSizes {
     val isNarrow = metrics.isNarrowPanel
     return QueueSizes(
+        ground = ColorRole.Dock,
         row = if (metrics.isWide) 60.dp else if (isNarrow && !metrics.isVeryShort) 49.dp else 52.dp,
         rowRadius = 12.dp,
         rowStart = if (isNarrow) 6.dp else 10.dp,
@@ -264,14 +271,13 @@ private fun PanelTitle(app: AppState, track: Track?, title: TextStyle, artistSiz
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        val playback by app.player.state.collectAsState()
+        Box(Modifier.weight(1f)) {
             if (track != null) {
-                val playback by app.player.state.collectAsState()
-                PlayingTitle(
-                    track.title, playback.currentKey, app.clock,
-                    title, ColorRole.Ink.producer(), rank = 1,
+                PlayingText(
+                    playback, app.clock, title, Type.FooterArtist.copy(fontSize = artistSize.value.sp),
+                    ColorRole.Ink.producer(), ColorRole.Text.producer(), rank = 1,
                 )
-                Label(Strings.artist(track), Type.FooterArtist.copy(fontSize = artistSize.value.sp), ColorRole.Text)
             }
         }
         IconButton(

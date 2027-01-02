@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.lyrics.FollowButton
 import com.pixel.player.desktop.ui.lyrics.LyricsSearchStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
@@ -56,7 +59,7 @@ import com.pixel.player.desktop.ui.shell.outputName
 
 /** The right half: lyrics or the queue on a flat background, with output and volume around it. */
 @Composable
-internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
+internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSizes, door: StageDoor, modifier: Modifier) {
     val palette = LocalPalette.current
     val lyrics = rememberLyrics(app, playback.current)
     // Until a person chooses, a song without lyrics shows the queue. What the song before had stays
@@ -64,18 +67,24 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
     val fitting = remember { arrayOf(PanelTab.Lyrics) }
     if (!lyrics.isLoading) fitting[0] = if (lyrics.isEmpty) PanelTab.Queue else PanelTab.Lyrics
     val tab = app.nowPlayingTab ?: fitting[0]
-    Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage]) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
-        Header(app, playback, tab, sizes)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+    // Nothing says that there are none while the lines of the song before go.
+    val held = remember { arrayOf(lyrics) }
+    if (app.nowPlayingTab != null || !lyrics.isLoading && !lyrics.isEmpty) held[0] = lyrics
+    val lines = held[0]
+    // Below it the library is dark by then.
+    val ground = ColorProducer { palette[ColorRole.Stage].copy(alpha = door.pane.value).compositeOver(palette[ColorRole.Shell]) }
+    Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage], alpha = door.pane.value) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
+        Header(app, playback, tab, sizes, Modifier.veiled(ground) { door.header.value })
+        Box(Modifier.weight(1f).fillMaxWidth().arriving(ground, door.words, door.rise)) {
+            Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize(), ground = ColorRole.Stage) { shown ->
                 when (shown) {
-                    PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
+                    PanelTab.Lyrics -> LyricsView(app, lines, remember(sizes) { lyricsStyle(sizes) })
                     PanelTab.Queue -> StageQueue(app, sizes)
                 }
             }
         }
         Row(
-            Modifier.fillMaxWidth().padding(bottom = sizes.bottom).height(sizes.transport),
+            Modifier.arriving(door.words, door.rise).fillMaxWidth().padding(bottom = sizes.bottom).height(sizes.transport),
             horizontalArrangement = Arrangement.spacedBy(if (sizes.metrics.isMedium) 6.dp else 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -89,11 +98,11 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
 }
 
 @Composable
-private fun Header(app: AppState, playback: PlayerState, tab: PanelTab, sizes: StageSizes) {
+private fun Header(app: AppState, playback: PlayerState, tab: PanelTab, sizes: StageSizes, modifier: Modifier) {
     val text = ColorRole.StageText.producer()
     val fill = ColorRole.StageButton.producer()
     Row(
-        Modifier.fillMaxWidth().height(sizes.header).then(LocalWindowDrag.current),
+        modifier.fillMaxWidth().height(sizes.header).then(LocalWindowDrag.current),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -163,6 +172,7 @@ private fun StageQueue(app: AppState, sizes: StageSizes) {
 }
 
 private fun queueSizes(sizes: StageSizes) = QueueSizes(
+    ground = ColorRole.Stage,
     row = (sizes.height * 0.09f).coerceIn(64.dp, 84.dp),
     rowRadius = 12.dp,
     rowStart = 0.dp,

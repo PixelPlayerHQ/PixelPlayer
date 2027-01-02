@@ -31,9 +31,9 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Glyph
-import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.LeftToRight
+import com.pixel.player.desktop.ui.components.MenuArrow
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.Switch
@@ -113,7 +113,7 @@ private fun PresetRow(app: AppState, equalizer: EqualizerSettings) {
             Alignment.CenterVertically,
         ) {
             Label(active?.label ?: Strings.CustomPreset, Type.Button, text)
-            Icon(Glyph.Down, 18.dp, text)
+            MenuArrow(anchor, 18.dp, text)
         }
         Spacer(Modifier.weight(1f))
         PillButton(Strings.Reset, { choose(MixerPreset.Flat) }, text, glyph = Glyph.Reset, fill = raised)

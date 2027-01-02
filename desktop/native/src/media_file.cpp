@@ -69,10 +69,10 @@ MediaFile::~MediaFile() {
   avio_context_free(&input_);
 }
 
-std::string MediaFile::open(const char* path) {
+std::string MediaFile::open(const char* path, int64_t knownDurationMs) {
   const std::string url = std::string("file:") + path;
   const int result = avformat_open_input(&format_, url.c_str(), nullptr, nullptr);
-  return result < 0 ? errorText(result) : findAudio(0);
+  return result < 0 ? errorText(result) : findAudio(knownDurationMs);
 }
 
 std::string MediaFile::open(RemoteReader& reader) {
@@ -118,34 +118,27 @@ std::string MediaFile::findAudio(int64_t knownDurationMs) {
   if (needsPackets(stream_, format_)) {
     const int result = avformat_find_stream_info(format_, nullptr);
     if (result < 0) return errorText(result);
-    if (format_->duration_estimation_method == AVFMT_DURATION_FROM_BITRATE) {
-      if (input_) {
-        // Measuring would load all of it first.
-        measuredDuration_ = av_rescale_q(knownDurationMs, {1, 1000}, stream_->time_base);
-      } else {
-        measureDuration();
-      }
-    }
+    if (!tellsDuration()) betterDuration_ = av_rescale_q(knownDurationMs, {1, 1000}, stream_->time_base);
   }
   return {};
 }
 
 /**
  * Adds up the packets of a file without a length, like an MP3 without a Xing header. FFmpeg guesses
- * from the first bitrate, which is far off when it varies. Takes some ms for a song.
+ * from the first bitrate, which is far off when it varies.
  */
 void MediaFile::measureDuration() {
+  betterDuration_ = 0;
   AVPacket* packet = av_packet_alloc();
   while (av_read_frame(format_, packet) >= 0) {
-    if (packet->stream_index == stream_->index) measuredDuration_ += packet->duration;
+    if (packet->stream_index == stream_->index) betterDuration_ += packet->duration;
     av_packet_unref(packet);
   }
   av_packet_free(&packet);
-  av_seek_frame(format_, stream_->index, 0, AVSEEK_FLAG_BACKWARD);
 }
 
 int64_t MediaFile::duration(AVRational timeBase) const {
-  int64_t duration = measuredDuration_ > 0 ? measuredDuration_ : stream_->duration;
+  int64_t duration = betterDuration_ > 0 ? betterDuration_ : stream_->duration;
   if (duration <= 0) return std::max<int64_t>(0, av_rescale_q(format_->duration, AV_TIME_BASE_Q, timeBase));
   // These two count what the encoder put before the first sample.
   if (stream_->codecpar->codec_id == AV_CODEC_ID_OPUS) {

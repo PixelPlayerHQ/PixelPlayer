@@ -229,9 +229,10 @@ private class SystemLayer(
         withContext(NonCancellable) {
             clock.catchUp()
             handover.isOver = false
-            // The next frame draws what changed. When the one after it begins, that is on the screen.
+            // The next frame draws what changed. After a rest it can still be on its way to the screen
+            // when the one after it begins, so that one has to pass too.
             // An element that moved was drawn anew by the frame that moved it.
-            repeat(if (handover.place == shownAt) 2 else 1) { withFrameNanos {} }
+            repeat(if (handover.place == shownAt) 3 else 1) { withFrameNanos {} }
             remove()
         }
     }

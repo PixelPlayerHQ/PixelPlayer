@@ -172,6 +172,7 @@ private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
     val columns = ((available + style.gap) / (style.smallest + style.gap)).toInt().coerceAtLeast(1)
     val tile = (available - style.gap * (columns - 1)) / columns
     val entrance = rememberEntrance(isLoaded = true)
+    val surface = ColorRole.Surface.producer()
     LazyVerticalGrid(
         GridCells.Fixed(columns),
         Modifier.fillMaxSize(),
@@ -181,7 +182,7 @@ private fun AlbumGrid(app: AppState, albums: List<Album>, isSmall: Boolean) {
         verticalArrangement = Arrangement.spacedBy(style.rowGap),
     ) {
         itemsIndexed(albums, key = { _, album -> album.id }, contentType = { _, _ -> 0 }) { index, album ->
-            AlbumTile(app, album, tile, style, if (index < columns) entrance.row(0) else Modifier)
+            AlbumTile(app, album, tile, style, if (index < columns) entrance.row(0, surface) else Modifier)
         }
     }
 }

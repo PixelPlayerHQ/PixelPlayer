@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.graphics.asComposeShader
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.InputMode
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.offset
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.PlaybackClock
 import com.pixel.player.desktop.ui.Strings
@@ -81,12 +84,14 @@ data class SeekBarSize(
     val track: Dp = 4.dp,
     val thumb: Dp = 12.dp,
     val hoveredThumb: Dp = 15.dp,
+    val heldThumb: Dp = 17.dp,
     /** Stretches the wave and its line vertically. */
     val waveScale: Float = 1f,
 )
 
 /**
- * The wavy progress bar. The wave moves only while [isPlaying]; paused, the played part is straight.
+ * The wavy progress bar. The wave moves only while [isPlaying]; paused, it lies down and the played
+ * part is straight. A click sends the thumb there, a drag holds it.
  * [background] is the plain colour behind it.
  */
 @Composable
@@ -103,21 +108,26 @@ fun SeekBar(
     val isHovered by interactions.collectIsHoveredAsState()
     val isFocused by interactions.collectIsFocusedAsState()
     val inputMode = LocalInputModeManager.current
-    var isDragged by remember { mutableStateOf(false) }
+    var isHeld by remember { mutableStateOf(false) }
     val pointerX = remember { mutableFloatStateOf(0f) }
     val thumb = animateFloatAsState(
-        (if (isHovered || isDragged) size.hoveredThumb else size.thumb).value,
-        if (isHovered || isDragged) Motion.react else Motion.travel,
+        (if (isHeld) size.heldThumb else if (isHovered) size.hoveredThumb else size.thumb).value,
+        if (isHovered || isHeld) Motion.react else Motion.travel,
     )
-    val outset = with(LocalDensity.current) { ceil(size.thumb.toPx() / 2).toInt() }
+    // The height of the wave, from none to all of it.
+    val swing = remember { AnimatedFloat(if (isPlaying) 1f else 0f) }
+    LaunchedEffect(isPlaying) { swing.animateTo(if (isPlaying) 1f else 0f, Motion.move(if (isPlaying) 150 else 115)) }
+    val outset = with(LocalDensity.current) { ceil(size.hoveredThumb.toPx() / 2).toInt() }
     val handover = rememberHandover(
         clock,
         look = {
-            val isAtRest = !isHovered && !isDragged && thumb.value == size.thumb.value &&
+            // Also under a pointer that stands still, as it may do for hours.
+            val rest = if (isHovered) size.hoveredThumb else size.thumb
+            val isAtRest = !isHeld && thumb.value == rest.value && swing.value == 1f && !clock.isGliding &&
                 !(isFocused && inputMode.inputMode == InputMode.Keyboard)
-            if (isPlaying && clock.isRunning && durationMs > 0 && isAtRest) SteadyLook(background(), color(), durationMs) else null
+            if (isPlaying && clock.isRunning && durationMs > 0 && isAtRest) SteadyLook(background(), color(), BarLook(durationMs, rest)) else null
         },
-    ) { look -> showPlaying(clock, durationMs, size, look, outset) }
+    ) { look -> showPlaying(clock, size, look, outset) }
     Spacer(
         modifier
             .height(size.height)
@@ -145,8 +155,8 @@ fun SeekBar(
                 if (event.type == KeyEventType.KeyDown) clock.seekBy(delta)
                 true
             }
-            .then(if (isHovered || isDragged) Modifier.seekTime(pointerX, durationMs, size.hoveredThumb) else Modifier)
-            .ownLayer(horizontal = size.hoveredThumb / 2 + FOCUS_ROOM, vertical = FOCUS_ROOM)
+            .then(if (isHovered || isHeld) Modifier.seekTime(pointerX, durationMs, size.hoveredThumb) else Modifier)
+            .ownLayer(horizontal = size.heldThumb / 2 + FOCUS_ROOM, vertical = FOCUS_ROOM)
             .then(handover.modifier(outset))
             .hoverable(interactions)
             .focusable(interactionSource = interactions)
@@ -161,14 +171,17 @@ fun SeekBar(
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
-                    isDragged = true
-                    clock.scrubTo(positionAt(down.position.x))
+                    isHeld = true
+                    var x = down.position.x
+                    var isDragged = false
                     val isReleased = drag(down.id) { change ->
                         change.consume()
-                        clock.scrubTo(positionAt(change.position.x))
+                        x = change.position.x
+                        isDragged = isDragged || abs(x - down.position.x) >= DRAG_SLOP.toPx()
+                        if (isDragged) clock.scrubTo(positionAt(x))
                     }
-                    isDragged = false
-                    if (isReleased) clock.seekTo(clock.positionMs) else clock.cancelScrub()
+                    isHeld = false
+                    if (isReleased) clock.seekTo(positionAt(x)) else if (isDragged) clock.cancelScrub()
                 }
             }
             .drawWithCache {
@@ -184,6 +197,8 @@ fun SeekBar(
                 val end = this.size.width
                 val gap = TRACK_GAP.toPx()
                 val dot = END_DOT.toPx() / 2
+                val path = Path()
+                val stroke = Stroke(WAVE_STROKE.toPx() * size.waveScale)
                 onDrawBehind {
                     val tint = color()
                     val position = if (handover.isOver) Snapshot.withoutReadObservation { clock.now() } else clock.positionMs
@@ -197,7 +212,13 @@ fun SeekBar(
                         alpha = REMAINING_ALPHA,
                     )
                     drawCircle(tint, dot, Offset(end - 1.dp.toPx() - dot, middle))
-                    if (isPlaying) {
+                    val swing = swing.value
+                    if (swing > 0f && swing < 1f) {
+                        val shift = (if (handover.isOver) Snapshot.withoutReadObservation { clock.waveNow() } else clock.wave) * wavelength
+                        path.rewind()
+                        path.addWave(wavelength, played + shift, WAVE_SWING * size.waveScale * swing)
+                        clipRect(0f, 0f, played, this.size.height) { translate(-shift, middle) { drawPath(path, tint, style = stroke) } }
+                    } else if (swing >= 1f) {
                         if (waveTint != tint) {
                             waveTint = tint
                             waveFilter = ColorFilter.tint(tint)
@@ -219,8 +240,12 @@ fun SeekBar(
     )
 }
 
+/** What of the bar doesn't change with its colours. */
+private data class BarLook(val durationMs: Long, val thumb: Dp)
+
 /** The same picture as above in layers, which the window server moves to the end of the song by itself. */
-private suspend fun LayerScope.showPlaying(clock: PlaybackClock, durationMs: Long, sizes: SeekBarSize, look: SteadyLook, outset: Int) {
+private suspend fun LayerScope.showPlaying(clock: PlaybackClock, sizes: SeekBarSize, look: SteadyLook, outset: Int) {
+    val (durationMs, thumbSize) = look.content as BarLook
     val end = size.width - outset * 2
     val middle = size.height / 2
     val dot = END_DOT.toPx() / 2
@@ -243,7 +268,7 @@ private suspend fun LayerScope.showPlaying(clock: PlaybackClock, durationMs: Lon
     }
 
     val thumb = child(3)
-    val radius = sizes.thumb.toPx() / 2
+    val radius = thumbSize.toPx() / 2
     val thumbSide = ceil(radius).toInt() * 2 + 2
     image(thumb, thumbSide, thumbSide) { drawCircle(look.color, radius) }
 
@@ -311,7 +336,7 @@ private fun Density.waveBrush(wavelength: Float, height: Int, stroke: Float, sca
             translate(0f, height / 2f)
             scale(1f, scaleY, Offset.Zero)
         }) {
-            drawPath(wavePath(width.toFloat()), Color.White, style = Stroke(stroke))
+            drawPath(Path().apply { addWave(width.toFloat(), width.toFloat(), WAVE_SWING) }, Color.White, style = Stroke(stroke))
         }
     }
     val shader = tile.asSkiaBitmap().setImmutable().makeShader(
@@ -323,19 +348,25 @@ private fun Density.waveBrush(wavelength: Float, height: Int, stroke: Float, sca
     return ShaderBrush(shader.asComposeShader())
 }
 
-/** Half waves of a quarter of their length in height, from before the start to after the end of one wavelength. */
-private fun wavePath(wavelength: Float) = Path().apply {
+/** Half waves as high as [swing] of their length, from before the start to after [end]. */
+private fun Path.addWave(wavelength: Float, end: Float, swing: Float) {
     val half = wavelength / 2
     var direction = 1f
-    moveTo(-half, 0f)
-    repeat(4) {
+    var x = -half
+    moveTo(x, 0f)
+    while (x < end + half) {
         // A quadratic curve reaches half the height of its control point.
-        relativeQuadraticTo(half / 2, direction * half * 6f / 13f, half, 0f)
+        relativeQuadraticTo(half / 2, direction * half * swing, half, 0f)
         direction = -direction
+        x += half
     }
 }
 
 const val SEEK_STEP_MS = 5_000L
+
+/** Of half a wave, twice as high as the wave gets. */
+private const val WAVE_SWING = 6f / 13f
+private val DRAG_SLOP = 3.dp
 private const val CHECK_MS = 1_000L
 private const val MAX_DRIFT_MS = 150L
 private const val REMAINING_ALPHA = 0.26f

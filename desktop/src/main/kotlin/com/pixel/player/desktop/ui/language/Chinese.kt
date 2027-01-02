@@ -128,6 +128,7 @@ internal object ChineseTexts : Texts() {
     override fun exported(file: String) = "已保存 $file"
     override fun cannotReadPlaylist(file: String) = "无法读取 $file"
     override fun cannotWritePlaylist(file: String) = "无法将 $file 保存到该位置"
+    override fun cannotPlay(title: String) = "无法播放“$title”"
 
     override val Search get() = "搜索"
     override val SearchOnline get() = "在线搜索"

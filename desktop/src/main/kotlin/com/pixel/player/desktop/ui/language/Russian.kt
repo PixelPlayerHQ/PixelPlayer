@@ -129,6 +129,7 @@ internal object RussianTexts : Texts() {
     override fun exported(file: String) = "Файл $file сохранён"
     override fun cannotReadPlaylist(file: String) = "Не удалось прочитать $file"
     override fun cannotWritePlaylist(file: String) = "Не удалось сохранить $file в этом месте"
+    override fun cannotPlay(title: String) = "Не удалось воспроизвести «$title»"
 
     override val Search get() = "Найти"
     override val SearchOnline get() = "Искать в интернете"

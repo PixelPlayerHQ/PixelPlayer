@@ -18,6 +18,9 @@ fun LeftToRight(content: @Composable () -> Unit) =
 
 internal val LayoutDirection.isMirrored get() = this == LayoutDirection.Rtl
 
+/** Turns a way towards the end of a line into one to the right: -1 in a mirrored window. */
+internal val LayoutDirection.forward get() = if (isMirrored) -1 else 1
+
 /** The left edge of something [width] wide that is [distance] away from where a line begins. */
 internal fun DrawScope.fromStart(distance: Float, width: Float): Float =
     if (layoutDirection.isMirrored) size.width - distance - width else distance

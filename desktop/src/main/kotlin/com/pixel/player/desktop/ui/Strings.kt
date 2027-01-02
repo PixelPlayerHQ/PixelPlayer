@@ -169,6 +169,7 @@ open class Texts {
     open fun exported(file: String) = "Saved $file"
     open fun cannotReadPlaylist(file: String) = "Can’t read $file"
     open fun cannotWritePlaylist(file: String) = "Can’t save $file there"
+    open fun cannotPlay(title: String) = "“$title” can’t be played"
 
     open val Search get() = "Search"
     open val SearchOnline get() = "Search online"

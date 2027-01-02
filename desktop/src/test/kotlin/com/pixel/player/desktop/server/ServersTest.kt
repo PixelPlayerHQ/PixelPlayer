@@ -20,10 +20,15 @@ import kotlin.io.path.createDirectories
 import kotlin.io.path.readBytes
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -54,8 +59,30 @@ class ServersTest {
         jellyfin.close()
     }
 
-    private fun open(name: String = "data") =
-        LibraryImpl(temp.resolve(name), FakeProbe(), SystemFolderWatcher, settleTime = 50.milliseconds, SystemHttp, secrets, reconnectTime = 300.milliseconds)
+    private fun open(name: String = "data", dispatcher: CoroutineDispatcher = Dispatchers.Default) =
+        LibraryImpl(temp.resolve(name), FakeProbe(), SystemFolderWatcher, settleTime = 50.milliseconds, SystemHttp, secrets, reconnectTime = 300.milliseconds, dispatcher)
+
+    /** Runs [action] after each possible number of steps of the start, the rest of which comes later. */
+    private suspend fun duringStart(action: suspend (LibraryImpl) -> Unit, check: suspend (LibraryImpl) -> Unit) {
+        for (steps in 0..MAX_START_STEPS) {
+            val dispatcher = HeldDispatcher()
+            open("start$steps", dispatcher).use { library ->
+                val isStarting = (1..steps).all { dispatcher.step() }
+                coroutineScope {
+                    val acting = launch(Dispatchers.IO) { action(library) }
+                    // It may have to wait for the start.
+                    withTimeoutOrNull(60.milliseconds) { acting.join() }
+                    dispatcher.release()
+                }
+                try {
+                    check(library)
+                } catch (e: Throwable) {
+                    throw AssertionError("After $steps steps of the start", e)
+                }
+                if (!isStarting) return
+            }
+        }
+    }
 
     private fun login(kind: ServerKind, server: FakeMusicServer) =
         ServerLogin(kind, server.url, FakeMusicServer.USER, FakeMusicServer.PASSWORD)
@@ -238,6 +265,47 @@ class ServersTest {
     }
 
     @Test
+    fun `no song is lost wherever in the reading a login expires`() = runBlocking<Unit> {
+        open().use { library ->
+            jellyfin.fill(1_200)
+            jellyfin.playlists["Road"] = listOf("s1")
+            val id = library.add(ServerKind.Jellyfin, jellyfin)
+            val first = library.servers.state.value[id]!!.syncedAtMs
+            var requests = 0
+            do {
+                // Only a look at everything finds what is gone, and only that removes songs.
+                jellyfin.songs.removeLast()
+                jellyfin.tokens.clear()
+                jellyfin.requestsLeft.set(requests)
+                library.servers.change(id, library.servers.test(login(ServerKind.Jellyfin, jellyfin), replacing = id))
+                val status = library.await(id) { it.problem != null || it.syncedAtMs > first }
+                assertWithMessage("after $requests requests").that(library.tracks().titles()).containsAtLeastElementsIn(jellyfin.songs.map { it.title })
+                requests++
+            } while (status.problem == ServerProblem.WrongLogin)
+            assertThat(requests).isGreaterThan(5)
+            assertThat(library.tracks()).hasSize(jellyfin.songs.size)
+        }
+    }
+
+    @Test
+    fun `a source that is chosen while the library still opens stays chosen`() = runBlocking<Unit> {
+        jellyfin.fill(3)
+        duringStart(action = { it.servers.add(it.servers.test(login(ServerKind.Jellyfin, jellyfin))) }) { library ->
+            val id = library.await(1).server.id
+            library.state.first { it.isReady }
+            assertThat(library.tracks()).hasSize(3)
+            assertThat(library.state.value.source).isEqualTo(id)
+        }
+        // The next starts show the server again, unless this Mac is chosen.
+        duringStart(action = { it.servers.select(0) }) { library ->
+            library.state.first { it.isReady }
+            delay(100)
+            assertThat(library.tracks()).isEmpty()
+            assertThat(library.state.value.source).isEqualTo(0)
+        }
+    }
+
+    @Test
     fun `everything is there after a restart, and nothing secret is on the disk`() = runBlocking<Unit> {
         jellyfin.fill(3)
         subsonic.fill(4)
@@ -361,5 +429,9 @@ class ServersTest {
                 temp.resolve("data/songs").toFile().listFiles()!!.none { it.isFile } && library.servers.files.value.downloaded.isEmpty()
             }
         }
+    }
+
+    private companion object {
+        const val MAX_START_STEPS = 40
     }
 }

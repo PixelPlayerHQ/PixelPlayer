@@ -16,7 +16,8 @@ static void move(CALayer *layer, NSString *key, double from, double to, double s
   animation.fromValue = @(from);
   animation.toValue = @(to);
   animation.duration = seconds;
-  animation.timeOffset = elapsed;
+  // From now on and not from the first time that it is drawn, which may be later.
+  animation.beginTime = [layer convertTime:CACurrentMediaTime() fromLayer:nil] - elapsed;
   animation.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionLinear];
   if (repeats) animation.repeatCount = HUGE_VALF;
   // At the end it stays there until the layer is placed anew.

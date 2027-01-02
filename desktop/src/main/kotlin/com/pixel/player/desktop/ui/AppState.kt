@@ -18,6 +18,7 @@ import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.theme.ColorSeed
+import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Notices
 import com.pixel.player.desktop.ui.components.TextEditor
@@ -26,6 +27,7 @@ import com.pixel.player.desktop.ui.language.Language
 import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.lyrics.LyricsSearch
 import com.pixel.player.desktop.ui.playlists.PlaylistActions
+import com.pixel.player.desktop.ui.screens.StageDoor
 import com.pixel.player.desktop.ui.servers.ServerActions
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
@@ -65,6 +67,10 @@ class AppState(
     val menus = Menus()
     val tooltips = Tooltips()
     val drag = DragState()
+
+    /** The cover of the playing song in the footer, from which the full window player opens. */
+    val footerCover = Anchor()
+    val door = StageDoor(isOpen = false)
     val notices = Notices()
     val playlists = PlaylistActions(this, scope, pickPlaylist, pickPlaylistTarget)
     val servers = ServerActions(this, scope)
@@ -116,7 +122,7 @@ class AppState(
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
-    fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null || drag.dragged != null || tooltips.covers(place)
+    fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null || drag.dragged != null || door.isMoving || tooltips.covers(place)
 
     /** Null follows the system. */
     fun speak(language: Language?) {
@@ -133,6 +139,10 @@ class AppState(
             MotionChoice.Full -> false
             MotionChoice.Reduced -> true
         }
+
+    /** The next window comes up softly, unlike the first one of the app. */
+    var hasChangedWindow = false
+        private set
 
     /** The song should play and waits for its server, for longer than a moment. */
     var isWaitingForSong: Boolean by mutableStateOf(false)
@@ -256,10 +266,14 @@ class AppState(
     }
 
     fun openNowPlaying() {
+        tooltips.hide()
+        door.from = footerCover.bounds.takeIf { !it.isEmpty }
         mode = WindowMode.NowPlaying
     }
 
     fun openMini() {
+        tooltips.hide()
+        hasChangedWindow = true
         closeSleepTimer()
         modeBeforeMini = mode
         mode = WindowMode.Mini
@@ -267,6 +281,7 @@ class AppState(
 
     /** From the full window player to the library, from the mini player to where it was opened. */
     fun restore() {
+        tooltips.hide()
         mode = if (mode == WindowMode.Mini) modeBeforeMini else WindowMode.Library
     }
 

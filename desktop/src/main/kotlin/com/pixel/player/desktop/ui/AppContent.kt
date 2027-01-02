@@ -11,10 +11,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -26,25 +28,31 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
 import com.pixel.player.desktop.server.serverId
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.PlayerTheme
 import com.pixel.player.desktop.theme.WindowMetrics
+import com.pixel.player.desktop.theme.producer
+import com.pixel.player.desktop.ui.components.DialogHost
 import com.pixel.player.desktop.ui.components.LocalCovers
 import com.pixel.player.desktop.ui.components.LocalMenus
 import com.pixel.player.desktop.ui.components.LocalTooltips
 import com.pixel.player.desktop.ui.components.MenuHost
 import com.pixel.player.desktop.ui.components.NoticeHost
 import com.pixel.player.desktop.ui.components.TooltipHost
+import com.pixel.player.desktop.ui.components.inert
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
-import com.pixel.player.desktop.ui.servers.ServerDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
 import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
 import com.pixel.player.desktop.ui.screens.NowPlayingScreen
+import com.pixel.player.desktop.ui.servers.ServerDialogs
 import com.pixel.player.desktop.ui.shell.LibraryScreen
 import com.pixel.player.desktop.ui.shell.SongInfoDialog
 import com.pixel.player.desktop.ui.sleep.SleepPopover
@@ -90,7 +98,10 @@ fun AppContent(app: AppState) {
     val playback by app.player.state.collectAsState()
     val focus = LocalFocusManager.current
     val palette = LocalPalette.current
-    val smallest = if (app.mode == WindowMode.Mini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
+    val isMini = app.mode == WindowMode.Mini
+    val veil = remember(isMini) { AnimatedFloat(if (app.hasChangedWindow && !Motion.isReduced) 1f else 0f) }
+    LaunchedEffect(veil) { veil.animateTo(0f, Motion.fade(135)) }
+    val smallest = if (isMini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
     val window = LocalWindowInfo.current.containerDpSize.let { DpSize(maxOf(it.width, smallest.width), maxOf(it.height, smallest.height)) }
     val isCollapsed = app.settings.value.isSidebarCollapsed
     RunPlaybackClock(app.clock, playback.isPlaying && !playback.isLoading, playback.currentKey)
@@ -106,17 +117,20 @@ fun AppContent(app: AppState) {
                     if (!isInEditor) focus.clearFocus()
                 }
             }
-            .atLeast(smallest),
+            .atLeast(smallest)
+            .drawWithContent {
+                drawContent()
+                if (veil.value > 0f) drawRect(palette[if (isMini) ColorRole.Hero else ColorRole.Shell], alpha = veil.value)
+            },
     ) {
         CompositionLocalProvider(LocalMetrics provides remember(window, isCollapsed) { WindowMetrics.of(window, isCollapsed) }) {
             when {
-                app.mode == WindowMode.Mini -> MiniPlayerScreen(app)
+                isMini -> MiniPlayerScreen(app)
                 !library.isReady -> Unit
                 !app.hasMusic() -> FirstRunScreen(app)
-                app.mode == WindowMode.NowPlaying -> NowPlayingScreen(app)
-                else -> LibraryScreen(app)
+                else -> MainScreens(app)
             }
-            app.info?.let { SongInfoDialog(it, app.library.servers.state.value[it.serverId]?.server, onDismiss = { app.info = null }) }
+            DialogHost(app.info) { SongInfoDialog(it, app.library.servers.state.value[it.serverId]?.server, onDismiss = { app.info = null }) }
             PlaylistDialogs(app)
             ServerDialogs(app)
             SleepPopover(app)
@@ -124,6 +138,29 @@ fun AppContent(app: AppState) {
             MenuHost(app.menus)
             TooltipHost(app.tooltips)
         }
+    }
+}
+
+/** The library, and the full window player that opens over it out of the cover in the footer. */
+@Composable
+private fun MainScreens(app: AppState) {
+    val palette = LocalPalette.current
+    val isOpen = app.mode == WindowMode.NowPlaying
+    val door = app.door
+    val saved = rememberSaveableStateHolder()
+    door.prepare(isOpen)
+    LaunchedEffect(door, isOpen) { door.move(isOpen) }
+    if (door.hasLibrary) {
+        Box(
+            Modifier.fillMaxSize().inert(isOpen).drawWithContent {
+                drawContent()
+                // A veil instead of a library that is clear: that would need a layer as large as the window.
+                if (door.dark.value > 0f) drawRect(palette[ColorRole.Shell], alpha = door.dark.value)
+            },
+        ) { saved.SaveableStateProvider("library") { LibraryScreen(app) } }
+    }
+    if (door.hasPlayer) {
+        Box(Modifier.fillMaxSize().inert(!isOpen).veiled(ColorRole.Shell.producer()) { door.whole.value }) { NowPlayingScreen(app, door) }
     }
 }
 

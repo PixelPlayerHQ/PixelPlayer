@@ -19,8 +19,9 @@ import com.pixel.player.desktop.theme.Palette
 
 /** The state of one row of a list. Its members are read when the row draws, so they compose nothing. */
 interface RowState {
-    val isHovered: Boolean
-    val isSelected: Boolean get() = false
+    /** How much of the light of the pointer and of the selection is on it, 0..1. */
+    val hover: Float
+    val selection: Float get() = 0f
     /** The keyboard lead. Only shown on a selected row. */
     val isLead: Boolean get() = false
     /** Selected neighbours join: the corners between them nearly close. */
@@ -52,27 +53,28 @@ private class RowSurfaceNode(var state: RowState, var palette: Palette, var radi
     private var path: Path? = null
 
     override fun ContentDrawScope.draw() {
-        val isSelected = state.isSelected
+        val selection = state.selection
+        val hover = state.hover
         val outer = radius.toPx()
-        if (isSelected) {
+        if (selection > 0f) {
             val top = if (state.joinsAbove) JOINED.toPx() else outer
             val bottom = if (state.joinsBelow) JOINED.toPx() else outer
-            drawCorners(ColorRole.Select, top, bottom, inset = 0f, isOutline = false)
-            if (state.isHovered) {
-                drawCorners(ColorRole.Ink, top, bottom, inset = 0f, isOutline = false, alpha = ROW_HOVER_ALPHA)
+            drawCorners(ColorRole.Select, top, bottom, inset = 0f, isOutline = false, alpha = selection)
+            if (hover > 0f) {
+                drawCorners(ColorRole.Ink, top, bottom, inset = 0f, isOutline = false, alpha = ROW_HOVER_ALPHA * hover)
             }
-            if (!palette.colors.isDark) drawBar()
+            if (!palette.colors.isDark) drawBar(selection)
             if (state.isLead) {
                 drawCorners(ColorRole.Primary, top, bottom, inset = LEAD.toPx() / 2, isOutline = true)
             }
-        } else if (state.isHovered) {
-            drawRoundRect(palette[ColorRole.Ink], cornerRadius = CornerRadius(outer), alpha = ROW_HOVER_ALPHA)
+        } else if (hover > 0f) {
+            drawRoundRect(palette[ColorRole.Ink], cornerRadius = CornerRadius(outer), alpha = ROW_HOVER_ALPHA * hover)
         }
         drawContent()
     }
 
     /** The light fill is hardly more than that of a hover, so a bar along its start says the rest. */
-    private fun ContentDrawScope.drawBar() {
+    private fun ContentDrawScope.drawBar(alpha: Float) {
         val width = BAR.toPx()
         val round = width / 2
         // Between neighbours it goes on over the edge, which hides its round end.
@@ -83,6 +85,7 @@ private class RowSurfaceNode(var state: RowState, var palette: Palette, var radi
             Offset(fromStart(BAR_START.toPx(), width), top),
             Size(width, size.height - top - bottom),
             CornerRadius(round),
+            alpha = alpha,
         )
     }
 

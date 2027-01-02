@@ -60,7 +60,7 @@ class Shot(
     val arrange: Stage.() -> Unit = {},
 )
 
-/** A running app without a window, for [Shot.arrange], benchmarks and tests. */
+/** A running app without a window, for [Shot.arrange], benchmarks and tests. Places for the pointer are those of a window that isn't mirrored. */
 @OptIn(InternalComposeUiApi::class)
 class Stage(
     val width: Int,
@@ -128,10 +128,12 @@ class Stage(
     /** Lets effects run and animations end. */
     fun settle() = repeat(40) { frame(20) }
 
+    private fun at(x: Number, y: Number) = Offset(if (appLanguage.isRightToLeft) width - x.toFloat() else x.toFloat(), y.toFloat()) * SCALE.toFloat()
+
     fun pointer(type: PointerEventType, x: Number, y: Number, button: PointerButton? = null, isPressed: Boolean = false, modifiers: PointerKeyboardModifiers = PointerKeyboardModifiers()) {
         scene.sendPointerEvent(
             type,
-            Offset(x.toFloat() * SCALE, y.toFloat() * SCALE),
+            at(x, y),
             timeMillis = nanos / 1_000_000,
             buttons = PointerButtons(isPrimaryPressed = isPressed && button != PointerButton.Secondary, isSecondaryPressed = isPressed && button == PointerButton.Secondary),
             keyboardModifiers = modifiers,
@@ -144,7 +146,7 @@ class Stage(
     fun scroll(x: Number, y: Number, lines: Float) {
         scene.sendPointerEvent(
             PointerEventType.Scroll,
-            Offset(x.toFloat() * SCALE, y.toFloat() * SCALE),
+            at(x, y),
             scrollDelta = Offset(0f, lines),
             timeMillis = nanos / 1_000_000,
         )
@@ -192,30 +194,31 @@ internal fun TrafficLights(y: Dp, isMirrored: Boolean = false) {
 
 /**
  * Arguments: the folder for the pictures, then the names of the shots, all of them by default. A name
- * can go on with a theme, a size and a language of its own: `songs@light@900x600@tr`. The names of [Strips] work too.
+ * can go on with a theme, a size and a language of its own: `songs@light@900x600@tr`. The names of [Strips] work too, with a language.
  */
 fun main(args: Array<String>) {
     val folder = Path.of(args.firstOrNull() ?: "build/preview")
     Files.createDirectories(folder)
     for (wanted in args.drop(1).ifEmpty { Shots.map { it.name } }) {
         val name = wanted.substringBefore('@')
+        val options = wanted.split('@').drop(1)
+        val language = options.firstNotNullOfOrNull(Language::of) ?: Language.English
+        val file = folder.resolve("${wanted.replace('@', '-')}.png")
         val strip = Strips.firstOrNull { it.name == name }
         if (strip != null) {
-            strip.film(folder.resolve("$name.png"))
+            strip.film(file, language)
             println(wanted)
             continue
         }
         val shot = checkNotNull(Shots.firstOrNull { it.name == name }) { "No shot $name" }
-        val options = wanted.split('@').drop(1)
         val size = options.firstOrNull { 'x' in it }?.split('x')?.map(String::toInt) ?: listOf(shot.width, shot.height)
-        val language = options.firstNotNullOfOrNull(Language::of) ?: Language.English
         val isDark = if ("light" in options) false else if ("dark" in options) true else shot.isDark
         Stage(size[0], size[1], isDark, shot.playsBoutIt, shot.copies, shot.content, language).use { stage ->
             stage.settle()
             shot.arrange(stage)
             stage.settle()
             val png = checkNotNull(stage.frame().encodeToData(EncodedImageFormat.PNG))
-            Files.write(folder.resolve("${wanted.replace('@', '-')}.png"), png.bytes)
+            Files.write(file, png.bytes)
             println(wanted)
         }
     }

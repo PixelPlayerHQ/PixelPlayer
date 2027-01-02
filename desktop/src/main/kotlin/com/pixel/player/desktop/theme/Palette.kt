@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.theme
 
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -35,11 +36,15 @@ class Palette(initial: PlayerColors) {
         colors = target
     }
 
-    /** One crossfade of all roles. Starts from what is visible when it interrupts another one. */
+    /**
+     * One crossfade of all roles. Starts from what is visible when it interrupts another one. Between
+     * the dark and the light theme there is nothing in which text could be read, so that is a cut.
+     */
     suspend fun fadeTo(target: PlayerColors) {
         val start = colors
         if (start == target) return
-        animate(0f, 1f, animationSpec = Motion.move(205)) { fraction, _ ->
+        if (start.isDark != target.isDark) return snapTo(target)
+        animate(0f, 1f, animationSpec = if (Motion.isReduced) snap() else Motion.move(205)) { fraction, _ ->
             colors = start.mix(target, fraction)
         }
     }

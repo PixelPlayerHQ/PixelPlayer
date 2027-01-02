@@ -1,28 +1,37 @@
 package com.pixel.player.desktop.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.ui.components.FloatingMotion
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.isMirrored
+import com.pixel.player.desktop.ui.components.rememberFloating
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlin.math.roundToInt
 
@@ -68,6 +77,16 @@ class DragState {
     private val targets = ArrayList<DropTarget>()
     private var target: DropTarget? by mutableStateOf(null)
 
+    private val lift = AnimatedFloat(0f)
+
+    /** For the rows that are being dragged, which stay where they are until the drop. */
+    fun source(ground: ColorProducer): Modifier = Modifier.veiled(ground) { 1f - (1f - DRAGGED_ALPHA) * lift.value }
+
+    internal suspend fun lift() {
+        lift.snapTo(0f)
+        if (dragged != null) lift.animateTo(1f, Motion.fade(70))
+    }
+
     internal fun labelEdge(density: Density, isMirrored: Boolean): Offset? = target?.labelEdge(density, isMirrored)
 
     fun register(target: DropTarget) {
@@ -105,12 +124,20 @@ class DragState {
         dragged = null
         position = Offset.Unspecified
     }
+
+    private companion object {
+        const val DRAGGED_ALPHA = 0.38f
+    }
 }
 
 /** The label at the pointer during a drag, or beside the place that the pointer is over. */
 @Composable
 fun DragLabel(drag: DragState) {
-    val dragged = drag.dragged ?: return
+    LaunchedEffect(drag.dragged) { drag.lift() }
+    val floating = rememberFloating(drag.dragged, FloatingMotion.Tag) ?: return
+    val dragged = floating.value
+    // It goes out where it was let go.
+    val last = remember(floating) { arrayOf(IntOffset.Zero) }
     val palette = LocalPalette.current
     Box(
         Modifier
@@ -118,21 +145,24 @@ fun DragLabel(drag: DragState) {
                 val placeable = measurable.measure(Constraints(maxWidth = 260.dp.roundToPx()))
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     val position = drag.position
-                    if (!position.isSpecified) return@layout
-                    val edge = drag.labelEdge(this, layoutDirection.isMirrored)
-                    if (edge == null) {
-                        placeable.place(position.x.roundToInt() + 14.dp.roundToPx(), position.y.roundToInt() + 10.dp.roundToPx())
-                    } else {
-                        val margin = 8.dp.roundToPx()
-                        val x = if (layoutDirection.isMirrored) {
-                            edge.x.roundToInt().coerceAtMost(constraints.maxWidth - placeable.width - margin)
+                    if (position.isSpecified) {
+                        val edge = drag.labelEdge(this, layoutDirection.isMirrored)
+                        last[0] = if (edge == null) {
+                            IntOffset(position.x.roundToInt() + 14.dp.roundToPx(), position.y.roundToInt() + 10.dp.roundToPx())
                         } else {
-                            (edge.x.roundToInt() - placeable.width).coerceAtLeast(margin)
+                            val margin = 8.dp.roundToPx()
+                            val x = if (layoutDirection.isMirrored) {
+                                edge.x.roundToInt().coerceAtMost(constraints.maxWidth - placeable.width - margin)
+                            } else {
+                                (edge.x.roundToInt() - placeable.width).coerceAtLeast(margin)
+                            }
+                            IntOffset(x, (edge.y - placeable.height / 2f).roundToInt())
                         }
-                        placeable.place(x, (edge.y - placeable.height / 2f).roundToInt())
                     }
+                    placeable.place(last[0])
                 }
             }
+            .then(floating.modifier())
             .drawBehind {
                 val radius = CornerRadius(10.dp.toPx())
                 drawRoundRect(palette[ColorRole.Popup], cornerRadius = radius)

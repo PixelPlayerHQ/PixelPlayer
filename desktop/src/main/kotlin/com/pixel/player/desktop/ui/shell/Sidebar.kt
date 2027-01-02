@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.MenuArrow
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
@@ -267,7 +268,7 @@ private fun SourceButton(app: AppState) {
     ) { shrunk ->
         Icon(glyph, 20.dp, color)
         Label(server?.name ?: Strings.ThisMac, Type.Button, color, Modifier.weight(1f, fill = false).words())
-        if (shrunk == 0) Icon(Glyph.Down, 16.dp, color)
+        if (shrunk == 0) MenuArrow(anchor, 16.dp, color)
     }
 }
 

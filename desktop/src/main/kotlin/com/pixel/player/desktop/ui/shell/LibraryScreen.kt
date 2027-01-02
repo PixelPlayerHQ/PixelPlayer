@@ -22,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -43,13 +45,19 @@ import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.DragLabel
 import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.components.FloatingMotion
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.forward
 import com.pixel.player.desktop.ui.components.fromStart
 import com.pixel.player.desktop.ui.components.isMirrored
 import com.pixel.player.desktop.ui.components.popupSurface
+import com.pixel.player.desktop.ui.components.rememberFloating
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.ScreenHost
 import kotlinx.coroutines.delay
@@ -104,6 +112,7 @@ fun LibraryScreen(app: AppState) {
         SlidingPanel(
             app,
             panel,
+            edge = { well.end.value.dp - (metrics.window.width - metrics.gap - metrics.panel) },
             Modifier
                 .offset(metrics.window.width - metrics.gap - metrics.panel, metrics.toolbar)
                 .size(metrics.panel, metrics.contentHeight),
@@ -121,14 +130,15 @@ fun LibraryScreen(app: AppState) {
 @Composable
 private fun PlaybackError(app: AppState, modifier: Modifier) {
     val playback by app.player.state.collectAsState()
-    var message by remember { mutableStateOf<String?>(null) }
+    var title by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(playback.error) {
-        message = playback.error
+        title = playback.error
         delay(ERROR_MS)
-        message = null
+        title = null
     }
-    val text = message ?: return
-    Box(modifier.widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
+    val floating = rememberFloating(title, FloatingMotion.Notice) ?: return
+    val text = Strings.cannotPlay(floating.value)
+    Box(modifier.then(floating.modifier()).widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
         Label(text, Type.Menu, ColorRole.Ink, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 3)
     }
 }
@@ -172,9 +182,9 @@ private class WellShape(private val corner: Dp, private val start: Dp, private v
     override fun hashCode() = (corner.hashCode() * 31 + start.hashCode()) * 31 + end.hashCode()
 }
 
-/** Fades and slides the panel. */
+/** Fades and slides the panel, which begins at the [edge] of the surface beside it, from its own start on. */
 @Composable
-private fun SlidingPanel(app: AppState, tab: PanelTab?, modifier: Modifier) {
+private fun SlidingPanel(app: AppState, tab: PanelTab?, edge: () -> Dp, modifier: Modifier) {
     val isOpen = tab != null
     val place = remember { AnimatedFloat(if (isOpen) 0f else 1f) }
     val light = remember { AnimatedFloat(if (isOpen) 1f else 0f) }
@@ -189,13 +199,19 @@ private fun SlidingPanel(app: AppState, tab: PanelTab?, modifier: Modifier) {
     // While it closes, it still shows what it did.
     val last = remember { arrayOf(tab ?: PanelTab.Queue) }
     if (tab != null) last[0] = tab
-    val outwards = if (LocalLayoutDirection.current.isMirrored) -1 else 1
+    val forward = LocalLayoutDirection.current.forward
+    val shell = ColorRole.Shell.producer()
     SidePanel(
         app,
         last[0],
-        modifier.graphicsLayer {
-            alpha = light.value
-            translationX = place.value * (if (isOpen) OPEN_FROM else CLOSE_TO).toPx() * outwards
+        modifier.drawWithContent {
+            val hidden = edge().toPx()
+            if (hidden <= 0f) return@drawWithContent drawContent()
+            val width = size.width - hidden + OPEN_FROM.toPx()
+            val left = fromStart(hidden, width)
+            clipRect(left, right = left + width) { this@drawWithContent.drawContent() }
+        }.veiled(shell, sideways = OPEN_FROM) { light.value }.graphicsLayer {
+            translationX = place.value * (if (isOpen) OPEN_FROM else CLOSE_TO).toPx() * forward
         },
     )
 }

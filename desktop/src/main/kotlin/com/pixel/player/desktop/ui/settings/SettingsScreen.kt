@@ -119,7 +119,7 @@ private fun AppearanceSection(app: AppState) {
         }
         SettingsRow(Strings.Motion, height = TALL_ROW) {
             val anchor = rememberAnchor()
-            ChoiceButton(Strings.motion(settings.motion), anchor.modifier) {
+            ChoiceButton(Strings.motion(settings.motion), anchor) {
                 app.menus.open(
                     anchor.bounds,
                     MotionChoice.entries.map { choice ->
@@ -133,7 +133,7 @@ private fun AppearanceSection(app: AppState) {
         SettingsRow(Strings.Language, height = TALL_ROW) {
             val anchor = rememberAnchor()
             val chosen = Language.of(settings.language)
-            ChoiceButton(chosen?.label ?: Strings.FollowSystem, anchor.modifier) {
+            ChoiceButton(chosen?.label ?: Strings.FollowSystem, anchor) {
                 app.menus.open(
                     anchor.bounds,
                     listOf(MenuEntry.Item(Strings.FollowSystem, isChecked = chosen == null) { app.speak(null) }, MenuEntry.Divider) +
@@ -179,7 +179,7 @@ private fun PlaybackSection(app: AppState) {
         SettingsRow(Strings.Output, height = TALL_ROW) {
             val playback by app.player.state.collectAsState()
             val anchor = rememberAnchor()
-            ChoiceButton(playback.outputName, anchor.modifier.widthIn(max = 260.dp)) { app.menus.open(anchor.bounds, app.outputMenu()) }
+            ChoiceButton(playback.outputName, anchor, Modifier.widthIn(max = 260.dp)) { app.menus.open(anchor.bounds, app.outputMenu()) }
         }
         SettingsRow(Strings.Equalizer, glyph = Glyph.Equalizer, height = TALL_ROW, onClick = { app.go(Screen.Equalizer) })
     })

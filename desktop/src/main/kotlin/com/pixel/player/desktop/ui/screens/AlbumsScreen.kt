@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
@@ -186,7 +187,13 @@ private fun AlbumTile(app: AppState, album: Album, side: Dp, style: GridStyle) {
         Modifier
             .tooltip(followsFocus = true) { cut.text }
             .hoverable(interactions)
-            .control({ app.go(Screen.Album(album.id)) }, ink, corners = TileCorners, hasSurface = false),
+            .control(
+                { app.go(Screen.Album(album.id)) },
+                ink,
+                corners = TileCorners,
+                hasSurface = false,
+                onContextMenu = { app.menus.openAt(it, app.playlists.menuOf(album.title, TrackFilter.OfAlbum(album.id))) },
+            ),
     ) {
         Box {
             Cover(

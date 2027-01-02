@@ -5,6 +5,8 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.desktop.library.SmartList
+import com.pixel.player.desktop.preview.SampleLibrary
 import com.pixel.player.desktop.preview.Stage
 import org.junit.jupiter.api.Test
 
@@ -122,7 +124,10 @@ class MainWindowTest {
     /** The mini window draws one more frame after the mode changed, so every screen gets its size for a moment. */
     @Test
     fun `every screen survives the size of the mini window`() {
-        val screens = listOf(Screen.Songs, Screen.Albums, Screen.Album(1), Screen.Artists, Screen.Favorites, Screen.Equalizer)
+        val screens = listOf(
+            Screen.Songs, Screen.Albums, Screen.Album(1), Screen.Artists, Screen.Favorites, Screen.Equalizer, Screen.Playlist(1),
+            Screen.Playlist(3), Screen.Smart(SmartList.MostPlayed), Screen.Folder(null), Screen.Folder(SampleLibrary.MUSIC),
+        )
         for ((width, height) in listOf(408 to 148, 1 to 1)) {
             for (screen in screens) {
                 Stage(width, height, isDark = true).use {

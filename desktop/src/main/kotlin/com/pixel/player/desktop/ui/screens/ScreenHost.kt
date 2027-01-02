@@ -9,6 +9,9 @@ import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.folders.FolderScreen
+import com.pixel.player.desktop.ui.playlists.PlaylistScreen
+import com.pixel.player.desktop.ui.playlists.SmartListScreen
 
 /** The width of the library surface. It jumps to its final value when the side panel opens or closes. */
 val LocalContentWidth = staticCompositionLocalOf<Dp> { error("Outside of the library surface") }
@@ -38,6 +41,9 @@ fun ScreenHost(app: AppState) {
             is Screen.Album -> AlbumScreen(app, screen.albumId)
             Screen.Artists -> ArtistsScreen(app)
             Screen.Equalizer -> EqualizerScreen(app)
+            is Screen.Folder -> FolderScreen(app, screen.path)
+            is Screen.Playlist -> PlaylistScreen(app, screen.id)
+            is Screen.Smart -> SmartListScreen(app, screen.list)
         }
     }
 }

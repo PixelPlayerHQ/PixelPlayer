@@ -44,6 +44,7 @@ val sharedSources = listOf(
     "data/network/navidrome/ServerCapabilities.kt",
     "data/network/navidrome/SubsonicErrors.kt",
     "data/network/navidrome/SubsonicModels.kt",
+    "data/playlist/PlaylistFiles.kt",
     "data/repository/ServerLyricsMapper.kt",
     "presentation/utils/DecorativeFrames.kt",
     "utils/EmbeddedLyricsInspector.kt",

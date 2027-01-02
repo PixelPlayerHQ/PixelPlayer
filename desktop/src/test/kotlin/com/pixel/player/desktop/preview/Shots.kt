@@ -2,9 +2,11 @@ package com.pixel.player.desktop.preview
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
+import com.pixel.player.desktop.library.SmartList
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
@@ -196,7 +198,91 @@ val Shots = listOf(
         click(380, 179)
     },
     Shot("empty-wide", 1728, 1080) { showFirstRun() },
+    Shot("playlist") { open(Screen.Playlist(LATE_NIGHT)) },
+    Shot("playlist-light", isDark = false) { open(Screen.Playlist(LATE_NIGHT)) },
+    Shot("playlist-wide", 1728, 1080) { open(Screen.Playlist(LATE_NIGHT)) },
+    Shot("playlist-small", 900, 600) { open(Screen.Playlist(LATE_NIGHT)) },
+    Shot("playlist-queue") { app.go(Screen.Playlist(LATE_NIGHT)) },
+    Shot("playlist-sorted") {
+        open(Screen.Playlist(LATE_NIGHT))
+        settle()
+        click(590, 358)
+    },
+    Shot("playlist-empty") { open(Screen.Playlist(EMPTY)) },
+    Shot("playlist-empty-light", isDark = false) { open(Screen.Playlist(EMPTY)) },
+    Shot("playlist-menu") {
+        open(Screen.Playlist(LATE_NIGHT))
+        settle()
+        app.menus.openAt(Offset(1500f, 560f), app.playlists.menuOf(playlist(LATE_NIGHT)))
+    },
+    Shot("playlist-drag") {
+        open(Screen.Playlist(LATE_NIGHT))
+        settle()
+        app.table!!.moveLeadTo(1, isRange = false)
+        app.table!!.moveLeadTo(2, isRange = true)
+        drag(700, 475, 760, 610)
+    },
+    Shot("playlist-drop") {
+        selectRange()
+        drag(600, 490, 100, 557)
+    },
+    Shot("playlist-drop-light", isDark = false) {
+        selectRange()
+        drag(600, 490, 100, 557)
+    },
+    Shot("playlist-sheet") { app.playlists.choose(listOf(library.track(5))) },
+    Shot("playlist-sheet-light", isDark = false) { app.playlists.choose(listOf(library.track(5))) },
+    Shot("playlist-new") { app.playlists.startNew() },
+    Shot("playlist-new-light", isDark = false) { app.playlists.startNew() },
+    Shot("playlist-rename") { app.playlists.startRename(playlist(LATE_NIGHT)) },
+    Shot("playlist-songs") { pickSongs() },
+    Shot("playlist-songs-light", isDark = false) { pickSongs() },
+    Shot("playlist-deleted") { deletePlaylist() },
+    Shot("playlist-deleted-light", isDark = false) { deletePlaylist() },
+    Shot("mix-most") { open(Screen.Smart(SmartList.MostPlayed)) },
+    Shot("mix-added-light", isDark = false) { open(Screen.Smart(SmartList.RecentlyAdded)) },
+    Shot("folders") { open(Screen.Folder(SampleLibrary.MUSIC)) },
+    Shot("folders-light", isDark = false) { open(Screen.Folder(SampleLibrary.MUSIC)) },
+    Shot("folders-small", 900, 600) { open(Screen.Folder(SampleLibrary.MUSIC)) },
+    Shot("folders-roots") { open(Screen.Folder(null)) },
+    Shot("folders-many") { open(Screen.Folder(SampleLibrary.DOWNLOADS)) },
+    Shot("folders-many-light", isDark = false) { open(Screen.Folder(SampleLibrary.DOWNLOADS)) },
+    Shot("folder-songs") { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop")) },
+    Shot("folder-deep", 900, 600) { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop/A label with a long name/1994/Disc one")) },
+    Shot("folder-away") {
+        library.unreachable = SampleLibrary.DOWNLOADS
+        open(Screen.Folder(SampleLibrary.DOWNLOADS))
+    },
+    Shot("sidebar-collapsed") { app.settings.update { copy(isSidebarCollapsed = true) } },
 )
+
+private const val LATE_NIGHT = 1L
+private const val EMPTY = 3L
+
+private fun Stage.playlist(id: Long) = library.playlists.state.value.all.first { it.id == id }
+
+private fun Stage.pickSongs() {
+    open(Screen.Playlist(LATE_NIGHT))
+    app.playlists.pickSongs(playlist(LATE_NIGHT))
+    settle()
+    scroll(640, 400, 60f)
+    settle()
+    click(640, 380)
+    click(640, 490)
+}
+
+private fun Stage.deletePlaylist() {
+    open(Screen.Playlist(LATE_NIGHT))
+    app.playlists.delete(playlist(LATE_NIGHT))
+}
+
+/** Picks up what is at the first point and holds it over the second. */
+private fun Stage.drag(fromX: Int, fromY: Int, toX: Int, toY: Int) {
+    pointer(PointerEventType.Move, fromX, fromY)
+    pointer(PointerEventType.Press, fromX, fromY, PointerButton.Primary, isPressed = true)
+    pointer(PointerEventType.Move, fromX + 20, fromY + 10, PointerButton.Primary, isPressed = true)
+    pointer(PointerEventType.Move, toX, toY, PointerButton.Primary, isPressed = true)
+}
 
 /** Answer to step out! are selected, and the pointer is on Ribbon In the Sea. */
 private fun Stage.designState(rowY: Int) {

@@ -9,11 +9,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.components.MenuEntry
+import com.pixel.player.desktop.ui.songMenu
 import kotlin.math.roundToInt
 
 /**
  * The rows of one table and everything that pointer and keyboard do to them. There is one hover and
  * one selection per table, so a row at rest has no state of its own.
+ *
+ * A row is known by the id of its song, or by that of its place in a playlist, which can have a song
+ * twice. The selection holds these ids.
  */
 @Stable
 class SongTableState(
@@ -23,10 +28,16 @@ class SongTableState(
     var source: String,
     /** All files of a song that has several alike, by the id of the one that stands for them in a row. */
     val copies: Map<Long, List<Track>> = emptyMap(),
+    /** The ids of the places that [tracks] have. Null when each song is there once. */
+    places: List<Long>? = null,
+    /** Null when the songs are those of the library, and not of a list that a person made. */
+    val order: OwnOrder? = null,
+    /** False while the rows of such a list are sorted by a column. */
+    val canMove: Boolean = order != null,
 ) {
     var tracks: List<Track> by mutableStateOf(tracks)
         private set
-    private var ids: List<Long> = tracks.map { it.id }
+    private var ids: List<Long> = places ?: tracks.map { it.id }
 
     /** Where the pointer is over the rows, or [OUTSIDE]. */
     internal var pointerY by mutableFloatStateOf(OUTSIDE)
@@ -36,11 +47,11 @@ class SongTableState(
         if (pointerY == OUTSIDE || app.drag.dragged != null) -1 else indexAt(pointerY)
     }
 
-    fun update(tracks: List<Track>, source: String) {
+    fun update(tracks: List<Track>, source: String, places: List<Long>? = null) {
         this.source = source
         if (tracks === this.tracks) return
         this.tracks = tracks
-        ids = tracks.map { it.id }
+        ids = places ?: tracks.map { it.id }
         app.selection.retain(ids.toHashSet())
     }
 
@@ -53,10 +64,13 @@ class SongTableState(
     fun isPlaying(track: Track, playingId: Long?) =
         track.id == playingId || copies[track.id]?.any { it.id == playingId } == true
 
+    /** The id of the row at [index], or null behind the last one. */
+    fun rowAt(index: Int): Long? = ids.getOrNull(index)
+
     fun isSelected(index: Int) = index in ids.indices && ids[index] in app.selection
 
     /** The selected songs in the order of the table. */
-    fun selected(): List<Track> = tracks.filter { it.id in app.selection }
+    fun selected(): List<Track> = tracks.filterIndexed { index, _ -> ids[index] in app.selection }
 
     fun select(index: Int, isRange: Boolean, isToggle: Boolean) {
         val id = ids.getOrNull(index) ?: return
@@ -71,6 +85,32 @@ class SongTableState(
 
     /** What a menu or drag on the row at [index] acts on: the selection if it is part of it. */
     fun affectedBy(index: Int): List<Track> = if (isSelected(index)) selected() else listOf(tracks[index])
+
+    fun rowsAffectedBy(index: Int): Set<Long> = if (isSelected(index)) app.selection.ids else setOf(ids[index])
+
+    fun menuFor(index: Int): List<MenuEntry> {
+        val rows = rowsAffectedBy(index)
+        return app.songMenu(affectedBy(index), onRemove = order?.let { { it.remove(rows) } })
+    }
+
+    /** False when rows of this table can't be removed, or none is selected. */
+    fun removeSelected(): Boolean {
+        if (order == null || app.selection.isEmpty) return false
+        order.remove(app.selection.ids)
+        return true
+    }
+
+    /** Moves the selection one row up or down, where the order is the table's own. */
+    fun moveSelected(isUp: Boolean): Boolean {
+        if (order == null || !canMove || app.selection.isEmpty) return false
+        val rows = ids.indices.filter(::isSelected)
+        val target = if (isUp) rows.first() - 1 else rows.last() + 2
+        if (target in 0..ids.size) {
+            order.move(app.selection.ids, rowAt(target))
+            show(if (isUp) target else target - 1)
+        }
+        return true
+    }
 
     fun play(index: Int) = app.play(tracks, index, source)
 

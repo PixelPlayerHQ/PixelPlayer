@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
+import com.pixel.player.desktop.library.SmartList
 
 /** What the library surface of the main window shows. The composables are in `ui/screens`. */
 @Immutable
@@ -16,6 +17,10 @@ sealed interface Screen {
     data class Album(val albumId: Long) : Screen
     data object Artists : Screen
     data class Artist(val name: String) : Screen
+    /** Null shows the music folders themselves. */
+    data class Folder(val path: String?) : Screen
+    data class Playlist(val id: Long) : Screen
+    data class Smart(val list: SmartList) : Screen
     data object Equalizer : Screen
 }
 

@@ -2,6 +2,8 @@ package com.pixel.player.desktop.library
 
 import com.pixel.player.desktop.engine.MediaProbe
 import com.pixel.player.desktop.engine.ProbeResult
+import java.io.IOException
+import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.milliseconds
@@ -138,6 +140,8 @@ internal class LibraryScanner(
     private fun read(reading: Reading): List<ScanChange> {
         val file = reading.file
         val result = probe(file.path)
+        // Nothing is known about a file on a drive that is gone by now. The next scan reads it.
+        if (result == null && !canRead(file.path)) return emptyList()
         val before = reading.known
         val isSameSong = before?.id != null && (!reading.isMove || result?.durationMs == before.durationMs)
         return buildList {
@@ -157,6 +161,13 @@ internal class LibraryScanner(
     } catch (e: Exception) {
         logWarning("Can't read $path: $e")
         null
+    }
+
+    private fun canRead(path: String): Boolean = try {
+        Files.newInputStream(Path.of(path)).use { it.read() }
+        true
+    } catch (_: IOException) {
+        false
     }
 
     private companion object {

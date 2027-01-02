@@ -1,6 +1,8 @@
 package com.pixel.player.desktop.library
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.desktop.engine.MediaProbe
+import com.pixel.player.desktop.engine.ProbeResult
 import com.pixel.player.desktop.model.Track
 import java.nio.file.Files
 import java.nio.file.Path
@@ -11,10 +13,12 @@ import kotlin.io.path.deleteRecursively
 import kotlin.io.path.moveTo
 import kotlin.io.path.setLastModifiedTime
 import kotlin.io.path.writeText
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
 
 class LibraryScannerTest {
@@ -107,6 +111,31 @@ class LibraryScannerTest {
         assertThat(tracks().titles()).containsExactly("Removed")
         assertThat(index.favorites()).containsExactly(tracks().single().id)
         assertThat(tracks().single().id).isNotEqualTo(favorite)
+    }
+
+    @Test
+    fun `a drive that goes away while it is read is read again when it is back`() = runBlocking<Unit> {
+        music.song("a.flac", "title" to "A")
+        scan()
+        val before = tracks()
+        music.song("a.flac", "title" to "A, retagged")
+        music.song("b.flac", "title" to "B")
+
+        val unplugged = temp.resolve("unplugged")
+        val leaving = object : MediaProbe by probe {
+            @Synchronized
+            override fun probe(path: String): ProbeResult? {
+                if (Files.exists(music)) music.moveTo(unplugged)
+                return null
+            }
+        }
+        LibraryScanner(index, leaving, onProgress = {}, onChange = {}).scan()
+        assertThat(tracks()).isEqualTo(before)
+
+        unplugged.moveTo(music)
+        scan()
+        assertThat(tracks().titles()).containsExactly("A, retagged", "B").inOrder()
+        assertThat(tracks().first().id).isEqualTo(before.single().id)
     }
 
     @Test

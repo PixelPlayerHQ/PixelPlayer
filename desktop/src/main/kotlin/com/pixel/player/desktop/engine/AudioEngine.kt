@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.engine
 
 import com.pixel.player.desktop.model.AudioFormat
+import kotlinx.serialization.Serializable
 
 /**
  * The native audio engine. It decodes, mixes, runs the equalizer and talks to the sound device on
@@ -51,6 +52,7 @@ data class EngineSettings(
     val equalizer: EqualizerSettings = EqualizerSettings(),
 )
 
+@Serializable
 data class EqualizerSettings(
     val isEnabled: Boolean = false,
     val preampDb: Float = 0f,

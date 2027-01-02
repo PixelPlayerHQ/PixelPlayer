@@ -77,6 +77,7 @@ tasks.processResources {
 tasks.test {
     useJUnitPlatform()
     jvmArgs("--enable-native-access=ALL-UNNAMED")
+    environment("PIXELPLAYER_AUDIO", "null")
 }
 
 nucleus.application {

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -11,6 +12,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.Library
+import com.pixel.player.desktop.lyrics.FoundLyrics
+import com.pixel.player.desktop.lyrics.OnlineLyrics
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
@@ -18,14 +21,18 @@ import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Notices
+import com.pixel.player.desktop.ui.components.TextEditor
 import com.pixel.player.desktop.ui.components.Tooltips
+import com.pixel.player.desktop.ui.lyrics.LyricsSearch
 import com.pixel.player.desktop.ui.playlists.PlaylistActions
 import com.pixel.player.desktop.ui.screens.StageDoor
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -38,6 +45,7 @@ class AppState(
     val library: Library,
     val covers: Covers,
     val settings: SettingsStore,
+    val lyrics: OnlineLyrics,
     private val scope: CoroutineScope,
     /** Opens the system's folder dialog. Null when it was cancelled. */
     val pickFolder: suspend () -> String?,
@@ -71,19 +79,31 @@ class AppState(
     /** The song whose facts are on screen in a dialog. */
     var info: Track? by mutableStateOf(null)
 
-    /** Where the text field is that has the keyboard. A press anywhere else takes the keyboard from it. */
-    var editor: Anchor? by mutableStateOf(null)
+    /** The button or the place of the menu that the sleep timer belongs to, in root coordinates. Null while it is closed. */
+    var sleepAnchor: Rect? by mutableStateOf(null)
+        private set
+
+    fun openSleepTimer(anchor: Rect) {
+        sleepAnchor = anchor
+    }
+
+    fun closeSleepTimer() {
+        sleepAnchor = null
+    }
+
+    /** The text field that has the keyboard. */
+    var editor: TextEditor? by mutableStateOf(null)
         private set
 
     /** True while a text field has the keyboard, so that letters and Space belong to it. */
     val isEditing: Boolean get() = editor != null
 
-    fun startEditing(field: Anchor) {
+    fun startEditing(field: TextEditor) {
         editor = field
     }
 
     /** Does nothing when another field has the keyboard by now. */
-    fun stopEditing(field: Anchor) {
+    fun stopEditing(field: TextEditor) {
         if (editor === field) editor = null
     }
 
@@ -93,7 +113,17 @@ class AppState(
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
-    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || door.isMoving || tooltips.covers(place)
+    fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || drag.dragged != null || door.isMoving || tooltips.covers(place)
+
+    /** "Reduce motion" of the system, which [MotionChoice.System] follows. */
+    var isSystemMotionReduced: Boolean by mutableStateOf(false)
+
+    val isMotionReduced: Boolean
+        get() = when (settings.value.motion) {
+            MotionChoice.System -> isSystemMotionReduced
+            MotionChoice.Full -> false
+            MotionChoice.Reduced -> true
+        }
 
     /** The next window comes up softly, unlike the first one of the app. */
     var hasChangedWindow = false
@@ -109,7 +139,36 @@ class AppState(
     /** What the full window player shows. Null: the lyrics if the song has some, else the queue. */
     var nowPlayingTab: PanelTab? by mutableStateOf(null)
 
+    /** The search by hand that is open in place of the lyrics. */
+    var lyricsSearch: LyricsSearch? by mutableStateOf(null)
+        private set
+
+    /** Goes up when a person chose other lyrics, so that they are loaded again. */
+    var lyricsVersion: Int by mutableIntStateOf(0)
+        private set
+
+    fun searchLyrics(track: Track) {
+        showPanel(PanelTab.Lyrics)
+        lyricsSearch = LyricsSearch(track, lyrics, scope)
+    }
+
+    fun closeLyricsSearch() {
+        lyricsSearch?.cancel()
+        lyricsSearch = null
+    }
+
+    fun useLyrics(search: LyricsSearch, chosen: FoundLyrics) {
+        scope.launch {
+            lyrics.choose(search.track, chosen)
+            if (lyricsSearch === search) closeLyricsSearch()
+            lyricsVersion++
+        }
+    }
+
     init {
+        scope.launch {
+            player.state.map { it.current?.id }.distinctUntilChanged().collect { if (lyricsSearch?.track?.id != it) closeLyricsSearch() }
+        }
         scope.launch {
             library.state.distinctUntilChangedBy { it.revision }.collect {
                 val loaded = library.albums()
@@ -177,6 +236,7 @@ class AppState(
     fun openMini() {
         tooltips.hide()
         hasChangedWindow = true
+        closeSleepTimer()
         modeBeforeMini = mode
         mode = WindowMode.Mini
     }

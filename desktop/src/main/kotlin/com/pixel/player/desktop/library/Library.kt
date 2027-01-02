@@ -18,6 +18,9 @@ interface Library {
     fun removeFolder(path: String)
     fun rescan()
 
+    /** The music folders that can't be opened now: on a drive that is not there, or locked by macOS. */
+    suspend fun unreadableFolders(): Set<String>
+
     /** Songs in [sort] order whose title, artist, album or genre match every word of [query]. */
     suspend fun tracks(query: String = "", sort: TrackSort = TrackSort(), filter: TrackFilter = TrackFilter.All): List<Track>
     /** What is in the folder at [path]. Null for the music folders themselves. */

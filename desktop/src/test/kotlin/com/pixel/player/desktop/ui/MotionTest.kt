@@ -74,6 +74,7 @@ class MotionTest {
 
     private fun everythingRests() = Stage(1280, 820, isDark = true).use { stage ->
         stage.settle()
+        // Proves that the check below can fail. With reduced motion the wave stands still and the clock only ticks for the time.
         if (!Motion.isReduced) assertWithMessage("rests while a song plays").that(stage.rests()).isFalse()
         stage.app.togglePlay()
         for (step in steps) {

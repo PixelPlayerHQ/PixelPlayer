@@ -20,6 +20,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
 import com.pixel.player.desktop.StartTrace
+import com.pixel.player.desktop.isMotionReduced
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.WindowMetrics
@@ -54,11 +55,14 @@ fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
     val current = if (isMini) mini else main
     MenuBar(
         app,
+        isFullScreen = main.placement == WindowPlacement.Fullscreen,
+        onFullScreen = { main.placement = if (main.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen },
         onMinimize = { current.isMinimized = true },
         onZoom = { main.placement = if (main.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized },
         onClose = if (isMini) app::restore else onQuit,
         onQuit = onQuit,
     )
+    DockMenu(app)
     if (isMini) {
         DecoratedWindow(
             onCloseRequest = onQuit,
@@ -87,6 +91,9 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
         repeat(2) { withFrameNanos {} }
         StartTrace.mark("frame")
     }
+    // Whoever changed it in the settings of the system comes back to this window after that.
+    val isFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(app, isFocused) { if (isFocused) app.isSystemMotionReduced = isMotionReduced() }
     WindowBackground(colors[ColorRole.Shell])
     WindowAppearance(if (colors.isDark) WindowAppearanceMode.Dark else WindowAppearanceMode.Light)
     AppTheme(app, colors) {

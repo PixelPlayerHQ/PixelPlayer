@@ -25,6 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pixel.player.desktop.lyrics.OnlineLyrics
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
@@ -69,6 +70,7 @@ class Stage(
     private val content: (@Composable (AppState) -> Unit)? = null,
 ) : AutoCloseable {
     private val mock = Path.of("design/mock")
+    private val lyricsFolder = Files.createTempDirectory("lyrics")
     val library = SampleLibrary(mock, copies)
     val player = run {
         val current = if (playsBoutIt) library.boutIt else library.track(5)
@@ -81,6 +83,7 @@ class Stage(
         library = library,
         covers = SampleCovers(library, mock),
         settings = SettingsStore(null, scope),
+        lyrics = OnlineLyrics(lyricsFolder, SampleLrcLib),
         scope = scope,
         pickFolder = { "/Users/me/More music" },
         showInFinder = {},
@@ -163,7 +166,10 @@ class Stage(
         }
     }
 
-    override fun close() = scene.close()
+    override fun close() {
+        scene.close()
+        lyricsFolder.toFile().deleteRecursively()
+    }
 
     companion object {
         const val SCALE = 2

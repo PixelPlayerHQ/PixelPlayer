@@ -13,18 +13,22 @@ static NSString *text(JNIEnv *env, jbyteArray utf8) {
   return [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
 }
 
+static jbyteArray bytes(JNIEnv *env, NSString *text) {
+  NSData *utf8 = [text dataUsingEncoding:NSUTF8StringEncoding];
+  const jsize size = static_cast<jsize>(utf8.length);
+  jbyteArray result = env->NewByteArray(size);
+  if (result) env->SetByteArrayRegion(result, 0, size, static_cast<const jbyte *>(utf8.bytes));
+  return result;
+}
+
 /** The path chosen in the dialog that [make] prepares with [text], or null. */
 static jbyteArray pathFrom(JNIEnv *env, NSString *text, NSSavePanel *(^make)(NSString *text)) {
-  __block NSData *path = nil;
+  __block NSString *path = nil;
   dispatch_sync(dispatch_get_main_queue(), ^{
     NSSavePanel *panel = make(text);
-    if ([panel runModal] == NSModalResponseOK) path = [panel.URL.path dataUsingEncoding:NSUTF8StringEncoding];
+    if ([panel runModal] == NSModalResponseOK) path = panel.URL.path;
   });
-  if (path == nil) return nullptr;
-  const jsize size = static_cast<jsize>(path.length);
-  jbyteArray result = env->NewByteArray(size);
-  if (result) env->SetByteArrayRegion(result, 0, size, static_cast<const jbyte *>(path.bytes));
-  return result;
+  return path ? bytes(env, path) : nullptr;
 }
 
 static NSArray<UTType *> *playlistTypes(NSArray<NSString *> *extensions) {
@@ -40,6 +44,35 @@ extern "C" {
 
 /** "Reduce motion" in the accessibility settings. */
 SYSTEM(jboolean, isMotionReduced)(JNIEnv *, jclass) { return NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion; }
+
+/** What the Dock shows for a process that is not in a bundle. */
+SYSTEM(void, setIcon)(JNIEnv *env, jclass, jbyteArray path) {
+  NSString *file = text(env, path);
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSImage *icon = [[NSImage alloc] initWithContentsOfFile:file];
+    if (icon) NSApplication.sharedApplication.applicationIconImage = icon;
+  });
+}
+
+/** The three commands of the app menu: 0 hides this app, 1 all others, 2 shows all again. */
+SYSTEM(void, hide)(JNIEnv *, jclass, jint what) {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSApplication *app = NSApplication.sharedApplication;
+    switch (what) {
+      case 0: [app hide:nil]; break;
+      case 1: [app hideOtherApplications:nil]; break;
+      default: [app unhideAllApplications:nil]; break;
+    }
+  });
+}
+
+/** The time of day at [ms] since 1970, with 12 or 24 hours as the system shows it. */
+SYSTEM(jbyteArray, timeOfDay)(JNIEnv *env, jclass, jlong ms) {
+  NSString *time = [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:static_cast<double>(ms) / 1000]
+                                                  dateStyle:NSDateFormatterNoStyle
+                                                  timeStyle:NSDateFormatterShortStyle];
+  return bytes(env, time);
+}
 
 /** The system's dialog for one folder, with [message] above it. Null when it was cancelled. Not on the main thread, which shows it. */
 SYSTEM(jbyteArray, chooseFolder)(JNIEnv *env, jclass, jbyteArray message) {

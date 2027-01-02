@@ -47,6 +47,7 @@ import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
 import com.pixel.player.desktop.ui.screens.NowPlayingScreen
 import com.pixel.player.desktop.ui.shell.LibraryScreen
 import com.pixel.player.desktop.ui.shell.SongInfoDialog
+import com.pixel.player.desktop.ui.sleep.SleepPopover
 
 /** True for the dark theme, by choice or because the system has it. */
 @Composable
@@ -56,11 +57,11 @@ fun isDark(app: AppState): Boolean = when (app.settings.value.appearance) {
     Appearance.Dark -> true
 }
 
-/** The colours of the song that plays, or the default ones. */
+/** The colours of the song that plays, or the ones of the app: without a cover, or when a person wants those. */
 @Composable
 fun playingColors(app: AppState): PlayerColors {
     val playback by app.player.state.collectAsState()
-    val coverId = playback.current?.let(app::coverOf)
+    val coverId = playback.current?.takeIf { app.settings.value.hasAlbumColors }?.let(app::coverOf)
     var seed by remember { mutableStateOf(ColorSeed.Default) }
     LaunchedEffect(coverId) { seed = app.seedOf(coverId) }
     val isDark = isDark(app)
@@ -103,7 +104,7 @@ fun AppContent(app: AppState) {
                 awaitEachGesture {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.type != PointerEventType.Press) return@awaitEachGesture
-                    val isInEditor = app.editor?.bounds?.contains(event.changes.first().position) == true
+                    val isInEditor = app.editor?.place?.bounds?.contains(event.changes.first().position) == true
                     if (!isInEditor) focus.clearFocus()
                 }
             }
@@ -122,6 +123,7 @@ fun AppContent(app: AppState) {
             }
             app.info?.let { SongInfoDialog(it, onDismiss = { app.info = null }) }
             PlaylistDialogs(app)
+            SleepPopover(app)
             NoticeHost(app.notices)
             MenuHost(app.menus)
             TooltipHost(app.tooltips)

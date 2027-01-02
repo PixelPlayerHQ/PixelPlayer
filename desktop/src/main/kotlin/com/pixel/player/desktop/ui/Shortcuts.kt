@@ -23,7 +23,7 @@ private val KeyEvent.isCommand get() = if (isMac) isMetaPressed else isCtrlPress
 fun AppState.onShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Escape) return escape()
-    if (menus.isOpen || info != null || playlists.dialog != null) return false
+    if (menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null) return false
     if (event.isCommand) return onCommand(event)
     if (isEditing || event.isMetaPressed || event.isCtrlPressed) return false
     if (event.isAltPressed) return onMoveKey(event)
@@ -40,6 +40,7 @@ private fun AppState.onCommand(event: KeyEvent): Boolean {
     when (event.key) {
         Key.K -> focusSearch()
         Key.E -> go(Screen.Equalizer)
+        Key.Comma -> go(Screen.Settings)
         Key.L -> showPanel(PanelTab.Lyrics)
         Key.J -> if (mode == WindowMode.Library) togglePanel() else return false
         Key.M -> if (event.isShiftPressed) toggleMini() else return false
@@ -83,8 +84,10 @@ private fun AppState.escape(): Boolean {
     when {
         drag.dragged != null -> drag.cancel()
         menus.isOpen -> menus.dismiss()
+        sleepAnchor != null -> closeSleepTimer()
         info != null -> info = null
         playlists.dialog != null -> playlists.dismiss()
+        lyricsSearch != null -> closeLyricsSearch()
         query.isNotEmpty() -> search("")
         mode != WindowMode.Library -> restore()
         !selection.isEmpty -> selection.clear()

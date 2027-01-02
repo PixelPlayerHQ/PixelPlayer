@@ -9,6 +9,7 @@ import com.pixel.player.desktop.player.PlayerState
 import com.pixel.player.desktop.player.QueueItem
 import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.player.ReplayGainMode
+import com.pixel.player.desktop.player.SleepTimer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
@@ -79,4 +80,5 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
     override fun setReplayGain(mode: ReplayGainMode) = settings.update { it.copy(replayGain = mode) }
     override fun setEqualizer(settings: EqualizerSettings) = this.settings.update { it.copy(equalizer = settings) }
     override fun selectOutput(deviceId: String?) = state.update { it.copy(selectedDeviceId = deviceId) }
+    override fun setSleepTimer(timer: SleepTimer?) = state.update { it.copy(sleepTimer = timer) }
 }

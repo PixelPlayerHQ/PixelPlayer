@@ -91,8 +91,13 @@ class Menus {
 
     val isOpen get() = current != null
 
+    /** Where the last menu was opened, for what one of its items opens. */
+    var lastAnchor: Rect = Rect.Zero
+        private set
+
     /** [anchor] in root coordinates. An empty rectangle at the pointer makes a context menu. */
     fun open(anchor: Rect, entries: List<MenuEntry>) {
+        lastAnchor = anchor
         current = Menu(anchor, entries)
     }
 

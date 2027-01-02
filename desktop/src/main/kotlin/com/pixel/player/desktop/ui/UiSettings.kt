@@ -19,6 +19,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 enum class Appearance { System, Light, Dark }
+enum class MotionChoice { System, Full, Reduced }
 enum class PanelTab { Queue, Lyrics }
 enum class AlbumSort { Library, Album, Artist, Year }
 
@@ -27,6 +28,13 @@ enum class AlbumSort { Library, Album, Artist, Year }
 @Serializable
 data class UiSettings(
     val appearance: Appearance = Appearance.System,
+    /** False keeps the colours of the app whatever plays. */
+    val hasAlbumColors: Boolean = true,
+    val motion: MotionChoice = MotionChoice.System,
+    /** A language tag such as "de". Null follows the system. Nothing reads it before there are translations. */
+    val language: String? = null,
+    /** Looks for missing lyrics at LRCLIB, which gets to know the names of the songs. */
+    val searchesLyrics: Boolean = false,
     val isSidebarCollapsed: Boolean = false,
     /** Null while the side panel is closed. */
     val panel: PanelTab? = null,
@@ -100,6 +108,10 @@ class SettingsStore(private val file: Path?, private val scope: CoroutineScope) 
 
     private companion object {
         const val SAVE_DELAY_MS = 400L
-        val format = Json { ignoreUnknownKeys = true }
+        // A value from a newer version falls back to the default, and the rest stays.
+        val format = Json {
+            ignoreUnknownKeys = true
+            coerceInputValues = true
+        }
     }
 }

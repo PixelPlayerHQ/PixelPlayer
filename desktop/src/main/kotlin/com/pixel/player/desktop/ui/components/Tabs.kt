@@ -1,6 +1,8 @@
 package com.pixel.player.desktop.ui.components
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -40,6 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * Two or more choices that share an edge, such as tabs. A pill moves to the selected one.
  * As far as [overPhoto] says, from 0 to 1, they have the fixed colours for a photograph below them.
+ * A [glyph] comes before the word.
  */
 @Composable
 fun <T> Tabs(
@@ -54,6 +57,7 @@ fun <T> Tabs(
     selectedStyle: TextStyle = Type.TabSelected,
     quietFill: ColorProducer = ColorRole.StageButton.producer(),
     quietColor: ColorProducer = ColorRole.StageText.producer(),
+    glyph: ((T) -> Glyph)? = null,
 ) {
     val index = options.indexOfFirst { it.first == selected }
     val scope = rememberCoroutineScope()
@@ -68,7 +72,7 @@ fun <T> Tabs(
     Layout(
         content = {
             options.forEachIndexed { tab, (value, text) ->
-                Box(
+                Row(
                     Modifier
                         .control(
                             onClick = { onSelect(value) },
@@ -80,8 +84,10 @@ fun <T> Tabs(
                         )
                         .fillMaxHeight()
                         .padding(horizontal = padding),
-                    Alignment.Center,
+                    Arrangement.spacedBy(5.dp),
+                    Alignment.CenterVertically,
                 ) {
+                    if (glyph != null) Icon(glyph(value), 18.dp, { lerp(color(), plateText(), plate.chosen[tab].value) })
                     ChoiceLabel(text, style, selectedStyle, color, plateText) { plate.chosen[tab].value }
                 }
             }

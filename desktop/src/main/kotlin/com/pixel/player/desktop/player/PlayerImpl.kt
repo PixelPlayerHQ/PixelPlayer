@@ -22,10 +22,11 @@ import kotlin.random.Random
  * Every call has changed [state] when it returns. Calls come from any thread and never wait for
  * a file or the sound device.
  */
-class PlayerImpl(
+class PlayerImpl internal constructor(
     private val engine: AudioEngine,
     folder: Path,
     private val random: Random = Random.Default,
+    sleepClock: SleepClock? = null,
 ) : Player, AutoCloseable {
 
     private val files = PlayerFiles(folder)
@@ -66,6 +67,9 @@ class PlayerImpl(
     private val broken = HashSet<Long>()
     private var failuresInARow = 0
     private var isClosed = false
+
+    /** What the sleep timer leaves of the volume. Stays low after it, until something plays again. */
+    private var sleepLevel = 1f
     private var isQueueSaved = true
     private var isSaveScheduled = false
 
@@ -74,6 +78,12 @@ class PlayerImpl(
         setKeepAliveTime(1, TimeUnit.SECONDS)
         allowCoreThreadTimeOut(true)
         executeExistingDelayedTasksAfterShutdownPolicy = false
+    }
+    private val clock = sleepClock ?: object : SleepClock {
+        override fun now() = System.currentTimeMillis()
+        override fun schedule(delayMs: Long, action: () -> Unit) {
+            saver.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        }
     }
 
     init {
@@ -217,6 +227,7 @@ class PlayerImpl(
                 load(play = true, startMs = unloadedPositionMs!!)
             }
             else -> {
+                wakeUp()
                 wantsPlaying = true
                 engine.resume()
             }
@@ -271,6 +282,7 @@ class PlayerImpl(
 
     /** Hands the current song to the engine. */
     private fun load(play: Boolean, startMs: Long = 0) {
+        wakeUp()
         val item = state.value.queue[state.value.index]
         issued.clear()
         next = null
@@ -310,7 +322,8 @@ class PlayerImpl(
     /** Keeps the engine's next song in step with the queue. */
     private fun updateNext() {
         if (currentToken == NONE) return
-        val item = indexAtEnd()?.takeIf { failuresInARow < MAX_FAILURES }?.let { state.value.queue[it] }
+        val isLast = state.value.sleepTimer == SleepTimer.EndOfSong || failuresInARow >= MAX_FAILURES
+        val item = if (isLast) null else indexAtEnd()?.let { state.value.queue[it] }
         if (item?.key == (if (next == null) null else nextKey) && (item == null || next?.gainDb == gainOf(item.track))) return
         next = item?.let(::sourceOf)
         nextKey = item?.key ?: NONE
@@ -344,6 +357,8 @@ class PlayerImpl(
         }
         if (index >= 0) {
             _state.value = state.value.copy(index = index)
+            // The timer was set in the moment in which the song before ended.
+            if (state.value.sleepTimer == SleepTimer.EndOfSong) fallAsleep()
         } else {
             // It was taken out of the queue in the moment it began.
             playAfterCurrent()
@@ -374,7 +389,13 @@ class PlayerImpl(
 
     private fun onEnded() {
         // Otherwise it is about the song before, and the current one is still to come.
-        if (hasStarted) playAfterCurrent(indexAtEnd())
+        if (!hasStarted) return
+        if (state.value.sleepTimer == SleepTimer.EndOfSong) {
+            _state.value = state.value.copy(sleepTimer = null)
+            playAfterCurrent(null)
+        } else {
+            playAfterCurrent(indexAtEnd())
+        }
     }
 
     private fun playAfterCurrent(index: Int? = indexAfterCurrent(wraps = state.value.repeat != RepeatMode.Off)) {
@@ -385,6 +406,46 @@ class PlayerImpl(
         }
         _state.value = state.value.copy(index = index)
         load(play = wantsPlaying)
+    }
+
+    // The sleep timer.
+
+    override fun setSleepTimer(timer: SleepTimer?) = change {
+        _state.value = state.value.copy(sleepTimer = timer)
+        setSleepLevel(1f)
+        if (timer is SleepTimer.At) awaitSleep(timer)
+    }
+
+    /** Looks at the time in between: a delay stands still while the Mac sleeps, and the time of day does not. */
+    private fun awaitSleep(timer: SleepTimer.At) {
+        val leftMs = timer.timeMs - clock.now()
+        if (leftMs <= 0) {
+            fallAsleep()
+            return
+        }
+        if (leftMs < SLEEP_FADE_MS) setSleepLevel(leftMs / SLEEP_FADE_MS.toFloat())
+        val delayMs = if (leftMs <= SLEEP_FADE_MS) SLEEP_FADE_STEP_MS else minOf(leftMs - SLEEP_FADE_MS, SLEEP_LOOK_MS)
+        clock.schedule(minOf(delayMs, leftMs)) {
+            synchronized(lock) { if (!isClosed && state.value.sleepTimer === timer) awaitSleep(timer) }
+        }
+    }
+
+    private fun fallAsleep() = change {
+        if (wantsPlaying) {
+            wantsPlaying = false
+            engine.pause()
+        }
+        _state.value = state.value.copy(isPlaying = false, sleepTimer = null)
+    }
+
+    private fun wakeUp() {
+        if (state.value.sleepTimer == null) setSleepLevel(1f)
+    }
+
+    private fun setSleepLevel(level: Float) {
+        if (sleepLevel == level) return
+        sleepLevel = level
+        engine.update(settings.value.toEngine())
     }
 
     // Settings.
@@ -408,7 +469,7 @@ class PlayerImpl(
         }
     }
 
-    private fun PlayerSettings.toEngine() = EngineSettings(volume, crossfadeMs, equalizer)
+    private fun PlayerSettings.toEngine() = EngineSettings(volume * sleepLevel, crossfadeMs, equalizer)
 
     override fun selectOutput(deviceId: String?) = change {
         _state.value = state.value.copy(selectedDeviceId = deviceId)
@@ -501,5 +562,14 @@ class PlayerImpl(
         const val MAX_CROSSFADE_MS = 12_000
         const val MAX_FAILURES = 5
         const val SAVE_DELAY_MS = 1_000L
+        const val SLEEP_FADE_MS = 4_000L
+        const val SLEEP_FADE_STEP_MS = 40L
+        const val SLEEP_LOOK_MS = 60_000L
     }
+}
+
+/** The time of day and delays for the sleep timer. Another one for tests. */
+internal interface SleepClock {
+    fun now(): Long
+    fun schedule(delayMs: Long, action: () -> Unit)
 }

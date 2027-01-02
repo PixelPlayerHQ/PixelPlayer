@@ -7,9 +7,7 @@ import java.nio.ByteOrder
 /** The functions of libpixelplayer_engine (native/src/jni.cpp). Paths are UTF-8, results are read with [NativeReader]. */
 internal object NativeBridge {
     init {
-        check(NativeLibraryLoader.load("pixelplayer_engine", NativeBridge::class.java)) {
-            "libpixelplayer_engine.dylib is missing or does not load"
-        }
+        loadNativeLibrary(NativeBridge::class.java)
     }
 
     @JvmStatic external fun probe(path: ByteArray): ByteArray?
@@ -34,7 +32,11 @@ internal object NativeBridge {
     @JvmStatic external fun render(handle: Long, output: FloatArray)
 }
 
-/** Reads what Writer in jni.cpp wrote, in the same order. */
+internal fun loadNativeLibrary(user: Class<*>) {
+    check(NativeLibraryLoader.load("pixelplayer_engine", user)) { "libpixelplayer_engine.dylib is missing or does not load" }
+}
+
+/** Reads what Writer in jni_util.h wrote, in the same order. */
 internal class NativeReader(bytes: ByteArray) {
     private val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
 
@@ -46,4 +48,5 @@ internal class NativeReader(bytes: ByteArray) {
         buffer.position(buffer.position() + length)
         return text
     }
+    fun bytes(): ByteArray = ByteArray(int()).also(buffer::get)
 }

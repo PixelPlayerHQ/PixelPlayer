@@ -20,6 +20,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
 import com.pixel.player.desktop.StartTrace
+import com.pixel.player.desktop.isMotionReduced
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.WindowMetrics
@@ -87,6 +88,9 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
         repeat(2) { withFrameNanos {} }
         StartTrace.mark("frame")
     }
+    // Whoever changed it in the settings of the system comes back to this window after that.
+    val isFocused = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(app, isFocused) { if (isFocused) app.isSystemMotionReduced = isMotionReduced() }
     WindowBackground(colors[ColorRole.Shell])
     WindowAppearance(if (colors.isDark) WindowAppearanceMode.Dark else WindowAppearanceMode.Light)
     AppTheme(app, colors) {

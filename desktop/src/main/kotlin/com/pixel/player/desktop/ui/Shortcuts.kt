@@ -40,6 +40,7 @@ private fun AppState.onCommand(event: KeyEvent): Boolean {
     when (event.key) {
         Key.K -> focusSearch()
         Key.E -> go(Screen.Equalizer)
+        Key.Comma -> go(Screen.Settings)
         Key.L -> showPanel(PanelTab.Lyrics)
         Key.J -> if (mode == WindowMode.Library) togglePanel() else return false
         Key.M -> if (event.isShiftPressed) toggleMini() else return false

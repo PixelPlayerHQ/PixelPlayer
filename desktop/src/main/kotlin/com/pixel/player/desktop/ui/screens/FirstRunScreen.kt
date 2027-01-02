@@ -36,6 +36,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.library.canReadFolder
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
@@ -50,7 +51,6 @@ import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
 import dev.nucleusframework.window.tao.taoPayload
-import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
@@ -90,16 +90,9 @@ internal class FolderIntake(private val app: AppState, private val scope: Corout
             return
         }
         // The screen ends with the first folder that is added, so all of them are checked before.
-        val (readable, locked) = withContext(Dispatchers.IO) { folders.partition(::canList) }
+        val (readable, locked) = withContext(Dispatchers.IO) { folders.partition(::canReadFolder) }
         locked.firstOrNull()?.let { problem = Strings.cannotRead(Path.of(it).fileName?.toString() ?: it) }
         readable.forEach(app.library::addFolder)
-    }
-
-    /** Opening it is the only sure test: macOS asks a person for some folders, such as Documents. */
-    private fun canList(folder: String): Boolean = try {
-        Files.newDirectoryStream(Path.of(folder)).use { true }
-    } catch (_: IOException) {
-        false
     }
 
     override fun onEntered(event: DragAndDropEvent) {

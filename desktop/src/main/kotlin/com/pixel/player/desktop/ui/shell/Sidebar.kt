@@ -35,7 +35,6 @@ import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
-import com.pixel.player.desktop.ui.Appearance
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
@@ -67,6 +66,7 @@ private fun rootOf(screen: Screen): Screen = when (screen) {
     is Screen.Album -> Screen.Albums
     is Screen.Artist -> Screen.Artists
     is Screen.Folder -> Screen.Folder(null)
+    Screen.About, is Screen.LicenseText -> Screen.Settings
     else -> screen
 }
 
@@ -282,27 +282,14 @@ private fun folderMenu(app: AppState, folders: List<String>, anchor: Anchor): Li
 
 @Composable
 private fun SettingsButton(app: AppState, size: DpSize) {
-    val anchor = rememberAnchor()
+    val isActive = app.query.isBlank() && rootOf(app.navigator.current.screen) == Screen.Settings
     IconButton(
         Glyph.Settings,
         Strings.Settings,
-        onClick = { app.menus.open(anchor.bounds, settingsMenu(app)) },
-        anchor.modifier,
+        onClick = { app.go(Screen.Settings) },
         size = size,
-    )
-}
-
-private fun settingsMenu(app: AppState): List<MenuEntry> {
-    fun appearance(text: String, value: Appearance) =
-        MenuEntry.Item(text, isChecked = app.settings.value.appearance == value) { app.settings.update { copy(appearance = value) } }
-    return listOf(
-        MenuEntry.Title(Strings.Appearance),
-        appearance(Strings.FollowSystem, Appearance.System),
-        appearance(Strings.LightTheme, Appearance.Light),
-        appearance(Strings.DarkTheme, Appearance.Dark),
-        MenuEntry.Divider,
-        MenuEntry.Title(Strings.Settings),
-        MenuEntry.Item(Strings.Equalizer) { app.go(Screen.Equalizer) },
-        MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() },
+        color = fadingColor(if (isActive) ColorRole.OnTonal else ColorRole.Text),
+        fill = fadingColor(if (isActive) ColorRole.Tonal else null),
+        isSelected = isActive,
     )
 }

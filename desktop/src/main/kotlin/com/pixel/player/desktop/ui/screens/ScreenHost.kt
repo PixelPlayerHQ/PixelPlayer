@@ -9,6 +9,9 @@ import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.settings.AboutScreen
+import com.pixel.player.desktop.ui.settings.LicenseScreen
+import com.pixel.player.desktop.ui.settings.SettingsScreen
 import com.pixel.player.desktop.ui.folders.FolderScreen
 import com.pixel.player.desktop.ui.playlists.PlaylistScreen
 import com.pixel.player.desktop.ui.playlists.SmartListScreen
@@ -41,6 +44,9 @@ fun ScreenHost(app: AppState) {
             is Screen.Album -> AlbumScreen(app, screen.albumId)
             Screen.Artists -> ArtistsScreen(app)
             Screen.Equalizer -> EqualizerScreen(app)
+            Screen.Settings -> SettingsScreen(app)
+            Screen.About -> AboutScreen(app)
+            is Screen.LicenseText -> LicenseScreen(screen.license, screen.notice)
             is Screen.Folder -> FolderScreen(app, screen.path)
             is Screen.Playlist -> PlaylistScreen(app, screen.id)
             is Screen.Smart -> SmartListScreen(app, screen.list)

@@ -1,5 +1,6 @@
 package com.pixel.player.desktop
 
+import androidx.compose.runtime.snapshotFlow
 import com.pixel.player.desktop.engine.NativeAudioEngine
 import com.pixel.player.desktop.engine.NativeMediaProbe
 import com.pixel.player.desktop.library.LibraryImpl
@@ -38,7 +39,8 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
 
     init {
         StartTrace.mark("graph")
-        scope.launch { Motion.isReduced = isMotionReduced() }
+        scope.launch { app.isSystemMotionReduced = isMotionReduced() }
+        scope.launch { snapshotFlow { app.isMotionReduced }.collect { Motion.isReduced = it } }
         scope.launch(Dispatchers.Default) { PlayCounter(player.state, player.jumps, player::positionMs, onPlayed = library.playlists::addPlay).run() }
     }
 

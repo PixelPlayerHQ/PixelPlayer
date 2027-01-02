@@ -3,8 +3,11 @@ package com.pixel.player.desktop.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.pixel.player.desktop.hideApp
+import com.pixel.player.desktop.hideOtherApps
 import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.player.ReplayGainMode
+import com.pixel.player.desktop.showAllApps
 import dev.nucleusframework.menu.macos.NativeKey
 import dev.nucleusframework.menu.macos.NativeKeyShortcut
 import dev.nucleusframework.menu.macos.NativeMenuBar
@@ -18,7 +21,6 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
     val playback by app.player.state.collectAsState()
     val playerSettings by app.player.settings.collectAsState()
     val library by app.library.state.collectAsState()
-    val settings = app.settings.value
     val hasFolder = library.folders.isNotEmpty()
     val isLibrary = hasFolder && app.mode == WindowMode.Library
     val hasSong = playback.current != null
@@ -27,13 +29,13 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
 
     NativeMenuBar {
         Menu(Strings.AppName) {
-            Menu(Strings.Appearance) {
-                fun appearance(text: String, value: Appearance) =
-                    RadioButtonItem(text, settings.appearance == value, onClick = { app.settings.update { copy(appearance = value) } })
-                appearance(Strings.FollowSystem, Appearance.System)
-                appearance(Strings.LightTheme, Appearance.Light)
-                appearance(Strings.DarkTheme, Appearance.Dark)
-            }
+            Item(Strings.AboutApp, enabled = hasFolder) { app.go(Screen.About) }
+            Separator()
+            Item(Strings.OpenSettings, enabled = hasFolder, shortcut = NativeKeyShortcut(",")) { app.go(Screen.Settings) }
+            Separator()
+            Item(Strings.Hide, shortcut = NativeKeyShortcut("h"), onClick = ::hideApp)
+            Item(Strings.HideOthers, shortcut = NativeKeyShortcut("h", option = true), onClick = ::hideOtherApps)
+            Item(Strings.ShowAll, onClick = ::showAllApps)
             Separator()
             Item(Strings.Quit, shortcut = NativeKeyShortcut("q"), onClick = onQuit)
         }
@@ -59,15 +61,6 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
             )
             Separator()
             Item(if (playerSettings.volume == 0f) Strings.Unmute else Strings.Mute) { app.toggleMute() }
-            Menu(Strings.Crossfade) {
-                for (seconds in CrossfadeSeconds) {
-                    RadioButtonItem(
-                        Strings.crossfade(seconds),
-                        playerSettings.crossfadeMs == seconds * 1000,
-                        onClick = { app.player.setCrossfade(seconds * 1000) },
-                    )
-                }
-            }
             Menu(Strings.EvenVolume) {
                 for (mode in ReplayGainMode.entries) {
                     RadioButtonItem(
@@ -118,5 +111,3 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
         }
     }
 }
-
-private val CrossfadeSeconds = listOf(0, 2, 4, 6, 8, 12)

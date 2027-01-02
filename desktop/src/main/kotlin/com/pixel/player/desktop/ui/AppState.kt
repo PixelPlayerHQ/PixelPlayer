@@ -90,6 +90,16 @@ class AppState(
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
     fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
 
+    /** "Reduce motion" of the system, which [MotionChoice.System] follows. */
+    var isSystemMotionReduced: Boolean by mutableStateOf(false)
+
+    val isMotionReduced: Boolean
+        get() = when (settings.value.motion) {
+            MotionChoice.System -> isSystemMotionReduced
+            MotionChoice.Full -> false
+            MotionChoice.Reduced -> true
+        }
+
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME
     private var albumCovers: Map<Long, Long> by mutableStateOf(emptyMap())

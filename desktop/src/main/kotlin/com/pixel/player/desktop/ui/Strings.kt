@@ -152,13 +152,18 @@ object Strings {
     const val ViewMenu = "View"
     const val WindowMenu = "Window"
     const val Quit = "Quit PixelPlayer"
+    const val AboutApp = "About PixelPlayer"
+    const val OpenSettings = "Settings…"
+    const val Hide = "Hide PixelPlayer"
+    const val HideOthers = "Hide Others"
+    const val ShowAll = "Show All"
     const val CloseWindow = "Close window"
     const val Minimize = "Minimize"
     const val Zoom = "Zoom"
     const val Crossfade = "Crossfade"
     const val EvenVolume = "Even out volume"
 
-    fun crossfade(seconds: Int) = if (seconds == 0) "No crossfade" else "$seconds seconds"
+    fun crossfade(seconds: Int) = if (seconds == 0) Off else "$seconds s"
     fun replayGain(mode: ReplayGainMode) = when (mode) {
         ReplayGainMode.Off -> "No"
         ReplayGainMode.Track -> "By song"
@@ -171,9 +176,31 @@ object Strings {
     const val ScanAgain = "Look for new songs"
     const val Settings = "Settings"
     const val Appearance = "Appearance"
-    const val FollowSystem = "Same as the system"
+    const val FollowSystem = "System"
     const val LightTheme = "Light"
     const val DarkTheme = "Dark"
+    const val Theme = "Theme"
+    const val AlbumColors = "Album colors"
+    const val AlbumColorsDetail = "Match the playing cover"
+    const val Motion = "Motion"
+    fun motion(choice: MotionChoice) = when (choice) {
+        MotionChoice.System -> FollowSystem
+        MotionChoice.Full -> "Full"
+        MotionChoice.Reduced -> "Reduced"
+    }
+    const val VolumeLeveling = "Volume leveling"
+    const val Output = "Output"
+    const val RescanLibrary = "Rescan library"
+    const val Rescan = "Rescan"
+    const val FolderNotReadable = "Can’t be read. Connect its drive, or allow access in System Settings under Privacy & Security."
+    const val OnlineSearch = "Online search"
+    const val OnlineSearchDetail = "Finds missing lyrics on LRCLIB. This sends the titles and artists of those songs to lrclib.net."
+    const val About = "About"
+    const val ThirdParty = "Third-party software"
+    const val LicenseDetail = "Free software: you may use, study, share and change it"
+    const val AppCopyright = "PixelPlayer\nCopyright © Theo Vilardo and contributors"
+    fun version(name: String?) = if (name == null) "Development version" else "Version $name"
+    fun copyright(name: String, holder: String) = "$name\nCopyright © $holder"
 
     fun repeat(mode: RepeatMode) = when (mode) {
         RepeatMode.Off -> RepeatOff

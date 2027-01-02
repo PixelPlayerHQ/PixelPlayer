@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.setValue
 import com.pixel.player.desktop.library.SmartList
+import com.pixel.player.desktop.ui.settings.License
 
 /** What the library surface of the main window shows. The composables are in `ui/screens`. */
 @Immutable
@@ -22,6 +23,9 @@ sealed interface Screen {
     data class Playlist(val id: Long) : Screen
     data class Smart(val list: SmartList) : Screen
     data object Equalizer : Screen
+    data object Settings : Screen
+    data object About : Screen
+    data class LicenseText(val license: License, val notice: String) : Screen
 }
 
 /** The library with its panels, the player over the whole window, or the small window. */

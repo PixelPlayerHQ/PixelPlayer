@@ -51,11 +51,11 @@ fun isDark(app: AppState): Boolean = when (app.settings.value.appearance) {
     Appearance.Dark -> true
 }
 
-/** The colours of the song that plays, or the default ones. */
+/** The colours of the song that plays, or the ones of the app: without a cover, or when a person wants those. */
 @Composable
 fun playingColors(app: AppState): PlayerColors {
     val playback by app.player.state.collectAsState()
-    val coverId = playback.current?.let(app::coverOf)
+    val coverId = playback.current?.takeIf { app.settings.value.hasAlbumColors }?.let(app::coverOf)
     var seed by remember { mutableStateOf(ColorSeed.Default) }
     LaunchedEffect(coverId) { seed = app.seedOf(coverId) }
     val isDark = isDark(app)

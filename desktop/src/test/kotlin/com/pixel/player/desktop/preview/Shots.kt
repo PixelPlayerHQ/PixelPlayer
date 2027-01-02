@@ -13,6 +13,8 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.Screen
+import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.settings.License
 import kotlinx.coroutines.flow.update
 
 /** The names match the pictures in `design/mock/out` where there is one. */
@@ -31,7 +33,6 @@ val Shots = listOf(
         press(Key.DirectionDown)
     },
     Shot("menu-song") { click(600, 245, PointerButton.Secondary) },
-    Shot("menu-settings-light", isDark = false) { click(179, 693) },
     Shot("info") { app.info = library.track(5) },
     Shot("focus") {
         repeat(3) { press(Key.Tab) }
@@ -198,6 +199,20 @@ val Shots = listOf(
         click(380, 179)
     },
     Shot("empty-wide", 1728, 1080) { showFirstRun() },
+    Shot("settings") { showSettings() },
+    Shot("settings-small", 900, 600) { showSettings() },
+    Shot("settings-end", 900, 600) {
+        showSettings()
+        settle()
+        scroll(500, 300, 200f)
+    },
+    Shot("settings-motion") {
+        showSettings()
+        settle()
+        click(690, 327)
+    },
+    Shot("about") { open(Screen.About) },
+    Shot("license") { open(Screen.LicenseText(License.Lgpl21, Strings.copyright("FFmpeg", "The FFmpeg developers"))) },
     Shot("playlist") { open(Screen.Playlist(LATE_NIGHT)) },
     Shot("playlist-light", isDark = false) { open(Screen.Playlist(LATE_NIGHT)) },
     Shot("playlist-wide", 1728, 1080) { open(Screen.Playlist(LATE_NIGHT)) },
@@ -318,6 +333,12 @@ private const val FOCUS_MINECRAFT = 20
 private fun Stage.open(screen: Screen) {
     app.settings.update { copy(panel = null) }
     app.go(screen)
+}
+
+private fun Stage.showSettings() {
+    player.setCrossfade(4_000)
+    app.settings.update { copy(searchesLyrics = true) }
+    open(Screen.Settings)
 }
 
 private fun Stage.showFirstRun() {

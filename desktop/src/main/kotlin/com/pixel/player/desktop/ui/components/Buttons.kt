@@ -124,7 +124,7 @@ fun PillButton(
     }
 }
 
-/** Two or more tabs that share an edge. The selected one is a pill. [isOverPhoto] uses the fixed pairs. */
+/** Two or more tabs that share an edge. The selected one is a pill. [isOverPhoto] uses the fixed pairs, [glyph] comes before the word. */
 @Composable
 fun <T> Tabs(
     options: List<Pair<T, String>>,
@@ -138,6 +138,7 @@ fun <T> Tabs(
     selectedStyle: TextStyle = Type.TabSelected,
     quietFill: ColorProducer = ColorRole.StageButton.producer(),
     quietColor: ColorProducer = ColorRole.StageText.producer(),
+    glyph: ((T) -> Glyph)? = null,
 ) {
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         options.forEachIndexed { index, (value, text) ->
@@ -152,7 +153,7 @@ fun <T> Tabs(
                 isSelected -> ColorRole.Primary.producer()
                 else -> quietFill
             }
-            Box(
+            Row(
                 Modifier
                     .control(
                         onClick = { onSelect(value) },
@@ -169,8 +170,10 @@ fun <T> Tabs(
                     )
                     .height(height)
                     .padding(horizontal = padding),
-                contentAlignment = Alignment.Center,
+                Arrangement.spacedBy(5.dp),
+                Alignment.CenterVertically,
             ) {
+                if (glyph != null) Icon(glyph(value), 18.dp, color)
                 Label(text, if (isSelected) selectedStyle else style, color)
             }
         }

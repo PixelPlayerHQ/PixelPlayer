@@ -79,6 +79,9 @@ class AppState(
 
     /** What the main window does for menus and keys. Null without one. */
     var window: WindowCommands? by mutableStateOf(null)
+
+    /** Brings the open window to the front. */
+    var raiseWindow: () -> Unit = {}
     val notices = Notices()
     val playlists = PlaylistActions(this, scope, pickPlaylist, pickPlaylistTarget)
     val servers = ServerActions(this, scope)

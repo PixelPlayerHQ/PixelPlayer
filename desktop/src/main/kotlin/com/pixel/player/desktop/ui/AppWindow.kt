@@ -123,6 +123,12 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
         ) {
             val window = checkNotNull(LocalTaoWindow.current) { "Not in a window" }
             if (Host.current === WindowsHost) TaskbarButtons(app, window.nativeHandle)
+            SideEffect {
+                app.raiseWindow = {
+                    window.setMinimized(false)
+                    window.focus()
+                }
+            }
             val scope = rememberCoroutineScope()
             val layers = remember(window, app) { if (Host.isMac) SystemLayers(window.nativeHandle, scope, app::isCovered) else null }
             CompositionLocalProvider(

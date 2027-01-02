@@ -47,7 +47,7 @@ class AppGraph(dataFolder: Path, parent: CoroutineScope) : AutoCloseable {
     private val systemMedia = if (System.getenv("PIXELPLAYER_AUDIO") == "null") {
         null
     } else {
-        SystemMedia(player) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
+        SystemMedia(player, onRaise = { app.raiseWindow() }, onQuit = { app.window?.quit?.invoke() }) { track -> app.coverOf(track)?.let { systemCover.urlOf(it) } }
     }
 
     private var accounts: List<String> = emptyList()

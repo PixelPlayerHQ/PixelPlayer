@@ -95,6 +95,7 @@ jobs:
 
       - name: Run the tests
         if: ${{ !cancelled() }}
+        timeout-minutes: 20
         run: |
           if [[ $RUNNER_OS == Linux ]]; then
             # A session with a place for passwords, as every desktop has it.

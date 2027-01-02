@@ -21,9 +21,15 @@ import kotlinx.coroutines.launch
  * Shows the song in the system's Now Playing and takes the media keys. Only from the first song
  * that plays on, so that an app which just starts does not take the keys away from another one.
  *
- * [coverUrl] gives a `file://` URL for the cover of a song, or null.
+ * [coverUrl] gives a `file://` URL for the cover of a song, or null. [onRaise] and [onQuit] are for
+ * the desktops of Linux, whose players offer both.
  */
-class SystemMedia(private val player: PlayerImpl, private val coverUrl: suspend (Track) -> String?) : AutoCloseable {
+class SystemMedia(
+    private val player: PlayerImpl,
+    private val onRaise: () -> Unit = {},
+    private val onQuit: () -> Unit = {},
+    private val coverUrl: suspend (Track) -> String?,
+) : AutoCloseable {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -34,6 +40,8 @@ class SystemMedia(private val player: PlayerImpl, private val coverUrl: suspend 
             MediaControlService.configure()
             MediaControlService.attach(::onEvent)
             launch { player.state.map { it.current }.distinctUntilChanged().collectLatest(::publish) }
+            // Only the desktops of Linux show it.
+            launch { player.settings.map { it.volume }.distinctUntilChanged().collect { MediaControlService.setVolume(it.toDouble()) } }
             // The system counts on by itself from each of these.
             combine(player.state.map { it.isPlaying to it.current?.id }.distinctUntilChanged(), player.jumps) { (isPlaying, id), _ ->
                 MediaPlaybackState(
@@ -68,6 +76,9 @@ class SystemMedia(private val player: PlayerImpl, private val coverUrl: suspend 
             MediaControlEvent.Previous -> player.previous()
             is MediaControlEvent.SetPosition -> player.seekTo(event.positionMs)
             is MediaControlEvent.SeekBy -> player.seekTo(player.positionMs() + event.offsetMs)
+            is MediaControlEvent.SetVolume -> player.setVolume(event.volume.toFloat())
+            MediaControlEvent.Raise -> onRaise()
+            MediaControlEvent.Quit -> onQuit()
             else -> Unit
         }
     }

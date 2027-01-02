@@ -260,7 +260,7 @@ private class SystemLayer(
     }
 }
 
-/** The functions of native/src/layers.mm. Only on the main thread. */
+/** The functions of native/src/macos/layers.mm. Only on the main thread. */
 internal object LayerBridge {
     init {
         check(NativeLibraryLoader.load("pixelplayer_engine", LayerBridge::class.java))

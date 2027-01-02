@@ -57,7 +57,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
             val source = sources[index]
             Track(
                 id = index.toLong(),
-                path = "$MUSIC/${folderOf(source.text("artist"))}${source.text("title").replace('/', ':')}.${source.text("codec")}",
+                path = "${folderOf(place, source.text("artist"))}/${source.text("title").replace('/', ':')}.${source.text("codec")}",
                 title = source.text("title"),
                 artist = source.text("artist"),
                 album = source.text("album"),
@@ -97,7 +97,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
 
     override val state = MutableStateFlow(
         LibraryState(
-            folders = listOf(MUSIC),
+            folders = listOf(DOWNLOADS, MUSIC),
             trackCount = all.size,
             favorites = setOf(1, 5, 16, 17, 8, 28, 27, BOUT_IT),
             isReady = true,
@@ -105,6 +105,9 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     )
 
     override val playlists = SamplePlaylists(this)
+
+    /** A folder on a drive that is not there. */
+    var unreachable: String? = null
 
     fun coverFile(trackId: Long): Path? = coverFiles[trackId]
 
@@ -138,7 +141,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
 
     override suspend fun folder(path: String?): FolderContent {
         fun below(folder: String) = folder to all.filter { isInFolder(it.path, folder) }
-        return if (path == null) FolderContent.ofRoots(state.value.folders.map(::below)) else FolderContent.of(path, below(path).second)
+        return if (path == null) FolderContent.ofRoots(state.value.folders.map(::below)) else FolderContent.of(path, below(path).second, isReachable = path != unreachable)
     }
 
     override suspend fun albums(query: String): List<Album> = all.groupBy { it.albumId }.map { (id, tracks) ->
@@ -162,15 +165,14 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     companion object {
         const val BOUT_IT = 90L
         const val MUSIC = "/Users/me/Music"
+        const val DOWNLOADS = "/Users/me/Downloads"
         private const val FIRST_COPY = 1000L
 
-        /** Genres with artists in them, some songs beside both. */
-        private fun folderOf(artist: String) = when (artist.length % 5) {
-            0 -> ""
-            1 -> "Hip hop/"
-            2 -> "Hip hop/$artist/"
-            3 -> "Indie/"
-            else -> "Soundtracks/$artist/"
+        /** As in the design, and the rest by artist in a second music folder. */
+        private fun folderOf(place: Int, artist: String) = when {
+            place < 10 -> MUSIC
+            place < 30 -> "$MUSIC/${listOf("Ambient", "Hip hop", "Indie", "Soundtracks")[place / 5 - 2]}"
+            else -> "$DOWNLOADS/$artist"
         }
         private val DesignOrder = listOf(
             1, 10, 4, 2, 5, 6, 16, 34, 0, 17, 14, 23, 8, 28, 21, 13, 22, 25, 24, 3, 30, 11, 18, 19, 32, 33, 29, 20, 7, 12,

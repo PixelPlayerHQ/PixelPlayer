@@ -206,9 +206,9 @@ private fun AlbumActions(app: AppState, content: AlbumContent, isNarrow: Boolean
             Glyph.More,
             Strings.AlbumOptions,
             { app.menus.open(anchor.bounds, listOf(
-                    MenuEntry.Item(Strings.PlayNext) { app.player.playNext(content.songs) },
-                    MenuEntry.Item(Strings.AddToQueue) { app.player.addToQueue(content.songs) },
-                    MenuEntry.Item(Strings.AddToPlaylist) { app.playlists.choose(content.songs) },
+                    MenuEntry.Item(Strings.PlayNext, glyph = Glyph.Queue) { app.player.playNext(content.songs) },
+                    MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong) { app.player.addToQueue(content.songs) },
+                    MenuEntry.Item(Strings.AddToPlaylist, glyph = Glyph.Add) { app.playlists.choose(content.songs) },
                 )) },
             anchor.modifier,
             DpSize(38.dp, 38.dp),

@@ -71,7 +71,7 @@ internal class PlaylistsImpl(private val library: LibraryIndex) : Playlists {
         refresh()
     }
 
-    override suspend fun tracks(list: SmartList): List<Track> = index.tracks(list, SMART_LIST_SIZE)
+    override suspend fun tracks(list: SmartList): List<Track> = index.tracks(list, if (list == SmartList.RecentlyAdded) NEW_SONGS else PLAYED_SONGS)
 
     override suspend fun addPlay(track: Track) {
         index.addPlay(track.path, System.currentTimeMillis())
@@ -111,7 +111,8 @@ internal class PlaylistsImpl(private val library: LibraryIndex) : Playlists {
     }
 
     private companion object {
-        const val SMART_LIST_SIZE = 100
+        const val NEW_SONGS = 30
+        const val PLAYED_SONGS = 100
         const val MAX_FILE_BYTES = 8 shl 20
     }
 }

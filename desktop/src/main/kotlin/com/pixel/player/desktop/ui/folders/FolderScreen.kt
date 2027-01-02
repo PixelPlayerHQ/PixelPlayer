@@ -11,28 +11,36 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.itemsIndexed as gridItemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,17 +85,22 @@ fun FolderScreen(app: AppState, path: String?) {
     val roots = remember(library.folders) { library.folders.filter { folder -> library.folders.none { it != folder && isInFolder(folder, it) } } }
     val shown = path ?: roots.singleOrNull()
     var content: FolderContent? by remember { mutableStateOf(null) }
-    LaunchedEffect(shown, library.revision, library.folders) { content = app.library.folder(shown) }
+    var attempt by remember { mutableIntStateOf(0) }
+    LaunchedEffect(shown, library.revision, library.folders, attempt) { content = app.library.folder(shown) }
     val loaded = content ?: return
     val name = if (shown == null) Strings.Folders else nameOf(shown)
     Column(Modifier.fillMaxSize()) {
         FolderHeading(app, crumbsOf(shown, roots), name, loaded)
         when {
-            loaded.all.isEmpty() -> EmptyMessage(Strings.NoSongs)
+            !loaded.isReachable -> EmptyMessage(Strings.FolderAway, Strings.FolderAwayHint, Strings.Reconnect) {
+                attempt++
+                app.library.rescan()
+            }
+            loaded.all.isEmpty() -> EmptyMessage(Strings.EmptyFolder)
             loaded.tracks.isEmpty() -> FolderGrid(app, loaded.folders, Modifier.weight(1f))
             else -> {
-                if (loaded.folders.isNotEmpty()) FolderGrid(app, loaded.folders, Modifier.heightIn(max = tileHeight() * 2 + Gap + GridEnd))
-                FolderSongs(app, name, loaded, hasFolders = loaded.folders.isNotEmpty(), Modifier.weight(1f))
+                if (loaded.folders.isNotEmpty()) FolderRow(app, loaded.folders)
+                FolderSongs(app, name, loaded, Modifier.weight(1f))
             }
         }
     }
@@ -123,26 +136,9 @@ private fun FolderHeading(app: AppState, crumbs: List<Crumb>, name: String, cont
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
     ) {
-        Row(Modifier.weight(1f), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
-            val size = if (isNarrow) 16.sp else 20.sp
-            val hidden = crumbs.dropLast(MAX_CRUMBS)
-            if (hidden.isNotEmpty()) {
-                HiddenCrumbs(app, hidden)
-                Icon(Glyph.Forward, 17.dp, ColorRole.Muted.producer())
-            }
-            crumbs.takeLast(MAX_CRUMBS).forEach {
-                CrumbLink(it, size = size.value, onClick = { app.go(Screen.Folder(it.path)) })
-                Icon(Glyph.Forward, 17.dp, ColorRole.Muted.producer())
-            }
-            NameLabel(
-                name,
-                Type.Section.copy(fontSize = if (isNarrow) 25.sp else 34.sp),
-                ColorRole.Ink.producer(),
-                Modifier.weight(1f).semantics { heading() },
-            )
-        }
+        Breadcrumb(app, crumbs, name, isNarrow, Modifier.weight(1f))
         // With songs of its own, the buttons are beside those.
-        if (content.tracks.isEmpty() && content.all.isNotEmpty()) {
+        if (content.isReachable && content.tracks.isEmpty() && content.all.isNotEmpty()) {
             PlayAllButton { app.play(content.all, 0, name) }
             ShuffleButton { app.playShuffled(content.all, name) }
         }
@@ -155,67 +151,140 @@ private fun FolderHeading(app: AppState, crumbs: List<Crumb>, name: String, cont
     }
 }
 
+/** The parents of a folder and its name. Those that don't fit go into a menu, from the outermost on, before the name is cut. */
 @Composable
-private fun CrumbLink(crumb: Crumb, size: Float, onClick: () -> Unit) {
-    val interactions = remember { MutableInteractionSource() }
-    val isHovered by interactions.collectIsHoveredAsState()
-    val color = ColorRole.Primary.producer()
-    NameLabel(
-        crumb.name,
-        Type.Button.copy(fontSize = size.sp, textDecoration = if (isHovered) TextDecoration.Underline else TextDecoration.None),
-        color,
-        Modifier.widthIn(max = 180.dp).hoverable(interactions).control(onClick, color, hasSurface = false),
-    )
-}
-
-/** Three dots in place of the first folders of a long way, with a menu of them. */
-@Composable
-private fun HiddenCrumbs(app: AppState, crumbs: List<Crumb>) {
+private fun Breadcrumb(app: AppState, crumbs: List<Crumb>, name: String, isNarrow: Boolean, modifier: Modifier) {
     val anchor = rememberAnchor()
-    IconButton(
-        Glyph.More,
-        Strings.ParentFolders,
-        { app.menus.open(anchor.bounds, crumbs.map { MenuEntry.Item(it.name) { app.go(Screen.Folder(it.path)) } }) },
-        anchor.modifier,
-        color = ColorRole.Primary.producer(),
-    )
-}
-
-/** In one row they share its width. More of them go on below. */
-@Composable
-private fun FolderGrid(app: AppState, folders: List<FolderContent.Folder>, modifier: Modifier) {
-    val width = LocalContentWidth.current
-    val isNarrow = width < 650.dp
-    val inset = if (width < 860.dp) 18.dp else 28.dp
-    val gap = if (isNarrow) 6.dp else Gap
-    val smallest = if (isNarrow) 95.dp else 115.dp
-    val fitting = ((width - inset * 2 + gap) / (smallest + gap)).toInt().coerceAtLeast(1)
-    val columns = if (folders.size <= fitting) folders.size else ((width - inset * 2 + gap) / (COMFORTABLE + gap)).toInt().coerceAtLeast(1)
-    val height = tileHeight()
-    LazyVerticalGrid(
-        GridCells.Fixed(columns),
-        modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(start = inset, end = inset, bottom = GridEnd),
-        horizontalArrangement = Arrangement.spacedBy(gap),
-        verticalArrangement = Arrangement.spacedBy(gap),
-    ) {
-        itemsIndexed(folders, key = { _, folder -> folder.path }, contentType = { _, _ -> 0 }) { place, folder ->
-            FolderTile(app, folder, height, isAccent = place % 2 == 1)
+    val hidden = remember { intArrayOf(0) }
+    Layout(
+        content = {
+            Row(Modifier, Arrangement.spacedBy(CrumbGap), Alignment.CenterVertically) {
+                IconButton(
+                    Glyph.More,
+                    Strings.ParentFolders,
+                    {
+                        val entries = crumbs.take(hidden[0]).map { MenuEntry.Item(it.name, glyph = Glyph.Folders) { app.go(Screen.Folder(it.path)) } }
+                        app.menus.open(anchor.bounds, entries)
+                    },
+                    anchor.modifier,
+                    color = ColorRole.Primary.producer(),
+                )
+                Icon(Glyph.Forward, 17.dp, ColorRole.Muted.producer())
+            }
+            crumbs.forEach { crumb ->
+                Row(Modifier, Arrangement.spacedBy(CrumbGap), Alignment.CenterVertically) {
+                    CrumbLink(crumb, if (isNarrow) 16.sp else 20.sp) { app.go(Screen.Folder(crumb.path)) }
+                    Icon(Glyph.Forward, 17.dp, ColorRole.Muted.producer())
+                }
+            }
+            NameLabel(
+                name,
+                Type.Section.copy(fontSize = if (isNarrow) 25.sp else 34.sp),
+                ColorRole.Ink.producer(),
+                Modifier.semantics { heading() },
+            )
+        },
+        modifier,
+    ) { measurables, constraints ->
+        val gap = CrumbGap.roundToPx()
+        val loose = Constraints()
+        val links = List(crumbs.size) { measurables[it + 1].measure(loose) }
+        var room = constraints.maxWidth - measurables.last().maxIntrinsicWidth(Constraints.Infinity)
+        var first = 0
+        val placed = ArrayList<Placeable>()
+        if (links.sumOf { it.width + gap } > room) {
+            val menu = measurables.first().measure(loose)
+            placed += menu
+            room -= menu.width + gap
+            first = links.size
+            while (first > 1 && links[first - 1].width + gap <= room) room -= links[--first].width + gap
+        }
+        hidden[0] = first
+        placed += links.drop(first)
+        val before = placed.sumOf { it.width + gap }
+        placed += measurables.last().measure(Constraints(maxWidth = (constraints.maxWidth - before).coerceAtLeast(0)))
+        val height = placed.maxOf { it.height }
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            placed.forEach {
+                it.place(x, (height - it.height) / 2)
+                x += it.width + gap
+            }
         }
     }
 }
 
 @Composable
-private fun tileHeight(): Dp = (LocalMetrics.current.window.height * 0.2f).coerceIn(132.dp, 204.dp)
+private fun CrumbLink(crumb: Crumb, size: TextUnit, onClick: () -> Unit) {
+    val interactions = remember { MutableInteractionSource() }
+    val isHovered by interactions.collectIsHoveredAsState()
+    val color = ColorRole.Primary.producer()
+    NameLabel(
+        crumb.name,
+        Type.Button.copy(fontSize = size, textDecoration = if (isHovered) TextDecoration.Underline else TextDecoration.None),
+        color,
+        Modifier.widthIn(max = 220.dp).hoverable(interactions).control(onClick, color, corners = CrumbCorners, hasSurface = false),
+    )
+}
+
+/** Distances of the folders for the width of the surface. */
+@Immutable
+private class TileStyle(val inset: Dp, val gap: Dp, val smallest: Dp, val height: Dp)
 
 @Composable
-private fun FolderTile(app: AppState, folder: FolderContent.Folder, height: Dp, isAccent: Boolean) {
+private fun tileStyle(): TileStyle {
+    val width = LocalContentWidth.current
+    val isNarrow = width < 650.dp
+    return TileStyle(
+        inset = if (width < 860.dp) 18.dp else 28.dp,
+        gap = if (isNarrow) 6.dp else 12.dp,
+        smallest = if (isNarrow) 95.dp else 115.dp,
+        height = (LocalMetrics.current.window.height * 0.2f).coerceIn(132.dp, 204.dp),
+    )
+}
+
+/** Above songs: one row that shares the width, or scrolls once the folders would get too narrow. */
+@Composable
+private fun FolderRow(app: AppState, folders: List<FolderContent.Folder>) {
+    val style = tileStyle()
+    val share = (LocalContentWidth.current - style.inset * 2 + style.gap) / folders.size - style.gap
+    LazyRow(
+        Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = style.inset, end = style.inset, bottom = GridEnd),
+        horizontalArrangement = Arrangement.spacedBy(style.gap),
+    ) {
+        itemsIndexed(folders, key = { _, folder -> folder.path }, contentType = { _, _ -> 0 }) { place, folder ->
+            FolderTile(app, folder, isAccent = place % 2 == 1, Modifier.size(share.coerceAtLeast(style.smallest), style.height))
+        }
+    }
+}
+
+/** With the whole surface for them. A single row of them looks like the one above songs. */
+@Composable
+private fun FolderGrid(app: AppState, folders: List<FolderContent.Folder>, modifier: Modifier) {
+    val style = tileStyle()
+    val room = LocalContentWidth.current - style.inset * 2 + style.gap
+    fun fitting(tile: Dp) = (room / (tile + style.gap)).toInt().coerceAtLeast(1)
+    val columns = if (folders.size <= fitting(style.smallest)) folders.size else fitting(ComfortableTile)
+    LazyVerticalGrid(
+        GridCells.Fixed(columns),
+        modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = style.inset, end = style.inset, bottom = GridEnd),
+        horizontalArrangement = Arrangement.spacedBy(style.gap),
+        verticalArrangement = Arrangement.spacedBy(style.gap),
+    ) {
+        gridItemsIndexed(folders, key = { _, folder -> folder.path }, contentType = { _, _ -> 0 }) { place, folder ->
+            FolderTile(app, folder, isAccent = place % 2 == 1, Modifier.fillMaxWidth().height(style.height))
+        }
+    }
+}
+
+@Composable
+private fun FolderTile(app: AppState, folder: FolderContent.Folder, isAccent: Boolean, modifier: Modifier) {
     val palette = LocalPalette.current
     val ink = ColorRole.Ink.producer()
     Column(
-        Modifier
-            .fillMaxWidth()
-            .height(height)
+        modifier
             .control(
                 onClick = { app.go(Screen.Folder(folder.path)) },
                 ink,
@@ -227,15 +296,15 @@ private fun FolderTile(app: AppState, folder: FolderContent.Folder, height: Dp, 
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {
-        FolderPicture(folder.coverTrackIds, isAccent, Modifier.padding(top = 13.dp, bottom = 12.dp))
+        FolderPicture(folder.coverTrackIds, isAccent, Modifier.padding(top = 13.dp, bottom = 11.dp))
         NameLabel(folder.name, Type.Action.copy(fontSize = if (LocalContentWidth.current < 650.dp) 14.sp else 16.sp), ink)
-        Label(Strings.songs(folder.trackCount), Type.MenuHint.copy(fontSize = 13.sp), ColorRole.Muted, Modifier.padding(top = 3.dp))
+        Label(if (folder.trackCount > 0) Strings.songs(folder.trackCount) else Strings.folders(folder.folderCount), Type.MenuHint.copy(fontSize = 13.sp), ColorRole.Muted, Modifier.padding(top = 4.dp))
     }
 }
 
 /** The songs that lie in the folder itself, in the order of their file names. */
 @Composable
-private fun FolderSongs(app: AppState, name: String, content: FolderContent, hasFolders: Boolean, modifier: Modifier) {
+private fun FolderSongs(app: AppState, name: String, content: FolderContent, modifier: Modifier) {
     val library by app.library.state.collectAsState()
     var sort by rememberListSort()
     val favorites = if (sort.column == SongColumn.Favorite) library.favorites else null
@@ -276,8 +345,8 @@ private fun FolderSongs(app: AppState, name: String, content: FolderContent, has
     }
 }
 
-private const val MAX_CRUMBS = 2
-private val COMFORTABLE = 150.dp
-private val Gap = 12.dp
+private val ComfortableTile = 150.dp
 private val GridEnd = 15.dp
+private val CrumbGap = 11.dp
+private val CrumbCorners = Corners(6.dp)
 private val TileCorners = Corners(18.dp)

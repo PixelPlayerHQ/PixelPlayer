@@ -136,7 +136,7 @@ private fun ListPage(
         if (entries.isNotEmpty()) {
             ListHero(app, name, kind, glyph, tracks, coverIds, menu, onAddSongs)
         } else {
-            ScreenHeading(name, Strings.songs(0)) { if (onAddSongs != null) ListMenuButton(app, menu) }
+            ScreenHeading(name, Strings.songs(0)) { if (onAddSongs != null) ListMenuButton(app, menu, ColorRole.Text, ColorRole.Raised) }
         }
         if (entries.isEmpty()) {
             // The place where the rows would be takes songs from the queue.
@@ -200,7 +200,11 @@ private fun ListHero(
                 ColorRole.StageText.producer(),
                 Modifier.padding(top = 7.dp, bottom = 10.dp).semantics { heading() },
             )
-            Label(Strings.listFacts(tracks.size, remember(tracks) { tracks.sumOf { it.durationMs } }), Type.Summary.copy(fontSize = 14.sp), ColorRole.StageSub)
+            Row(Modifier, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                Label(Strings.songs(tracks.size), HeroFacts, ColorRole.StageSub)
+                Label("·", FactsDot, ColorRole.StageSub)
+                Label(Strings.length(remember(tracks) { tracks.sumOf { it.durationMs } }), HeroFacts, ColorRole.StageSub)
+            }
             Row(
                 Modifier.padding(top = if (metrics.isShort) 14.dp else if (isNarrow) 16.dp else 25.dp),
                 Arrangement.spacedBy(7.dp),
@@ -220,7 +224,7 @@ private fun ListHero(
                         Modifier.padding(start = if (isVeryNarrow) 0.dp else 5.dp), onAddSongs,
                     )
                 }
-                ListMenuButton(app, menu)
+                ListMenuButton(app, menu, ColorRole.StageText, ColorRole.StageButton)
             }
         }
     }
@@ -246,11 +250,11 @@ private fun ShrinkingButton(
 }
 
 @Composable
-private fun ListMenuButton(app: AppState, menu: () -> List<MenuEntry>) {
+private fun ListMenuButton(app: AppState, menu: () -> List<MenuEntry>, color: ColorRole, fill: ColorRole) {
     val anchor = rememberAnchor()
     IconButton(
         Glyph.More, Strings.PlaylistOptions, { app.menus.open(anchor.bounds, menu()) }, anchor.modifier, DpSize(38.dp, 38.dp),
-        color = ColorRole.StageText.producer(), fill = ColorRole.StageButton.producer(),
+        color = color.producer(), fill = fill.producer(),
     )
 }
 
@@ -299,5 +303,7 @@ private fun EmptyListPicture(app: AppState) {
     }
 }
 
+private val HeroFacts = Type.Summary.copy(fontSize = 14.sp)
+private val FactsDot = Type.Action.copy(fontSize = 18.sp, lineHeight = 18.sp)
 private val EmptyListTitle = Type.UpNext.copy(fontSize = 26.sp)
 private val EmptyListNote = Type.Body.copy(fontSize = 15.sp, textAlign = TextAlign.Center)

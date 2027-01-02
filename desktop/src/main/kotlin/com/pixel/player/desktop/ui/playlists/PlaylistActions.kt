@@ -13,6 +13,8 @@ import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.WindowMode
+import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.Notice
 import com.pixel.player.desktop.ui.screens.withoutCopies
@@ -69,12 +71,12 @@ class PlaylistActions(
         dialog = PlaylistDialog.Rename(playlist)
     }
 
-    /** An empty one opens, because the next step is to fill it. */
+    /** Opens it, unless a player covers the library. */
     fun create(name: String, tracks: List<Track>) {
         dialog = null
         scope.launch {
             val id = playlists.create(name.trim(), tracks)
-            if (tracks.isEmpty()) app.go(Screen.Playlist(id)) else app.notices.show(Notice(Strings.addedTo(name.trim(), tracks.size)))
+            if (app.mode == WindowMode.Library) app.go(Screen.Playlist(id)) else app.notices.show(Notice(Strings.addedTo(name.trim(), tracks.size)))
         }
     }
 
@@ -165,16 +167,16 @@ class PlaylistActions(
         return buildList {
             add(MenuEntry.Title(playlist.name))
             if (playlist.trackCount > 0) {
-                add(MenuEntry.Item(Strings.Play, onClick = songs { app.play(it, 0, playlist.name) }))
-                add(MenuEntry.Item(Strings.Shuffle, onClick = songs { app.playShuffled(it, playlist.name) }))
-                add(MenuEntry.Item(Strings.PlayNext, onClick = songs(app.player::playNext)))
-                add(MenuEntry.Item(Strings.AddToQueue, onClick = songs(app.player::addToQueue)))
+                add(MenuEntry.Item(Strings.Play, glyph = Glyph.Play, onClick = songs { app.play(it, 0, playlist.name) }))
+                add(MenuEntry.Item(Strings.Shuffle, glyph = Glyph.Shuffle, onClick = songs { app.playShuffled(it, playlist.name) }))
+                add(MenuEntry.Item(Strings.PlayNext, glyph = Glyph.Queue, onClick = songs(app.player::playNext)))
+                add(MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong, onClick = songs(app.player::addToQueue)))
                 add(MenuEntry.Divider)
             }
-            add(MenuEntry.Item(Strings.Rename) { startRename(playlist) })
-            add(MenuEntry.Item(Strings.ExportPlaylist) { export(playlist) })
+            add(MenuEntry.Item(Strings.Rename, glyph = Glyph.Edit) { startRename(playlist) })
+            add(MenuEntry.Item(Strings.ExportPlaylist, glyph = Glyph.Expand) { export(playlist) })
             add(MenuEntry.Divider)
-            add(MenuEntry.Item(Strings.DeletePlaylist) { delete(playlist) })
+            add(MenuEntry.Item(Strings.DeletePlaylist, glyph = Glyph.Trash) { delete(playlist) })
         }
     }
 
@@ -183,10 +185,10 @@ class PlaylistActions(
         val name = Strings.smartList(list)
         return listOf(
             MenuEntry.Title(name),
-            MenuEntry.Item(Strings.Play, onClick = songs { app.play(it, 0, name) }),
-            MenuEntry.Item(Strings.Shuffle, onClick = songs { app.playShuffled(it, name) }),
-            MenuEntry.Item(Strings.AddToQueue, onClick = songs(app.player::addToQueue)),
-            MenuEntry.Item(Strings.SaveAsPlaylist, onClick = songs { startNew(it, name) }),
+            MenuEntry.Item(Strings.Play, glyph = Glyph.Play, onClick = songs { app.play(it, 0, name) }),
+            MenuEntry.Item(Strings.Shuffle, glyph = Glyph.Shuffle, onClick = songs { app.playShuffled(it, name) }),
+            MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong, onClick = songs(app.player::addToQueue)),
+            MenuEntry.Item(Strings.SaveAsPlaylist, glyph = Glyph.Queue, onClick = songs { startNew(it, name) }),
         )
     }
 
@@ -202,11 +204,11 @@ class PlaylistActions(
         fun songs(action: (List<Track>) -> Unit): () -> Unit = { scope.launch { action(songsOf(filter)) } }
         return listOf(
             MenuEntry.Title(title),
-            MenuEntry.Item(Strings.Play, onClick = songs { app.play(it, 0, title) }),
-            MenuEntry.Item(Strings.Shuffle, onClick = songs { app.playShuffled(it, title) }),
-            MenuEntry.Item(Strings.PlayNext, onClick = songs(app.player::playNext)),
-            MenuEntry.Item(Strings.AddToQueue, onClick = songs(app.player::addToQueue)),
-            MenuEntry.Item(Strings.AddToPlaylist, onClick = songs(::choose)),
+            MenuEntry.Item(Strings.Play, glyph = Glyph.Play, onClick = songs { app.play(it, 0, title) }),
+            MenuEntry.Item(Strings.Shuffle, glyph = Glyph.Shuffle, onClick = songs { app.playShuffled(it, title) }),
+            MenuEntry.Item(Strings.PlayNext, glyph = Glyph.Queue, onClick = songs(app.player::playNext)),
+            MenuEntry.Item(Strings.AddToQueue, glyph = Glyph.AddSong, onClick = songs(app.player::addToQueue)),
+            MenuEntry.Item(Strings.AddToPlaylist, glyph = Glyph.Add, onClick = songs(::choose)),
         )
     }
 }

@@ -18,6 +18,7 @@ class SamplePlaylists(private val library: SampleLibrary) : Playlists {
 
     private val contents = LinkedHashMap<Long, Content>()
     private var nextId = 1L
+    private var nextEntry = 1L
     private val played = ArrayList<Track>()
     val exported = ArrayList<Path>()
 
@@ -36,7 +37,7 @@ class SamplePlaylists(private val library: SampleLibrary) : Playlists {
         contents[nextId++] = Content(name, entriesOf(ids.map { id -> library.all.first { it.id == id.toLong() } }))
     }
 
-    private fun entriesOf(tracks: List<Track>) = tracks.map { PlaylistEntry(nextId++, it) }
+    private fun entriesOf(tracks: List<Track>) = tracks.map { PlaylistEntry(nextEntry++, it) }
 
     private fun publish() = state.update { before ->
         val all = contents.filterValues { !it.isDeleted }.map { (id, content) ->
@@ -102,7 +103,7 @@ class SamplePlaylists(private val library: SampleLibrary) : Playlists {
     }
 
     override suspend fun tracks(list: SmartList): List<Track> = when (list) {
-        SmartList.RecentlyAdded -> library.all
+        SmartList.RecentlyAdded -> library.all.take(30)
         SmartList.RecentlyPlayed -> played.asReversed().distinct()
         SmartList.MostPlayed -> played.groupBy { it }.entries.sortedByDescending { it.value.size }.map { it.key }
     }

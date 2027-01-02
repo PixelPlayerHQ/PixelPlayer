@@ -10,22 +10,22 @@ class FolderContent(
     val tracks: List<Track>,
     /** Every song below the folder, in the order of the screen: what is in its folders first. */
     val all: List<Track>,
+    /** False for a folder on a drive that is not there now. Its songs are still known. */
+    val isReachable: Boolean = true,
 ) {
-    val durationMs: Long = all.sumOf { it.durationMs }
-
-    /** [trackCount] and [durationMs] count everything below it. */
+    /** [trackCount] and [folderCount] are what lies in it directly. The covers can come from deeper down. */
     @Immutable
-    data class Folder(val path: String, val name: String, val trackCount: Int, val durationMs: Long, val coverTrackIds: List<Long>)
+    data class Folder(val path: String, val name: String, val trackCount: Int, val folderCount: Int, val coverTrackIds: List<Long>)
 
     companion object {
         /** [tracks] is everything below [path], in any order. */
-        fun of(path: String, tracks: List<Track>): FolderContent {
+        fun of(path: String, tracks: List<Track>, isReachable: Boolean = true): FolderContent {
             val start = path.trimEnd('/').length + 1
             val all = tracks.sortedWith { a, b -> comparePaths(a.path, b.path, start) }
             val (here, below) = all.partition { it.path.indexOf('/', start) < 0 }
             val folders = below.groupBy { it.path.substring(start, it.path.indexOf('/', start)) }
                 .map { (name, songs) -> folder(path.take(start - 1) + "/" + name, songs) }
-            return FolderContent(folders, here, all)
+            return FolderContent(folders, here, all, isReachable)
         }
 
         /** The music folders themselves. One that lies in another one is shown there. */
@@ -35,13 +35,20 @@ class FolderContent(
             return FolderContent(contents.map { (path, content) -> folder(path, content.all) }, emptyList(), contents.flatMap { it.second.all })
         }
 
-        private fun folder(path: String, tracks: List<Track>) = Folder(
-            path,
-            path.substringAfterLast('/').ifEmpty { path },
-            tracks.size,
-            tracks.sumOf { it.durationMs },
-            tracks.asSequence().filter { it.hasCover }.distinctBy { it.albumId }.take(Playlist.MAX_COVERS).map { it.id }.toList(),
-        )
+        private fun folder(path: String, tracks: List<Track>): Folder {
+            val start = path.trimEnd('/').length + 1
+            val folders = HashSet<String>()
+            for (track in tracks) track.path.indexOf('/', start).let { if (it >= 0) folders += track.path.substring(start, it) }
+            return Folder(
+                path,
+                path.substringAfterLast('/').ifEmpty { path },
+                trackCount = tracks.count { it.path.indexOf('/', start) < 0 },
+                folderCount = folders.size,
+                tracks.asSequence().filter { it.hasCover }.distinctBy { it.albumId }.take(FOLDER_COVERS).map { it.id }.toList(),
+            )
+        }
+
+        private const val FOLDER_COVERS = 2
     }
 }
 

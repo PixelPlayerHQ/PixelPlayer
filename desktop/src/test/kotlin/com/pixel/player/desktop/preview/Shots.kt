@@ -206,7 +206,7 @@ val Shots = listOf(
     Shot("playlist-sorted") {
         open(Screen.Playlist(LATE_NIGHT))
         settle()
-        click(640, 378)
+        click(590, 358)
     },
     Shot("playlist-empty") { open(Screen.Playlist(EMPTY)) },
     Shot("playlist-empty-light", isDark = false) { open(Screen.Playlist(EMPTY)) },
@@ -241,12 +241,18 @@ val Shots = listOf(
     Shot("playlist-deleted-light", isDark = false) { deletePlaylist() },
     Shot("mix-most") { open(Screen.Smart(SmartList.MostPlayed)) },
     Shot("mix-added-light", isDark = false) { open(Screen.Smart(SmartList.RecentlyAdded)) },
-    Shot("folders") { open(Screen.Folder(null)) },
-    Shot("folders-light", isDark = false) { open(Screen.Folder(null)) },
-    Shot("folders-small", 900, 600) { open(Screen.Folder(null)) },
-    Shot("folder-mixed") { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop")) },
-    Shot("folder-mixed-light", isDark = false) { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop")) },
-    Shot("folder-songs") { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop/Kanye West")) },
+    Shot("folders") { open(Screen.Folder(SampleLibrary.MUSIC)) },
+    Shot("folders-light", isDark = false) { open(Screen.Folder(SampleLibrary.MUSIC)) },
+    Shot("folders-small", 900, 600) { open(Screen.Folder(SampleLibrary.MUSIC)) },
+    Shot("folders-roots") { open(Screen.Folder(null)) },
+    Shot("folders-many") { open(Screen.Folder(SampleLibrary.DOWNLOADS)) },
+    Shot("folders-many-light", isDark = false) { open(Screen.Folder(SampleLibrary.DOWNLOADS)) },
+    Shot("folder-songs") { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop")) },
+    Shot("folder-deep", 900, 600) { open(Screen.Folder(SampleLibrary.MUSIC + "/Hip hop/A label with a long name/1994/Disc one")) },
+    Shot("folder-away") {
+        library.unreachable = SampleLibrary.DOWNLOADS
+        open(Screen.Folder(SampleLibrary.DOWNLOADS))
+    },
     Shot("sidebar-collapsed") { app.settings.update { copy(isSidebarCollapsed = true) } },
 )
 

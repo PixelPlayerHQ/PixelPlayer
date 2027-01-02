@@ -110,8 +110,8 @@ internal class PlaylistIndex(private val database: Database) {
     suspend fun tracks(list: SmartList, limit: Int): List<Track> {
         val order = when (list) {
             SmartList.RecentlyAdded -> "tracks ORDER BY added_ms DESC, $ALBUM_ORDER"
-            SmartList.RecentlyPlayed -> "$PLAYED_TRACKS ORDER BY last_ms DESC"
-            SmartList.MostPlayed -> "$PLAYED_TRACKS ORDER BY play_count DESC, last_ms DESC"
+            SmartList.RecentlyPlayed -> "$PLAYED_TRACKS ORDER BY last_ms DESC, id"
+            SmartList.MostPlayed -> "$PLAYED_TRACKS ORDER BY play_count DESC, last_ms DESC, id"
         }
         return database.read { query("SELECT $TRACK_COLUMNS FROM $order LIMIT ?", limit, row = TrackReader()::read) }
     }

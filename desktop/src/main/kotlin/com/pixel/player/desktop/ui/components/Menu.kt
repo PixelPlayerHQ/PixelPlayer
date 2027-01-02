@@ -53,6 +53,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.ColorRole
@@ -77,6 +78,7 @@ sealed interface MenuEntry {
         val isChecked: Boolean? = null,
         val hint: String? = null,
         val detail: String? = null,
+        val glyph: Glyph? = null,
         val onClick: () -> Unit,
     ) : MenuEntry
 }
@@ -224,9 +226,10 @@ private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifie
                 role = Role.Button,
             )
             .padding(horizontal = 12.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (item.isChecked != null) 12.dp else 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (item.isChecked != null || item.glyph != null) 12.dp else 24.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (item.glyph != null) Icon(item.glyph, 18.dp, ink)
         Column(Modifier.weight(1f)) {
             Label(item.text, Type.Menu, ink, maxLines = 2)
             if (item.detail != null) Label(item.detail, Type.MenuHint, ColorRole.Muted)
@@ -241,13 +244,14 @@ private fun MenuRow(item: MenuEntry.Item, onClick: () -> Unit, modifier: Modifie
 
 /** The surface of menus and dialogs: fill, line and two static shadows. */
 @Composable
-fun Modifier.popupSurface(): Modifier {
+fun Modifier.popupSurface(corner: Dp = 16.dp): Modifier {
     val palette = LocalPalette.current
+    val shape = remember(corner) { RoundedCornerShape(corner) }
     return this
-        .dropShadow(PopupShape, PopupShadow)
-        .dropShadow(PopupShape, PopupEdgeShadow)
+        .dropShadow(shape, PopupShadow)
+        .dropShadow(shape, PopupEdgeShadow)
         .drawBehind {
-            val radius = CornerRadius(16.dp.toPx())
+            val radius = CornerRadius(corner.toPx())
             drawRoundRect(palette[ColorRole.Popup], cornerRadius = radius)
             val line = 1.dp.toPx()
             drawRoundRect(
@@ -264,6 +268,5 @@ private val MenuItemCorners = Corners(10.dp)
 
 /** What a menu of 240 with choices leaves for them. */
 private val CheckedWidth = 228.dp
-private val PopupShape = RoundedCornerShape(16.dp)
 private val PopupShadow = Shadow(radius = 32.dp, color = Color.Black.copy(alpha = 0.2f), offset = DpOffset(0.dp, 10.dp))
 private val PopupEdgeShadow = Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.07f), offset = DpOffset(0.dp, 1.dp))

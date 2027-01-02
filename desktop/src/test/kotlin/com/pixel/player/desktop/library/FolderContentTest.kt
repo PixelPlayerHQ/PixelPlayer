@@ -22,14 +22,14 @@ class FolderContentTest {
             suspend fun below(path: Path) = path.toString() to index.tracks("", TrackSort(), TrackFilter.InFolder(path.toString()))
 
             val content = below(music).let { (path, tracks) -> FolderContent.of(path, tracks) }
-            assertThat(content.folders.map { it.name to it.trackCount }).containsExactly("b" to 3, "B side" to 1).inOrder()
+            assertThat(content.folders.map { Triple(it.name, it.trackCount, it.folderCount) })
+                .containsExactly(Triple("b", 1, 2), Triple("B side", 1, 0)).inOrder()
             assertThat(content.tracks.map { it.title }).containsExactly("2.flac", "10.flac", "Ä.flac").inOrder()
             assertThat(content.all.map { it.title })
                 .containsExactly("b/2/x.flac", "b/10/z.flac", "b/a.flac", "B side/y.flac", "2.flac", "10.flac", "Ä.flac").inOrder()
-            assertThat(content.durationMs).isEqualTo(7_000)
 
             val roots = FolderContent.ofRoots(listOf(music, music.resolve("b"), music.resolveSibling("music 2")).map { below(it) })
-            assertThat(roots.folders.map { it.name to it.trackCount }).containsExactly("music" to 7, "music 2" to 1).inOrder()
+            assertThat(roots.folders.map { it.name to it.trackCount }).containsExactly("music" to 3, "music 2" to 1).inOrder()
         }
     }
 }

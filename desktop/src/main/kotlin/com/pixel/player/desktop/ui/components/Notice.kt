@@ -66,7 +66,7 @@ fun NoticeHost(notices: Notices) {
     val interactions = remember(notice) { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
     var isFocused by remember(notice) { mutableStateOf(false) }
-    val left = remember(notice) { longArrayOf(SHOWN_MS) }
+    val left = remember(notice) { longArrayOf(if (notice.action == null) PLAIN_MS else ACTION_MS) }
     LaunchedEffect(notice, isHovered, isFocused) {
         if (isHovered || isFocused) return@LaunchedEffect
         val start = TimeSource.Monotonic.markNow()
@@ -106,7 +106,8 @@ fun NoticeHost(notices: Notices) {
     }
 }
 
-private const val SHOWN_MS = 6_000L
+private const val PLAIN_MS = 2_700L
+private const val ACTION_MS = 6_000L
 private val NoticeText = Type.Menu.copy(lineHeight = 19.sp)
 private val NoticeAction = Type.TabSelected.copy(fontSize = 14.sp, textDecoration = TextDecoration.Underline)
 private val NoticeShape = RoundedCornerShape(15.dp)

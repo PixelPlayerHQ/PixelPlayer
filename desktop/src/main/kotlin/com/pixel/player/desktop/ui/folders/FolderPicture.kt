@@ -37,7 +37,11 @@ internal fun FolderPicture(coverIds: List<Long>, isAccent: Boolean, modifier: Mo
         Spacer(
             Modifier.fillMaxSize().drawWithCache {
                 val back = backPath(size)
-                onDrawBehind { drawPath(back, palette[ColorRole.Tonal]) }
+                val tab = tabPath()
+                onDrawBehind {
+                    drawPath(tab, palette[ColorRole.Tonal])
+                    drawPath(back, palette[ColorRole.Tonal])
+                }
             },
         )
         coverIds.getOrNull(0)?.let { Cover(it, 53.dp, 6.dp, Modifier.offset(10.dp, 1.dp).rotate(-11f).size(53.dp)) }
@@ -60,7 +64,6 @@ internal fun FolderPicture(coverIds: List<Long>, isAccent: Boolean, modifier: Mo
     }
 }
 
-/** The back with its tab, whose right side slopes. */
 private fun Density.backPath(size: Size) = Path().apply {
     addRoundRect(
         RoundRect(
@@ -68,21 +71,31 @@ private fun Density.backPath(size: Size) = Path().apply {
             CornerRadius(6.dp.toPx()), CornerRadius(8.dp.toPx()), CornerRadius(12.dp.toPx()), CornerRadius(12.dp.toPx()),
         ),
     )
+}
+
+/** Over the back at its left, sloped to the left. */
+private fun Density.tabPath(): Path {
     val top = (-8).dp.toPx()
     val bottom = 7.dp.toPx()
     val end = 37.dp.toPx()
     val round = 7.dp.toPx()
-    val slope = (bottom - top) * tan(26 * PI / 180).toFloat()
-    val tab = Path().apply {
+    val slope = tan(26 * PI / 180).toFloat()
+    fun sloped(x: Float, y: Float) = Offset(x + (y - bottom) * slope, y)
+    fun Path.line(x: Float, y: Float) = sloped(x, y).let { lineTo(it.x, it.y) }
+    fun Path.corner(x: Float, y: Float, toX: Float, toY: Float) {
+        val corner = sloped(x, y)
+        val to = sloped(toX, toY)
+        quadraticTo(corner.x, corner.y, to.x, to.y)
+    }
+    return Path().apply {
         moveTo(0f, bottom)
-        lineTo(0f, top + round)
-        quadraticTo(0f, top, round, top)
-        lineTo(end - slope * 0.2f - round, top)
-        quadraticTo(end - slope * 0.2f, top, end + slope * 0.1f, top + round * 0.8f)
-        lineTo(end + slope, bottom)
+        line(0f, top + round)
+        corner(0f, top, round, top)
+        line(end - round, top)
+        corner(end, top, end, top + round)
+        line(end, bottom)
         close()
     }
-    addPath(tab)
 }
 
 private class Pocket(val path: Path, val edgeStart: Offset, val edgeEnd: Offset)

@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -38,6 +39,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.library.Playlist
+import com.pixel.player.desktop.library.TrackColumn
+import com.pixel.player.desktop.library.TrackSort
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
@@ -59,6 +62,7 @@ import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.TextInput
 import com.pixel.player.desktop.ui.components.control
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.launch
 
 /** Whichever dialog about playlists is open. */
 @Composable
@@ -151,14 +155,15 @@ private fun SongPicker(app: AppState, playlist: Playlist) {
     val focus = remember { FocusRequester() }
     val list = rememberLazyListState()
     var songs: List<Track> by remember { mutableStateOf(emptyList()) }
-    var picked: Map<Long, Track> by remember { mutableStateOf(emptyMap()) }
+    var picked: Set<Long> by remember { mutableStateOf(emptySet()) }
+    val scope = rememberCoroutineScope()
     val known by produceState(emptySet<Long>(), playlist.id) {
         value = app.library.playlists.entries(playlist.id).mapTo(HashSet()) { it.track.id }
     }
     LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(query) {
         snapshotFlow { query.text.toString().trim() }.collectLatest {
-            songs = app.library.tracks(it)
+            songs = app.library.tracks(it, LibraryOrder)
             list.requestScrollToItem(0)
         }
     }
@@ -178,7 +183,7 @@ private fun SongPicker(app: AppState, playlist: Playlist) {
                     val isKnown = track.id in known
                     val isPicked = track.id in picked
                     SheetRow(
-                        { picked = if (isPicked) picked - track.id else picked + (track.id to track) },
+                        { picked = if (isPicked) picked - track.id else picked + track.id },
                         isEnabled = !isKnown,
                         isSelected = isPicked || isKnown,
                     ) {
@@ -196,9 +201,8 @@ private fun SongPicker(app: AppState, playlist: Playlist) {
         DialogButtons {
             CancelButton(app)
             PillButton(
-                if (picked.size > 1) Strings.addSongs(picked.size) else Strings.AddSongs,
-                // In the order in which they were picked.
-                { app.playlists.add(playlist.id, picked.values.toList()) },
+                if (picked.isEmpty()) Strings.AddSongs else Strings.addSongs(picked.size),
+                { scope.launch { app.playlists.add(playlist.id, app.library.tracks(sort = LibraryOrder).filter { it.id in picked }) } },
                 ColorRole.OnPrimary.producer(),
                 glyph = Glyph.Add,
                 fill = ColorRole.Primary.producer(),
@@ -264,6 +268,8 @@ private fun Modifier.wider(by: Dp) = layout { measurable, constraints ->
     layout(placeable.width - extra * 2, placeable.height) { placeable.place(-extra, 0) }
 }
 
+/** As the songs of the library are at first. */
+private val LibraryOrder = TrackSort(TrackColumn.Added, descending = true)
 private val PickerWidth = 410.dp
 private val SheetArt = 38.dp
 private val SheetCorners = Corners(12.dp)

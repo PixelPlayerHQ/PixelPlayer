@@ -158,8 +158,9 @@ class LibraryImpl internal constructor(
     override suspend fun folder(path: String?): FolderContent {
         val paths = if (path == null) state.value.folders else listOf(path)
         val tracks = paths.map { it to index.tracks("", TrackSort(), TrackFilter.InFolder(it)) }
-        return withContext(Dispatchers.Default) {
-            if (path == null) FolderContent.ofRoots(tracks) else FolderContent.of(path, tracks.single().second)
+        // One dispatcher for both: looking at the folder may have to wait for a slow drive.
+        return withContext(Dispatchers.IO) {
+            if (path == null) FolderContent.ofRoots(tracks) else FolderContent.of(path, tracks.single().second, Files.isReadable(Path.of(path)))
         }
     }
 

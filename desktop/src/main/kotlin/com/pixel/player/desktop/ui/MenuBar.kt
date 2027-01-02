@@ -38,6 +38,9 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
             Item(Strings.Quit, shortcut = NativeKeyShortcut("q"), onClick = onQuit)
         }
         Menu(Strings.FileMenu) {
+            Item(Strings.NewPlaylist, enabled = isLibrary, shortcut = NativeKeyShortcut("n")) { app.playlists.startNew() }
+            Item(Strings.ImportPlaylist, enabled = isLibrary) { app.playlists.import() }
+            Separator()
             Item(Strings.AddMusicFolder, shortcut = NativeKeyShortcut("o")) { app.addFolder() }
             Item(Strings.ScanAgain, enabled = hasFolder, shortcut = NativeKeyShortcut("r")) { app.library.rescan() }
             Separator()
@@ -80,6 +83,7 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
             Item(Strings.Albums, enabled = hasFolder, shortcut = NativeKeyShortcut("2")) { app.go(Screen.Albums) }
             Item(Strings.Artists, enabled = hasFolder, shortcut = NativeKeyShortcut("3")) { app.go(Screen.Artists) }
             Item(Strings.Favorites, enabled = hasFolder, shortcut = NativeKeyShortcut("4")) { app.go(Screen.Favorites) }
+            Item(Strings.Folders, enabled = hasFolder, shortcut = NativeKeyShortcut("5")) { app.go(Screen.Folder(null)) }
             Item(Strings.Equalizer, enabled = hasFolder, shortcut = NativeKeyShortcut("e")) { app.go(Screen.Equalizer) }
             Separator()
             Item(Strings.Back, enabled = isLibrary && app.navigator.canGoBack, shortcut = NativeKeyShortcut("[")) { app.back() }

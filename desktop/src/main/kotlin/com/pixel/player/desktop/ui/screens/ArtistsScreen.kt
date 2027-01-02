@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
@@ -75,7 +76,11 @@ private fun ArtistTile(app: AppState, artist: Artist) {
     Row(
         Modifier
             .tooltip(followsFocus = true) { cut.text }
-            .control({ app.go(Screen.Artist(artist.name)) }, ink)
+            .control(
+                { app.go(Screen.Artist(artist.name)) },
+                ink,
+                onContextMenu = { app.menus.openAt(it, app.playlists.menuOf(Strings.artist(artist.name), TrackFilter.OfArtist(artist.name))) },
+            )
             .fillMaxWidth()
             .height(56.dp)
             .padding(6.dp),

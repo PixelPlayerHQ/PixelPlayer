@@ -4,6 +4,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import com.pixel.player.desktop.pickMusicFolder
+import com.pixel.player.desktop.pickPlaylist
+import com.pixel.player.desktop.pickPlaylistTarget
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.AppWindow
 import com.pixel.player.desktop.ui.PanelTab
@@ -19,7 +21,7 @@ fun main() = nucleusApplication {
         val mock = Path.of("design/mock")
         val library = SampleLibrary(mock, copies = 56)
         val player = SamplePlayer(listOf(library.track(5), library.track(16), library.track(1), library.boutIt), position = 54_000)
-        AppState(player, library, SampleCovers(library, mock), SettingsStore(null, scope), scope, ::pickMusicFolder, {}).apply {
+        AppState(player, library, SampleCovers(library, mock), SettingsStore(null, scope), scope, ::pickMusicFolder, {}, ::pickPlaylist, ::pickPlaylistTarget).apply {
             settings.update { copy(panel = PanelTab.Queue) }
         }
     }

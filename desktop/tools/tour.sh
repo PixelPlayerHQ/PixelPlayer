@@ -7,10 +7,12 @@
 # plays, shows every screen and ends by itself, and what it takes. No sound, and nothing outside of a
 # temporary folder. It needs ffmpeg. When PIXELPLAYER_TRIAL_LIBRARY names what `native/build.sh trial`
 # made, it also measures what a song costs while the window is there and nobody does anything, while the
-# pointer moves, and while the window is hidden.
+# pointer moves, and while the window is hidden. The first picture shows the window as it opens, the others
+# have it at TOUR_SIZE, which may be empty.
 set -euo pipefail
 
 app=$1 out=$2
+size=${PIXELPLAYER_TRIAL_LIBRARY:+${TOUR_SIZE-1280x820}}
 shift 2
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
@@ -49,8 +51,8 @@ done
 song "星/星を見たい.flac" "星を見たい" "星" "夜" 1 0x205030 140
 song "Колокольня/Тихо.mp3" "Тихо" "Колокольня" "Река" 1 0x806020 130
 
-places=(songs album albums artists now lyrics equalizer settings menu mini)
-steps="scan=$(native "$music") size=1280x820 songs play wait=3 say=songs wait=3 album=1 wait=2 say=album wait=3"
+places=(start songs album albums artists now lyrics equalizer settings menu mini)
+steps="scan=$(native "$music") songs play wait=3 say=start wait=3 ${size:+size=$size} point=0.5,-200 wait=2 say=songs wait=3 album=1 wait=2 say=album wait=3"
 steps+=" albums wait=2 say=albums wait=3 artists wait=2 say=artists wait=3 now wait=3 say=now wait=3 back wait=1"
 steps+=" lyrics wait=2 say=lyrics wait=3 equalizer wait=2 say=equalizer wait=3 settings wait=2 say=settings wait=3"
 steps+=" songs menu wait=1 say=menu wait=3 menu mini wait=3 say=mini wait=3 back wait=9"
@@ -64,7 +66,7 @@ if [[ -n ${PIXELPLAYER_TRIAL_LIBRARY:-} ]]; then
   for x in 1 2 3 4 5; do steps+=" point=0.$x,0.5 wait=2"; done
   steps+=" say=hidden hide wait=10 say=shown show pause wait=3 say=paused wait=10"
 else
-  steps=${steps/size=1280x820 /}
+  steps=${steps/point=0.5,-200 /}
   steps+=" cost=10"
 fi
 steps+=" say=end quit"

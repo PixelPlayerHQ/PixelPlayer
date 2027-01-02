@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
@@ -53,7 +55,7 @@ fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
     val main = rememberWindowState(
         placement = if (window?.isMaximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
         position = if (window != null) WindowPosition(window.x.dp, window.y.dp) else WindowPosition(Alignment.Center),
-        size = if (window != null) DpSize(window.width.dp, window.height.dp) else WindowMetrics.DefaultWindow,
+        size = if (window != null) DpSize(window.width.dp, window.height.dp) else firstSize(),
     )
     val mini = rememberWindowState(size = WindowMetrics.MiniWindow, position = WindowPosition(Alignment.BottomEnd))
     LaunchedEffect(main) { snapshotFlow { main.bounds(app.settings.value.window) }.collect { app.settings.update { copy(window = it) } } }
@@ -155,6 +157,13 @@ private fun WindowState.bounds(last: WindowBounds?): WindowBounds? {
     if (position is WindowPosition.Absolute) return WindowBounds(position.x.value, position.y.value, size.width.value, size.height.value)
     // Wayland tells nobody where a window is, and puts it where it wants.
     return if (Host.current === LinuxHost) WindowBounds(last?.x ?: 0f, last?.y ?: 0f, size.width.value, size.height.value) else last
+}
+
+/** macOS makes a window smaller that is larger than the screen. Elsewhere its header would lie above it, as on many laptops. */
+private fun firstSize(): DpSize {
+    val size = WindowMetrics.DefaultWindow
+    val screen = if (Host.isMac) null else TaoMonitors.all().firstOrNull { it.isPrimary }?.workAreaDp()
+    return if (screen == null) size else DpSize(minOf(size.width, screen.width), minOf(size.height, screen.height))
 }
 
 /** False when the screen that the window was on is gone, or its top edge can't be reached. */

@@ -189,7 +189,15 @@ jobs:
           for _ in {1..60}; do [[ -f $app ]] && break; sleep 1; done
           sleep 5
           ls -la "$(dirname "$app")"
-          tools/tour.sh "$app" build/pictures/windows powershell -NoProfile -ExecutionPolicy Bypass -File tools/picture.ps1
+          TOUR_SIZE='' tools/tour.sh "$app" build/pictures/small powershell -NoProfile -ExecutionPolicy Bypass -File tools/picture.ps1
+
+      - name: Walk through the portable app on a larger screen
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        run: |
+          powershell -NoProfile -Command 'Set-DisplayResolution -Width 1920 -Height 1080 -Force' || true
+          unzip -q build/compose/binaries/main/graalvm-zip/*.zip -d "$RUNNER_TEMP/portable"
+          tools/tour.sh "$RUNNER_TEMP/portable/PixelPlayer/PixelPlayer.exe" build/pictures/portable powershell -NoProfile -ExecutionPolicy Bypass -File tools/picture.ps1
 
       - name: Keep the pictures
         if: ${{ !cancelled() && runner.os != 'macOS' }}

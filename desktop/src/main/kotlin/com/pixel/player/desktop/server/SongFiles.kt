@@ -354,6 +354,12 @@ internal class SongFiles(
         resume()
     }
 
+    /** How many downloads of the server are here, and their bytes. */
+    fun downloadsOf(serverId: Long): Pair<Int, Long> = synchronized(lock) {
+        val downloads = files.values.filter { it.isDownload && ServerPath.serverOf(it.path) == serverId }
+        downloads.size to downloads.sumOf { it.size }
+    }
+
     suspend fun forgetServer(id: Long) {
         val paths = synchronized(lock) { (files.keys + waiting.keys).filter { ServerPath.serverOf(it) == id } }
         remove(paths)

@@ -392,7 +392,12 @@ class ServersTest {
                 library.setFavorite(library.tracks().first { it.title == "Song s1" }.id, true)
 
                 if (kind == ServerKind.Jellyfin) jellyfin.userId = "u2"
-                library.servers.change(id, library.servers.test(ServerLogin(kind, server.url, "bob", FakeMusicServer.PASSWORD), replacing = id))
+                val bob = library.servers.test(ServerLogin(kind, server.url, "bob", FakeMusicServer.PASSWORD), replacing = id)
+                // First it only tells what would be gone.
+                assertThat(library.servers.change(id, bob)).isEqualTo(ServerLoss(downloads = 1, bytes = 1_000, favorites = 1))
+                assertThat(library.servers.state.value[id]!!.server.userName).isEqualTo("ann")
+                assertThat(library.servers.files.value.downloaded).hasSize(1)
+                assertThat(library.servers.change(id, bob, mayLose = true)).isNull()
                 eventually("$kind: the old one goes") { library.servers.state.value.all.none { it.server.id == id } && library.servers.files.value.downloaded.isEmpty() }
                 val status = library.await(library.servers.state.value.all.last().server.id)
                 assertThat(status.server.name to status.server.userName).isEqualTo("Living room" to "bob")
@@ -402,6 +407,18 @@ class ServersTest {
                 assertThat(library.tracks(filter = TrackFilter.Favorites)).isEmpty()
             }
             eventually("the old secrets go") { secrets.all.size == 2 }
+        }
+    }
+
+    @Test
+    fun `an account with nothing to lose changes without a question`() = runBlocking<Unit> {
+        open().use { library ->
+            subsonic.fill(3)
+            subsonic.users += "bob"
+            val id = library.add(ServerKind.Subsonic, subsonic)
+            val bob = ServerLogin(ServerKind.Subsonic, subsonic.url, "bob", FakeMusicServer.PASSWORD)
+            assertThat(library.servers.change(id, library.servers.test(bob, replacing = id))).isNull()
+            eventually("bob has come") { library.servers.state.value.all.singleOrNull()?.server?.userName == "bob" }
         }
     }
 
@@ -425,7 +442,7 @@ class ServersTest {
                 val other = if (kind == ServerKind.Subsonic) FakeSubsonicServer() else FakeJellyfinServer().apply { userId = "u9" }
                 other.use {
                     repeat(30) { number -> other.songs += FakeSong("s$number", title = "Other $number") }
-                    library.servers.change(id, library.servers.test(login(kind, other), replacing = id))
+                    library.servers.change(id, library.servers.test(login(kind, other), replacing = id), mayLose = true)
                     eventually("$kind starts afresh") { library.servers.state.value.all.none { it.server.id == id } && library.servers.files.value.downloaded.isEmpty() }
                 }
             }

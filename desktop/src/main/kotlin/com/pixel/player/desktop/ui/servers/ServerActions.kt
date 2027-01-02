@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.server.Server
 import com.pixel.player.desktop.server.ServerException
+import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.server.ServerStatus
 import com.pixel.player.desktop.server.TestedLogin
 import com.pixel.player.desktop.server.isOnServer
@@ -28,6 +29,9 @@ sealed interface ServerDialog {
 
     /** Before [downloads] songs and the login are deleted. */
     class Remove(val server: Server, val downloads: Int) : ServerDialog
+
+    /** [tested] is another account than that of [server], for which [loss] would be deleted. */
+    class ChangeAccount(val server: Server, internal val tested: TestedLogin, val loss: ServerLoss) : ServerDialog
 }
 
 /** What buttons and menus do with servers and the songs on them. */
@@ -42,6 +46,7 @@ class ServerActions(private val app: AppState, private val scope: CoroutineScope
     var showsDownloaded: Boolean by mutableStateOf(false)
 
     fun dismiss() {
+        (dialog as? ServerDialog.ChangeAccount)?.let { servers.discard(it.tested) }
         dialog = null
     }
 
@@ -56,9 +61,28 @@ class ServerActions(private val app: AppState, private val scope: CoroutineScope
     /** Keeps what was tested in the dialog, which stays open when that does not work. */
     @Throws(ServerException::class)
     suspend fun finish(login: ServerDialog.Login, tested: TestedLogin) {
-        if (login.server == null) servers.add(tested) else servers.change(login.server.id, tested)
-        if (dialog === login) dismiss()
-        if (login.server == null) app.go(Screen.Songs)
+        val server = login.server
+        val loss = if (server != null) servers.change(server.id, tested) else servers.add(tested).let { null }
+        when {
+            server == null || loss == null -> if (dialog === login) dismiss()
+            dialog === login -> dialog = ServerDialog.ChangeAccount(server, tested, loss)
+            // Nobody is there any more to ask.
+            else -> servers.discard(tested)
+        }
+        if (server == null) app.go(Screen.Songs)
+    }
+
+    /** Deletes what [change] tells about. */
+    fun changeAccount(change: ServerDialog.ChangeAccount) {
+        dialog = null
+        scope.launch {
+            try {
+                servers.change(change.server.id, change.tested, mayLose = true)
+            } catch (e: ServerException) {
+                servers.discard(change.tested)
+                app.notices.show(Notice(Strings.problem(e.problem)))
+            }
+        }
     }
 
     fun rename(server: Server, name: String) {

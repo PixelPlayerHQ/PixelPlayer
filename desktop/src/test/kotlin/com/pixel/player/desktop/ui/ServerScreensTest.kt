@@ -6,6 +6,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.desktop.preview.Stage
+import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.servers.ServerDialog
 import kotlinx.coroutines.flow.update
@@ -142,6 +143,48 @@ class ServerScreensTest {
         assertThat(servers).hasSize(2)
         app.servers.remove(servers.first().server)
         assertThat(servers).hasSize(1)
+    }
+
+    /** Signs in to the first server as somebody else. */
+    private fun Stage.signInAs(name: String) {
+        app.servers.startSignIn(servers.first().server)
+        settle()
+        press(Key.Tab, isShift = true)
+        type(name)
+        press(Key.Tab)
+        type("right")
+        press(Key.Enter)
+        settle()
+        press(Key.Enter)
+        settle()
+    }
+
+    @Test
+    fun `another account asks before it deletes anything`() = stage(source = 1) {
+        library.servers.loss = ServerLoss(downloads = 12, bytes = 340_000_000, favorites = 3)
+        signInAs("bob")
+        assertThat((app.servers.dialog as ServerDialog.ChangeAccount).loss.downloads).isEqualTo(12)
+        assertThat(servers.first().server.userName).isEqualTo("alex")
+        // Return is for Cancel.
+        press(Key.Enter)
+        settle()
+        assertThat(app.servers.dialog).isNull()
+        assertThat(servers.first().server.userName).isEqualTo("alex")
+        assertThat(library.servers.discarded).isEqualTo(1)
+
+        signInAs("bob")
+        app.servers.changeAccount(app.servers.dialog as ServerDialog.ChangeAccount)
+        settle()
+        assertThat(app.servers.dialog).isNull()
+        assertThat(servers.first().server.userName).isEqualTo("bob")
+        assertThat(library.servers.discarded).isEqualTo(1)
+    }
+
+    @Test
+    fun `another account with nothing to lose asks nothing`() = stage(source = 1) {
+        signInAs("bob")
+        assertThat(app.servers.dialog).isNull()
+        assertThat(servers.first().server.userName).isEqualTo("bob")
     }
 
     private fun Stage.doubleClick(y: Int) {

@@ -7,6 +7,7 @@ import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.player.ReplayGainMode
 import com.pixel.player.desktop.server.Server
 import com.pixel.player.desktop.server.ServerKind
+import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.server.ServerProblem
 import com.pixel.player.desktop.server.ServerStatus
 import java.util.Locale
@@ -394,6 +395,26 @@ object Strings {
             else -> "The server has a problem. Try again later."
         }
         ServerProblem.KeychainRefused -> "The keychain didn’t take the password. Unlock it and try again."
+    }
+
+    const val ChangeAccountTitle = "Change to another account?"
+    const val ChangeAccount = "Change account"
+
+    /** What is deleted when a server gets another account. At least one of the two is there. */
+    fun changeAccountText(loss: ServerLoss): String {
+        val downloads = "${counted(loss.downloads, "downloaded song")} (${size(loss.bytes)})"
+        val favorites = counted(loss.favorites, "change") + " to favorites that the server doesn’t have yet"
+        return when {
+            loss.favorites == 0 -> "This deletes $downloads from this Mac."
+            loss.downloads == 0 -> "This deletes $favorites."
+            else -> "This deletes $downloads from this Mac, and $favorites."
+        }
+    }
+
+    /** As Finder counts: 1 MB is a million bytes. */
+    private fun size(bytes: Long): String = when {
+        bytes >= 1_000_000_000 -> String.format(Locale.US, "%.1f\u00A0GB", bytes / 1e9)
+        else -> "${maxOf(1, (bytes + 500_000) / 1_000_000)}\u00A0MB"
     }
 
     /** A path as people know it, with ~ for the home folder. */

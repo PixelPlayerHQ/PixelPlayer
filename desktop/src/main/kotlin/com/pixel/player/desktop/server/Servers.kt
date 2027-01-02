@@ -27,10 +27,11 @@ interface Servers {
 
     /**
      * Another login or address for the server [id], of the same kind. If that is the account of
-     * somebody else, it takes the place of the server and begins with nothing.
+     * somebody else, it takes the place of the server and begins with nothing. Unless it [mayLose]
+     * what would be deleted with that, nothing changes and that is returned.
      */
     @Throws(ServerException::class)
-    suspend fun change(id: Long, tested: TestedLogin)
+    suspend fun change(id: Long, tested: TestedLogin, mayLose: Boolean = false): ServerLoss?
     fun rename(id: Long, name: String)
 
     /** Forgets the server, its login and all that was downloaded from it. */
@@ -52,6 +53,10 @@ interface Servers {
 
 /** A login that worked, with what the server keeps of it. */
 class TestedLogin internal constructor(val login: ServerLogin, internal val signedIn: SignedIn)
+
+/** What is only on this Mac: songs that were downloaded, and changes of favorites that the server has not heard of. */
+@Immutable
+data class ServerLoss(val downloads: Int, val bytes: Long, val favorites: Int)
 
 @Immutable
 data class ServersState(val all: List<ServerStatus> = emptyList()) {

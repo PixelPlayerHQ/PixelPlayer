@@ -6,6 +6,7 @@ import com.pixel.player.desktop.server.ServerDetails
 import com.pixel.player.desktop.server.ServerException
 import com.pixel.player.desktop.server.ServerFiles
 import com.pixel.player.desktop.server.ServerKind
+import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.server.ServerLogin
 import com.pixel.player.desktop.server.ServerProblem
 import com.pixel.player.desktop.server.ServerStatus
@@ -42,7 +43,9 @@ class SampleServers(private val onSelect: (Long) -> Unit) : Servers {
         return TestedLogin(login, SignedIn(server(0, login.kind, "listen.example.com", "navidrome"), "secret"))
     }
 
-    override fun discard(tested: TestedLogin) = Unit
+    override fun discard(tested: TestedLogin) {
+        discarded++
+    }
 
     override suspend fun add(tested: TestedLogin) {
         val id = state.value.all.size + 1L
@@ -50,7 +53,17 @@ class SampleServers(private val onSelect: (Long) -> Unit) : Servers {
         select(id)
     }
 
-    override suspend fun change(id: Long, tested: TestedLogin) = change(id) { it.copy(problem = null) }
+    /** Of each account that is not `alex`. */
+    var loss: ServerLoss? = null
+    var discarded = 0
+
+    override suspend fun change(id: Long, tested: TestedLogin, mayLose: Boolean): ServerLoss? {
+        val isOther = tested.login.userName != "alex"
+        if (isOther && !mayLose) loss?.let { return it }
+        change(id) { it.copy(server = it.server.copy(userName = tested.login.userName), problem = null) }
+        return null
+    }
+
     override fun rename(id: Long, name: String) = change(id) { it.copy(server = it.server.copy(name = name)) }
     override fun remove(id: Long) = state.update { state -> ServersState(state.all.filter { it.server.id != id }) }
     override fun select(id: Long) = onSelect(id)

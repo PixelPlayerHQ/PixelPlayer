@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.CornerRadius
@@ -29,7 +30,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -124,7 +124,11 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
             }
         },
         modifier = modifier
-            .graphicsLayer { alpha = light.value }
+            // Over it in the colour of the page: an alpha of its own would keep a texture as large as this.
+            .drawWithContent {
+                drawContent()
+                if (light.value < 1f) drawRect(palette[ColorRole.Surface], alpha = 1f - light.value)
+            }
             .drawBehind {
                 val line = 1.dp.toPx()
                 val start = ScaleWidth.toPx()

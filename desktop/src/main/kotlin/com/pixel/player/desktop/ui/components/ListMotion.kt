@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.AnimatedFloat
@@ -30,7 +31,11 @@ class ListMotion internal constructor() {
     private var isSmall by mutableStateOf(true)
     private var moveMs = MOVE
 
-    val list: Modifier = Modifier.graphicsLayer { alpha = light.value }
+    val list: Modifier = Modifier.graphicsLayer {
+        alpha = light.value
+        // No texture as large as the list.
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
 
     @Composable
     fun row(scope: LazyItemScope): Modifier = with(scope) {

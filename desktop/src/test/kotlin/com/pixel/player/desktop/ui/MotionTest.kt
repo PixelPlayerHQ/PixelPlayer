@@ -29,8 +29,19 @@ class MotionTest {
         Step("next song") {
             app.player.next()
             app.player.togglePlay()
-         },
+        },
+        Step("song before") {
+            app.player.previous()
+            app.player.togglePlay()
+        },
         Step("seek") { click(700, 795) },
+        Step("back to the start from outside") { app.player.seekTo(0) },
+        Step("play and pause") {
+            app.togglePlay()
+            frame(60)
+            app.togglePlay()
+        },
+        Step("volume") { app.player.setVolume(0.2f) },
         Step("lyrics in the panel") { click(1100, 92) },
         Step("close the panel") { press(Key.J, isMeta = true) },
         Step("open the panel") { press(Key.J, isMeta = true) },
@@ -39,6 +50,7 @@ class MotionTest {
         Step("an album") { click(400, 300) },
         Step("back") { app.back() },
         Step("equalizer") { app.go(Screen.Equalizer) },
+        Step("a preset") { app.player.setEqualizer(app.player.settings.value.equalizer.copy(bandsDb = List(10) { it - 5f })) },
         Step("switch it off") { app.player.setEqualizer(app.player.settings.value.equalizer.copy(isEnabled = false)) },
         Step("songs") { app.go(Screen.Songs) },
         Step("sort") { click(510, 160) },

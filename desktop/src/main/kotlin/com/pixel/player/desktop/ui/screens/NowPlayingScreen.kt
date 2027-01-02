@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
@@ -48,5 +49,7 @@ internal class StageSizes(val metrics: WindowMetrics) {
 /** What belongs to the player and is not there yet on the way to it. */
 internal fun Modifier.arriving(light: AnimatedFloat, rise: AnimatedFloat? = null): Modifier = graphicsLayer {
     alpha = light.value
+    // No texture as large as half the window.
+    compositingStrategy = CompositingStrategy.ModulateAlpha
     if (rise != null) translationY = 8.dp.toPx() * (1f - rise.value)
 }

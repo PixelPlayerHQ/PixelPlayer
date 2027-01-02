@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -188,6 +189,8 @@ private class PassingNode(var passenger: Passenger<*>, var isLeaving: Boolean) :
                 placeable.placeWithLayer(0, 0) {
                     val passage = passenger.passage
                     alpha = passenger.light.value
+                    // No texture as large as the page.
+                    compositingStrategy = CompositingStrategy.ModulateAlpha
                     translationX = (passage?.x ?: 0.dp).toPx() * passenger.away.value
                     translationY = (passage?.y ?: 0.dp).toPx() * passenger.away.value
                 }

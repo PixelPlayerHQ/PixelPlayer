@@ -223,6 +223,7 @@ class AppState(
     }
 
     fun openMini() {
+        closeSleepTimer()
         modeBeforeMini = mode
         mode = WindowMode.Mini
     }

@@ -34,7 +34,9 @@ import com.pixel.player.desktop.ui.components.LocalCovers
 import com.pixel.player.desktop.ui.components.LocalMenus
 import com.pixel.player.desktop.ui.components.LocalTooltips
 import com.pixel.player.desktop.ui.components.MenuHost
+import com.pixel.player.desktop.ui.components.NoticeHost
 import com.pixel.player.desktop.ui.components.TooltipHost
+import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
 import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
 import com.pixel.player.desktop.ui.screens.NowPlayingScreen
@@ -93,7 +95,7 @@ fun AppContent(app: AppState) {
                 awaitEachGesture {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.type != PointerEventType.Press) return@awaitEachGesture
-                    val isInEditor = app.isEditing && event.changes.first().position in app.editor.bounds
+                    val isInEditor = app.editor?.bounds?.contains(event.changes.first().position) == true
                     if (!isInEditor) focus.clearFocus()
                 }
             }
@@ -108,6 +110,8 @@ fun AppContent(app: AppState) {
                 else -> LibraryScreen(app)
             }
             app.info?.let { SongInfoDialog(it, onDismiss = { app.info = null }) }
+            PlaylistDialogs(app)
+            NoticeHost(app.notices)
             MenuHost(app.menus)
             TooltipHost(app.tooltips)
         }

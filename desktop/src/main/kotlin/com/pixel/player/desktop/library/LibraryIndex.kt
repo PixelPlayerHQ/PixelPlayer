@@ -41,9 +41,13 @@ internal class CoverSource(
     val folderCoverStamp: Long,
 )
 
-/** The SQL of the library. Everything but the folders, the favorites and the ids can be read again from the files. */
+/**
+ * The SQL of the library. Everything but the folders, the favorites, the ids and [playlists] can be
+ * read again from the files.
+ */
 internal class LibraryIndex(file: Path) : AutoCloseable {
-    private val database = Database(file, SCHEMA)
+    private val database = Database(file, VERSIONS)
+    val playlists = PlaylistIndex(database)
 
     override fun close() = database.close()
 
@@ -108,6 +112,7 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
     }
 
     private fun Session.delete(path: String) {
+        letGo(path)
         execute("DELETE FROM credits WHERE track_id = (SELECT id FROM tracks WHERE path = ?)", path)
         execute("DELETE FROM tracks WHERE path = ?", path)
         execute("DELETE FROM no_music WHERE path = ?", path)
@@ -129,12 +134,10 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
         execute("DELETE FROM no_music WHERE path = ?", file.path)
         val id = if (song.id == null) {
             execute(INSERT_TRACK, *values, song.addedMs)
-            query("SELECT last_insert_rowid()") { getLong(0) }.single()
+            query("SELECT last_insert_rowid()") { getLong(0) }.single().also { recover(file.path) }
         } else {
-            execute(
-                "UPDATE OR REPLACE favorites SET path = ? WHERE path = (SELECT path FROM tracks WHERE id = ?)",
-                file.path, song.id,
-            )
+            val before = query("SELECT path FROM tracks WHERE id = ?", song.id) { getText(0) }.single()
+            if (before != file.path) changeReferences(before, file.path)
             execute(UPDATE_TRACK, *values, song.id)
             execute("DELETE FROM credits WHERE track_id = ?", song.id)
             song.id
@@ -196,15 +199,18 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
 
     suspend fun tracks(query: String, sort: TrackSort, filter: TrackFilter): List<Track> {
         val words = searchWords(query)
-        val (condition, argument) = when (filter) {
-            TrackFilter.All -> "1" to null
-            TrackFilter.Favorites -> "path IN (SELECT path FROM favorites)" to null
-            is TrackFilter.OfAlbum -> "album_id = ?" to filter.albumId
+        val (condition, arguments) = when (filter) {
+            TrackFilter.All -> "1" to emptyList<Any>()
+            TrackFilter.Favorites -> "path IN (SELECT path FROM favorites)" to emptyList()
+            is TrackFilter.OfAlbum -> "album_id = ?" to listOf(filter.albumId)
             is TrackFilter.OfArtist ->
-                "id IN (SELECT track_id FROM credits WHERE artist_key = ?)" to artistNameKey(filter.name)
+                "id IN (SELECT track_id FROM credits WHERE artist_key = ?)" to listOf(artistNameKey(filter.name))
+            // 0 comes right after / in every order of characters.
+            is TrackFilter.InFolder ->
+                "path > ? AND path < ?" to filter.path.trimEnd('/').let { listOf("$it/", "${it}0") }
         }
         val sql = "SELECT $TRACK_COLUMNS FROM tracks WHERE $condition${allWordsIn("search", words)} ORDER BY ${orderBy(sort)}"
-        val args = (listOfNotNull(argument) + words).toTypedArray<Any>()
+        val args = (arguments + words).toTypedArray()
         return database.read { query(sql, *args, row = TrackReader()::read) }
     }
 
@@ -267,45 +273,12 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
         }
     }
 
-    /** Reads [TRACK_COLUMNS]. Equal names of one result share a string, which halves a big library's memory. */
-    private class TrackReader {
-        private val strings = HashMap<String, String>()
-
-        private fun shared(text: String): String = strings.getOrPut(text) { text }
-
-        fun read(row: SQLiteStatement): Track = with(row) {
-            Track(
-                id = getLong(0),
-                path = getText(1),
-                title = getText(2),
-                artist = shared(getText(3)),
-                album = shared(getText(4)),
-                albumArtist = shared(getText(5)),
-                albumId = getLong(6),
-                trackNumber = getInt(7),
-                discNumber = getInt(8),
-                year = getInt(9),
-                genre = shared(getText(10)),
-                durationMs = getLong(11),
-                format = AudioFormat(shared(getText(12)), getInt(13), getInt(14), getInt(15), getInt(16)),
-                replayGainTrackDb = if (isNull(17)) null else getFloat(17),
-                replayGainAlbumDb = if (isNull(18)) null else getFloat(18),
-                addedAtMs = getLong(19),
-                hasCover = getBoolean(20),
-            )
-        }
-    }
-
-    private companion object {
-        const val VARIOUS_ARTISTS = "Various Artists"
-        const val ALBUM_ORDER = "album_folded, album_id, disc_number, track_number, title_folded"
-        const val TRACK_COLUMNS = """id, path, title, artist, album, album_artist, album_id, track_number, disc_number,
-            year, genre, duration_ms, codec, sample_rate, bit_depth, bitrate_kbps, channels, gain_track_db, gain_album_db,
-            added_ms, embedded_cover OR folder_cover IS NOT NULL"""
-        val WHITESPACE = Regex("""\s+""")
+    companion object {
+        private const val VARIOUS_ARTISTS = "Various Artists"
+        private val WHITESPACE = Regex("""\s+""")
 
         /** In the order of the values in [save]. */
-        val SCANNED_COLUMNS = listOf(
+        private val SCANNED_COLUMNS = listOf(
             "path", "size", "modified_ns",
             "title", "artist", "album", "album_artist", "album_id",
             "track_number", "disc_number", "year", "genre", "duration_ms",
@@ -314,11 +287,11 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
             "embedded_cover", "folder_cover", "folder_cover_stamp", "cover_key",
             "title_folded", "artist_folded", "album_folded", "album_artist_folded", "search",
         )
-        val INSERT_TRACK = "INSERT INTO tracks(${SCANNED_COLUMNS.joinToString()}, added_ms) " +
+        private val INSERT_TRACK = "INSERT INTO tracks(${SCANNED_COLUMNS.joinToString()}, added_ms) " +
             "VALUES (${SCANNED_COLUMNS.joinToString { "?" }}, ?)"
-        val UPDATE_TRACK = "UPDATE tracks SET ${SCANNED_COLUMNS.joinToString { "$it = ?" }} WHERE id = ?"
+        private val UPDATE_TRACK = "UPDATE tracks SET ${SCANNED_COLUMNS.joinToString { "$it = ?" }} WHERE id = ?"
 
-        val SCHEMA = listOf(
+        private val SCHEMA = listOf(
             "CREATE TABLE folders(path TEXT PRIMARY KEY, scanned INTEGER NOT NULL) WITHOUT ROWID",
             // By path and not by id, so that a favorite is still one when its file comes back.
             "CREATE TABLE favorites(path TEXT PRIMARY KEY) WITHOUT ROWID",
@@ -369,6 +342,46 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
                 PRIMARY KEY(artist_key, track_id)) WITHOUT ROWID""",
             "CREATE INDEX credits_track ON credits(track_id)",
             "CREATE TABLE cover_looks(cover_key INTEGER PRIMARY KEY, seed_color INTEGER, is_round INTEGER NOT NULL)",
+        )
+
+        /** Only ever add to the end: what is here has run in the databases that people have. */
+        val VERSIONS = listOf(SCHEMA, PlaylistIndex.SCHEMA)
+    }
+}
+
+internal const val ALBUM_ORDER = "album_folded, album_id, disc_number, track_number, title_folded"
+
+/** What [TrackReader] reads. */
+internal const val TRACK_COLUMNS = """id, path, title, artist, album, album_artist, album_id, track_number, disc_number,
+    year, genre, duration_ms, codec, sample_rate, bit_depth, bitrate_kbps, channels, gain_track_db, gain_album_db,
+    added_ms, embedded_cover OR folder_cover IS NOT NULL"""
+internal const val TRACK_COLUMN_COUNT = 21
+
+/** Reads [TRACK_COLUMNS]. Equal names of one result share a string, which halves a big library's memory. */
+internal class TrackReader {
+    private val strings = HashMap<String, String>()
+
+    private fun shared(text: String): String = strings.getOrPut(text) { text }
+
+    fun read(row: SQLiteStatement): Track = with(row) {
+        Track(
+            id = getLong(0),
+            path = getText(1),
+            title = getText(2),
+            artist = shared(getText(3)),
+            album = shared(getText(4)),
+            albumArtist = shared(getText(5)),
+            albumId = getLong(6),
+            trackNumber = getInt(7),
+            discNumber = getInt(8),
+            year = getInt(9),
+            genre = shared(getText(10)),
+            durationMs = getLong(11),
+            format = AudioFormat(shared(getText(12)), getInt(13), getInt(14), getInt(15), getInt(16)),
+            replayGainTrackDb = if (isNull(17)) null else getFloat(17),
+            replayGainAlbumDb = if (isNull(18)) null else getFloat(18),
+            addedAtMs = getLong(19),
+            hasCover = getBoolean(20),
         )
     }
 }

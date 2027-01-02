@@ -84,6 +84,8 @@ class Stage(
         scope = scope,
         pickFolder = { "/Users/me/More music" },
         showInFinder = {},
+        pickPlaylist = { "/Users/me/Downloads/list.m3u8" },
+        pickPlaylistTarget = { "/Users/me/Downloads/$it" },
     )
 
     private val lifecycle = object : LifecycleOwner {
@@ -153,9 +155,9 @@ class Stage(
     }
 
     /** As the window does it: what the content leaves goes to the shortcuts. */
-    fun press(key: Key, isMeta: Boolean = false, isShift: Boolean = false) {
+    fun press(key: Key, isMeta: Boolean = false, isShift: Boolean = false, isAlt: Boolean = false) {
         for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) {
-            val event = KeyEvent(key, type, isMetaPressed = isMeta, isShiftPressed = isShift)
+            val event = KeyEvent(key, type, isMetaPressed = isMeta, isShiftPressed = isShift, isAltPressed = isAlt)
             if (!scene.sendKeyEvent(event)) app.onShortcut(event)
             frame()
         }

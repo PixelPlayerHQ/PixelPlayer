@@ -17,7 +17,9 @@ import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Menus
+import com.pixel.player.desktop.ui.components.Notices
 import com.pixel.player.desktop.ui.components.Tooltips
+import com.pixel.player.desktop.ui.playlists.PlaylistActions
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -39,6 +41,8 @@ class AppState(
     /** Opens the system's folder dialog. Null when it was cancelled. */
     val pickFolder: suspend () -> String?,
     val showInFinder: (path: String) -> Unit,
+    pickPlaylist: suspend () -> String?,
+    pickPlaylistTarget: suspend (name: String) -> String?,
 ) {
     val navigator = Navigator()
     val selection = Selection()
@@ -46,6 +50,8 @@ class AppState(
     val menus = Menus()
     val tooltips = Tooltips()
     val drag = DragState()
+    val notices = Notices()
+    val playlists = PlaylistActions(this, scope, pickPlaylist, pickPlaylistTarget)
 
     /** The song table on screen, for the keys that move in it. */
     var table: SongTableState? = null
@@ -60,11 +66,21 @@ class AppState(
     /** The song whose facts are on screen in a dialog. */
     var info: Track? by mutableStateOf(null)
 
-    /** True while a text field has the keyboard, so that letters and Space belong to it. */
-    var isEditing: Boolean by mutableStateOf(false)
+    /** Where the text field is that has the keyboard. A press anywhere else takes the keyboard from it. */
+    var editor: Anchor? by mutableStateOf(null)
+        private set
 
-    /** Where that text field is. A press anywhere else takes the keyboard from it. */
-    val editor = Anchor()
+    /** True while a text field has the keyboard, so that letters and Space belong to it. */
+    val isEditing: Boolean get() = editor != null
+
+    fun startEditing(field: Anchor) {
+        editor = field
+    }
+
+    /** Does nothing when another field has the keyboard by now. */
+    fun stopEditing(field: Anchor) {
+        if (editor === field) editor = null
+    }
 
     private val mutableSearchRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -72,7 +88,7 @@ class AppState(
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
-    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || drag.dragged != null || tooltips.covers(place)
+    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
 
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME

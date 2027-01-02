@@ -1,0 +1,69 @@
+package com.pixel.player.desktop.library
+
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import com.pixel.player.data.model.Lyrics
+import com.pixel.player.desktop.model.Album
+import com.pixel.player.desktop.model.Artist
+import com.pixel.player.desktop.model.Track
+import kotlinx.coroutines.flow.StateFlow
+
+/** The music folders, their index on disk and everything read from it. */
+interface Library {
+    val state: StateFlow<LibraryState>
+
+    /** Adds a folder, scans it and keeps watching it. Files are only ever read. */
+    fun addFolder(path: String)
+    fun removeFolder(path: String)
+    fun rescan()
+
+    /** Songs in [sort] order whose title, artist, album or genre match every word of [query]. */
+    suspend fun tracks(query: String = "", sort: TrackSort = TrackSort(), filter: TrackFilter = TrackFilter.All): List<Track>
+    suspend fun albums(query: String = ""): List<Album>
+    suspend fun artists(query: String = ""): List<Artist>
+    suspend fun track(id: Long): Track?
+
+    suspend fun setFavorite(trackId: Long, favorite: Boolean)
+
+    /** A .lrc or .ttml file next to the song, else the lyrics in its tags. */
+    suspend fun lyrics(track: Track): Lyrics?
+}
+
+@Immutable
+data class LibraryState(
+    val folders: List<String> = emptyList(),
+    val trackCount: Int = 0,
+    val favorites: Set<Long> = emptySet(),
+    /** Null when no scan runs. */
+    val scan: ScanProgress? = null,
+    /** Goes up whenever the index changed, so that screens load again. */
+    val revision: Int = 0,
+    /** False until the index was opened, so that the first-run screen does not flash up. */
+    val isReady: Boolean = false,
+)
+
+@Immutable
+data class ScanProgress(val done: Int, val total: Int)
+
+enum class TrackColumn { Title, Artist, Album, Year, Duration, Added, TrackNumber }
+data class TrackSort(val column: TrackColumn = TrackColumn.Title, val descending: Boolean = false)
+
+sealed interface TrackFilter {
+    data object All : TrackFilter
+    data object Favorites : TrackFilter
+    data class OfAlbum(val albumId: Long) : TrackFilter
+    data class OfArtist(val name: String) : TrackFilter
+}
+
+/** Covers, scaled on the way in and kept in a cache with a fixed limit in bytes. */
+interface Covers {
+    /** What is in memory for this size now, so that a list draws it without a frame of delay. */
+    fun cached(trackId: Long, sizePx: Int): ImageBitmap?
+    suspend fun load(trackId: Long, sizePx: Int): ImageBitmap?
+
+    /** A small, strongly blurred version for backdrops. */
+    suspend fun backdrop(trackId: Long): ImageBitmap?
+
+    /** ARGB seed colour for the theme, or null when the cover is grey or missing. */
+    suspend fun seedColor(trackId: Long): Int?
+}

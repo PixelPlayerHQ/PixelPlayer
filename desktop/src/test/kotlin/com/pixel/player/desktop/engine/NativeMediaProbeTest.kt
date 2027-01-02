@@ -28,7 +28,7 @@ class NativeMediaProbeTest {
             "AAC" to make("aac.m4a", "-c:a", "aac", "-ac", "2"),
             "MP3" to make("a.mp3", "-c:a", "libmp3lame", "-b:a", "192k"),
             "Opus" to make("a.opus", "-c:a", "libopus"),
-            "Vorbis" to make("a.ogg", "-c:a", "vorbis", "-strict", "-2", "-ac", "2"),
+            "Vorbis" to make("a.ogg", *TestAudio.vorbis, "-ac", "2"),
             "WAV" to make("a.wav"),
             "AIFF" to make("a.aiff", "-write_id3v2", "1"),
             "WavPack" to make("a.wv"),

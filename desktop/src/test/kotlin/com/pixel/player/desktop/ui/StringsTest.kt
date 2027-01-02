@@ -1,11 +1,27 @@
 package com.pixel.player.desktop.ui
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.desktop.Host
+import com.pixel.player.desktop.MacHost
 import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.ui.language.Language
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 class StringsTest {
+    private val before = Host.current
+
+    @BeforeEach
+    fun onMac() {
+        Host.current = MacHost
+    }
+
+    @AfterEach
+    fun backHome() {
+        Host.current = before
+    }
+
     @Test
     fun `a path gives up folders from its middle, never the name of the file`() {
         val path = "~/Music/Old/2014/Various Artists/Intro.flac"

@@ -150,7 +150,7 @@ internal fun Strip.film(file: Path, language: Language) = Stage(width, height, i
     stage.arrange()
     stage.settle()
     val pictures = ArrayList<Image>()
-    pictures += stage.frame()
+    pictures += stage.picture()
     stage.act()
     repeat(count - 1) {
         var left = stepMs
@@ -158,7 +158,7 @@ internal fun Strip.film(file: Path, language: Language) = Stage(width, height, i
             stage.frame(FRAME_MS)
             left -= FRAME_MS
         }
-        pictures += stage.frame(left)
+        pictures += stage.picture(left)
     }
     val scale = Stage.SCALE
     val side = part.width * scale

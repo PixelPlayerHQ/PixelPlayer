@@ -1,5 +1,6 @@
 import dev.nucleusframework.desktop.application.dsl.NativeImageOptimization
 import dev.nucleusframework.desktop.application.dsl.TargetFormat
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 
 plugins {
@@ -179,6 +180,8 @@ tasks.test {
     // Headless, or the first class of AWT puts the icon of Java into the Dock.
     jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
     environment("PIXELPLAYER_AUDIO", "null")
+    // The log of a CI machine is all there is when it goes away.
+    testLogging { exceptionFormat = TestExceptionFormat.FULL }
 }
 
 // Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]
@@ -256,6 +259,8 @@ val localNetworkUse = mapOf(
     "zh-Hans" to "PixelPlayer 可播放你网络中音乐服务器上的音乐。",
 )
 
+val packageFormat = if (isMac) TargetFormat.Dmg else if (isWindows) TargetFormat.Nsis else TargetFormat.AppImage
+
 nucleus.application {
     mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
     nucleusOptimization {
@@ -264,7 +269,7 @@ nucleus.application {
         mallocArenas = true
     }
     nativeDistributions {
-        targetFormats(if (isMac) TargetFormat.Dmg else if (isWindows) TargetFormat.Nsis else TargetFormat.AppImage)
+        targetFormats(packageFormat)
         packageName = "PixelPlayer"
         packageVersion = "1.0.0"
         description = "Plays your music"
@@ -318,6 +323,9 @@ nucleus.application {
 if (providers.gradleProperty("symbols").isPresent) {
     tasks.named { it.startsWith("strip") && "Graalvm" in it }.configureEach { enabled = false }
 }
+
+// Nucleus stops at the folder of the app here.
+tasks.named { it == "packageGraalvmNativeDistributionForCurrentOS" }.configureEach { dependsOn("packageGraalvm${packageFormat.name}") }
 
 // For people who install nothing: the folder of the app, as it is. The marker tells Nucleus what it runs as.
 if (isWindows) {

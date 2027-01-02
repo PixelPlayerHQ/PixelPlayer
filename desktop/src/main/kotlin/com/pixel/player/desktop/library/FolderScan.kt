@@ -1,10 +1,10 @@
 package com.pixel.player.desktop.library
 
 import java.io.IOException
-import java.nio.file.FileVisitResult
+import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files
+import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
-import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.TimeUnit
 
@@ -26,71 +26,74 @@ internal class FoundFiles(val files: List<FoundFile>, val unreadable: List<Strin
 internal fun isInFolder(path: String, folder: String): Boolean =
     path == folder || path.startsWith(folder) && (folder.endsWith('/') || path[folder.length] == '/')
 
-/** Lists the music under [folder]. Hidden files are left out, and links are not followed. */
-internal fun findMusic(folder: String): FoundFiles {
-    val files = ArrayList<FoundFile>()
-    val unreadable = ArrayList<String>()
-    Files.walkFileTree(Path.of(folder), MusicVisitor(folder, files, unreadable))
-    return FoundFiles(files, unreadable)
+/** Lists the music under [folder] without what [isLeftOut], and does not follow links. [checkActive] throws to end it. */
+internal fun findMusic(folder: String, checkActive: () -> Unit): FoundFiles = MusicWalk(checkActive).run {
+    val root = Path.of(folder)
+    // The folder itself may be hidden or a package: somebody has chosen it.
+    if (attributesOf(root)?.isDirectory == true) enter(root)
+    FoundFiles(files, unreadable)
 }
 
-private class MusicVisitor(
-    private val root: String,
-    private val files: MutableList<FoundFile>,
-    private val unreadable: MutableList<String>,
-) : SimpleFileVisitor<Path>() {
-    private class Folder {
+/**
+ * `Files.walkFileTree` opens a folder before it asks whether to enter it. Opening the library of
+ * Apple Music is enough for macOS to ask the person for access to it, so this looks at the name first.
+ */
+private class MusicWalk(private val checkActive: () -> Unit) {
+    val files = ArrayList<FoundFile>()
+    val unreadable = ArrayList<String>()
+
+    fun enter(folder: Path) {
+        checkActive()
         val songs = ArrayList<Pair<Path, BasicFileAttributes>>()
-        var cover: Pair<Path, BasicFileAttributes>? = null
-        var coverRank = Int.MAX_VALUE
-    }
-
-    private val open = ArrayDeque<Folder>()
-
-    override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
-        if (isHidden(dir) && dir.toString() != root) return FileVisitResult.SKIP_SUBTREE
-        open.addLast(Folder())
-        return FileVisitResult.CONTINUE
-    }
-
-    override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
-        if (!attrs.isRegularFile || isHidden(file)) return FileVisitResult.CONTINUE
-        // A root that became a file has no open folder.
-        val folder = open.lastOrNull() ?: return FileVisitResult.CONTINUE
-        val name = file.fileName.toString()
-        if (isMusicFile(name)) {
-            folder.songs += file to attrs
-        } else {
-            val rank = coverRank(name)
-            if (rank < folder.coverRank) {
-                folder.cover = file to attrs
-                folder.coverRank = rank
+        val folders = ArrayList<Path>()
+        var coverPath: String? = null
+        var coverStamp = 0L
+        var bestRank = Int.MAX_VALUE
+        try {
+            Files.newDirectoryStream(folder).use { entries ->
+                for (entry in entries) {
+                    checkActive()
+                    val name = entry.fileName.toString()
+                    if (isLeftOut(name)) continue
+                    val attributes = attributesOf(entry) ?: continue
+                    when {
+                        attributes.isDirectory -> folders.add(entry)
+                        !attributes.isRegularFile -> Unit
+                        isMusicFile(name) -> songs += entry to attributes
+                        coverRank(name) < bestRank -> {
+                            bestRank = coverRank(name)
+                            coverPath = entry.toString()
+                            coverStamp = attributes.modifiedNs() * 31 + attributes.size()
+                        }
+                    }
+                }
             }
+        } catch (_: IOException) {
+            unreadable += folder.toString()
+        } catch (_: DirectoryIteratorException) {
+            unreadable += folder.toString()
         }
-        return FileVisitResult.CONTINUE
-    }
-
-    override fun visitFileFailed(file: Path, error: IOException): FileVisitResult {
-        unreadable += file.toString()
-        return FileVisitResult.CONTINUE
-    }
-
-    override fun postVisitDirectory(dir: Path, error: IOException?): FileVisitResult {
-        if (error != null) unreadable += dir.toString()
-        val folder = open.removeLast()
-        val cover = folder.cover
-        val coverPath = cover?.first?.toString()
-        val coverStamp = cover?.second?.let { it.modifiedNs() * 31 + it.size() } ?: 0
-        folder.songs.mapTo(files) { (path, attrs) ->
-            FoundFile(path.toString(), attrs.size(), attrs.modifiedNs(), attrs.creationTime().toMillis(), coverPath, coverStamp)
+        songs.mapTo(files) { (path, attributes) ->
+            FoundFile(
+                path.toString(), attributes.size(), attributes.modifiedNs(), attributes.creationTime().toMillis(), coverPath, coverStamp,
+            )
         }
-        return FileVisitResult.CONTINUE
+        folders.forEach(::enter)
     }
 
-    private fun isHidden(path: Path): Boolean = path.fileName?.toString()?.startsWith('.') == true
+    fun attributesOf(path: Path): BasicFileAttributes? = try {
+        Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
+    } catch (_: IOException) {
+        unreadable += path.toString()
+        null
+    }
 
     private fun BasicFileAttributes.modifiedNs(): Long = lastModifiedTime().to(TimeUnit.NANOSECONDS)
 }
+
+/** Hidden, or a folder that Finder shows as one file: what is in it belongs to an app. */
+internal fun isLeftOut(name: String): Boolean =
+    name.startsWith('.') || name.substringAfterLast('.', "").lowercase() in PACKAGE_EXTENSIONS
 
 /** Whether a file of this name can change what the index holds. */
 internal fun isMusicFile(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in MUSIC_EXTENSIONS
@@ -109,4 +112,9 @@ private val COVER_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 /** What the engine can play. Files named .mp4 are left out, because most are videos. */
 private val MUSIC_EXTENSIONS = setOf(
     "flac", "mp3", "opus", "ogg", "oga", "m4a", "m4b", "aac", "alac", "wav", "wave", "w64", "aif", "aiff", "aifc", "wv", "ape",
+)
+
+private val PACKAGE_EXTENSIONS = setOf(
+    "musiclibrary", "tvlibrary", "photoslibrary", "photolibrary", "migratedphotolibrary", "aplibrary", "imovielibrary", "fcpbundle", "theater",
+    "app", "bundle", "framework", "plugin", "component", "vst", "vst3", "band", "logicx", "itlp", "ite", "dvdmedia", "sparsebundle",
 )

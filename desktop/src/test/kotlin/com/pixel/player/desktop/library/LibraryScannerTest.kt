@@ -139,6 +139,32 @@ class LibraryScannerTest {
     }
 
     @Test
+    fun `never opens hidden folders and the libraries of other apps`() {
+        music.song("a.flac", "title" to "A")
+        val closed = listOf("Music/Music Library.musiclibrary", ".hidden").map { music.resolve(it) }
+        closed.forEach { it.song("b.flac", "title" to "B") }
+        val permissions = Files.getPosixFilePermissions(music)
+        closed.forEach { Files.setPosixFilePermissions(it, emptySet()) }
+        try {
+            val found = findMusic(music.toString()) {}
+            assertThat(found.files.map { it.path }).containsExactly("$music/a.flac")
+            assertThat(found.unreadable).isEmpty()
+        } finally {
+            closed.forEach { Files.setPosixFilePermissions(it, permissions) }
+        }
+    }
+
+    @Test
+    fun `leaves the folders at once when nobody waits any more`() {
+        repeat(20) { music.song("$it/a.flac", "title" to "A") }
+        var looks = 0
+        assertThrows<CancellationException> {
+            findMusic(music.toString()) { if (++looks == 5) throw CancellationException() }
+        }
+        assertThat(looks).isEqualTo(5)
+    }
+
+    @Test
     fun `a moved file keeps its id and favorite`() = runBlocking<Unit> {
         val file = music.song("new/a.flac", "title" to "A")
         scan()

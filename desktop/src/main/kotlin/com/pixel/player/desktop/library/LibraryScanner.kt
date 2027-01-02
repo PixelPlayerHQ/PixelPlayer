@@ -12,6 +12,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,7 +29,7 @@ internal class LibraryScanner(
 
     suspend fun scan() {
         val folders = index.folders()
-        val found = withContext(Dispatchers.IO) { find(folders) }
+        val found = withContext(Dispatchers.IO) { find(folders) { ensureActive() } }
         val known = index.knownFiles().associateBy { it.path }
         val readings = ArrayList<Reading>()
         val changes = ArrayList<ScanChange>()
@@ -75,9 +76,9 @@ internal class LibraryScanner(
     private class FolderResult(val folder: String, val isNewFolder: Boolean, val files: FoundFiles)
 
     /** The innermost folder first, because its songs follow its state and not that of the outer one. */
-    private fun find(folders: List<MusicFolder>): List<FolderResult> = folders
+    private fun find(folders: List<MusicFolder>, checkActive: () -> Unit): List<FolderResult> = folders
         .sortedByDescending { it.path.length }
-        .map { FolderResult(it.path, !it.isScanned, findMusic(it.path)) }
+        .map { FolderResult(it.path, !it.isScanned, findMusic(it.path, checkActive)) }
 
     /**
      * Which of the new files is which of the missing ones. Only where size and modification time to

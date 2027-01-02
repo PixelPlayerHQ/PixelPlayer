@@ -118,4 +118,27 @@ class MainWindowTest {
         assertThat(app.table!!.list.firstVisibleItemIndex).isEqualTo(0)
         assertThat(app.table!!.tracks.first().artist).isEqualTo("21 Savage")
     }
+
+    /** The mini window draws one more frame after the mode changed, so every screen gets its size for a moment. */
+    @Test
+    fun `every screen survives the size of the mini window`() {
+        val screens = listOf(Screen.Songs, Screen.Albums, Screen.Album(1), Screen.Artists, Screen.Favorites, Screen.Equalizer)
+        for ((width, height) in listOf(408 to 148, 1 to 1)) {
+            for (screen in screens) {
+                Stage(width, height, isDark = true).use {
+                    it.app.go(screen)
+                    it.settle()
+                }
+            }
+            Stage(width, height, isDark = true).use {
+                it.app.openNowPlaying()
+                it.settle()
+                it.app.openMini()
+                it.settle()
+                it.app.restore()
+                it.library.state.value.folders.forEach(it.library::removeFolder)
+                it.settle()
+            }
+        }
+    }
 }

@@ -13,12 +13,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.DpSize
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.theme.LocalMetrics
@@ -77,7 +81,8 @@ fun AppContent(app: AppState) {
     val playback by app.player.state.collectAsState()
     val focus = LocalFocusManager.current
     val palette = LocalPalette.current
-    val window = LocalWindowInfo.current.containerDpSize
+    val smallest = if (app.mode == WindowMode.Mini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
+    val window = LocalWindowInfo.current.containerDpSize.let { DpSize(maxOf(it.width, smallest.width), maxOf(it.height, smallest.height)) }
     val isCollapsed = app.settings.value.isSidebarCollapsed
     RunPlaybackClock(app.clock, playback.isPlaying, playback.queue.getOrNull(playback.index)?.key)
     Box(
@@ -91,7 +96,8 @@ fun AppContent(app: AppState) {
                     val isInEditor = app.isEditing && event.changes.first().position in app.editor.bounds
                     if (!isInEditor) focus.clearFocus()
                 }
-            },
+            }
+            .atLeast(smallest),
     ) {
         CompositionLocalProvider(LocalMetrics provides remember(window, isCollapsed) { WindowMetrics.of(window, isCollapsed) }) {
             when {
@@ -106,4 +112,15 @@ fun AppContent(app: AppState) {
             TooltipHost(app.tooltips)
         }
     }
+}
+
+/**
+ * Measures the content with room for [size] and cuts off what the window doesn't show. While the main
+ * window and the mini player change places, one of them draws the content of the other in its own size.
+ */
+private fun Modifier.atLeast(size: DpSize) = clipToBounds().layout { measurable, constraints ->
+    val width = maxOf(constraints.maxWidth, size.width.roundToPx())
+    val height = maxOf(constraints.maxHeight, size.height.roundToPx())
+    val placeable = measurable.measure(Constraints.fixed(width, height))
+    layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
 }

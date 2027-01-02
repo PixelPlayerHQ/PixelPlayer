@@ -46,13 +46,13 @@ The trial fails if the native app can't keep these with a real library:
 
 | | Limit | Measured in the real window |
 |---|---|---|
-| Memory (physical footprint), a song playing, 30 s after two minutes of use | 150 MB | 91 MB at 1280x820, 162 MB at 2056x1290 |
-| Its peak in those two minutes | 300 MB | 427 MB and 509 MB |
+| Memory (physical footprint), a song playing, 30 s after two minutes of use | 150 MB | 84 MB at 1280x820, 130 MB at 2056x1290 |
+| Its peak in those two minutes | 300 MB | 392 MB and 521 MB |
 | CPU, paused or stopped | 0 % | 0.0 % |
 | CPU, playing, window hidden | 2 % of one core | 0.7 % |
 | CPU, playing, window visible | 10 % of one core | 0.6-0.8 %, and 13 % while the pointer rests on the seek bar |
 | Start to first frame | 250 ms | 214 ms without a Dock icon, about 240 ms with one, 800-1100 ms at the first launch of a new build |
-| App size | 120 MB | 93 MB |
+| App size | 120 MB | 95 MB |
 | Scrolling songs and albums at 120 Hz | 95 % of the frames within 8.3 ms | 95 % do, 2-4 % come one refresh late |
 
 M5 Max, 926 songs, points at two pixels each, 2 January 2027, from `tools/measure.sh`. What is behind the numbers:

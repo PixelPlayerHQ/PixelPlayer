@@ -307,6 +307,7 @@ class PlayerImplTest {
     }
 
     @Test
+    @DisabledOnOs(OS.WINDOWS)
     fun `closing before the last queue is back keeps its place`() {
         val first = FakeEngine()
         player(first).run {

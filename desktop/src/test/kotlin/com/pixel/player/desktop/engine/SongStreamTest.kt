@@ -91,7 +91,7 @@ class SongStreamTest {
 
     @Test
     fun `an Ogg song plays to its end when nobody knows how long it is`() {
-        for ((name, options) in listOf("song.opus" to arrayOf("-c:a", "libopus"), "song.ogg" to arrayOf("-c:a", "vorbis", "-strict", "-2"))) {
+        for ((name, options) in listOf("song.opus" to arrayOf("-c:a", "libopus"), "song.ogg" to TestAudio.vorbis)) {
             val expected = TestAudio.decode(make(name, NOISE, 5, *options), 48_000)
             server.hasRanges = false
             server.hasLength = false

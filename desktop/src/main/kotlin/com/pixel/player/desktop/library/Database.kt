@@ -24,16 +24,26 @@ internal class Database(private val file: Path, private val versions: List<List<
     private val writer = lazy {
         Files.createDirectories(file.parent)
         Session(connect()).apply {
-            val version = query("PRAGMA user_version") { getInt(0) }.single()
-            if (version < versions.size) transaction {
-                versions.drop(version).flatten().forEach { execute(it) }
-                execute("PRAGMA user_version = ${versions.size}")
+            try {
+                update()
+            } catch (e: Throwable) {
+                // Nobody else would, and Windows keeps hold of a file that is open.
+                close()
+                throw e
             }
         }
     }
     private val reader = lazy {
         writer.value
         Session(connect())
+    }
+
+    private fun Session.update() {
+        val version = query("PRAGMA user_version") { getInt(0) }.single()
+        if (version < versions.size) transaction {
+            versions.drop(version).flatten().forEach { execute(it) }
+            execute("PRAGMA user_version = ${versions.size}")
+        }
     }
 
     private fun connect(): SQLiteConnection = BundledSQLiteDriver().open(file.toString()).apply {

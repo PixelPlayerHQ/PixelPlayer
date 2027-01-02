@@ -4,6 +4,15 @@ import java.nio.file.Path
 
 /** Makes the test files with the installed ffmpeg. */
 internal object TestAudio {
+    /**
+     * The options for Vorbis. The encoder of FFmpeg itself wrote wrong times until some years ago, as
+     * that of Ubuntu 22.04 does, which has the one of Xiph too.
+     */
+    val vorbis: Array<String> by lazy {
+        val encoders = ProcessBuilder("ffmpeg", "-v", "error", "-encoders").start().inputStream.bufferedReader().readText()
+        if ("libvorbis" in encoders) arrayOf("-c:a", "libvorbis") else arrayOf("-c:a", "vorbis", "-strict", "-2")
+    }
+
     fun ffmpeg(vararg arguments: String) {
         val process = ProcessBuilder(listOf("ffmpeg", "-v", "error", "-y") + arguments)
             .redirectErrorStream(true)

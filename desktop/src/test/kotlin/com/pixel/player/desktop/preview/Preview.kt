@@ -137,11 +137,14 @@ class Stage(
         }
     }
 
-    /** Draws the next frame, [ms] after the one before. */
-    fun frame(ms: Long = 16): Image {
+    /** Draws the next frame, [ms] after the one before, for whoever closes it. */
+    fun picture(ms: Long = 16): Image {
         nanos += ms * 1_000_000
         return scene.render(nanos)
     }
+
+    /** The same for nobody to see. Each is 17 MB, more than a machine has until the next garbage collection. */
+    fun frame(ms: Long = 16) = picture(ms).close()
 
     /** Lets effects run and animations end. */
     fun settle() = repeat(40) { frame(20) }
@@ -250,7 +253,7 @@ fun main(args: Array<String>) {
             stage.settle()
             shot.arrange(stage)
             stage.settle()
-            val png = checkNotNull(stage.frame().encodeToData(EncodedImageFormat.PNG))
+            val png = checkNotNull(stage.picture().encodeToData(EncodedImageFormat.PNG))
             Files.write(file, png.bytes)
             println(wanted)
         }

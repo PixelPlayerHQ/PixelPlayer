@@ -95,9 +95,11 @@ class ServerScreensTest {
     @Test
     fun `offline only what is on this Mac plays`() = stage(source = OFFLINE) {
         app.play(listOf(library.track(3)), 0, "")
-        doubleClick(row(2))
-        assertThat(player.state.value.current!!.id).isEqualTo(3)
+        // Read at once, as a slow machine draws longer than the notice stays.
+        repeat(2) { click(400, row(2)) }
         assertThat(app.notices.current!!.text).isEqualTo(Strings.OfflineNotHere)
+        settle()
+        assertThat(player.state.value.current!!.id).isEqualTo(3)
         doubleClick(row(1))
         assertThat(player.state.value.current!!.id).isEqualTo(LUV_SIC)
 

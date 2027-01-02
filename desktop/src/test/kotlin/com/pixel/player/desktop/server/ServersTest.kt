@@ -33,6 +33,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 
 /** The library with servers beside its folders, from the network to the index, against servers on this machine. */
@@ -660,6 +662,7 @@ class ServersTest {
     }
 
     @Test
+    @DisabledOnOs(OS.WINDOWS) // where nobody can be kept from writing into a folder of his own this easily
     fun `a download that can't be stored is not loaded again and again`() = runBlocking<Unit> {
         makeSongs(subsonic)
         open().use { library ->

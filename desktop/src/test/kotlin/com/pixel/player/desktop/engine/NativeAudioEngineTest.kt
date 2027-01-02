@@ -304,7 +304,7 @@ class NativeAudioEngineTest {
             make("cbr.mp3", signal, 20, 44_100, "-c:a", "libmp3lame", "-b:a", "128k"),
             make("bare.mp3", signal, 20, 44_100, "-c:a", "libmp3lame", "-q:a", "2", "-write_xing", "0"),
             make("sweep.m4a", signal, 20, 44_100, "-c:a", "aac", "-b:a", "192k"),
-            make("sweep.ogg", signal, 20, 44_100, "-c:a", "vorbis", "-strict", "-2"),
+            make("sweep.ogg", signal, 20, 44_100, *TestAudio.vorbis),
         )
         for (file in files) {
             fun song(token: Long) = EngineSource(token, file.toString(), durationMs = 20_000)

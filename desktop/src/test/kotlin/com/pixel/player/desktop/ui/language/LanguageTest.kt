@@ -104,7 +104,7 @@ class LanguageTest {
                 stage.settle()
                 stage.app.speak(second)
                 stage.settle()
-                stage.frame().pixels()
+                stage.picture().use { it.pixels() }
             }
             assertWithMessage("$screen in ${language.label}").that(picture(Language.English, language).contentEquals(picture(language, language))).isTrue()
         }

@@ -166,7 +166,10 @@ nucleus.application {
             appCategory = "public.app-category.music"
             // Without it macOS keeps up to 200 MB of freed covers for the next ones.
             infoPlist {
-                extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>"
+                extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>" +
+                    // Music servers at home often have no certificate, and macOS asks once before it lets an app reach them.
+                    "<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>" +
+                    "<key>NSLocalNetworkUsageDescription</key><string>PixelPlayer plays from music servers in your network.</string>"
             }
         }
     }

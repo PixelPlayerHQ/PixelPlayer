@@ -9,9 +9,12 @@ import com.pixel.player.data.equalizer.ParametricEq
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertTimeoutPreemptively
 import org.junit.jupiter.api.io.TempDir
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Path
 import java.time.Duration
 import kotlin.concurrent.thread
+import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.math.abs
 import kotlin.math.log10
@@ -134,27 +137,49 @@ class NativeAudioEngineTest {
     }
 
     @Test
-    fun `a crossfade overlaps with constant power`() {
-        val sound = make("sound.flac", "0.5*sin(2*PI*1000*t)", 4)
-        val silence = make("silence.flac", "0", 4)
-        fun play(from: Path, to: Path) = NativeAudioEngine.offline(44_100).use { engine ->
-            engine.update(EngineSettings(crossfadeMs = 1_000))
+    fun `a crossfade overlaps with constant power`() = assertConstantPower(rate = 44_100, seconds = 4, crossfadeSeconds = 1)
+
+    /** Each song once with a silent partner, so that the two levels can be told apart. */
+    private fun assertConstantPower(rate: Int, seconds: Int, crossfadeSeconds: Int) {
+        val sound = make("sound.flac", "0.5*sin(2*PI*1000*t)", seconds)
+        val silence = make("silence.flac", "0", seconds)
+        fun play(from: Path, to: Path) = NativeAudioEngine.offline(rate).use { engine ->
+            engine.update(EngineSettings(crossfadeMs = crossfadeSeconds * 1_000))
             engine.play(source(1, from))
             engine.setNext(source(2, to))
-            engine.take(44_100 * 8) to engine.events()
+            engine.take(rate * seconds * 2) to engine.events()
         }
 
         val (fadingOut, events) = play(sound, silence)
         val (fadingIn) = play(silence, sound)
-        for (window in 0 until 300) {
-            val start = 44_100 * 3 - 4_410 + window * 180
-            val power = level(fadingOut, start, 441) to level(fadingIn, start, 441)
+        val window = rate / 100
+        val start = rate * (seconds - crossfadeSeconds)
+        for (at in start - rate / 10..start + rate * crossfadeSeconds + rate / 10 step window / 2) {
+            val power = level(fadingOut, at, window) to level(fadingIn, at, window)
             val sum = power.first * power.first + power.second * power.second
-            assertWithMessage("window $window").that(sum).isWithin(0.0005).of(0.125)
+            assertWithMessage("${(at - start) * 1_000L / rate} ms into the crossfade").that(sum).isWithin(0.0005).of(0.125)
         }
-        assertThat(level(fadingIn, 44_100 * 7 - 1_000, 1_000)).isGreaterThan(0.3)
-        assertThat(level(fadingIn, 44_100 * 7, 1_000)).isEqualTo(0.0)
+        val end = rate * (seconds * 2 - crossfadeSeconds)
+        assertThat(level(fadingIn, end - 1_000, 1_000)).isGreaterThan(0.3)
+        assertThat(level(fadingIn, end, 1_000)).isEqualTo(0.0)
         assertThat(events.filterIsInstance<EngineEvent.Started>().map { it.token }).containsExactly(1L, 2L).inOrder()
+    }
+
+    @Test
+    fun `a file without a length takes the one of the library and is not read to its end for it`() {
+        // Starts silent and with a low bitrate, from which a guess is far too long.
+        val bare = make("bare.mp3", "gt(t\\,2)*(2*random(0)-1)", 4, 44_100, "-c:a", "libmp3lame", "-q:a", "0", "-write_xing", "0")
+        val second = make("sine.flac", "0.5*sin(2*PI*300*t)", 4)
+        NativeAudioEngine.offline(44_100).use { engine ->
+            engine.update(EngineSettings(crossfadeMs = 1_000))
+            // The measured length would be some more.
+            engine.play(EngineSource(1, bare.toString(), durationMs = 4_000))
+            engine.setNext(source(2, second))
+            engine.take((44_100 * 2.9).toInt())
+            assertThat(engine.events()).contains(EngineEvent.Started(1, 4_000))
+            engine.take((44_100 * 0.2).toInt())
+            assertThat(engine.events()).contains(EngineEvent.Started(2, 4_000))
+        }
     }
 
     @Test
@@ -203,6 +228,16 @@ class NativeAudioEngineTest {
         }
     }
 
+    /** One channel of [samples], which ffmpeg would not write as they are. */
+    private fun floatWav(rate: Int, samples: FloatArray): ByteArray {
+        val bytes = ByteBuffer.allocate(44 + samples.size * 4).order(ByteOrder.LITTLE_ENDIAN)
+        bytes.put("RIFF".toByteArray()).putInt(36 + samples.size * 4).put("WAVEfmt ".toByteArray()).putInt(16)
+        bytes.putShort(3).putShort(1).putInt(rate).putInt(rate * 4).putShort(4).putShort(32)
+        bytes.put("data".toByteArray()).putInt(samples.size * 4)
+        samples.forEach(bytes::putFloat)
+        return bytes.array()
+    }
+
     @Test
     fun `a seek lands on the very sample`() {
         // A sweep, so that every place sounds different.
@@ -211,15 +246,17 @@ class NativeAudioEngineTest {
             make("sweep.flac", signal, 20),
             make("sweep.mp3", signal, 20, 44_100, "-c:a", "libmp3lame", "-q:a", "2"),
             make("cbr.mp3", signal, 20, 44_100, "-c:a", "libmp3lame", "-b:a", "128k"),
+            make("bare.mp3", signal, 20, 44_100, "-c:a", "libmp3lame", "-q:a", "2", "-write_xing", "0"),
             make("sweep.m4a", signal, 20, 44_100, "-c:a", "aac", "-b:a", "192k"),
             make("sweep.ogg", signal, 20, 44_100, "-c:a", "vorbis", "-strict", "-2"),
         )
         for (file in files) {
+            fun song(token: Long) = EngineSource(token, file.toString(), durationMs = 20_000)
             NativeAudioEngine.offline(44_100).use { engine ->
-                engine.play(source(1, file))
+                engine.play(song(1))
                 val whole = engine.take(44_100 * 20)
                 for (ms in listOf(15_000L, 2_000L, 7_770L, 10L, 0L, 19_500L)) {
-                    engine.play(source(2, file))
+                    engine.play(song(2))
                     engine.take(4_096)
                     engine.seekTo(ms)
                     assertThat(engine.positionMs()).isEqualTo(ms)

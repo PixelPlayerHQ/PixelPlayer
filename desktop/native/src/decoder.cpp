@@ -26,8 +26,8 @@ Decoder::~Decoder() {
   av_channel_layout_uninit(&layout_);
 }
 
-std::string Decoder::open(const char* path) {
-  const std::string error = file_.open(path);
+std::string Decoder::open(const char* path, int64_t knownDurationMs) {
+  const std::string error = file_.open(path, knownDurationMs);
   return error.empty() ? start() : error;
 }
 

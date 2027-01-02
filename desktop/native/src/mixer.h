@@ -19,8 +19,11 @@ struct Source {
   double gainDb = 0;
   /** Instead of a path: a song on a server. */
   std::shared_ptr<RemoteFile> remote;
+  /** What the library knows, for a file that does not tell its length. 0 if unknown. */
+  int64_t durationMs = 0;
   bool operator==(const Source& other) const {
-    return token == other.token && path == other.path && gainDb == other.gainDb && remote == other.remote;
+    return token == other.token && path == other.path && gainDb == other.gainDb && remote == other.remote &&
+           durationMs == other.durationMs;
   }
 };
 

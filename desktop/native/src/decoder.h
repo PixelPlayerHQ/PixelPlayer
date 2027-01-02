@@ -44,8 +44,8 @@ class Decoder final : public SampleSource {
   Decoder(const Decoder&) = delete;
   Decoder& operator=(const Decoder&) = delete;
 
-  /** Returns an empty string, or why the file cannot be played. */
-  std::string open(const char* path);
+  /** See MediaFile::open(). */
+  std::string open(const char* path, int64_t knownDurationMs);
   std::string open(RemoteReader& reader);
 
   int rate() const override { return rate_; }

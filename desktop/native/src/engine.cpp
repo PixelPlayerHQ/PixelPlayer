@@ -321,7 +321,7 @@ void Engine::applyPlay(const Source& source, int64_t startMs) {
     return;
   }
   auto decoder = std::make_unique<Decoder>();
-  const std::string error = decoder->open(source.path.c_str());
+  const std::string error = decoder->open(source.path.c_str(), source.durationMs);
   if (!error.empty()) {
     startVoice(nullptr);
     fail(source, error);
@@ -567,7 +567,7 @@ void Engine::prepareNext() {
     return;
   }
   auto decoder = std::make_unique<Decoder>();
-  const std::string error = decoder->open(nextSource_->path.c_str());
+  const std::string error = decoder->open(nextSource_->path.c_str(), nextSource_->durationMs);
   if (!error.empty()) {
     fail(*nextSource_, error);
     nextSource_.reset();

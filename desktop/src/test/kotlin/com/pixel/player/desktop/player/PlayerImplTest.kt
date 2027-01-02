@@ -281,6 +281,27 @@ class PlayerImplTest {
         assertThat(player.currentId).isEqualTo(2)
     }
 
+    /** A file that is as slow as the test wants: it blocks who opens it until somebody opens the other end. */
+    private fun slowFile(name: String) = folder.resolve(name).also {
+        it.deleteIfExists()
+        check(ProcessBuilder("/usr/bin/mkfifo", it.toString()).start().waitFor() == 0)
+    }
+
+    @Test
+    fun `closing waits for what is still being written`() {
+        val player = player(FakeEngine())
+        player.play(tracks(1, 2))
+        player.openSession("server")
+        val slow = slowFile("queue-paused.json.part")
+        player.play(tracks(7, 8))
+        val closing = thread { player.close() }
+        closing.join(1_500)
+        assertThat(closing.isAlive).isTrue()
+        slow.readText()
+        closing.join()
+        assertThat(folder.resolve("queue.json").readText()).contains("/7.flac")
+    }
+
     /** What [PlayerImpl.openSession] does runs behind the calls. */
     private fun waitFor(condition: () -> Boolean) {
         val end = System.nanoTime() + 5_000_000_000

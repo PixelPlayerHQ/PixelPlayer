@@ -662,9 +662,9 @@ class PlayerImpl internal constructor(
             if (isClosed) return
             isClosed = true
         }
+        // After what is still being written: all of it goes through the same files.
+        saver.submit(Runnable(::save)).get()
         saver.shutdown()
-        saver.awaitTermination(1, TimeUnit.SECONDS)
-        save()
         engine.close()
     }
 

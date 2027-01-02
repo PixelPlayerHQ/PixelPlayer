@@ -25,6 +25,7 @@ import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
 import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.StartTrace
+import com.pixel.player.desktop.WindowsHost
 import com.pixel.player.desktop.isMotionReduced
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.PlayerColors
@@ -121,6 +122,7 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
             titleBarPlacement = TitleBarPlacement.Overlay(passThroughToContent = true),
         ) {
             val window = checkNotNull(LocalTaoWindow.current) { "Not in a window" }
+            if (Host.current === WindowsHost) TaskbarButtons(app, window.nativeHandle)
             val scope = rememberCoroutineScope()
             val layers = remember(window, app) { if (Host.isMac) SystemLayers(window.nativeHandle, scope, app::isCovered) else null }
             CompositionLocalProvider(

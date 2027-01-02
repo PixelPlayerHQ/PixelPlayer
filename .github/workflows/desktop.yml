@@ -114,6 +114,64 @@ jobs:
       - name: Build the native app and its packages
         run: ./gradlew packageGraalvmNativeDistributionForCurrentOS --stacktrace
 
+      # The app as people get it, with made-up songs and a picture of every screen.
+      - name: Walk through the AppImage on X11
+        if: runner.os == 'Linux'
+        timeout-minutes: 5
+        run: |
+          sudo apt-get install -qy --no-install-recommends xvfb openbox imagemagick x11-xserver-utils \
+            libgtk-3-0 libegl1 libgl1-mesa-dri fonts-noto-cjk fonts-noto-core sway grim
+          Xvfb :7 -screen 0 1600x1000x24 -noreset >/dev/null 2>&1 &
+          export DISPLAY=:7
+          sleep 2
+          openbox >/dev/null 2>&1 &
+          sleep 1
+          xsetroot -solid '#35506b'
+          app=$(ls "$PWD"/build/compose/binaries/main/graalvm-*/*.AppImage)
+          chmod +x "$app"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          dbus-run-session -- tools/tour.sh "$app" build/pictures/x11 import -window root
+
+      - name: Walk through the AppImage on Wayland
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        timeout-minutes: 5
+        run: |
+          XDG_RUNTIME_DIR=$(mktemp -d)
+          export XDG_RUNTIME_DIR XDG_SESSION_TYPE=wayland
+          export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER_ALLOW_SOFTWARE=1
+          printf 'output HEADLESS-1 resolution 1600x1000\noutput * bg #35506b solid_color\nfor_window [app_id=".*"] floating enable\n' >build/sway.conf
+          sway -c build/sway.conf >build/sway.log 2>&1 &
+          for _ in {1..50}; do [[ -S $XDG_RUNTIME_DIR/wayland-1 ]] && break; sleep 0.2; done
+          export WAYLAND_DISPLAY=wayland-1 APPIMAGE_EXTRACT_AND_RUN=1
+          unset DISPLAY
+          dbus-run-session -- tools/tour.sh "$(ls "$PWD"/build/compose/binaries/main/graalvm-*/*.AppImage)" build/pictures/wayland grim || { tail -20 build/sway.log; exit 1; }
+
+      - name: Install the app and walk through it
+        if: runner.os == 'Windows'
+        timeout-minutes: 8
+        run: |
+          installer=$(ls build/compose/binaries/main/graalvm-nsis/*.exe)
+          MSYS2_ARG_CONV_EXCL='*' "$installer" /S
+          app=$(cygpath "$LOCALAPPDATA")/Programs/PixelPlayer/PixelPlayer.exe
+          for _ in {1..60}; do [[ -f $app ]] && break; sleep 1; done
+          sleep 5
+          ls -la "$(dirname "$app")"
+          tools/tour.sh "$app" build/pictures/windows powershell -NoProfile -ExecutionPolicy Bypass -File tools/picture.ps1
+
+      - name: Keep the pictures
+        if: ${{ !cancelled() && runner.os != 'macOS' }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desktop-pictures-${{ matrix.name }}
+          path: desktop/build/pictures
+          retention-days: 3
+
+      - name: What is in the app
+        if: ${{ !cancelled() }}
+        run: |
+          ls -la build/compose/tmp/main/graalvm/nativeCompile build/compose/binaries/main/graalvm-*/ || true
+          find build/compose/binaries/main/graalvm-app -type f -size +100k -exec ls -la {} + || true
+
       - name: Keep the packages
         uses: actions/upload-artifact@v7.0.2
         with:

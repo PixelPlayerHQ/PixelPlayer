@@ -3,19 +3,21 @@ package com.pixel.player.desktop
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Screen
+import com.pixel.player.desktop.ui.openAppMenu
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
 /**
- * Uses the app by itself, for tools/measure.sh and perf/run.sh. The steps are words, done in order:
+ * Uses the app by itself, for tools/measure.sh, tools/tour.sh and perf/run.sh. The steps are words, done in order:
  *
  *     scan=/folder   adds a folder and waits until it is scanned
  *     play pause     starts the library, and stops it again
  *     next           the next song
  *     seek=90        jumps there in the song
  *     page=20        so many pages down in the songs
- *     songs albums artists equalizer now back queue lyrics mini   goes there
+ *     songs albums artists equalizer settings now back queue lyrics mini   goes there
  *     album=3        opens the third album
  *     search=words   types them into the search, or clears it
  *     scroll=5       moves two fingers on the trackpad for so many seconds, down or up (-5)
@@ -23,7 +25,10 @@ import kotlinx.coroutines.delay
  *     size=1000x700  animates the window to this size
  *     hide show      hides the app as Command and H do, and shows it again
  *     wait=5         lets seconds pass
+ *     cost=5         lets seconds pass and prints how much of a core the app took for them
  *     say=word       prints the word, for the script that waits for it, and marks it among the numbers
+ *     menu           opens the main menu, or closes it
+ *     quit           ends the app as its menu does
  *
  * `scroll`, `point`, `size`, `hide` and the numbers need tools/trial.mm, whose library PIXELPLAYER_TRIAL_LIBRARY names.
  */
@@ -52,6 +57,9 @@ internal class Trial(private val app: AppState) {
                 "albums" -> app.go(Screen.Albums)
                 "artists" -> app.go(Screen.Artists)
                 "equalizer" -> app.go(Screen.Equalizer)
+                "settings" -> app.go(Screen.Settings)
+                "menu" -> if (app.menus.isOpen) app.menus.dismiss() else app.openAppMenu()
+                "quit" -> checkNotNull(app.window).quit()
                 "now" -> app.openNowPlaying()
                 "mini" -> app.openMini()
                 "back" -> app.restore()
@@ -71,6 +79,11 @@ internal class Trial(private val app: AppState) {
                 "hide" -> TrialNative.hide(true)
                 "show" -> TrialNative.hide(false)
                 "wait" -> delay(value.toInt().seconds)
+                "cost" -> {
+                    val before = cpuMs()
+                    delay(value.toInt().seconds)
+                    println("trial cost %.1f %%".format(Locale.ROOT, (cpuMs() - before) / (value.toInt() * 10.0)))
+                }
                 "say" -> {
                     if (isWatched) TrialNative.mark(value)
                     println("trial ${ProcessHandle.current().pid()} $value")
@@ -79,6 +92,8 @@ internal class Trial(private val app: AppState) {
             }
         }
     }
+
+    private fun cpuMs() = ProcessHandle.current().info().totalCpuDuration().map { it.toMillis() }.orElse(0)
 
     private suspend fun scan(folder: String) {
         app.library.addFolder(folder)

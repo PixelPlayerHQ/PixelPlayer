@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.LayoutDirection
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.server.serverId
 import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
@@ -117,6 +118,7 @@ fun AppContent(app: AppState) {
                     if (!isInEditor) focus.clearFocus()
                 }
             }
+            .then(if (Host.isMac) Modifier else Modifier.attendedBy(app.clock))
             .atLeast(smallest)
             .drawWithContent {
                 drawContent()
@@ -137,6 +139,16 @@ fun AppContent(app: AppState) {
             NoticeHost(app.notices)
             MenuHost(app.menus)
             TooltipHost(app.tooltips)
+        }
+    }
+}
+
+/** Every event of the pointer tells [clock] that somebody is here. */
+private fun Modifier.attendedBy(clock: PlaybackClock) = pointerInput(clock) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial)
+            clock.attend()
         }
     }
 }

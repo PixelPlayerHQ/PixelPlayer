@@ -18,6 +18,7 @@ import com.pixel.player.desktop.ui.components.SEEK_STEP_MS
  */
 fun AppState.onShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
+    clock.attend()
     if (event.key == Key.Escape) return escape()
     if (!Host.isMac && onWindowKey(event)) return true
     if (menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null) return false

@@ -15,6 +15,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
@@ -35,6 +36,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  * with [addWatcher]: read them in draw or layout lambdas, never in composition. The loop ends when
  * playback stops and when the window is minimized; under other windows the system hands out no
  * frames, which parks it.
+ *
+ * On a Mac the window server moves what the song moves, and this only fills the gaps. Elsewhere every
+ * step is a frame of the window. So the wave only runs for some seconds after somebody did something
+ * with the window, see [attend], and then lies still while the thumb goes on by a pixel at a time.
  */
 @Stable
 class PlaybackClock(private val player: Player) {
@@ -84,6 +89,7 @@ class PlaybackClock(private val player: Player) {
     /** How many elements draw themselves anew for this clock. */
     private var watchers by mutableIntStateOf(0)
     private var waveMovedAt = 0L
+    private var attendedAt = 0L
     private var sampledAt = System.nanoTime()
 
     fun addWatcher() {
@@ -114,8 +120,27 @@ class PlaybackClock(private val player: Player) {
     /** [wave] at this moment, also when nothing watches. */
     fun waveNow(): Float = waveAt(System.nanoTime())
 
-    private fun waveAt(nanos: Long): Float =
-        if (!isRunning || Motion.isReduced) wave else (wave + (nanos - waveMovedAt) / WAVE_NANOS) % 1f
+    private fun waveAt(nanos: Long): Float = when {
+        !isRunning || Motion.isReduced -> wave
+        Host.isMac -> (wave + (nanos - waveMovedAt) / WAVE_NANOS) % 1f
+        // After a rest it begins where it lay.
+        else -> (wave + (nanos - waveMovedAt).coerceAtMost(LONGEST_STEP_NANOS) * waveSpeed(nanos) / WAVE_NANOS) % 1f
+    }
+
+    /** From 1 to 0 in the last moments of the time in which somebody looks. */
+    private fun waveSpeed(nanos: Long): Float = ((attendedAt + ATTENTION_NANOS - nanos) / SLOWING_NANOS).coerceIn(0f, 1f)
+
+    /** Somebody is here: the pointer moved, or a key was pressed. */
+    fun attend() {
+        attendedAt = System.nanoTime()
+    }
+
+    /** Until the next frame. The [seconds] change on time also when nothing else does. */
+    private fun pauseMs(): Long = when {
+        !Motion.isReduced && (Host.isMac || waveSpeed(System.nanoTime()) > 0f) -> FRAME_PAUSE_MS
+        Host.isMac -> STILL_PAUSE_MS
+        else -> minOf(STILL_PAUSE_MS, 1000 - playedMs % 1000 + 1)
+    }
 
     /** For an element that draws itself again after a time in which nothing watched. */
     fun catchUp() {
@@ -194,6 +219,7 @@ class PlaybackClock(private val player: Player) {
     }
 
     suspend fun run() {
+        attend()
         waveMovedAt = withFrameNanos { it }
         val current = ++runs
         isRunning = true
@@ -205,7 +231,7 @@ class PlaybackClock(private val player: Player) {
                     sample()
                 }
                 // 60 frames a second are enough for a wave that moves 16 dp in one, also on a faster screen.
-                delay(if (Motion.isReduced) STILL_PAUSE_MS else FRAME_PAUSE_MS)
+                delay(pauseMs())
             }
         } finally {
             if (current == runs) isRunning = false
@@ -219,6 +245,10 @@ class PlaybackClock(private val player: Player) {
         /** Without the wave only the thumb moves, by a pixel or two in this time. */
         const val STILL_PAUSE_MS = 250L
         const val WAVE_NANOS = Motion.WAVE * 1_000_000f
+
+        const val ATTENTION_NANOS = 6_000_000_000L
+        const val SLOWING_NANOS = 1_000_000_000f
+        const val LONGEST_STEP_NANOS = 50_000_000L
     }
 }
 

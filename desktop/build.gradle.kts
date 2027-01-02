@@ -115,6 +115,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.launcher-macos:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.launcher-windows:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
     if (isPerf) implementation("dev.nucleusframework:nucleus.graalvm-runtime:$nucleusVersion")
 
@@ -257,7 +258,11 @@ val localNetworkUse = mapOf(
 
 nucleus.application {
     mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
-    nucleusOptimization { partialRedraw = true }
+    nucleusOptimization {
+        partialRedraw = true
+        // glibc would give every thread of a scan a heap of its own, and keep them.
+        mallocArenas = true
+    }
     nativeDistributions {
         targetFormats(if (isMac) TargetFormat.Dmg else if (isWindows) TargetFormat.Nsis else TargetFormat.AppImage)
         packageName = "PixelPlayer"
@@ -312,6 +317,20 @@ nucleus.application {
 
 if (providers.gradleProperty("symbols").isPresent) {
     tasks.named { it.startsWith("strip") && "Graalvm" in it }.configureEach { enabled = false }
+}
+
+// For people who install nothing: the folder of the app, as it is. The marker tells Nucleus what it runs as.
+if (isWindows) {
+    val portableZip = tasks.register<Zip>("packagePortableZip") {
+        val marker = temporaryDir.resolve(".nucleus-executable-type")
+        doFirst { marker.writeText("zip") }
+        dependsOn("createGraalvmNativeDistributable")
+        from(layout.buildDirectory.dir("compose/binaries/main/graalvm-app"))
+        from(temporaryDir) { into("PixelPlayer") }
+        archiveFileName = "PixelPlayer-1.0.0-windows-x64-portable.zip"
+        destinationDirectory = layout.buildDirectory.dir("compose/binaries/main/graalvm-zip")
+    }
+    tasks.named { it == "packageGraalvmNativeDistributionForCurrentOS" }.configureEach { dependsOn(portableZip) }
 }
 
 // Nucleus ships the whole libjvm of the JDK (15 MB) for AWT. native-image makes one of 60 KB for it.

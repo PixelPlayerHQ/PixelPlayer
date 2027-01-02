@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.player.ReplayGainMode
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.Type
@@ -173,8 +174,19 @@ private fun PlaybackSection(app: AppState) {
             }
         }
         SettingsRow(Strings.VolumeLeveling, height = TALL_ROW) {
-            val isOn = settings.replayGain != ReplayGainMode.Off
-            SettingsSwitch(isOn, Strings.VolumeLeveling, { app.player.setReplayGain(if (isOn) ReplayGainMode.Off else ReplayGainMode.Track) })
+            if (Host.isMac) {
+                // The menu bar has the choice between songs and albums.
+                val isOn = settings.replayGain != ReplayGainMode.Off
+                SettingsSwitch(isOn, Strings.VolumeLeveling, { app.player.setReplayGain(if (isOn) ReplayGainMode.Off else ReplayGainMode.Track) })
+            } else {
+                val anchor = rememberAnchor()
+                ChoiceButton(Strings.replayGain(settings.replayGain), anchor) {
+                    app.menus.open(
+                        anchor.bounds,
+                        ReplayGainMode.entries.map { mode -> MenuEntry.Item(Strings.replayGain(mode), isChecked = mode == settings.replayGain) { app.player.setReplayGain(mode) } },
+                    )
+                }
+            }
         }
         SettingsRow(Strings.Output, height = TALL_ROW) {
             val playback by app.player.state.collectAsState()

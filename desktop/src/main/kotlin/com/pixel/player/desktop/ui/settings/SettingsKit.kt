@@ -37,6 +37,7 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.Switch
 import com.pixel.player.desktop.ui.components.control
 
 /** A heading and the rows that belong to it. [action] is a button at its end, such as one that adds something. */
@@ -133,6 +134,9 @@ fun SettingsRow(
 private fun RowMark(glyph: Glyph) {
     Box(Modifier.padding(horizontal = 6.dp)) { Icon(glyph, 20.dp, ColorRole.Text.producer()) }
 }
+
+@Composable
+fun SettingsSwitch(isOn: Boolean, label: String, onToggle: () -> Unit) = Switch(isOn, label, onToggle, size = DpSize(44.dp, 26.dp))
 
 /** A button that is only an icon, at the end of a row. */
 @Composable

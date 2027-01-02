@@ -39,7 +39,6 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.PillButton
-import com.pixel.player.desktop.ui.components.Switch
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.rememberAnchor
@@ -113,7 +112,7 @@ private fun AppearanceSection(app: AppState) {
             )
         }
         SettingsRow(Strings.AlbumColors, Strings.AlbumColorsDetail, height = TALL_ROW) {
-            Switch(settings.hasAlbumColors, Strings.AlbumColors, { app.settings.update { copy(hasAlbumColors = !hasAlbumColors) } })
+            SettingsSwitch(settings.hasAlbumColors, Strings.AlbumColors, { app.settings.update { copy(hasAlbumColors = !hasAlbumColors) } })
         }
         SettingsRow(Strings.Motion, height = TALL_ROW) {
             val anchor = rememberAnchor()
@@ -155,7 +154,7 @@ private fun PlaybackSection(app: AppState) {
         }
         SettingsRow(Strings.VolumeLeveling, height = TALL_ROW) {
             val isOn = settings.replayGain != ReplayGainMode.Off
-            Switch(isOn, Strings.VolumeLeveling, { app.player.setReplayGain(if (isOn) ReplayGainMode.Off else ReplayGainMode.Track) })
+            SettingsSwitch(isOn, Strings.VolumeLeveling, { app.player.setReplayGain(if (isOn) ReplayGainMode.Off else ReplayGainMode.Track) })
         }
         SettingsRow(Strings.Output, height = TALL_ROW) {
             val playback by app.player.state.collectAsState()
@@ -217,7 +216,7 @@ private fun LyricsSection(app: AppState) {
     val isOn = app.settings.value.searchesLyrics
     SettingsSection(Glyph.Lyrics, Strings.Lyrics, rows = {
         SettingsRow(Strings.OnlineSearch, Strings.OnlineSearchDetail) {
-            Switch(isOn, Strings.OnlineSearch, { app.settings.update { copy(searchesLyrics = !searchesLyrics) } })
+            SettingsSwitch(isOn, Strings.OnlineSearch, { app.settings.update { copy(searchesLyrics = !searchesLyrics) } })
         }
     })
 }

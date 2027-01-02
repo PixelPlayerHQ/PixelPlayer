@@ -47,9 +47,10 @@ open class FakeFileServer : AutoCloseable {
         if (file == null) exchange.send(404, "text/plain", "nothing".encodeToByteArray()) else exchange.sendFile(file)
     }
 
-    protected fun HttpExchange.parameters(): List<Pair<String, String>> {
-        val form = if (requestMethod == "POST") requestBody.readAllBytes().decodeToString() else ""
-        return listOfNotNull(requestURI.rawQuery, form.takeIf { '=' in it && '{' !in it }).flatMap { it.split('&') }.map {
+    /** From the address and, if it [hasForm], from the body. */
+    protected fun HttpExchange.parameters(hasForm: Boolean): List<Pair<String, String>> {
+        val form = if (hasForm && requestMethod == "POST") requestBody.readAllBytes().decodeToString() else null
+        return listOfNotNull(requestURI.rawQuery, form?.ifEmpty { null }).flatMap { it.split('&') }.map {
             URLDecoder.decode(it.substringBefore('='), Charsets.UTF_8) to URLDecoder.decode(it.substringAfter('=', ""), Charsets.UTF_8)
         }
     }

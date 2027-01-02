@@ -96,9 +96,9 @@ internal class ServerIndex(private val database: Database) {
         }
     }
 
-    suspend fun setFavorites(id: Long, paths: Collection<String>) = database.write {
+    suspend fun setFavorites(id: Long, paths: Collection<String>, mayRemove: Boolean) = database.write {
         val (start, end) = pathsOf(id)
-        execute("DELETE FROM favorites WHERE path > ? AND path < ?", start, end)
+        if (mayRemove) execute("DELETE FROM favorites WHERE path > ? AND path < ?", start, end)
         paths.forEach { execute("INSERT OR IGNORE INTO favorites(path) VALUES (?)", it) }
     }
 
@@ -109,7 +109,8 @@ internal class ServerIndex(private val database: Database) {
         }.toMap()
     }
 
-    suspend fun savePlaylist(id: Long, remoteId: String, name: String, stamp: String?, paths: List<String>) = database.write {
+    /** Unless it [mayRemove] songs, a playlist that would lose one stays as it is. */
+    suspend fun savePlaylist(id: Long, remoteId: String, name: String, stamp: String?, paths: List<String>, mayRemove: Boolean) = database.write {
         val known = query("SELECT id FROM playlists WHERE source = ? AND remote_id = ?", id, remoteId) { getLong(0) }.firstOrNull()
         val playlist = if (known == null) {
             execute(
@@ -118,8 +119,9 @@ internal class ServerIndex(private val database: Database) {
             )
             query("SELECT last_insert_rowid()") { getLong(0) }.single()
         } else {
-            execute("UPDATE playlists SET name = ?, stamp = ? WHERE id = ?", name, stamp, known)
             val before = query("SELECT path FROM playlist_entries WHERE playlist_id = ? ORDER BY position, id", known) { getText(0) }
+            if (!mayRemove && !paths.toSet().containsAll(before)) return@write
+            execute("UPDATE playlists SET name = ?, stamp = ? WHERE id = ?", name, stamp, known)
             if (before == paths) return@write
             execute("DELETE FROM playlist_entries WHERE playlist_id = ?", known)
             known

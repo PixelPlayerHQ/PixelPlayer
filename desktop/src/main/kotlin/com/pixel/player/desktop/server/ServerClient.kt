@@ -24,12 +24,12 @@ internal interface ServerClient {
     /** The smallest question there is: whether somebody answers. */
     suspend fun ping()
 
-    suspend fun favorites(): Set<String>
+    suspend fun favorites(): Listing<Set<String>>
     suspend fun setFavorite(songId: String, isFavorite: Boolean)
 
-    suspend fun playlists(): List<ServerPlaylist>
+    suspend fun playlists(): Listing<List<ServerPlaylist>>
     /** The ids of its songs in order. */
-    suspend fun playlistSongs(playlistId: String): List<String>
+    suspend fun playlistSongs(playlistId: String): Listing<List<String>>
 
     suspend fun lyrics(songId: String, artist: String, title: String): Lyrics?
 
@@ -50,6 +50,9 @@ internal interface ServerClient {
     /** Null if [request] got no cover because there is none. */
     suspend fun load(request: HttpRequest): ByteArray?
 }
+
+/** What a server lists. Only if that [isComplete] is something gone that is not in it. */
+internal class Listing<T>(val items: T, val isComplete: Boolean)
 
 internal enum class PlaybackState { Started, Playing, Paused, Stopped }
 

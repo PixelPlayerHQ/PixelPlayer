@@ -107,22 +107,28 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         get("/Users/$userId/Items", *SONGS, "Limit" to "1")
     }
 
-    override suspend fun favorites(): Set<String> = buildSet {
-        readPages("Filters" to "IsFavorite") { songs, _ -> songs.mapTo(this) { it.optString("Id") } }
+    override suspend fun favorites(): Listing<Set<String>> {
+        val ids = HashSet<String>()
+        val isComplete = readPages("Filters" to "IsFavorite") { songs, _ -> songs.mapTo(ids) { it.optString("Id") } }
+        return Listing(ids, isComplete)
     }
 
     override suspend fun setFavorite(songId: String, isFavorite: Boolean) {
         request(if (isFavorite) "POST" else "DELETE", "/Users/$userId/FavoriteItems/$songId")
     }
 
-    override suspend fun playlists(): List<ServerPlaylist> =
-        get("/Users/$userId/Items", "IncludeItemTypes" to "Playlist", "Recursive" to "true", "Fields" to "ChildCount,DateLastSaved", "SortBy" to "SortName")
-            .items().filter(JellyfinResponseParser::isAudioPlaylist)
-            // Nothing that Jellyfin tells about a playlist changes for certain when its songs do.
-            .map { ServerPlaylist(it.optString("Id"), it.optString("Name"), stamp = null) }
+    override suspend fun playlists(): Listing<List<ServerPlaylist>> {
+        val page = get("/Users/$userId/Items", "IncludeItemTypes" to "Playlist", "Recursive" to "true", "Fields" to "ChildCount,DateLastSaved", "SortBy" to "SortName")
+        // Nothing that Jellyfin tells about a playlist changes for certain when its songs do.
+        val playlists = page.items().filter(JellyfinResponseParser::isAudioPlaylist).map { ServerPlaylist(it.optString("Id"), it.optString("Name"), stamp = null) }
+        return Listing(playlists, isComplete = page.total() == page.items().size)
+    }
 
-    override suspend fun playlistSongs(playlistId: String): List<String> =
-        get("/Playlists/$playlistId/Items", "UserId" to userId).items().filter(JellyfinResponseParser::isAudioItem).map { it.optString("Id") }
+    override suspend fun playlistSongs(playlistId: String): Listing<List<String>> {
+        val page = get("/Playlists/$playlistId/Items", "UserId" to userId)
+        val songs = page.items().filter(JellyfinResponseParser::isAudioItem).map { it.optString("Id") }
+        return Listing(songs, isComplete = page.total() == page.items().size)
+    }
 
     override suspend fun lyrics(songId: String, artist: String, title: String): Lyrics? {
         val answer = http.ask(HttpRequest("${server.url}/Audio/$songId/Lyrics", headers = headers()))

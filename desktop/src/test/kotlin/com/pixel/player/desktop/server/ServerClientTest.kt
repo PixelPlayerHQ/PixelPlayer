@@ -228,9 +228,9 @@ class ServerClientTest {
             val client = clientOf(kind, server)
             client.setFavorite("s2", true)
             client.setFavorite("s1", false)
-            assertWithMessage("$kind").that(client.favorites()).containsExactly("s2")
-            assertThat(client.playlists().map { it.name }).containsExactly("Road")
-            assertThat(client.playlistSongs("Road")).containsExactly("s3", "s0", "s3").inOrder()
+            assertWithMessage("$kind").that(client.favorites().items).containsExactly("s2")
+            assertThat(client.playlists().items.map { it.name }).containsExactly("Road")
+            assertThat(client.playlistSongs("Road").items).containsExactly("s3", "s0", "s3").inOrder()
             val lyrics = client.lyrics("s1", "Artist", "Song s1")!!
             assertThat(lyrics.synced!!.map { it.time to it.line }).containsExactly(1_000 to "First", 2_000 to "Second").inOrder()
         }

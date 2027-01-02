@@ -228,8 +228,9 @@ internal class SubsonicClient(
         Unit
     }
 
-    override suspend fun favorites(): Set<String> = guarded {
-        NavidromeResponseParser.parseStarred2(call("getStarred2")).songs.mapTo(HashSet()) { it.id }
+    override suspend fun favorites(): Listing<Set<String>> = guarded {
+        val answer = call("getStarred2")
+        Listing(NavidromeResponseParser.parseStarred2(answer).songs.mapTo(HashSet()) { it.id }, isComplete = answer.has("starred2"))
     }
 
     override suspend fun setFavorite(songId: String, isFavorite: Boolean) = guarded {
@@ -237,16 +238,19 @@ internal class SubsonicClient(
         Unit
     }
 
-    override suspend fun playlists(): List<ServerPlaylist> = guarded {
-        NavidromeResponseParser.parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist").jsonObjects())
+    override suspend fun playlists(): Listing<List<ServerPlaylist>> = guarded {
+        val answer = call("getPlaylists")
+        val playlists = NavidromeResponseParser.parsePlaylists(answer.optJSONObject("playlists")?.optJSONArray("playlist").jsonObjects())
             .filter { it.id.isNotEmpty() }
             .map { ServerPlaylist(it.id, it.name, if (it.changed > 0) "${it.changed}|${it.songCount}" else null) }
+        Listing(playlists, isComplete = answer.has("playlists"))
     }
 
-    override suspend fun playlistSongs(playlistId: String): List<String> = guarded {
+    override suspend fun playlistSongs(playlistId: String): Listing<List<String>> = guarded {
         val playlist = call("getPlaylist", "id" to playlistId).optJSONObject("playlist")
             ?: throw ServerException(ServerProblem.NotA(ServerKind.Subsonic))
-        playlist.optJSONArray("entry").jsonObjects().map { it.optString("id") }
+        val songs = playlist.optJSONArray("entry").jsonObjects().map { it.optString("id") }
+        Listing(songs, isComplete = playlist.optInt("songCount", songs.size) == songs.size)
     }
 
     // Lyrics

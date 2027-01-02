@@ -103,6 +103,14 @@ class ServersTest {
         return await(id) { (it.syncedAtMs > before || it.problem != null) && condition(it) }
     }
 
+    /** Also when the server does not list everything. */
+    private suspend fun LibraryImpl.syncOnce(id: Long): ServerStatus {
+        subsonic.lastScan = Instant.now().toString()
+        servers.sync(id)
+        serversImpl.awaitSync(id)
+        return servers.state.value[id]!!
+    }
+
     private suspend fun eventually(what: String, condition: suspend () -> Boolean) {
         withTimeout(20.seconds) { while (!condition()) delay(20) }
         assertWithMessage(what).that(condition()).isTrue()
@@ -199,8 +207,53 @@ class ServersTest {
                 assertThat(library.syncAgain(id) { it.problem == null }.songCount).isEqualTo(1_200)
                 // An empty answer is rather a disk that is not there.
                 server.songs.clear()
-                subsonic.lastScan = Instant.now().toString()
-                assertThat(library.syncAgain(id).songCount).isEqualTo(1_200)
+                assertThat(library.syncOnce(id).songCount).isEqualTo(1_200)
+            }
+        }
+    }
+
+    @Test
+    fun `nothing goes unless the server has listed everything`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(1_200)
+                server.files["s700.flac"] = ByteArray(1_000)
+                server.favorites += listOf("s1", "s700")
+                server.playlists["Road"] = listOf("s1", "s700")
+                server.playlists["Work"] = listOf("s2")
+                val id = library.add(kind, server)
+                library.servers.download(library.tracks().filter { it.title == "Song s700" })
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.isNotEmpty() } }
+                val before = library.servers.state.value[id]!!
+
+                suspend fun isAllThere(): Boolean = library.tracks().size == 1_200 && library.servers.files.value.downloaded.size == 1 &&
+                    library.tracks(filter = TrackFilter.Favorites).titles().containsAll(listOf("Song s1", "Song s700")) &&
+                    library.playlists.state.value.all.associate { it.name to it.trackCount }.let { it["Road"] == 2 && it["Work"] == 1 }
+                assertWithMessage("$kind").that(isAllThere()).isTrue()
+
+                // Half of its disk is away, and what it says about the rest is no better.
+                server.listsUpTo = 500
+                jellyfin.tellsTotals = false
+                server.favorites -= "s700"
+                server.playlists["Road"] = listOf("s1")
+                server.playlists -= "Work"
+                // What is new still comes.
+                server.favorites += "s2"
+                server.playlists["New"] = listOf("s2")
+                val after = library.syncOnce(id)
+                assertWithMessage("$kind").that(isAllThere()).isTrue()
+                assertThat(library.tracks(filter = TrackFilter.Favorites)).hasSize(3)
+                assertThat(library.playlists.state.value.all.map { it.name }).contains("New")
+                assertWithMessage("it is read again soon").that(after.syncedAtMs).isEqualTo(before.syncedAtMs)
+
+                server.songs.removeIf { it.id == "s700" }
+                server.listsUpTo = Int.MAX_VALUE
+                jellyfin.tellsTotals = true
+                library.syncOnce(id)
+                assertThat(library.tracks()).hasSize(1_199)
+                assertThat(library.tracks(filter = TrackFilter.Favorites).titles()).containsExactly("Song s1", "Song s2")
+                assertThat(library.playlists.state.value.all.associate { it.name to it.trackCount }).containsExactly("Road", 1, "New", 1)
+                assertThat(library.servers.files.value.downloaded).isEmpty()
             }
         }
     }

@@ -284,17 +284,25 @@ internal class ServersImpl(
         }
     }
 
+    /** Returns when the reading that runs now, if any, is over. */
+    internal suspend fun awaitSync(id: Long) {
+        accounts[id]?.syncing?.join()
+    }
+
     private suspend fun synchronize(account: Account) {
         val id = account.server.id
         setStatus(id) { it.copy(sync = ServerSync()) }
         try {
             send(account)
-            val mark = account.ask { readSongs(account, it, servers.servers().firstOrNull { stored -> stored.server.id == id }?.mark) }
-            account.ask { readFavorites(id, it) }
-            account.ask { readPlaylists(id, it) }
-            val now = System.currentTimeMillis()
-            servers.setSynced(id, mark, now)
-            setStatus(id) { it.copy(syncedAtMs = now) }
+            val songs = account.ask { readSongs(account, it, servers.servers().firstOrNull { stored -> stored.server.id == id }?.mark) }
+            account.ask { readFavorites(id, it, songs.isComplete) }
+            account.ask { readPlaylists(id, it, songs.isComplete) }
+            // What is missing may be back soon, so the next time does not wait and looks at everything.
+            if (songs.isComplete) {
+                val now = System.currentTimeMillis()
+                servers.setSynced(id, songs.mark, now)
+                setStatus(id) { it.copy(syncedAtMs = now) }
+            }
             onChange(emptyList())
         } catch (_: ServerException) {
             // The state tells it. What was read stays.
@@ -306,14 +314,17 @@ internal class ServersImpl(
         }
     }
 
-    /** Brings the index in line with the songs of the server. Returns the mark for the next time. */
-    private suspend fun readSongs(account: Account, client: ServerClient, lastMark: String?): String? {
+    /** [mark] is for the next time. Unless it [isComplete], nothing of the server may be taken for gone. */
+    private class SongsRead(val mark: String?, val isComplete: Boolean)
+
+    /** Brings the index in line with the songs of the server. */
+    private suspend fun readSongs(account: Account, client: ServerClient, lastMark: String?): SongsRead {
         val id = account.server.id
         val first = Reading(id)
         val pass = client.readSongs(lastMark) { songs, total -> first.take(songs, total) }
         first.finish()
-        if (pass is SongPass.Unchanged) return pass.mark
-        if (pass is SongPass.Changes && servers.songCount(id) == pass.total) return pass.mark
+        if (pass is SongPass.Unchanged) return SongsRead(pass.mark, isComplete = true)
+        if (pass is SongPass.Changes && servers.songCount(id) == pass.total) return SongsRead(pass.mark, isComplete = true)
 
         // Only a look at everything shows what is gone.
         val (reading, whole) = if (pass is SongPass.Everything) {
@@ -322,8 +333,8 @@ internal class ServersImpl(
             val second = Reading(id)
             second to client.readSongs(null) { songs, total -> second.take(songs, total) }.also { second.finish() }
         }
-        if (whole !is SongPass.Everything || !whole.isComplete) return null
-        return if (reading.removeOthers()) whole.mark else null
+        val isComplete = whole is SongPass.Everything && whole.isComplete && reading.removeOthers()
+        return SongsRead(whole.mark.takeIf { isComplete }, isComplete)
     }
 
     /** One pass over the songs of a server. */
@@ -401,23 +412,27 @@ internal class ServersImpl(
         )
     }
 
-    private suspend fun readFavorites(id: Long, client: ServerClient) {
+    private suspend fun readFavorites(id: Long, client: ServerClient, areSongsComplete: Boolean) {
         val changes = favoriteChanges.get()
         val favorites = client.favorites()
         // What was changed here in the meantime is newer, and what was not sent yet too. The next time is soon enough.
         if (favoriteChanges.get() != changes || servers.messages(id).any { it.kind == Message.Kind.Favorite }) return
-        servers.setFavorites(id, favorites.map { ServerPath.of(id, it) })
+        servers.setFavorites(id, favorites.items.map { ServerPath.of(id, it) }, mayRemove = areSongsComplete && favorites.isComplete)
     }
 
-    private suspend fun readPlaylists(id: Long, client: ServerClient) {
+    private suspend fun readPlaylists(id: Long, client: ServerClient, areSongsComplete: Boolean) {
         val known = servers.playlistStamps(id)
         val playlists = client.playlists()
-        val changed = playlists.filter { it.stamp == null || known[it.id] != it.stamp }
+        val changed = playlists.items.filter { it.stamp == null || known[it.id] != it.stamp }
         for (some in changed.chunked(PARALLEL_PLAYLISTS)) {
             val songs = coroutineScope { some.map { async { client.playlistSongs(it.id) } }.awaitAll() }
-            some.zip(songs) { playlist, ids -> servers.savePlaylist(id, playlist.id, playlist.name, playlist.stamp, ids.map { ServerPath.of(id, it) }) }
+            some.zip(songs) { playlist, entries ->
+                val stamp = playlist.stamp.takeIf { entries.isComplete }
+                val mayRemove = areSongsComplete && entries.isComplete
+                servers.savePlaylist(id, playlist.id, playlist.name, stamp, entries.items.map { ServerPath.of(id, it) }, mayRemove)
+            }
         }
-        servers.removePlaylists(id, known.keys - playlists.mapTo(HashSet()) { it.id })
+        if (areSongsComplete && playlists.isComplete) servers.removePlaylists(id, known.keys - playlists.items.mapTo(HashSet()) { it.id })
     }
 
     // Telling

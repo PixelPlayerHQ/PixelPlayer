@@ -2,6 +2,7 @@ package com.pixel.player.desktop.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
 import com.materialkolor.hct.Hct
 import com.materialkolor.palettes.TonalPalette
@@ -126,6 +127,10 @@ class PlayerColors private constructor(private val argb: IntArray, val isDark: B
     }
 }
 
+/** The surface that lies between [ColorRole.Surface] and [ColorRole.Raised], for groups of settings and light fields. */
+val PlayerColors.well: Color
+    get() = this[ColorRole.Raised].copy(alpha = if (isDark) 0.44f else 0.53f).compositeOver(this[ColorRole.Surface])
+
 private fun mixArgb(from: Int, to: Int, fraction: Float): Int {
     fun channel(shift: Int): Int {
         val a = from ushr shift and 0xFF
@@ -133,6 +138,16 @@ private fun mixArgb(from: Int, to: Int, fraction: Float): Int {
         return (a + (b - a) * fraction).roundToInt() shl shift
     }
     return channel(24) or channel(16) or channel(8) or channel(0)
+}
+
+/** Whether something worked. The same for every cover. */
+class StatusColors private constructor(val success: Color, val error: Color) {
+    companion object {
+        private val Dark = StatusColors(success = Color(0xFF9CDBB8), error = Color(0xFFFFB4AB))
+        private val Light = StatusColors(success = Color(0xFF216C46), error = Color(0xFFA52529))
+
+        fun of(colors: PlayerColors) = if (colors.isDark) Dark else Light
+    }
 }
 
 /** Fixed pairs for controls that lie on a photograph, the same in both themes. */

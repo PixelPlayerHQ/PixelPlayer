@@ -11,9 +11,12 @@ interface Servers {
     /** Changes often while songs load, so it is apart from [state]. */
     val files: StateFlow<ServerFiles>
 
-    /** Signs in and looks for songs, without keeping anything. Throws a [ServerException] that tells what is wrong. */
+    /**
+     * Signs in and looks for songs, without keeping anything. Throws a [ServerException] that tells what
+     * is wrong, which is also that another server than [replacing] has this account already.
+     */
     @Throws(ServerException::class)
-    suspend fun test(login: ServerLogin): TestedLogin
+    suspend fun test(login: ServerLogin, replacing: Long = 0): TestedLogin
 
     /** For a test that is not used. */
     fun discard(tested: TestedLogin)

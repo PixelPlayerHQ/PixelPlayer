@@ -114,7 +114,10 @@ class SongTableState(
         return true
     }
 
-    fun play(index: Int) = app.play(tracks, index, source)
+    /** Says why instead when that song can't play now. */
+    fun play(index: Int) {
+        if (app.servers.checkPlayable(tracks[index])) app.play(tracks, index, source)
+    }
 
     fun playLead(): Boolean {
         val index = leadIndex()

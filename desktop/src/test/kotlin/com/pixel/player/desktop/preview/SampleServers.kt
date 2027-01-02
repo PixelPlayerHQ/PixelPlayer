@@ -37,7 +37,7 @@ class SampleServers(private val onSelect: (Long) -> Unit) : Servers {
     private fun server(id: Long, kind: ServerKind, name: String, product: String) =
         Server(id, kind, name, "https://listen.example.com", "alex", "account-$id", ServerDetails(product))
 
-    override suspend fun test(login: ServerLogin): TestedLogin {
+    override suspend fun test(login: ServerLogin, replacing: Long): TestedLogin {
         if (login.password == "wrong") throw ServerException(ServerProblem.WrongLogin)
         return TestedLogin(login, SignedIn(server(0, login.kind, "listen.example.com", "navidrome"), "secret"))
     }

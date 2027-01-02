@@ -109,10 +109,11 @@ fun PillButton(
     style: TextStyle = Type.Action,
     corners: Corners = Corners.Pill,
     isEnabled: Boolean = true,
+    isSelected: Boolean? = null,
 ) {
     Row(
         modifier
-            .control(onClick, color, fill = fill, corners = corners, isEnabled = isEnabled)
+            .control(onClick, color, fill = fill, corners = corners, isEnabled = isEnabled, isSelected = isSelected)
             .height(height)
             .padding(start = if (glyph != null) padding - 2.dp else padding, end = padding),
         horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),

@@ -17,6 +17,7 @@ import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.model.AudioFormat
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.server.ServerPath
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,7 +140,12 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
             TrackColumn.Added -> compareBy { it.addedAtMs }
             TrackColumn.TrackNumber -> compareBy { it.trackNumber }
         }
-        return found.sortedWith(if (sort.descending) order.reversed() else order)
+        return found.sortedWith(if (sort.descending) order.reversed() else order).ofSource()
+    }
+
+    private fun List<Track>.ofSource(): List<Track> {
+        val source = state.value.source
+        return if (source == 0L) this else map { it.copy(path = ServerPath.of(source, it.id.toString())) }
     }
 
     override suspend fun folder(path: String?): FolderContent {

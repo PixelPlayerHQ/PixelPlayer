@@ -40,13 +40,11 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
-import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
-import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
@@ -209,7 +207,7 @@ private fun NavigationItem(destination: Destination, isActive: Boolean, onClick:
 
 private fun itemGap(isMedium: Boolean): Dp = if (isMedium) 10.dp else 14.dp
 
-/** The music folders and the settings, at the bottom. */
+/** The source of the music and the settings, at the bottom. */
 @Composable
 private fun SourceRow(app: AppState) {
     val metrics = LocalMetrics.current
@@ -218,7 +216,7 @@ private fun SourceRow(app: AppState) {
             Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            FolderButton(app)
+            SourceButton(app)
             SettingsButton(app, DpSize(42.dp, 36.dp))
         }
         return
@@ -236,19 +234,23 @@ private fun SourceRow(app: AppState) {
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FolderButton(app)
+        Box(Modifier.weight(1f)) { SourceButton(app) }
         SettingsButton(app, DpSize(36.dp, 36.dp))
     }
 }
 
+/** Shows where the music comes from. A click opens the other sources. */
 @Composable
-private fun FolderButton(app: AppState) {
+private fun SourceButton(app: AppState) {
     val metrics = LocalMetrics.current
     val library by app.library.state.collectAsState()
+    val servers by app.library.servers.state.collectAsState()
+    val server = servers[library.source]?.server
+    val glyph = if (server == null) Glyph.Computer else Glyph.Server
     val anchor = rememberAnchor()
-    val open = { app.menus.open(anchor.bounds, folderMenu(app, library.folders, anchor)) }
+    val open = { app.menus.open(anchor.bounds, app.servers.sourceMenu()) }
     if (metrics.isCollapsed) {
-        IconButton(Glyph.Computer, Strings.MusicFolders, open, anchor.modifier, size = DpSize(42.dp, 38.dp))
+        IconButton(glyph, Strings.MusicSources, open, anchor.modifier, size = DpSize(42.dp, 38.dp))
         return
     }
     val color = ColorRole.Text.producer()
@@ -256,35 +258,14 @@ private fun FolderButton(app: AppState) {
         anchor.modifier
             .height(38.dp)
             .control(open, color)
-            .padding(horizontal = if (metrics.isMedium) 8.dp else 11.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 9.dp),
+            .padding(start = if (metrics.isMedium) 8.dp else 10.dp, end = 3.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Glyph.Computer, 20.dp, color)
-        Label(Strings.ThisMac, Type.Button, color, Modifier.words())
+        Icon(glyph, 20.dp, color)
+        Label(server?.name ?: Strings.ThisMac, Type.Button, color, Modifier.weight(1f, fill = false).words())
         Icon(Glyph.Down, 16.dp, color)
     }
-}
-
-private fun folderMenu(app: AppState, folders: List<String>, anchor: Anchor): List<MenuEntry> = buildList {
-    add(MenuEntry.Title(Strings.MusicFolders))
-    folders.forEach { path ->
-        add(
-            MenuEntry.Item(Strings.folder(path)) {
-                app.menus.open(
-                    anchor.bounds,
-                    listOf(
-                        MenuEntry.Title(Strings.folder(path)),
-                        MenuEntry.Item(Strings.ShowInFinder) { app.showInFinder(path) },
-                        MenuEntry.Item(Strings.RemoveFolder) { app.library.removeFolder(path) },
-                    ),
-                )
-            },
-        )
-    }
-    add(MenuEntry.Divider)
-    add(MenuEntry.Item(Strings.AddMusicFolder) { app.addFolder() })
-    add(MenuEntry.Item(Strings.ScanAgain) { app.library.rescan() })
 }
 
 @Composable

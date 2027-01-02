@@ -5,6 +5,10 @@ import com.pixel.player.desktop.model.AudioFormat
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.player.ReplayGainMode
+import com.pixel.player.desktop.server.Server
+import com.pixel.player.desktop.server.ServerKind
+import com.pixel.player.desktop.server.ServerProblem
+import com.pixel.player.desktop.server.ServerStatus
 import java.util.Locale
 
 /** Every text that a person reads in this app. English only for now. */
@@ -287,6 +291,110 @@ object Strings {
     fun selected(count: Int) = "$count selected"
     fun scanning(done: Int, total: Int) = if (total > 0) "Reading $done of $total" else "Looking for songs"
     const val RemoveFolder = "Remove from library"
+
+    const val MusicSources = "Music sources"
+    const val LocalFolders = "Local folders"
+    const val Servers = "Servers"
+    const val NoServers = "No servers"
+    const val AddServer = "Add server"
+    const val AddServerMenu = "Add server…"
+    const val ServerType = "Server type"
+    const val ServerAddress = "Server address"
+    const val ServerAddressHint = "https://music.example.com"
+    const val UserName = "Username"
+    const val Password = "Password"
+    const val ShowPassword = "Show password"
+    const val HidePassword = "Hide password"
+    const val TestConnection = "Test connection"
+    const val Testing = "Testing…"
+    const val Connected = "Connected"
+    const val EnterLogin = "Enter your username and password."
+    const val LoadingSongs = "Loading songs…"
+    const val Downloaded = "Downloaded"
+    const val RefreshLibrary = "Refresh library"
+    const val Retry = "Retry"
+    const val SignIn = "Sign in"
+    const val SignInAgain = "Sign in again"
+    const val OpenLibrary = "Open library"
+    const val WorkOffline = "Work offline"
+    const val GoOnline = "Go online"
+    const val EditLogin = "Change address or login"
+    const val RenameServer = "Rename server"
+    const val ServerName = "Server name"
+    const val RemoveServer = "Remove server"
+    const val Remove = "Remove"
+    const val Download = "Download"
+    const val RemoveDownload = "Remove download"
+    const val RemoveDownloads = "Remove downloads"
+    const val CancelDownload = "Cancel download"
+    const val NoDownloads = "No downloads yet"
+    const val DownloadsHint = "Download in the menu of a song, an album or a playlist keeps it on this Mac."
+    const val OfflineNotHere = "Offline · This song isn’t downloaded"
+    const val ReconnectToDownload = "Reconnect to download songs"
+    const val NothingLoaded = "No songs were loaded yet"
+
+    fun service(kind: ServerKind) = when (kind) {
+        ServerKind.Subsonic -> "Navidrome / Subsonic"
+        ServerKind.Jellyfin -> "Jellyfin"
+    }
+
+    /** What the server calls itself. */
+    fun service(server: Server) = when {
+        server.kind == ServerKind.Jellyfin -> "Jellyfin"
+        server.details.product.isEmpty() -> "Subsonic"
+        else -> server.details.product.replaceFirstChar(Char::uppercaseChar)
+    }
+
+    /** In a word or two: whether songs come from the server now, and if not, why. */
+    fun serverState(status: ServerStatus): String {
+        val sync = status.sync
+        return when {
+            status.isOffline -> "Offline"
+            sync != null -> if (sync.total != null) "Loading songs… ${sync.done} of ${sync.total}" else LoadingSongs
+            else -> when (val problem = status.problem) {
+                null -> Connected
+                ServerProblem.WrongLogin, ServerProblem.KeychainRefused -> SignInAgain
+                ServerProblem.Untrusted -> "Certificate not trusted"
+                ServerProblem.NotAllowed -> "No access"
+                is ServerProblem.Failed -> if (problem.status > 0) "Server error ${problem.status}" else "Server error"
+                else -> "Offline"
+            }
+        }
+    }
+
+    fun moreFor(server: String) = "Manage $server"
+    fun downloading(songs: Int) = "Downloading ${songs(songs)}"
+    fun signInTo(server: String) = "Sign in to $server"
+    fun removeServer(server: String) = "Remove $server?"
+    fun removeServerText(downloads: Int) = if (downloads == 0) {
+        "Its songs leave the library of this Mac. Nothing changes on the server."
+    } else {
+        "Its songs leave the library of this Mac, with ${counted(downloads, "download")}. Nothing changes on the server."
+    }
+
+    /** What is wrong and what to do about it. */
+    fun problem(problem: ServerProblem) = when (problem) {
+        ServerProblem.InvalidAddress -> "Enter a complete address."
+        ServerProblem.LoginInAddress -> "Leave the username and password out of the address."
+        ServerProblem.Duplicate -> "This account is already connected."
+        ServerProblem.Offline -> "This Mac is offline."
+        ServerProblem.NotFound -> "Server not found. Check the address."
+        ServerProblem.NoAnswer -> "Server unreachable. Check the address."
+        ServerProblem.Untrusted -> "This Mac doesn’t trust the certificate of this server."
+        is ServerProblem.NotA -> when (problem.kind) {
+            ServerKind.Subsonic -> "No Navidrome or Subsonic server answers there."
+            ServerKind.Jellyfin -> "No Jellyfin server answers there."
+        }
+        ServerProblem.WrongLogin -> "Sign-in failed. Check your details."
+        ServerProblem.NotAllowed -> "This account may not use the server."
+        ServerProblem.TooOld -> "This server is too old. Update it first."
+        is ServerProblem.Failed -> when {
+            problem.message.isNotEmpty() -> "The server says: ${problem.message}"
+            problem.status > 0 -> "The server has a problem (${problem.status}). Try again later."
+            else -> "The server has a problem. Try again later."
+        }
+        ServerProblem.KeychainRefused -> "The keychain didn’t take the password. Unlock it and try again."
+    }
 
     /** A path as people know it, with ~ for the home folder. */
     fun folder(path: String): String {

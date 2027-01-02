@@ -126,7 +126,14 @@ internal class ServersImpl(
 
     // Accounts
 
-    override suspend fun test(login: ServerLogin): TestedLogin = TestedLogin(login, signIn(http, login))
+    override suspend fun test(login: ServerLogin, replacing: Long): TestedLogin {
+        val tested = TestedLogin(login, signIn(http, login))
+        if (isKnown(tested.signedIn.server, besides = replacing)) {
+            discard(tested)
+            throw ServerException(ServerProblem.Duplicate)
+        }
+        return tested
+    }
 
     override fun discard(tested: TestedLogin) = signOut(tested.signedIn.run { server.client(http, secret) {} })
 
@@ -142,7 +149,7 @@ internal class ServersImpl(
 
     override suspend fun add(tested: TestedLogin) {
         val (server, secret) = tested.signedIn
-        if (accounts.values.any { it.server.isSameAs(server) }) throw ServerException(ServerProblem.Duplicate)
+        if (isKnown(server)) throw ServerException(ServerProblem.Duplicate)
         store(server, secret)
         val added = server.copy(id = servers.add(server))
         accounts[added.id] = Account(added).apply { open(secret) }
@@ -153,7 +160,7 @@ internal class ServersImpl(
     override suspend fun change(id: Long, tested: TestedLogin) {
         val account = accounts[id] ?: return
         val (server, secret) = tested.signedIn
-        if (accounts.values.any { it !== account && it.server.isSameAs(server) }) throw ServerException(ServerProblem.Duplicate)
+        if (isKnown(server, besides = id)) throw ServerException(ServerProblem.Duplicate)
         store(account.server, secret)
         account.syncing?.cancelAndJoin()
         account.client?.let(::signOut)
@@ -163,6 +170,8 @@ internal class ServersImpl(
         setStatus(id) { it.copy(server = account.server, problem = null) }
         sync(id)
     }
+
+    private fun isKnown(server: Server, besides: Long = 0) = accounts.values.any { it.server.id != besides && it.server.isSameAs(server) }
 
     private fun Server.isSameAs(other: Server) = kind == other.kind && url == other.url && userName.equals(other.userName, ignoreCase = true)
 

@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -46,6 +48,7 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
+import com.pixel.player.desktop.theme.well
 import com.pixel.player.desktop.ui.LocalApp
 
 /**
@@ -53,6 +56,7 @@ import com.pixel.player.desktop.ui.LocalApp
  *
  * @param label its name for accessibility.
  * @param hint is shown while it is empty.
+ * @param isSecret shows dots in place of the letters unless [isRevealed], and lets nobody copy them.
  * @param end comes behind the text, such as a button that clears it.
  */
 @Composable
@@ -71,6 +75,8 @@ fun TextInput(
     style: TextStyle = Type.Body,
     transformation: InputTransformation? = null,
     onEnter: (() -> Unit)? = null,
+    isSecret: Boolean = false,
+    isRevealed: Boolean = false,
     end: @Composable () -> Unit = {},
 ) {
     val app = LocalApp.current
@@ -78,7 +84,7 @@ fun TextInput(
     val anchor = rememberAnchor()
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
-    val editor = remember(text, transformation, clipboard) { TextEditor(anchor, text, transformation, clipboard, scope) }
+    val editor = remember(text, transformation, clipboard) { TextEditor(anchor, text, transformation, clipboard, scope, isSecret) }
     var isFocused by remember { mutableStateOf(false) }
     DisposableEffect(app, editor) { onDispose { app.stopEditing(editor) } }
     Row(
@@ -87,7 +93,20 @@ fun TextInput(
             .height(height)
             .drawBehind {
                 val corner = CornerRadius(radius.toPx())
-                drawRoundRect(palette[fill], cornerRadius = corner)
+                // On a light dialog the surface alone would not show.
+                val isPale = fill == ColorRole.Surface && !palette.colors.isDark
+                if (isPale) {
+                    val line = 1.dp.toPx()
+                    drawRoundRect(palette[ColorRole.Line], cornerRadius = corner)
+                    drawRoundRect(
+                        palette.colors.well,
+                        Offset(line, line),
+                        Size(size.width - line * 2, size.height - line * 2),
+                        CornerRadius(corner.x - line),
+                    )
+                } else {
+                    drawRoundRect(palette[fill], cornerRadius = corner)
+                }
                 if (isFocused) {
                     val inset = 1.dp.toPx()
                     drawRoundRect(
@@ -113,26 +132,40 @@ fun TextInput(
     ) {
         if (glyph != null) Icon(glyph, 20.dp, ColorRole.Text.producer())
         Box(Modifier.weight(1f), Alignment.CenterStart) {
-            BasicTextField(
-                text,
-                Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus)
-                    .onFocusChanged {
-                        isFocused = it.isFocused
-                        if (it.isFocused) app.startEditing(editor) else app.stopEditing(editor)
-                    }
-                    .onPreviewKeyEvent { event ->
-                        val isEnter = onEnter != null && (event.key == Key.Enter || event.key == Key.NumPadEnter)
-                        if (isEnter && event.type == KeyEventType.KeyDown) onEnter()
-                        isEnter
-                    }
-                    .semantics { contentDescription = label },
-                inputTransformation = transformation,
-                textStyle = style.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink]),
-                lineLimits = TextFieldLineLimits.SingleLine,
-                cursorBrush = SolidColor(palette[ColorRole.Primary]),
-            )
+            val field = Modifier
+                .fillMaxWidth()
+                .focusRequester(focus)
+                .onFocusChanged {
+                    isFocused = it.isFocused
+                    if (it.isFocused) app.startEditing(editor) else app.stopEditing(editor)
+                }
+                .onPreviewKeyEvent { event ->
+                    val isEnter = onEnter != null && (event.key == Key.Enter || event.key == Key.NumPadEnter)
+                    if (isEnter && event.type == KeyEventType.KeyDown) onEnter()
+                    isEnter
+                }
+                .semantics { contentDescription = label }
+            val textStyle = style.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink])
+            val cursor = SolidColor(palette[ColorRole.Primary])
+            if (isSecret) {
+                BasicSecureTextField(
+                    text,
+                    field,
+                    inputTransformation = transformation,
+                    textStyle = textStyle,
+                    cursorBrush = cursor,
+                    textObfuscationMode = if (isRevealed) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+                )
+            } else {
+                BasicTextField(
+                    text,
+                    field,
+                    inputTransformation = transformation,
+                    textStyle = textStyle,
+                    lineLimits = TextFieldLineLimits.SingleLine,
+                    cursorBrush = cursor,
+                )
+            }
             if (text.text.isEmpty() && hint.isNotEmpty()) Label(hint, style, ColorRole.Muted)
         }
         end()

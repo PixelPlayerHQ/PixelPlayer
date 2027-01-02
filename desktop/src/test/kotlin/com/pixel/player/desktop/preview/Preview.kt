@@ -111,7 +111,7 @@ class Stage(
             AppTheme(app) { content?.invoke(app) ?: AppContent(app) }
             if (content == null) {
                 val toolbar = WindowMetrics.of(DpSize(width.dp, height.dp), isSidebarCollapsed = false).toolbar
-                val isLibrary = app.mode == WindowMode.Library && app.hasFolder()
+                val isLibrary = app.mode == WindowMode.Library && app.hasMusic()
                 TrafficLights(if (isLibrary) toolbar / 2 else WindowMetrics.TrafficLights.height / 2)
             }
         }

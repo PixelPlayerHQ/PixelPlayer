@@ -256,6 +256,8 @@ val localNetworkUse = mapOf(
     "zh-Hans" to "PixelPlayer 可播放你网络中音乐服务器上的音乐。",
 )
 
+val packageFormat = if (isMac) TargetFormat.Dmg else if (isWindows) TargetFormat.Nsis else TargetFormat.AppImage
+
 nucleus.application {
     mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
     nucleusOptimization {
@@ -264,7 +266,7 @@ nucleus.application {
         mallocArenas = true
     }
     nativeDistributions {
-        targetFormats(if (isMac) TargetFormat.Dmg else if (isWindows) TargetFormat.Nsis else TargetFormat.AppImage)
+        targetFormats(packageFormat)
         packageName = "PixelPlayer"
         packageVersion = "1.0.0"
         description = "Plays your music"
@@ -318,6 +320,9 @@ nucleus.application {
 if (providers.gradleProperty("symbols").isPresent) {
     tasks.named { it.startsWith("strip") && "Graalvm" in it }.configureEach { enabled = false }
 }
+
+// Nucleus stops at the folder of the app here.
+tasks.named { it == "packageGraalvmNativeDistributionForCurrentOS" }.configureEach { dependsOn("packageGraalvm${packageFormat.name}") }
 
 // For people who install nothing: the folder of the app, as it is. The marker tells Nucleus what it runs as.
 if (isWindows) {

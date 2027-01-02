@@ -197,5 +197,5 @@ private fun lyricsStyle(sizes: StageSizes) = LyricsStyle(
 )
 
 private val UpNextTitle = Type.UpNext.copy(fontSize = 20.sp)
-private val TabNames = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)
+private val TabNames get() = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)
 private val SmallTarget = DpSize(40.dp, 40.dp)

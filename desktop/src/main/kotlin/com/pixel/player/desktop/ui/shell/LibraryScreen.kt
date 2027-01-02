@@ -29,6 +29,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +47,8 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.DragLabel
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.fromStart
+import com.pixel.player.desktop.ui.components.isMirrored
 import com.pixel.player.desktop.ui.components.popupSurface
 import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.ScreenHost
@@ -77,7 +80,7 @@ fun LibraryScreen(app: AppState) {
                 .drawBehind {
                     drawRoundRect(
                         palette[ColorRole.Surface],
-                        Offset(well.start.value.dp.toPx(), 0f),
+                        Offset(fromStart(well.start.value.dp.toPx(), (well.end.value - well.start.value).dp.toPx()), 0f),
                         Size((well.end.value - well.start.value).dp.toPx(), size.height),
                         CornerRadius(metrics.corner.toPx()),
                     )
@@ -160,8 +163,9 @@ private fun rememberWell(start: Dp, end: Dp, isPanelOpen: Boolean): Well {
 /** Rounded, without the strips at its [start] and its [end] that the surface doesn't reach yet. */
 private class WellShape(private val corner: Dp, private val start: Dp, private val end: Dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) = with(density) {
-        val right = (size.width - end.toPx()).coerceAtLeast(start.toPx())
-        Outline.Rounded(RoundRect(start.toPx(), 0f, right, size.height, CornerRadius(corner.toPx())))
+        val left = (if (layoutDirection.isMirrored) end else start).toPx()
+        val right = (size.width - (if (layoutDirection.isMirrored) start else end).toPx()).coerceAtLeast(left)
+        Outline.Rounded(RoundRect(left, 0f, right, size.height, CornerRadius(corner.toPx())))
     }
 
     override fun equals(other: Any?) = other is WellShape && corner == other.corner && start == other.start && end == other.end
@@ -185,12 +189,13 @@ private fun SlidingPanel(app: AppState, tab: PanelTab?, modifier: Modifier) {
     // While it closes, it still shows what it did.
     val last = remember { arrayOf(tab ?: PanelTab.Queue) }
     if (tab != null) last[0] = tab
+    val outwards = if (LocalLayoutDirection.current.isMirrored) -1 else 1
     SidePanel(
         app,
         last[0],
         modifier.graphicsLayer {
             alpha = light.value
-            translationX = place.value * (if (isOpen) OPEN_FROM else CLOSE_TO).toPx()
+            translationX = place.value * (if (isOpen) OPEN_FROM else CLOSE_TO).toPx() * outwards
         },
     )
 }

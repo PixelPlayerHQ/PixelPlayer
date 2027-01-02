@@ -28,6 +28,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -49,6 +50,7 @@ fun VolumeSlider(
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
     val inputMode = LocalInputModeManager.current
+    val isMirrored = LocalLayoutDirection.current.isMirrored
     val change by rememberUpdatedState(onChange)
     Spacer(
         modifier
@@ -63,8 +65,10 @@ fun VolumeSlider(
             }
             .onKeyEvent { event ->
                 val delta = when (event.key) {
-                    Key.DirectionLeft, Key.DirectionDown -> -keyStep
-                    Key.DirectionRight, Key.DirectionUp -> keyStep
+                    Key.DirectionDown -> -keyStep
+                    Key.DirectionUp -> keyStep
+                    Key.DirectionLeft -> if (isMirrored) keyStep else -keyStep
+                    Key.DirectionRight -> if (isMirrored) -keyStep else keyStep
                     else -> return@onKeyEvent false
                 }
                 if (event.isMetaPressed) return@onKeyEvent false
@@ -72,9 +76,9 @@ fun VolumeSlider(
                 true
             }
             .focusable(interactionSource = interactions)
-            .pointerInput(Unit) {
+            .pointerInput(isMirrored) {
                 val inset = THUMB.toPx() / 2
-                fun volumeAt(x: Float) = ((x - inset) / (size.width - inset * 2)).coerceIn(0f, 1f)
+                fun volumeAt(x: Float) = (((if (isMirrored) size.width - x else x) - inset) / (size.width - inset * 2)).coerceIn(0f, 1f)
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     down.consume()
@@ -90,10 +94,11 @@ fun VolumeSlider(
                 val height = 5.dp.toPx()
                 val top = (size.height - height) / 2
                 val radius = THUMB.toPx() / 2
-                val thumb = radius + volume * (size.width - radius * 2)
+                val filled = radius + volume * (size.width - radius * 2)
+                val thumb = fromStart(filled, 0f)
                 val corner = CornerRadius(height / 2)
                 drawRoundRect(tint, Offset(0f, top), Size(size.width, height), corner, alpha = 0.23f)
-                drawRoundRect(tint, Offset(0f, top), Size(thumb, height), corner)
+                drawRoundRect(tint, Offset(fromStart(0f, filled), top), Size(filled, height), corner)
                 drawCircle(tint, radius, Offset(thumb, size.height / 2))
                 if (isFocused && inputMode.inputMode == InputMode.Keyboard) {
                     drawCircle(

@@ -112,9 +112,9 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
                 val start = ScaleWidth.toPx()
                 val top = LabelHeight.toPx()
                 val range = size.height - top * 2
-                for (row in Scale.indices) {
-                    val y = top + row * (range - line) / (Scale.size - 1)
-                    val isZero = row == Scale.size / 2
+                for (row in 0..<SCALE_LINES) {
+                    val y = top + row * (range - line) / (SCALE_LINES - 1)
+                    val isZero = row == SCALE_LINES / 2
                     drawRect(
                         palette[if (isZero) ColorRole.Line else ColorRole.Ink],
                         Offset(start + 10.dp.toPx(), y),
@@ -132,17 +132,17 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
         val faderHeight = (range + overhang * 2).roundToInt()
         val free = Constraints()
         val placeables = measurables.mapIndexed { index, measurable ->
-            val isFader = index >= Scale.size && (index - Scale.size) % PARTS == 1
+            val isFader = index >= SCALE_LINES && (index - SCALE_LINES) % PARTS == 1
             measurable.measure(if (isFader) Constraints.fixed(faderWidth, faderHeight) else free)
         }
         layout(constraints.maxWidth, constraints.maxHeight) {
-            for (row in Scale.indices) {
+            for (row in 0..<SCALE_LINES) {
                 val label = placeables[row]
-                val y = labels + range * row / (Scale.size - 1f) - label.height / 2f
+                val y = labels + range * row / (SCALE_LINES - 1f) - label.height / 2f
                 label.place(36.dp.roundToPx() - label.width, y.roundToInt())
             }
             for (band in 0..BandNames.size) {
-                val first = Scale.size + band * PARTS
+                val first = SCALE_LINES + band * PARTS
                 val centre = columns.centre(band).toPx()
                 fun left(width: Int) = (centre - width / 2f).roundToInt()
                 val gain = placeables[first]
@@ -271,7 +271,8 @@ private const val DIVIDER_AT = PREAMP_SHARE * 0.67f * 1.22f
 
 /** Gain, fader and name of one band. */
 private const val PARTS = 3
-private val Scale = listOf("+12", "+6", "0 dB", "−6", "−12")
+private val Scale get() = listOf("+12", "+6", Strings.decibels(0), "−6", "−12")
+private const val SCALE_LINES = 5
 private val BandNames = listOf("31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k")
 private val ScaleWidth = 44.dp
 private val LabelHeight = 46.dp

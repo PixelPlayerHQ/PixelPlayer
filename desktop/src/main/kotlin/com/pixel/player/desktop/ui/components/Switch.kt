@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -52,6 +53,7 @@ fun Switch(
     var isDragged by remember { mutableStateOf(false) }
     val isOnNow by rememberUpdatedState(isOn)
     val toggle by rememberUpdatedState(onToggle)
+    val isMirrored = LocalLayoutDirection.current.isMirrored
     LaunchedEffect(isOn) { knob.goTo(scope, isOn) }
     LaunchedEffect(contact.isDown || isDragged) { knob.stretch(scope, contact.isDown || isDragged) }
     val track = fadingColor(if (isOn) ColorRole.Primary else ColorRole.Raised)
@@ -63,13 +65,16 @@ fun Switch(
             .size(size)
             .control(onToggle, ink, label, role = Role.Switch, isEnabled = isEnabled, feedback = Feedback.None, contact = contact)
             .semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off }
-            .pointerInput(isEnabled) {
+            .pointerInput(isEnabled, isMirrored) {
                 if (!isEnabled) return@pointerInput
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
                     isDragged = true
-                    fun follow(x: Float) = knob.follow((x / this.size.width * 50f - 15f) / 20f)
+                    fun follow(x: Float) {
+                        val share = x / this.size.width
+                        knob.follow(((if (isMirrored) 1f - share else share) * 50f - 15f) / 20f)
+                    }
                     follow(start.position.x)
                     val isReleased = horizontalDrag(start.id) { change ->
                         change.consume()
@@ -125,8 +130,13 @@ private class SwitchKnob(isOn: Boolean) {
         // Wider towards the other end.
         val left = (centre - 11f - 6f * width.value * position.value).coerceAtLeast(4f)
         val right = (centre + 11f + 6f * width.value * (1f - position.value)).coerceAtMost(46f)
-        drawRoundRect(thumb, Offset(left * unit, 4f * unit), Size((right - left) * unit, 22f * unit), CornerRadius(11f * unit))
-        drawCheck(mark, 16f * unit, Offset(((left + right) / 2 - 8f) * unit, 7f * unit), check.value)
+        drawRoundRect(
+            thumb,
+            Offset(fromStart(left * unit, (right - left) * unit), 4f * unit),
+            Size((right - left) * unit, 22f * unit),
+            CornerRadius(11f * unit),
+        )
+        drawCheck(mark, 16f * unit, Offset(fromStart(((left + right) / 2 - 8f) * unit, 16f * unit), 7f * unit), check.value)
     }
 }
 

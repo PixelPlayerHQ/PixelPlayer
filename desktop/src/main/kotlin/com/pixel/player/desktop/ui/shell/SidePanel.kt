@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -56,6 +57,7 @@ import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.components.Tabs
+import com.pixel.player.desktop.ui.components.isMirrored
 import com.pixel.player.desktop.ui.components.lerp
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
@@ -122,6 +124,7 @@ private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
     val cover = track?.let(app::coverOf)
     val isRound = rememberIsRound(app, cover)
     val height = metrics.queueHeader
+    val isMirrored = LocalLayoutDirection.current.isMirrored
     FadingCover(
         cover,
         metrics.panel,
@@ -147,7 +150,8 @@ private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
             CoverPlace(Rect(0f, 0f, size.width, height.toPx()), 0f, PanelCrop)
         }
         val small = 54.dp.toPx()
-        val lyrics = CoverPlace(Rect(Offset(18.dp.toPx(), 68.dp.toPx()), Size(small, small)), if (isRound) small / 2 else 12.dp.toPx())
+        val left = if (isMirrored) size.width - 18.dp.toPx() - small else 18.dp.toPx()
+        val lyrics = CoverPlace(Rect(Offset(left, 68.dp.toPx()), Size(small, small)), if (isRound) small / 2 else 12.dp.toPx())
         lerp(queue, lyrics, reading.value)
     }
 }
@@ -247,7 +251,7 @@ private fun PanelTools(app: AppState, tab: PanelTab, overPhoto: () -> Float) {
     }
 }
 
-private val PanelTabs = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)
+private val PanelTabs get() = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)
 private const val SHADE_ALPHA = 0.08f
 
 @Composable

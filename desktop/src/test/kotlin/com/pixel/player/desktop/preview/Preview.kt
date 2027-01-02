@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.preview
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +33,8 @@ import com.pixel.player.desktop.ui.Appearance
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.SettingsStore
 import com.pixel.player.desktop.ui.WindowMode
+import com.pixel.player.desktop.ui.language.Language
+import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.onShortcut
 import java.nio.file.Files
 import java.nio.file.Path
@@ -68,6 +69,7 @@ class Stage(
     playsBoutIt: Boolean = false,
     copies: Int = 1,
     private val content: (@Composable (AppState) -> Unit)? = null,
+    language: Language = Language.English,
 ) : AutoCloseable {
     private val mock = Path.of("design/mock")
     private val lyricsFolder = Files.createTempDirectory("lyrics")
@@ -82,7 +84,7 @@ class Stage(
         player = player,
         library = library,
         covers = SampleCovers(library, mock),
-        settings = SettingsStore(null, scope),
+        settings = SettingsStore(null, scope).apply { update { copy(language = language.tag) } },
         lyrics = OnlineLyrics(lyricsFolder, SampleLrcLib),
         scope = scope,
         pickFolder = { "/Users/me/More music" },
@@ -112,7 +114,7 @@ class Stage(
             if (content == null) {
                 val toolbar = WindowMetrics.of(DpSize(width.dp, height.dp), isSidebarCollapsed = false).toolbar
                 val isLibrary = app.mode == WindowMode.Library && app.hasMusic()
-                TrafficLights(if (isLibrary) toolbar / 2 else WindowMetrics.TrafficLights.height / 2)
+                TrafficLights(if (isLibrary) toolbar / 2 else WindowMetrics.TrafficLights.height / 2, isMirrored = appLanguage.isRightToLeft)
             }
         }
     }
@@ -179,19 +181,18 @@ class Stage(
 
 /** Stand-ins for the native buttons, in the middle of the toolbar or at 26 without one. */
 @Composable
-internal fun TrafficLights(y: Dp) {
-    Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier) {
-            listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEachIndexed { index, color ->
-                drawCircle(color, 6.dp.toPx(), Offset((19 + index * 20).dp.toPx(), y.toPx()))
-            }
+internal fun TrafficLights(y: Dp, isMirrored: Boolean = false) {
+    Canvas(Modifier.fillMaxSize()) {
+        listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEachIndexed { index, color ->
+            val x = (19 + index * 20).dp.toPx()
+            drawCircle(color, 6.dp.toPx(), Offset(if (isMirrored) size.width - x else x, y.toPx()))
         }
     }
 }
 
 /**
  * Arguments: the folder for the pictures, then the names of the shots, all of them by default. A name
- * can go on with a theme and a size of its own: `songs@light@900x600`. The names of [Strips] work too.
+ * can go on with a theme, a size and a language of its own: `songs@light@900x600@tr`. The names of [Strips] work too.
  */
 fun main(args: Array<String>) {
     val folder = Path.of(args.firstOrNull() ?: "build/preview")
@@ -207,8 +208,9 @@ fun main(args: Array<String>) {
         val shot = checkNotNull(Shots.firstOrNull { it.name == name }) { "No shot $name" }
         val options = wanted.split('@').drop(1)
         val size = options.firstOrNull { 'x' in it }?.split('x')?.map(String::toInt) ?: listOf(shot.width, shot.height)
+        val language = options.firstNotNullOfOrNull(Language::of) ?: Language.English
         val isDark = if ("light" in options) false else if ("dark" in options) true else shot.isDark
-        Stage(size[0], size[1], isDark, shot.playsBoutIt, shot.copies, shot.content).use { stage ->
+        Stage(size[0], size[1], isDark, shot.playsBoutIt, shot.copies, shot.content, language).use { stage ->
             stage.settle()
             shot.arrange(stage)
             stage.settle()

@@ -145,7 +145,7 @@ fun TextInput(
                     isEnter
                 }
                 .semantics { contentDescription = label }
-            val textStyle = style.copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink])
+            val textStyle = style.forWindow().copy(color = palette[if (fill == ColorRole.Raised) ColorRole.Text else ColorRole.Ink])
             val cursor = SolidColor(palette[ColorRole.Primary])
             if (isSecret) {
                 BasicSecureTextField(

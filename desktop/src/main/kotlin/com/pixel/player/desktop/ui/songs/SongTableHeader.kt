@@ -45,21 +45,21 @@ internal fun SongTableHeader(columns: SongColumns, edges: IntArray, sort: SongSo
     val palette = LocalPalette.current
     Layout(
         content = {
-            val cell: @Composable (SongColumn, String, String, Glyph?) -> Unit = { column, text, name, glyph ->
+            val cell: @Composable (SongColumn, String, Glyph?) -> Unit = { column, text, glyph ->
                 val isSorted = when {
                     sort != null -> sort.column == column && !sort.isDefault
                     else -> columns.hasTrackNumbers && column == SongColumn.Added
                 }
-                HeaderCell(column, text, name, glyph, sort, isSorted, onSort)
+                HeaderCell(column, text, glyph, sort, isSorted, onSort)
             }
-            cell(SongColumn.Added, Strings.Number, Strings.DateAdded, null)
-            cell(SongColumn.Title, Strings.Title, Strings.Title, null)
-            cell(SongColumn.Artist, Strings.Artist, Strings.Artist, null)
-            if (columns.hasAlbum) cell(SongColumn.Album, Strings.Album, Strings.Album, null)
-            if (columns.hasYear) cell(SongColumn.Year, Strings.Year, Strings.Year, null)
-            if (columns.hasFormat) cell(SongColumn.Format, Strings.Format, Strings.Format, null)
-            cell(SongColumn.Favorite, "", Strings.Favorites, Glyph.Heart)
-            cell(SongColumn.Duration, "", Strings.Duration, Glyph.Clock)
+            cell(SongColumn.Added, Strings.Number, null)
+            cell(SongColumn.Title, Strings.Title, null)
+            cell(SongColumn.Artist, Strings.Artist, null)
+            if (columns.hasAlbum) cell(SongColumn.Album, Strings.Album, null)
+            if (columns.hasYear) cell(SongColumn.Year, Strings.Year, null)
+            if (columns.hasFormat) cell(SongColumn.Format, Strings.Format, null)
+            cell(SongColumn.Favorite, "", Glyph.Heart)
+            cell(SongColumn.Duration, "", Glyph.Clock)
         },
         modifier = Modifier
             .fillMaxWidth()
@@ -87,7 +87,7 @@ internal fun SongTableHeader(columns: SongColumns, edges: IntArray, sort: SongSo
         }
         layout(constraints.maxWidth, constraints.maxHeight) {
             val y = (constraints.maxHeight - 1.dp.roundToPx() - cellHeight) / 2
-            cells.forEachIndexed { index, cell -> cell.place(edges[shown[index]], y) }
+            cells.forEachIndexed { index, cell -> cell.placeRelative(edges[shown[index]], y) }
         }
     }
 }
@@ -96,7 +96,6 @@ internal fun SongTableHeader(columns: SongColumns, edges: IntArray, sort: SongSo
 private fun HeaderCell(
     column: SongColumn,
     text: String,
-    name: String,
     glyph: Glyph?,
     sort: SongSort?,
     isSorted: Boolean,
@@ -118,7 +117,7 @@ private fun HeaderCell(
                     Modifier
                 } else {
                     Modifier.hoverable(interactions).control(
-                        { onSort(column) }, color, Strings.sortBy(name),
+                        { onSort(column) }, color, Strings.sortBy(column),
                         corners = HeaderCorners, isSelected = isSorted, feedback = Feedback.None,
                     )
                 },

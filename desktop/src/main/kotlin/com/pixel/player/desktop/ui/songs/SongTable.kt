@@ -70,6 +70,7 @@ import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.RowState
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.dimmed
+import com.pixel.player.desktop.ui.components.fromStart
 import com.pixel.player.desktop.ui.components.glyph
 import com.pixel.player.desktop.ui.components.heart
 import com.pixel.player.desktop.ui.components.opensMenu
@@ -372,7 +373,7 @@ private fun MoreButton(app: AppState, table: SongTableState, row: SongRowState, 
 private fun Modifier.grip(columns: SongColumns, palette: Palette) = drawBehind {
     val side = 17.dp.toPx()
     val left = if (columns.start < 23.dp) 2.dp else 6.dp
-    with(Glyph.Grip) { draw(palette[ColorRole.Muted], side, Offset(left.toPx(), (this@drawBehind.size.height - side) / 2)) }
+    with(Glyph.Grip) { draw(palette[ColorRole.Muted], side, Offset(fromStart(left.toPx(), side), (this@drawBehind.size.height - side) / 2)) }
 }
 
 private fun Modifier.divider(palette: Palette) = drawBehind {
@@ -421,7 +422,7 @@ private fun rowPolicy(columns: SongColumns, edges: IntArray) = MeasurePolicy { m
     layout(constraints.maxWidth, height) {
         for (index in placeables.indices) {
             val placeable = placeables[index] ?: continue
-            placeable.place(lefts[index], (height - placeable.height) / 2)
+            placeable.placeRelative(lefts[index], (height - placeable.height) / 2)
         }
     }
 }

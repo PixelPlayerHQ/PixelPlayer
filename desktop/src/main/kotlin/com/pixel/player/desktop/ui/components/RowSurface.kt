@@ -80,7 +80,7 @@ private class RowSurfaceNode(var state: RowState, var palette: Palette, var radi
         val bottom = if (state.joinsBelow) -round else BAR_INSET.toPx()
         drawRoundRect(
             palette[ColorRole.Primary],
-            Offset(BAR_START.toPx(), top),
+            Offset(fromStart(BAR_START.toPx(), width), top),
             Size(width, size.height - top - bottom),
             CornerRadius(round),
         )

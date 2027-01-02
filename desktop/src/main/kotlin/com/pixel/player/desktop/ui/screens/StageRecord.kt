@@ -52,6 +52,7 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.LeftToRight
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.PlayingTitle
@@ -205,8 +206,10 @@ private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, mo
     val track = playback.current
     Column(modifier) {
         Identity(app, track, playback.currentKey, sizes)
-        if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight))
-        Transport(app, playback, sizes, Modifier.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
+        LeftToRight {
+            if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight))
+            Transport(app, playback, sizes, Modifier.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
+        }
     }
 }
 

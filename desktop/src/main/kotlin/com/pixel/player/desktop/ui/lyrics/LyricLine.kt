@@ -54,6 +54,8 @@ import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.isMirrored
+import com.pixel.player.desktop.ui.components.mirrored
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -176,7 +178,7 @@ private class LyricLineNode(private var params: LyricLineElement) :
 
     private fun intrinsics(text: String, style: TextStyle, density: Density, direction: LayoutDirection) = ParagraphIntrinsics(
         text = text,
-        style = resolveDefaults(style, direction),
+        style = resolveDefaults(if (direction.isMirrored) style.mirrored() else style, direction),
         annotations = emptyList(),
         density = density,
         fontFamilyResolver = currentValueOf(LocalFontFamilyResolver),

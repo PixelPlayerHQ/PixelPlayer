@@ -37,6 +37,7 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.LeftToRight
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
@@ -64,11 +65,13 @@ fun MiniPlayerScreen(app: AppState) {
         ) {
             Identity(app, playback)
             val hasSong = playback.current != null
-            TransportGroup(
-                playback.isPlaying && hasSong, hasSong, MiniTransport,
-                app.player::previous, app::togglePlay, app.player::next, Modifier.align(Alignment.CenterHorizontally),
-            )
-            Progress(app, playback)
+            LeftToRight {
+                TransportGroup(
+                    playback.isPlaying && hasSong, hasSong, MiniTransport,
+                    app.player::previous, app::togglePlay, app.player::next, Modifier.align(Alignment.CenterHorizontally),
+                )
+                Progress(app, playback)
+            }
         }
     }
 }

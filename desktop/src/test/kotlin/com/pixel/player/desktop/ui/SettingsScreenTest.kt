@@ -27,10 +27,10 @@ class SettingsScreenTest {
         assertThat(app.settings.value.hasAlbumColors).isFalse()
         click(1200, 420)
         assertThat(app.settings.value.searchesLyrics).isTrue()
-        click(688, 498)
+        click(688, 554)
         assertThat(player.settings.value.replayGain).isEqualTo(ReplayGainMode.Off)
         // The end of the crossfade slider.
-        click(668, 442)
+        click(668, 498)
         assertThat(player.settings.value.crossfadeMs).isEqualTo(12_000)
         assertThat(app.navigator.current.screen).isEqualTo(Screen.Settings)
     }

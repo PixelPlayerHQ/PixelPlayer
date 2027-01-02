@@ -114,13 +114,14 @@ fun <T> Tabs(
             val width = shares?.let { (room * it[tab] / it.sum()).toInt() }
             measurable.measure(Constraints(width ?: 0, width ?: constraints.maxWidth, rowHeight, rowHeight))
         }
+        val whole = (placeables.sumOf { it.width + gap } - gap).coerceAtLeast(0)
         var x = 0
         placeables.forEachIndexed { tab, placeable ->
-            plate.lefts[tab] = x.toFloat()
+            plate.lefts[tab] = (if (layoutDirection.isMirrored) whole - x - placeable.width else x).toFloat()
             plate.widths[tab] = placeable.width.toFloat()
             x += placeable.width + gap
         }
-        layout((x - gap).coerceAtLeast(0), rowHeight) {
+        layout(whole, rowHeight) {
             placeables.forEachIndexed { tab, placeable -> placeable.place(plate.lefts[tab].toInt(), 0) }
         }
     }
@@ -179,8 +180,9 @@ private class TabPlate(count: Int, private var index: Int) {
         val chosen = chosen[tab].value
         val round = size.height / 2
         val outer = OUTER.toPx().coerceAtMost(round)
-        val start = lerp(if (tab == 0) outer else INNER.toPx(), round, chosen)
-        val end = lerp(if (tab == lefts.lastIndex) outer else INNER.toPx(), round, chosen)
+        val (leftmost, rightmost) = if (layoutDirection.isMirrored) lefts.lastIndex to 0 else 0 to lefts.lastIndex
+        val start = lerp(if (tab == leftmost) outer else INNER.toPx(), round, chosen)
+        val end = lerp(if (tab == rightmost) outer else INNER.toPx(), round, chosen)
         fun corner(rest: Float) = CornerRadius(lerp(rest, size.height * 0.28f, contact.press.coerceAtLeast(0f)))
         path.rewind()
         path.addRoundRect(

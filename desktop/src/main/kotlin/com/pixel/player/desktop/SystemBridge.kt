@@ -1,6 +1,7 @@
 package com.pixel.player.desktop
 
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.language.appLanguage
 import dev.nucleusframework.core.runtime.NativeLibraryLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,7 +15,8 @@ private object SystemBridge {
     @JvmStatic external fun isMotionReduced(): Boolean
     @JvmStatic external fun setIcon(path: ByteArray)
     @JvmStatic external fun hide(what: Int)
-    @JvmStatic external fun timeOfDay(ms: Long): ByteArray
+    @JvmStatic external fun languages(): ByteArray
+    @JvmStatic external fun timeOfDay(ms: Long, language: ByteArray): ByteArray
     @JvmStatic external fun chooseFolder(message: ByteArray): ByteArray?
     @JvmStatic external fun choosePlaylist(message: ByteArray): ByteArray?
     @JvmStatic external fun choosePlaylistTarget(name: ByteArray): ByteArray?
@@ -31,8 +33,11 @@ internal fun hideApp() = SystemBridge.hide(0)
 internal fun hideOtherApps() = SystemBridge.hide(1)
 internal fun showAllApps() = SystemBridge.hide(2)
 
-/** "23:40" or "11:40 PM", as the system shows it. [timeMs] counts from 1970. */
-internal fun timeOfDay(timeMs: Long): String = SystemBridge.timeOfDay(timeMs).decodeToString()
+/** The languages that macOS prefers for this app, as tags, the first one first. */
+internal fun systemLanguages(): List<String> = SystemBridge.languages().decodeToString().split('\n')
+
+/** "23:40" or "11:40 PM" in the language of the app, with 12 or 24 hours as the system has them. [timeMs] counts from 1970. */
+internal fun timeOfDay(timeMs: Long): String = SystemBridge.timeOfDay(timeMs, appLanguage.tag.encodeToByteArray()).decodeToString()
 
 /** The system's dialog for an M3U file to read. Null when it was cancelled. */
 suspend fun pickPlaylist(): String? = withContext(Dispatchers.IO) {

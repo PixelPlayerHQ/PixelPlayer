@@ -64,7 +64,8 @@ fun PlayingTitle(
 ) {
     val layers = LocalSystemLayers.current
     val measurer = rememberTextMeasurer(cacheSize = 1)
-    val title = remember(songKey, text, style, rank) { TitleState(rank) }
+    val textStyle = style.forWindow()
+    val title = remember(songKey, text, textStyle, rank) { TitleState(rank) }
     val cut = remember { CutNames() }
     val interactions = remember { MutableInteractionSource() }
     val isHovered by interactions.collectIsHoveredAsState()
@@ -85,7 +86,7 @@ fun PlayingTitle(
         clock,
         look = {
             val isFirst = layers?.titles?.none { it !== title && it.rank > rank } == true
-            if (title.isCut && !title.isDone && clock.isRunning && !Motion.isReduced && isFirst) TitleLook(text, style, color(), title) else null
+            if (title.isCut && !title.isDone && clock.isRunning && !Motion.isReduced && isFirst) TitleLook(text, textStyle, color(), title) else null
         },
         settleMs = HOLD_MS,
         isClocked = false,
@@ -93,7 +94,7 @@ fun PlayingTitle(
     BasicText(
         text,
         modifier.hoverable(interactions).tooltip { cut.text }.then(handover.modifier(outset = 0)),
-        style,
+        textStyle,
         onTextLayout = {
             title.isCut = it.hasVisualOverflow
             cut[0] = if (it.hasVisualOverflow) text else null

@@ -33,6 +33,7 @@ import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.LeftToRight
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.Switch
@@ -57,12 +58,14 @@ fun EqualizerScreen(app: AppState) {
             PowerSwitch(equalizer.isEnabled) { app.player.setEqualizer(equalizer.copy(isEnabled = !equalizer.isEnabled)) }
         }
         PresetRow(app, equalizer)
-        Mixer(
-            equalizer,
-            width - inset * 2,
-            onChange = app.player::setEqualizer,
-            Modifier.weight(1f).fillMaxWidth().padding(top = (window.height * 0.06f).coerceIn(26.dp, 78.dp)),
-        )
+        LeftToRight {
+            Mixer(
+                equalizer,
+                width - inset * 2,
+                onChange = app.player::setEqualizer,
+                Modifier.weight(1f).fillMaxWidth().padding(top = (window.height * 0.06f).coerceIn(26.dp, 78.dp)),
+            )
+        }
         Label(
             Strings.FrequencyUnit,
             Type.Summary,
@@ -132,12 +135,21 @@ private fun PowerSwitch(isOn: Boolean, onToggle: () -> Unit) {
 }
 
 /** The presets of the design. Every one leaves enough headroom for the bands it raises. */
-private enum class MixerPreset(val label: String, private val preamp: Int, private vararg val bands: Int) {
-    Flat("Flat", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
-    BassBoost("Bass boost", -5, 5, 4, 3, 1, 0, 0, 0, 0, 0, 0),
-    Acoustic("Acoustic", -3, 2, 3, 2, 0, -1, 1, 3, 4, 3, 2),
-    Rock("Rock", -4, 4, 3, 1, -1, -2, 0, 2, 3, 4, 4),
-    Vocal("Vocal", -4, -2, -1, 0, 2, 3, 4, 3, 1, 0, -1);
+private enum class MixerPreset(private val preamp: Int, private vararg val bands: Int) {
+    Flat(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    BassBoost(-5, 5, 4, 3, 1, 0, 0, 0, 0, 0, 0),
+    Acoustic(-3, 2, 3, 2, 0, -1, 1, 3, 4, 3, 2),
+    Rock(-4, 4, 3, 1, -1, -2, 0, 2, 3, 4, 4),
+    Vocal(-4, -2, -1, 0, 2, 3, 4, 3, 1, 0, -1);
+
+    val label
+        get() = when (this) {
+            Flat -> Strings.FlatPreset
+            BassBoost -> Strings.BassBoostPreset
+            Acoustic -> Strings.AcousticPreset
+            Rock -> Strings.RockPreset
+            Vocal -> Strings.VocalPreset
+        }
 
     private val levels = bands.map { it.toFloat() }
 

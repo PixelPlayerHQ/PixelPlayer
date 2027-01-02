@@ -45,6 +45,7 @@ import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.LeftToRight
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PlayingTitle
@@ -80,8 +81,10 @@ fun TransportBar(app: AppState, modifier: Modifier = Modifier) {
             Modifier.width(center),
             verticalArrangement = Arrangement.spacedBy(if (metrics.isNarrow || metrics.isShort) 3.dp else 7.dp),
         ) {
-            TransportButtons(app, playback, Modifier.align(Alignment.CenterHorizontally))
-            Progress(app, playback)
+            LeftToRight {
+                TransportButtons(app, playback, Modifier.align(Alignment.CenterHorizontally))
+                Progress(app, playback)
+            }
         }
         Box(Modifier.weight(1f), Alignment.CenterEnd) { AudioControls(app, playback) }
     }

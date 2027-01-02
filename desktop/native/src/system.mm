@@ -66,12 +66,16 @@ SYSTEM(void, hide)(JNIEnv *, jclass, jint what) {
   });
 }
 
-/** The time of day at [ms] since 1970, with 12 or 24 hours as the system shows it. */
-SYSTEM(jbyteArray, timeOfDay)(JNIEnv *env, jclass, jlong ms) {
-  NSString *time = [NSDateFormatter localizedStringFromDate:[NSDate dateWithTimeIntervalSince1970:static_cast<double>(ms) / 1000]
-                                                  dateStyle:NSDateFormatterNoStyle
-                                                  timeStyle:NSDateFormatterShortStyle];
-  return bytes(env, time);
+/** The languages for this app in the order of the system settings, one in each line. */
+SYSTEM(jbyteArray, languages)(JNIEnv *env, jclass) { return bytes(env, [NSLocale.preferredLanguages componentsJoinedByString:@"\n"]); }
+
+/** The time of day at [ms] since 1970 in [language], with 12 or 24 hours as the system shows it and the figures of the app. */
+SYSTEM(jbyteArray, timeOfDay)(JNIEnv *env, jclass, jlong ms, jbyteArray language) {
+  NSString *hours = [NSDateFormatter dateFormatFromTemplate:@"j" options:0 locale:NSLocale.currentLocale];
+  NSDateFormatter *formatter = [NSDateFormatter new];
+  formatter.locale = [NSLocale localeWithLocaleIdentifier:[text(env, language) stringByAppendingString:@"@numbers=latn"]];
+  [formatter setLocalizedDateFormatFromTemplate:[hours containsString:@"a"] ? @"hmm" : @"Hmm"];
+  return bytes(env, [formatter stringFromDate:[NSDate dateWithTimeIntervalSince1970:static_cast<double>(ms) / 1000]]);
 }
 
 /** The system's dialog for one folder, with [message] above it. Null when it was cancelled. Not on the main thread, which shows it. */

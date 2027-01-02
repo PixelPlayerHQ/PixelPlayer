@@ -31,7 +31,7 @@ data class UiSettings(
     /** False keeps the colours of the app whatever plays. */
     val hasAlbumColors: Boolean = true,
     val motion: MotionChoice = MotionChoice.System,
-    /** A language tag such as "de". Null follows the system. Nothing reads it before there are translations. */
+    /** The tag of a [com.pixel.player.desktop.ui.language.Language]. Null follows the system. */
     val language: String? = null,
     /** Looks for missing lyrics at LRCLIB, which gets to know the names of the songs. */
     val searchesLyrics: Boolean = false,

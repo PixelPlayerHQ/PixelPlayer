@@ -19,7 +19,7 @@ fun Label(
     modifier: Modifier = Modifier,
     maxLines: Int = 1,
 ) {
-    BasicText(text, modifier, style, overflow = TextOverflow.Ellipsis, maxLines = maxLines, color = color)
+    BasicText(text, modifier, style.forWindow(), overflow = TextOverflow.Ellipsis, maxLines = maxLines, color = color)
 }
 
 @Composable
@@ -48,7 +48,7 @@ fun NameLabel(
     BasicText(
         text,
         modifier,
-        style,
+        style.forWindow(),
         onTextLayout = { cut[place] = if (it.hasVisualOverflow) text else null },
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,

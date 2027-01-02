@@ -161,7 +161,7 @@ private fun MenuSurface(menu: Menus.Menu, onDismiss: () -> Unit) {
                 val placeable = measurable.measure(
                     constraints.copy(minWidth = 0, minHeight = 0, maxHeight = constraints.maxHeight * 9 / 10),
                 )
-                val x = menu.anchor.left.roundToInt()
+                val x = (if (layoutDirection.isMirrored) menu.anchor.right.roundToInt() - placeable.width else menu.anchor.left.roundToInt())
                     .coerceIn(margin, (constraints.maxWidth - placeable.width - margin).coerceAtLeast(margin))
                 val below = menu.anchor.bottom.roundToInt() + gap
                 val fitsBelow = below + placeable.height + margin <= constraints.maxHeight

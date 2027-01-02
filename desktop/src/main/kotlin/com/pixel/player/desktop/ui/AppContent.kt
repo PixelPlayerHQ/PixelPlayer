@@ -20,9 +20,11 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import com.pixel.player.desktop.server.serverId
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.ColorSeed
@@ -37,6 +39,7 @@ import com.pixel.player.desktop.ui.components.LocalTooltips
 import com.pixel.player.desktop.ui.components.MenuHost
 import com.pixel.player.desktop.ui.components.NoticeHost
 import com.pixel.player.desktop.ui.components.TooltipHost
+import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
 import com.pixel.player.desktop.ui.servers.ServerDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
@@ -74,6 +77,7 @@ fun AppTheme(app: AppState, colors: PlayerColors = playingColors(app), content: 
             LocalCovers provides app.covers,
             LocalMenus provides app.menus,
             LocalTooltips provides app.tooltips,
+            LocalLayoutDirection provides if (appLanguage.isRightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr,
             content = content,
         )
     }

@@ -22,6 +22,8 @@ import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Notices
 import com.pixel.player.desktop.ui.components.TextEditor
 import com.pixel.player.desktop.ui.components.Tooltips
+import com.pixel.player.desktop.ui.language.Language
+import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.lyrics.LyricsSearch
 import com.pixel.player.desktop.ui.playlists.PlaylistActions
 import com.pixel.player.desktop.ui.servers.ServerActions
@@ -54,6 +56,8 @@ class AppState(
     val showInFinder: (path: String) -> Unit,
     pickPlaylist: suspend () -> String?,
     pickPlaylistTarget: suspend (name: String) -> String?,
+    /** Language tags such as "tr-TR", the preferred one first. */
+    private val systemLanguages: () -> List<String> = { emptyList() },
 ) {
     val navigator = Navigator()
     val selection = Selection()
@@ -114,6 +118,12 @@ class AppState(
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
     fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null || drag.dragged != null || tooltips.covers(place)
 
+    /** Null follows the system. */
+    fun speak(language: Language?) {
+        settings.update { copy(language = language?.tag) }
+        appLanguage = language ?: Language.preferred(systemLanguages())
+    }
+
     /** "Reduce motion" of the system, which [MotionChoice.System] follows. */
     var isSystemMotionReduced: Boolean by mutableStateOf(false)
 
@@ -166,6 +176,7 @@ class AppState(
     }
 
     init {
+        appLanguage = Language.of(settings.value.language) ?: Language.preferred(systemLanguages())
         scope.launch {
             player.state.map { it.current?.id }.distinctUntilChanged().collect { if (lyricsSearch?.track?.id != it) closeLyricsSearch() }
         }

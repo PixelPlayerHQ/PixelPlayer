@@ -171,6 +171,7 @@ private data class PassingElement(val passenger: Passenger<*>, val isLeaving: Bo
 private class PassingNode(var passenger: Passenger<*>, var isLeaving: Boolean) : Modifier.Node(), LayoutModifierNode, PointerInputModifierNode {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
         val placeable = measurable.measure(constraints)
+        val forward = if (layoutDirection.isMirrored) -1 else 1
         return layout(placeable.width, placeable.height) {
             val passenger = passenger
             if (passenger.away.value == 0f && passenger.light.value == 1f) {
@@ -179,7 +180,7 @@ private class PassingNode(var passenger: Passenger<*>, var isLeaving: Boolean) :
                 placeable.placeWithLayer(0, 0) {
                     val passage = passenger.passage
                     alpha = passenger.light.value
-                    translationX = (passage?.x ?: 0.dp).toPx() * passenger.away.value
+                    translationX = (passage?.x ?: 0.dp).toPx() * passenger.away.value * forward
                     translationY = (passage?.y ?: 0.dp).toPx() * passenger.away.value
                 }
             }

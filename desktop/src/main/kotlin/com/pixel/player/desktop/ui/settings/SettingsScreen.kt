@@ -43,6 +43,7 @@ import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.components.tooltip
+import com.pixel.player.desktop.ui.language.Language
 import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.sectionSize
 import com.pixel.player.desktop.ui.shell.outputMenu
@@ -127,10 +128,21 @@ private fun AppearanceSection(app: AppState) {
                 )
             }
         }
+        SettingsRow(Strings.Language, height = TALL_ROW) {
+            val anchor = rememberAnchor()
+            val chosen = Language.of(settings.language)
+            ChoiceButton(chosen?.label ?: Strings.FollowSystem, anchor.modifier) {
+                app.menus.open(
+                    anchor.bounds,
+                    listOf(MenuEntry.Item(Strings.FollowSystem, isChecked = chosen == null) { app.speak(null) }, MenuEntry.Divider) +
+                        Language.entries.map { MenuEntry.Item(it.label, isChecked = it == chosen) { app.speak(it) } },
+                )
+            }
+        }
     })
 }
 
-private val Themes = listOf(
+private val Themes get() = listOf(
     Appearance.System to Strings.FollowSystem,
     Appearance.Light to Strings.LightTheme,
     Appearance.Dark to Strings.DarkTheme,

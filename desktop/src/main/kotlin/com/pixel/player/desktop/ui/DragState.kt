@@ -22,6 +22,7 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.isMirrored
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlin.math.roundToInt
 
@@ -49,9 +50,9 @@ interface DropTarget {
 
     /**
      * Where the label of the drag ends, halfway down, in root coordinates, so that it covers nothing
-     * here. Read when the label is placed. Null leaves it at the pointer.
+     * here. In a mirrored window that is its left edge. Read when the label is placed. Null leaves it at the pointer.
      */
-    fun labelEnd(density: Density): Offset? = null
+    fun labelEdge(density: Density, isMirrored: Boolean): Offset? = null
 }
 
 /** The one drag of the window. Escape and a drop outside of every target cancel it. */
@@ -67,7 +68,7 @@ class DragState {
     private val targets = ArrayList<DropTarget>()
     private var target: DropTarget? by mutableStateOf(null)
 
-    internal fun labelEnd(density: Density): Offset? = target?.labelEnd(density)
+    internal fun labelEdge(density: Density, isMirrored: Boolean): Offset? = target?.labelEdge(density, isMirrored)
 
     fun register(target: DropTarget) {
         targets += target
@@ -113,19 +114,22 @@ fun DragLabel(drag: DragState) {
     val palette = LocalPalette.current
     Box(
         Modifier
-            .layout { measurable, _ ->
+            .layout { measurable, constraints ->
                 val placeable = measurable.measure(Constraints(maxWidth = 260.dp.roundToPx()))
-                layout(placeable.width, placeable.height) {
+                layout(constraints.maxWidth, constraints.maxHeight) {
                     val position = drag.position
                     if (!position.isSpecified) return@layout
-                    val end = drag.labelEnd(this)
-                    if (end == null) {
+                    val edge = drag.labelEdge(this, layoutDirection.isMirrored)
+                    if (edge == null) {
                         placeable.place(position.x.roundToInt() + 14.dp.roundToPx(), position.y.roundToInt() + 10.dp.roundToPx())
                     } else {
-                        placeable.place(
-                            (end.x.roundToInt() - placeable.width).coerceAtLeast(8.dp.roundToPx()),
-                            (end.y - placeable.height / 2f).roundToInt(),
-                        )
+                        val margin = 8.dp.roundToPx()
+                        val x = if (layoutDirection.isMirrored) {
+                            edge.x.roundToInt().coerceAtMost(constraints.maxWidth - placeable.width - margin)
+                        } else {
+                            (edge.x.roundToInt() - placeable.width).coerceAtLeast(margin)
+                        }
+                        placeable.place(x, (edge.y - placeable.height / 2f).roundToInt())
                     }
                 }
             }

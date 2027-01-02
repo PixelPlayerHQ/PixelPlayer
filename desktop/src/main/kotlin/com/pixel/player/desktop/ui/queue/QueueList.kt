@@ -317,11 +317,12 @@ private class QueueDrop(
         return y.toFloat().coerceIn(half, anchor.bounds.height - half)
     }
 
-    /** To the left of the panel, at the height of the line. */
-    override fun labelEnd(density: Density): Offset? {
+    /** Beside the panel, over the library, at the height of the line. */
+    override fun labelEdge(density: Density, isMirrored: Boolean): Offset? {
         val y = lineY(density) ?: return null
         val bounds = anchor.bounds
-        return Offset(bounds.left - with(density) { LABEL_DISTANCE.toPx() }, bounds.top + y)
+        val distance = with(density) { LABEL_DISTANCE.toPx() }
+        return Offset(if (isMirrored) bounds.right + distance else bounds.left - distance, bounds.top + y)
     }
 
     private companion object {

@@ -28,7 +28,7 @@ import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 
 /**
- * A thumb at the right edge of a list whose rows all have the same height. Like the ones of the
+ * A thumb at the end edge of a list whose rows all have the same height. Like the ones of the
  * system it shows up while the list scrolls or the pointer is over it, and can be dragged.
  */
 @Composable
@@ -70,7 +70,7 @@ fun ListScrollbar(list: LazyListState, modifier: Modifier = Modifier) {
                 val width = 6.dp.toPx()
                 drawRoundRect(
                     palette[ColorRole.Muted],
-                    Offset(size.width - width - 1.dp.toPx(), thumb.start),
+                    Offset(fromStart(size.width - width - 1.dp.toPx(), width), thumb.start),
                     Size(width, thumb.length),
                     CornerRadius(width / 2),
                     alpha = shown * 0.6f,

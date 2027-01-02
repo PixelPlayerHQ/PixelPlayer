@@ -52,14 +52,16 @@ import com.pixel.player.desktop.ui.playlists.playlistPlace
 import com.pixel.player.desktop.ui.playlists.sidebarPlaylists
 import kotlinx.coroutines.flow.first
 
-private class Destination(val screen: Screen, val glyph: Glyph, val text: String)
+private class Destination(val screen: Screen, val glyph: Glyph, private val name: () -> String) {
+    val text get() = name()
+}
 
 private val Destinations = listOf(
-    Destination(Screen.Songs, Glyph.Songs, Strings.Songs),
-    Destination(Screen.Albums, Glyph.Albums, Strings.Albums),
-    Destination(Screen.Artists, Glyph.Artists, Strings.Artists),
-    Destination(Screen.Folder(null), Glyph.Folders, Strings.Folders),
-    Destination(Screen.Favorites, Glyph.Heart, Strings.Favorites),
+    Destination(Screen.Songs, Glyph.Songs) { Strings.Songs },
+    Destination(Screen.Albums, Glyph.Albums) { Strings.Albums },
+    Destination(Screen.Artists, Glyph.Artists) { Strings.Artists },
+    Destination(Screen.Folder(null), Glyph.Folders) { Strings.Folders },
+    Destination(Screen.Favorites, Glyph.Heart) { Strings.Favorites },
 )
 
 /** The entry of the sidebar that [screen] belongs to. */

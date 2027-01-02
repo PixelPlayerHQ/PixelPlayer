@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import com.pixel.player.desktop.ui.language.appLanguage
 import dev.nucleusframework.launcher.macos.DockMenuItem
 import dev.nucleusframework.launcher.macos.DockMenuListener
 import dev.nucleusframework.launcher.macos.MacOsDockMenu
@@ -29,7 +30,7 @@ fun DockMenu(app: AppState) {
             MacOsDockMenu.listener = null
         }
     }
-    LaunchedEffect(playback.isPlaying, hasSong, canPlay) {
+    LaunchedEffect(playback.isPlaying, hasSong, canPlay, appLanguage) {
         MacOsDockMenu.setDockMenu(
             listOf(
                 DockMenuItem(PLAY, if (playback.isPlaying) Strings.Pause else Strings.Play, canPlay),

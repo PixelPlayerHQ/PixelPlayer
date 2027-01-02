@@ -56,7 +56,9 @@ import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.TextInput
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
+import com.pixel.player.desktop.ui.components.isMirrored
 import com.pixel.player.desktop.ui.components.popupSurface
+import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.screens.SHADE_ALPHA
 import com.pixel.player.desktop.ui.screens.producer
 import kotlin.math.roundToInt
@@ -101,12 +103,12 @@ fun SleepPopover(app: AppState) {
     }
 }
 
-/** Ends at the right edge of [anchor], above it if there is room, and always inside the window. */
+/** Ends where [anchor] does, above it if there is room, and always inside the window. */
 private fun Modifier.above(anchor: Rect) = layout { measurable, constraints ->
     val margin = 8.dp.roundToPx()
     val gap = 7.dp.roundToPx()
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-    val x = (anchor.right.roundToInt() - placeable.width).coerceIn(margin, (constraints.maxWidth - placeable.width - margin).coerceAtLeast(margin))
+    val x = (if (layoutDirection.isMirrored) anchor.left.roundToInt() else anchor.right.roundToInt() - placeable.width).coerceIn(margin, (constraints.maxWidth - placeable.width - margin).coerceAtLeast(margin))
     val over = anchor.top.roundToInt() - placeable.height - gap
     val y = if (over >= margin) over else anchor.bottom.roundToInt() + gap
     layout(constraints.maxWidth, constraints.maxHeight) {
@@ -216,7 +218,7 @@ private fun Remaining(timer: SleepTimer) {
                 }
             }
             val minutes = ((leftMs + MINUTE_MS - 1) / MINUTE_MS).coerceAtLeast(1)
-            val end = remember(timer) { timeOfDay(timer.timeMs) }
+            val end = remember(timer, appLanguage) { timeOfDay(timer.timeMs) }
             Strings.sleepsIn(minutes.toInt(), end)
         }
     }

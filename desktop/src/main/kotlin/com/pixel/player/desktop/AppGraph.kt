@@ -34,7 +34,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     private val settings = SettingsStore(dataFolder.resolve("window.json"), scope)
     private val systemCover = SystemCover(library.covers, dataFolder.resolve("now-playing"))
 
-    val app = AppState(player, library, library.covers, settings, OnlineLyrics(dataFolder.resolve("lyrics"), SystemHttp), scope, ::pickMusicFolder, ::showInFinder, ::pickPlaylist, ::pickPlaylistTarget)
+    val app = AppState(player, library, library.covers, settings, OnlineLyrics(dataFolder.resolve("lyrics"), SystemHttp), scope, ::pickMusicFolder, ::showInFinder, ::pickPlaylist, ::pickPlaylistTarget, ::systemLanguages)
 
     /** Not in a silent trial run: it would take Now Playing and the media keys from what really plays. */
     private val systemMedia = if (System.getenv("PIXELPLAYER_AUDIO") == "null") {

@@ -54,6 +54,7 @@ internal object CzechTexts : Texts() {
 
     override val Queue get() = "Fronta"
     override val Lyrics get() = "Text skladby"
+    override val LyricsTab get() = "Text"
     override val ClosePanel get() = "Zavřít panel"
     override val UpNext get() = "Další v pořadí"
     override val QueueOptions get() = "Možnosti fronty"
@@ -236,7 +237,7 @@ internal object CzechTexts : Texts() {
     override val EqualizerPreset get() = "Předvolba ekvalizéru"
     override val CustomPreset get() = "Vlastní"
     override val Reset get() = "Obnovit"
-    override val Preamp get() = "Předzesílení"
+    override val Preamp get() = "Předzes."
     override val FrequencyUnit get() = "Frekvence (Hz)"
     override val FlatPreset get() = "Rovné"
     override val BassBoostPreset get() = "Zesílení basů"

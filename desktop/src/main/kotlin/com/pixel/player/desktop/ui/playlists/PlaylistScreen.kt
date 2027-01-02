@@ -47,6 +47,7 @@ import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Cover
+import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -206,23 +207,24 @@ private fun ListHero(
                 Label("·", FactsDot, ColorRole.StageSub)
                 Label(Strings.length(remember(tracks) { tracks.sumOf { it.durationMs } }), HeroFacts, ColorRole.StageSub)
             }
-            Row(
+            FittingRow(
+                steps = 2,
                 Modifier.padding(top = if (metrics.isShort) 14.dp else if (isNarrow) 16.dp else 25.dp),
                 Arrangement.spacedBy(7.dp),
-                Alignment.CenterVertically,
-            ) {
+            ) { shrunk ->
                 val padding = if (isNarrow) 12.dp else 17.dp
                 PillButton(
                     Strings.PlayAll, { app.play(tracks, 0, name) }, ColorRole.OnPrimary.producer(),
                     glyph = Glyph.Play, fill = ColorRole.Primary.producer(), padding = padding,
                 )
-                ShrinkingButton(Strings.Shuffle, Glyph.Shuffle, isVeryNarrow, ColorRole.OnAccent, ColorRole.Accent.producer(), padding) {
+                ShrinkingButton(Strings.Shuffle, Glyph.Shuffle, isVeryNarrow || shrunk > 1, ColorRole.OnAccent, ColorRole.Accent.producer(), padding) {
                     app.playShuffled(tracks, name)
                 }
                 if (onAddSongs != null) {
+                    val isSmall = isVeryNarrow || shrunk > 0
                     ShrinkingButton(
-                        Strings.AddSongs, Glyph.Add, isVeryNarrow, ColorRole.StageText, ColorRole.Ink.producer(SHADE_ALPHA), padding,
-                        Modifier.padding(start = if (isVeryNarrow) 0.dp else 5.dp), onAddSongs,
+                        Strings.AddSongs, Glyph.Add, isSmall, ColorRole.StageText, ColorRole.Ink.producer(SHADE_ALPHA), padding,
+                        Modifier.padding(start = if (isSmall) 0.dp else 5.dp), onAddSongs,
                     )
                 }
                 ListMenuButton(app, menu, ColorRole.StageText, ColorRole.StageButton)

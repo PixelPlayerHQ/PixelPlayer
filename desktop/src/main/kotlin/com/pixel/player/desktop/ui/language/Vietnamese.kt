@@ -184,7 +184,7 @@ internal object VietnameseTexts : Texts() {
     override val LeveledByAlbum get() = "Theo album"
 
     override val MusicFolders get() = "Thư mục nhạc"
-    override val ThisMac get() = "Máy Mac này"
+    override val ThisMac get() = "Mac này"
     override val AddMusicFolder get() = "Thêm thư mục nhạc"
     override val ScanAgain get() = "Tìm bài hát mới"
     override val Settings get() = "Cài đặt"
@@ -236,7 +236,7 @@ internal object VietnameseTexts : Texts() {
     override val EqualizerPreset get() = "Cài đặt sẵn bộ chỉnh âm"
     override val CustomPreset get() = "Tùy chỉnh"
     override val Reset get() = "Đặt lại"
-    override val Preamp get() = "Tiền khuếch đại"
+    override val Preamp get() = "Preamp"
     override val FrequencyUnit get() = "Tần số (Hz)"
     override val FlatPreset get() = "Phẳng"
     override val BassBoostPreset get() = "Tăng âm trầm"

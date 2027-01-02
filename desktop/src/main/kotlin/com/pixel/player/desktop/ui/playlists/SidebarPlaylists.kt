@@ -100,7 +100,7 @@ private fun PlaylistsHeading(app: AppState) {
         Alignment.CenterVertically,
     ) {
         if (!metrics.isCollapsed) {
-            Label(Strings.Playlists, Type.SidebarHeading, ColorRole.Muted, Modifier.words().semantics { heading() })
+            Label(Strings.Playlists, Type.SidebarHeading, ColorRole.Muted, Modifier.weight(1f).words().semantics { heading() })
         }
         IconButton(Glyph.Add, Strings.NewPlaylist, { app.playlists.startNew() }, size = DpSize(30.dp, 30.dp), iconSize = 19.dp, color = ColorRole.Muted.producer())
     }

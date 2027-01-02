@@ -16,6 +16,7 @@ import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Tooltips
+import com.pixel.player.desktop.ui.language.appLanguage
 import com.pixel.player.desktop.ui.settings.License
 import kotlinx.coroutines.flow.update
 
@@ -235,6 +236,11 @@ val Shots = listOf(
         settle()
         click(690, 327)
     },
+    Shot("settings-language") {
+        showSettings()
+        settle()
+        click(if (width > 1000) 690 else 840, 380)
+    },
     Shot("about") { open(Screen.About) },
     Shot("license") { open(Screen.LicenseText(License.Lgpl21, Strings.copyright("FFmpeg", "The FFmpeg developers"))) },
     Shot("playlist") { open(Screen.Playlist(LATE_NIGHT)) },
@@ -412,7 +418,7 @@ private fun Stage.dragRange(x: Int = 1100, y: Int = 540) {
 private fun Mini(app: AppState) {
     remember { app.openMini() }
     AppContent(app)
-    TrafficLights(WindowMetrics.TrafficLights.height / 2)
+    TrafficLights(WindowMetrics.TrafficLights.height / 2, isMirrored = appLanguage.isRightToLeft)
 }
 
 /** Lines of the wheel from the first albums to the ones with long names and no covers. */

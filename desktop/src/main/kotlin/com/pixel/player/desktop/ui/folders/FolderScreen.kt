@@ -60,6 +60,7 @@ import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Feedback
+import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -329,17 +330,17 @@ private fun FolderSongs(app: AppState, name: String, content: FolderContent, mod
     val settings = app.settings.value
     val width = LocalContentWidth.current
     Column(modifier) {
-        Row(
+        FittingRow(
+            steps = 2,
             Modifier.fillMaxWidth().height(63.dp).padding(horizontal = if (width < 860.dp) 20.dp else 28.dp),
             Arrangement.spacedBy(8.dp),
-            Alignment.CenterVertically,
-        ) {
+        ) { shrunk ->
             Row(Modifier.weight(1f), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
                 Label(Strings.Songs, Type.Section.copy(fontSize = 26.sp), ColorRole.Ink, Modifier.semantics { heading() })
                 Label(Strings.songs(tracks.size), Type.Summary, ColorRole.Muted, Modifier.padding(top = 7.dp))
             }
-            PlayAllButton { app.play(tracks, 0, name) }
-            ShuffleButton { app.playShuffled(tracks, name) }
+            PlayAllButton(isSmall = shrunk > 1) { app.play(tracks, 0, name) }
+            ShuffleButton(isSmall = shrunk > 0) { app.playShuffled(tracks, name) }
         }
         val digits = tracks.size.toString().length
         val columns = remember(width, metrics, digits, settings.showsAlbum, settings.showsYear, settings.showsFormat) {

@@ -49,6 +49,7 @@ import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.CoverPlace
 import com.pixel.player.desktop.ui.components.FadingCover
+import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
@@ -224,17 +225,18 @@ private fun PanelTools(app: AppState, tab: PanelTab, overPhoto: () -> Float) {
     val shade = ColorProducer { palette[ColorRole.Ink].copy(alpha = SHADE_ALPHA) }
     val ink = ColorRole.Ink.producer()
     val inset = if (isNarrow) 10.dp else 15.dp
-    Row(
+    FittingRow(
+        steps = 1,
         Modifier.fillMaxWidth().padding(start = inset, end = inset, top = if (isNarrow) 10.dp else 14.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
+        Arrangement.SpaceBetween,
+    ) { shrunk ->
         Tabs(
             PanelTabs,
             tab,
             app::showPanel,
-            rememberTooltipObstacle().modifier,
+            rememberTooltipObstacle().modifier.weight(1f, fill = false).padding(end = 4.dp),
             overPhoto = overPhoto,
-            padding = if (isNarrow) 12.dp else 16.dp,
+            padding = if (shrunk > 0) 8.dp else if (isNarrow) 12.dp else 16.dp,
             quietFill = shade,
             quietColor = ink,
         )
@@ -251,7 +253,7 @@ private fun PanelTools(app: AppState, tab: PanelTab, overPhoto: () -> Float) {
     }
 }
 
-private val PanelTabs get() = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.Lyrics)
+private val PanelTabs get() = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics to Strings.LyricsTab)
 private const val SHADE_ALPHA = 0.08f
 
 @Composable

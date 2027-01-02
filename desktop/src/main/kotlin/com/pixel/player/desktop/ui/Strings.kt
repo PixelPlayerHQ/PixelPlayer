@@ -76,6 +76,9 @@ open class Texts {
 
     open val Queue get() = "Queue"
     open val Lyrics get() = "Lyrics"
+
+    /** The same beside the queue, where there is little room. */
+    open val LyricsTab get() = Lyrics
     open val ClosePanel get() = "Close panel"
     open val UpNext get() = "Up next"
     open val QueueOptions get() = "Queue options"

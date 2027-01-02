@@ -213,7 +213,7 @@ internal object FrenchTexts : Texts() {
 
     override val ChooseFolder get() = "Choisir un dossier"
     override val ChooseFolderTitle get() = "Choisissez votre dossier de musique"
-    override val FirstRunTitle get() = "Choisissez votre\ndossier de musique"
+    override val FirstRunTitle get() = "Choisissez\nvotre dossier"
     override val FirstRunText get() = "Ajoutez un dossier de ce Mac.\nVos fichiers restent où ils sont."
     override val DropHint get() = "Ou déposez un dossier dans cette fenêtre"
     override val DropFoldersOnly get() = "Déposez un dossier plutôt que des fichiers isolés."

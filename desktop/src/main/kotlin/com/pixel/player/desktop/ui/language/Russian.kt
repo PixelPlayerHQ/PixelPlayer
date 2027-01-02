@@ -54,6 +54,7 @@ internal object RussianTexts : Texts() {
 
     override val Queue get() = "Очередь"
     override val Lyrics get() = "Текст песни"
+    override val LyricsTab get() = "Текст"
     override val ClosePanel get() = "Закрыть панель"
     override val UpNext get() = "Далее"
     override val QueueOptions get() = "Действия с очередью"
@@ -237,7 +238,7 @@ internal object RussianTexts : Texts() {
     override val EqualizerPreset get() = "Пресет эквалайзера"
     override val CustomPreset get() = "Свой"
     override val Reset get() = "Сбросить"
-    override val Preamp get() = "Предусилитель"
+    override val Preamp get() = "Преамп"
     override val FrequencyUnit get() = "Частота (Гц)"
     override val FlatPreset get() = "Ровный"
     override val BassBoostPreset get() = "Усиление басов"

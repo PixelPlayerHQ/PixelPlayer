@@ -41,6 +41,7 @@ import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Feedback
+import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -256,17 +257,17 @@ private fun SourceButton(app: AppState) {
         return
     }
     val color = ColorRole.Text.producer()
-    Row(
+    FittingRow(
+        steps = 1,
         anchor.modifier
             .height(38.dp)
             .control(open, color)
             .padding(start = if (metrics.isMedium) 8.dp else 10.dp, end = 3.dp),
-        horizontalArrangement = Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+        Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 7.dp),
+    ) { shrunk ->
         Icon(glyph, 20.dp, color)
         Label(server?.name ?: Strings.ThisMac, Type.Button, color, Modifier.weight(1f, fill = false).words())
-        Icon(Glyph.Down, 16.dp, color)
+        if (shrunk == 0) Icon(Glyph.Down, 16.dp, color)
     }
 }
 

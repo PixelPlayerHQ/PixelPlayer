@@ -213,7 +213,7 @@ internal object ItalianTexts : Texts() {
 
     override val ChooseFolder get() = "Scegli cartella"
     override val ChooseFolderTitle get() = "Scegli la tua cartella musicale"
-    override val FirstRunTitle get() = "Scegli la tua\ncartella musicale"
+    override val FirstRunTitle get() = "Scegli dove è\nla tua musica"
     override val FirstRunText get() = "Aggiungi una cartella di questo Mac.\nI tuoi file restano dove sono."
     override val DropHint get() = "Oppure rilascia una cartella in questa finestra"
     override val DropFoldersOnly get() = "Rilascia una cartella, non singoli file."

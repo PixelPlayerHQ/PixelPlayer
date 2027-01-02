@@ -72,7 +72,7 @@ fun AlbumsScreen(app: AppState) {
     val settings = app.settings.value
     val sorted = remember(albums, settings.albumSort) { albums.sortedFor(settings.albumSort) }
     Column(Modifier.fillMaxSize()) {
-        ScreenHeading(Strings.Albums, Strings.albums(albums.size)) { AlbumActions(app, hasAlbums = albums.isNotEmpty()) }
+        ScreenHeading(Strings.Albums, Strings.albums(albums.size)) { AlbumActions(app, hasAlbums = albums.isNotEmpty(), isTight = it > 0) }
         if (albums.isEmpty()) {
             EmptyMessage(Strings.NoAlbums)
         } else {
@@ -82,7 +82,7 @@ fun AlbumsScreen(app: AppState) {
 }
 
 @Composable
-private fun AlbumActions(app: AppState, hasAlbums: Boolean) {
+private fun AlbumActions(app: AppState, hasAlbums: Boolean, isTight: Boolean) {
     val width = LocalContentWidth.current
     val isTiny = width <= 474.dp
     val padding = if (width <= 690.dp) 12.dp else 17.dp
@@ -116,7 +116,7 @@ private fun AlbumActions(app: AppState, hasAlbums: Boolean) {
     )
     if (!hasAlbums) return
     val scope = rememberCoroutineScope()
-    ShuffleButton { scope.launch { app.playShuffled(app.library.tracks(), Strings.Albums) } }
+    ShuffleButton(isTight) { scope.launch { app.playShuffled(app.library.tracks(), Strings.Albums) } }
 }
 
 /** Distances and type of the grid. */

@@ -40,6 +40,7 @@ import com.pixel.player.desktop.ui.SongColumn
 import com.pixel.player.desktop.ui.SongSort
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.UiSettings
+import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
@@ -56,11 +57,12 @@ import kotlinx.coroutines.withContext
 
 /** The heading of a library screen: title, a quiet count behind it, and [actions] at the end. */
 @Composable
-fun ScreenHeading(title: String, summary: String, actions: @Composable () -> Unit) {
+fun ScreenHeading(title: String, summary: String, actions: @Composable (shrunk: Int) -> Unit) {
     val metrics = LocalMetrics.current
     val width = LocalContentWidth.current
     val isNarrow = width <= 690.dp
-    Row(
+    FittingRow(
+        steps = 2,
         Modifier
             .fillMaxWidth()
             .height(if (metrics.isWide) 96.dp else if (metrics.isShort) 66.dp else 82.dp)
@@ -68,9 +70,8 @@ fun ScreenHeading(title: String, summary: String, actions: @Composable () -> Uni
                 start = if (metrics.isWide) 32.dp else if (isNarrow) 20.dp else 27.dp,
                 end = if (metrics.isWide) 24.dp else if (isNarrow) 13.dp else 20.dp,
             ),
-        horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 5.dp else 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+        Arrangement.spacedBy(if (isNarrow) 5.dp else 8.dp),
+    ) { shrunk ->
         val size = when {
             width <= 474.dp -> 28.sp
             isNarrow -> 33.sp
@@ -90,7 +91,7 @@ fun ScreenHeading(title: String, summary: String, actions: @Composable () -> Uni
             rememberTooltipObstacle().modifier,
             horizontalArrangement = Arrangement.spacedBy(if (isNarrow) 5.dp else 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-        ) { actions() }
+        ) { actions(shrunk) }
     }
 }
 
@@ -113,10 +114,10 @@ fun SongsScreen(app: AppState, title: String, filter: TrackFilter, query: String
     val tracks = songs?.tracks
     val list = rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
-        ScreenHeading(title, summary(library, tracks)) {
+        ScreenHeading(title, summary(library, tracks)) { shrunk ->
             if (!tracks.isNullOrEmpty()) {
-                PlayAllButton { app.play(tracks, 0, title) }
-                ShuffleButton { app.playShuffled(tracks, title) }
+                PlayAllButton(isSmall = shrunk > 1) { app.play(tracks, 0, title) }
+                ShuffleButton(isSmall = shrunk > 0) { app.playShuffled(tracks, title) }
             }
             ViewOptions(app)
         }
@@ -202,26 +203,20 @@ private suspend fun Library.sortedTracks(query: String, filter: TrackFilter, sor
 
 /** Starts the songs of a screen in their order. */
 @Composable
-fun PlayAllButton(onClick: () -> Unit) {
-    PillButton(
-        Strings.PlayAll,
-        onClick,
-        ColorRole.OnPrimary.producer(),
-        glyph = Glyph.Play,
-        fill = ColorRole.Primary.producer(),
-        padding = headingPadding(),
-    )
-}
+fun PlayAllButton(isSmall: Boolean = false, onClick: () -> Unit) =
+    HeadingButton(Glyph.Play, Strings.PlayAll, isSmall, ColorRole.OnPrimary, ColorRole.Primary, onClick)
 
 /** Starts the songs of a screen in random order. Only an icon on a very narrow surface. */
 @Composable
-fun ShuffleButton(onClick: () -> Unit) {
-    val fill = ColorRole.Accent.producer()
-    val color = ColorRole.OnAccent.producer()
-    if (LocalContentWidth.current <= 474.dp) {
-        IconButton(Glyph.Shuffle, Strings.Shuffle, onClick, size = DpSize(38.dp, 34.dp), iconSize = 18.dp, color = color, fill = fill)
+fun ShuffleButton(isSmall: Boolean = false, onClick: () -> Unit) =
+    HeadingButton(Glyph.Shuffle, Strings.Shuffle, isSmall || LocalContentWidth.current <= 474.dp, ColorRole.OnAccent, ColorRole.Accent, onClick)
+
+@Composable
+private fun HeadingButton(glyph: Glyph, text: String, isSmall: Boolean, color: ColorRole, fill: ColorRole, onClick: () -> Unit) {
+    if (isSmall) {
+        IconButton(glyph, text, onClick, size = DpSize(38.dp, 34.dp), iconSize = 18.dp, color = color.producer(), fill = fill.producer())
     } else {
-        PillButton(Strings.Shuffle, onClick, color, glyph = Glyph.Shuffle, fill = fill, padding = headingPadding())
+        PillButton(text, onClick, color.producer(), glyph = glyph, fill = fill.producer(), padding = headingPadding())
     }
 }
 

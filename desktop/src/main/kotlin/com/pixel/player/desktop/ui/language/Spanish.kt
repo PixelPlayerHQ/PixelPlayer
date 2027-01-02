@@ -235,7 +235,7 @@ internal object SpanishTexts : Texts() {
     override val EqualizerPreset get() = "Preajuste del ecualizador"
     override val CustomPreset get() = "Personalizado"
     override val Reset get() = "Restablecer"
-    override val Preamp get() = "Preamplificador"
+    override val Preamp get() = "Preamp."
     override val FrequencyUnit get() = "Frecuencia (Hz)"
     override val FlatPreset get() = "Plano"
     override val BassBoostPreset get() = "Refuerzo de graves"

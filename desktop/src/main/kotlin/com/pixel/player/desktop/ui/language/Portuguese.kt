@@ -213,7 +213,7 @@ internal object PortugueseTexts : Texts() {
 
     override val ChooseFolder get() = "Escolher pasta"
     override val ChooseFolderTitle get() = "Escolha sua pasta de música"
-    override val FirstRunTitle get() = "Escolha sua\npasta de música"
+    override val FirstRunTitle get() = "Escolha a pasta\nde música"
     override val FirstRunText get() = "Adicione uma pasta deste Mac.\nSeus arquivos ficam onde estão."
     override val DropHint get() = "Ou solte uma pasta nesta janela"
     override val DropFoldersOnly get() = "Solte uma pasta em vez de arquivos avulsos."
@@ -235,7 +235,7 @@ internal object PortugueseTexts : Texts() {
     override val EqualizerPreset get() = "Predefinição do equalizador"
     override val CustomPreset get() = "Personalizado"
     override val Reset get() = "Redefinir"
-    override val Preamp get() = "Pré-amplificador"
+    override val Preamp get() = "Pré-amp."
     override val FrequencyUnit get() = "Frequência (Hz)"
     override val FlatPreset get() = "Flat"
     override val BassBoostPreset get() = "Reforço de graves"

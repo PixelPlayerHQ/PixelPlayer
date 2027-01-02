@@ -215,7 +215,7 @@ internal object TurkishTexts : Texts() {
 
     override val ChooseFolder get() = "Klasör seç"
     override val ChooseFolderTitle get() = "Müzik klasörünüzü seçin"
-    override val FirstRunTitle get() = "Müzik klasörünüzü\nseçin"
+    override val FirstRunTitle get() = "Müzik klasörü\nseçin"
     override val FirstRunText get() = "Bu Mac’ten bir klasör ekleyin.\nDosyalarınız olduğu yerde kalır."
     override val DropHint get() = "Veya bu pencereye bir klasör bırakın"
     override val DropFoldersOnly get() = "Tek tek dosyalar yerine bir klasör bırakın."
@@ -237,7 +237,7 @@ internal object TurkishTexts : Texts() {
     override val EqualizerPreset get() = "Ekolayzer ön ayarı"
     override val CustomPreset get() = "Özel"
     override val Reset get() = "Sıfırla"
-    override val Preamp get() = "Ön yükseltici"
+    override val Preamp get() = "Ön amfi"
     override val FrequencyUnit get() = "Frekans (Hz)"
     override val FlatPreset get() = "Düz"
     override val BassBoostPreset get() = "Bas güçlendirme"
@@ -307,7 +307,7 @@ internal object TurkishTexts : Texts() {
 
     override fun moreFor(server: String) = "$server seçenekleri"
     override fun downloading(songs: Int) = "${songs(songs)} indiriliyor"
-    override fun signInTo(server: String) = "$server sunucusunda oturum aç"
+    override fun signInTo(server: String) = "$server için oturum aç"
     override fun removeServer(server: String) = "$server kaldırılsın mı?"
     override val RemovesSongs get() = "Şarkıları bu Mac’in kitaplığından kaldırılır. Sunucuda hiçbir şey değişmez."
     override fun removesDownloads(count: Int) =

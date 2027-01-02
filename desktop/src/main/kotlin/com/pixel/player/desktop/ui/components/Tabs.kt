@@ -109,10 +109,12 @@ fun <T> Tabs(
     ) { measurables, constraints ->
         val gap = TAB_GAP.roundToPx()
         val rowHeight = height.roundToPx()
-        val room = constraints.maxWidth - gap * (measurables.size - 1)
+        val isBounded = constraints.hasBoundedWidth
+        val room = if (isBounded) (constraints.maxWidth - gap * (measurables.size - 1)).coerceAtLeast(0) else Constraints.Infinity
+        var free = room
         val placeables = measurables.mapIndexed { tab, measurable ->
             val width = shares?.let { (room * it[tab] / it.sum()).toInt() }
-            measurable.measure(Constraints(width ?: 0, width ?: constraints.maxWidth, rowHeight, rowHeight))
+            measurable.measure(Constraints(width ?: 0, width ?: free, rowHeight, rowHeight)).also { if (isBounded) free -= it.width }
         }
         val whole = (placeables.sumOf { it.width + gap } - gap).coerceAtLeast(0)
         var x = 0

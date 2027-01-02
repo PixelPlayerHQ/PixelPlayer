@@ -212,7 +212,7 @@ internal object NorwegianTexts : Texts() {
 
     override val ChooseFolder get() = "Velg mappe"
     override val ChooseFolderTitle get() = "Velg musikkmappen din"
-    override val FirstRunTitle get() = "Velg\nmusikkmappen din"
+    override val FirstRunTitle get() = "Velg\nmusikkmappe"
     override val FirstRunText get() = "Legg til en mappe fra denne Macen.\nFilene dine blir der de er."
     override val DropHint get() = "Eller slipp en mappe i dette vinduet"
     override val DropFoldersOnly get() = "Slipp en mappe, ikke enkeltfiler."
@@ -234,7 +234,7 @@ internal object NorwegianTexts : Texts() {
     override val EqualizerPreset get() = "Forhåndsinnstilling for equalizer"
     override val CustomPreset get() = "Egendefinert"
     override val Reset get() = "Tilbakestill"
-    override val Preamp get() = "Forforsterker"
+    override val Preamp get() = "Forforst."
     override val FrequencyUnit get() = "Frekvens (Hz)"
     override val FlatPreset get() = "Flat"
     override val BassBoostPreset get() = "Bass Boost"

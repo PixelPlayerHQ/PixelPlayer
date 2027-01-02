@@ -54,6 +54,7 @@ internal object ArabicTexts : Texts() {
 
     override val Queue get() = "قائمة الانتظار"
     override val Lyrics get() = "كلمات الأغنية"
+    override val LyricsTab get() = "الكلمات"
     override val ClosePanel get() = "إغلاق اللوحة"
     override val UpNext get() = "التالي"
     override val QueueOptions get() = "خيارات قائمة الانتظار"
@@ -237,7 +238,7 @@ internal object ArabicTexts : Texts() {
     override val EqualizerPreset get() = "إعداد مسبق للمعادل"
     override val CustomPreset get() = "مخصص"
     override val Reset get() = "إعادة تعيين"
-    override val Preamp get() = "المضخم المسبق"
+    override val Preamp get() = "التضخيم"
     override val FrequencyUnit get() = "التردد (هرتز)"
     override val FlatPreset get() = "مسطح"
     override val BassBoostPreset get() = "تضخيم الباس"
@@ -343,7 +344,7 @@ internal object ArabicTexts : Texts() {
 
     override val UnknownArtist get() = "فنان مجهول"
 
-    override val BitUnit get() = "بت"
+    override val BitUnit get() = "bit"
 
     /** One and two are words of their own, without the number. */
     private fun counted(count: Int, one: String, two: String, few: String, many: String, other: String = many) =

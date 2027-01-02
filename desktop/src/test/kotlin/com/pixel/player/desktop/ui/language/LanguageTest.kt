@@ -17,7 +17,7 @@ class LanguageTest {
     /** What a language may leave as it is in English: units, and what only joins other texts. */
     private val shared = setOf(
         "getDecibelUnit", "getBitUnit", "getKiloHertzUnit", "getBitrateUnit", "band", "minutes", "seconds", "output",
-        "getSentenceEnd", "getDecimalSeparator", "getGroupSeparator", "number",
+        "getSentenceEnd", "getLyricsTab", "getDecimalSeparator", "getGroupSeparator", "number",
     )
 
     private val open: List<Method> = Texts::class.java.declaredMethods

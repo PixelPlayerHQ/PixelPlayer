@@ -4,6 +4,7 @@ import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -150,7 +151,7 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit, onServer: () ->
                     Modifier.padding(top = 23.dp, bottom = 34.dp).widthIn(max = 370.dp),
                     maxLines = 4,
                 )
-                Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                FlowRow(Modifier, Arrangement.spacedBy(8.dp)) {
                     PillButton(
                         Strings.ChooseFolder,
                         onChoose,

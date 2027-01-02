@@ -54,6 +54,7 @@ internal object SlovakTexts : Texts() {
 
     override val Queue get() = "Front"
     override val Lyrics get() = "Text skladby"
+    override val LyricsTab get() = "Text"
     override val ClosePanel get() = "Zavrieť panel"
     override val UpNext get() = "Nasleduje"
     override val QueueOptions get() = "Možnosti frontu"
@@ -214,7 +215,7 @@ internal object SlovakTexts : Texts() {
 
     override val ChooseFolder get() = "Vybrať priečinok"
     override val ChooseFolderTitle get() = "Vyberte priečinok s hudbou"
-    override val FirstRunTitle get() = "Vyberte priečinok\ns hudbou"
+    override val FirstRunTitle get() = "Vyberte svoj\npriečinok"
     override val FirstRunText get() = "Pridajte priečinok z tohto Macu.\nVaše súbory zostanú, kde sú."
     override val DropHint get() = "Alebo potiahnite priečinok do tohto okna"
     override val DropFoldersOnly get() = "Potiahnite priečinok, nie jednotlivé súbory."
@@ -236,7 +237,7 @@ internal object SlovakTexts : Texts() {
     override val EqualizerPreset get() = "Predvoľba ekvalizéra"
     override val CustomPreset get() = "Vlastný"
     override val Reset get() = "Obnoviť"
-    override val Preamp get() = "Predzosilnenie"
+    override val Preamp get() = "Predzos."
     override val FrequencyUnit get() = "Frekvencia (Hz)"
     override val FlatPreset get() = "Rovný"
     override val BassBoostPreset get() = "Zosilnenie basov"

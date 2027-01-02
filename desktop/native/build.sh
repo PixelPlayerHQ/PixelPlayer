@@ -5,7 +5,7 @@
 #   native/build.sh trial            what Trial.kt needs on Linux and Windows, in native/build/trial
 #   native/build.sh stress <thread|address>   the stress program with that sanitizer, and runs it
 #   native/build.sh systems          asks the library for what it does through the system: HTTP, files, secrets, sound
-#   native/build.sh systems dialogs  opens its dialogs, takes pictures of them and answers them. Only for the CI
+#   native/build.sh desktop          changes settings, opens dialogs and takes pictures of them. Only for the CI
 #   native/build.sh uploads          compares the uploads of graphics.mm with those of Metal (macOS)
 # Does nothing that is already done.
 #
@@ -275,12 +275,25 @@ run_stress() {
   "$out/stress.exe" "$SONGS"/{a.flac,b.mp3,c.opus,d.wav,e.m4a,f.flac} "http://127.0.0.1:$port"/{f.flac,b.mp3,c.opus,d.wav,e.m4a,a.flac}
 }
 
+# run_systems [folder for pictures]
 run_systems() {
   build_engine
   make_songs
   start_sound_server
   local java=${JAVA_HOME:+$JAVA_HOME/bin/}java
-  "$java" --enable-native-access=ALL-UNNAMED -Dstdout.encoding=UTF-8 test/systems/com/pixel/player/desktop/Systems.java "$BUILD/lib/$LIBRARY" "$SONGS" ${1:+"$BUILD/dialogs"}
+  "$java" --enable-native-access=ALL-UNNAMED -Dstdout.encoding=UTF-8 test/systems/com/pixel/player/desktop/Systems.java "$BUILD/lib/$LIBRARY" "$SONGS" "$@"
+}
+
+run_desktop() {
+  if [[ $SYSTEM == linux ]]; then
+    [[ -n ${DISPLAY:-} ]] || exec xvfb-run -a -s "-screen 0 1280x900x24" ./build.sh desktop
+    # The services of the bus are started without these otherwise.
+    export XDG_CURRENT_DESKTOP=GNOME
+    dbus-update-activation-environment DISPLAY XDG_CURRENT_DESKTOP
+    openbox &
+    trap "kill $!" EXIT
+  fi
+  run_systems "$BUILD/desktop"
 }
 
 download "https://raw.githubusercontent.com/mackron/miniaudio/$MINIAUDIO_VERSION/miniaudio.h" \
@@ -291,10 +304,11 @@ case ${1:-library} in
   library) build_engine ;;
   trial) build_trial ;;
   stress) run_stress "$2" ;;
-  systems) run_systems "${2:-}" ;;
+  systems) run_systems ;;
+  desktop) run_desktop ;;
   uploads)
     clang++ "${TARGET[@]}" -std=c++17 -fobjc-arc -O1 -Isrc/macos -isystem "$JNI" -isystem "$JNI/darwin" test/macos/uploads.mm "${LINK[@]}" -o "$BUILD/uploads"
     "$BUILD/uploads"
     ;;
-  *) echo "usage: $0 [trial | stress thread|address | systems [dialogs] | uploads]" >&2; exit 2 ;;
+  *) echo "usage: $0 [trial | stress thread|address | systems | desktop | uploads]" >&2; exit 2 ;;
 esac

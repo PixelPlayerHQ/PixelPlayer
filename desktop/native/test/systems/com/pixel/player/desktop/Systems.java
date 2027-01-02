@@ -29,7 +29,8 @@ import java.util.zip.GZIPOutputStream;
 
 /**
  * Asks the library for what it does through the system, on the real one: native/build.sh systems.
- * With "dialogs" it opens those instead, and answers them with the keyboard. Only a machine of GitHub
+ * With a folder for pictures it changes settings of the desktop and opens the dialogs instead, which
+ * it answers with the keyboard. Only a machine of GitHub
  * plays through its sound devices: on any other one somebody would hear it.
  */
 public class Systems {
@@ -407,6 +408,52 @@ public class Systems {
         });
     }
 
+    /** Settings that only a machine may change that nobody else uses. */
+    private static void settings() throws Exception {
+        HttpServer proxy = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0);
+        proxy.createContext("/", exchange -> {
+            try (exchange) {
+                reply(exchange, 200, utf8("the proxy got " + exchange.getRequestURI()));
+            } catch (Exception e) {
+                // The client went away.
+            }
+        });
+        proxy.start();
+        String port = String.valueOf(proxy.getAddress().getPort());
+        String internet = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings";
+        step("the proxy of the settings", () -> {
+            if (IS_WINDOWS) {
+                run("reg", "add", internet, "/v", "ProxyServer", "/d", "127.0.0.1:" + port, "/f");
+                run("reg", "add", internet, "/v", "ProxyEnable", "/t", "REG_DWORD", "/d", "1", "/f");
+            } else {
+                run("gsettings", "set", "org.gnome.system.proxy.http", "host", "127.0.0.1");
+                run("gsettings", "set", "org.gnome.system.proxy.http", "port", port);
+                run("gsettings", "set", "org.gnome.system.proxy", "mode", "manual");
+            }
+            Thread.sleep(500);
+            Answer answer = get("http://music.invalid/song?1");
+            check("the proxy got http://music.invalid/song?1".equals(text(answer.body)), answer);
+            if (IS_WINDOWS) {
+                run("reg", "add", internet, "/v", "ProxyEnable", "/t", "REG_DWORD", "/d", "0", "/f");
+            } else {
+                run("gsettings", "set", "org.gnome.system.proxy", "mode", "none");
+            }
+            return answer;
+        });
+        step("12 hours and no animations", () -> {
+            if (IS_WINDOWS) {
+                run("powershell", "-Command", "Set-ItemProperty 'HKCU:\\Control Panel\\International' sShortTime 'h:mm tt'");
+            } else {
+                run("gsettings", "set", "org.gnome.desktop.interface", "clock-format", "12h");
+                run("gsettings", "set", "org.gnome.desktop.interface", "enable-animations", "false");
+            }
+            String time = text(SystemBridge.timeOfDay(1_798_900_800_000L, utf8("en")));
+            check(time.endsWith("AM") || time.endsWith("PM"), time);
+            check(IS_WINDOWS || SystemBridge.isMotionReduced(), "animations");
+            return time;
+        });
+    }
+
     private static void dialogs(Path folder) throws Exception {
         System.setProperty("java.awt.headless", "false");
         var robot = new java.awt.Robot();
@@ -448,7 +495,8 @@ public class Systems {
         System.load(Path.of(arguments[0]).toAbsolutePath().toString());
         Path songs = Path.of(arguments[1]).toAbsolutePath();
         if (arguments.length > 2) {
-            if (!IS_CI) throw new IllegalStateException("They would take the keyboard from whoever works here");
+            if (!IS_CI) throw new IllegalStateException("It would take the keyboard from whoever works here");
+            settings();
             dialogs(Files.createDirectories(Path.of(arguments[2]).toAbsolutePath()));
         } else {
             system();

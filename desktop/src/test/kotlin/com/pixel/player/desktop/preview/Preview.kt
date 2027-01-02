@@ -53,6 +53,7 @@ class Shot(
     val height: Int = 820,
     val isDark: Boolean = true,
     val playsBoutIt: Boolean = false,
+    val copies: Int = 1,
     val content: (@Composable (AppState) -> Unit)? = null,
     val arrange: Stage.() -> Unit = {},
 )
@@ -103,9 +104,10 @@ class Stage(
     fun Content() {
         CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
             AppTheme(app) { content?.invoke(app) ?: AppContent(app) }
-            if (content == null && app.mode != WindowMode.Mini) {
+            if (content == null) {
                 val toolbar = WindowMetrics.of(DpSize(width.dp, height.dp), isSidebarCollapsed = false).toolbar
-                TrafficLights(if (app.mode == WindowMode.Library && library.state.value.folders.isNotEmpty()) toolbar / 2 else 26.dp)
+                val isLibrary = app.mode == WindowMode.Library && app.hasFolder()
+                TrafficLights(if (isLibrary) toolbar / 2 else WindowMetrics.TrafficLights.height / 2)
             }
         }
     }
@@ -169,7 +171,7 @@ class Stage(
 
 /** Stand-ins for the native buttons, in the middle of the toolbar or at 26 without one. */
 @Composable
-private fun TrafficLights(y: Dp) {
+internal fun TrafficLights(y: Dp) {
     Box(Modifier.fillMaxSize()) {
         Canvas(Modifier) {
             listOf(Color(0xFFFF5F57), Color(0xFFFEBC2E), Color(0xFF28C840)).forEachIndexed { index, color ->
@@ -179,19 +181,26 @@ private fun TrafficLights(y: Dp) {
     }
 }
 
-/** Arguments: the folder for the pictures, then the names of the shots, all of them by default. */
+/**
+ * Arguments: the folder for the pictures, then the names of the shots, all of them by default. A name
+ * can go on with a theme and a size of its own: `songs@light@900x600`.
+ */
 fun main(args: Array<String>) {
     val folder = Path.of(args.firstOrNull() ?: "build/preview")
     Files.createDirectories(folder)
-    val wanted = args.drop(1)
-    for (shot in Shots.filter { wanted.isEmpty() || it.name in wanted }) {
-        Stage(shot.width, shot.height, shot.isDark, shot.playsBoutIt, content = shot.content).use { stage ->
+    for (wanted in args.drop(1).ifEmpty { Shots.map { it.name } }) {
+        val name = wanted.substringBefore('@')
+        val shot = checkNotNull(Shots.firstOrNull { it.name == name }) { "No shot $name" }
+        val options = wanted.split('@').drop(1)
+        val size = options.firstOrNull { 'x' in it }?.split('x')?.map(String::toInt) ?: listOf(shot.width, shot.height)
+        val isDark = if ("light" in options) false else if ("dark" in options) true else shot.isDark
+        Stage(size[0], size[1], isDark, shot.playsBoutIt, shot.copies, shot.content).use { stage ->
             stage.settle()
             shot.arrange(stage)
             stage.settle()
             val png = checkNotNull(stage.frame().encodeToData(EncodedImageFormat.PNG))
-            Files.write(folder.resolve("${shot.name}.png"), png.bytes)
-            println(shot.name)
+            Files.write(folder.resolve("${wanted.replace('@', '-')}.png"), png.bytes)
+            println(wanted)
         }
     }
     exitProcess(0)

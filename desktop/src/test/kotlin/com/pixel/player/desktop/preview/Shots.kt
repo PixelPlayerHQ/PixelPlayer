@@ -5,11 +5,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
+import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.Screen
+import kotlinx.coroutines.flow.update
 
 /** The names match the pictures in `design/mock/out` where there is one. */
 val Shots = listOf(
@@ -37,8 +39,25 @@ val Shots = listOf(
         app.search("the")
     },
     Shot("sorted") { click(510, 160) },
+    Shot("search-empty") { app.search("nothing like this") },
     Shot("empty-favorites") {
-        app.search("nothing like this")
+        library.state.update { it.copy(favorites = emptySet()) }
+        app.go(Screen.Favorites)
+    },
+    Shot("empty-queue") { player.clearUpcoming() },
+    Shot("nothing") { player.play(emptyList()) },
+    Shot("lyrics-none") { app.showPanel(PanelTab.Lyrics) },
+    Shot("last-row") { press(Key.MoveEnd) },
+    Shot("many-songs", copies = 12) {
+        app.table!!.moveLeadTo(1_000, isRange = false)
+        app.table!!.moveLeadTo(1_002, isRange = true)
+    },
+    Shot("output-menu") { click(width - 40, height - 51) },
+    Shot("info-long") {
+        app.info = library.track(3).copy(
+            genre = "Hip-Hop",
+            path = "/Volumes/Archive/Music/Collections/2014/Various Artists/Welcome To Los Santos (Deluxe)/01. Welcome To Los Santos.flac",
+        )
     },
     Shot("collapsed") { app.settings.update { copy(isSidebarCollapsed = true) } },
     Shot("no-panel", 1131, 760) { app.togglePanel() },
@@ -53,15 +72,27 @@ val Shots = listOf(
         // The delay of a tooltip runs in real time.
         Thread.sleep(Tooltips.DELAY_MS + 200)
     },
-    Shot("drag") {
-        selectRange()
-        pointer(PointerEventType.Move, 600, 490)
-        pointer(PointerEventType.Press, 600, 490, PointerButton.Primary, isPressed = true)
-        pointer(PointerEventType.Move, 800, 500, PointerButton.Primary, isPressed = true)
-        pointer(PointerEventType.Move, 1100, 540, PointerButton.Primary, isPressed = true)
+    Shot("tooltip-panel") {
+        hover(1206, 31)
+        Thread.sleep(Tooltips.DELAY_MS + 200)
     },
+    Shot("tooltip-name") {
+        app.settings.update { copy(hasSmallAlbums = true) }
+        open(Screen.Albums)
+        settle()
+        scroll(700, 400, LONG_NAMES)
+        settle()
+        hover(700, 250)
+        Thread.sleep(Tooltips.NAME_DELAY_MS + 200)
+    },
+    Shot("drag") { dragRange() },
+    Shot("drag-table") { dragRange(x = 700, y = 300) },
     Shot("grey-cover") { app.play(listOf(library.track(0)), 0, "") },
     Shot("grey-cover-light", isDark = false) { app.play(listOf(library.track(0)), 0, "") },
+    Shot("grey-now") {
+        app.play(listOf(library.track(0), library.track(5)), 0, "")
+        app.openNowPlaying()
+    },
     Shot("controls", 900, 600, content = { Controls(it) }),
     Shot("controls-light", 900, 600, isDark = false, content = { Controls(it) }),
     Shot("now", playsBoutIt = true) { app.openNowPlaying() },
@@ -133,6 +164,23 @@ val Shots = listOf(
         app.settings.update { copy(hasSmallAlbums = true) }
         open(Screen.Albums)
     },
+    Shot("albums-no-art") {
+        open(Screen.Albums)
+        settle()
+        scroll(700, 400, 130f)
+    },
+    Shot("albums-long") {
+        app.settings.update { copy(hasSmallAlbums = true) }
+        open(Screen.Albums)
+        settle()
+        scroll(700, 400, LONG_NAMES)
+    },
+    Shot("albums-focus", 900, 600) {
+        app.go(Screen.Albums)
+        settle()
+        repeat(FOCUS_MINECRAFT) { press(Key.Tab) }
+        Thread.sleep(Tooltips.NAME_DELAY_MS + 200)
+    },
     Shot("albums-wide", 1728, 1080) { open(Screen.Albums) },
     Shot("albums-narrow", 900, 600) { app.go(Screen.Albums) },
     Shot("album-narrow", 900, 600) { app.go(Screen.Album(library.track(6).albumId)) },
@@ -161,12 +209,27 @@ private fun Stage.selectRange() {
     app.table!!.moveLeadTo(7, isRange = true)
 }
 
+private fun Stage.dragRange(x: Int = 1100, y: Int = 540) {
+    selectRange()
+    pointer(PointerEventType.Move, 600, 490)
+    pointer(PointerEventType.Press, 600, 490, PointerButton.Primary, isPressed = true)
+    pointer(PointerEventType.Move, 800, 500, PointerButton.Primary, isPressed = true)
+    pointer(PointerEventType.Move, x, y, PointerButton.Primary, isPressed = true)
+}
+
 /** The small window from its first frame on, as the app opens it. */
 @Composable
 private fun Mini(app: AppState) {
     remember { app.openMini() }
     AppContent(app)
+    TrafficLights(WindowMetrics.TrafficLights.height / 2)
 }
+
+/** Lines of the wheel from the first albums to the ones with long names and no covers. */
+private const val LONG_NAMES = 118f
+
+/** Presses of Tab from the sidebar to the fourth album. */
+private const val FOCUS_MINECRAFT = 20
 
 private fun Stage.open(screen: Screen) {
     app.settings.update { copy(panel = null) }

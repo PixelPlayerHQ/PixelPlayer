@@ -267,7 +267,7 @@ private fun SourceButton(app: AppState) {
         Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 7.dp),
     ) { shrunk ->
         Icon(glyph, 20.dp, color)
-        Label(server?.name ?: Strings.ThisMac, Type.Button, color, Modifier.weight(1f, fill = false).words())
+        Label(server?.name ?: Strings.ThisDevice, Type.Button, color, Modifier.weight(1f, fill = false).words())
         if (shrunk == 0) MenuArrow(anchor, 16.dp, color)
     }
 }

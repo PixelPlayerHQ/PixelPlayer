@@ -55,7 +55,8 @@ class AppState(
     private val scope: CoroutineScope,
     /** Opens the system's folder dialog. Null when it was cancelled. */
     val pickFolder: suspend () -> String?,
-    val showInFinder: (path: String) -> Unit,
+    /** Opens the file manager of the system. */
+    val showFile: (path: String) -> Unit,
     pickPlaylist: suspend () -> String?,
     pickPlaylistTarget: suspend (name: String) -> String?,
     /** Language tags such as "tr-TR", the preferred one first. */

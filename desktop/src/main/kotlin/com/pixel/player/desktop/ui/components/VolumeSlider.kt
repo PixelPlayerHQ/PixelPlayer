@@ -28,7 +28,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.isCommandPressed
 
 /** A straight slider for [volume], 0..1, or for anything else with a [label] of its own. The caller gives the width. */
 @Composable
@@ -89,7 +89,7 @@ fun VolumeSlider(
                     Key.DirectionRight -> if (isMirrored) -keyStep else keyStep
                     else -> return@onKeyEvent false
                 }
-                if (event.isMetaPressed) return@onKeyEvent false
+                if (event.isCommandPressed) return@onKeyEvent false
                 if (event.type == KeyEventType.KeyDown) change((volume + delta).coerceIn(0f, 1f))
                 true
             }

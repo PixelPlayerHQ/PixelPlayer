@@ -88,7 +88,7 @@ class Stage(
         lyrics = OnlineLyrics(lyricsFolder, SampleLrcLib),
         scope = scope,
         pickFolder = { "/Users/me/More music" },
-        showInFinder = {},
+        showFile = {},
         pickPlaylist = { "/Users/me/Downloads/list.m3u8" },
         pickPlaylistTarget = { "/Users/me/Downloads/$it" },
     )

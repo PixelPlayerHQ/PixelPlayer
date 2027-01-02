@@ -11,11 +11,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
 import com.pixel.player.desktop.ui.components.SEEK_STEP_MS
 
-private val isMac = System.getProperty("os.name").startsWith("Mac")
-
-/** Command on a Mac, Control elsewhere. */
-private val KeyEvent.isCommand get() = if (isMac) isMetaPressed else isCtrlPressed
-
 /**
  * The keys of the app, for what focused controls and text fields left over. On a Mac the menu bar
  * takes its own shortcuts before they get here.
@@ -24,7 +19,7 @@ fun AppState.onShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Escape) return escape()
     if (menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null) return false
-    if (event.isCommand) return onCommand(event)
+    if (event.isCommandPressed) return onCommand(event)
     if (isEditing || event.isMetaPressed || event.isCtrlPressed) return false
     if (event.isAltPressed) return onMoveKey(event)
     when (event.key) {

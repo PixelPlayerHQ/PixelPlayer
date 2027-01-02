@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.library
 
+import com.pixel.player.desktop.Host
 import dev.nucleusframework.fswatcher.FsWatchBackendStrategy
 import dev.nucleusframework.fswatcher.FsWatchDeliveryMode
 import dev.nucleusframework.fswatcher.FsWatchEvent
@@ -19,8 +20,9 @@ internal fun interface FolderWatcher {
 }
 
 /**
- * FSEvents on macOS. Takes the events as they come: the debouncing mode of the library wakes up
- * all the time to look for events that have settled, and [LibraryImpl] waits for that itself.
+ * FSEvents on macOS, ReadDirectoryChangesW on Windows, inotify on Linux. Takes the events as they
+ * come: the debouncing mode of the library wakes up all the time to look for events that have
+ * settled, and [LibraryImpl] waits for that itself.
  */
 internal object SystemFolderWatcher : FolderWatcher {
     private val config = FsWatcherConfig(
@@ -59,7 +61,7 @@ internal object SystemFolderWatcher : FolderWatcher {
         val name = path.fileName?.toString() ?: return true
         val folder = folders.filter(path::startsWith).maxByOrNull { it.nameCount }
         // Apple Music writes into its library all the time.
-        if ((folder?.relativize(path) ?: path.fileName).any { isLeftOut(it.toString()) }) return false
+        if ((folder?.relativize(path) ?: path.fileName).any { Host.current.isLeftOut(it.toString()) }) return false
         // What was removed may have been a folder, which null stands for.
         return isDirectory != false || isMusicFile(name) || isCoverFile(name)
     }

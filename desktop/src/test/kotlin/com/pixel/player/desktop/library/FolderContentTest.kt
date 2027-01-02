@@ -3,6 +3,7 @@ package com.pixel.player.desktop.library
 import com.google.common.truth.Truth.assertThat
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
@@ -17,9 +18,9 @@ class FolderContentTest {
         // Shares the beginning of its name, but is another folder.
         temp.toRealPath().song("music 2/other.flac", "title" to "other")
         LibraryIndex(temp.resolve("data/library.db")).use { index ->
-            listOf(music, music.resolve("b"), music.resolveSibling("music 2")).forEach { index.addFolder(it.toString()) }
+            listOf(music, music.resolve("b"), music.resolveSibling("music 2")).forEach { index.addFolder(it.invariantSeparatorsPathString) }
             LibraryScanner(index, FakeProbe(), onProgress = {}, onChange = {}).scan()
-            suspend fun below(path: Path) = path.toString() to index.tracks("", TrackSort(), TrackFilter.InFolder(path.toString()))
+            suspend fun below(path: Path) = path.invariantSeparatorsPathString.let { it to index.tracks("", TrackSort(), TrackFilter.InFolder(it)) }
 
             val content = below(music).let { (path, tracks) -> FolderContent.of(path, tracks) }
             assertThat(content.folders.map { Triple(it.name, it.trackCount, it.folderCount) })

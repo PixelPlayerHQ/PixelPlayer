@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 
 enum class ServerKind { Subsonic, Jellyfin }
 
-/** An account on a music server. Its password or token is in the keychain, never here. */
+/** An account on a music server. Its password or token is in [Secrets], never here. */
 @Immutable
 data class Server(
     val id: Long,
@@ -15,7 +15,7 @@ data class Server(
     /** With scheme and path, without a slash at the end. */
     val url: String,
     val userName: String,
-    /** The name of its entry in the keychain. Different for every server that was ever added, on any Mac. */
+    /** The name of its entry in [Secrets]. Different for every server that was ever added, on any computer. */
     val account: String = "",
     val details: ServerDetails = ServerDetails(),
 )
@@ -55,7 +55,7 @@ sealed interface ServerProblem {
 
     /** The server is there and has a problem of its own. [message] is what it says, or empty. */
     data class Failed(val status: Int, val message: String = "") : ServerProblem
-    data object KeychainRefused : ServerProblem
+    data object PasswordNotKept : ServerProblem
 
     /** Worth another try later, with nothing changed. */
     val isPassing: Boolean
@@ -73,13 +73,13 @@ internal object ServerPath {
 
     fun of(serverId: Long, songId: String): String = "$PREFIX$serverId/$songId"
 
-    /** 0 for a file on this Mac. */
+    /** 0 for a file on this computer. */
     fun serverOf(path: String): Long =
         if (path.startsWith(PREFIX)) path.substring(PREFIX.length, path.indexOf('/', PREFIX.length)).toLong() else 0
 
     fun songOf(path: String): String = path.substring(path.indexOf('/', PREFIX.length) + 1)
 }
 
-/** The server that the song is on, 0 for a file on this Mac. */
+/** The server that the song is on, 0 for a file on this computer. */
 val Track.serverId: Long get() = ServerPath.serverOf(path)
 val Track.isOnServer: Boolean get() = serverId != 0L

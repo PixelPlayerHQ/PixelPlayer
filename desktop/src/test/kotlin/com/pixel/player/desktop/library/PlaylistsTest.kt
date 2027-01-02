@@ -1,7 +1,9 @@
 package com.pixel.player.desktop.library
 
 import com.google.common.truth.Truth.assertThat
+import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.player.fakeTrack
 import java.nio.charset.Charset
 import java.nio.file.Files
 import java.nio.file.Path
@@ -9,6 +11,7 @@ import java.nio.file.StandardCopyOption.COPY_ATTRIBUTES
 import kotlin.io.path.copyTo
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.moveTo
 import kotlin.io.path.readLines
 import kotlin.io.path.writeBytes
@@ -31,7 +34,7 @@ class PlaylistsTest {
     fun open() = runBlocking {
         music = temp.toRealPath().resolve("music").createDirectories()
         index = LibraryIndex(temp.resolve("data/library.db"))
-        index.addFolder(music.toString())
+        index.addFolder(music.invariantSeparatorsPathString)
         playlists = PlaylistsImpl(index).apply { open() }
     }
 
@@ -145,11 +148,11 @@ class PlaylistsTest {
         assertThat(titles(id)).containsExactly("B", "A").inOrder()
         temp.resolve("unplugged").moveTo(music)
 
-        index.removeFolder(music.toString())
+        index.removeFolder(music.invariantSeparatorsPathString)
         scan()
         assertThat(titles(id)).isEmpty()
         playlists.open()
-        index.addFolder(music.toString())
+        index.addFolder(music.invariantSeparatorsPathString)
         scan()
         assertThat(titles(id)).containsExactly("B", "A").inOrder()
     }
@@ -198,7 +201,7 @@ class PlaylistsTest {
         assertThat(besides.readLines()).contains("./#first.flac")
         val outside = temp.resolve("there.m3u8")
         playlists.exportTo(outside, id)
-        assertThat(outside.readLines()).contains("$music/日本語.flac")
+        assertThat(outside.readLines()).contains(music.resolve("日本語.flac").toString())
 
         for (file in listOf(inside, besides, outside)) {
             val back = playlists.importFrom(file)
@@ -221,10 +224,29 @@ class PlaylistsTest {
             "#EXTM3U", "#PLAYLIST:Mix", "#EXTINF:1,X - B", "B.flac", "A.flac", "#EXTINF:1,X - C", "C.flac",
         ).inOrder()
 
-        index.removeFolder(music.toString())
+        index.removeFolder(music.invariantSeparatorsPathString)
         scan()
         playlists.exportTo(file, id)
-        assertThat(file.readLines()).containsExactly("#EXTM3U", "#PLAYLIST:Mix", "$music/B.flac", "$music/A.flac", "$music/C.flac").inOrder()
+        assertThat(file.readLines()).containsExactly(
+            "#EXTM3U", "#PLAYLIST:Mix", "${music.resolve("B.flac")}", "${music.resolve("A.flac")}", "${music.resolve("C.flac")}",
+        ).inOrder()
+    }
+
+    @Test
+    fun `finds songs by the absolute paths of every system`() {
+        fun track(path: String) = fakeTrack(1).copy(path = path)
+        fun find(folder: String, location: String, vararg paths: String) =
+            SongFinder(folder, paths.map(::track)).find(PlaylistFile.Entry(location, "", 0))?.path
+
+        val song = "C:/Users/Me/Music/Abba/01.flac"
+        for (location in listOf("C:\\Users\\Me\\Music\\Abba\\01.flac", "c:/users/me/music/abba/01.flac", "file:///C:/Users/Me/Music/Abba/01.flac", "\\Users\\Me\\Music\\Abba\\01.flac", "..\\Music\\Abba\\01.flac")) {
+            assertWithMessage(location).that(find("C:/Users/Me/Lists", location, "D:/Abba/01.flac", song)).isEqualTo(song)
+        }
+        val shared = "//server/music/Abba/01.flac"
+        assertThat(find("C:/", "\\\\server\\music\\Abba\\01.flac", "/music/Abba/01.flac", shared)).isEqualTo(shared)
+        // Where cases make two files of it, the one that is meant comes first.
+        assertThat(find("/music", "abba.flac", "/music/Abba.flac", "/music/abba.flac")).isEqualTo("/music/abba.flac")
+        assertThat(find("/music", "ABBA.flac", "/music/Abba.flac")).isEqualTo("/music/Abba.flac")
     }
 
     @Test
@@ -239,7 +261,7 @@ class PlaylistsTest {
             """
             |#EXTM3U
             |C:\Music\$decomposed\Lemonade\01.flac
-            |file://localhost${music.toString().replace(" ", "%20")}/Abba/Gold/01.flac
+            |file://localhost${music.toUri().rawPath.trimEnd('/')}/Abba/Gold/01.flac
             |#EXTINF:170,ABBA - Waterloo
             |/storage/0000/whatever.mp3
             |#EXTINF:200,Nobody - Nothing

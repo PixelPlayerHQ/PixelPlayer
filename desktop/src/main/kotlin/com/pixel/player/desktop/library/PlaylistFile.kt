@@ -1,10 +1,12 @@
 package com.pixel.player.desktop.library
 
 import com.pixel.player.data.playlist.decodeFilePath
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.utils.foldText
 import java.nio.file.Path
 import java.text.Normalizer
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.math.abs
 
 /** An M3U file as it is written. [name] is null when the file says none. */
@@ -45,11 +47,12 @@ internal class PlaylistFile(val name: String?, val entries: List<Entry>) {
 
         /**
          * The text of an M3U8 file called [file]. What lies in the same one of [musicFolders] as the
-         * file is written relative to it, so that both can move together. All else is absolute.
+         * file is written relative to it, so that both can move together, also to another system. All
+         * else is absolute.
          */
         fun write(file: Path, name: String, songs: List<Song>, musicFolders: List<String>): String = buildString {
             val target = file.toAbsolutePath().normalize()
-            val shared = musicFolders.filter { isInFolder(target.toString(), it) }
+            val shared = musicFolders.filter { isInFolder(target.invariantSeparatorsPathString, it) }
             append("#EXTM3U\n#PLAYLIST:").append(name.onOneLine()).append('\n')
             for (song in songs) {
                 if (song.track != null) {
@@ -57,7 +60,11 @@ internal class PlaylistFile(val name: String?, val entries: List<Entry>) {
                     append(infoOf(song.track).onOneLine()).append('\n')
                 }
                 val isRelative = shared.any { isInFolder(song.path, it) }
-                val location = if (isRelative) target.parent.relativize(Path.of(song.path)).toString() else song.path
+                val location = if (isRelative) {
+                    target.parent.relativize(Path.of(song.path)).invariantSeparatorsPathString
+                } else {
+                    song.path.replace('/', Host.current.separator)
+                }
                 // Otherwise it would be a comment.
                 if (location.startsWith('#')) append("./")
                 append(location).append('\n')
@@ -74,16 +81,15 @@ private fun infoOf(track: Track): String {
 }
 
 /** Finds the songs that the entries of a playlist file in [folder] stand for. */
-internal class SongFinder(folder: String, tracks: List<Track>) {
-    private val folder = key(folder)
-    private val byPath = HashMap<String, Track>(tracks.size * 2)
+internal class SongFinder(private val folder: String, tracks: List<Track>) {
+    private val byPath = HashMap<String, MutableList<Track>>(tracks.size * 2)
     private val byName = HashMap<String, MutableList<Track>>()
     private val byInfo = HashMap<String, MutableList<Track>>()
 
     init {
         for (track in tracks) {
             val path = key(track.path)
-            byPath[path] = track
+            byPath.getOrPut(path) { ArrayList(1) } += track
             byName.getOrPut(path.substringAfterLast('/')) { ArrayList(1) } += track
             byInfo.getOrPut(foldText(infoOf(track))) { ArrayList(1) } += track
         }
@@ -93,12 +99,15 @@ internal class SongFinder(folder: String, tracks: List<Track>) {
     fun find(entry: PlaylistFile.Entry): Track? {
         // As it is written first: the name of a file can have a percent sign or a backslash in it.
         val written = entry.location
-        val paths = listOf(written, decodeFilePath(written), decodeFilePath(written).replace('\\', '/')).distinct().map(::key)
-        return byPath[paths.first()]
-            ?: paths.firstNotNullOfOrNull { byPath[absolute(it)] }
-            ?: paths.firstNotNullOfOrNull { closest(it, entry) }
+        val paths = listOf(written, decodeFilePath(written), decodeFilePath(written).replace('\\', '/')).distinct()
+        return at(written)
+            ?: paths.firstNotNullOfOrNull { at(absolute(it)) }
+            ?: paths.firstNotNullOfOrNull { closest(key(it), entry) }
             ?: byInfo[foldText(entry.info)]?.closestTo(entry.durationSeconds)
     }
+
+    /** Where cases make a difference, there can be another song that differs in nothing else. */
+    private fun at(path: String): Track? = byPath[key(path)]?.let { songs -> songs.firstOrNull { it.path == path } ?: songs.first() }
 
     private fun closest(path: String, entry: PlaylistFile.Entry): Track? {
         val candidates = byName[path.substringAfterLast('/')] ?: return null
@@ -118,17 +127,34 @@ internal class SongFinder(folder: String, tracks: List<Track>) {
         a.split('/').asReversed().zip(b.split('/').asReversed()).takeWhile { (x, y) -> x == y }.size
 
     private fun absolute(path: String): String {
+        val drive = DRIVE.find(folder)?.value.orEmpty()
+        val whole = when {
+            DRIVE.containsMatchIn(path) -> path
+            // "file:///C:/Music" without its beginning.
+            path.startsWith('/') && DRIVE.containsMatchIn(path.drop(1)) -> path.drop(1)
+            path.startsWith("//") -> path
+            path.startsWith('/') -> drive + path
+            else -> "$folder/$path"
+        }
+        val root = if (whole.startsWith("//")) "//" else if (whole.startsWith('/')) "/" else ""
         val parts = ArrayList<String>()
-        for (part in (if (path.startsWith('/')) path else "$folder/$path").split('/')) {
+        for (part in whole.split('/')) {
             when (part) {
                 "", "." -> Unit
                 ".." -> parts.removeLastOrNull()
                 else -> parts += part
             }
         }
-        return parts.joinToString("/", prefix = "/")
+        return parts.joinToString("/", prefix = root)
     }
 
-    /** The file system of macOS takes both spellings of "é" and both cases for the same file. */
+    /**
+     * The file system of macOS takes both spellings of "é" and both cases for the same file, that of
+     * Windows both cases. A playlist from there has to be found on Linux too.
+     */
     private fun key(path: String): String = Normalizer.normalize(path, Normalizer.Form.NFC).lowercase()
+
+    private companion object {
+        val DRIVE = Regex("^[A-Za-z]:(?=/)")
+    }
 }

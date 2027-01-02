@@ -7,6 +7,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption.REPLACE_EXISTING
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -76,7 +77,7 @@ internal class PlaylistsImpl(private val library: LibraryIndex) : Playlists {
         val (text, folder) = withContext(Dispatchers.IO) {
             val text = Files.newInputStream(file).use { it.readPlaylistText(MAX_FILE_BYTES) }
             // Links are followed here, as they are for the music folders.
-            (text ?: throw IOException("$file is too large for a playlist")) to file.toRealPath().parent.toString()
+            (text ?: throw IOException("$file is too large for a playlist")) to file.toRealPath().parent.invariantSeparatorsPathString
         }
         val tracks = library.tracks("", TrackSort(), TrackFilter.All)
         val (content, songs) = withContext(Dispatchers.Default) {

@@ -31,6 +31,6 @@ fun AppState.songMenu(tracks: List<Track>, onRemove: (() -> Unit)? = null): List
             add(MenuEntry.Item(Strings.SleepTimer, glyph = Glyph.Moon) { openSleepTimer(menus.lastAnchor) })
         }
         add(MenuEntry.Item(Strings.SongInfo, glyph = Glyph.Info) { info = single })
-        if (!single.isOnServer) add(MenuEntry.Item(Strings.ShowInFinder, glyph = Glyph.Folders) { showInFinder(single.path) })
+        if (!single.isOnServer) add(MenuEntry.Item(Strings.ShowFile, glyph = Glyph.Folders) { showFile(single.path) })
     }
 }

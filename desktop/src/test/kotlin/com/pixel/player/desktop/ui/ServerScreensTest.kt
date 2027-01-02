@@ -110,7 +110,7 @@ class ServerScreensTest {
     fun `songs are downloaded and removed from their menu, which knows nothing of Finder`() = stage(source = 1) {
         click(400, row(2), PointerButton.Secondary)
         settle()
-        assertThat(app.menus.current!!.entries.filterIsInstance<MenuEntry.Item>().map { it.text }).doesNotContain(Strings.ShowInFinder)
+        assertThat(app.menus.current!!.entries.filterIsInstance<MenuEntry.Item>().map { it.text }).doesNotContain(Strings.ShowFile)
         choose(Strings.Download)
         val both = library.servers.files.value.downloaded
         assertThat(both).hasSize(2)

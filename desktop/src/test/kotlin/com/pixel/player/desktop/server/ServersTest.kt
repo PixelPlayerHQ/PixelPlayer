@@ -614,7 +614,7 @@ class ServersTest {
                 assertThat(player.state.value.current).isEqualTo(tracks[0])
             } else {
                 eventually("it gives up") { !player.state.value.isPlaying }
-                assertThat(library.servers.state.value.all.single().problem).isEqualTo(ServerProblem.KeychainRefused)
+                assertThat(library.servers.state.value.all.single().problem).isEqualTo(ServerProblem.PasswordNotKept)
             }
         }
     }

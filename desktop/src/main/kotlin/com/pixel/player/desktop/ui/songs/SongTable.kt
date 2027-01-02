@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
-import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -80,6 +79,7 @@ import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.components.rememberEntrance
 import com.pixel.player.desktop.ui.components.rememberListMotion
 import com.pixel.player.desktop.ui.components.rowSurface
+import com.pixel.player.desktop.ui.isCommandPressed
 
 /**
  * A table of songs: fixed header, lazy rows, selection, keyboard lead, menus and drags.
@@ -182,7 +182,7 @@ private fun SongRows(
                         if (!press.buttons.isPrimaryPressed) return@awaitEachGesture
                         down.consume()
                         val isRange = press.keyboardModifiers.isShiftPressed
-                        val isToggle = press.keyboardModifiers.isMetaPressed
+                        val isToggle = press.keyboardModifiers.isCommandPressed
                         val isPlain = !isRange && !isToggle
                         // A press on a selected row may begin a drag of all of them, so the click decides.
                         val isLater = isPlain && table.isSelected(index)

@@ -41,7 +41,7 @@ class AppGraph(dataFolder: Path, parent: CoroutineScope) : AutoCloseable {
     private val settings = SettingsStore(dataFolder.resolve("window.json"), scope)
     private val systemCover = SystemCover(library.covers, dataFolder.resolve("now-playing"))
 
-    val app = AppState(player, library, library.covers, settings, OnlineLyrics(dataFolder.resolve("lyrics"), SystemHttp), scope, ::pickMusicFolder, ::showInFinder, ::pickPlaylist, ::pickPlaylistTarget, ::systemLanguages)
+    val app = AppState(player, library, library.covers, settings, OnlineLyrics(dataFolder.resolve("lyrics"), SystemHttp), scope, ::pickMusicFolder, ::showFile, ::pickPlaylist, ::pickPlaylistTarget, ::systemLanguages)
 
     /** Not in a silent trial run: it would take Now Playing and the media keys from what really plays. */
     private val systemMedia = if (System.getenv("PIXELPLAYER_AUDIO") == "null") {
@@ -74,7 +74,7 @@ class AppGraph(dataFolder: Path, parent: CoroutineScope) : AutoCloseable {
         }
     }
 
-    /** By the accounts of the servers, whose names nothing else ever gets. This Mac has an empty one. */
+    /** By the accounts of the servers, whose names nothing else ever gets. This computer has an empty one. */
     private data class Sources(val shown: String, val all: List<String>)
 
     /** Takes as long as the disk does. Who calls it a second time waits for the first one. */
@@ -89,13 +89,15 @@ class AppGraph(dataFolder: Path, parent: CoroutineScope) : AutoCloseable {
         player.close()
         library.close()
     }
-}
 
-/** Finder with [path] selected. */
-private fun showInFinder(path: String) {
-    try {
-        ProcessBuilder("/usr/bin/open", "-R", path).start()
-    } catch (e: IOException) {
-        System.err.println("Can't show $path in Finder: $e")
+    /** The file manager with [path] selected. It may take its time to answer. */
+    private fun showFile(path: String) {
+        scope.launch(Dispatchers.IO) {
+            try {
+                Host.current.showFile(path)
+            } catch (e: IOException) {
+                System.err.println("Can't show $path: $e")
+            }
+        }
     }
 }

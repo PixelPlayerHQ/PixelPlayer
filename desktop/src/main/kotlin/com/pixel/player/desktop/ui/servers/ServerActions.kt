@@ -95,7 +95,7 @@ class ServerActions(private val app: AppState, private val scope: CoroutineScope
         servers.remove(server.id)
     }
 
-    /** Whether [track] would play now: it is on this Mac, or its server answers. */
+    /** Whether [track] would play now: it is on this computer, or its server answers. */
     fun isPlayable(track: Track): Boolean =
         !track.isOnServer || servers.files.value.isHere(track.id) || servers.state.value[track.serverId]?.isReachable == true
 
@@ -117,7 +117,7 @@ class ServerActions(private val app: AppState, private val scope: CoroutineScope
 
     // Menus
 
-    /** For songs that are on screen. Nothing for songs of this Mac. */
+    /** For songs that are on screen. Nothing for songs of this computer. */
     fun entriesFor(tracks: List<Track>): List<MenuEntry> {
         val remote = tracks.filter { it.isOnServer }
         if (remote.isEmpty()) return emptyList()
@@ -152,7 +152,7 @@ class ServerActions(private val app: AppState, private val scope: CoroutineScope
         val source = app.library.state.value.source
         return buildList {
             add(MenuEntry.Title(Strings.MusicSources))
-            add(MenuEntry.Item(Strings.ThisMac, detail = Strings.LocalFolders, isChecked = source == 0L, glyph = Glyph.Computer, isSource = true) { open(0) })
+            add(MenuEntry.Item(Strings.ThisDevice, detail = Strings.LocalFolders, isChecked = source == 0L, glyph = Glyph.Computer, isSource = true) { open(0) })
             for (status in servers.state.value.all) {
                 val service = Strings.service(status.server)
                 val detail = if (status.isReachable) service else "$service · ${Strings.serverState(status)}"

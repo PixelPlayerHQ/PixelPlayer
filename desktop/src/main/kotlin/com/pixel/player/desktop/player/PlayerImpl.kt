@@ -452,7 +452,7 @@ class PlayerImpl internal constructor(
         if (timer is SleepTimer.At) awaitSleep(timer)
     }
 
-    /** Looks at the time in between: a delay stands still while the Mac sleeps, and the time of day does not. */
+    /** Looks at the time in between: a delay stands still while the computer sleeps, and the time of day does not. */
     private fun awaitSleep(timer: SleepTimer.At) {
         val leftMs = timer.timeMs - clock.now()
         if (leftMs <= 0) {

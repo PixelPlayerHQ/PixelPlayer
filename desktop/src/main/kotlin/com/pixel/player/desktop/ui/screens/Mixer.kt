@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -60,6 +59,7 @@ import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.isCommandPressed
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -221,7 +221,7 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp,
                 }
             }
             .onKeyEvent { event ->
-                if (event.isMetaPressed) return@onKeyEvent false
+                if (event.isCommandPressed) return@onKeyEvent false
                 val target = when (event.key) {
                     Key.DirectionUp, Key.DirectionRight -> now + 1
                     Key.DirectionDown, Key.DirectionLeft -> now - 1

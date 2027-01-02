@@ -15,6 +15,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 
 class ScreensTest {
@@ -93,6 +95,8 @@ class ScreensTest {
             .containsExactly("shot caller", "don’t panic", "independent", "soulless").inOrder()
     }
 
+    /** Windows knows no such permissions. */
+    @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `first run takes readable folders and names a locked one`(@TempDir root: Path) = stage {
         library.state.value.folders.forEach(library::removeFolder)

@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.lyrics
 
 import com.pixel.player.data.network.lyrics.LyricsfileParser
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.server.Http
 import com.pixel.player.desktop.server.HttpFailure
 import com.pixel.player.desktop.server.HttpProblem
@@ -86,7 +87,7 @@ internal class LrcLib(private val http: Http, private val address: String) {
         const val TOO_MANY = 429
         const val NOT_FOUND = 404
         val Headers = mapOf(
-            "User-Agent" to "PixelPlayer/${NucleusApp.version ?: "dev"} (macOS; https://github.com/PixelPlayerHQ/PixelPlayer)",
+            "User-Agent" to "PixelPlayer/${NucleusApp.version ?: "dev"} (${Host.current.label}; https://github.com/PixelPlayerHQ/PixelPlayer)",
             "Accept" to "application/json",
         )
         val format = Json {

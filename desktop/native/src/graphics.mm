@@ -16,7 +16,9 @@
 //    105 MB until a second after the last one (M5 Max), on top of 136 MB for render passes, which a
 //    window can't do without. Skia blits every new picture and glyph into its textures. Here a render
 //    pass does the same, in the same place in the command buffer and bit for bit.
-// 2. Two drawables instead of three, 42 MB each in a window that fills a large screen.
+// 2. Two drawables instead of three, 42 MB each in a window that fills a large screen. Only while the
+//    window changes its size there are three: Nucleus then draws in the turn of the run loop that
+//    would hand the second one back, and waits for it for a second.
 // 3. At rest the window server needs only the one on the screen, so the other one gives its memory back.
 //    Nucleus paints a whole new frame after a second without one, so it misses nothing that was in there.
 
@@ -228,6 +230,7 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
   __weak CAMetalLayer *_layer;
   std::atomic<uint64_t> _lastFrame;
   std::atomic<bool> _isWaiting;
+  CGSize _size;
 }
 
 - (instancetype)initWithLayer:(CAMetalLayer *)layer {
@@ -235,7 +238,12 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
   return self;
 }
 
-- (void)frameBegins {
+- (void)frameBegins:(CAMetalLayer *)layer {
+  const CGSize size = layer.drawableSize;
+  if (!CGSizeEqualToSize(size, _size)) {
+    layer.maximumDrawableCount = CGSizeEqualToSize(_size, CGSizeZero) ? 2 : 3;
+    _size = size;
+  }
   _lastFrame = clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
   if (!_isWaiting.exchange(true)) [self waitFor:kRestNanos];
 }
@@ -261,6 +269,7 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
     for (id<CAMetalDrawable> drawable in spare) {
       if (IOSurfaceRef surface = drawable.texture.iosurface) IOSurfaceSetPurgeable(surface, kIOSurfacePurgeableEmpty, nullptr);
     }
+    if (layer.maximumDrawableCount != 2) layer.maximumDrawableCount = 2;
     if (bytes_in_use() > bytes_without_garbage + kGarbageBytes) dispatch_semaphore_signal(has_garbage);
   });
 }
@@ -274,11 +283,10 @@ char rest_key;
 id next_watched_drawable(CAMetalLayer *self, SEL selector) {
   PixelPlayerRest *rest = objc_getAssociatedObject(self, &rest_key);
   if (rest == nil) {
-    self.maximumDrawableCount = 2;
     rest = [[PixelPlayerRest alloc] initWithLayer:self];
     objc_setAssociatedObject(self, &rest_key, rest, OBJC_ASSOCIATION_RETAIN);
   }
-  [rest frameBegins];
+  [rest frameBegins:self];
   id<CAMetalDrawable> drawable = reinterpret_cast<id (*)(id, SEL)>(next_drawable)(self, selector);
   if (IOSurfaceRef surface = drawable.texture.iosurface) IOSurfaceSetPurgeable(surface, kIOSurfacePurgeableNonVolatile, nullptr);
   return drawable;

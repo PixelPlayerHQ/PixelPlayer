@@ -285,6 +285,37 @@ class ServersTest {
     }
 
     @Test
+    fun `a heart waits until the server has really taken it`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(3)
+                val id = library.add(kind, server)
+                val tracks = library.tracks()
+                // Too many requests, something in between that answers everything, and a server that is not well.
+                for ((index, status) in listOf(429, 200, 404).withIndex()) {
+                    server.requests.clear()
+                    server.status = status
+                    library.setFavorite(tracks[index].id, true)
+                    eventually("$kind is asked") { server.count("avorite") + server.count("star") > 0 }
+                    delay(if (kind == ServerKind.Subsonic && status == 429) 2_500 else 200)
+                    server.status = null
+                    if (status == 429) eventually("$kind hears it later") { "s0" in server.favorites } else library.syncOnce(id)
+                    assertWithMessage("$kind after $status").that(server.favorites).contains("s$index")
+                    assertThat(library.tracks(filter = TrackFilter.Favorites)).hasSize(index + 1)
+                }
+
+                // One that the server does not know is no reason to wait for ever.
+                val gone = server.songs.removeFirst()
+                library.setFavorite(tracks.first { it.title == gone.title }.id, false)
+                library.setFavorite(tracks.first { it.title == "Song s2" }.id, false)
+                eventually("$kind hears the next one") { "s2" !in server.favorites }
+                library.syncOnce(id)
+                assertThat(library.tracks(filter = TrackFilter.Favorites).titles()).containsExactly("Song s1")
+            }
+        }
+    }
+
+    @Test
     fun `a server that comes back is found without being asked for`() = runBlocking<Unit> {
         open().use { library ->
             for ((kind, server) in both) {

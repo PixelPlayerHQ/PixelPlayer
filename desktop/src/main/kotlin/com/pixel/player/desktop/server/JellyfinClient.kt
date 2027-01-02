@@ -113,8 +113,13 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         return Listing(ids, isComplete)
     }
 
-    override suspend fun setFavorite(songId: String, isFavorite: Boolean) {
-        request(if (isFavorite) "POST" else "DELETE", "/Users/$userId/FavoriteItems/$songId")
+    override suspend fun setFavorite(songId: String, isFavorite: Boolean) =
+        tell(if (isFavorite) "POST" else "DELETE", "/Users/$userId/FavoriteItems/$songId")
+
+    private suspend fun tell(method: String, path: String, vararg parameters: Pair<String, String>) {
+        val answer = ask(method, path, *parameters)
+        // A proxy says the same while Jellyfin is away. Then this fails too.
+        if (answer.status == 404 || answer.status == 400) ping() else answer.checked().json(ServerKind.Jellyfin)
     }
 
     override suspend fun playlists(): Listing<List<ServerPlaylist>> {
@@ -156,7 +161,7 @@ internal class JellyfinClient(private val http: Http, private val server: Server
     override val countsReports get() = true
 
     override suspend fun countPlay(songId: String, atMs: Long) {
-        request("POST", "/Users/$userId/PlayedItems/$songId", "DatePlayed" to Instant.ofEpochMilli(atMs).toString())
+        tell("POST", "/Users/$userId/PlayedItems/$songId", "DatePlayed" to Instant.ofEpochMilli(atMs).toString())
     }
 
     override suspend fun signOut() {
@@ -177,10 +182,13 @@ internal class JellyfinClient(private val http: Http, private val server: Server
     private suspend fun get(path: String, vararg parameters: Pair<String, String>): JSONObject =
         request("GET", path, *parameters).json(ServerKind.Jellyfin)
 
-    private suspend fun request(method: String, path: String, vararg parameters: Pair<String, String>, body: JSONObject? = null): HttpResponse {
+    private suspend fun request(method: String, path: String, vararg parameters: Pair<String, String>, body: JSONObject? = null): HttpResponse =
+        ask(method, path, *parameters, body = body).checked()
+
+    private suspend fun ask(method: String, path: String, vararg parameters: Pair<String, String>, body: JSONObject? = null): HttpResponse {
         val query = if (parameters.isEmpty()) "" else "?${query(parameters.asList())}"
         val headers = if (body == null) headers() else headers() + ("Content-Type" to "application/json")
-        return http.ask(HttpRequest("${server.url}$path$query", method, headers, body?.toString()?.encodeToByteArray())).checked()
+        return http.ask(HttpRequest("${server.url}$path$query", method, headers, body?.toString()?.encodeToByteArray()))
     }
 
     companion object {

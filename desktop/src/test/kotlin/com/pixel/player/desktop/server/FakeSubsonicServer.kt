@@ -62,8 +62,12 @@ internal class FakeSubsonicServer : FakeMusicServer() {
             "getStarred2" -> exchange.answer {
                 put("starred2", JSONObject().put("song", JSONArray(songs.filter { it.id in favorites }.map(::json))))
             }
-            "star" -> exchange.answer().also { favorites += parameter("id")!! }
-            "unstar" -> exchange.answer().also { favorites -= parameter("id")!! }
+            "star", "unstar" -> {
+                val id = parameter("id")!!
+                if (songs.none { it.id == id }) return exchange.answer(70, "Song not found")
+                exchange.answer()
+                if (endpoint == "star") favorites += id else favorites -= id
+            }
             "scrobble" -> exchange.answer().also { reports += "scrobble ${parameter("id")} ${parameter("submission")} ${parameter("time")}" }
             "reportPlayback" -> exchange.answer().also { reports += "${parameter("state")} ${parameter("mediaId")}" }
             "getPlaylists" -> exchange.answer {

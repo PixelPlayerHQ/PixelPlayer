@@ -233,9 +233,14 @@ internal class SubsonicClient(
         Listing(NavidromeResponseParser.parseStarred2(answer).songs.mapTo(HashSet()) { it.id }, isComplete = answer.has("starred2"))
     }
 
-    override suspend fun setFavorite(songId: String, isFavorite: Boolean) = guarded {
-        call(if (isFavorite) "star" else "unstar", "id" to songId)
-        Unit
+    override suspend fun setFavorite(songId: String, isFavorite: Boolean) = tell(if (isFavorite) "star" else "unstar", "id" to songId)
+
+    private suspend fun tell(endpoint: String, vararg parameters: Pair<String, String>): Unit = guarded {
+        try {
+            call(endpoint, *parameters)
+        } catch (e: SubsonicException) {
+            if (!e.isNotFound) throw e
+        }
     }
 
     override suspend fun playlists(): Listing<List<ServerPlaylist>> = guarded {
@@ -295,10 +300,7 @@ internal class SubsonicClient(
 
     override val countsReports get() = false
 
-    override suspend fun countPlay(songId: String, atMs: Long) = guarded {
-        call("scrobble", "id" to songId, "submission" to "true", "time" to "$atMs")
-        Unit
-    }
+    override suspend fun countPlay(songId: String, atMs: Long) = tell("scrobble", "id" to songId, "submission" to "true", "time" to "$atMs")
 
     /** Every request signs in by itself. */
     override suspend fun signOut() = Unit

@@ -33,6 +33,7 @@ internal class FakeJellyfinServer : FakeMusicServer() {
             path == "/Users/$USER_ID/Items" -> exchange.json(items(parameters) ?: return exchange.send(500, "text/plain", "no".encodeToByteArray()))
             path.startsWith("/Playlists/") -> exchange.json(list(playlists.getValue(parts[1]).map { id -> json(songs.first { it.id == id }) }))
             path.startsWith("/Users/$USER_ID/FavoriteItems/") -> {
+                if (songs.none { it.id == last }) return exchange.send(404, "text/plain", "no".encodeToByteArray())
                 if (exchange.requestMethod == "POST") favorites += last else favorites -= last
                 exchange.json(JSONObject())
             }

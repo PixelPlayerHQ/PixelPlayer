@@ -25,6 +25,7 @@ internal interface ServerClient {
     suspend fun ping()
 
     suspend fun favorites(): Listing<Set<String>>
+    /** Returns when the server has taken it, or does not know the song. Everything else may work later. */
     suspend fun setFavorite(songId: String, isFavorite: Boolean)
 
     suspend fun playlists(): Listing<List<ServerPlaylist>>
@@ -34,7 +35,7 @@ internal interface ServerClient {
     suspend fun lyrics(songId: String, artist: String, title: String): Lyrics?
 
     suspend fun reportPlayback(songId: String, state: PlaybackState, positionMs: Long)
-    /** Counts a play. Not for one that the server [countsReports] of. */
+    /** Counts a play, and returns as [setFavorite] does. Not for one that the server [countsReports] of. */
     suspend fun countPlay(songId: String, atMs: Long)
     /** Whether it takes the start of a song in [reportPlayback] for a play. */
     val countsReports: Boolean

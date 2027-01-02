@@ -5,7 +5,9 @@
 #
 # The command gets the name of the file. Without it there are only the facts: whether the app starts,
 # plays, shows every screen and ends by itself, and what it takes. No sound, and nothing outside of a
-# temporary folder. It needs ffmpeg.
+# temporary folder. It needs ffmpeg. When PIXELPLAYER_TRIAL_LIBRARY names what `native/build.sh trial`
+# made, it also measures what a song costs while the window is there and nobody does anything, while the
+# pointer moves, and while the window is hidden.
 set -euo pipefail
 
 app=$1 out=$2
@@ -51,9 +53,21 @@ places=(songs album albums artists now lyrics equalizer settings menu mini)
 steps="scan=$(native "$music") size=1280x820 songs play wait=3 say=songs wait=3 album=1 wait=2 say=album wait=3"
 steps+=" albums wait=2 say=albums wait=3 artists wait=2 say=artists wait=3 now wait=3 say=now wait=3 back wait=1"
 steps+=" lyrics wait=2 say=lyrics wait=3 equalizer wait=2 say=equalizer wait=3 settings wait=2 say=settings wait=3"
-steps+=" songs menu wait=1 say=menu wait=3 menu mini wait=3 say=mini wait=3 back wait=8"
-steps+=" say=visible cost=10 pause wait=2 say=paused cost=10 say=end quit"
-[[ -n ${PIXELPLAYER_TRIAL_LIBRARY:-} ]] || steps=${steps/size=1280x820 /}
+steps+=" songs menu wait=1 say=menu wait=3 menu mini wait=3 say=mini wait=3 back wait=9"
+if [[ -n ${PIXELPLAYER_TRIAL_LIBRARY:-} ]]; then
+  library=$work/$(basename "$PIXELPLAYER_TRIAL_LIBRARY")
+  cp "$PIXELPLAYER_TRIAL_LIBRARY" "$library"
+  PIXELPLAYER_TRIAL_LIBRARY=$(native "$library")
+  # Counts the frames, where there is such a thing.
+  [[ $library == *.so ]] && export LD_PRELOAD=$library
+  steps+=" say=resting wait=10 say=pointer"
+  for x in 1 2 3 4 5; do steps+=" point=0.$x,0.5 wait=2"; done
+  steps+=" say=hidden hide wait=10 say=shown show pause wait=3 say=paused wait=10"
+else
+  steps=${steps/size=1280x820 /}
+  steps+=" cost=10"
+fi
+steps+=" say=end quit"
 
 PIXELPLAYER_HOME=$(native "$work/data") PIXELPLAYER_AUDIO=null PIXELPLAYER_TRACE=1 PIXELPLAYER_TRIAL=$steps \
   "$app" >"$out/log.txt" 2>&1 &
@@ -79,6 +93,17 @@ done
 code=0
 wait $process || code=$?
 kill $watch 2>/dev/null || true
+unset LD_PRELOAD
 cat "$out/log.txt"
+if [[ -n ${library:-} ]]; then
+  # Megabytes, percent of a core, and frames a second between two marks.
+  awk '
+    $1 == "S" { time = $2; memory += $3; cpu = $8; if (!count++) { first = time; cpuFirst = cpu } }
+    $1 == "F" { frames++ }
+    $1 == "M" {
+      if (name != "" && count > 1) printf "%-10s %5.0f MB %6.1f %% %6.1f fps\n", name, memory / count / 1048576, (cpu - cpuFirst) / (time - first) / 10000, frames / (time - first)
+      name = $3; count = memory = frames = 0
+    }' "$library.log" | tee "$out/numbers.txt"
+fi
 echo "It showed $seen places and ended with $code."
 exit $code

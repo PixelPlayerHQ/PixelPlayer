@@ -63,7 +63,7 @@ jobs:
           sudo apt-get install -qy --no-install-recommends clang nasm patchelf \
             libpulse-dev libglib2.0-dev libcurl4-openssl-dev libgtk-3-dev \
             ffmpeg python3 pulseaudio gnome-keyring dbus-x11 \
-            xdg-desktop-portal xdg-desktop-portal-gtk xvfb openbox xdotool
+            xdg-desktop-portal xdg-desktop-portal-gtk xvfb openbox xdotool glib-networking gsettings-desktop-schemas
           # A session with a place for passwords, as every desktop has it.
           cat >"$RUNNER_TEMP/session" <<'END'
           #!/bin/bash
@@ -112,6 +112,16 @@ jobs:
           native/build.sh stress address
           "${session[@]}" native/build.sh systems
           native/build.sh trial
+          "${session[@]}" native/build.sh desktop
+
+      - name: Keep the pictures of the dialogs
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: desktop-dialogs-${{ matrix.name }}
+          path: desktop/native/build/desktop/*.png
+          if-no-files-found: ignore
+          retention-days: 3
 
       - name: Run the tests
         if: ${{ !cancelled() }}
@@ -130,6 +140,12 @@ jobs:
 
       - name: Build the native app and its packages
         run: ./gradlew packageGraalvmNativeDistributionForCurrentOS --stacktrace
+
+      - name: Build what measures the app
+        if: runner.os != 'macOS'
+        run: |
+          native/build.sh trial
+          echo "PIXELPLAYER_TRIAL_LIBRARY=$(find "$PWD/native/build/trial" -name "*.so" -o -name "*.dll")" >>"$GITHUB_ENV"
 
       # The app as people get it, with made-up songs and a picture of every screen.
       - name: Walk through the AppImage on X11

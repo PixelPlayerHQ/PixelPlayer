@@ -66,6 +66,9 @@ class PlayerImpl internal constructor(
     /** Where the current song goes on when the engine does not have it: after a restart, or at its end. */
     private var unloadedPositionMs: Long? = 0L
 
+    /** Where the current song was last put or paused, for when the engine loses it while nothing plays. */
+    private var restingPositionMs = 0L
+
     /** Songs that did not play. They are passed over until the user picks them. */
     private val broken = HashSet<Long>()
     private var failuresInARow = 0
@@ -237,10 +240,7 @@ class PlayerImpl internal constructor(
     override fun togglePlay() = change {
         if (state.value.current == null) return@change
         when {
-            state.value.isPlaying -> {
-                wantsPlaying = false
-                engine.pause()
-            }
+            state.value.isPlaying -> pause()
             unloadedPositionMs != null -> {
                 state.value.queue.getOrNull(state.value.index)?.let { broken -= it.key }
                 load(play = true, startMs = unloadedPositionMs!!)
@@ -252,6 +252,12 @@ class PlayerImpl internal constructor(
             }
         }
         _state.value = state.value.copy(isPlaying = wantsPlaying)
+    }
+
+    private fun pause() {
+        wantsPlaying = false
+        restingPositionMs = positionMs()
+        engine.pause()
     }
 
     override fun next() = change {
@@ -275,6 +281,7 @@ class PlayerImpl internal constructor(
     override fun seekTo(positionMs: Long) = change { jump(positionMs.coerceAtLeast(0)) }
 
     private fun jump(positionMs: Long) {
+        restingPositionMs = positionMs
         if (unloadedPositionMs != null) unloadedPositionMs = positionMs else engine.seekTo(positionMs)
         _jumps.value++
     }
@@ -309,6 +316,7 @@ class PlayerImpl internal constructor(
         wantsPlaying = play
         hasStarted = false
         unloadedPositionMs = null
+        restingPositionMs = startMs
         val source = sourceOf(item)
         currentToken = source.token
         engine.play(source, startMs, paused = !play)
@@ -395,7 +403,7 @@ class PlayerImpl internal constructor(
         System.err.println("Player: ${track?.path} does not play: $message")
         if (isCurrent && !wantsPlaying) {
             // Nobody waits for it: a restored song on a drive that is not there yet, for example.
-            unload(0)
+            unload(restingPositionMs)
             return
         }
         failuresInARow++
@@ -452,10 +460,7 @@ class PlayerImpl internal constructor(
     }
 
     private fun fallAsleep() = change {
-        if (wantsPlaying) {
-            wantsPlaying = false
-            engine.pause()
-        }
+        if (wantsPlaying) pause()
         _state.value = state.value.copy(isPlaying = false, sleepTimer = null)
     }
 

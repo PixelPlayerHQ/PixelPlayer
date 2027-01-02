@@ -4,10 +4,17 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.desktop.engine.EngineEvent
 import com.pixel.player.desktop.engine.EngineSource
 import com.pixel.player.desktop.engine.EqualizerSettings
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
+import kotlin.concurrent.thread
+import kotlin.io.path.deleteExisting
+import kotlin.io.path.deleteIfExists
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.random.Random
 
@@ -226,6 +233,31 @@ class PlayerImplTest {
         engine.settle()
         assertThat(player.state.value.error).contains("Song 1")
         assertThat(engine.current!!.id).isEqualTo(2)
+    }
+
+    @Test
+    fun `the place in a song stays while its drive is away`() {
+        val first = FakeEngine()
+        player(first).run {
+            play(tracks(1, 2))
+            first.position = 777
+            close()
+        }
+        player(FakeEngine().apply { broken = setOf("/1.flac") }).run {
+            assertThat(positionMs()).isEqualTo(777)
+            close()
+        }
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.togglePlay()
+        assertThat(engine.startMs).isEqualTo(777)
+
+        // The same for one that was paused when it went away.
+        engine.position = 900
+        player.togglePlay()
+        engine.position = 0
+        engine.post(EngineEvent.Failed(engine.current!!.token, "gone"))
+        assertThat(player.positionMs()).isEqualTo(900)
     }
 
     /** What [PlayerImpl.openSession] does runs behind the calls. */

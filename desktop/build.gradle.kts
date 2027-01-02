@@ -56,6 +56,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
+    implementation("io.github.vinceglb:filekit-dialogs:0.17.1")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.1.3")

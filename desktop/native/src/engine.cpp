@@ -175,7 +175,8 @@ void Engine::render(float* output, int frames) {
     const int count = std::min(frames - done, kStep);
     step();
     // Nobody listens in real time, so the music waits for the server instead of having gaps.
-    while (canSend() && (opening_ || nextOpening_ || (current_ && current_->isPending) || (next_ && next_->isPending))) {
+    while (canSend() && (opening_ || nextOpening_ || (current_ && current_->isPending) || (outgoing_ && outgoing_->isPending) ||
+                         (next_ && next_->isPending))) {
       wake_.wait(100);
       step();
     }
@@ -248,7 +249,7 @@ void Engine::handleMixerEvents() {
     switch (event->kind) {
       case MixerEvent::kStarted:
         if (voice->epoch != epoch_) break;
-        current_ = voice;
+        if (voice != current_) outgoing_ = std::exchange(current_, voice);
         endedAtNs_.reset();
         if (voice == next_) {
           next_ = nullptr;
@@ -265,6 +266,7 @@ void Engine::handleMixerEvents() {
         endedAtNs_ = event->audibleAtNs;
         break;
       case MixerEvent::kRetired:
+        if (voice == outgoing_) outgoing_ = nullptr;
         freeVoice(voice);
         break;
     }
@@ -367,6 +369,7 @@ void Engine::startVoice(Voice* voice) {
   opening_.reset();
   epoch_++;
   current_ = voice;
+  outgoing_ = nullptr;
   endedAtNs_.reset();
   if (!voice) {
     send({MixerCommand::kStop, nullptr, request_});
@@ -387,7 +390,7 @@ void Engine::silence() {
   dropNext();
   opening_.reset();
   epoch_++;
-  current_ = nullptr;
+  current_ = outgoing_ = nullptr;
   endedAtNs_.reset();
   send({MixerCommand::kStop, nullptr, (request_ - 1) & kRequestMask});
 }
@@ -474,7 +477,7 @@ bool Engine::feed(Voice& voice) {
  */
 void Engine::finish(Voice& voice) {
   if (voice.resampler) {
-    const bool isJoining = settings_.crossfadeMs == 0;
+    const bool isJoining = settings_.crossfadeMs == 0 && &voice != outgoing_;
     const auto left = static_cast<int64_t>(voice.ring.readable());
     if (isJoining && &voice != current_ && voice.ring.written() > rate_ * kJoinSeconds) return;
     if (isJoining && &voice == current_) {
@@ -524,7 +527,10 @@ bool Engine::fill(Voice& voice) {
 void Engine::giveUp(Voice& voice) {
   const Source source = voice.source;
   const std::string error = voice.error;
-  if (&voice == next_) {
+  if (&voice == outgoing_) {
+    // The song after it plays already.
+    voice.endFrame.store(voice.ring.written(), std::memory_order_release);
+  } else if (&voice == next_) {
     dropNext();
     nextSource_.reset();
     fail(source, error);
@@ -536,7 +542,7 @@ void Engine::giveUp(Voice& voice) {
 }
 
 void Engine::fill() {
-  if (current_ && !fill(*current_)) {
+  if ((current_ && !fill(*current_)) || (outgoing_ && !fill(*outgoing_))) {
     wake_.signal();
     return;
   }

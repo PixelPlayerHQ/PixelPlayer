@@ -139,6 +139,9 @@ class NativeAudioEngineTest {
     @Test
     fun `a crossfade overlaps with constant power`() = assertConstantPower(rate = 44_100, seconds = 4, crossfadeSeconds = 1)
 
+    @Test
+    fun `a crossfade longer than what is decoded ahead keeps its power`() = assertConstantPower(rate = 48_000, seconds = 30, crossfadeSeconds = 12)
+
     /** Each song once with a silent partner, so that the two levels can be told apart. */
     private fun assertConstantPower(rate: Int, seconds: Int, crossfadeSeconds: Int) {
         val sound = make("sound.flac", "0.5*sin(2*PI*1000*t)", seconds)

@@ -29,6 +29,7 @@ class Strip(
     val act: Stage.() -> Unit,
 )
 
+private val Whole = Rect(0f, 0f, 1280f, 820f)
 private val FooterButtons = Rect(470f, 730f, 810f, 785f)
 
 val Strips = listOf(
@@ -48,6 +49,25 @@ val Strips = listOf(
     Strip("switch", Rect(1160f, 90f, 1250f, 130f), stepMs = 20, columns = 4, arrange = {
         openWide(Screen.Equalizer)
     }) { click(1207, 111) },
+    Strip("sidebar", Rect(0f, 80f, 220f, 560f), stepMs = 24, count = 14, columns = 7) { click(80, 217) },
+    Strip("sidebar-far", Rect(0f, 80f, 220f, 560f), stepMs = 24, count = 14, columns = 7) { click(80, 470) },
+    Strip("collapse", Whole, stepMs = 32, count = 9, columns = 3) { app.settings.update { copy(isSidebarCollapsed = true) } },
+    Strip("expand", Whole, stepMs = 32, count = 9, columns = 3, arrange = {
+        app.settings.update { copy(isSidebarCollapsed = true) }
+    }) { app.settings.update { copy(isSidebarCollapsed = false) } },
+    Strip("panel-tabs", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsBoutIt = true) { click(1100, 92) },
+    Strip("panel-tabs-back", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsBoutIt = true, arrange = {
+        app.showPanel(com.pixel.player.desktop.ui.PanelTab.Lyrics)
+    }) { click(1000, 92) },
+    Strip("panel-open", Whole, stepMs = 32, count = 9, columns = 3, arrange = { app.togglePanel() }) { app.togglePanel() },
+    Strip("panel-close", Whole, stepMs = 32, count = 9, columns = 3) { app.togglePanel() },
+    Strip("peer", Whole, stepMs = 24, count = 9, columns = 3) { app.go(Screen.Artists) },
+    Strip("deeper", Whole, stepMs = 24, count = 12, columns = 3, arrange = { app.go(Screen.Artists) }) { click(340, 180) },
+    Strip("history-back", Whole, stepMs = 24, count = 12, columns = 3, arrange = {
+        app.go(Screen.Artists)
+        settle()
+        click(340, 180)
+    }) { app.back() },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 

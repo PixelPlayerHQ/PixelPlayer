@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -53,16 +54,18 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
-import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.control
-import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.shell.ChosenLabel
+import com.pixel.player.desktop.ui.shell.entryKey
+import com.pixel.player.desktop.ui.shell.rememberChosen
+import com.pixel.player.desktop.ui.shell.words
 
 /** The heading with its plus, the lists that make themselves, and the playlists. They take songs that are dropped on them. */
 fun LazyListScope.sidebarPlaylists(app: AppState, playlists: List<Playlist>, active: Screen?) {
     item(key = "playlists", contentType = "playlists") { PlaylistsHeading(app) }
-    items(MixOrder, key = { it.name }, contentType = { "smart" }) { list -> SmartRow(app, list, active == Screen.Smart(list)) }
-    itemsIndexed(playlists, key = { _, playlist -> playlist.id }, contentType = { _, _ -> "playlist" }) { place, playlist ->
+    items(MixOrder, key = { entryKey(Screen.Smart(it)) }, contentType = { "smart" }) { list -> SmartRow(app, list, active == Screen.Smart(list)) }
+    itemsIndexed(playlists, key = { _, playlist -> entryKey(Screen.Playlist(playlist.id)) }, contentType = { _, _ -> "playlist" }) { place, playlist ->
         PlaylistRow(app, playlist, hasArch = place == 1, active == Screen.Playlist(playlist.id))
     }
 }
@@ -97,7 +100,7 @@ private fun PlaylistsHeading(app: AppState) {
         Alignment.CenterVertically,
     ) {
         if (!metrics.isCollapsed) {
-            Label(Strings.Playlists, Type.SidebarHeading, ColorRole.Muted, Modifier.semantics { heading() })
+            Label(Strings.Playlists, Type.SidebarHeading, ColorRole.Muted, Modifier.words().semantics { heading() })
         }
         IconButton(Glyph.Add, Strings.NewPlaylist, { app.playlists.startNew() }, size = DpSize(30.dp, 30.dp), iconSize = 19.dp, color = ColorRole.Muted.producer())
     }
@@ -171,7 +174,7 @@ private fun Entry(
 ) {
     val metrics = LocalMetrics.current
     val isCollapsed = metrics.isCollapsed
-    val color = fadingColor(if (isActive) ColorRole.OnTonal else ColorRole.Text)
+    val color = rememberChosen(isActive)
     Box(Modifier.fillMaxWidth().padding(bottom = if (metrics.isShort) 0.dp else 2.dp), Alignment.Center) {
         Row(
             modifier
@@ -181,7 +184,6 @@ private fun Entry(
                     onClick,
                     color,
                     label = if (isCollapsed) name else null,
-                    fill = fadingColor(if (isActive) ColorRole.Tonal else null),
                     isSelected = isActive,
                     role = Role.Tab,
                     feedback = Feedback.Row,
@@ -193,8 +195,8 @@ private fun Entry(
         ) {
             art()
             if (!isCollapsed) {
-                val style = if (isActive) Type.NavigationSelected.copy(fontSize = 14.sp) else Type.Playlist
-                NameLabel(name, if (metrics.isMedium) style.copy(fontSize = 13.5.sp) else style, color, Modifier.weight(1f))
+                fun TextStyle.fitting() = if (metrics.isMedium) copy(fontSize = 13.5.sp) else this
+                ChosenLabel(name, Type.Playlist.fitting(), ChosenPlaylist.fitting(), color, Modifier.weight(1f))
             }
         }
     }
@@ -223,5 +225,6 @@ private class PlaylistDrop(private val app: AppState, private val id: Long, priv
     }
 }
 
+private val ChosenPlaylist = Type.NavigationSelected.copy(fontSize = 14.sp)
 private val ART = 25.dp
 private val Arch: Shape = RoundedCornerShape(topStart = ART / 2, topEnd = ART / 2, bottomEnd = 6.dp, bottomStart = 6.dp)

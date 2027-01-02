@@ -31,12 +31,18 @@ enum class WindowMode { Library, NowPlaying, Mini }
 @Immutable
 data class HistoryEntry(val key: Int, val screen: Screen)
 
+/** What the last step meant, which decides how the page comes in. */
+enum class PageStep { Peer, Deeper, Back }
+
 /** Back and forward through the screens of the library. */
 @Stable
 class Navigator(start: Screen = Screen.Songs) {
     private val entries = mutableStateListOf(HistoryEntry(0, start))
     private var index by mutableIntStateOf(0)
     private var nextKey = 1
+
+    var lastStep = PageStep.Peer
+        private set
 
     val current: HistoryEntry get() = entries[index]
     val canGoBack: Boolean get() = index > 0
@@ -52,15 +58,31 @@ class Navigator(start: Screen = Screen.Songs) {
             onForget(dropped.map { it.key })
             dropped.clear()
         }
+        lastStep = when {
+            screen.isInside(current.screen) -> PageStep.Deeper
+            current.screen.isInside(screen) -> PageStep.Back
+            else -> PageStep.Peer
+        }
         entries += HistoryEntry(nextKey++, screen)
         index++
     }
 
     fun back() {
-        if (canGoBack) index--
+        if (!canGoBack) return
+        lastStep = PageStep.Back
+        index--
     }
 
     fun forward() {
-        if (canGoForward) index++
+        if (!canGoForward) return
+        lastStep = PageStep.Deeper
+        index++
     }
+}
+
+private fun Screen.isInside(other: Screen): Boolean = when (this) {
+    is Screen.Album -> other == Screen.Albums || other is Screen.Artist
+    is Screen.Artist -> other == Screen.Artists
+    is Screen.Folder -> other is Screen.Folder && path != null && (other.path == null || path.startsWith(other.path + "/"))
+    else -> false
 }

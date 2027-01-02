@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -38,7 +39,7 @@ import kotlinx.coroutines.CoroutineScope
 
 /**
  * Two or more choices that share an edge, such as tabs. A pill moves to the selected one.
- * [isOverPhoto] uses the fixed pairs.
+ * As far as [overPhoto] says, from 0 to 1, they have the fixed colours for a photograph below them.
  */
 @Composable
 fun <T> Tabs(
@@ -46,7 +47,7 @@ fun <T> Tabs(
     selected: T,
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
-    isOverPhoto: Boolean = false,
+    overPhoto: () -> Float = { 0f },
     height: Dp = 32.dp,
     padding: Dp = 16.dp,
     style: TextStyle = Type.Tab,
@@ -58,11 +59,12 @@ fun <T> Tabs(
     val scope = rememberCoroutineScope()
     val plate = remember(options.size) { TabPlate(options.size, index) }
     LaunchedEffect(plate, index) { plate.moveTo(scope, index) }
-    val fill = if (isOverPhoto) QuietPhoto else quietFill
-    val color = if (isOverPhoto) OnQuietPhoto else quietColor
+    val fill = ColorProducer { lerp(quietFill(), PhotoColors.Quiet, overPhoto()) }
+    val color = ColorProducer { lerp(quietColor(), PhotoColors.OnQuiet, overPhoto()) }
     val ring = ColorRole.Primary.producer()
-    val plateColor = if (isOverPhoto) SelectedPhoto else ColorRole.Primary.producer()
-    val plateText = if (isOverPhoto) OnSelectedPhoto else ColorRole.OnPrimary.producer()
+    val onRing = ColorRole.OnPrimary.producer()
+    val plateColor = ColorProducer { lerp(ring(), PhotoColors.Selected, overPhoto()) }
+    val plateText = ColorProducer { lerp(onRing(), PhotoColors.OnSelected, overPhoto()) }
     Layout(
         content = {
             options.forEachIndexed { tab, (value, text) ->
@@ -109,7 +111,7 @@ fun <T> Tabs(
     }
 }
 
-/** A text in two styles that dissolve into each other. It takes the room of the wider one from the start. */
+/** A [NameLabel] in two styles that dissolve into each other. It takes the room of the wider one from the start. */
 @Composable
 internal fun ChoiceLabel(
     text: String,
@@ -120,8 +122,9 @@ internal fun ChoiceLabel(
     modifier: Modifier = Modifier,
     chosen: () -> Float,
 ) {
-    Box(modifier, Alignment.CenterStart) {
-        Label(text, style, { color().let { it.copy(alpha = it.alpha * (1f - chosen())) } })
+    val cut = remember { CutNames() }
+    Box(modifier.tooltip { cut.text }, Alignment.CenterStart) {
+        NameLabel(text, style, { color().let { it.copy(alpha = it.alpha * (1f - chosen())) } }, cut)
         Label(text, chosenStyle, { chosenColor().let { it.copy(alpha = it.alpha * chosen()) } }, Modifier.clearAndSetSemantics {})
     }
 }
@@ -202,5 +205,3 @@ private class TabPlate(count: Int, private var index: Int) {
 private val TAB_GAP = 3.dp
 private val OUTER = 24.dp
 private val INNER = 7.dp
-private val SelectedPhoto = ColorProducer { PhotoColors.Selected }
-private val OnSelectedPhoto = ColorProducer { PhotoColors.OnSelected }

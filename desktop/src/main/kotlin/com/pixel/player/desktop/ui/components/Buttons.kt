@@ -26,7 +26,6 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Palette
-import com.pixel.player.desktop.theme.PhotoColors
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 
@@ -158,5 +157,3 @@ private class RoleFade(private val palette: Palette, private var role: ColorRole
     }
 }
 
-val QuietPhoto = ColorProducer { PhotoColors.Quiet }
-val OnQuietPhoto = ColorProducer { PhotoColors.OnQuiet }

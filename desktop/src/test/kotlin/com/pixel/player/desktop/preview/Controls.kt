@@ -60,7 +60,7 @@ fun Controls(app: AppState) {
             IconButton(Glyph.Back, "Back", {}, isEnabled = false)
             ToggleIconButton(Glyph.Shuffle, "Shuffle", true, {})
             Tabs(listOf(PanelTab.Queue to "Queue", PanelTab.Lyrics to "Lyrics"), PanelTab.Queue, {})
-            Tabs(listOf(PanelTab.Queue to "Queue", PanelTab.Lyrics to "Lyrics"), PanelTab.Lyrics, {}, isOverPhoto = true)
+            Tabs(listOf(PanelTab.Queue to "Queue", PanelTab.Lyrics to "Lyrics"), PanelTab.Lyrics, {}, overPhoto = { 1f })
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             TransportGroup(true, true, TransportSizes(DpSize(59.dp, 41.dp), DpSize(78.dp, 45.dp)), {}, {}, {})

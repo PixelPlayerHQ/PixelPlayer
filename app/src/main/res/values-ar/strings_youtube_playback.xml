@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">جارٍ تخطي «%1$s»: %2$s</string>
+    <string name="youtube_playback_unavailable">تعذر تشغيل «%1$s»: %2$s</string>
+    <string name="youtube_playback_reason_unknown">غير متاح على YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">تم إيقاف YouTube Music في الإعدادات</string>
+    <string name="youtube_playback_blocked">يرفض YouTube هذا الاتصال. حاول مرة أخرى لاحقًا أو عبر شبكة أخرى.</string>
+    <string name="youtube_playback_changed">تغيّر YouTube Music ولا يمكن لهذا الإصدار التشغيل منه. تحقق من وجود تحديث.</string>
+    <string name="youtube_playback_waiting">تعذر الوصول إلى YouTube Music. في انتظار الاتصال…</string>
+    <string name="youtube_playback_unreachable">ما زال الوصول إلى YouTube Music متعذرًا. اضغط على تشغيل للمحاولة مرة أخرى.</string>
+</resources>

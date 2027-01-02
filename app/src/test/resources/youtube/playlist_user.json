@@ -1,0 +1,435 @@
+{
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "secondaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "musicPlaylistShelfRenderer": {
+        "playlistId": "PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh",
+        "header": {
+         "musicSideAlignedItemRenderer": {
+          "startItems": [
+           {
+            "sortFilterSubMenuRenderer": {
+             "subMenuItems": [
+              {
+               "title": "Top voted",
+               "selected": false,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElNtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX1RPUF9WT1RFRCDxAigB"
+                }
+               }
+              },
+              {
+               "title": "Default ordering",
+               "selected": true,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElFtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX05PX1NPUlQg8QIoAQ%3D%3D"
+                }
+               }
+              },
+              {
+               "title": "Newest first",
+               "selected": false,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElZtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX05FV0VTVF9BRERFRCDxAigB"
+                }
+               }
+              },
+              {
+               "title": "Oldest first",
+               "selected": false,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElZtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX09MREVTVF9BRERFRCDxAigB"
+                }
+               }
+              },
+              {
+               "title": "Title",
+               "selected": false,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElNtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX0FfWl9USVRMRSDxAigB"
+                }
+               }
+              },
+              {
+               "title": "Artist",
+               "selected": false,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElRtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX0FfWl9BUlRJU1Qg8QIoAQ%3D%3D"
+                }
+               }
+              },
+              {
+               "title": "Album",
+               "selected": false,
+               "navigationEndpoint": {
+                "executeEntityCommand": {
+                 "commandEntityKey": "ElVtdXNpY19zb3J0X29wdGlvbl9jb21tYW5kX2VudGl0eV9rZXlfVkxQTGRYSnJYOU9zYk9WcTJUS3ZVYzN4R1VwMlJtOG5UVVZoX0FfWl9SRUxFQVNFIPECKAE%3D"
+                }
+               }
+              }
+             ],
+             "title": "Sort",
+             "icon": {
+              "iconType": "SORT"
+             }
+            }
+           }
+          ]
+         }
+        },
+        "contents": [
+         {
+          "musicResponsiveListItemRenderer": {
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "url": "https://i.ytimg.com/vi/ByxxFmKKtUg/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3nu5zQ_wqOWi-e7mJxQgzutnMcmKw",
+                "width": 400,
+                "height": 225
+               }
+              ]
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "ByxxFmKKtUg",
+                 "playlistId": "PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh",
+                 "playlistSetVideoId": "56B44F6D10557CC6",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                  }
+                 }
+                }
+               },
+               "backgroundColor": 0
+              }
+             }
+            }
+           },
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Daft Punk - Da Funk (original version) [HQ]",
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "videoId": "ByxxFmKKtUg",
+                   "playlistId": "PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "aftkt",
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseId": "UCmIyE6XwdFVAJRFsGQaNCpw",
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "text": {}
+             }
+            }
+           ],
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "5:30"
+                }
+               ]
+              },
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL"
+             }
+            }
+           ],
+           "playlistItemData": {
+            "playlistSetVideoId": "56B44F6D10557CC6",
+            "videoId": "ByxxFmKKtUg",
+            "voteSortValue": 1397086735
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemRenderer": {
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "url": "https://i.ytimg.com/vi/n6RTF4OPzf8/hqdefault.jpg?sqp=-oaymwEWCJADEOEBIAQqCggAEOADGC0guwJIWg&rs=AMzJL3ncUaakkFLRxx6R7esNxkK2-V4pIw",
+                "width": 400,
+                "height": 225
+               }
+              ]
+             }
+            }
+           },
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "videoId": "n6RTF4OPzf8",
+                 "playlistId": "PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh",
+                 "playlistSetVideoId": "289F4A46DF0A30D2",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                  }
+                 }
+                }
+               },
+               "backgroundColor": 0
+              }
+             }
+            }
+           },
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Daft Punk - One More Time [HQ]",
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "videoId": "n6RTF4OPzf8",
+                   "playlistId": "PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_UGC"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "Naf' Manson",
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseId": "UCi9IQlazL5MB66--RUuGCSA",
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                    }
+                   }
+                  }
+                 }
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "text": {}
+             }
+            }
+           ],
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "text": {
+               "runs": [
+                {
+                 "text": "5:21"
+                }
+               ]
+              },
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL"
+             }
+            }
+           ],
+           "playlistItemData": {
+            "playlistSetVideoId": "289F4A46DF0A30D2",
+            "videoId": "n6RTF4OPzf8",
+            "voteSortValue": 1397086758
+           }
+          }
+         }
+        ],
+        "collapsedItemCount": 23,
+        "contentsMultiSelectable": true,
+        "targetId": "PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh"
+       }
+      }
+     ],
+     "continuations": [
+      {
+       "nextContinuationData": {
+        "continuation": "4qmFsgI0EiRWTFBMZFhKclg5T3NiT1ZxMlRLdlVj"
+       }
+      }
+     ],
+     "targetId": "VLPLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh"
+    }
+   },
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicResponsiveHeaderRenderer": {
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "url": "https://yt3.ggpht.com/r3BmDhhP_K-KVaEQa9nQnwkZXTi24tZQhehAI5c8fz1f7zpFiVPEN2YZ3dyxvAjJxOANzUGx1w=s1200",
+                "width": 1200,
+                "height": 1200
+               }
+              ]
+             }
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "Best Of Daft Punk"
+             }
+            ]
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Playlist"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "2020"
+             }
+            ]
+           },
+           "description": {
+            "musicDescriptionShelfRenderer": {
+             "description": {
+              "runs": [
+               {
+                "text": "The best Daft Punk songs."
+               }
+              ]
+             },
+             "shelfStyle": "MUSIC_SHELF_STYLE_OPEN_DIALOG_ON_CLICK"
+            }
+           },
+           "secondSubtitle": {
+            "runs": [
+             {
+              "text": "5.9M views"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "24 tracks"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "1 hour, 57 minutes"
+             }
+            ]
+           },
+           "facepile": {
+            "avatarStackViewModel": {
+             "text": {
+              "content": "misterepicpants"
+             },
+             "rendererContext": {
+              "accessibilityContext": {
+               "label": "misterepicpants"
+              },
+              "commandContext": {
+               "onTap": {
+                "innertubeCommand": {
+                 "browseEndpoint": {
+                  "browseId": "UC8TvRAUfEhL4LtWN9o1l60w",
+                  "browseEndpointContextSupportedConfigs": {
+                   "browseEndpointContextMusicConfig": {
+                    "pageType": "MUSIC_PAGE_TYPE_USER_CHANNEL"
+                   }
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        ],
+        "targetId": "VLPLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh_header"
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ "microformat": {
+  "microformatDataRenderer": {
+   "urlCanonical": "https://music.youtube.com/playlist?list=PLdXJrX9OsbOVq2TKvUc3xGUp2Rm8nTUVh"
+  }
+ }
+}

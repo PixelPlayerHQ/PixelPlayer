@@ -3,11 +3,15 @@ package com.pixel.player.data.keepplaying
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import com.pixel.player.data.media.cloudUri
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.service.player.DualPlayerEngine
+import com.pixel.player.data.youtube.YouTubeException
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeProblem
 import com.pixel.player.presentation.viewmodel.QueueStateHolder
 import com.pixel.player.utils.MediaItemBuilder
 import kotlinx.coroutines.CancellationException
@@ -108,6 +112,17 @@ class KeepPlayingController @Inject constructor(
         exhaustedTail = null
     }
 
+    /** The seed to save with the queue of [player] when it is a radio. */
+    fun radioSeedOf(player: Player): String? = radioSeedId?.takeIf { seed ->
+        radioQueueSeen || (player.mediaItemCount > 0 && player.getMediaItemAt(0).mediaId == seed)
+    }
+
+    /** The saved queue that is being restored was a radio that started with [seedSongId]. */
+    fun restoreRadio(seedSongId: String) {
+        beginRadio(seedSongId)
+        radioQueueSeen = true
+    }
+
     /**
      * Removes the upcoming songs Keep playing added. Nothing more is added to this queue until
      * its last song changes (a new queue, or songs the user adds).
@@ -191,19 +206,59 @@ class KeepPlayingController @Inject constructor(
             for (i in 0 until player.mediaItemCount) add(player.getMediaItemAt(i).mediaId)
             addAll(sessionAddedIds)
         }
+        val youTubeTail = youTubeTail(player)
         val launchScope = scope ?: return
         fetch.launch(launchScope) {
             val picks = try {
-                keepPlayingEngine.continuationFor(tailIds, excludedIds, KeepPlayingPolicy.BATCH_SIZE)
+                if (youTubeTail != null) {
+                    keepPlayingEngine.youTubeContinuationFor(youTubeTail, excludedIds, KeepPlayingPolicy.BATCH_SIZE)
+                } else {
+                    keepPlayingEngine.continuationFor(tailIds, excludedIds, KeepPlayingPolicy.BATCH_SIZE)
+                }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Timber.tag(TAG).w(e, "Could not choose songs to keep playing")
+                // Without a connection nothing is known about this end of the queue: the next change asks again.
+                if (e is YouTubeException && e.problem == YouTubeProblem.OFFLINE) return@launch
                 emptyList()
             }
             pendingBatch = tail to picks
             // Once this job has finished: appends the batch, or looks at what changed meanwhile.
             launchScope.launch { onPlaybackChanged() }
         }
+    }
+
+    /**
+     * The last song when YouTube Music goes on from it: a song from there, or in a station from
+     * there a file of the user's own that took the place of one. That one has the address of the
+     * last song from there, for a station that has to be started anew. A queue without any song
+     * from YouTube Music never gets one.
+     */
+    private fun youTubeTail(player: Player): Song? {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return null
+        val lastIndex = timeline.getLastWindowIndex(player.shuffleModeEnabled)
+        if (lastIndex == C.INDEX_UNSET) return null
+        val last = player.getMediaItemAt(lastIndex)
+        var youTubeItem = last
+        if (!YouTubeIds.isSongId(last.mediaId)) {
+            if (!isRadioQueue(player)) return null
+            var index = lastIndex
+            while (!YouTubeIds.isSongId(youTubeItem.mediaId)) {
+                index = timeline.getPreviousWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+                if (index == C.INDEX_UNSET) return null
+                youTubeItem = player.getMediaItemAt(index)
+            }
+            val isStation = radioSeedId?.let(YouTubeIds::isSongId) == true ||
+                keepPlayingEngine.isFromYouTubeStation(last.mediaId)
+            if (!isStation) return null
+        }
+        return Song.emptySong().copy(
+            id = last.mediaId,
+            title = last.mediaMetadata.title?.toString().orEmpty(),
+            artist = last.mediaMetadata.artist?.toString().orEmpty(),
+            contentUriString = youTubeItem.cloudUri().orEmpty(),
+        )
     }
 
     private fun append(engine: DualPlayerEngine, tail: Pair<String, Int>, picks: List<KeepPlayingPick>) {
@@ -253,6 +308,8 @@ class KeepPlayingController @Inject constructor(
         for (index in 0 until count) {
             if (player.getMediaItemAt(index).mediaId == seed) return true
         }
+        // The seed can be among the songs still missing. Nothing is added before the queue is whole.
+        if (count == 0 || queueStateHolder.isQueueIncomplete) return count > 0
         radioSeedId = null
         radioQueueSeen = false
         return false

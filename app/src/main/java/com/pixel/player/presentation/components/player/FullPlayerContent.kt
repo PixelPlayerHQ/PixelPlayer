@@ -582,12 +582,18 @@ fun FullPlayerContent(
         }
     }
 
-    val onSongMetadataArtistClick = {
-        val resolvedArtistId = currentSongArtists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: song.artistId
-        if (currentSongArtists.size > 1) {
-            showArtistPicker = true
-        } else {
-            playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
+    // A song from YouTube Music can have artists without a page; the others are not among them.
+    val hasArtistPage = SongSource.of(song) != SongSource.YOUTUBE || currentSongArtists.isNotEmpty()
+    val onSongMetadataArtistClick: (() -> Unit)? = if (!hasArtistPage) {
+        null
+    } else {
+        {
+            val resolvedArtistId = currentSongArtists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: song.artistId
+            if (currentSongArtists.size > 1) {
+                showArtistPicker = true
+            } else {
+                playerViewModel.openArtistFromPlayer(song, resolvedArtistId)
+            }
         }
     }
 
@@ -680,9 +686,7 @@ fun FullPlayerContent(
         Unit
     }
 
-    val onCoverAlbumClick: (Song) -> Unit = { albumSong ->
-        playerViewModel.triggerAlbumNavigationFromPlayer(albumSong.albumId, albumSong.id)
-    }
+    val onCoverAlbumClick: (Song) -> Unit = playerViewModel::openAlbumFromPlayer
     val onCoverSeek: ((Boolean) -> Unit)? =
         if (nowPlayingControls.coverDoubleTapSeek && !RadioStationMedia.isStation(song.id)) {
             { forward ->
@@ -975,13 +979,20 @@ fun FullPlayerContent(
                                         }
                                     }
 
-                                    if (currentSong != null && SongSource.of(currentSong) == SongSource.SERVER) {
-                                        Icon(
+                                    when (currentSong?.let { SongSource.of(it) }) {
+                                        SongSource.SERVER -> Icon(
                                             imageVector = androidx.compose.material.icons.Icons.Rounded.Cloud,
                                             contentDescription = stringResource(R.string.presentation_batch_g_player_cd_cloud_stream),
                                             tint = topBarSecondaryColor,
                                             modifier = Modifier.padding(start = 8.dp).size(16.dp)
                                         )
+                                        SongSource.YOUTUBE -> Icon(
+                                            painter = painterResource(R.drawable.ic_youtube_music),
+                                            contentDescription = stringResource(R.string.youtube_player_cd_stream),
+                                            tint = topBarSecondaryColor,
+                                            modifier = Modifier.padding(start = 8.dp).size(16.dp)
+                                        )
+                                        SongSource.LOCAL, SongSource.RADIO, SongSource.EXTERNAL, null -> Unit
                                     }
                                 }
                             }
@@ -1262,9 +1273,7 @@ fun FullPlayerContent(
                 song = song,
                 artists = currentSongArtists,
                 onDismiss = { showArtistPicker = false },
-                onArtistClick = { artist ->
-                    playerViewModel.triggerArtistNavigationFromPlayer(artist.id)
-                }
+                onArtistClick = { artist -> playerViewModel.openArtistFromPlayer(song, artist.id) }
             )
         }
     }
@@ -1818,7 +1827,7 @@ private fun FullPlayerSongMetadataSection(
     gradientEdgeColor: Color,
     chipColor: Color,
     chipContentColor: Color,
-    onArtistClick: () -> Unit,
+    onArtistClick: (() -> Unit)?,
     isPlayingProvider: () -> Boolean = { true },
     isLarge: Boolean = false,
     lyricsLine: PlayerLyricsLineSlot? = null,
@@ -2222,7 +2231,7 @@ private fun SongMetadataDisplaySection(
     playerViewModel: PlayerViewModel,
     chipColor: Color,
     chipContentColor: Color,
-    onClickArtist: () -> Unit,
+    onClickArtist: (() -> Unit)?,
     modifier: Modifier = Modifier,
     isPlayingProvider: () -> Boolean = { true },
     isLarge: Boolean = false,
@@ -2238,11 +2247,9 @@ private fun SongMetadataDisplaySection(
         song?.let { currentSong ->
             val songInfo: @Composable (Modifier) -> Unit = { infoModifier ->
                 PlayerSongInfo(
-                    songId = currentSong.id,
+                    song = currentSong,
                     title = titleLabel(currentSong.title),
                     artist = artistLabel(currentSong.displayArtist),
-                    isExplicit = currentSong.isExplicit,
-                    artistId = currentSong.artistId,
                     artists = currentSongArtists,
                     expansionFractionProvider = expansionFractionProvider,
                     textColor = textColor,
@@ -2826,27 +2833,21 @@ private data class DelayedContentFrame(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlayerSongInfo(
-    songId: String,
+    song: Song,
     title: String,
     artist: String,
-    isExplicit: Boolean,
-    artistId: Long,
     artists: ImmutableList<Artist>,
     expansionFractionProvider: () -> Float,
     textColor: Color,
     artistTextColor: Color,
     gradientEdgeColor: Color,
     playerViewModel: PlayerViewModel,
-    onClickArtist: () -> Unit,
+    onClickArtist: (() -> Unit)?,
     modifier: Modifier = Modifier,
     isPlayingProvider: () -> Boolean = { true },
     isLarge: Boolean = false
 ) {
-    val coroutineScope = rememberCoroutineScope()
-    var isNavigatingToArtist by remember { mutableStateOf(false) }
-    val resolvedArtistId by remember(artists, artistId) {
-        derivedStateOf { artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: artistId }
-    }
+    val resolvedArtistId = artists.firstOrNull { it.id != 0L && it.id != -1L }?.id ?: song.artistId
     val typography = MaterialTheme.typography
     val titleStyle = (if (isLarge) typography.headlineLarge else typography.headlineSmall).copy(
         fontWeight = FontWeight.Bold,
@@ -2881,7 +2882,7 @@ private fun PlayerSongInfo(
 
 
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (isExplicit) {
+            if (song.isExplicit) {
                 ExplicitBadge(tint = { artistTextColor }, size = 18.dp)
             }
             AutoScrollingTextOnDemand(
@@ -2891,37 +2892,23 @@ private fun PlayerSongInfo(
                 expansionFractionProvider = expansionFractionProvider,
                 modifier = Modifier
                     .weight(1f)
-                    .combinedClickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {
-                            if (isNavigatingToArtist) return@combinedClickable
-                            coroutineScope.launch {
-                                isNavigatingToArtist = true
-                                try {
-                                    onClickArtist()
-                                } finally {
-                                    isNavigatingToArtist = false
-                                }
-                            }
-                        },
-                        onLongClick = {
-                            if (isNavigatingToArtist) return@combinedClickable
-                            coroutineScope.launch {
-                                isNavigatingToArtist = true
-                                try {
-                                    playerViewModel.triggerArtistNavigationFromPlayer(resolvedArtistId)
-                                } finally {
-                                    isNavigatingToArtist = false
-                                }
-                            }
+                    .then(
+                        if (onClickArtist == null) {
+                            Modifier
+                        } else {
+                            Modifier.combinedClickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onClickArtist,
+                                onLongClick = { playerViewModel.openArtistFromPlayer(song, resolvedArtistId) }
+                            )
                         }
                     ),
                 canScroll = isPlayingProvider()
             )
         }
         PlayerChapterLine(
-            songId = songId,
+            songId = song.id,
             style = artistStyle,
             gradientEdgeColor = gradientEdgeColor,
             expansionFractionProvider = expansionFractionProvider,

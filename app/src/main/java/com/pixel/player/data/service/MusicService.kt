@@ -62,6 +62,7 @@ import com.pixel.player.data.automation.AutomationPlaybackHost
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.pixel.player.data.diagnostics.PerformanceMetrics
 import com.pixel.player.data.media.MediaControllerFactory
+import com.pixel.player.data.media.MediaMapper
 import com.pixel.player.data.media.SongMetadataEditor
 import com.pixel.player.data.navidrome.NavidromeSongUri
 import com.pixel.player.data.offline.CloudOfflineRepository
@@ -107,6 +108,11 @@ import com.pixel.player.data.service.player.isCanonicalCloudPlaybackUri
 import com.pixel.player.data.service.player.selectCanonicalCloudPlaybackUri
 import com.pixel.player.data.stream.CloudAccountCleanup
 import com.pixel.player.data.stream.CloudAccountRef
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
+import com.pixel.player.data.youtube.YouTubeMusicPreferences
+import com.pixel.player.data.youtube.playback.youTubeFailureOf
+import com.pixel.player.data.youtube.playback.youTubeFailureText
 import com.pixel.player.data.worker.SongIdMoves
 import com.pixel.player.data.worker.withMediaId
 import com.pixel.player.data.worker.withNewId
@@ -125,6 +131,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -273,6 +280,12 @@ class MusicService : MediaLibraryService() {
     lateinit var radioLibraryStoreProvider: dagger.Lazy<RadioLibraryStore>
     @Inject
     lateinit var cloudOfflineRepositoryProvider: dagger.Lazy<CloudOfflineRepository>
+    @Inject
+    lateinit var youTubeLibraryProvider: dagger.Lazy<YouTubeLibrary>
+    @Inject
+    lateinit var youTubePreferences: YouTubeMusicPreferences
+    @Inject
+    lateinit var mediaMapperProvider: dagger.Lazy<MediaMapper>
     @Inject
     lateinit var cloudAccountCleanup: CloudAccountCleanup
     @Inject
@@ -742,6 +755,10 @@ class MusicService : MediaLibraryService() {
             userPreferencesRepository.keepPlayingInBackgroundFlow.collect { enabled ->
                 keepPlayingInBackground = enabled
             }
+        }
+
+        serviceScope.launch {
+            youTubePreferences.enabled.drop(1).collect { enabled -> if (!enabled) stopYouTubeStream() }
         }
 
         cloudAccountCleanup.playingQueueCleaner = { account ->
@@ -1783,12 +1800,16 @@ class MusicService : MediaLibraryService() {
     /** Whether the user was told that playback waits for the server, since it last played. */
     private var hasToldAboutServer = false
 
+    /** The YouTube song that [rememberYouTubeSong] has already saved for the current play. */
+    private var rememberedYouTubeMediaId: String? = null
+
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             val player = mediaSession?.player ?: engine.masterPlayer
             Timber.tag(TAG).d("onIsPlayingChanged: $isPlaying. Duration: ${player.duration}, Seekable: ${player.isCurrentMediaItemSeekable}")
             PlaybackActivityTracker.setPlaybackActive(isPlaying)
             syncLocalListeningStatsFromPlayer(player)
+            if (isPlaying) rememberYouTubeSong(player)
             reportNavidromePlayingChange(player, isPlaying)
             if (isPlaying) {
                 startRefusedNotification.cancel()
@@ -1816,6 +1837,12 @@ class MusicService : MediaLibraryService() {
                 else -> clearHeadsetReconnectResume()
             }
             keepPlayingController.onPlaybackChanged()
+            if (playWhenReady) {
+                // Their gains were not asked for while the queue was paused.
+                val player = engine.presentedPlayer
+                if (isYouTubeItem(player.currentMediaItem)) replayGainProcessor.refresh()
+                prefetchNextReplayGain(player)
+            }
             requestWidgetFullUpdate()
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist()
@@ -1947,6 +1974,9 @@ class MusicService : MediaLibraryService() {
                     "message" to (error.message ?: error.javaClass.simpleName)
                 )
             }
+            val youTubeFailure = youTubeFailureOf(error)
+            // The queue stays where the user left it until they press play, which tries again.
+            if (youTubeFailure != null && !player.playWhenReady) return
             val step = playbackErrorStep(
                 error = error,
                 isCloudSong = isCanonicalCloudPlaybackUri(
@@ -1963,27 +1993,57 @@ class MusicService : MediaLibraryService() {
                 }
                 PlaybackErrorStep.SKIP -> {
                     consecutivePlaybackErrors++
-                    showPlaybackMessage(getString(R.string.player_error_skipped, titleOf(player.currentMediaItem)))
+                    showPlaybackMessage(
+                        youTubeFailure
+                            ?.let { resources.youTubeFailureText(it, titleOf(player.currentMediaItem), isSkipped = true) }
+                            ?: getString(R.string.player_error_skipped, titleOf(player.currentMediaItem))
+                    )
                     player.seekToNextMediaItem()
                     player.prepare()
                 }
                 PlaybackErrorStep.STOP -> {
                     consecutivePlaybackErrors = 0
-                    showPlaybackMessage(getString(R.string.player_error_stopped, titleOf(player.currentMediaItem)))
+                    showPlaybackMessage(
+                        youTubeFailure
+                            ?.let { resources.youTubeFailureText(it, titleOf(player.currentMediaItem), isSkipped = false) }
+                            ?: getString(R.string.player_error_stopped, titleOf(player.currentMediaItem))
+                    )
                     player.pause()
                 }
-                PlaybackErrorStep.STAY -> serviceScope.launch { goOnWithoutServer(player.currentMediaItem?.mediaId) }
+                PlaybackErrorStep.STAY -> {
+                    val failedItem = player.currentMediaItem
+                    val stopMessage = if (isYouTubeItem(failedItem)) {
+                        R.string.youtube_playback_unreachable
+                    } else {
+                        R.string.player_server_unreachable
+                    }
+                    serviceScope.launch { goOnWithoutSource(failedItem, getString(stopMessage), ::offlineCandidatesAfter) }
+                }
+                PlaybackErrorStep.LEAVE_YOUTUBE -> {
+                    val failedItem = player.currentMediaItem
+                    val stopMessage = resources.youTubeFailureText(
+                        checkNotNull(youTubeFailure),
+                        titleOf(failedItem),
+                        isSkipped = false
+                    )
+                    serviceScope.launch { goOnWithoutSource(failedItem, stopMessage, ::candidatesOutsideYouTubeAfter) }
+                }
             }
         }
     }
 
     /**
-     * The server of the current song stays out of reach: goes on with the next song that plays
-     * without it, or stops here, where play tries again from the same position.
+     * What the current song comes from fails for now: goes on with the next song that plays without
+     * it, one of [candidatesAfter], or stops here with [stopMessage], where play tries again from
+     * the same position.
      */
-    private suspend fun goOnWithoutServer(failedMediaId: String?) {
+    private suspend fun goOnWithoutSource(
+        failedItem: MediaItem?,
+        stopMessage: String,
+        candidatesAfter: (index: Int, timeline: Timeline, shuffled: Boolean) -> List<OfflineCandidate>,
+    ) {
         val queue = engine.presentedPlayer
-        val candidates = offlineCandidatesAfter(
+        val candidates = candidatesAfter(
             queue.currentMediaItemIndex,
             queue.currentTimeline,
             queue.shuffleModeEnabled
@@ -1998,7 +2058,7 @@ class MusicService : MediaLibraryService() {
 
         // Something else may have been started, or the queue changed, while the downloads were read.
         val player = mediaSession?.player ?: engine.masterPlayer
-        if (player.playerError == null || player.currentMediaItem?.mediaId != failedMediaId) return
+        if (player.playerError == null || player.currentMediaItem?.mediaId != failedItem?.mediaId) return
         if (next != null && next.index < player.mediaItemCount &&
             player.getMediaItemAt(next.index).localConfiguration?.uri?.toString() == next.uri
         ) {
@@ -2007,7 +2067,7 @@ class MusicService : MediaLibraryService() {
             player.prepare()
         } else {
             hasToldAboutServer = false
-            showPlaybackMessage(getString(R.string.player_server_unreachable))
+            showPlaybackMessage(stopMessage)
             player.pause()
         }
     }
@@ -2015,7 +2075,37 @@ class MusicService : MediaLibraryService() {
     private fun tellThatPlaybackWaitsForServer() {
         if (hasToldAboutServer) return
         hasToldAboutServer = true
-        showPlaybackMessage(getString(R.string.player_server_waiting))
+        val isYouTube = isYouTubeItem(engine.presentedPlayer.currentMediaItem)
+        showPlaybackMessage(
+            getString(if (isYouTube) R.string.youtube_playback_waiting else R.string.player_server_waiting)
+        )
+    }
+
+    private fun isYouTubeItem(mediaItem: MediaItem?): Boolean =
+        YouTubeIds.isSongUri(mediaItem?.localConfiguration?.uri?.toString())
+
+    /** The user turned YouTube Music off. A download plays on, and play goes on with the next song from elsewhere. */
+    private suspend fun stopYouTubeStream() {
+        val item = engine.presentedPlayer.currentMediaItem ?: return
+        if (!isYouTubeItem(item)) return
+        val uri = item.localConfiguration?.uri?.toString() ?: return
+        if (cloudOfflineRepositoryProvider.get().resolveLocalUri(uri) != null) return
+        val player = mediaSession?.player ?: engine.masterPlayer
+        if (player.currentMediaItem?.mediaId != item.mediaId) return
+        engine.cancelNext()
+        player.pause()
+        player.stop()
+    }
+
+    /** Keeps what is known of a played YouTube song, which the history and the queue need later on. */
+    private fun rememberYouTubeSong(player: Player) {
+        val mediaItem = player.currentMediaItem ?: return
+        if (mediaItem.mediaId == rememberedYouTubeMediaId || !isYouTubeItem(mediaItem)) return
+        val song = mediaMapperProvider.get().resolveSongFromMediaItem(mediaItem) ?: return
+        // Not every page tells how long a song is.
+        val durationMs = song.duration.takeIf { it > 0L } ?: player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
+        rememberedYouTubeMediaId = mediaItem.mediaId
+        appScope.launch { youTubeLibraryProvider.get().remember(song.copy(duration = durationMs)) }
     }
 
     private fun titleOf(mediaItem: MediaItem?): String =
@@ -2037,6 +2127,8 @@ class MusicService : MediaLibraryService() {
             mapOf("reason" to reason.toString())
         }
         mediaItem?.let(::grantFileArtworkToConnectedControllers)
+        // A queue that is only restored has not played yet.
+        if (player.isPlaying) rememberYouTubeSong(player)
         syncLocalListeningStatsFromPlayer(player, forceNewSession = true)
         navidromePlayQueueSync.onQueueChanged()
         // Every song start (skip, auto-advance, repeat of the same song) ends the previous
@@ -2709,11 +2801,20 @@ class MusicService : MediaLibraryService() {
         if (!maySave) return
         val snapshot = capturePlaybackSnapshot()
         try {
-            userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
+            saveQueue(snapshot)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Failed to persist playback snapshot")
+        }
+    }
+
+    /** The songs of YouTube Music in the queue are stored with it: nothing else knows one not played yet. */
+    private suspend fun saveQueue(snapshot: PlaybackQueueSnapshot?) {
+        userPreferencesRepository.setPlaybackQueueSnapshot(snapshot)
+        val items = snapshot?.items ?: return
+        withContext(Dispatchers.Default) {
+            if (items.any { YouTubeIds.isSongUri(it.uri) }) youTubeLibraryProvider.get().rememberQueue(items)
         }
     }
 
@@ -2757,6 +2858,7 @@ class MusicService : MediaLibraryService() {
             playWhenReady = player.playWhenReady,
             repeatMode = sleepTimerController.userRepeatMode,
             shuffleEnabled = isManualShuffleEnabled,
+            radioSeedId = keepPlayingController.radioSeedOf(player),
         )
     }
 
@@ -2893,7 +2995,10 @@ class MusicService : MediaLibraryService() {
             try {
                 engine.songWithOwnPosition = queue.items.getOrNull(queue.startIndex)?.value?.mediaId
                 player.setMediaItems(queue.items.map { it.value }, queue.startIndex, queue.positionMs)
-                if (snapshot.items.size <= PAUSED_RESTORE_PREPARE_QUEUE_LIMIT) player.prepare()
+                // Preparing loads the current song and what follows it; YouTube has to wait for play.
+                val mayPrepare = snapshot.items.size <= PAUSED_RESTORE_PREPARE_QUEUE_LIMIT &&
+                    queue.items.none { isYouTubeItem(it.value) }
+                if (mayPrepare) player.prepare()
                 player.repeatMode = snapshot.repeatMode
                 setNativeShuffle(player, false)
                 isManualShuffleEnabled = snapshot.shuffleEnabled
@@ -2908,6 +3013,8 @@ class MusicService : MediaLibraryService() {
                         }
                     }
                 }
+                // After the staged restore, which tells that the seed can still be missing.
+                snapshot.radioSeedId?.let(keepPlayingController::restoreRadio)
                 wasPlaybackInterrupted = snapshot.wasInterruptedRecently(System.currentTimeMillis())
             } catch (e: Exception) {
                 // A saved queue must never keep the service from starting; it is dropped instead.
@@ -2983,8 +3090,11 @@ class MusicService : MediaLibraryService() {
         if (items.isEmpty()) return null
         val startIndex = before.size.coerceAtMost(items.lastIndex)
         val start = items[startIndex]
-        runCatching { engine.resolveMediaItem(start.value) }.getOrNull()
-            ?.let { items[startIndex] = IndexedValue(start.index, it) }
+        // That would already ask YouTube for the song. It plays from the address it was saved with.
+        if (!isYouTubeItem(start.value)) {
+            runCatching { engine.resolveMediaItem(start.value) }.getOrNull()
+                ?.let { items[startIndex] = IndexedValue(start.index, it) }
+        }
         val startsAtSavedSong =
             snapshot.currentMediaId.isNullOrBlank() || start.value.mediaId == snapshot.currentMediaId
         return RestorableQueue(
@@ -3052,6 +3162,9 @@ class MusicService : MediaLibraryService() {
         val radioStations = knownRadioStationsFor(snapshot.items.map { it.mediaId })
         val queue = restorableQueue(snapshot, snapshot.items.indices, radioStations)
             ?: return null
+        snapshot.radioSeedId?.let { seed ->
+            withContext(Dispatchers.Main.immediate) { keepPlayingController.restoreRadio(seed) }
+        }
         return MediaSession.MediaItemsWithStartPosition(
             queue.items.map { it.value },
             queue.startIndex,
@@ -3305,7 +3418,7 @@ class MusicService : MediaLibraryService() {
     private fun saveQueueOnUnload(closesQueue: Boolean) {
         val snapshot = capturePausedPlaybackSnapshot()?.copy(isClosed = closesQueue)
         when {
-            snapshot != null -> writeQueueOnUnload { setPlaybackQueueSnapshot(snapshot) }
+            snapshot != null -> writeQueueOnUnload { saveQueue(snapshot) }
             // The queue on disk was still being restored.
             closesQueue -> writeQueueOnUnload {
                 updatePlaybackQueueSnapshot { it.copy(playWhenReady = false, isClosed = true) }
@@ -3334,7 +3447,7 @@ class MusicService : MediaLibraryService() {
     private fun flushPlaybackSnapshotOnDestroy() {
         playbackSnapshotPersistJob?.cancel()
         val snapshot = capturePausedPlaybackSnapshot() ?: return
-        writeQueueOnUnload { setPlaybackQueueSnapshot(snapshot) }
+        writeQueueOnUnload { saveQueue(snapshot) }
     }
 
     /**
@@ -3567,7 +3680,7 @@ class MusicService : MediaLibraryService() {
         serviceScope.launch {
             Timber.tag("MusicService")
                 .d("Applying favorite=$targetFavoriteState for songId: $songId")
-            musicRepository.setFavoriteStatus(songId, targetFavoriteState)
+            if (!musicRepository.setFavoriteStatus(songId, targetFavoriteState)) favoriteSongIds -= songId
             refreshMediaSessionUi(session)
             requestWidgetFullUpdate()
         }

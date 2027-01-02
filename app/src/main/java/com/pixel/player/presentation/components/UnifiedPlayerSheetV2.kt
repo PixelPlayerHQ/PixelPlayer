@@ -67,8 +67,7 @@ import com.pixel.player.presentation.components.player.rememberPlayerCoverBackdr
 import com.pixel.player.presentation.components.player.rememberPlayerPanelState
 import com.pixel.player.presentation.components.player.resolveQueueSource
 import com.pixel.player.presentation.components.scoped.MINI_PLAYER_DISMISS_CARD_FRACTION
-import com.pixel.player.presentation.components.scoped.PlayerAlbumNavigationEffect
-import com.pixel.player.presentation.components.scoped.PlayerArtistNavigationEffect
+import com.pixel.player.presentation.components.scoped.PlayerPageNavigationEffect
 import com.pixel.player.presentation.components.scoped.PlayerSheetPredictiveBackHandler
 import com.pixel.player.presentation.components.scoped.QueuePredictiveBackHandler
 import com.pixel.player.presentation.components.scoped.QueueSheetRuntimeEffects
@@ -119,14 +118,21 @@ private data class PlayerUiSheetSliceV2(
 
 /**
  * What the queue plays from, for the player and the queue alike. An unnamed queue, such as a
- * restored one, is recognised by its songs, so it is resolved off the main thread.
+ * restored one, is recognised by its songs, so it is resolved off the main thread. A source whose
+ * page is gone only keeps its name.
  */
 private fun PlayerViewModel.queueSourceFlow(): Flow<QueueSource> = combine(
     queueOrigin,
     playerUiState.map { it.currentPlaybackQueue }.distinctUntilChanged(),
     stablePlayerState.map { it.currentSong }.distinctUntilChanged()
 ) { origin, queue, song ->
-    resolveQueueSource(queueName = origin.name, recordedSource = origin.source, queue = queue, currentSong = song)
+    val source = resolveQueueSource(
+        queueName = origin.name,
+        recordedSource = origin.source,
+        queue = queue,
+        currentSong = song
+    )
+    if (source.target == null || songPages.pageOf(source.target, song) != null) source else source.copy(target = null)
 }.flowOn(Dispatchers.Default)
 
 /**
@@ -325,8 +331,7 @@ fun UnifiedPlayerSheetV2(
         )
     }
 
-    PlayerArtistNavigationEffect(navController = navController, playerViewModel = playerViewModel)
-    PlayerAlbumNavigationEffect(navController = navController, playerViewModel = playerViewModel)
+    PlayerPageNavigationEffect(navController = navController, playerViewModel = playerViewModel)
 
     val fullPlayerVisualState = rememberFullPlayerVisualState(
         expansionFraction = playerContentExpansionFraction,

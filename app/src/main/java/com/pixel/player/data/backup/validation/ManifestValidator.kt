@@ -35,7 +35,8 @@ class ManifestValidator @Inject constructor() {
             errors.add(ValidationError("TIMESTAMP_OLD", "Backup has an unusually old timestamp.", severity = Severity.WARNING))
         }
 
-        val knownKeys = BackupSection.entries.flatMapTo(hashSetOf(BackupManifest.SONG_METADATA_KEY)) { section ->
+        val ownKeys = hashSetOf(BackupManifest.SONG_METADATA_KEY, BackupManifest.YOUTUBE_SONGS_KEY)
+        val knownKeys = BackupSection.entries.flatMapTo(ownKeys) { section ->
             manifest.waitingModules(section).keys + section.key
         }
         manifest.modules.keys.forEach { key ->

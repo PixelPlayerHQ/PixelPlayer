@@ -16,7 +16,7 @@ data class PlaylistSourceRow(
     val source: String
 )
 
-/** The part of a playlist the library has songs for. [coverSongIds] are its first four, separated by commas. */
+/** The part of a playlist there are songs for. [coverSongIds] are its first four, separated by commas. */
 data class PlaylistPreviewRow(
     @ColumnInfo(name = "playlist_id")
     val playlistId: String,
@@ -34,6 +34,18 @@ fun interface PlaylistChange {
 
 /** A playlist before and after a [PlaylistChange]. */
 data class PlaylistEdit(val before: Playlist, val after: Playlist)
+
+/**
+ * Condition on an entry of a playlist left-joined with `songs`: its page lists the song. That is one
+ * in the library outside the excluded folders, or one of YouTube Music that was taken out of it.
+ */
+private const val IS_LISTED = """
+    CASE WHEN songs.id IS NOT NULL THEN """ + IN_INCLUDED_FOLDER + """
+    ELSE EXISTS (
+        SELECT 1 FROM youtube_tracks
+        WHERE youtube_tracks.song_id = CAST(playlist_songs.song_id AS INTEGER)
+    ) END
+"""
 
 @Dao
 interface LocalPlaylistDao {
@@ -76,16 +88,16 @@ interface LocalPlaylistDao {
         SELECT playlists.id AS playlist_id,
             (
                 SELECT COUNT(*) FROM playlist_songs
-                INNER JOIN songs ON songs.id = CAST(playlist_songs.song_id AS INTEGER)
+                LEFT JOIN songs ON songs.id = CAST(playlist_songs.song_id AS INTEGER)
                 WHERE playlist_songs.playlist_id = playlists.id
-                AND """ + IN_INCLUDED_FOLDER + """
+                AND """ + IS_LISTED + """
             ) AS song_count,
             (
                 SELECT GROUP_CONCAT(song_id) FROM (
                     SELECT playlist_songs.song_id FROM playlist_songs
-                    INNER JOIN songs ON songs.id = CAST(playlist_songs.song_id AS INTEGER)
+                    LEFT JOIN songs ON songs.id = CAST(playlist_songs.song_id AS INTEGER)
                     WHERE playlist_songs.playlist_id = playlists.id
-                    AND """ + IN_INCLUDED_FOLDER + """
+                    AND """ + IS_LISTED + """
                     ORDER BY playlist_songs.sort_order LIMIT 4
                 )
             ) AS cover_song_ids

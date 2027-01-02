@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">Melewati “%1$s”: %2$s</string>
+    <string name="youtube_playback_unavailable">Tidak dapat memutar “%1$s”: %2$s</string>
+    <string name="youtube_playback_reason_unknown">Tidak tersedia di YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music dinonaktifkan di pengaturan</string>
+    <string name="youtube_playback_blocked">YouTube menolak koneksi ini. Coba lagi nanti atau gunakan jaringan lain.</string>
+    <string name="youtube_playback_changed">YouTube Music telah berubah dan versi ini tidak dapat memutar lagu darinya. Periksa pembaruan.</string>
+    <string name="youtube_playback_waiting">Tidak dapat menjangkau YouTube Music. Menunggu koneksi…</string>
+    <string name="youtube_playback_unreachable">YouTube Music masih tidak dapat dijangkau. Tekan putar untuk mencoba lagi.</string>
+</resources>

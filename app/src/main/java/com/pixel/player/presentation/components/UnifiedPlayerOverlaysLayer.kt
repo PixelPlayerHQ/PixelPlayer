@@ -40,7 +40,7 @@ import kotlinx.collections.immutable.persistentListOf
 internal data class SaveQueueOverlayData(
     val songs: ImmutableList<Song>,
     val defaultName: String,
-    val onConfirm: (name: String, songIds: List<String>) -> Unit
+    val onConfirm: (name: String, songs: List<Song>) -> Unit
 )
 
 @Composable
@@ -73,7 +73,7 @@ internal fun UnifiedPlayerQueueLayer(
     onCancelTimer: () -> Unit,
     onCancelCountedPlay: () -> Unit,
     onPlayCounter: (Int) -> Unit,
-    onRequestSaveAsPlaylist: (List<Song>, String, (String, List<String>) -> Unit) -> Unit,
+    onRequestSaveAsPlaylist: (List<Song>, String, (String, List<Song>) -> Unit) -> Unit,
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit
@@ -152,7 +152,7 @@ internal fun UnifiedPlayerSongInfoLayer(
     onDismissSongInfo: () -> Unit,
     onNavigateToAlbum: (Song) -> Unit,
     onNavigateToArtist: (Song) -> Unit,
-    onNavigateToArtistById: (Long) -> Unit,
+    onNavigateToArtistById: (Song, Long) -> Unit,
     onNavigateToGenre: (Song) -> Unit
 ) {
     selectedSongForInfo?.let { staticSong ->
@@ -209,7 +209,7 @@ internal fun UnifiedPlayerSongInfoLayer(
                 onDeleteFromDevice = playerViewModel::deleteFromDevice,
                 onNavigateToAlbum = { onNavigateToAlbum(liveSong) },
                 onNavigateToArtist = { onNavigateToArtist(liveSong) },
-                onNavigateToArtistById = onNavigateToArtistById,
+                onNavigateToArtistById = { artistId -> onNavigateToArtistById(liveSong, artistId) },
                 onNavigateToGenre = { onNavigateToGenre(liveSong) },
                 onEditSong = { changes ->
                     playerViewModel.editSongMetadata(liveSong, changes)
@@ -259,10 +259,10 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     onBeginQueueDrag: () -> Unit,
     onDragQueueBy: (Float) -> Unit,
     onEndQueueDrag: (Float, Float) -> Unit,
-    onLaunchSaveQueueOverlay: (List<Song>, String, (String, List<String>) -> Unit) -> Unit,
+    onLaunchSaveQueueOverlay: (List<Song>, String, (String, List<Song>) -> Unit) -> Unit,
     onNavigateToAlbum: (Song) -> Unit,
     onNavigateToArtist: (Song) -> Unit,
-    onNavigateToArtistById: (Long) -> Unit,
+    onNavigateToArtistById: (Song, Long) -> Unit,
     onNavigateToGenre: (Song) -> Unit
 ) {
     if (!shouldRenderHost) return
@@ -329,7 +329,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             val onCancelCountedPlay = remember(playerViewModel) { playerViewModel::cancelCountedPlay }
             val onPlayCounter = remember(playerViewModel) { playerViewModel::playCounted }
             val onRequestSavePlaylist = remember(onLaunchSaveQueueOverlay) {
-                { songs: List<Song>, defName: String, onConf: (String, List<String>) -> Unit ->
+                { songs: List<Song>, defName: String, onConf: (String, List<Song>) -> Unit ->
                     onLaunchSaveQueueOverlay(songs, defName, onConf)
                 }
             }

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Oturum aç</string>
+    <string name="youtube_sign_in_brings">Elde edecekleriniz</string>
+    <string name="youtube_sign_in_library">YouTube Music kitaplığınız</string>
+    <string name="youtube_sign_in_library_text">Çalma listeleriniz, beğendiğiniz şarkılar, albümler ve sanatçılar kendi müziğinizin yanında yer alır.</string>
+    <string name="youtube_sign_in_recommendations">Size özel öneriler</string>
+    <string name="youtube_sign_in_recommendations_text">Keşfet, YouTube Music\'in hesabınız için seçtiklerini gösterir.</string>
+    <string name="youtube_sign_in_promises">Bilmenizde fayda var</string>
+    <string name="youtube_sign_in_reads">PixelPlayer yalnızca okur</string>
+    <string name="youtube_sign_in_reads_text">YouTube\'da hiçbir şey değişmez: beğeni eklenmez, çalma listeleri düzenlenmez, dinleme geçmişi oluşmaz.</string>
+    <string name="youtube_sign_in_streams">Şarkılar hesabınız kullanılmadan çalınır</string>
+    <string name="youtube_sign_in_streams_text">Arama ve istasyonlar da hesabınızı kullanmaz.</string>
+    <string name="youtube_sign_in_encrypted">Oturum bilgileriniz bu telefonda kalır</string>
+    <string name="youtube_sign_in_encrypted_text">Şifrenizi Google\'ın sayfasında girersiniz. PixelPlayer yalnızca oturum bilgilerinizi, siz oturumu kapatana kadar şifrelenmiş olarak saklar.</string>
+    <string name="youtube_sign_in_continue">Google ile devam et</string>
+    <string name="youtube_sign_in_waiting">Hesabınız kontrol ediliyor…</string>
+    <string name="youtube_sign_in_channel_title">Bir kanal seçin</string>
+    <string name="youtube_sign_in_channel_text">Hesabınızda, her birinin kendi kitaplığı olan birden fazla kanal var. Kanalı daha sonra değiştirmek için yeniden oturum açın.</string>
+    <string name="youtube_sign_in_done">%1$s olarak oturum açıldı</string>
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView eksik</string>
+    <string name="youtube_sign_in_no_web_view_message">Google\'ın sayfası için gereklidir. Play Store\'da etkinleştirin veya güncelleyin, ardından yeniden deneyin.</string>
+    <string name="youtube_sign_in_unfinished_title">Oturum açma tamamlanamadı</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music, hesabınızla açılmadı. Hiçbir şey kaydedilmedi.</string>
+    <string name="youtube_sign_in_refused_title">YouTube oturum açma isteğini kabul etmedi</string>
+    <string name="youtube_sign_in_refused_message">Bu hesapla YouTube Music\'in açılabildiğinden emin olun, ardından yeniden oturum açın.</string>
+    <string name="youtube_sign_in_not_saved_title">Oturum bilgileri kaydedilemedi</string>
+    <string name="youtube_sign_in_not_saved_message">Bu telefon şu anda bilgileri şifreleyemiyor. Yeniden deneyin veya önce telefonu yeniden başlatın.</string>
+    <string name="youtube_sign_in_offline_message">Oturum açmayı tamamlamak için internete bağlanın.</string>
+    <string name="youtube_problem_signed_out_title">Oturumunuz kapalı</string>
+    <string name="youtube_problem_signed_out_message">YouTube Music hesabınızdakileri görmek için oturum açın.</string>
+    <string name="youtube_account_section">Hesap</string>
+    <string name="youtube_account_search_title">YouTube Music hesabı</string>
+    <string name="youtube_account_sign_in_subtitle">Çalma listelerinizi, beğenilerinizi, albümlerinizi ve önerilerinizi görün</string>
+    <string name="youtube_account_expired">YouTube oturumunuz sona erdi</string>
+    <string name="youtube_account_sign_in_again">Yeniden oturum aç</string>
+    <string name="youtube_account_sign_in_again_subtitle">Çalma listeleriniz ve önerileriniz geri gelir</string>
+    <string name="youtube_account_sign_out">Oturumu kapat</string>
+    <string name="youtube_account_sign_out_subtitle">Hesabı bu telefondan kaldırır</string>
+    <string name="youtube_account_sign_out_title">YouTube Music oturumu kapatılsın mı?</string>
+    <string name="youtube_account_sign_out_message">YouTube çalma listeleriniz ve önerileriniz PixelPlayer\'dan kaldırılır. Bu telefona kaydedilen şarkılar kalır.</string>
+</resources>

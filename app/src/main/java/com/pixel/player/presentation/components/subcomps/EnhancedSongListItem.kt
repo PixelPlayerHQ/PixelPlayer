@@ -159,6 +159,8 @@ private class HighlightMorphShape(
  * @param isSelected Whether this item is selected in multi-selection mode
  * @param isSelectionMode Whether multi-selection mode is active
  * @param onLongPress Callback for long press gesture (activates selection)
+ * @param supportingContent Takes the place of the artist under the title. Its color changes while
+ * the row is drawn, like that of the artist
  * @param onSwipeToQueue Called when the row is swiped towards the end edge; null disables the swipe
  * @param onMoreOptionsClick Callback for more options button
  * @param onClick Callback for tap gesture
@@ -179,6 +181,7 @@ fun EnhancedSongListItem(
     selectionIndex: Int? = null,
     isSelectionMode: Boolean = false,
     showMoreOptionsButton: Boolean = true,
+    supportingContent: (@Composable (color: ColorProducer) -> Unit)? = null,
     onLongPress: () -> Unit = {},
     onSwipeToQueue: (() -> Unit)? = null,
     onMoreOptionsClick: (Song) -> Unit,
@@ -472,7 +475,9 @@ fun EnhancedSongListItem(
                         )
                     }
                     Spacer(modifier = Modifier.height(4.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (supportingContent != null) {
+                        supportingContent(remember(contentColor) { ColorProducer { contentColor().copy(alpha = 0.7f) } })
+                    } else Row(verticalAlignment = Alignment.CenterVertically) {
                         if (song.isExplicit) {
                             ExplicitBadge(tint = { contentColor().copy(alpha = 0.7f) })
                         }

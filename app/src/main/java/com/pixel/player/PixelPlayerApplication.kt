@@ -105,6 +105,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Inject
     lateinit var transferredLibrary: dagger.Lazy<TransferredLibrary>
 
+    @Inject
+    lateinit var youTubeSignInTraces: dagger.Lazy<com.pixel.player.presentation.youtube.YouTubeSignInTraces>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
@@ -259,6 +262,11 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
             if (PendingRestoreStore.hasPending(this@PixelPlayerApplication)) pendingRestores.get().start()
         }
         startupScope.launch { StaleCacheFiles.delete(cacheDir) }
+        startupScope.launch {
+            if (com.pixel.player.presentation.youtube.YouTubeSignInTraces.areLeft(this@PixelPlayerApplication)) {
+                youTubeSignInTraces.get().clear()
+            }
+        }
         startupScope.launch {
             BluetoothAutoPlayReceiver.followSetting(
                 this@PixelPlayerApplication,

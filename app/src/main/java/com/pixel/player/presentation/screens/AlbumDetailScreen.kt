@@ -44,10 +44,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.LibraryAdd
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -60,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -74,6 +78,7 @@ import androidx.navigation.NavController
 import coil.size.Size
 import com.pixel.player.R
 import com.pixel.player.data.model.Album
+import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.preferences.HomePin
 import com.pixel.player.presentation.components.CollapsingCoverBackdrop
@@ -95,10 +100,15 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.viewmodel.AlbumDetailViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
+import com.pixel.player.presentation.youtube.AlbumSearchLine
+import com.pixel.player.presentation.youtube.CompleteAlbumViewModel
+import com.pixel.player.presentation.youtube.YouTubeLoad
+import com.pixel.player.presentation.youtube.messageRes
 import com.pixel.player.utils.GenreParser
 import com.pixel.player.utils.albumLabel
 import com.pixel.player.utils.artistLabel
@@ -116,7 +126,8 @@ fun AlbumDetailScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     viewModel: AlbumDetailViewModel = hiltViewModel(),
-    playlistViewModel: PlaylistViewModel = hiltViewModel()
+    playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    completeAlbumViewModel: CompleteAlbumViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
@@ -126,6 +137,8 @@ fun AlbumDetailScreen(
     val completedOfflineUris by viewModel.completedOfflineUris.collectAsStateWithLifecycle()
     val excludedAlbumIds by viewModel.excludedAlbumIds.collectAsStateWithLifecycle()
     val albumArtist by viewModel.albumArtist.collectAsStateWithLifecycle()
+    val isYouTubeOn by completeAlbumViewModel.isYouTubeOn.collectAsStateWithLifecycle()
+    val isSearchingAlbum by completeAlbumViewModel.isSearching.collectAsStateWithLifecycle()
     var showAlbumPlaylistSheet by remember { mutableStateOf(false) }
 
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
@@ -149,7 +162,26 @@ fun AlbumDetailScreen(
     val windowWidth = LocalWindowInfo.current.containerDpSize.width
     val density = LocalDensity.current
     val goBack = rememberBackAction(navController)
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     CloseRemovedDetailPage(uiState.isRemoved, goBack)
+    val resources = LocalResources.current
+    LaunchedEffect(completeAlbumViewModel, resources) {
+        completeAlbumViewModel.results.collect { result ->
+            when (result) {
+                is YouTubeLoad.Ready -> {
+                    val browseId = result.value
+                    if (browseId == null) {
+                        playerViewModel.sendToast(resources.getString(R.string.youtube_album_not_found))
+                    } else {
+                        navController.navigateSafely(Screen.YouTubeCollection.createRoute(browseId))
+                    }
+                }
+                is YouTubeLoad.Failed -> playerViewModel.sendToast(resources.getString(result.problem.messageRes))
+                YouTubeLoad.Loading -> Unit
+            }
+        }
+    }
+    DisposableEffect(completeAlbumViewModel) { onDispose(completeAlbumViewModel::cancel) }
     val layoutMode = rememberDetailLayoutMode()
     val columnSidePadding = detailColumnSidePadding(layoutMode, windowWidth)
 
@@ -229,12 +261,31 @@ fun AlbumDetailScreen(
                 val albumMixExclusionLabel = stringResource(
                     if (album.id in excludedAlbumIds) R.string.mix_include_album else R.string.mix_exclude_album
                 )
-                val albumExtraActions = remember(albumMixExclusionLabel, album.id) {
-                    listOf(
-                        DetailHeroMenuAction(albumMixExclusionLabel, Icons.Rounded.Block) {
-                            viewModel.toggleAlbumMixExclusion(album.id)
+                // Songs of a server don't count as the user's own on YouTube Music, so an album of
+                // only those would show nothing to complete.
+                val canComplete = remember(songs, isYouTubeOn) {
+                    isYouTubeOn && songs.any { song ->
+                        SongSource.of(song).let { it == SongSource.LOCAL || it == SongSource.YOUTUBE }
+                    }
+                }
+                val completeAlbumLabel = stringResource(R.string.youtube_album_complete)
+                val albumExtraActions = remember(
+                    albumMixExclusionLabel, completeAlbumLabel, album, songs, canComplete
+                ) {
+                    buildList {
+                        if (canComplete) {
+                            add(
+                                DetailHeroMenuAction(completeAlbumLabel, Icons.Rounded.LibraryAdd) {
+                                    completeAlbumViewModel.search(album, songs)
+                                }
+                            )
                         }
-                    )
+                        add(
+                            DetailHeroMenuAction(albumMixExclusionLabel, Icons.Rounded.Block) {
+                                viewModel.toggleAlbumMixExclusion(album.id)
+                            }
+                        )
+                    }
                 }
                 val albumMenuActions = rememberCollectionPlayMenuActions(
                     onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
@@ -323,6 +374,14 @@ fun AlbumDetailScreen(
                     else viewModel.downloadAlbum(cloudSongs)
                 }
                 val songItems: LazyListScope.(Dp) -> Unit = { scrollbarInset ->
+                    if (isSearchingAlbum) {
+                        item(key = "album_search", contentType = "album_search") {
+                            AlbumSearchLine(
+                                onCancel = completeAlbumViewModel::cancel,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
+                    }
                     if (songs.isNotEmpty()) {
                         item(key = "album_songs_summary", contentType = "detail_songs_summary") {
                             DetailSongsSummary(
@@ -574,24 +633,15 @@ fun AlbumDetailScreen(
                     },
                     onDeleteFromDevice = playerViewModel::deleteFromDevice,
                     onNavigateToAlbum = {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                            patternToPop = Screen.AlbumDetail.route
-                        )
+                        songPages.openAlbum(currentSong)
                         showSongInfoBottomSheet = false
                     },
                     onNavigateToArtist = {
-                        navController.navigateSafelyReplacing(
-                            route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                            patternToPop = Screen.ArtistDetail.route
-                        )
+                        songPages.openArtist(currentSong)
                         showSongInfoBottomSheet = false
                     },
                     onNavigateToArtistById = { artistId ->
-                        navController.navigateSafelyReplacing(
-                            route = Screen.ArtistDetail.createRoute(artistId),
-                            patternToPop = Screen.ArtistDetail.route
-                        )
+                        songPages.openArtist(currentSong, artistId)
                         showSongInfoBottomSheet = false
                     },
                     onNavigateToGenre = {

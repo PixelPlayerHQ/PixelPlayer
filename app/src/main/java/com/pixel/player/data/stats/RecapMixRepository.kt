@@ -1,6 +1,7 @@
 package com.pixel.player.data.stats
 
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.isInLibrary
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
@@ -31,14 +32,14 @@ class RecapMixRepository @Inject constructor(
 
     /**
      * The recap mix ([RecapMix.build]) of [played] from [library] (songs by id), leaving out the
-     * songs and albums excluded from mixes.
+     * songs and albums excluded from mixes, and songs of YouTube Music that aren't saved.
      */
     suspend fun mixFrom(
         played: List<PlaybackStatsRepository.SongPlaybackSummary>,
         library: Map<String, Song>
     ): List<Song> {
         val exclusions = mixPreferences.mixExclusions()
-        val eligible = if (exclusions.isEmpty) library else library.filterValues { !exclusions.excludes(it) }
+        val eligible = library.filterValues { it.isInLibrary && !exclusions.excludes(it) }
         return RecapMix.build(played, eligible)
     }
 

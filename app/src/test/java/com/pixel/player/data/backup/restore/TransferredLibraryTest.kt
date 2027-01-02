@@ -11,6 +11,7 @@ import com.pixel.player.data.database.OfflineTrackDao
 import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.youtube.YouTubeIds
 import com.pixel.player.utils.userText
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -38,7 +39,8 @@ class TransferredLibraryTest {
     }
     private val musicDao = mockk<MusicDao>(relaxed = true) {
         coEvery { getSongCountOnce() } returns 3
-        coEvery { getAllSongIds() } returns listOf(1, 2, SERVER_SONG)
+        // No account and no scan would bring the song of YouTube Music back.
+        coEvery { getAllSongIds() } returns listOf(1, 2, YouTubeIds.songId("dQw4w9WgXcQ"), SERVER_SONG)
     }
     private val offlineTrackDao = mockk<OfflineTrackDao>(relaxed = true)
     private val playlists = mockk<PlaylistPreferencesRepository>(relaxed = true) {

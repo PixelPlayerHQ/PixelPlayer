@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">تسجيل الدخول</string>
+    <string name="youtube_sign_in_brings">ما ستحصل عليه</string>
+    <string name="youtube_sign_in_library">مكتبتك على YouTube Music</string>
+    <string name="youtube_sign_in_library_text">قوائم التشغيل والأغاني المفضلة والألبومات والفنانون لديك، إلى جانب موسيقاك.</string>
+    <string name="youtube_sign_in_recommendations">توصيات لك</string>
+    <string name="youtube_sign_in_recommendations_text">يعرض قسم «استكشاف» ما يختاره YouTube Music لحسابك.</string>
+    <string name="youtube_sign_in_promises">من المفيد أن تعرف</string>
+    <string name="youtube_sign_in_reads">PixelPlayer يقرأ فقط</string>
+    <string name="youtube_sign_in_reads_text">لا يتغير شيء على YouTube: لا إعجابات، ولا تعديل لقوائم التشغيل، ولا سجل استماع.</string>
+    <string name="youtube_sign_in_streams">تُبث الأغاني دون استخدام حسابك</string>
+    <string name="youtube_sign_in_streams_text">ولا يستخدمه البحث ولا المحطات أيضًا.</string>
+    <string name="youtube_sign_in_encrypted">يبقى تسجيل دخولك على هذا الهاتف</string>
+    <string name="youtube_sign_in_encrypted_text">تُدخل كلمة المرور في صفحة Google. لا يحتفظ PixelPlayer إلا ببيانات تسجيل الدخول، مشفّرةً، إلى أن تسجّل الخروج.</string>
+    <string name="youtube_sign_in_continue">المتابعة إلى Google</string>
+    <string name="youtube_sign_in_waiting">جارٍ التحقق من حسابك…</string>
+    <string name="youtube_sign_in_channel_title">اختر قناة</string>
+    <string name="youtube_sign_in_channel_text">يحتوي حسابك على أكثر من قناة، ولكل منها مكتبتها الخاصة. للتبديل لاحقًا، سجّل الدخول مرة أخرى.</string>
+    <string name="youtube_sign_in_done">تم تسجيل الدخول باسم %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView غير متوفر</string>
+    <string name="youtube_sign_in_no_web_view_message">تحتاج صفحة Google إليه. فعّله أو حدّثه في Play Store، ثم حاول مرة أخرى.</string>
+    <string name="youtube_sign_in_unfinished_title">لم يكتمل تسجيل الدخول</string>
+    <string name="youtube_sign_in_unfinished_message">لم يُفتح YouTube Music بحسابك. لم يُحفظ أي شيء.</string>
+    <string name="youtube_sign_in_refused_title">لم يقبل YouTube تسجيل الدخول</string>
+    <string name="youtube_sign_in_refused_message">تأكد من أن هذا الحساب يمكنه فتح YouTube Music، ثم سجّل الدخول مرة أخرى.</string>
+    <string name="youtube_sign_in_not_saved_title">تعذر حفظ تسجيل الدخول</string>
+    <string name="youtube_sign_in_not_saved_message">لا يمكن لهذا الهاتف تشفيره الآن. حاول مرة أخرى، أو أعد تشغيل الهاتف أولًا.</string>
+    <string name="youtube_sign_in_offline_message">اتصل بالإنترنت لإكمال تسجيل الدخول.</string>
+    <string name="youtube_problem_signed_out_title">لم تسجّل الدخول</string>
+    <string name="youtube_problem_signed_out_message">سجّل الدخول لرؤية محتوى حسابك على YouTube Music.</string>
+    <string name="youtube_account_section">الحساب</string>
+    <string name="youtube_account_search_title">حساب YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">اعرض قوائم التشغيل والإعجابات والألبومات والتوصيات الخاصة بك</string>
+    <string name="youtube_account_expired">انتهت جلسة تسجيل دخولك إلى YouTube</string>
+    <string name="youtube_account_sign_in_again">تسجيل الدخول مرة أخرى</string>
+    <string name="youtube_account_sign_in_again_subtitle">تعود قوائم التشغيل والتوصيات الخاصة بك</string>
+    <string name="youtube_account_sign_out">تسجيل الخروج</string>
+    <string name="youtube_account_sign_out_subtitle">يزيل الحساب من هذا الهاتف</string>
+    <string name="youtube_account_sign_out_title">هل تريد تسجيل الخروج من YouTube Music؟</string>
+    <string name="youtube_account_sign_out_message">ستختفي قوائم التشغيل والتوصيات الخاصة بك على YouTube من PixelPlayer. تبقى الأغاني المحفوظة على هذا الهاتف.</string>
+</resources>

@@ -46,5 +46,11 @@ fun PlaybackQueueSnapshot.withNewSongIds(
     }
     val current = currentIndex.takeIf { items.getOrNull(it)?.mediaId == currentMediaId }
         ?: items.indexOfFirst { it.mediaId == currentMediaId }
-    return copy(items = moved, currentMediaId = moved.getOrNull(current)?.mediaId ?: currentMediaId)
+    return copy(
+        items = moved,
+        currentMediaId = moved.getOrNull(current)?.mediaId ?: currentMediaId,
+        radioSeedId = radioSeedId?.let { seed ->
+            moved.getOrNull(items.indexOfFirst { it.mediaId == seed })?.mediaId ?: seed
+        }
+    )
 }

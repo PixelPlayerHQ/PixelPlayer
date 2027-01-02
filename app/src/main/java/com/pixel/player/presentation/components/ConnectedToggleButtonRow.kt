@@ -30,7 +30,8 @@ private val ToggleLabelAutoSize =
  * Single-choice row of Material 3 connected toggle buttons: the ends are fully rounded, the inner
  * corners stay tight, and the selected option becomes a full pill. There is no check: next to it,
  * longer labels were cut off when three options shared the row. A label shrinks a little to stay on
- * one line, else it takes two, and all buttons grow with it.
+ * one line, else it takes two, and all buttons grow with it. [leadingIcon] draws what is in front
+ * of the label at an index, if anything.
  */
 @Composable
 fun ConnectedToggleButtonRow(
@@ -38,6 +39,7 @@ fun ConnectedToggleButtonRow(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    leadingIcon: (@Composable (index: Int) -> Unit)? = null,
 ) {
     Row(
         modifier = modifier.height(IntrinsicSize.Min),
@@ -67,6 +69,7 @@ fun ConnectedToggleButtonRow(
                 ),
                 elevation = null,
             ) {
+                leadingIcon?.invoke(index)
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,

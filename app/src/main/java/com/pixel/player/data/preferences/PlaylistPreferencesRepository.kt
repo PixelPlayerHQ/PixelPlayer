@@ -17,6 +17,8 @@ import com.pixel.player.data.playlist.PLAYLIST_ICON_FILE_PREFIX
 import com.pixel.player.data.playlist.inCustomOrder
 import com.pixel.player.data.playlist.mergePlaylistsCustomOrder
 import com.pixel.player.data.playlist.mergeVisiblePlaylistOrder
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
 import com.pixel.player.di.AppScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +49,7 @@ class PlaylistPreferencesRepository @Inject constructor(
     private val transitionDao: TransitionDao,
     private val equalizerPreferencesRepository: EqualizerPreferencesRepository,
     private val m3uSyncPreferences: M3uSyncPreferences,
+    private val youTubeLibrary: dagger.Lazy<YouTubeLibrary>,
     @AppScope appScope: CoroutineScope
 ) {
     private val migrationMutex = Mutex()
@@ -137,6 +140,7 @@ class PlaylistPreferencesRepository @Inject constructor(
         source: String = "LOCAL"
     ): Playlist {
         ensureMigratedIfNeeded()
+        saveYouTubeSongs(songIds)
         val now = System.currentTimeMillis()
         val newPlaylist = Playlist(
             id = customId ?: UUID.randomUUID().toString(),
@@ -258,6 +262,17 @@ class PlaylistPreferencesRepository @Inject constructor(
         return edit
     }
 
+    /**
+     * A playlist puts the songs of YouTube Music it gets in the library, before it names them.
+     * Fails when nothing is known about one of them: the playlist could never show it.
+     */
+    private suspend fun saveYouTubeSongs(songIds: List<String>) {
+        val youTubeIds = songIds.filter { YouTubeIds.isSongId(it) }
+        if (youTubeIds.isEmpty()) return
+        val unknown = youTubeLibrary.get().saveByIds(youTubeIds)
+        check(unknown.isEmpty()) { "Nothing is known about ${unknown.size} of ${youTubeIds.size} songs" }
+    }
+
     /** [editPlaylist] for the songs of a playlist the user fills: a smart one makes its own. */
     private suspend fun editSongs(playlistId: String, change: (List<String>) -> List<String>): PlaylistEdit? =
         editPlaylist(playlistId) { stored ->
@@ -271,12 +286,14 @@ class PlaylistPreferencesRepository @Inject constructor(
      * Takes every copy of [removed] out of [playlistId] and adds the ones of [added] it doesn't have
      * yet at its end, in their order.
      */
-    suspend fun updateSongsInPlaylist(playlistId: String, added: List<String>, removed: Set<String>): PlaylistEdit? =
-        editSongs(playlistId) { stored ->
+    suspend fun updateSongsInPlaylist(playlistId: String, added: List<String>, removed: Set<String>): PlaylistEdit? {
+        saveYouTubeSongs(added)
+        return editSongs(playlistId) { stored ->
             val kept = stored.filterNot { it in removed }
             val present = kept.toHashSet()
             kept + added.filter { SongSource.canBeStoredInPlaylist(it) && present.add(it) }
         }
+    }
 
     suspend fun addSongsToPlaylist(playlistId: String, songIdsToAdd: List<String>): PlaylistEdit? =
         updateSongsInPlaylist(playlistId, added = songIdsToAdd, removed = emptySet())

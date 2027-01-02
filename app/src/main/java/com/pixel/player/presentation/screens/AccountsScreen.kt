@@ -224,6 +224,7 @@ fun AccountsScreen(
                                             onToggleLocal = viewModel::setListenBrainzScrobbleLocal,
                                             onToggleNavidrome = viewModel::setListenBrainzScrobbleNavidrome,
                                             onToggleJellyfin = viewModel::setListenBrainzScrobbleJellyfin,
+                                            onToggleYouTube = viewModel::setListenBrainzScrobbleYouTube,
                                             onReconnect = { showListenBrainzDialog = true }
                                         )
                                     }
@@ -824,6 +825,7 @@ private fun ListenBrainzCardExtras(
     onToggleLocal: (Boolean) -> Unit,
     onToggleNavidrome: (Boolean) -> Unit,
     onToggleJellyfin: (Boolean) -> Unit,
+    onToggleYouTube: (Boolean) -> Unit,
     onReconnect: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -874,6 +876,11 @@ private fun ListenBrainzCardExtras(
             label = stringResource(R.string.accounts_listenbrainz_scrobble_jellyfin),
             checked = model.scrobbleJellyfin,
             onCheckedChange = onToggleJellyfin
+        )
+        ScrobbleSourceToggleRow(
+            label = stringResource(R.string.accounts_listenbrainz_scrobble_youtube),
+            checked = model.scrobbleYouTube,
+            onCheckedChange = onToggleYouTube
         )
         Text(
             text = stringResource(R.string.accounts_listenbrainz_toggle_hint),

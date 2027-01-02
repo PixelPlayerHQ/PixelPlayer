@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">“%1$s” atlanıyor: %2$s</string>
+    <string name="youtube_playback_unavailable">“%1$s” çalınamıyor: %2$s</string>
+    <string name="youtube_playback_reason_unknown">YouTube Music\'te kullanılamıyor</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music ayarlarda kapalı</string>
+    <string name="youtube_playback_blocked">YouTube bu bağlantıyı reddediyor. Daha sonra veya başka bir ağda yeniden deneyin.</string>
+    <string name="youtube_playback_changed">YouTube Music değişti ve bu sürüm oradan çalamıyor. Güncellemeleri denetleyin.</string>
+    <string name="youtube_playback_waiting">YouTube Music\'e ulaşılamıyor. Bağlantı bekleniyor…</string>
+    <string name="youtube_playback_unreachable">YouTube Music\'e hâlâ ulaşılamıyor. Yeniden denemek için oynat düğmesine basın.</string>
+</resources>

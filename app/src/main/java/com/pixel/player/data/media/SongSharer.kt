@@ -9,6 +9,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.isUserFile
 import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.youtube.YouTubeIds
 import com.pixel.player.utils.MediaStorePermissionHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,7 @@ sealed interface ShareableSong {
     /** Audio other apps can read from [uri]; [fileName] is what to call it there. */
     data class AudioFile(val uri: Uri, val fileName: String) : ShareableSong
 
+    /** A station, or a song of YouTube Music: [url] is all there is to give. */
     data class Station(val name: String, val url: String) : ShareableSong
 
     /** A server song: only its download can be handed out. */
@@ -68,6 +70,9 @@ class SongSharer @Inject constructor(
         when (SongSource.of(song)) {
             // While a station plays, the title is the song it announces. The album stays its name.
             SongSource.RADIO -> ShareableSong.Station(name = song.album, url = song.contentUriString)
+            SongSource.YOUTUBE -> YouTubeIds.videoIdOf(song.contentUriString)
+                ?.let { ShareableSong.Station(name = song.title, url = YOUTUBE_MUSIC_SONG + it) }
+                ?: ShareableSong.Missing
             SongSource.SERVER ->
                 cloudOfflineRepository.get().resolveLocalUri(song.contentUriString)?.toFile()?.let { ownCopy(song, it) }
                     ?: ShareableSong.NeedsDownload
@@ -124,6 +129,8 @@ class SongSharer @Inject constructor(
     companion object {
         /** In the cache directory. An app that received an archive reads it from here. */
         const val ARCHIVE_DIRECTORY = "shared_zips"
+
+        private const val YOUTUBE_MUSIC_SONG = "https://music.youtube.com/watch?v="
     }
 }
 

@@ -7,6 +7,8 @@ import com.pixel.player.data.database.JellyfinDao
 import com.pixel.player.data.database.NavidromeDao
 import com.pixel.player.data.loudness.LoudnessStore
 import com.pixel.player.data.navidrome.NavidromeSongUri
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.playback.YouTubeStreamProxy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -24,7 +26,8 @@ import kotlin.math.pow
  *
  * The gain comes from the tags of the file the item plays from, a downloaded server song included.
  * [ReplayGainTags] lists the tags it understands, including the R128 ones of Opus files. A server
- * song that is streamed, or whose download has no gain tags, uses what its server reported.
+ * song that is streamed, or whose download has no gain tags, uses what its server reported. So does
+ * a stream from YouTube Music; a download from there has no gain.
  *
  * The gain is converted to a linear volume multiplier: 10^(gainDb / 20)
  * and clamped to [0.0, 1.0] to avoid clipping.
@@ -38,6 +41,7 @@ class ReplayGainManager @Inject constructor(
     private val playbackFiles: PlaybackFileResolver,
     private val navidromeDao: dagger.Lazy<NavidromeDao>,
     private val jellyfinDao: dagger.Lazy<JellyfinDao>,
+    private val youTubeStreams: dagger.Lazy<YouTubeStreamProxy>,
 ) {
 
     /** Mirrors "Analyze loudness of untagged songs". */
@@ -82,6 +86,7 @@ class ReplayGainManager @Inject constructor(
         val path = playbackFiles.pathOf(mediaItem)
         val tagged = path?.let(::readFile) ?: NO_GAIN
         when {
+            YouTubeIds.isSongUri(cloudUri) -> youTubeGain(checkNotNull(cloudUri), isDownloaded = path != null)
             cloudUri != null -> (tagged.takeIf { it != NO_GAIN } ?: serverGain(cloudUri))
                 .also { remember(cloudUri, it) }
             path != null -> {
@@ -117,6 +122,15 @@ class ReplayGainManager @Inject constructor(
             Timber.tag(TAG).w(e, "Failed to read ReplayGain from: $filePath")
             NO_GAIN
         }
+    }
+
+    /** Nobody is asked about a download, which has to play without YouTube. */
+    private suspend fun youTubeGain(songUri: String, isDownloaded: Boolean): ReplayGainValues {
+        cached(songUri)?.let { return it }
+        if (isDownloaded) return NO_GAIN
+        // Not remembered while it is unknown: the song may just not have been reached yet.
+        val gainDb = youTubeStreams.get().trackGainDb(songUri) ?: return NO_GAIN
+        return ReplayGainValues(trackGainDb = gainDb).also { remember(songUri, it) }
     }
 
     /** What the server reported for the song when it was last synced. */

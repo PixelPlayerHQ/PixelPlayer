@@ -14,13 +14,18 @@ import com.pixel.player.data.repository.MusicRepositoryImpl
 import com.pixel.player.utils.GenreParser
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.produceIn
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -328,6 +333,7 @@ class MusicDaoTest {
             every { allowedDirectoriesFlow } returns flowOf(emptySet())
             every { blockedDirectoriesFlow } returns flowOf(emptySet())
         }
+        val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         val repository = MusicRepositoryImpl(
             context = ApplicationProvider.getApplicationContext(),
             userPreferencesRepository = preferences,
@@ -339,7 +345,9 @@ class MusicDaoTest {
             songRepository = mockk(),
             favoritesDao = db.favoritesDao(),
             artistImageRepository = mockk(),
-            folderTreeBuilder = FolderTreeBuilder()
+            folderTreeBuilder = FolderTreeBuilder(),
+            localSongStoreProvider = mockk(),
+            repositoryScope = repositoryScope
         )
 
         val updates = repository.searchAll("the amber sky", SearchFilterType.LYRICS)
@@ -361,6 +369,8 @@ class MusicDaoTest {
             }
         } finally {
             updates.cancel()
+            // It would go on after the database is closed.
+            repositoryScope.coroutineContext.job.cancelAndJoin()
         }
     }
 

@@ -21,6 +21,9 @@ enum class SongMenuItem(
     PLAY_NEXT("play_next", SongMenuSection.QUEUE),
     ADD_TO_QUEUE("add_to_queue", SongMenuSection.QUEUE),
     PLAY_LAST("play_last", SongMenuSection.QUEUE),
+
+    /** Takes the song out of the library again once it is in there. */
+    SAVE_TO_LIBRARY("save_to_library", SongMenuSection.LISTEN),
     ADD_TO_PLAYLIST("add_to_playlist", SongMenuSection.LISTEN, SongAction.ADD_TO_PLAYLIST),
     PIN_TO_HOME("pin_to_home", SongMenuSection.LISTEN, SongAction.PIN_TO_HOME),
     START_RADIO("start_radio", SongMenuSection.LISTEN, SongAction.MIX),
@@ -41,6 +44,8 @@ enum class SongMenuItem(
 /** Whether a song with these [actions] has something to do for this entry. */
 fun SongMenuItem.isOfferedFor(actions: Set<SongAction>): Boolean = when (this) {
     SongMenuItem.SHARE -> SongAction.SHARE_FILE in actions || SongAction.SHARE_LINK in actions
+    SongMenuItem.START_RADIO -> SongAction.MIX in actions || SongAction.START_RADIO in actions
+    SongMenuItem.SAVE_TO_LIBRARY -> SongAction.SAVE_TO_LIBRARY in actions || SongAction.REMOVE_FROM_LIBRARY in actions
     else -> action == null || action in actions
 }
 

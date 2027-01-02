@@ -97,11 +97,14 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
+import timber.log.Timber
 import com.pixel.player.data.favorites.CloudFavoriteSync
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.navidrome.NavidromeSongUri
 import com.pixel.player.data.navidrome.playlist.NavidromeAppPlaylistIds
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
 import com.pixel.player.utils.foldedNameOrder
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -118,11 +121,14 @@ class MusicRepositoryImpl @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
+    private val localSongStoreProvider: () -> LocalSongStore,
     private val jellyfinRepository: JellyfinRepository? = null,
     private val navidromeAccounts: NavidromeAccounts? = null,
     // Resolved on first use so building the repository does not instantiate the server graphs.
     private val jellyfinRepositoryProvider: () -> JellyfinRepository? = { jellyfinRepository },
-    private val navidromeAccountsProvider: () -> NavidromeAccounts? = { navidromeAccounts }
+    private val navidromeAccountsProvider: () -> NavidromeAccounts? = { navidromeAccounts },
+    private val youTubeLibraryProvider: () -> YouTubeLibrary? = { null },
+    private val repositoryScope: CoroutineScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 ) : MusicRepository {
 
     companion object {
@@ -137,7 +143,6 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     private val directoryScanMutex = Mutex()
-    private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val defaultLibraryPagingConfig = PagingConfig(
         pageSize = 50,
         enablePlaceholders = true,
@@ -691,10 +696,17 @@ class MusicRepositoryImpl @Inject constructor(
                 }
             }
         }
-        return entitiesFlow.map { entities ->
-            val songMap = entities.associate { it.id.toString() to it.toSong() }
-            songIds.mapNotNull { songMap[it] }
-        }.flowOn(Dispatchers.IO)
+        val librarySongs = entitiesFlow.map { entities -> entities.associate { it.id.toString() to it.toSong() } }
+        val youTubeIds = uniqueLongIds.filter { YouTubeIds.isSongId(it) }
+        val youTubeLibrary = if (youTubeIds.isEmpty()) null else youTubeLibraryProvider()
+        val songsById = if (youTubeLibrary == null) {
+            librarySongs
+        } else {
+            combine(librarySongs, youTubeLibrary.observeRememberedSongs(youTubeIds)) { inLibrary, remembered ->
+                remembered.associateBy { it.id } + inLibrary
+            }
+        }
+        return songsById.map { songMap -> songIds.mapNotNull { songMap[it] } }.flowOn(Dispatchers.IO)
     }
 
     override suspend fun getSongByPath(path: String): Song? {
@@ -718,7 +730,7 @@ class MusicRepositoryImpl @Inject constructor(
     override val hiddenFolders: Flow<List<String>>
         get() = database.localSongDao().observeExcludedFolders().distinctUntilChanged()
 
-    private val localSongStore by lazy { LocalSongStore(database) }
+    private val localSongStore: LocalSongStore get() = localSongStoreProvider()
 
     override val hiddenSongs: Flow<List<Song>>
         get() = localSongStore.hiddenSongs
@@ -735,10 +747,16 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getSongsByIdsOnce(songIds: Collection<String>): List<Song> = withContext(Dispatchers.IO) {
-        songIds.mapNotNull { it.toLongOrNull() }
-            .chunked(SONGS_BY_ID_BATCH_SIZE)
-            .flatMap { batch -> musicDao.getSongsByIds(batch).first() }
-            .map { it.toSong() }
+        val ids = songIds.mapNotNull { it.toLongOrNull() }
+        val librarySongs = ids.chunked(SONGS_BY_ID_BATCH_SIZE).flatMap { batch -> musicDao.getSongsByIds(batch).first() }
+        val youTubeIds = ids.filter { YouTubeIds.isSongId(it) }
+        val remembered = if (youTubeIds.isEmpty()) {
+            emptyList()
+        } else {
+            val savedIds = librarySongs.mapTo(HashSet()) { it.id }
+            youTubeLibraryProvider()?.rememberedSongs(youTubeIds.filter { it !in savedIds }).orEmpty()
+        }
+        librarySongs.map { it.toSong() } + remembered
     }
 
     override suspend fun getDistinctAlbumArtSongs(): List<Song> = withContext(Dispatchers.IO) {
@@ -775,7 +793,7 @@ class MusicRepositoryImpl @Inject constructor(
 
     /** The server favourite sync and server song id behind a cloud song, or null for local songs. */
     private suspend fun cloudFavoriteTarget(songId: Long): Pair<CloudFavoriteSync, String>? {
-        if (songId >= 0L) return null
+        if (songId >= 0L || YouTubeIds.isSongId(songId)) return null
         jellyfinRepositoryProvider()?.let { repo ->
             val contentUri = musicDao.getJellyfinContentUriBySongId(songId)
             contentUri?.removePrefix("jellyfin://")
@@ -791,8 +809,25 @@ class MusicRepositoryImpl @Inject constructor(
         return null
     }
 
+    override suspend fun saveStreamedSongs(songs: Collection<Song>) {
+        if (songs.any { YouTubeIds.isSongUri(it.contentUriString) }) youTubeLibraryProvider()?.save(songs)
+    }
+
+    /**
+     * A like puts a song of YouTube Music in the library, which has to have it before it is liked.
+     * Returns the songs that can't be liked because nothing is known about them.
+     */
+    private suspend fun saveLikedYouTubeSongs(songIds: Collection<Long>): Set<Long> {
+        val youTubeIds = songIds.filter { YouTubeIds.isSongId(it) }
+        if (youTubeIds.isEmpty()) return emptySet()
+        val unknown = youTubeLibraryProvider()?.saveByIds(youTubeIds.map(Long::toString)).orEmpty()
+        if (unknown.isNotEmpty()) Timber.w("Nothing is known about %d songs to like", unknown.size)
+        return unknown.mapTo(HashSet(), String::toLong)
+    }
+
     override suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
-        val id = songId.toLongOrNull() ?: return@withContext
+        val id = songId.toLongOrNull() ?: return@withContext false
+        if (isFavorite && saveLikedYouTubeSongs(listOf(id)).isNotEmpty()) return@withContext false
         val cloudTarget = cloudFavoriteTarget(id)
 
         val writeLocalFavorite: suspend () -> Unit = {
@@ -833,15 +868,18 @@ class MusicRepositoryImpl @Inject constructor(
         } else {
             writeLocalFavorite()
         }
+        true
     }
 
     override suspend fun setFavoriteStatuses(songIds: Collection<String>, isFavorite: Boolean) =
         withContext(Dispatchers.IO) {
-            // Cloud songs have negative ids, and each is also liked on its server.
-            val (cloudIds, deviceIds) = songIds.mapNotNull(String::toLongOrNull).partition { it < 0L }
+            // Songs of servers have negative ids, and each is also liked there. YouTube isn't told.
+            val (cloudIds, ownIds) = songIds.mapNotNull(String::toLongOrNull)
+                .partition { it < 0L && !YouTubeIds.isSongId(it) }
+            val likedIds = if (isFavorite) ownIds - saveLikedYouTubeSongs(ownIds) else emptyList()
             favoritesDao.applyFavoriteChanges(
-                adds = if (isFavorite) deviceIds.map { FavoritesEntity(songId = it, isFavorite = true) } else emptyList(),
-                removes = if (isFavorite) emptyList() else deviceIds
+                adds = likedIds.map { FavoritesEntity(songId = it, isFavorite = true) },
+                removes = if (isFavorite) emptyList() else ownIds
             )
             cloudIds.forEach { setFavoriteStatus(it.toString(), isFavorite) }
         }
@@ -869,17 +907,21 @@ class MusicRepositoryImpl @Inject constructor(
         val id = songId.toLongOrNull() ?: return@withContext false
         val isFav = favoritesDao.isFavorite(id) ?: false
         val newFav = !isFav
-        setFavoriteStatus(songId, newFav)
-        return@withContext newFav
+        return@withContext if (setFavoriteStatus(songId, newFav)) newFav else isFav
     }
 
     override fun getSong(songId: String): Flow<Song?> {
-        val longId = songId.toLongOrNull()
-        return if (longId != null) {
-            musicDao.getSongById(longId).map { it?.toSong() }.flowOn(Dispatchers.IO)
+        val longId = songId.toLongOrNull() ?: return flowOf(null)
+        val librarySong = musicDao.getSongById(longId).map { it?.toSong() }
+        val youTubeLibrary = if (YouTubeIds.isSongId(longId)) youTubeLibraryProvider() else null
+        val song = if (youTubeLibrary == null) {
+            librarySong
         } else {
-            flowOf(null)
+            combine(librarySong, youTubeLibrary.observeRememberedSongs(listOf(longId))) { inLibrary, remembered ->
+                inLibrary ?: remembered.firstOrNull()
+            }
         }
+        return song.flowOn(Dispatchers.IO)
     }
 
     override fun getGenres(): Flow<List<Genre>> {
@@ -1011,7 +1053,7 @@ class MusicRepositoryImpl @Inject constructor(
     }
 
     override suspend fun deleteSongs(songIds: List<Long>) {
-        musicDao.deleteSongsAndRelatedData(songIds)
+        localSongStore.deleteSongs(songIds)
     }
 
     override suspend fun getSongIdsSorted(

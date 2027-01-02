@@ -14,6 +14,7 @@
     <string name="accounts_listenbrainz_now_playing_label">Enviando scrobble</string>
     <string name="accounts_listenbrainz_reconnect">Volver a conectar</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">Scrobble del streaming de Jellyfin</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">Scrobble del streaming de YouTube Music</string>
     <string name="accounts_listenbrainz_scrobble_local">Scrobble de archivos locales</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Scrobble del streaming de Subsonic</string>
     <string name="accounts_listenbrainz_server_hint">URL del servidor (opcional)</string>

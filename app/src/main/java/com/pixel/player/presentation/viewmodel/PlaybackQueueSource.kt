@@ -12,7 +12,7 @@ data class QueueOrigin(
 )
 
 /**
- * The library page a queue was started from, recorded when playback starts so the player's
+ * The page a queue was started from, recorded when playback starts so the player's
  * "Playing from" header can lead back to it.
  */
 @Immutable
@@ -28,4 +28,9 @@ sealed interface PlaybackQueueSource {
     data class Genre(val genreName: String) : PlaybackQueueSource
 
     data class Folder(val path: String) : PlaybackQueueSource
+
+    /** An album or playlist of YouTube Music. */
+    data class YouTubeCollection(val browseId: String) : PlaybackQueueSource
+
+    data class YouTubeArtist(val browseId: String) : PlaybackQueueSource
 }

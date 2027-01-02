@@ -12,6 +12,9 @@ import kotlinx.collections.immutable.toImmutableSet
 enum class HomeSection(val storageKey: String) {
     /** The header with the shuffle button together with the collage. */
     YOUR_MIX("your_mix"),
+
+    /** Stations of YouTube Music. Empty while that is off. */
+    STATIONS("stations"),
     RECAP("recap"),
     CONTINUE_LISTENING("continue_listening"),
     PINNED("pinned"),
@@ -33,8 +36,6 @@ data class HomeSections(
     val order: ImmutableList<HomeSection> = DEFAULT_ORDER,
     val hidden: ImmutableSet<HomeSection> = persistentSetOf()
 ) {
-    val isEverythingHidden: Boolean get() = hidden.size == order.size
-
     fun shows(section: HomeSection): Boolean = section !in hidden
 
     fun withVisibility(section: HomeSection, visible: Boolean): HomeSections =
@@ -79,6 +80,7 @@ data class HomeSections(
 
         private val WIDE_DEFAULT_ORDER: ImmutableList<HomeSection> = persistentListOf(
             HomeSection.YOUR_MIX,
+            HomeSection.STATIONS,
             HomeSection.RECAP,
             HomeSection.CONTINUE_LISTENING,
             HomeSection.PINNED,

@@ -66,6 +66,7 @@ class DownloadMoverTest {
             dao = dao,
             workManager = { workManager },
             navidromeAccountStore = { error("not needed") },
+            youTubeLibrary = { error("not needed") },
             preferences = device.preferences,
             locations = device.locations,
             storage = storage,

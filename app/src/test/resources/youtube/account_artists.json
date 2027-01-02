@@ -1,0 +1,21 @@
+{
+  "responseContext": {"serviceTrackingParams": [{"service": "GFEEDBACK", "params": [{"key": "logged_in", "value": "1"}]}]},
+  "contents": {"singleColumnBrowseResultsRenderer": {"tabs": [{"tabRenderer": {"selected": true, "content": {"sectionListRenderer": {"contents": [
+    {"itemSectionRenderer": {"contents": [{"musicShelfRenderer": {"contents": [
+      {"musicResponsiveListItemRenderer": {
+        "flexColumns": [
+          {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Daft Punk"}]}}},
+          {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "12 songs"}]}}}
+        ],
+        "navigationEndpoint": {"browseEndpoint": {"browseId": "MPLAUCRr1xG_2WIDs18a6cIiCxeA", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_LIBRARY_ARTIST"}}}}
+      }},
+      {"musicResponsiveListItemRenderer": {
+        "flexColumns": [
+          {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "Justice"}]}}},
+          {"musicResponsiveListItemFlexColumnRenderer": {"text": {"runs": [{"text": "1.2M subscribers"}]}}}
+        ],
+        "navigationEndpoint": {"browseEndpoint": {"browseId": "UCcJLC91v0A0iD-CMUWdZkig", "browseEndpointContextSupportedConfigs": {"browseEndpointContextMusicConfig": {"pageType": "MUSIC_PAGE_TYPE_ARTIST"}}}}
+      }}
+    ]}}]}}
+  ]}}}}]}}
+}

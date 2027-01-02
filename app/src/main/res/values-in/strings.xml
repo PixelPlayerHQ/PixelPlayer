@@ -14,6 +14,7 @@
     <string name="accounts_listenbrainz_now_playing_label">Sedang di-scrobble</string>
     <string name="accounts_listenbrainz_reconnect">Hubungkan kembali</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">Scrobble streaming Jellyfin</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">Scrobble streaming YouTube Music</string>
     <string name="accounts_listenbrainz_scrobble_local">Scrobble file lokal</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Scrobble streaming Subsonic</string>
     <string name="accounts_listenbrainz_server_hint">URL server (opsional)</string>

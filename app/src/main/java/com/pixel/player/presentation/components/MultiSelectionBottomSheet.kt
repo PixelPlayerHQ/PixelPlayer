@@ -24,6 +24,8 @@ import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.HeartBroken
+import androidx.compose.material.icons.rounded.LibraryAdd
+import androidx.compose.material.icons.rounded.LibraryAddCheck
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
@@ -46,9 +48,17 @@ import androidx.compose.ui.zIndex
 import coil.size.Size
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.SongSource
 import com.pixel.player.data.model.actionsIn
+import com.pixel.player.data.model.isInLibrary
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.preferences.HomePin
+import com.pixel.player.presentation.viewmodel.PlayerViewModel
+import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
+import com.pixel.player.presentation.youtube.YouTubeSongOptionsViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.flowOf
 
 /**
  * Bottom sheet for batch operations on multiple selected songs.
@@ -67,6 +77,7 @@ import com.pixel.player.data.preferences.HomePin
  * @param onDownloadAll Download selected cloud songs for offline playback
  * @param onDeleteAll Delete all from device, after a confirmation that opens once the sheet is gone
  * @param onHideAll Hide the local songs from the library; the sheet has asked before
+ * @param onLibraryChange Clear the selection, after songs of YouTube Music were saved or removed
  * @param homePin The album the songs were selected as, to pin it to Home
  */
 import androidx.compose.ui.platform.LocalContext
@@ -93,11 +104,25 @@ fun MultiSelectionBottomSheet(
     onDownloadAll: () -> Unit,
     onDeleteAll: (activity: Activity) -> Unit,
     onHideAll: () -> Unit,
+    onLibraryChange: () -> Unit,
     onBatchEdit: () -> Unit,
     onSelectBetween: (() -> Unit)? = null,
-    homePin: HomePin? = null
+    homePin: HomePin? = null,
+    playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
+    youTubeOptions: YouTubeSongOptionsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val youTubeSongs = remember(selectedSongs) {
+        selectedSongs.filter { SongSource.of(it) == SongSource.YOUTUBE }.distinctBy { it.id }
+    }
+    val savedIds by remember(youTubeOptions, youTubeSongs.isEmpty()) {
+        if (youTubeSongs.isEmpty()) flowOf(emptySet<String>()) else youTubeOptions.savedIds()
+    }.collectAsStateWithLifecycle(
+        initialValue = remember { youTubeSongs.filter { it.isInLibrary }.mapTo(HashSet()) { it.id } }
+    )
+    val (savedSongs, unsavedSongs) = remember(youTubeSongs, savedIds) {
+        youTubeSongs.partition { it.id in savedIds }
+    }
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     // Most actions clear the selection this sheet shows, so they wait until it is closed.
     val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
@@ -249,6 +274,32 @@ fun MultiSelectionBottomSheet(
                                 icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
                                 onClick = { sheetCloser.close(onAddToPlaylist) }
                             )
+                            if (unsavedSongs.isNotEmpty()) {
+                                SegmentedActionItem(
+                                    label = stringResource(R.string.youtube_save_to_library),
+                                    icon = rememberVectorPainter(Icons.Rounded.LibraryAdd),
+                                    onClick = {
+                                        sheetCloser.close {
+                                            youTubeOptions.save(unsavedSongs)
+                                            playerViewModel.sendToast(context.getString(R.string.youtube_saved_toast))
+                                            onLibraryChange()
+                                        }
+                                    }
+                                )
+                            }
+                            if (savedSongs.isNotEmpty()) {
+                                SegmentedActionItem(
+                                    label = stringResource(R.string.youtube_remove_from_library),
+                                    icon = rememberVectorPainter(Icons.Rounded.LibraryAddCheck),
+                                    onClick = {
+                                        sheetCloser.close {
+                                            youTubeOptions.remove(savedSongs)
+                                            playerViewModel.sendToast(context.getString(R.string.youtube_removed_toast))
+                                            onLibraryChange()
+                                        }
+                                    }
+                                )
+                            }
                             if (homePin != null) HomePinActionItem(homePin)
                             if (cloudSongCount > 0) {
                                 SegmentedActionItem(

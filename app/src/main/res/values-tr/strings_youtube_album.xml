@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="one">%2$d şarkıdan %1$d tanesi sizde</item>
+        <item quantity="other">%2$d şarkıdan %1$d tanesi sizde</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Kaydet (%1$d)</string>
+    <string name="youtube_album_download_missing">İndir (%1$d)</string>
+    <string name="youtube_album_all_owned">Albümün tamamı sizde</string>
+    <string name="youtube_album_complete">Albümü tamamla</string>
+    <string name="youtube_album_searching">Bu albüm YouTube Music\'te aranıyor</string>
+    <string name="youtube_album_not_found">Bu albüm YouTube Music\'te bulunamadı</string>
+</resources>

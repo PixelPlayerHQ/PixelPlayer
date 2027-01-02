@@ -35,7 +35,12 @@ interface EngagementDao {
     @Query("DELETE FROM song_engagements WHERE song_id = :songId")
     suspend fun deleteEngagement(songId: String)
 
-    @Query("DELETE FROM song_engagements WHERE song_id NOT IN (SELECT CAST(id AS TEXT) FROM songs)")
+    /** Songs of YouTube Music are played without being in the library, and their plays count. */
+    @Query("""
+        DELETE FROM song_engagements
+        WHERE song_id NOT IN (SELECT CAST(id AS TEXT) FROM songs)
+            AND song_id NOT IN (SELECT CAST(song_id AS TEXT) FROM youtube_tracks)
+    """)
     suspend fun deleteOrphanedEngagements()
 
     @Query("DELETE FROM song_engagements")
@@ -62,13 +67,19 @@ interface EngagementDao {
     suspend fun getTopPlayedSongs(limit: Int): List<SongEngagementEntity>
 
     /**
-     * The songs of the library played last, latest first. Deleted songs keep their row, so they
-     * are left out here rather than taking up places within [limit].
+     * The songs played last, latest first, from the library and YouTube Music. Deleted songs keep
+     * their row, so they are left out here rather than taking up places within [limit].
      */
     @Query("""
         SELECT * FROM song_engagements
         WHERE last_played_timestamp > 0
-            AND EXISTS (SELECT 1 FROM songs WHERE songs.id = CAST(song_engagements.song_id AS INTEGER))
+            AND (
+                EXISTS (SELECT 1 FROM songs WHERE songs.id = CAST(song_engagements.song_id AS INTEGER))
+                OR EXISTS (
+                    SELECT 1 FROM youtube_tracks
+                    WHERE youtube_tracks.song_id = CAST(song_engagements.song_id AS INTEGER)
+                )
+            )
         ORDER BY last_played_timestamp DESC
         LIMIT :limit
     """)

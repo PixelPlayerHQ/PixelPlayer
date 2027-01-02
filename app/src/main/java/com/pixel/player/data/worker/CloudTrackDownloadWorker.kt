@@ -29,6 +29,10 @@ import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.data.offline.PartialDownload
 import com.pixel.player.data.stream.CloudStreamSecurity
 import com.pixel.player.data.stream.UnsafeStreamException
+import com.pixel.player.data.youtube.YouTubeException
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeProblem
+import com.pixel.player.data.youtube.playback.YouTubeStreamResolver
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
@@ -62,6 +66,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private val navidromeAccounts: NavidromeAccounts,
     private val navidromeStreamProfileSelector: NavidromeStreamProfileSelector,
     private val jellyfinRepository: JellyfinRepository,
+    private val youTubeStreamResolver: dagger.Lazy<YouTubeStreamResolver>,
     private val exports: CloudDownloadExports,
     private val cloudOfflineRepository: CloudOfflineRepository,
     private val locations: DownloadLocations,
@@ -82,6 +87,9 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
 
     /** Where this run took over an earlier one, null while it starts from the beginning. */
     private var resumedFrom: Long? = null
+
+    /** What this run has downloaded. */
+    private var receivedBytes = 0L
 
     /** Runs of this download so far, without those that only waited for a connection. */
     private val spentRuns get() = inputData.getInt(KEY_SPENT_RUNS, 0) + runAttemptCount
@@ -213,14 +221,35 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         directory: File,
         origin: PartialDownload.Origin? = partial.origin()?.takeIf { it.variant == source.variant }
     ): DownloadedAudio {
+        val answer = request(entity, source, partial, directory, origin)
+        return when {
+            answer == null -> fetchAudio(entity, source, partial, directory, origin = null)
+            answer.isComplete -> answer
+            partial.origin() == null -> throw IOException("The next piece can't be told from another file")
+            else -> fetchAudio(entity, source, partial, directory)
+        }
+    }
+
+    /** One request of [fetchAudio]; null when the server can't go on from [origin]. */
+    private suspend fun request(
+        entity: OfflineTrackEntity,
+        source: DownloadSource,
+        partial: PartialDownload,
+        directory: File,
+        origin: PartialDownload.Origin?
+    ): DownloadedAudio? {
+        source.ensureAllowed()
         val length = partial.length
         val request = Request.Builder().url(source.url)
             // Compressed bytes would not match the length and the positions of the file.
             .header("Accept-Encoding", "identity")
         source.headers.forEach { (name, value) -> request.header(name, value) }
-        if (origin != null) request.header("Range", "bytes=$length-").header("If-Range", origin.validator)
+        val start = if (origin != null) length else 0L
+        val range = source.rangeFrom?.invoke(start) ?: "bytes=$start-".takeIf { origin != null }
+        range?.let { request.header("Range", it) }
+        origin?.let { request.header("If-Range", it.validator) }
 
-        val audio = CloudStreamSecurity.executeSafeStreamCall(
+        return CloudStreamSecurity.executeSafeStreamCall(
             client = client,
             initialRequest = request.build(),
             allowedHostSuffixes = setOfNotNull(source.allowedHost?.toHttpUrlOrNull()?.host),
@@ -231,10 +260,9 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             if (origin != null && !continues && (response.code == 206 || response.code == 416)) {
                 null
             } else {
-                receive(entity, partial, directory, response, continued = origin.takeIf { continues }, source.variant)
+                receive(entity, partial, directory, response, continued = origin.takeIf { continues }, source)
             }
         }
-        return audio ?: fetchAudio(entity, source, partial, directory, origin = null)
     }
 
     private suspend fun receive(
@@ -243,8 +271,12 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         directory: File,
         response: Response,
         continued: PartialDownload.Origin?,
-        variant: String
+        source: DownloadSource
     ): DownloadedAudio {
+        if (response.code == 403 && source.onRefused != null) {
+            source.onRefused()
+            throw OfflineDownloadException(OfflineDownloadError.SERVER, "The address was refused", canRetry = true)
+        }
         if (!response.isSuccessful) throw OfflineDownloadException.forHttpStatus(response.code)
         val contentType = response.header("Content-Type")
         if (!CloudStreamSecurity.isSupportedAudioContentType(contentType)) {
@@ -254,12 +286,13 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             throw tooLarge()
         }
 
-        if (continued != null) resumedFrom = partial.length
-        val total = continued?.totalBytes ?: response.body.contentLength().takeIf { it >= 0L }
+        if (continued != null && resumedFrom == null) resumedFrom = partial.length
+        val total = continued?.totalBytes ?: PartialDownload.Origin.totalOf(response)
+            ?: response.body.contentLength().takeIf { it >= 0L }
         totalBytes = total
-        val start = resumedFrom ?: 0L
+        val start = if (continued != null) partial.length else 0L
         // Before the claim: the old part makes room, and its size says nothing about this file.
-        if (continued == null) partial.startOver(PartialDownload.Origin.of(response, variant))
+        if (continued == null) partial.startOver(PartialDownload.Origin.of(response, source.variant))
         claimSpace(entity, directory, total, start)
 
         var copied = start
@@ -273,20 +306,22 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     if (count < 0) break
                     output.write(buffer, 0, count)
                     copied += count
+                    receivedBytes += count
                     if (copied > CloudStreamSecurity.MAX_STREAM_CONTENT_LENGTH_BYTES) throw tooLarge()
                     if (copied - claimedAt >= SPACE_CHECK_BYTES) {
                         claimSpace(entity, directory, total, copied)
                         claimedAt = copied
                     }
-                    publishProgress(entity, copied, total, received = copied - start)
+                    publishProgress(entity, copied, total)
                 }
             }
         }
         if (copied <= 0L) throw IOException("Downloaded file is empty")
-        if (total != null && copied != total) {
+        val isPiece = source.rangeFrom != null && total != null && copied in (start + 1)..<total
+        if (total != null && copied != total && !isPiece) {
             throw IOException("Download ended early ($copied/$total bytes)")
         }
-        return DownloadedAudio(copied, contentType)
+        return DownloadedAudio(copied, contentType, isComplete = !isPiece)
     }
 
     private fun claimSpace(entity: OfflineTrackEntity, directory: File, total: Long?, copied: Long) {
@@ -313,8 +348,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private suspend fun publishProgress(
         entity: OfflineTrackEntity,
         copied: Long,
-        total: Long?,
-        received: Long
+        total: Long?
     ) {
         val now = System.nanoTime()
         publishedAtNanos?.let { if (now - it < PROGRESS_INTERVAL_NANOS) return }
@@ -323,7 +357,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             throw StaleDownloadAttemptException()
         }
         val elapsedMs = TimeUnit.NANOSECONDS.toMillis(now - startedAtNanos)
-        if (inForeground || isLongDownload(elapsedMs, received, total?.minus(copied))) {
+        if (inForeground || isLongDownload(elapsedMs, receivedBytes, total?.minus(copied))) {
             stayInForeground(entity, total?.let { (copied * 100L / it).toInt() })
         }
     }
@@ -352,6 +386,16 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private fun failureOf(error: Throwable, directory: File): OfflineDownloadException = when (error) {
         is OfflineDownloadException -> error
         is UnsafeStreamException -> OfflineDownloadException(error = null, "Unsafe redirect")
+        is YouTubeException -> when (error.problem) {
+            YouTubeProblem.OFFLINE -> connectionLost()
+            YouTubeProblem.UNAVAILABLE ->
+                OfflineDownloadException(OfflineDownloadError.NOT_FOUND, "Not on YouTube Music: ${error.message}")
+            YouTubeProblem.BLOCKED ->
+                OfflineDownloadException(OfflineDownloadError.SERVER, "YouTube is turning us away", canRetry = true)
+            // Streams use no account, so SIGNED_OUT never gets here.
+            YouTubeProblem.CHANGED, YouTubeProblem.SIGNED_OUT ->
+                OfflineDownloadException(OfflineDownloadError.SERVER, "YouTube has changed: ${error.message}")
+        }
         is IOException ->
             if (storage.isFull(directory) || !isConnected(directory)) {
                 storageFailure(directory)
@@ -534,6 +578,20 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     variant = "original"
                 )
             }
+            YouTubeIds.SCHEME -> {
+                val videoId = YouTubeIds.videoIdOf(sourceUri)
+                    ?: throw OfflineDownloadException(error = null, "Invalid YouTube track identifier")
+                val resolver = youTubeStreamResolver.get()
+                val stream = resolver.resolveForDownload(videoId)
+                DownloadSource(
+                    url = stream.url,
+                    allowedHost = "https://googlevideo.com",
+                    variant = "youtube-${stream.itag}",
+                    rangeFrom = { start -> stream.pieceFrom(start) },
+                    ensureAllowed = { resolver.ensureEnabled() },
+                    onRefused = { resolver.askLast(stream.client) }
+                )
+            }
             else -> throw OfflineDownloadException(error = null, "Unsupported cloud provider")
         }.also { source ->
             val host = source.allowedHost
@@ -555,15 +613,24 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
 
     private fun tooLarge() = OfflineDownloadException(OfflineDownloadError.TOO_LARGE, "Audio file is too large")
 
-    /** [variant] names the quality that [url] asks for. */
-    private data class DownloadSource(
+    /**
+     * [variant] names the quality that [url] asks for. [rangeFrom] is set when the track has to be
+     * asked for in pieces: the `Range` header of the one from a byte on. [ensureAllowed] throws
+     * before a request the user does not want any more. [onRefused] is set when a refusal is about
+     * [url] and not about the track, so that another try can get a better one.
+     */
+    private class DownloadSource(
         val url: String,
         val headers: Map<String, String> = emptyMap(),
         val allowedHost: String?,
-        val variant: String
+        val variant: String,
+        val rangeFrom: ((start: Long) -> String)? = null,
+        val ensureAllowed: suspend () -> Unit = {},
+        val onRefused: (() -> Unit)? = null
     )
 
-    private data class DownloadedAudio(val bytes: Long, val contentType: String?)
+    /** [bytes] of the track so far; not all of it when [isComplete] is false. */
+    private class DownloadedAudio(val bytes: Long, val contentType: String?, val isComplete: Boolean)
 
     private class StaleDownloadAttemptException : Exception()
 

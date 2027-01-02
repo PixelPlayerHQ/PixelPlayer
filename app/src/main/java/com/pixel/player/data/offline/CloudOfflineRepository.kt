@@ -22,6 +22,8 @@ import com.pixel.player.data.database.OfflineTrackEntity
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.DownloadPreferencesRepository
 import com.pixel.player.data.worker.CloudTrackDownloadWorker
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeLibrary
 import com.pixel.player.di.AppScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -84,6 +86,7 @@ class CloudOfflineRepository @Inject constructor(
     private val dao: OfflineTrackDao,
     private val workManager: dagger.Lazy<WorkManager>,
     private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>,
+    private val youTubeLibrary: dagger.Lazy<YouTubeLibrary>,
     private val preferences: DownloadPreferencesRepository,
     private val locations: DownloadLocations,
     private val storage: DownloadStorage,
@@ -135,9 +138,11 @@ class CloudOfflineRepository @Inject constructor(
 
     /**
      * Queues every cloud track of [songs] and returns how many were new. Runs in the app's scope:
-     * a caller that goes away stops waiting, but the whole list still gets queued.
+     * a caller that goes away stops waiting, but the whole list still gets queued. Downloading a
+     * song from YouTube Music takes it into the library.
      */
     suspend fun enqueueAll(songs: Collection<Song>): Int = appScope.async(Dispatchers.IO) {
+        if (songs.any { YouTubeIds.isSongUri(it.contentUriString) }) youTubeLibrary.get().save(songs)
         val queued = mutationMutex.withLock {
             var queued = 0
             var scheduledFirstBatch = false
@@ -640,6 +645,7 @@ class CloudOfflineRepository @Inject constructor(
         ) {
             "navidrome" -> "navidrome"
             "jellyfin" -> "jellyfin"
+            YouTubeIds.SCHEME -> YouTubeIds.SCHEME
             else -> null
         }
 

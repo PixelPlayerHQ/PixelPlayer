@@ -33,6 +33,7 @@ import com.pixel.player.data.offline.OfflineDownload
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.radio.RadioLibraryStore
 import com.pixel.player.data.radio.RadioStationMedia
+import com.pixel.player.data.youtube.YouTubeIds
 import com.pixel.player.utils.AudioMeta
 import com.pixel.player.utils.AudioMetaUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -334,6 +335,7 @@ class SongInfoBottomSheetViewModel @Inject constructor(
         return when {
             normalized.startsWith("navidrome://") || normalized.startsWith("navidrome:") -> "Navidrome"
             normalized.startsWith("jellyfin://") || normalized.startsWith("jellyfin:") -> "Jellyfin"
+            YouTubeIds.isSongUri(normalized) -> appContext.getString(R.string.youtube_music)
             else -> null
         }
     }

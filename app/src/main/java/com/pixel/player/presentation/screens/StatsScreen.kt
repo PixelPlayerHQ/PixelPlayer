@@ -161,9 +161,12 @@ import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.SmartImageCompactListTargetSize
+import com.pixel.player.presentation.navigation.MusicPage
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.open
 import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.recap.RecapStatsCard
 import com.pixel.player.presentation.stats.displayNameRes
 import com.pixel.player.presentation.stats.localizedName
@@ -206,6 +209,7 @@ fun StatsScreen(
     val summary = uiState.summary
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 62.dp + statusBarHeight
@@ -290,12 +294,27 @@ fun StatsScreen(
                     playerViewModel.onSongListTap(song, queue, queueName = heavyRotationQueueName)
                 }
 
+                // A played song tells where the page is when the library doesn't have it.
                 RotationDimension.Artists -> statsViewModel.resolveArtistId(entry.title)?.let { artistId ->
-                    navController.navigateSafely(Screen.ArtistDetail.createRoute(artistId))
+                    val song = statsViewModel.resolveSongs(playedSongIds).firstOrNull { song ->
+                        song.artistId == artistId || song.artists.any { it.id == artistId }
+                    }
+                    if (song != null) {
+                        songPages.openArtist(song, artistId)
+                    } else {
+                        navController.open(MusicPage.libraryArtist(artistId))
+                    }
                 }
 
-                RotationDimension.Albums ->
-                    navController.navigateSafely(Screen.AlbumDetail.createRoute(entry.key.toLong()))
+                RotationDimension.Albums -> {
+                    val albumId = entry.key.toLong()
+                    val song = statsViewModel.resolveSongs(playedSongIds).firstOrNull { it.albumId == albumId }
+                    if (song != null) {
+                        songPages.openAlbum(song)
+                    } else {
+                        navController.open(MusicPage.libraryAlbum(albumId))
+                    }
+                }
 
                 RotationDimension.Genres -> if (statsViewModel.isLibraryGenre(entry.title)) {
                     navController.navigateSafely(

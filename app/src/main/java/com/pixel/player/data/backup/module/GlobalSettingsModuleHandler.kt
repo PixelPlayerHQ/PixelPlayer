@@ -1,5 +1,7 @@
 package com.pixel.player.data.backup.module
 
+import com.pixel.player.data.youtube.YouTubeMusicPreferences
+
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -139,6 +141,7 @@ class GlobalSettingsModuleHandler @Inject constructor(
         val EXCLUDED_KEYS = setOf(MOVED_PLAYLIST_IDS_KEY) + SLEEP_TIMER_REQUEST_KEYS +
             PlaylistsModuleHandler.PLAYLIST_KEYS +
             QuickFillModuleHandler.QUICK_FILL_KEYS +
-            EqualizerModuleHandler.EQUALIZER_KEYS
+            EqualizerModuleHandler.EQUALIZER_KEYS +
+            YouTubeMusicPreferences.USAGE_KEYS
     }
 }

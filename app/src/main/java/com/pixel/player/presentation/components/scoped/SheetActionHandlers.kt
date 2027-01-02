@@ -10,8 +10,9 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
-import com.pixel.player.presentation.viewmodel.PlaylistViewModel
+import com.pixel.player.presentation.navigation.MusicPage
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.open
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -24,10 +25,10 @@ internal data class SheetActionHandlers(
     val dragQueueBy: (Float) -> Unit,
     val endQueueDrag: (Float, Float) -> Unit,
     val onSelectedSongForInfoChange: (song: Song?, queueIndex: Int?) -> Unit,
-    val onLaunchSaveQueueOverlay: (List<Song>, String, (String, List<String>) -> Unit) -> Unit,
+    val onLaunchSaveQueueOverlay: (List<Song>, String, (String, List<Song>) -> Unit) -> Unit,
     val onNavigateToAlbum: (Song) -> Unit,
     val onNavigateToArtist: (Song) -> Unit,
-    val onNavigateToArtistById: (Long) -> Unit,
+    val onNavigateToArtistById: (Song, Long) -> Unit,
     val onNavigateToGenre: (Song) -> Unit,
     val onNavigateToEqualizer: () -> Unit,
     val onNavigateToVisualizer: () -> Unit,
@@ -70,7 +71,7 @@ internal fun rememberSheetActionHandlers(
         }
     }
     val onLaunchSaveQueueOverlay = remember {
-        { songs: List<Song>, defaultName: String, onConfirm: (String, List<String>) -> Unit ->
+        { songs: List<Song>, defaultName: String, onConfirm: (String, List<Song>) -> Unit ->
             sheetModalOverlayControllerState.value.launchSaveQueueOverlay(
                 songs = songs,
                 defaultName = defaultName,
@@ -86,37 +87,27 @@ internal fun rememberSheetActionHandlers(
             sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
         }
     }
-    // The album is looked up first: the player stays where it is when there is no page to open.
-    val openAlbum: (Long, String?) -> Unit = remember(scope, navController) {
-        { storedAlbumId: Long, songId: String? ->
+    // The page is looked up first: the player stays where it is when there is none to open.
+    val openPage: (suspend () -> MusicPage?) -> Unit = remember(scope, navController) {
+        { find ->
             scope.launch {
-                val albumId = playerViewModelState.value.resolveIndexedAlbumId(storedAlbumId, songId)
-                if (albumId != -1L) {
+                find()?.let { page ->
                     leavePlayer()
-                    navController.navigateSafelyReplacing(
-                        route = Screen.AlbumDetail.createRoute(albumId),
-                        patternToPop = Screen.AlbumDetail.route
-                    )
+                    navController.open(page)
                 }
             }
         }
     }
-    val onNavigateToAlbum: (Song) -> Unit = remember(openAlbum) {
-        { song: Song -> openAlbum(song.albumId, song.id) }
+    val onNavigateToAlbum: (Song) -> Unit = remember(openPage) {
+        { song: Song -> openPage { playerViewModelState.value.songPages.albumOf(song) } }
     }
-    val onNavigateToArtistById: (Long) -> Unit = remember(navController) {
-        { artistId: Long ->
-            if (artistId != -1L && artistId != 0L) {
-                leavePlayer()
-                navController.navigateSafelyReplacing(
-                    route = Screen.ArtistDetail.createRoute(artistId),
-                    patternToPop = Screen.ArtistDetail.route
-                )
-            }
+    val onNavigateToArtistById: (Song, Long) -> Unit = remember(openPage) {
+        { song: Song, artistId: Long ->
+            openPage { playerViewModelState.value.songPages.artistOf(song, artistId) }
         }
     }
     val onNavigateToArtist: (Song) -> Unit = remember(onNavigateToArtistById) {
-        { song: Song -> onNavigateToArtistById(song.artistId) }
+        { song: Song -> onNavigateToArtistById(song, song.artistId) }
     }
     val onNavigateToGenre = remember(scope, navController) {
         { song: Song ->
@@ -145,30 +136,11 @@ internal fun rememberSheetActionHandlers(
     }
 
     // The "Playing from" header: collapse the player, then open the page the queue came from.
-    val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit = remember(scope, navController) {
+    val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit = remember(openPage) {
         { target: PlaybackQueueSource ->
-            if (target !is PlaybackQueueSource.Album) leavePlayer()
-            when (target) {
-                is PlaybackQueueSource.Playlist -> navController.navigateSafelyReplacing(
-                    route = Screen.PlaylistDetail.createRoute(target.playlistId),
-                    patternToPop = Screen.PlaylistDetail.route
-                )
-                // Folders open as a playlist, as from the Library's folder view.
-                is PlaybackQueueSource.Folder -> navController.navigateSafelyReplacing(
-                    route = Screen.PlaylistDetail.createRoute(
-                        PlaylistViewModel.FOLDER_PLAYLIST_PREFIX + target.path
-                    ),
-                    patternToPop = Screen.PlaylistDetail.route
-                )
-                is PlaybackQueueSource.Album -> openAlbum(target.albumId, target.songIdHint)
-                is PlaybackQueueSource.Artist -> navController.navigateSafelyReplacing(
-                    route = Screen.ArtistDetail.createRoute(target.artistId),
-                    patternToPop = Screen.ArtistDetail.route
-                )
-                is PlaybackQueueSource.Genre -> navController.navigateSafelyReplacing(
-                    route = Screen.GenreDetail.createRoute(target.genreName),
-                    patternToPop = Screen.GenreDetail.route
-                )
+            openPage {
+                val player = playerViewModelState.value
+                player.songPages.pageOf(target, player.stablePlayerState.value.currentSong)
             }
         }
     }

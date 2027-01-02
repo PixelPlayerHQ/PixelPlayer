@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="one">Máte %1$d z %2$d skladby</item>
+        <item quantity="few">Máte %1$d z %2$d skladieb</item>
+        <item quantity="many">Máte %1$d z %2$d skladby</item>
+        <item quantity="other">Máte %1$d z %2$d skladieb</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Uložiť %1$d</string>
+    <string name="youtube_album_download_missing">Stiahnuť %1$d</string>
+    <string name="youtube_album_all_owned">Máte celý album</string>
+    <string name="youtube_album_complete">Doplniť album</string>
+    <string name="youtube_album_searching">Hľadá sa tento album na YouTube Music</string>
+    <string name="youtube_album_not_found">Tento album sa na YouTube Music nenašiel</string>
+</resources>

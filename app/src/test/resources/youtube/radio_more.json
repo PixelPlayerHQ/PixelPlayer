@@ -1,0 +1,367 @@
+{
+ "contents": {
+  "singleColumnMusicWatchNextResultsRenderer": {
+   "tabbedRenderer": {
+    "watchNextTabbedResultsRenderer": {
+     "tabs": [
+      {
+       "tabRenderer": {
+        "title": "Up next",
+        "content": {
+         "musicQueueRenderer": {
+          "hack": true
+         }
+        }
+       }
+      }
+     ]
+    }
+   }
+  }
+ },
+ "continuationContents": {
+  "playlistPanelContinuation": {
+   "contents": [
+    {
+     "playlistPanelVideoRenderer": {
+      "title": {
+       "runs": [
+        {
+         "text": "Levitating (feat. DaBaby)"
+        }
+       ]
+      },
+      "longBylineText": {
+       "runs": [
+        {
+         "text": "Dua Lipa",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCzVb0SIXp9q9PeKCcFjsBtA",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Levitating",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPREb_w9JnH6HKK36",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "2020"
+        }
+       ]
+      },
+      "thumbnail": {
+       "thumbnails": [
+        {
+         "url": "https://yt3.googleusercontent.com/FL6KpTJ1UpVl6RVm6iLkp4Z_5RKj2GNaZiRDyQrnskekZ_V0uETwRHFXqtYMtNSh7uG6YeKV7Pnoiuhp=w544-h544-l90-rj",
+         "width": 544,
+         "height": 544
+        }
+       ]
+      },
+      "lengthText": {
+       "runs": [
+        {
+         "text": "3:24"
+        }
+       ]
+      },
+      "selected": false,
+      "navigationEndpoint": {
+       "watchEndpoint": {
+        "videoId": "e8WoWk4b3D0",
+        "playlistId": "RDAMVMPvM79DJ2PmM",
+        "index": 50,
+        "params": "OAHyAQIIAQ%3D%3D",
+        "playlistSetVideoId": "8C5FAE6B164813C8",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "hasPersistentPlaylistPanel": true,
+          "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+         }
+        }
+       }
+      },
+      "videoId": "e8WoWk4b3D0",
+      "shortBylineText": {
+       "runs": [
+        {
+         "text": "Dua Lipa"
+        }
+       ]
+      },
+      "playlistSetVideoId": "8C5FAE6B164813C8",
+      "canReorder": true
+     }
+    },
+    {
+     "playlistPanelVideoRenderer": {
+      "title": {
+       "runs": [
+        {
+         "text": "All The Stars (From \"Black Panther: The Album\")"
+        }
+       ]
+      },
+      "longBylineText": {
+       "runs": [
+        {
+         "text": "Kendrick Lamar",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCprAFmT0C6O4X0ToEXpeFTQ",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " & "
+        },
+        {
+         "text": "SZA",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCeKDV9JgivrXehVluw5bKFA",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "All the Stars",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPREb_GS8Kl4QRzI2",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "2018"
+        }
+       ]
+      },
+      "thumbnail": {
+       "thumbnails": [
+        {
+         "url": "https://yt3.googleusercontent.com/vJiUJUmTcE5r7l4kKyDzW8ma9PcSNuJzkY3CDeiXZfFBGq2ka5DYH4_l9gKB0yxgROoAE0W6c7GoxYg=w544-h544-l90-rj",
+         "width": 544,
+         "height": 544
+        }
+       ]
+      },
+      "lengthText": {
+       "runs": [
+        {
+         "text": "3:56"
+        }
+       ]
+      },
+      "selected": false,
+      "navigationEndpoint": {
+       "watchEndpoint": {
+        "videoId": "9jdLnFYQh4s",
+        "playlistId": "RDAMVMPvM79DJ2PmM",
+        "index": 51,
+        "params": "OAHyAQIIAQ%3D%3D",
+        "playlistSetVideoId": "138030DF486135A9",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "hasPersistentPlaylistPanel": true,
+          "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+         }
+        }
+       }
+      },
+      "videoId": "9jdLnFYQh4s",
+      "shortBylineText": {
+       "runs": [
+        {
+         "text": "Kendrick Lamar"
+        },
+        {
+         "text": " & "
+        },
+        {
+         "text": "SZA"
+        }
+       ]
+      },
+      "badges": [
+       {
+        "musicInlineBadgeRenderer": {
+         "icon": {
+          "iconType": "MUSIC_EXPLICIT_BADGE"
+         }
+        }
+       }
+      ],
+      "playlistSetVideoId": "138030DF486135A9",
+      "canReorder": true
+     }
+    },
+    {
+     "playlistPanelVideoRenderer": {
+      "title": {
+       "runs": [
+        {
+         "text": "Neverender"
+        }
+       ]
+      },
+      "longBylineText": {
+       "runs": [
+        {
+         "text": "Justice",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCcJLC91v0A0iD-CMUWdZkig",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " & "
+        },
+        {
+         "text": "Tame Impala",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "UCGz-eguN8tcic5kUG4s1ZgA",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "Hyperdrama",
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPREb_duLilQ0t6Zi",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+            }
+           }
+          }
+         }
+        },
+        {
+         "text": " • "
+        },
+        {
+         "text": "2024"
+        }
+       ]
+      },
+      "thumbnail": {
+       "thumbnails": [
+        {
+         "url": "https://yt3.googleusercontent.com/v7wI9sLAovckzDhpeVM3nM5lqaofYMbZ7LBXEeR5C2YC59Z2wr4ay1TpQgVdSlL4QzZoWKjPvIZzEobKnw=w544-h544-l90-rj",
+         "width": 544,
+         "height": 544
+        }
+       ]
+      },
+      "lengthText": {
+       "runs": [
+        {
+         "text": "4:27"
+        }
+       ]
+      },
+      "selected": false,
+      "navigationEndpoint": {
+       "watchEndpoint": {
+        "videoId": "fPKVETKHwGk",
+        "playlistId": "RDAMVMPvM79DJ2PmM",
+        "index": 52,
+        "params": "OAHyAQIIAQ%3D%3D",
+        "playlistSetVideoId": "30D50B2E1F78CC1A",
+        "watchEndpointMusicSupportedConfigs": {
+         "watchEndpointMusicConfig": {
+          "hasPersistentPlaylistPanel": true,
+          "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+         }
+        }
+       }
+      },
+      "videoId": "fPKVETKHwGk",
+      "shortBylineText": {
+       "runs": [
+        {
+         "text": "Justice"
+        },
+        {
+         "text": " & "
+        },
+        {
+         "text": "Tame Impala"
+        }
+       ]
+      },
+      "playlistSetVideoId": "30D50B2E1F78CC1A",
+      "canReorder": true
+     }
+    }
+   ],
+   "playlistId": "RDAMVMPvM79DJ2PmM",
+   "isInfinite": true,
+   "continuations": [
+    {
+     "nextRadioContinuationData": {
+      "continuation": "CGMSOBILZWtrME5TWEN1cUkiEVJEQU1WTVB2TTc5"
+     }
+    }
+   ],
+   "numItemsToShow": 25
+  }
+ }
+}

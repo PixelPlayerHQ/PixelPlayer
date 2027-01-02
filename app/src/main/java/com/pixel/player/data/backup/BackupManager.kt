@@ -181,6 +181,14 @@ class BackupManager @Inject constructor(
                     )
                 }
 
+                if (BackupManifest.YOUTUBE_SONGS_KEY in plan.manifest.modules) {
+                    requireValid(
+                        validationPipeline.validateYouTubeSongs(
+                            backup.payload(BackupManifest.YOUTUBE_SONGS_KEY), plan.manifest
+                        )
+                    )
+                }
+
                 inspected = plan.backupUri to backup
                 plan.copy(warnings = warnings.distinct())
             }.onFailure {

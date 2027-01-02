@@ -4,6 +4,7 @@ import com.pixel.player.R
 import com.pixel.player.presentation.equalizer.advanced.AdvancedAudioSettingKeys
 import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
+import com.pixel.player.presentation.youtube.YouTubeMusicSettingKeys
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.viewmodel.SettingsUiState
@@ -513,6 +514,38 @@ object SettingsRegistry {
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf(
                     "download quality", "offline", "transcoding", "bitrate", "navidrome", "subsonic"
+                )
+            ),
+            SettingSpec(
+                id = "youtube_music",
+                itemKey = YouTubeMusicSettingKeys.ENABLED,
+                titleRes = R.string.youtube_music,
+                subtitleRes = R.string.youtube_provider_subtitle_off,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.YouTubeMusicSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("youtube", "yt music", "ytm", "online", "stream", "station", "radio", "beta")
+            ),
+            SettingSpec(
+                id = "youtube_music_account",
+                itemKey = YouTubeMusicSettingKeys.ACCOUNT,
+                titleRes = R.string.youtube_account_search_title,
+                subtitleRes = R.string.youtube_account_sign_in_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.YouTubeMusicSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("youtube", "google", "account", "login", "sign in", "log in", "sign out", "channel")
+            ),
+            SettingSpec(
+                id = "youtube_music_quality",
+                itemKey = YouTubeMusicSettingKeys.QUALITY,
+                titleRes = R.string.youtube_settings_quality,
+                subtitleRes = R.string.youtube_music,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.YouTubeMusicSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "youtube", "streaming quality", "bitrate", "mobile data", "cellular", "data saver", "wifi", "wi-fi"
                 )
             ),
             SettingSpec(

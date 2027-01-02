@@ -7,6 +7,7 @@ import com.pixel.player.data.database.AudioBookmarkEntity
 import com.pixel.player.data.database.backupSongIdOf
 import com.pixel.player.data.database.restoredSongId
 import com.pixel.player.data.model.SongSource
+import com.pixel.player.data.youtube.YouTubeIds
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -46,9 +47,10 @@ class AudioBookmarkRepositoryImpl @Inject constructor(
      * card is out: such a song comes back under its id.
      */
     override suspend fun relinkOrphanedBookmarks() {
-        // Stations and files opened from other apps never were library songs.
+        // Stations and files opened from other apps never were library songs, and one of YouTube
+        // Music doesn't have to be: its id always names the same song.
         val bookmarks = audioBookmarkDao.getAllBookmarksOnce()
-            .filter { SongSource.canBeStoredInPlaylist(it.songId) }
+            .filter { SongSource.canBeStoredInPlaylist(it.songId) && !YouTubeIds.isSongId(it.songId) }
         if (bookmarks.isEmpty()) return
         val presentIds = songResolver.songsFor(bookmarks.map { it.songId }).keys
         val missing = bookmarks.filter { it.songId !in presentIds && it.songTitle.isNotBlank() }

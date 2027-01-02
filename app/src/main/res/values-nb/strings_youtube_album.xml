@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="one">Du har %1$d av %2$d sang</item>
+        <item quantity="other">Du har %1$d av %2$d sanger</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Lagre %1$d</string>
+    <string name="youtube_album_download_missing">Last ned %1$d</string>
+    <string name="youtube_album_all_owned">Du har hele albumet</string>
+    <string name="youtube_album_complete">Fullfør albumet</string>
+    <string name="youtube_album_searching">Leter etter dette albumet på YouTube Music</string>
+    <string name="youtube_album_not_found">Fant ikke dette albumet på YouTube Music</string>
+</resources>

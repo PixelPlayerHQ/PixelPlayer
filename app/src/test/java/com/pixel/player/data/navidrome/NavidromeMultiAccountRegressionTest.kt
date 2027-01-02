@@ -119,6 +119,7 @@ class NavidromeMultiAccountRegressionTest {
                 dao = dao,
                 workManager = { mockk(relaxed = true) },
                 navidromeAccountStore = { store },
+                youTubeLibrary = { error("not needed") },
                 preferences = mockk<DownloadPreferencesRepository> { every { isPaused } returns flowOf(false) },
                 locations = mockk(),
                 storage = mockk(),

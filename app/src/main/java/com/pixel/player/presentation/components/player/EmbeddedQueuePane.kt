@@ -512,10 +512,11 @@ fun EmbeddedQueuePane(
                 songs = songs,
                 defaultName = remember(songs) { queuePlaylistName(resources, currentQueueSourceName) },
                 onDismiss = { songsToSave = null },
-                onConfirm = { name, songIds ->
+                onConfirm = { name, chosen ->
                     playlistViewModel.createPlaylist(
                         name = name,
-                        songIds = songIds,
+                        songIds = chosen.map { it.id },
+                        songs = chosen,
                         isQueueGenerated = true
                     )
                 }

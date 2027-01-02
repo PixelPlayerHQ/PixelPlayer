@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="one">У вас %1$d из %2$d трека</item>
+        <item quantity="few">У вас %1$d из %2$d треков</item>
+        <item quantity="many">У вас %1$d из %2$d треков</item>
+        <item quantity="other">У вас %1$d из %2$d трека</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Сохранить %1$d</string>
+    <string name="youtube_album_download_missing">Скачать %1$d</string>
+    <string name="youtube_album_all_owned">У вас весь альбом</string>
+    <string name="youtube_album_complete">Дополнить альбом</string>
+    <string name="youtube_album_searching">Поиск альбома в YouTube Music</string>
+    <string name="youtube_album_not_found">Этот альбом не найден в YouTube Music</string>
+</resources>

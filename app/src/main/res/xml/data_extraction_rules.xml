@@ -9,6 +9,9 @@
         <exclude domain="sharedpref" path="navidrome_prefs_plain.xml"/>
         <exclude domain="sharedpref" path="listenbrainz_prefs.xml"/>
         <exclude domain="sharedpref" path="listenbrainz_prefs_plain.xml"/>
+        <exclude domain="sharedpref" path="youtube_account_prefs.xml"/>
+        <exclude domain="sharedpref" path="youtube_account_prefs_plain.xml"/>
+        <exclude domain="root" path="app_webview/"/>
         <exclude domain="file" path="datastore/settings.preferences_pb"/>
         <exclude domain="sharedpref" path="pixelplayer_fast_flags.xml"/>
 
@@ -43,6 +46,9 @@
         <exclude domain="sharedpref" path="navidrome_prefs_plain.xml"/>
         <exclude domain="sharedpref" path="listenbrainz_prefs.xml"/>
         <exclude domain="sharedpref" path="listenbrainz_prefs_plain.xml"/>
+        <exclude domain="sharedpref" path="youtube_account_prefs.xml"/>
+        <exclude domain="sharedpref" path="youtube_account_prefs_plain.xml"/>
+        <exclude domain="root" path="app_webview/"/>
         <exclude domain="file" path="datastore/settings.preferences_pb"/>
         <exclude domain="sharedpref" path="pixelplayer_fast_flags.xml"/>
 

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">Đang bỏ qua “%1$s”: %2$s</string>
+    <string name="youtube_playback_unavailable">Không thể phát “%1$s”: %2$s</string>
+    <string name="youtube_playback_reason_unknown">Không có trên YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music đang tắt trong phần cài đặt</string>
+    <string name="youtube_playback_blocked">YouTube đang từ chối kết nối này. Hãy thử lại sau hoặc dùng mạng khác.</string>
+    <string name="youtube_playback_changed">YouTube Music đã thay đổi và phiên bản này không phát được từ đó. Hãy kiểm tra bản cập nhật.</string>
+    <string name="youtube_playback_waiting">Không thể kết nối tới YouTube Music. Đang chờ kết nối…</string>
+    <string name="youtube_playback_unreachable">Vẫn không thể kết nối tới YouTube Music. Nhấn phát để thử lại.</string>
+</resources>

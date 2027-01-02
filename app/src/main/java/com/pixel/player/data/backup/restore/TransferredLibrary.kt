@@ -16,6 +16,7 @@ import com.pixel.player.data.navidrome.playlist.NavidromeAppPlaylistIds
 import com.pixel.player.data.navidrome.playlist.NavidromeAppPlaylistRef
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.youtube.YouTubeIds
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -137,8 +138,8 @@ class TransferredLibrary @Inject constructor(
     /**
      * Empties the library before [restoreLibrary]. The songs of servers go too, because their
      * accounts aren't transferred; the likes and lyrics of those stay under ids that are the same
-     * once the user signs in again. [archive] has the rest, so a process killed in here starts
-     * over with it.
+     * once the user signs in again. Songs of YouTube Music stay: they have no account and the same
+     * ids on every phone. [archive] has the rest, so a process killed in here starts over with it.
      */
     private suspend fun clearLibrary() {
         // Favorites that match nothing yet don't replace the current ones, so those go first.
@@ -146,7 +147,7 @@ class TransferredLibrary @Inject constructor(
             favoritesDao.getAllFavoritesOnce().filterNot { isMediaStoreSongId(it.songId.toString()) }
         )
         musicDao.deleteLocalLyricsLookups()
-        musicDao.hideSongsKeepingUserData(musicDao.getAllSongIds())
+        musicDao.hideSongsKeepingUserData(musicDao.getAllSongIds().filterNot { YouTubeIds.isSongId(it) })
         musicDao.deleteAllRemovedSongs()
         musicDao.deleteHiddenArtistsOfLocalSongs()
         albumArtThemeDao.deleteLocalArtworkThemes()

@@ -23,8 +23,9 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Song options for the songs on Home: a "Recently played" pill, a "Your Mix" cover, a Daily Mix
- * row. Playing from here keeps the section's queue, the same as tapping the song.
+ * Song options for the songs on Home, a "Recently played" pill, a "Your Mix" cover or a Daily Mix
+ * row, and on the pages of YouTube Music. Playing from here keeps the section's queue, the same as
+ * tapping the song.
  *
  * Belongs at screen level: a list item is rebuilt when the window is resized, which would close
  * the sheet and lose an edit in progress.
@@ -39,7 +40,7 @@ fun RecentlyPlayedSongOptionsSheet(
     playerViewModel: PlayerViewModel,
     onDismiss: () -> Unit,
     onNavigateToAlbum: (Song) -> Unit,
-    onNavigateToArtist: (artistId: Long) -> Unit,
+    onNavigateToArtist: (Song, artistId: Long) -> Unit,
     onNavigateToGenre: (Song) -> Unit
 ) {
     val addedToQueueMessage = stringResource(R.string.toast_added_to_queue)
@@ -96,11 +97,11 @@ fun RecentlyPlayedSongOptionsSheet(
             onDismiss()
         },
         onNavigateToArtist = {
-            onNavigateToArtist(sheetSong.artistId)
+            onNavigateToArtist(sheetSong, sheetSong.artistId)
             onDismiss()
         },
         onNavigateToArtistById = { artistId ->
-            onNavigateToArtist(artistId)
+            onNavigateToArtist(sheetSong, artistId)
             onDismiss()
         },
         onNavigateToGenre = {

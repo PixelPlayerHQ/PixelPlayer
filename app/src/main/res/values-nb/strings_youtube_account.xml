@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Logg på</string>
+    <string name="youtube_sign_in_brings">Dette får du</string>
+    <string name="youtube_sign_in_library">YouTube Music-biblioteket ditt</string>
+    <string name="youtube_sign_in_library_text">Spillelistene dine, likte sanger, album og artister, side om side med din egen musikk.</string>
+    <string name="youtube_sign_in_recommendations">Anbefalinger til deg</string>
+    <string name="youtube_sign_in_recommendations_text">Oppdag viser det YouTube Music velger ut for kontoen din.</string>
+    <string name="youtube_sign_in_promises">Greit å vite</string>
+    <string name="youtube_sign_in_reads">PixelPlayer leser bare</string>
+    <string name="youtube_sign_in_reads_text">Ingenting endres på YouTube: ingen likes, ingen endrede spillelister, ingen lyttehistorikk.</string>
+    <string name="youtube_sign_in_streams">Sanger strømmes uten kontoen din</string>
+    <string name="youtube_sign_in_streams_text">Søk og stasjoner bruker den heller ikke.</string>
+    <string name="youtube_sign_in_encrypted">Påloggingen din blir på denne telefonen</string>
+    <string name="youtube_sign_in_encrypted_text">Du skriver inn passordet på Googles side. PixelPlayer lagrer bare påloggingen, kryptert, til du logger ut.</string>
+    <string name="youtube_sign_in_continue">Fortsett til Google</string>
+    <string name="youtube_sign_in_waiting">Kontrollerer kontoen din…</string>
+    <string name="youtube_sign_in_channel_title">Velg en kanal</string>
+    <string name="youtube_sign_in_channel_text">Kontoen din har flere kanaler, hver med sitt eget bibliotek. Logg på igjen hvis du vil bytte senere.</string>
+    <string name="youtube_sign_in_done">Logget på som %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView mangler</string>
+    <string name="youtube_sign_in_no_web_view_message">Googles side trenger den. Slå den på eller oppdater den i Play Butikk, og prøv igjen.</string>
+    <string name="youtube_sign_in_unfinished_title">Påloggingen ble ikke fullført</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music åpnet ikke med kontoen din. Ingenting ble lagret.</string>
+    <string name="youtube_sign_in_refused_title">YouTube godtok ikke påloggingen</string>
+    <string name="youtube_sign_in_refused_message">Sjekk at denne kontoen kan åpne YouTube Music, og logg på igjen.</string>
+    <string name="youtube_sign_in_not_saved_title">Kunne ikke lagre påloggingen</string>
+    <string name="youtube_sign_in_not_saved_message">Denne telefonen kan ikke kryptere den akkurat nå. Prøv igjen, eller start telefonen på nytt først.</string>
+    <string name="youtube_sign_in_offline_message">Koble til internett for å fullføre påloggingen.</string>
+    <string name="youtube_problem_signed_out_title">Du er logget ut</string>
+    <string name="youtube_problem_signed_out_message">Logg på for å se innholdet i YouTube Music-kontoen din.</string>
+    <string name="youtube_account_section">Konto</string>
+    <string name="youtube_account_search_title">YouTube Music-konto</string>
+    <string name="youtube_account_sign_in_subtitle">Se spillelister, likte sanger, album og anbefalinger</string>
+    <string name="youtube_account_expired">YouTube-påloggingen din har utløpt</string>
+    <string name="youtube_account_sign_in_again">Logg på igjen</string>
+    <string name="youtube_account_sign_in_again_subtitle">Spillelistene og anbefalingene dine kommer tilbake</string>
+    <string name="youtube_account_sign_out">Logg ut</string>
+    <string name="youtube_account_sign_out_subtitle">Fjerner kontoen fra denne telefonen</string>
+    <string name="youtube_account_sign_out_title">Logge ut av YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">YouTube-spillelistene og anbefalingene dine forsvinner fra PixelPlayer. Sanger som er lagret på denne telefonen, blir værende.</string>
+</resources>

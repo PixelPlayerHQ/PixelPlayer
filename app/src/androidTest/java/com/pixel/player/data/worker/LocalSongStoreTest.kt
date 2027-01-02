@@ -22,6 +22,7 @@ import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.TransitionRuleEntity
 import com.pixel.player.data.model.TransitionSettings
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.data.youtube.localSongStoreOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -40,7 +41,7 @@ class LocalSongStoreTest {
         database = Room.inMemoryDatabaseBuilder(context, PixelPlayerDatabase::class.java)
             .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
             .build()
-        store = LocalSongStore(database)
+        store = localSongStoreOf(database)
     }
 
     @After

@@ -80,6 +80,7 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.viewmodel.MainViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
@@ -120,6 +121,7 @@ fun DailyMixScreen(
     val isDailyMixLoading by playerViewModel.isDailyMixLoading.collectAsStateWithLifecycle()
     val currentSongId by remember { playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = null)
     val isPlaying by remember { playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = false)
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
@@ -175,15 +177,15 @@ fun DailyMixScreen(
             },
             onDeleteFromDevice = playerViewModel::deleteFromDevice,
             onNavigateToAlbum = {
-                navController.navigateSafely(Screen.AlbumDetail.createRoute(song.albumId))
+                songPages.openAlbum(song)
                 showSongInfoSheet = false
             },
             onNavigateToArtist = {
-                navController.navigateSafely(Screen.ArtistDetail.createRoute(song.artistId))
+                songPages.openArtist(song)
                 showSongInfoSheet = false
             },
             onNavigateToArtistById = { artistId ->
-                navController.navigateSafely(Screen.ArtistDetail.createRoute(artistId))
+                songPages.openArtist(song, artistId)
                 showSongInfoSheet = false
             },
             onNavigateToGenre = {

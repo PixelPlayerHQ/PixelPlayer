@@ -233,6 +233,12 @@ object AppModule {
         return database.playbackEventDao()
     }
 
+    @Singleton
+    @Provides
+    fun provideYouTubeTrackDao(database: PixelPlayerDatabase): com.pixel.player.data.database.YouTubeTrackDao {
+        return database.youTubeTrackDao()
+    }
+
     @Provides
     @Singleton
     fun provideImageLoader(
@@ -240,7 +246,8 @@ object AppModule {
         okHttpClient: dagger.Lazy<OkHttpClient>,
         localArtworkCoilFetcherFactory: com.pixel.player.data.image.LocalArtworkCoilFetcher.Factory,
         navidromeCoilFetcherFactory: com.pixel.player.data.image.NavidromeCoilFetcher.Factory,
-        jellyfinCoilFetcherFactory: com.pixel.player.data.image.JellyfinCoilFetcher.Factory
+        jellyfinCoilFetcherFactory: com.pixel.player.data.image.JellyfinCoilFetcher.Factory,
+        youTubeArtworkInterceptor: com.pixel.player.data.image.YouTubeArtworkInterceptor
     ): ImageLoader {
         val activityManager = context.getSystemService(ActivityManager::class.java)
         val isLowRamDevice = activityManager?.isLowRamDevice == true
@@ -262,6 +269,7 @@ object AppModule {
             .allowHardware(true)
             .allowRgb565(true)
             .components {
+                add(youTubeArtworkInterceptor)
                 add(com.pixel.player.data.image.SharedCloudArtworkStringMapper(context.packageName))
                 add(com.pixel.player.data.image.SharedCloudArtworkUriMapper(context.packageName))
                 add(localArtworkCoilFetcherFactory)
@@ -342,7 +350,9 @@ object AppModule {
         artistImageRepository: ArtistImageRepository,
         folderTreeBuilder: FolderTreeBuilder,
         jellyfinRepository: dagger.Lazy<com.pixel.player.data.jellyfin.JellyfinRepository>,
-        navidromeAccounts: dagger.Lazy<com.pixel.player.data.navidrome.NavidromeAccounts>
+        navidromeAccounts: dagger.Lazy<com.pixel.player.data.navidrome.NavidromeAccounts>,
+        youTubeLibrary: dagger.Lazy<com.pixel.player.data.youtube.YouTubeLibrary>,
+        localSongStore: dagger.Lazy<com.pixel.player.data.worker.LocalSongStore>
     ): MusicRepository {
         return MusicRepositoryImpl(
             context = context,
@@ -356,8 +366,10 @@ object AppModule {
             favoritesDao = favoritesDao,
             artistImageRepository = artistImageRepository,
             folderTreeBuilder = folderTreeBuilder,
+            localSongStoreProvider = localSongStore::get,
             jellyfinRepositoryProvider = jellyfinRepository::get,
-            navidromeAccountsProvider = navidromeAccounts::get
+            navidromeAccountsProvider = navidromeAccounts::get,
+            youTubeLibraryProvider = youTubeLibrary::get
         )
 
     }

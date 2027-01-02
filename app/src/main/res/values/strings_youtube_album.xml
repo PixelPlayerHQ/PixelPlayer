@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- %1$d: songs of the album the user has. %2$d: all songs of the album, which decides the plural form. -->
+    <plurals name="youtube_album_owned">
+        <item quantity="one">You have %1$d of %2$d song</item>
+        <item quantity="other">You have %1$d of %2$d songs</item>
+    </plurals>
+    <!-- Two buttons side by side, so keep them short. The number is how many songs of the album are missing. -->
+    <string name="youtube_album_save_missing">Save %1$d</string>
+    <string name="youtube_album_download_missing">Download %1$d</string>
+    <string name="youtube_album_all_owned">You have the whole album</string>
+    <!-- Menu entry on the page of an album in the library: shows which of its songs are missing. -->
+    <string name="youtube_album_complete">Complete album</string>
+    <string name="youtube_album_searching">Looking for this album on YouTube Music</string>
+    <string name="youtube_album_not_found">This album wasn\'t found on YouTube Music</string>
+</resources>

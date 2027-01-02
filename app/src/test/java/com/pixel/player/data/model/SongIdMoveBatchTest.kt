@@ -22,11 +22,13 @@ class SongIdMoveBatchTest {
             items = listOf(item("1", "First", 100L), item("2", "Second", 200L), item("9", "Other", 300L)),
             currentMediaId = "2",
             currentIndex = 1,
-            currentPositionMs = 50L
+            currentPositionMs = 50L,
+            radioSeedId = "1"
         )
         val expected = saved.copy(
             items = listOf(item("2", "First", 100L), item("1", "Second", 200L), item("9", "Other", 300L)),
-            currentMediaId = "1"
+            currentMediaId = "1",
+            radioSeedId = "2"
         )
 
         assertEquals(expected, saved.moved(swap))

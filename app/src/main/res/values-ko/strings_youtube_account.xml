@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">로그인</string>
+    <string name="youtube_sign_in_brings">로그인하면 좋은 점</string>
+    <string name="youtube_sign_in_library">내 YouTube Music 라이브러리</string>
+    <string name="youtube_sign_in_library_text">플레이리스트, 좋아요 표시한 곡, 앨범, 아티스트를 내 음악과 함께 볼 수 있습니다.</string>
+    <string name="youtube_sign_in_recommendations">맞춤 추천</string>
+    <string name="youtube_sign_in_recommendations_text">둘러보기에 YouTube Music이 내 계정에 맞게 고른 음악이 표시됩니다.</string>
+    <string name="youtube_sign_in_promises">알아두세요</string>
+    <string name="youtube_sign_in_reads">PixelPlayer는 읽기만 합니다</string>
+    <string name="youtube_sign_in_reads_text">YouTube에서는 아무것도 바뀌지 않습니다. 좋아요, 플레이리스트 수정, 청취 기록을 남기지 않습니다.</string>
+    <string name="youtube_sign_in_streams">곡은 계정 없이 스트리밍됩니다</string>
+    <string name="youtube_sign_in_streams_text">검색과 방송국도 계정을 사용하지 않습니다.</string>
+    <string name="youtube_sign_in_encrypted">로그인 정보는 이 휴대전화에만 저장됩니다</string>
+    <string name="youtube_sign_in_encrypted_text">비밀번호는 Google 페이지에서 입력합니다. PixelPlayer는 로그아웃할 때까지 로그인 정보만 암호화하여 보관합니다.</string>
+    <string name="youtube_sign_in_continue">Google로 계속</string>
+    <string name="youtube_sign_in_waiting">계정 확인 중…</string>
+    <string name="youtube_sign_in_channel_title">채널 선택</string>
+    <string name="youtube_sign_in_channel_text">계정에 채널이 두 개 이상 있으며, 채널마다 라이브러리가 따로 있습니다. 나중에 전환하려면 다시 로그인하세요.</string>
+    <string name="youtube_sign_in_done">%1$s 계정으로 로그인됨</string>
+    <string name="youtube_sign_in_no_web_view_title">Android System WebView가 없습니다</string>
+    <string name="youtube_sign_in_no_web_view_message">Google 페이지를 여는 데 필요합니다. Play 스토어에서 켜거나 업데이트한 후 다시 시도하세요.</string>
+    <string name="youtube_sign_in_unfinished_title">로그인을 완료하지 못했습니다</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music이 내 계정으로 열리지 않았습니다. 저장된 정보는 없습니다.</string>
+    <string name="youtube_sign_in_refused_title">YouTube에서 로그인을 허용하지 않았습니다</string>
+    <string name="youtube_sign_in_refused_message">이 계정으로 YouTube Music을 열 수 있는지 확인한 후 다시 로그인하세요.</string>
+    <string name="youtube_sign_in_not_saved_title">로그인 정보를 저장할 수 없습니다</string>
+    <string name="youtube_sign_in_not_saved_message">지금은 이 휴대전화에서 로그인 정보를 암호화할 수 없습니다. 다시 시도하거나 먼저 휴대전화를 다시 시작하세요.</string>
+    <string name="youtube_sign_in_offline_message">로그인을 완료하려면 인터넷에 연결하세요.</string>
+    <string name="youtube_problem_signed_out_title">로그아웃된 상태입니다</string>
+    <string name="youtube_problem_signed_out_message">YouTube Music 계정의 콘텐츠를 보려면 로그인하세요.</string>
+    <string name="youtube_account_section">계정</string>
+    <string name="youtube_account_search_title">YouTube Music 계정</string>
+    <string name="youtube_account_sign_in_subtitle">플레이리스트, 좋아요, 앨범, 추천을 확인하세요</string>
+    <string name="youtube_account_expired">YouTube 로그인이 만료되었습니다</string>
+    <string name="youtube_account_sign_in_again">다시 로그인</string>
+    <string name="youtube_account_sign_in_again_subtitle">플레이리스트와 추천이 다시 표시됩니다</string>
+    <string name="youtube_account_sign_out">로그아웃</string>
+    <string name="youtube_account_sign_out_subtitle">이 휴대전화에서 계정을 제거합니다</string>
+    <string name="youtube_account_sign_out_title">YouTube Music에서 로그아웃할까요?</string>
+    <string name="youtube_account_sign_out_message">YouTube 플레이리스트와 추천이 PixelPlayer에서 사라집니다. 이 휴대전화에 저장된 곡은 그대로 유지됩니다.</string>
+</resources>

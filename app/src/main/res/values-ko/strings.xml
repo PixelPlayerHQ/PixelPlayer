@@ -14,6 +14,7 @@
     <string name="accounts_listenbrainz_now_playing_label">지금 스크로블 중</string>
     <string name="accounts_listenbrainz_reconnect">다시 연결</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">Jellyfin 스트리밍 스크로블</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">YouTube Music 스트리밍 스크로블</string>
     <string name="accounts_listenbrainz_scrobble_local">로컬 파일 스크로블</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Subsonic 스트리밍 스크로블</string>
     <string name="accounts_listenbrainz_server_hint">서버 URL (선택 사항)</string>

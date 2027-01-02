@@ -1,0 +1,775 @@
+{
+ "contents": {
+  "singleColumnBrowseResultsRenderer": {
+   "tabs": [
+    {
+     "tabRenderer": {
+      "endpoint": {
+       "browseEndpoint": {
+        "browseId": "FEmusic_home"
+       }
+      },
+      "title": "Home",
+      "selected": true,
+      "icon": {
+       "iconType": "TAB_HOME"
+      },
+      "tabIdentifier": "FEmusic_home"
+     }
+    }
+   ]
+  }
+ },
+ "continuationContents": {
+  "sectionListContinuation": {
+   "contents": [
+    {
+     "musicCarouselShelfRenderer": {
+      "header": {
+       "musicCarouselShelfBasicHeaderRenderer": {
+        "title": {
+         "runs": [
+          {
+           "text": "New releases",
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseId": "FEmusic_new_releases_albums",
+             "params": "ggMEgALSAg%3D%3D"
+            }
+           }
+          }
+         ]
+        },
+        "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DEFAULT",
+        "moreContentButton": {
+         "buttonRenderer": {
+          "style": "STYLE_TEXT",
+          "text": {
+           "runs": [
+            {
+             "text": "More"
+            }
+           ]
+          },
+          "navigationEndpoint": {
+           "browseEndpoint": {
+            "browseId": "FEmusic_new_releases_albums",
+            "params": "ggMEgALSAg%3D%3D"
+           }
+          }
+         }
+        }
+       }
+      },
+      "contents": [
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/yVAVezFAvAUTCWpQsmFD0W21axx3bCxFiKwZn7vJ7syLcu8ApTTkBUfDuzF1vRRvSp1J2yyha7OPdvE=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "New Release Mix",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA",
+              "params": "ggMEgALSAg%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Mix"
+           },
+           {
+            "text": " • "
+           },
+           {
+            "text": "YouTube Music"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDTMAK5uy_lr0LWzGrq6FU9GIxWvFHTRPQD2LHMqlFA",
+           "params": "ggMEgALSAg%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       },
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/vCcAmeB4OBAoN7zG2tZr11a_nrnAolWcXflwnoJhDz41hdY1UO_5qX9r_MHltRWYpamvhVI5kKkcUFzO=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Kalbim Senin",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "MPREb_nq5yIWVOymb",
+              "params": "ggMvGilPTEFLNXV5X25LUG1raDVXZUVqQ1dfb3lzbUVBbElJWVNiN3VjNVhHVYAC0gI%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Single"
+           },
+           {
+            "text": " • "
+           },
+           {
+            "text": "Ajda Pekkan",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "UCcXz1CiVCvia6WqsPKVJDVA",
+              "params": "ggMEgALSAg%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPREb_nq5yIWVOymb",
+           "params": "ggMvGilPTEFLNXV5X25LUG1raDVXZUVqQ1dfb3lzbUVBbElJWVNiN3VjNVhHVYAC0gI%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+            }
+           }
+          }
+         }
+        }
+       },
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/uR10VP-3a3cG4w4e9qGMGP-U_UIXhqHWYFpAz1HsbDQP8XPHinbZRoVy9CIRm8zaEIUyxMJe9x7wp20=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "WE STAND ABOVE",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "MPREb_XKdipyT2oMR",
+              "params": "ggMvGilPTEFLNXV5X25xbUpWNDV2ODZfTThWdTBPdEF1cjZqejN1WjZmYUZNa4AC0gI%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Single"
+           },
+           {
+            "text": " • "
+           },
+           {
+            "text": "manifest",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "UCavTTSUSD6aYPeF-F3ND9Yg",
+              "params": "ggMEgALSAg%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+               }
+              }
+             }
+            }
+           },
+           {
+            "text": " & "
+           },
+           {
+            "text": "Mobile Legends: Bang Bang",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "UCBF25OBrZR1adD7RJL1YkVg",
+              "params": "ggMEgALSAg%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "MPREb_XKdipyT2oMR",
+           "params": "ggMvGilPTEFLNXV5X25xbUpWNDV2ODZfTThWdTBPdEF1cjZqejN1WjZmYUZNa4AC0gI%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+            }
+           }
+          }
+         }
+        }
+       }
+      ],
+      "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+     }
+    },
+    {
+     "musicCarouselShelfRenderer": {
+      "header": {
+       "musicCarouselShelfBasicHeaderRenderer": {
+        "title": {
+         "runs": [
+          {
+           "text": "Turkish melancholy"
+          }
+         ]
+        },
+        "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DEFAULT"
+       }
+      },
+      "contents": [
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/mygbfiQw-Y05VrK_a7aR2b-radeAgWfQ3j5C9bIbnIw9mACawyp-8ZhkiOggxfavytTe5hnlGQA8uPTZ=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Unforgettable Arabesk",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDCLAK5uy_k5cx6i-puyGDCZrYN-XNoqH1ap3LIgo_M",
+              "params": "ggMEgAKPAw%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Bergen"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Orhan Gencebay"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Müslüm Gürses"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Ebru Gündeş"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDCLAK5uy_k5cx6i-puyGDCZrYN-XNoqH1ap3LIgo_M",
+           "params": "ggMEgAKPAw%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       },
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/HuCrN0jrfBjCwvoBnVVzdnutwB67CIGt7VI0q4vdhaZu55qeyrNGZVPMs4b9_7jkB6GzGEc5R1xE4l8=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Romantic Turkish Folk",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDCLAK5uy_nEITgjCBGBDK5yH3weRvxS4kwqCHV4FsQ",
+              "params": "ggMEgAKPAw%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Ekin Uzunlar"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Resul Dindar"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Neşet Ertaş"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Selçuk Balcı"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDCLAK5uy_nEITgjCBGBDK5yH3weRvxS4kwqCHV4FsQ",
+           "params": "ggMEgAKPAw%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       },
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/tjksdnQLAwbDPjR6VCZVCLzzjQ8wJbZl2rOkmj1mI4golf7J5z-SV3DreFyjnhpAAHTTD7MsVOGPJuA=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Turkish Rock Ballads",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDCLAK5uy_kcM9gyTOl7X_O5HqWLj-c9Y6ciUlE1m_U",
+              "params": "ggMEgAKPAw%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Duman"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Mavi Gri"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Emre Aydın"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Teoman"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDCLAK5uy_kcM9gyTOl7X_O5HqWLj-c9Y6ciUlE1m_U",
+           "params": "ggMEgAKPAw%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       }
+      ],
+      "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+     }
+    },
+    {
+     "musicCarouselShelfRenderer": {
+      "header": {
+       "musicCarouselShelfBasicHeaderRenderer": {
+        "title": {
+         "runs": [
+          {
+           "text": "Today's biggest hits"
+          }
+         ]
+        },
+        "strapline": {
+         "runs": [
+          {
+           "text": "DISCOVER THE HITS!"
+          }
+         ]
+        },
+        "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DEFAULT"
+       }
+      },
+      "contents": [
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/P8fcmFsHfwuPvaEGpHeszUCF6euNH0bMl8NEL23Po0t_pqjoyfaGhtoHDmE3AZPe3X6hBBA_LYCvVQ=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Turkish Pop Hits 2025",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDCLAK5uy_mY7NNJlcdo4uTtQSg9v966m9Y5-6KZvcQ",
+              "params": "ggMEgAKPAw%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "manifest"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Sezen Aksu"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Afra"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Soner Sarıkabadayı"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDCLAK5uy_mY7NNJlcdo4uTtQSg9v966m9Y5-6KZvcQ",
+           "params": "ggMEgAKPAw%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       },
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/JeaE3derri1h4z-bR5VqL6gZQ4nm5h1t_uputH3dQaVZHM6deFnvVUPXGrC4snfO6yfY9ehDK8BrybW3=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Turkish Club Hits",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDCLAK5uy_nwi2pOvC9hy9_gxyh87wd7Urt6sgdVhEg",
+              "params": "ggMEgAKPAw%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Arman Aydin"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Arem Ozguc"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Emrah Karaduman"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Ajda Pekkan"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDCLAK5uy_nwi2pOvC9hy9_gxyh87wd7Urt6sgdVhEg",
+           "params": "ggMEgAKPAw%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       },
+       {
+        "musicTwoRowItemRenderer": {
+         "thumbnailRenderer": {
+          "musicThumbnailRenderer": {
+           "thumbnail": {
+            "thumbnails": [
+             {
+              "url": "https://yt3.googleusercontent.com/9VKfdLWz4roE9tOZE3fu0KAFtJw1b_-kHWlK9-QThbI_icD6PofY8B2oeUp_ow8ptofzBEjpRGOXFQ=w544-h544-l90-rj",
+              "width": 544,
+              "height": 544
+             }
+            ]
+           }
+          }
+         },
+         "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+         "title": {
+          "runs": [
+           {
+            "text": "Arabesk Rap",
+            "navigationEndpoint": {
+             "browseEndpoint": {
+              "browseId": "VLRDCLAK5uy_mvKJYMoCTwilbYjf-87ACK2MJahpsHrjE",
+              "params": "ggMEgAKPAw%3D%3D",
+              "browseEndpointContextSupportedConfigs": {
+               "browseEndpointContextMusicConfig": {
+                "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+               }
+              }
+             }
+            }
+           }
+          ]
+         },
+         "subtitle": {
+          "runs": [
+           {
+            "text": "Ayaz Erdoğan"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Taladro"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Seko"
+           },
+           {
+            "text": ", "
+           },
+           {
+            "text": "Tefo"
+           }
+          ]
+         },
+         "navigationEndpoint": {
+          "browseEndpoint": {
+           "browseId": "VLRDCLAK5uy_mvKJYMoCTwilbYjf-87ACK2MJahpsHrjE",
+           "params": "ggMEgAKPAw%3D%3D",
+           "browseEndpointContextSupportedConfigs": {
+            "browseEndpointContextMusicConfig": {
+             "pageType": "MUSIC_PAGE_TYPE_PLAYLIST"
+            }
+           }
+          }
+         }
+        }
+       }
+      ],
+      "itemSize": "COLLECTION_STYLE_ITEM_SIZE_MEDIUM"
+     }
+    }
+   ],
+   "continuations": [
+    {
+     "nextContinuationData": {
+      "continuation": "4qmFsgKhAhIMRkVtdXNpY19ob21lGpACQ0FaNnh3"
+     }
+    }
+   ]
+  }
+ }
+}

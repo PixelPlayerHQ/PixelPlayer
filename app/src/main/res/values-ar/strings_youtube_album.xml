@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="zero">الأغاني التي لديك: %1$d من %2$d</item>
+        <item quantity="one">الأغاني التي لديك: %1$d من %2$d</item>
+        <item quantity="two">الأغاني التي لديك: %1$d من %2$d</item>
+        <item quantity="few">لديك %1$d من أصل %2$d أغانٍ</item>
+        <item quantity="many">لديك %1$d من أصل %2$d أغنية</item>
+        <item quantity="other">لديك %1$d من أصل %2$d أغنية</item>
+    </plurals>
+    <string name="youtube_album_save_missing">حفظ %1$d</string>
+    <string name="youtube_album_download_missing">تنزيل %1$d</string>
+    <string name="youtube_album_all_owned">لديك الألبوم كاملًا</string>
+    <string name="youtube_album_complete">إكمال الألبوم</string>
+    <string name="youtube_album_searching">جارٍ البحث عن هذا الألبوم على YouTube Music</string>
+    <string name="youtube_album_not_found">لم يتم العثور على هذا الألبوم على YouTube Music</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Accedi</string>
+    <string name="youtube_sign_in_brings">Cosa ottieni</string>
+    <string name="youtube_sign_in_library">La tua libreria di YouTube Music</string>
+    <string name="youtube_sign_in_library_text">Le tue playlist, i brani preferiti, gli album e gli artisti, accanto alla tua musica.</string>
+    <string name="youtube_sign_in_recommendations">Consigli per te</string>
+    <string name="youtube_sign_in_recommendations_text">Scopri mostra ciò che YouTube Music sceglie per il tuo account.</string>
+    <string name="youtube_sign_in_promises">Buono a sapersi</string>
+    <string name="youtube_sign_in_reads">PixelPlayer legge soltanto</string>
+    <string name="youtube_sign_in_reads_text">Su YouTube non cambia nulla: nessun mi piace, nessuna playlist modificata, nessuna cronologia di ascolto.</string>
+    <string name="youtube_sign_in_streams">I brani vengono trasmessi senza il tuo account</string>
+    <string name="youtube_sign_in_streams_text">Non lo usano nemmeno la ricerca e le stazioni.</string>
+    <string name="youtube_sign_in_encrypted">I dati di accesso restano su questo telefono</string>
+    <string name="youtube_sign_in_encrypted_text">Inserisci la password nella pagina di Google. PixelPlayer conserva solo i dati di accesso, crittografati, finché non ti disconnetti.</string>
+    <string name="youtube_sign_in_continue">Continua su Google</string>
+    <string name="youtube_sign_in_waiting">Verifica del tuo account…</string>
+    <string name="youtube_sign_in_channel_title">Scegli un canale</string>
+    <string name="youtube_sign_in_channel_text">Il tuo account ha più di un canale, ognuno con la propria libreria. Per cambiare in seguito, accedi di nuovo.</string>
+    <string name="youtube_sign_in_done">Accesso eseguito come %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Manca Android System WebView</string>
+    <string name="youtube_sign_in_no_web_view_message">La pagina di Google ne ha bisogno. Attivalo o aggiornalo nel Play Store, poi riprova.</string>
+    <string name="youtube_sign_in_unfinished_title">Accesso non completato</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music non si è aperto con il tuo account. Non è stato salvato nulla.</string>
+    <string name="youtube_sign_in_refused_title">YouTube non ha accettato l\'accesso</string>
+    <string name="youtube_sign_in_refused_message">Controlla che questo account possa aprire YouTube Music, poi accedi di nuovo.</string>
+    <string name="youtube_sign_in_not_saved_title">Impossibile salvare i dati di accesso</string>
+    <string name="youtube_sign_in_not_saved_message">Al momento questo telefono non riesce a crittografarli. Riprova o riavvia prima il telefono.</string>
+    <string name="youtube_sign_in_offline_message">Connettiti a internet per completare l\'accesso.</string>
+    <string name="youtube_problem_signed_out_title">Non hai eseguito l\'accesso</string>
+    <string name="youtube_problem_signed_out_message">Accedi per vedere i contenuti del tuo account YouTube Music.</string>
+    <string name="youtube_account_section">Account</string>
+    <string name="youtube_account_search_title">Account YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">Vedi playlist, preferiti, album e consigli</string>
+    <string name="youtube_account_expired">La tua sessione di YouTube è scaduta</string>
+    <string name="youtube_account_sign_in_again">Accedi di nuovo</string>
+    <string name="youtube_account_sign_in_again_subtitle">Le tue playlist e i tuoi consigli tornano disponibili</string>
+    <string name="youtube_account_sign_out">Disconnetti</string>
+    <string name="youtube_account_sign_out_subtitle">Rimuove l\'account da questo telefono</string>
+    <string name="youtube_account_sign_out_title">Disconnettersi da YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Le tue playlist e i tuoi consigli di YouTube spariranno da PixelPlayer. I brani salvati su questo telefono restano.</string>
+</resources>

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Přihlásit se</string>
+    <string name="youtube_sign_in_brings">Co získáte</string>
+    <string name="youtube_sign_in_library">Vaše knihovna YouTube Music</string>
+    <string name="youtube_sign_in_library_text">Vaše playlisty, oblíbené skladby, alba a interpreti vedle vaší vlastní hudby.</string>
+    <string name="youtube_sign_in_recommendations">Doporučení pro vás</string>
+    <string name="youtube_sign_in_recommendations_text">V sekci Objevovat uvidíte, co YouTube Music vybírá pro váš účet.</string>
+    <string name="youtube_sign_in_promises">Dobré vědět</string>
+    <string name="youtube_sign_in_reads">PixelPlayer pouze čte</string>
+    <string name="youtube_sign_in_reads_text">Na YouTube se nic nezmění: žádná hodnocení, úpravy playlistů ani historie poslechu.</string>
+    <string name="youtube_sign_in_streams">Skladby se streamují bez vašeho účtu</string>
+    <string name="youtube_sign_in_streams_text">Nepoužívá ho ani hledání a stanice.</string>
+    <string name="youtube_sign_in_encrypted">Vaše přihlášení zůstává v tomto telefonu</string>
+    <string name="youtube_sign_in_encrypted_text">Heslo zadáváte na stránce Googlu. PixelPlayer uchovává jen přihlášení, a to zašifrované a pouze do odhlášení.</string>
+    <string name="youtube_sign_in_continue">Pokračovat na Google</string>
+    <string name="youtube_sign_in_waiting">Kontrola účtu…</string>
+    <string name="youtube_sign_in_channel_title">Vyberte kanál</string>
+    <string name="youtube_sign_in_channel_text">Váš účet má více kanálů a každý má vlastní knihovnu. Chcete-li kanál později změnit, přihlaste se znovu.</string>
+    <string name="youtube_sign_in_done">Přihlášeno jako %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">Chybí Android System WebView</string>
+    <string name="youtube_sign_in_no_web_view_message">Stránka Googlu ho potřebuje. Zapněte ho nebo aktualizujte v Obchodě Play a zkuste to znovu.</string>
+    <string name="youtube_sign_in_unfinished_title">Přihlášení se nedokončilo</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music se s vaším účtem neotevřelo. Nic se neuložilo.</string>
+    <string name="youtube_sign_in_refused_title">YouTube přihlášení nepřijalo</string>
+    <string name="youtube_sign_in_refused_message">Ověřte, že s tímto účtem lze otevřít YouTube Music, a přihlaste se znovu.</string>
+    <string name="youtube_sign_in_not_saved_title">Přihlášení se nepodařilo uložit</string>
+    <string name="youtube_sign_in_not_saved_message">Tento telefon ho teď nedokáže zašifrovat. Zkuste to znovu, nebo telefon nejdřív restartujte.</string>
+    <string name="youtube_sign_in_offline_message">Pro dokončení přihlášení se připojte k internetu.</string>
+    <string name="youtube_problem_signed_out_title">Nejste přihlášeni</string>
+    <string name="youtube_problem_signed_out_message">Přihlaste se a uvidíte obsah svého účtu YouTube Music.</string>
+    <string name="youtube_account_section">Účet</string>
+    <string name="youtube_account_search_title">Účet YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">Zobrazte si své playlisty, oblíbené skladby, alba a doporučení</string>
+    <string name="youtube_account_expired">Vaše přihlášení k YouTube skončilo</string>
+    <string name="youtube_account_sign_in_again">Přihlásit se znovu</string>
+    <string name="youtube_account_sign_in_again_subtitle">Vaše playlisty a doporučení se vrátí</string>
+    <string name="youtube_account_sign_out">Odhlásit se</string>
+    <string name="youtube_account_sign_out_subtitle">Odebere účet z tohoto telefonu</string>
+    <string name="youtube_account_sign_out_title">Odhlásit se z YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Vaše playlisty a doporučení z YouTube zmizí z PixelPlayeru. Skladby uložené v tomto telefonu zůstanou.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="youtube_album_owned">
+        <item quantity="other">Anda punya %1$d dari %2$d lagu</item>
+    </plurals>
+    <string name="youtube_album_save_missing">Simpan %1$d</string>
+    <string name="youtube_album_download_missing">Unduh %1$d</string>
+    <string name="youtube_album_all_owned">Anda punya album lengkapnya</string>
+    <string name="youtube_album_complete">Lengkapi album</string>
+    <string name="youtube_album_searching">Mencari album ini di YouTube Music</string>
+    <string name="youtube_album_not_found">Album ini tidak ditemukan di YouTube Music</string>
+</resources>

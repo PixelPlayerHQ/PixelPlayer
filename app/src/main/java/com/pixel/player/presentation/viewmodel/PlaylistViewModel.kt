@@ -412,6 +412,8 @@ class PlaylistViewModel @Inject constructor(
         coverColor: Int? = null,
         coverIcon: String? = null,
         songIds: List<String> = emptyList(),
+        /** What the caller has of [songIds] besides the ids, see [MusicRepository.saveStreamedSongs]. */
+        songs: List<Song> = emptyList(),
         cropScale: Float = 1f,
         cropPanX: Float = 0f,
         cropPanY: Float = 0f,
@@ -482,6 +484,8 @@ class PlaylistViewModel @Inject constructor(
                 else -> null
             }
 
+            // A playlist on a server takes none of them.
+            if (customId == null) musicRepository.saveStreamedSongs(songs)
             playlistPreferencesRepository.createPlaylist(
                 name = name,
                 songIds = serverSongIds,
@@ -812,20 +816,22 @@ class PlaylistViewModel @Inject constructor(
     }
 
     /**
-     * Adds [songId] to the playlists [addTo] and takes every copy of it out of [removeFrom]. Other
+     * Adds [song] to the playlists [addTo] and takes every copy of it out of [removeFrom]. Other
      * playlists aren't touched, so what changed in them since the choice was made stays.
      */
     fun updatePlaylistsOfSong(
-        songId: String,
+        song: Song,
         addTo: Set<String>,
         removeFrom: Set<String>,
         onSaved: () -> Unit = {}
     ) {
         launchSave {
             val locked = lockedPlaylistIds()
+            val targetIds = addTo - locked
+            if (targetIds.isNotEmpty()) musicRepository.saveStreamedSongs(listOf(song))
             val notOnServer = trackServerEdits((addTo + removeFrom) - locked) {
-                (addTo - locked).forEach { playlistPreferencesRepository.addSongsToPlaylist(it, listOf(songId)) }
-                (removeFrom - locked).forEach { playlistPreferencesRepository.removeSongFromPlaylist(it, songId) }
+                targetIds.forEach { playlistPreferencesRepository.addSongsToPlaylist(it, listOf(song.id)) }
+                (removeFrom - locked).forEach { playlistPreferencesRepository.removeSongFromPlaylist(it, song.id) }
             }
             showSongsNotOnServer(notOnServer)
             onSaved()
@@ -837,10 +843,12 @@ class PlaylistViewModel @Inject constructor(
         .filterNot { isSongListEditable(it.id, it.source) }
         .mapTo(HashSet()) { it.id }
 
-    /** Adds [songIds] to each of [playlistIds]; [onSaved] is called once they are saved. */
-    fun addSongsToPlaylists(songIds: List<String>, playlistIds: List<String>, onSaved: () -> Unit = {}) {
+    /** Adds [songs] to each of [playlistIds]; [onSaved] is called once they are saved. */
+    fun addSongsToPlaylists(songs: List<Song>, playlistIds: List<String>, onSaved: () -> Unit = {}) {
         launchSave {
+            val songIds = songs.map { it.id }
             val targetIds = playlistIds - lockedPlaylistIds()
+            if (targetIds.isNotEmpty()) musicRepository.saveStreamedSongs(songs)
             val notOnServer = trackServerEdits(targetIds) {
                 targetIds.forEach { playlistId ->
                     playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIds)

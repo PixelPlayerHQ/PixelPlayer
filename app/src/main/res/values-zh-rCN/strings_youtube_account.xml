@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">登录</string>
+    <string name="youtube_sign_in_brings">登录后可获得</string>
+    <string name="youtube_sign_in_library">你的 YouTube Music 音乐库</string>
+    <string name="youtube_sign_in_library_text">你的播放列表、喜欢的歌曲、专辑和艺术家，与你自己的音乐放在一起。</string>
+    <string name="youtube_sign_in_recommendations">为你推荐</string>
+    <string name="youtube_sign_in_recommendations_text">“发现”会显示 YouTube Music 为你的账户挑选的内容。</string>
+    <string name="youtube_sign_in_promises">须知</string>
+    <string name="youtube_sign_in_reads">PixelPlayer 只读取数据</string>
+    <string name="youtube_sign_in_reads_text">YouTube 上不会有任何变化：不会点赞、不会修改播放列表，也不会留下收听历史。</string>
+    <string name="youtube_sign_in_streams">播放歌曲时不使用你的账户</string>
+    <string name="youtube_sign_in_streams_text">搜索和电台也不会使用。</string>
+    <string name="youtube_sign_in_encrypted">登录信息只保存在此手机上</string>
+    <string name="youtube_sign_in_encrypted_text">密码在 Google 的页面上输入。PixelPlayer 只会加密保存登录信息，直到你退出登录。</string>
+    <string name="youtube_sign_in_continue">前往 Google</string>
+    <string name="youtube_sign_in_waiting">正在检查你的账户…</string>
+    <string name="youtube_sign_in_channel_title">选择频道</string>
+    <string name="youtube_sign_in_channel_text">你的账户有多个频道，每个频道都有自己的音乐库。以后如需切换，请重新登录。</string>
+    <string name="youtube_sign_in_done">已登录为 %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">缺少 Android System WebView</string>
+    <string name="youtube_sign_in_no_web_view_message">Google 的页面需要它。请在 Play 商店中启用或更新，然后重试。</string>
+    <string name="youtube_sign_in_unfinished_title">登录未完成</string>
+    <string name="youtube_sign_in_unfinished_message">YouTube Music 未能使用你的账户打开。未保存任何内容。</string>
+    <string name="youtube_sign_in_refused_title">YouTube 未接受此次登录</string>
+    <string name="youtube_sign_in_refused_message">请确认此账户可以打开 YouTube Music，然后重新登录。</string>
+    <string name="youtube_sign_in_not_saved_title">无法保存登录信息</string>
+    <string name="youtube_sign_in_not_saved_message">此手机目前无法对其加密。请重试，或先重启手机。</string>
+    <string name="youtube_sign_in_offline_message">请连接互联网以完成登录。</string>
+    <string name="youtube_problem_signed_out_title">你已退出登录</string>
+    <string name="youtube_problem_signed_out_message">登录后即可查看你的 YouTube Music 账户中的内容。</string>
+    <string name="youtube_account_section">账户</string>
+    <string name="youtube_account_search_title">YouTube Music 账户</string>
+    <string name="youtube_account_sign_in_subtitle">查看你的播放列表、喜欢的歌曲、专辑和推荐</string>
+    <string name="youtube_account_expired">你的 YouTube 登录已过期</string>
+    <string name="youtube_account_sign_in_again">重新登录</string>
+    <string name="youtube_account_sign_in_again_subtitle">你的播放列表和推荐将会恢复</string>
+    <string name="youtube_account_sign_out">退出登录</string>
+    <string name="youtube_account_sign_out_subtitle">从此手机中移除账户</string>
+    <string name="youtube_account_sign_out_title">退出登录 YouTube Music？</string>
+    <string name="youtube_account_sign_out_message">你的 YouTube 播放列表和推荐将从 PixelPlayer 中消失。保存在此手机上的歌曲会保留。</string>
+</resources>

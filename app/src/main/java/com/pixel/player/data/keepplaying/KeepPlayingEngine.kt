@@ -13,6 +13,7 @@ import com.pixel.player.data.playlist.nlp.MixReasons
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.data.youtube.YouTubeRadio
 import com.pixel.player.utils.GenreParser
 import dagger.Lazy
 import kotlinx.coroutines.CancellationException
@@ -34,8 +35,9 @@ data class KeepPlayingPick(val song: Song, val reasons: List<MixReason>)
  *   ([SubsonicRadioSource]), topped up offline from the synced library when the server has too
  *   few or cannot be reached.
  * - Local and Jellyfin songs: the offline Smart Mix engine ([NlpPlaylistGenerator.similarSongs]).
+ * - YouTube Music songs: a station from YouTube Music ([youTubeContinuationFor]).
  *
- * Only songs the library shows are used: excluded folders are left out by
+ * Except for YouTube Music, only songs the library shows are used: excluded folders are left out by
  * [MusicRepository.getAllSongsOnce], and nothing is added when the storage filter hides the
  * source. Songs and albums excluded from mixes ([MixPreferences.mixExclusions]) are never
  * added, though they still seed the continuation. Songs played in the last few hours come last.
@@ -49,6 +51,7 @@ class KeepPlayingEngine @Inject constructor(
     private val nlpPlaylistGenerator: NlpPlaylistGenerator,
     private val dailyMixManager: DailyMixManager,
     private val mixPreferences: MixPreferences,
+    private val youTubeRadio: Lazy<YouTubeRadio>,
 ) {
     /** A library song the server offered; see [SubsonicRadioPick.isSimilar]. */
     private class ServerPick(val song: Song, val isSimilar: Boolean)
@@ -119,6 +122,25 @@ class KeepPlayingEngine @Inject constructor(
                 MixReasons.forContinuation(song, seeds, plays)
             }
             KeepPlayingPick(song, reasons)
+        }
+    }
+
+    /** Whether the running YouTube Music station brought [songId], which can be a file of the user's own. */
+    fun isFromYouTubeStation(songId: String): Boolean = youTubeRadio.get().hasOffered(songId)
+
+    /** As [continuationFor], from YouTube Music after [tail]: a song from there, or one its station brought. */
+    suspend fun youTubeContinuationFor(
+        tail: Song,
+        excludedIds: Set<String>,
+        count: Int,
+    ): List<KeepPlayingPick> = withContext(Dispatchers.IO) {
+        val songs = youTubeRadio.get().continueAfter(tail, excludedIds, count)
+        val result = AppendableSongs(count, excludedIds)
+        result.offer(mixPreferences.mixExclusions().filter(songs))
+        val engagements = loadEngagements()
+        result.toList().map { song ->
+            val plays = engagements[song.id]?.playCount ?: 0
+            KeepPlayingPick(song, MixReasons.forContinuation(song, listOf(tail), plays))
         }
     }
 

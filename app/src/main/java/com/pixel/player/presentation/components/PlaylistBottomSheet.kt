@@ -242,6 +242,7 @@ fun PlaylistBottomSheet(
                             playlistViewModel.createPlaylist(
                                 name,
                                 songIds = songs.map { it.id },
+                                songs = songs,
                                 notifyCreated = false,
                                 onCreated = { playerViewModel.sendToast(playlistCreatedToast) }
                             )
@@ -262,14 +263,14 @@ fun PlaylistBottomSheet(
                 onClick = {
                     if (singleSong != null) {
                         playlistViewModel.updatePlaylistsOfSong(
-                            singleSong.id,
+                            singleSong,
                             addTo = selection.selectedPlaylistIds - initialPlaylistIds,
                             removeFrom = initialPlaylistIds - selection.selectedPlaylistIds,
                             onSaved = { playerViewModel.sendToast(savedToast) }
                         )
                     } else {
                         playlistViewModel.addSongsToPlaylists(
-                            songs.map { it.id },
+                            songs,
                             selection.selectedPlaylistIds.toList(),
                             onSaved = { playerViewModel.sendToast(songsAddedToast) }
                         )

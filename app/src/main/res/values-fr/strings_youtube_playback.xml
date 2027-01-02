@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">« %1$s » ignoré : %2$s</string>
+    <string name="youtube_playback_unavailable">Impossible de lire « %1$s » : %2$s</string>
+    <string name="youtube_playback_reason_unknown">Ce titre n\'est pas disponible sur YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music est désactivé dans les paramètres</string>
+    <string name="youtube_playback_blocked">YouTube refuse cette connexion. Réessayez plus tard ou sur un autre réseau.</string>
+    <string name="youtube_playback_changed">YouTube Music a changé et cette version ne peut plus en lire les titres. Vérifiez si une mise à jour est disponible.</string>
+    <string name="youtube_playback_waiting">Impossible de joindre YouTube Music. En attente de connexion…</string>
+    <string name="youtube_playback_unreachable">YouTube Music reste injoignable. Appuyez sur lecture pour réessayer.</string>
+</resources>

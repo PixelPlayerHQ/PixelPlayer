@@ -65,7 +65,8 @@ data class ListenBrainzUiModel(
     val statsState: ListenBrainzStatsUiState,
     val scrobbleLocal: Boolean,
     val scrobbleNavidrome: Boolean,
-    val scrobbleJellyfin: Boolean
+    val scrobbleJellyfin: Boolean,
+    val scrobbleYouTube: Boolean
 )
 
 sealed interface ListenBrainzStatsUiState {
@@ -168,8 +169,9 @@ class AccountsViewModel @Inject constructor(
         listenBrainzPreferences.scrobbleLocalFlow,
         combine(
             listenBrainzPreferences.scrobbleNavidromeFlow,
-            listenBrainzPreferences.scrobbleJellyfinFlow
-        ) { navidrome, jellyfin -> navidrome to jellyfin }
+            listenBrainzPreferences.scrobbleJellyfinFlow,
+            listenBrainzPreferences.scrobbleYouTubeFlow
+        ) { navidrome, jellyfin, youTube -> Triple(navidrome, jellyfin, youTube) }
     ) { account, pendingCount, statsState, local, remoteToggles ->
         if (account.isConnected) {
             ListenBrainzUiModel(
@@ -180,7 +182,8 @@ class AccountsViewModel @Inject constructor(
                 statsState = statsState,
                 scrobbleLocal = local,
                 scrobbleNavidrome = remoteToggles.first,
-                scrobbleJellyfin = remoteToggles.second
+                scrobbleJellyfin = remoteToggles.second,
+                scrobbleYouTube = remoteToggles.third
             )
         } else {
             null
@@ -325,5 +328,9 @@ class AccountsViewModel @Inject constructor(
 
     fun setListenBrainzScrobbleJellyfin(enabled: Boolean) {
         viewModelScope.launch { listenBrainzPreferences.setScrobbleJellyfin(enabled) }
+    }
+
+    fun setListenBrainzScrobbleYouTube(enabled: Boolean) {
+        viewModelScope.launch { listenBrainzPreferences.setScrobbleYouTube(enabled) }
     }
 }

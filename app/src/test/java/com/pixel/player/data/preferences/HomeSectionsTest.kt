@@ -9,6 +9,7 @@ import com.pixel.player.data.preferences.HomeSection.RECAP
 import com.pixel.player.data.preferences.HomeSection.RECENTLY_ADDED
 import com.pixel.player.data.preferences.HomeSection.RECENTLY_PLAYED
 import com.pixel.player.data.preferences.HomeSection.SMART_MIX
+import com.pixel.player.data.preferences.HomeSection.STATIONS
 import com.pixel.player.data.preferences.HomeSection.YOUR_MIX
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
@@ -21,7 +22,7 @@ class HomeSectionsTest {
     fun `nothing stored gives the default Home`() {
         assertEquals(
             listOf(
-                YOUR_MIX, RECAP, CONTINUE_LISTENING, PINNED, DAILY_MIX, JUMP_BACK_IN,
+                YOUR_MIX, STATIONS, RECAP, CONTINUE_LISTENING, PINNED, DAILY_MIX, JUMP_BACK_IN,
                 SMART_MIX, RECENTLY_PLAYED, RECENTLY_ADDED, LISTENING_STATS
             ),
             HomeSections.decode(null).arranged(wide = false)
@@ -60,7 +61,7 @@ class HomeSectionsTest {
 
         assertEquals(
             listOf(
-                YOUR_MIX, LISTENING_STATS, RECENTLY_ADDED, RECENTLY_PLAYED, JUMP_BACK_IN,
+                YOUR_MIX, STATIONS, LISTENING_STATS, RECENTLY_ADDED, RECENTLY_PLAYED, JUMP_BACK_IN,
                 SMART_MIX, DAILY_MIX, CONTINUE_LISTENING, PINNED, RECAP
             ),
             decoded.order
@@ -78,7 +79,7 @@ class HomeSectionsTest {
     fun `wide windows keep their own default order with the stats beside Daily Mix`() {
         assertEquals(
             listOf(
-                YOUR_MIX, RECAP, CONTINUE_LISTENING, PINNED, RECENTLY_PLAYED, DAILY_MIX,
+                YOUR_MIX, STATIONS, RECAP, CONTINUE_LISTENING, PINNED, RECENTLY_PLAYED, DAILY_MIX,
                 JUMP_BACK_IN, SMART_MIX, RECENTLY_ADDED
             ),
             HomeSections().arranged(wide = true)
@@ -90,8 +91,8 @@ class HomeSectionsTest {
         val withoutDailyMix = HomeSections().withVisibility(DAILY_MIX, visible = false).arranged(wide = true)
         val withoutStats = HomeSections().withVisibility(LISTENING_STATS, visible = false).arranged(wide = true)
 
-        assertEquals(5, withoutDailyMix.indexOf(LISTENING_STATS))
-        assertEquals(5, withoutStats.indexOf(DAILY_MIX))
+        assertEquals(6, withoutDailyMix.indexOf(LISTENING_STATS))
+        assertEquals(6, withoutStats.indexOf(DAILY_MIX))
         assertFalse(DAILY_MIX in withoutDailyMix)
         assertFalse(LISTENING_STATS in withoutStats)
     }
@@ -104,7 +105,7 @@ class HomeSectionsTest {
 
         assertEquals(
             listOf(
-                DAILY_MIX, RECAP, YOUR_MIX, CONTINUE_LISTENING, PINNED, JUMP_BACK_IN,
+                DAILY_MIX, RECAP, YOUR_MIX, STATIONS, CONTINUE_LISTENING, PINNED, JUMP_BACK_IN,
                 SMART_MIX, RECENTLY_ADDED, RECENTLY_PLAYED
             ),
             statsFirst.arranged(wide = true)
@@ -123,13 +124,12 @@ class HomeSectionsTest {
     }
 
     @Test
-    fun `everything is hidden only once the last section is off`() {
+    fun `nothing is arranged only once the last section is off`() {
         val allButOne = HomeSection.entries.drop(1).fold(HomeSections()) { sections, section ->
             sections.withVisibility(section, visible = false)
         }
 
-        assertFalse(allButOne.isEverythingHidden)
-        assertTrue(allButOne.withVisibility(YOUR_MIX, visible = false).isEverythingHidden)
         assertEquals(listOf(YOUR_MIX), allButOne.arranged(wide = false))
+        assertTrue(allButOne.withVisibility(YOUR_MIX, visible = false).arranged(wide = false).isEmpty())
     }
 }

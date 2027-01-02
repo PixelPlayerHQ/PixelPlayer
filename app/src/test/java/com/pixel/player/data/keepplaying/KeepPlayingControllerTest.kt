@@ -7,6 +7,9 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.player.DualPlayerEngine
+import com.pixel.player.data.youtube.YouTubeException
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeProblem
 import com.pixel.player.presentation.viewmodel.QueueStateHolder
 import com.pixel.player.utils.MediaItemBuilder
 import io.mockk.coEvery
@@ -119,6 +122,84 @@ class KeepPlayingControllerTest {
         play(controller, listOf("third", "seed", "second"), index = 2)
 
         coVerify(exactly = 1) { songSource.continuationFor(listOf("third", "seed", "second"), any(), any()) }
+    }
+
+    @Test
+    fun `a queue that ends with a YouTube song continues from there`() = runTest {
+        coEvery { songSource.youTubeContinuationFor(any(), any(), any()) } returns picks("more-1", "more-2")
+
+        play(controller(keepPlaying = true), listOf("local", YOUTUBE_SONG), index = 1)
+
+        coVerify(exactly = 1) {
+            songSource.youTubeContinuationFor(match { it.id == YOUTUBE_SONG }, setOf("local", YOUTUBE_SONG), any())
+        }
+        coVerify(exactly = 0) { songSource.continuationFor(any(), any(), any()) }
+        assertThat(queue.ids).containsExactly("local", YOUTUBE_SONG, "more-1", "more-2").inOrder()
+    }
+
+    @Test
+    fun `a station goes on after a file of the user's own that it brought`() = runTest {
+        coEvery { songSource.youTubeContinuationFor(any(), any(), any()) } returns emptyList()
+        every { songSource.isFromYouTubeStation("own file") } returns true
+        val controller = controller(keepPlaying = false)
+        controller.beginRadio(YOUTUBE_SONG)
+
+        play(controller, listOf(YOUTUBE_SONG, "own file"), index = 1)
+
+        coVerify(exactly = 1) { songSource.youTubeContinuationFor(match { it.id == "own file" }, any(), any()) }
+    }
+
+    @Test
+    fun `a restored station goes on with Keep playing off, also from a file of the user's own`() = runTest {
+        coEvery { songSource.youTubeContinuationFor(any(), any(), any()) } returns emptyList()
+        every { songSource.isFromYouTubeStation(any()) } returns false
+        val controller = controller(keepPlaying = false)
+        val restore = Job()
+        queueStateHolder.trackQueueRestore(restore)
+
+        // The first songs of a long queue come back without the one the station started with.
+        controller.restoreRadio(YOUTUBE_SONG)
+        play(controller, listOf("own file"), index = 0)
+        assertThat(controller.radioSeedOf(master)).isEqualTo(YOUTUBE_SONG)
+
+        queue.ids = listOf(YOUTUBE_SONG, "own file")
+        queue.currentIndex = 1
+        restore.complete()
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { songSource.youTubeContinuationFor(match { it.id == "own file" }, any(), any()) }
+    }
+
+    @Test
+    fun `a saved seed does not make a station of a queue without it`() = runTest {
+        val controller = controller(keepPlaying = false)
+        controller.restoreRadio("seed")
+
+        play(controller, listOf("album-1", "album-2"), index = 1)
+
+        assertThat(controller.radioSeedOf(master)).isNull()
+        coVerify(exactly = 0) { songSource.continuationFor(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a queue that ends with a local song never goes on from YouTube by itself`() = runTest {
+        play(controller(keepPlaying = true), listOf(YOUTUBE_SONG, "local"), index = 1)
+
+        coVerify(exactly = 1) { songSource.continuationFor(listOf(YOUTUBE_SONG, "local"), any(), any()) }
+        coVerify(exactly = 0) { songSource.youTubeContinuationFor(any(), any(), any()) }
+    }
+
+    @Test
+    fun `a station that could not be reached is asked again`() = runTest {
+        coEvery { songSource.youTubeContinuationFor(any(), any(), any()) } throws
+            YouTubeException(YouTubeProblem.OFFLINE, "offline") andThen picks("more")
+        val controller = controller(keepPlaying = true)
+        play(controller, listOf("first", YOUTUBE_SONG), index = 0)
+        assertThat(queue.ids).doesNotContain("more")
+
+        play(controller, queue.ids, index = 1)
+
+        assertThat(queue.ids).contains("more")
     }
 
     @Test
@@ -238,5 +319,9 @@ class KeepPlayingControllerTest {
 
         assertThat(incomingQueue.ids).containsExactly("own", "added-1").inOrder()
         coVerify(exactly = 1) { songSource.continuationFor(any(), any(), any()) }
+    }
+
+    private companion object {
+        val YOUTUBE_SONG = YouTubeIds.songId("dQw4w9WgXcQ").toString()
     }
 }

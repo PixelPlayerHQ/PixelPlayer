@@ -32,7 +32,9 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.VerticalAlignBottom
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -83,6 +85,7 @@ import kotlinx.collections.immutable.toImmutableList
  * is one. The corners between the buttons are small and give way when a button is pressed; the play
  * button is round while the collection plays.
  */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CollectionPlayActions(
     onShuffle: () -> Unit,
@@ -93,6 +96,8 @@ fun CollectionPlayActions(
     enabled: Boolean = true,
     height: Dp = 56.dp,
     homePin: HomePin? = null,
+    /** Shows that what one of the buttons plays is still loading. */
+    isPreparing: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val motionScheme = MaterialTheme.motionScheme
@@ -135,10 +140,11 @@ fun CollectionPlayActions(
             endCorner = if (isActive) round else ConnectedCorner,
             container = container,
             content = content,
+            description = if (isPreparing) stringResource(R.string.detail_hero_play) else null,
             modifier = Modifier.weight(2f)
         ) {
             AnimatedContent(
-                targetState = playState,
+                targetState = if (isPreparing) null else playState,
                 contentAlignment = Alignment.Center,
                 transitionSpec = {
                     ((fadeIn(motionScheme.fastEffectsSpec()) +
@@ -150,6 +156,10 @@ fun CollectionPlayActions(
                 },
                 label = "playActionsLabel"
             ) { state ->
+                if (state == null) {
+                    LoadingIndicator(color = content, modifier = Modifier.size(32.dp))
+                    return@AnimatedContent
+                }
                 val isPause = state == HeroPlayState.Playing
                 PlayLabel(
                     icon = if (isPause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,

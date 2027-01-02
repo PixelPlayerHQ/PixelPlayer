@@ -132,6 +132,9 @@ abstract class CloudStreamProxy<K : Any>(
         /** The requested range starts past the end of a stream of [totalLength] bytes. */
         class PastEnd(val totalLength: Long) : StreamPlan
 
+        /** Nothing can be streamed: the player gets [status], [headers] and the reason in [message]. */
+        class Refused(val status: HttpStatusCode, val headers: Map<String, String>, val message: String) : StreamPlan
+
         /** [content] and then zeros up to [length], without asking upstream. */
         class Local(val contentType: ContentType, val content: ByteArray, val length: StreamLength.Estimated) : StreamPlan
 
@@ -315,9 +318,30 @@ abstract class CloudStreamProxy<K : Any>(
         endInclusive: Long
     ): StreamPlan.Upstream? = null
 
+    /**
+     * What to answer after upstream refused [plan] with [status], before the player got anything.
+     * Called again when that is refused too, so it has to give up at some point. Null passes the
+     * refusal on.
+     */
+    protected open suspend fun planAfterRefusal(id: K, plan: StreamPlan.Upstream, status: Int): StreamPlan? = null
+
     /** What to tell the player about the length of [upstream] (status 200/206, audio), the answer to [plan]. */
     protected open fun lengthOf(id: K, plan: StreamPlan.Upstream, upstream: Response): StreamLength =
         StreamLength.of(upstream)
+
+    /** The `Content-Range` for the player in the answer to [plan], which holds [lengthOf] bytes. */
+    protected open fun contentRangeOf(plan: StreamPlan.Upstream, upstream: Response): String? =
+        upstream.header("Content-Range")
+
+    /**
+     * The request for what follows the range upstream just sent for [plan], when a stream is asked
+     * for in pieces. The player gets them as one answer, so [lengthOf] and [contentRangeOf] have to
+     * count all of them. Null after the last one.
+     */
+    protected open suspend fun planNextPiece(plan: StreamPlan.Upstream): StreamPlan.Upstream? = null
+
+    /** Called with the size of everything upstream sent for [plan], bit by bit, once the player has it. */
+    protected open fun onStreamed(plan: StreamPlan.Upstream, byteCount: Int) {}
 
     /** Called when the stream of [plan] is given up after its bytes up to [position] were written. */
     protected open fun onGivenUp(plan: StreamPlan.Upstream, position: Long) {}
@@ -357,6 +381,7 @@ abstract class CloudStreamProxy<K : Any>(
                                 call.response.header("Content-Range", "bytes */${plan.totalLength}")
                                 call.respond(RANGE_NOT_SATISFIABLE, "Range not satisfiable")
                             }
+                            is StreamPlan.Refused -> respondRefused(call, plan)
                             is StreamPlan.Local -> serveLocal(call, plan)
                             is StreamPlan.Upstream -> try {
                                 serveUpstream(call, id, plan)
@@ -387,6 +412,11 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
+    private suspend fun respondRefused(call: ApplicationCall, plan: StreamPlan.Refused) {
+        plan.headers.forEach { (name, value) -> call.response.header(name, value) }
+        call.respond(plan.status, plan.message)
+    }
+
     private suspend fun serveLocal(call: ApplicationCall, plan: StreamPlan.Local) {
         call.respondStream(plan.length, plan.contentType, plan.length.contentRange) {
             val written = minOf(plan.content.size.toLong(), plan.length.bytes)
@@ -402,19 +432,26 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
-    private suspend fun serveUpstream(call: ApplicationCall, id: K, plan: StreamPlan.Upstream) =
+    private suspend fun serveUpstream(call: ApplicationCall, id: K, plan: StreamPlan.Upstream) {
+        val refusal = forwardUpstream(call, id, plan) ?: return
+        when (val next = planAfterRefusal(id, plan, refusal)) {
+            is StreamPlan.Upstream -> serveUpstream(call, id, next)
+            is StreamPlan.Refused -> respondRefused(call, next)
+            else -> call.respond(
+                CloudStreamSecurity.mapUpstreamStatusToProxyStatus(refusal),
+                "Upstream stream request failed"
+            )
+        }
+    }
+
+    /** Answers the player with what upstream sends; the status instead when upstream refused, with no answer given yet. */
+    private suspend fun forwardUpstream(call: ApplicationCall, id: K, plan: StreamPlan.Upstream): Int? =
         requestUpstream(id, plan) { upstream ->
             val upstreamType = upstream.header("Content-Type")
-            if (upstream.code != 200 && upstream.code != 206) {
-                call.respond(
-                    CloudStreamSecurity.mapUpstreamStatusToProxyStatus(upstream.code),
-                    "Upstream stream request failed"
-                )
-                return@requestUpstream
-            }
+            if (upstream.code != 200 && upstream.code != 206) return@requestUpstream upstream.code
             if (!CloudStreamSecurity.isSupportedAudioContentType(upstreamType)) {
                 call.respond(HttpStatusCode.UnsupportedMediaType, "Unsupported stream content type")
-                return@requestUpstream
+                return@requestUpstream null
             }
             val contentType = upstreamType
                 ?.substringBefore(';')
@@ -434,14 +471,28 @@ abstract class CloudStreamProxy<K : Any>(
                 is StreamLength.Exact, StreamLength.Unknown -> {
                     if (length is StreamLength.Exact && length.bytes > CloudStreamSecurity.MAX_STREAM_CONTENT_LENGTH_BYTES) {
                         call.respond(HttpStatusCode.PayloadTooLarge, "Stream content too large")
-                        return@requestUpstream
+                        return@requestUpstream null
                     }
-                    call.respondStream(length, contentType, upstream.header("Content-Range"), upstream.code) {
-                        copyFrom(upstream.body.byteStream()).failure?.let { throw it }
+                    call.respondStream(length, contentType, contentRangeOf(plan, upstream), upstream.code) {
+                        copyFrom(upstream.body.byteStream(), plan).failure?.let { throw it }
+                        if (upstream.code == 206) writeNextPieces(id, plan)
                     }
                 }
             }
+            null
         }
+
+    /** A piece that fails breaks the answer off, and the player asks for the rest. */
+    private suspend fun ByteWriteChannel.writeNextPieces(id: K, first: StreamPlan.Upstream) {
+        var plan = planNextPiece(first) ?: return
+        while (true) {
+            requestUpstream(id, plan) { upstream ->
+                if (upstream.code != 206) throw IOException("Upstream answered ${upstream.code} to the next piece")
+                copyFrom(upstream.body.byteStream(), plan).failure?.let { throw it }
+            }
+            plan = planNextPiece(plan) ?: return
+        }
+    }
 
     private suspend fun <T> requestUpstream(
         id: K,
@@ -517,7 +568,7 @@ abstract class CloudStreamProxy<K : Any>(
         var isOver = false
 
         suspend fun write(answer: StreamLength.Estimated, data: InputStream) {
-            val copied = copyFrom(data, limit = length.bytes - written)
+            val copied = copyFrom(data, plan, limit = length.bytes - written)
             if (copied.bytes > 0) {
                 written += copied.bytes
                 latest = answer
@@ -559,7 +610,11 @@ abstract class CloudStreamProxy<K : Any>(
     /** @property failure Set when upstream broke off, rather than reaching the end of its data or the limit. */
     private class Copied(val bytes: Long, val failure: IOException?)
 
-    private suspend fun ByteWriteChannel.copyFrom(input: InputStream, limit: Long = Long.MAX_VALUE): Copied {
+    private suspend fun ByteWriteChannel.copyFrom(
+        input: InputStream,
+        plan: StreamPlan.Upstream,
+        limit: Long = Long.MAX_VALUE
+    ): Copied {
         val buffer = ByteArray(COPY_BUFFER_BYTES)
         var copied = 0L
         while (copied < limit) {
@@ -574,6 +629,7 @@ abstract class CloudStreamProxy<K : Any>(
             // Ktor would hold back up to 1 MB, a minute of music, before the player gets any of it.
             flush()
             copied += read
+            onStreamed(plan, read)
         }
         return Copied(copied, failure = null)
     }

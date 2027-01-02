@@ -220,7 +220,7 @@ private fun Modifier.playerPicture(colors: ColorScheme, coverSquareness: State<F
         )
         val wideCover = Rect(0f, 0f, w, w * 1.05f)
         val insetCover = Rect(Offset(w * 0.08f, w * 0.24f), Size(w * 0.84f, w * 0.84f))
-        val meltTop = wideCover.height * 0.55f
+        val meltTop = wideCover.height * 0.75f
         val melt = Brush.verticalGradient(
             colors = listOf(colors.primaryContainer.copy(alpha = 0f), colors.primaryContainer),
             startY = meltTop,

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">Preskakuje sa „%1$s“: %2$s</string>
+    <string name="youtube_playback_unavailable">Skladbu „%1$s“ nemožno prehrať: %2$s</string>
+    <string name="youtube_playback_reason_unknown">Na YouTube Music nie je k dispozícii</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music je v nastaveniach vypnuté</string>
+    <string name="youtube_playback_blocked">YouTube toto pripojenie odmieta. Skúste to neskôr alebo v inej sieti.</string>
+    <string name="youtube_playback_changed">YouTube Music sa zmenilo a táto verzia z neho nedokáže prehrávať. Skontrolujte aktualizácie.</string>
+    <string name="youtube_playback_waiting">YouTube Music nie je dostupné. Čaká sa na pripojenie…</string>
+    <string name="youtube_playback_unreachable">YouTube Music je stále nedostupné. Skúste to znova tlačidlom prehrávania.</string>
+</resources>

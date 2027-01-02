@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_playback_skipped">Hopper over «%1$s»: %2$s</string>
+    <string name="youtube_playback_unavailable">Kan ikke spille «%1$s»: %2$s</string>
+    <string name="youtube_playback_reason_unknown">Ikke tilgjengelig på YouTube Music</string>
+    <string name="youtube_playback_reason_turned_off">YouTube Music er slått av i innstillingene</string>
+    <string name="youtube_playback_blocked">YouTube avviser denne tilkoblingen. Prøv igjen senere eller på et annet nettverk.</string>
+    <string name="youtube_playback_changed">YouTube Music er endret, og denne versjonen kan ikke spille av derfra. Se etter en oppdatering.</string>
+    <string name="youtube_playback_waiting">Kan ikke nå YouTube Music. Venter på tilkobling…</string>
+    <string name="youtube_playback_unreachable">Får fortsatt ikke kontakt med YouTube Music. Trykk på spill av for å prøve igjen.</string>
+</resources>

@@ -129,6 +129,7 @@ internal fun <K> DetailSongSelectionControls(
                         playerViewModel.deleteSelectedFromDevice(activity, uniqueSongs, selection.completionCallback())
                     },
                     onHideAll = { playerViewModel.hideSongs(uniqueSongs, selection.completionCallback()) },
+                    onLibraryChange = selection::clear,
                     onBatchEdit = { songsToEdit = uniqueSongs },
                     onSelectBetween = range?.let { { selection.selectAll(it) } }
                 )

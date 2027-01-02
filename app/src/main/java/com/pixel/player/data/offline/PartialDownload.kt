@@ -24,22 +24,29 @@ internal class PartialDownload(directory: File, stem: String) {
         val totalBytes: Long,
         val contentType: String
     ) {
-        /** Whether [response] carries on exactly where a file of [length] bytes ends. */
+        /** Whether [response] carries on exactly where a file of [length] bytes ends, to its end or for a piece. */
         fun isContinuedBy(response: Response, length: Long): Boolean =
             response.code == 206 &&
-                response.header("Content-Range") == "bytes $length-${totalBytes - 1}/$totalBytes" &&
+                response.header("Content-Range")?.let { it.startsWith("bytes $length-") && it.endsWith("/$totalBytes") } == true &&
                 response.header("Content-Type").orEmpty() == contentType
 
         companion object {
             /** Null when the server names no version to continue, so that the next run starts over. */
             fun of(response: Response, variant: String): Origin? {
-                val total = response.body.contentLength().takeIf { response.code == 200 && it > 0L }
-                    ?: return null
+                val total = totalOf(response)?.takeIf { it > 0L } ?: return null
                 // If-Range needs a strong validator.
                 val validator = response.header("ETag")?.takeUnless { it.startsWith("W/") }
                     ?: response.header("Last-Modified")
                     ?: return null
                 return Origin(variant, validator, total, response.header("Content-Type").orEmpty())
+            }
+
+            /** The size of the whole track that [response] is the beginning of, or null when it does not tell. */
+            fun totalOf(response: Response): Long? = when (response.code) {
+                200 -> response.body.contentLength().takeIf { it >= 0L }
+                206 -> response.header("Content-Range")?.takeIf { it.startsWith("bytes 0-") }
+                    ?.substringAfter('/')?.toLongOrNull()
+                else -> null
             }
         }
     }

@@ -2,6 +2,7 @@ package com.pixel.player.data.backup.restore
 
 import com.pixel.player.R
 import com.pixel.player.data.backup.format.UnpackedBackup
+import com.pixel.player.data.backup.model.BackupManifest
 import com.pixel.player.data.backup.model.BackupOperationType
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupTransferProgressUpdate
@@ -12,6 +13,8 @@ import com.pixel.player.data.backup.model.userText
 import com.pixel.player.data.backup.module.BackupModuleHandler
 import com.pixel.player.data.backup.validation.ValidationPipeline
 import com.pixel.player.data.equalizer.GraphicEqController
+import com.pixel.player.data.youtube.library.NamedSongIds
+import com.pixel.player.data.youtube.library.YouTubeSongsBackup
 import com.pixel.player.utils.UserText
 import com.pixel.player.utils.UserTextException
 import com.pixel.player.utils.userText
@@ -30,6 +33,7 @@ class RestoreExecutor @Inject constructor(
     private val journal: RestoreJournal,
     private val pendingStore: PendingRestoreStore,
     private val pendingRestores: PendingRestores,
+    private val youTubeSongs: YouTubeSongsBackup,
     private val equalizer: dagger.Lazy<GraphicEqController>
 ) {
     companion object {
@@ -47,7 +51,12 @@ class RestoreExecutor @Inject constructor(
     ): RestoreResult = withContext(Dispatchers.IO + NonCancellable) {
         val result = pendingRestores.pausedDuring {
             undoStartedSections()
-            restoreSections(backup, plan, onProgress)
+            if (journal.addedSongIds.isEmpty()) {
+                restoreSections(backup, plan, onProgress)
+            } else {
+                // Still to be taken out. The songs of another restore would be noted in their place.
+                RestoreResult.TotalFailure(userText(R.string.restore_error_snapshot))
+            }
         }
         pendingRestores.start()
         result
@@ -64,9 +73,25 @@ class RestoreExecutor @Inject constructor(
         val sections = journal.startedSections
         if (sections.isEmpty()) return true
         Timber.tag(TAG).w("Undoing an unfinished restore of ${sections.joinToString { it.key }}")
+        // First: the likes and lyrics that go with these songs are put back with their sections.
+        // Without this, the sections stay as they are, so that the next attempt has the same order.
+        if (!removeAddedSongs()) return false
         val undone = journal.rollBack()
         applyRestoredEqualizer(sections)
         return undone
+    }
+
+    private suspend fun removeAddedSongs(): Boolean {
+        val addedIds = journal.addedSongIds
+        if (addedIds.isEmpty()) return true
+        return try {
+            youTubeSongs.undoRestore(addedIds)
+            journal.forgetAdded()
+            true
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Could not take the songs of YouTube Music out again")
+            false
+        }
     }
 
     private suspend fun restoreSections(
@@ -124,6 +149,8 @@ class RestoreExecutor @Inject constructor(
                 waiting.forEach { (key, generation) -> pendingStore.adopt(section, generation, backup.payload(key)) }
                 restoredModules.add(section)
             }
+            currentSection = null
+            restoreYouTubeSongs(backup, restoredModules.toSet())
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Restore failed while processing backup module, rolling back")
             val undone = undoStartedSections()
@@ -148,6 +175,7 @@ class RestoreExecutor @Inject constructor(
         }
 
         journal.finish(selectedModules)
+        forgetReplacedYouTubeHistory(restoredModules.toSet())
         applyRestoredEqualizer(restoredModules)
 
         reportProgress(onProgress, ++step, totalSteps, userText(R.string.restore_progress_done), userText(R.string.data_restored_successfully))
@@ -158,6 +186,25 @@ class RestoreExecutor @Inject constructor(
     private fun requireValid(section: BackupSection, result: BackupValidationResult) {
         val fault = (result as? BackupValidationResult.Invalid)?.fatalErrors?.firstOrNull() ?: return
         throw UserTextException(fault.userText(), "Validation failed for ${section.key}: ${fault.message}")
+    }
+
+    /** Brings back the songs that go with the restored [sections]. */
+    private suspend fun restoreYouTubeSongs(backup: UnpackedBackup, sections: Set<BackupSection>) {
+        if (BackupManifest.YOUTUBE_SONGS_KEY !in backup.manifest.modules) return
+        val named = NamedSongIds()
+        sections.forEach { section -> backup.payload(section.key).reader().use(named::readFrom) }
+        backup.payload(BackupManifest.YOUTUBE_SONGS_KEY).bufferedReader().use { payload ->
+            youTubeSongs.restore(payload, named.ids, sections, beforeSaving = journal::markAdded)
+        }
+    }
+
+    /** Only once nothing is rolled back any more, as the old history would need its songs again. */
+    private suspend fun forgetReplacedYouTubeHistory(sections: Set<BackupSection>) {
+        try {
+            youTubeSongs.forgetReplacedHistory(sections)
+        } catch (e: Exception) {
+            Timber.tag(TAG).w(e, "Could not delete the played songs of the replaced history")
+        }
     }
 
     /** Playback reads the equalizer store once per process, so new contents have to be pushed to it. */

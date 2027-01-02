@@ -9,6 +9,7 @@
     <string name="app_icon_amoled">AMOLED</string>
     <string name="app_icon_retro">ريترو</string>
     <string name="app_icon_vinyl">فينيل</string>
+    <string name="app_icon_sticker">ملصق</string>
     <string name="app_icon_changed_toast">تم تغيير أيقونة التطبيق إلى %1$s</string>
     <string name="app_icon_change_failed_toast">تعذر تغيير أيقونة التطبيق</string>
 </resources>

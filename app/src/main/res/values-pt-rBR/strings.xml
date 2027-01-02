@@ -26,6 +26,7 @@
     <string name="accounts_listenbrainz_scrobble_local">Registrar audições de arquivos locais</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Registrar audições do streaming Subsonic</string>
     <string name="accounts_listenbrainz_scrobble_jellyfin">Registrar audições do streaming do Jellyfin</string>
+    <string name="accounts_listenbrainz_scrobble_youtube">Registrar audições do streaming do YouTube Music</string>
     <string name="accounts_listenbrainz_toggle_hint">Se o seu servidor já envia registros de audição ao ListenBrainz, desative essa origem aqui para evitar registros duplicados.</string>
     <string name="accounts_listenbrainz_stat_listens">Total de audições</string>
     <string name="accounts_listenbrainz_stat_queued">Na fila</string>

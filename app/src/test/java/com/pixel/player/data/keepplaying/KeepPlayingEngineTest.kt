@@ -16,6 +16,8 @@ import com.pixel.player.data.preferences.MixExclusions
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.data.youtube.YouTubeIds
+import com.pixel.player.data.youtube.YouTubeRadio
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -43,6 +45,8 @@ class KeepPlayingEngineTest {
     private val mixPreferences = mockk<MixPreferences> {
         coEvery { mixExclusions() } answers { excludedFromMixes }
     }
+
+    private val youTubeRadio = mockk<YouTubeRadio>()
 
     /** Server suggestions by Subsonic id, in the server's order. */
     private var serverIds = emptyList<String>()
@@ -76,7 +80,7 @@ class KeepPlayingEngineTest {
         }
         coEvery { dailyMix.getAllEngagementStats() } returns engagements
         return KeepPlayingEngine(
-            musicRepository, preferences, { navidromeAccounts }, subsonic, nlp, dailyMix, mixPreferences,
+            musicRepository, preferences, { navidromeAccounts }, subsonic, nlp, dailyMix, mixPreferences, { youTubeRadio },
         )
     }
 
@@ -169,6 +173,26 @@ class KeepPlayingEngineTest {
 
         assertThat(result.map { it.song.id }).containsExactly("nd-a")
         coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a local queue does not continue with songs saved from YouTube Music`() = runTest {
+        val saved = local("saved").copy(contentUriString = YouTubeIds.songUri("dQw4w9WgXcQ"))
+
+        val result = engine(listOf(local("l1"), saved, local("l2"))).continuationFor(listOf("l1"), setOf("l1"), 5)
+
+        assertThat(result.map { it.song.id }).containsExactly("l2")
+    }
+
+    @Test
+    fun `a YouTube Music continuation leaves out what is excluded from mixes`() = runTest {
+        val tail = local("tail")
+        excludedFromMixes = MixExclusions(songIds = setOf("a"))
+        coEvery { youTubeRadio.continueAfter(tail, setOf("tail"), 5) } returns listOf(local("a"), local("b"))
+
+        val result = engine(emptyList()).youTubeContinuationFor(tail, setOf("tail"), 5)
+
+        assertThat(result.map { it.song.id }).containsExactly("b")
     }
 
     @Test

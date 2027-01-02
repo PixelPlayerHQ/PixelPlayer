@@ -78,6 +78,7 @@ import com.pixel.player.presentation.components.WholeWordAutoSize
 import com.pixel.player.presentation.components.subcomps.EnhancedSongListItem
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.model.RecentlyPlayedGroup
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -110,6 +111,7 @@ fun RecentlyPlayedScreen(
         playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = false)
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
@@ -272,15 +274,15 @@ fun RecentlyPlayedScreen(
                 },
                 onDeleteFromDevice = playerViewModel::deleteFromDevice,
                 onNavigateToAlbum = {
-                    navController.navigateSafely(Screen.AlbumDetail.createRoute(song.albumId))
+                    songPages.openAlbum(song)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtist = {
-                    navController.navigateSafely(Screen.ArtistDetail.createRoute(song.artistId))
+                    songPages.openArtist(song)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtistById = { artistId ->
-                    navController.navigateSafely(Screen.ArtistDetail.createRoute(artistId))
+                    songPages.openArtist(song, artistId)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {

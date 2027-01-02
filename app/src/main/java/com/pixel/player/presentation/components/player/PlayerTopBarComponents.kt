@@ -128,14 +128,14 @@ internal fun SongHeader(
     isExplicit: Boolean,
     contentColor: Color,
     secondaryContentColor: Color,
-    onArtistClick: () -> Unit,
+    onArtistClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onArtistClick)
+            .then(if (onArtistClick != null) Modifier.clickable(role = Role.Button, onClick = onArtistClick) else Modifier)
             .padding(horizontal = 8.dp, vertical = 2.dp)
     ) {
         Text(

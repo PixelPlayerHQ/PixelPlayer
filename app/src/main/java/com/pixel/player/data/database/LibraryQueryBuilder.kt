@@ -23,10 +23,10 @@ internal object LibraryQueryBuilder {
     /** About where sorting the songs a filter leaves costs as much as finding a page of them in sort order. */
     const val FEW_SONGS = 1_000
 
-    /** Every server type by its number, so that an index on it can also look up the address. */
+    /** Every streamed type by its number, so that an index on it can also look up the address. */
     private const val IS_DOWNLOADED =
-        "songs.source_type IN (${SourceType.NAVIDROME}, ${SourceType.JELLYFIN}) AND songs.content_uri_string IN " +
-            "(SELECT source_uri FROM offline_tracks WHERE state = 'complete')"
+        "songs.source_type IN (${SourceType.NAVIDROME}, ${SourceType.JELLYFIN}, ${SourceType.YOUTUBE}) " +
+            "AND songs.content_uri_string IN (SELECT source_uri FROM offline_tracks WHERE state = 'complete')"
 
     private const val SONG_LIST_PROJECTION = """
         id, title, artist_name, artist_id, album_artist, album_artist_id, album_name, album_id,
@@ -295,7 +295,7 @@ internal object LibraryQueryBuilder {
 
     fun songFilters(filterMode: Int): String = when (filterMode) {
         1 -> "$IN_INCLUDED_FOLDER AND songs.source_type = 0"
-        // Every server type is positive; an index can look up a range but not "!= 0".
+        // Every streamed type is positive; an index can look up a range but not "!= 0".
         2 -> "$IN_INCLUDED_FOLDER AND songs.source_type > 0"
         3 -> "$IN_INCLUDED_FOLDER AND $IS_DOWNLOADED"
         else -> IN_INCLUDED_FOLDER

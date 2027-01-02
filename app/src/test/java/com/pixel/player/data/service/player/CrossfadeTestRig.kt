@@ -360,6 +360,7 @@ internal class CrossfadeTestRig(
             },
             navidromeStreamProxyProvider = mockk(),
             jellyfinStreamProxyProvider = mockk(),
+            youTubeStreamProxyProvider = mockk(),
             cloudOfflineRepositoryProvider = mockk(),
             equalizerManager = equalizer,
             okHttpClientProvider = mockk(),

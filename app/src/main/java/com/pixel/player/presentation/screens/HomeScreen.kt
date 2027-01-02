@@ -3,7 +3,6 @@ package com.pixel.player.presentation.screens
 import com.pixel.player.ui.theme.withTitleFont
 
 import com.pixel.player.presentation.navigation.navigateSafely
-import com.pixel.player.presentation.navigation.navigateSafelyReplacing
 
 import android.content.Intent
 import androidx.activity.compose.ReportDrawnWhen
@@ -60,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -96,6 +96,7 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.CollagePattern
 import com.pixel.player.data.preferences.HomeSection
+import com.pixel.player.data.youtube.YouTubeStation
 import com.pixel.player.presentation.components.AlbumArtCollage
 import com.pixel.player.presentation.components.AppModalBottomSheet
 import com.pixel.player.presentation.components.collage.HomeCollageWideRowPadding
@@ -133,7 +134,10 @@ import com.pixel.player.presentation.model.RecentlyPlayedSongUiModel
 import com.pixel.player.presentation.model.collectRecentlyPlayedSongIds
 import com.pixel.player.presentation.model.mapRecentlyPlayedSongs
 import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
+import com.pixel.player.presentation.navigation.MusicPage
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.open
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.components.StreamingProviderSheet
 import com.pixel.player.presentation.recap.RecapHomeCard
 import com.pixel.player.presentation.utils.collectSliceAsState
@@ -149,11 +153,17 @@ import com.pixel.player.presentation.viewmodel.SmartMixViewModel
 import com.pixel.player.presentation.viewmodel.StatsViewModel
 import com.pixel.player.presentation.viewmodel.StreamingProviderLoginViewModel
 import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
+import com.pixel.player.presentation.youtube.YouTubeStationEvents
+import com.pixel.player.presentation.youtube.YouTubeStationsSection
+import com.pixel.player.presentation.youtube.YouTubeStationsViewModel
+import com.pixel.player.presentation.youtube.openYouTubeDiscover
+import com.pixel.player.presentation.youtube.rememberPlayingQueueName
 import com.pixel.player.ui.theme.ExpTitleTypography
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterIsInstance
@@ -198,6 +208,7 @@ fun HomeScreen(
     // Null until the settings are read. Nothing below is collected for a section that is hidden.
     val sections by homeSectionsViewModel.sections.collectAsStateWithLifecycle()
     val showsYourMix = sections?.shows(HomeSection.YOUR_MIX) == true
+    val showsStations = sections?.shows(HomeSection.STATIONS) == true
     val showsRecap = sections?.shows(HomeSection.RECAP) == true
     val showsContinueListening = sections?.shows(HomeSection.CONTINUE_LISTENING) == true
     val showsPinned = sections?.shows(HomeSection.PINNED) == true
@@ -281,9 +292,19 @@ fun HomeScreen(
             .map { songs -> songs.firstOrNull()?.albumArtUriString }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
-    val jumpBackInItems = remember(showsJumpBackIn, recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork) {
+    // Songs of YouTube Music can have no album to jump back to. Only they have to be looked up.
+    val songIdsWithoutAlbum by produceState(emptySet<String>(), showsJumpBackIn, recentlyPlayedQueue) {
+        if (showsJumpBackIn) value = playerViewModel.songPages.withoutAlbumPage(recentlyPlayedQueue)
+    }
+    val jumpBackInItems = remember(
+        showsJumpBackIn, recentlyPlayedQueue, songIdsWithoutAlbum, lastPlaylist, lastPlaylistArtwork
+    ) {
         if (showsJumpBackIn) {
-            buildJumpBackInItems(recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork).toImmutableList()
+            buildJumpBackInItems(
+                recentSongs = recentlyPlayedQueue.filterNot { it.id in songIdsWithoutAlbum },
+                lastPlaylist = lastPlaylist,
+                lastPlaylistArtwork = lastPlaylistArtwork
+            ).toImmutableList()
         } else {
             persistentListOf<HomeMediaItem>()
         }
@@ -291,7 +312,10 @@ fun HomeScreen(
     val pinsViewModel: HomePinsViewModel = hiltViewModel()
     val pinnedItems by pinsViewModel.items.collectIf(showsPinned) { persistentListOf<HomeMediaItem>() }
     val pinnedTitle = stringResource(R.string.home_pinned)
-    val onMediaClick: (HomeMediaItem) -> Unit = remember(navController, playerViewModel, pinnedItems, pinnedTitle) {
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
+    val onMediaClick: (HomeMediaItem) -> Unit = remember(
+        navController, playerViewModel, songPages, pinnedItems, pinnedTitle
+    ) {
         { item ->
             when (item) {
                 is HomeMediaItem.SongEntry -> playerViewModel.onSongListTapPlaySongs(
@@ -299,10 +323,11 @@ fun HomeScreen(
                     startSong = item.song,
                     queueName = pinnedTitle
                 )
-                is HomeMediaItem.AlbumEntry -> navController.navigateSafelyReplacing(
-                    route = Screen.AlbumDetail.createRoute(item.albumId),
-                    patternToPop = Screen.AlbumDetail.route
-                )
+                is HomeMediaItem.AlbumEntry -> if (item.playedSong != null) {
+                    songPages.openAlbum(item.playedSong)
+                } else {
+                    navController.open(MusicPage.libraryAlbum(item.albumId))
+                }
                 is HomeMediaItem.PlaylistEntry -> navController.navigateSafely(
                     Screen.PlaylistDetail.createRoute(item.playlistId)
                 )
@@ -390,11 +415,18 @@ fun HomeScreen(
         navController.navigateSafely(Screen.Stats.createRoute(shownRange))
     }
     val recapHomeCard by recapEntryViewModel.homeCard.collectIf(showsRecap) { null }
+    // Made from the listening history; empty while YouTube Music is off.
+    val stationsViewModel = if (showsStations) hiltViewModel<YouTubeStationsViewModel>() else null
+    val stations by (stationsViewModel?.stations ?: NoStations).collectAsStateWithLifecycle()
+    if (stationsViewModel != null && stations.isNotEmpty()) {
+        YouTubeStationEvents(stationsViewModel, playerViewModel)
+    }
 
     val listState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val rows = rememberHomeRows(
         listState = listState,
         arrangement = arrangement,
+        hasStations = stations.isNotEmpty(),
         hasRecap = recapHomeCard != null,
         hasContinueListening = continueListening != null,
         hasPins = pinnedItems.isNotEmpty(),
@@ -631,6 +663,21 @@ fun HomeScreen(
                             }
                         }
 
+                        HomeSection.STATIONS -> stationsViewModel?.let { viewModel ->
+                            item(key = "youtube_stations", contentType = "youtube_stations") {
+                                val startingArtistId by viewModel.startingArtistId.collectAsStateWithLifecycle()
+                                val playingQueueName by rememberPlayingQueueName(playerViewModel)
+                                YouTubeStationsSection(
+                                    stations = stations,
+                                    startingArtistId = startingArtistId,
+                                    onStart = viewModel::start,
+                                    playingQueueName = playingQueueName,
+                                    onShowAll = { navController.openYouTubeDiscover() },
+                                    modifier = Modifier.animateItem()
+                                )
+                            }
+                        }
+
                         // Seasonal (see RecapSchedule.homeCardPeriod), until dismissed for that period.
                         HomeSection.RECAP -> recapHomeCard?.let { entry ->
                             item(
@@ -822,9 +869,7 @@ fun HomeScreen(
                     }
                 }
 
-                if (sections?.isEverythingHidden == true ||
-                    (rows.isEmpty() && arrangement.singleOrNull() == HomeSection.PINNED)
-                ) {
+                if (sections != null && isHomeEmpty(arrangement, rows)) {
                     item(key = "home_sections_empty", contentType = "home_sections_empty") {
                         HomePlaceholder(
                             icon = Icons.Rounded.VisibilityOff,
@@ -895,6 +940,8 @@ fun HomeScreen(
         val streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel()
         val isNavidromeLoggedIn by streamingLoginViewModel.isNavidromeLoggedIn.collectAsStateWithLifecycle()
         val isJellyfinLoggedIn by streamingLoginViewModel.isJellyfinLoggedIn.collectAsStateWithLifecycle()
+        val isYouTubeMusicEnabled by streamingLoginViewModel.isYouTubeMusicEnabled.collectAsStateWithLifecycle()
+        val youTubeAccountName by streamingLoginViewModel.youTubeAccountName.collectAsStateWithLifecycle()
         StreamingProviderSheet(
             onDismissRequest = { showStreamingProviderSheet = false },
             isNavidromeLoggedIn = isNavidromeLoggedIn,
@@ -904,6 +951,11 @@ fun HomeScreen(
             isJellyfinLoggedIn = isJellyfinLoggedIn,
             onNavigateToJellyfinDashboard = {
                 navController.navigateSafely(Screen.JellyfinDashboard.route)
+            },
+            isYouTubeMusicEnabled = isYouTubeMusicEnabled,
+            youTubeAccountName = youTubeAccountName,
+            onNavigateToYouTubeMusic = {
+                navController.navigateSafely(Screen.YouTubeMusicSettings.createRoute())
             }
         )
     }
@@ -915,18 +967,8 @@ fun HomeScreen(
             playFromLibrary = playFromLibrary,
             playerViewModel = playerViewModel,
             onDismiss = { songForOptions = null },
-            onNavigateToAlbum = { selectedSong ->
-                navController.navigateSafelyReplacing(
-                    route = Screen.AlbumDetail.createRoute(selectedSong.albumId),
-                    patternToPop = Screen.AlbumDetail.route
-                )
-            },
-            onNavigateToArtist = { artistId ->
-                navController.navigateSafelyReplacing(
-                    route = Screen.ArtistDetail.createRoute(artistId),
-                    patternToPop = Screen.ArtistDetail.route
-                )
-            },
+            onNavigateToAlbum = { songPages.openAlbum(it) },
+            onNavigateToArtist = { selectedSong, artistId -> songPages.openArtist(selectedSong, artistId) },
             onNavigateToGenre = { selectedSong ->
                 selectedSong.genre?.let {
                     navController.navigateSafely(Screen.GenreDetail.createRoute(it))
@@ -935,6 +977,8 @@ fun HomeScreen(
         )
     }
 }
+
+private val NoStations: StateFlow<ImmutableList<YouTubeStation>> = MutableStateFlow(persistentListOf())
 
 /** Collects this flow only while [isShown], for the data of a section that can be hidden. */
 @Composable

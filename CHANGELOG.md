@@ -9,6 +9,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - **This can happen again until the stable 1.0.0 is out.** The database still changes between alphas, and alphas don't convert the old one. Export a backup before every alpha update, and check the release notes for a data reset. From 1.0.0 on, updates keep your library.
 
 ### Added
+- **YouTube Music (beta):** find any song on YouTube Music in Search and stream it in PixelPlayer's own player, without an account. A song you already have on the device plays from your file instead. Like, save or download songs, or add them to playlists, and start stations around the artists you listen to. Sign in if you want your YouTube Music playlists, likes, albums and recommendations as well: PixelPlayer only reads them, and never changes anything on YouTube. And when you have only a part of an album, "Complete album" in its menu saves or downloads the songs that are missing, right into that album. It's off until you turn it on: tap the cloud on Home, then YouTube Music.
 - Albums ripped as one audio image plus a `.cue` sheet play as separate tracks when you link the folder holding the sheets (Settings › Music Management › CUE sheets). Each track has its own waveform, loudness and lyrics.
 - Songs with embedded chapters show the current chapter and a list of all chapters. Next and Previous move between chapters, also from the notification, a headset and widgets. Turn this off with "Skip by chapter" in Settings › Behavior.
 - Hide single songs, such as voice recordings, from the library. Bring them back in Settings › Music Management › Hidden songs.
@@ -106,7 +107,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Share lyrics as an image (pick up to 6 lines), share a song card from song options, and share a listening receipt from Stats, in six card styles as a story, portrait or square.
 - A Lyrics home-screen widget with the current and next synced line, and a "Now playing" pill widget in 2×1 and 4×1 sizes.
 - Sleep timer presets start with one tap; a countdown ring can pause, add 5 minutes or cancel; the countdown appears as a Live Update on Android 16 and has a Quick Settings tile.
-- Alternate app icons (Monochrome, Midnight, AMOLED, Retro, Vinyl) in Settings › Appearance › App icon, all with themed icon support.
+- Alternate app icons (Monochrome, Midnight, AMOLED, Retro, Vinyl, Sticker) in Settings › Appearance › App icon, all with themed icon support.
 - Automation apps (Tasker, Automate, MacroDroid) can control playback, play playlists, albums, artists or a Smart Mix, shuffle the library and set a sleep timer after you allow them in Playback settings. See docs/automation.md.
 - Shuffle rules: favour liked songs and spread out artists so the same artist doesn't play twice in a row.
 - "Why this song?" explains Smart Mix picks, Keep playing additions and Daily Mix songs.

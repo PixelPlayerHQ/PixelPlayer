@@ -186,6 +186,7 @@ import com.pixel.player.presentation.components.EditMultipleSongsSheet
 import com.pixel.player.presentation.components.SongInfoBottomSheet
 import com.pixel.player.presentation.components.subcomps.LibraryActionRow
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.rememberSongPageNavigator
 import com.pixel.player.presentation.components.GenreMultiSelectionOptionSheet
 import com.pixel.player.presentation.components.MultiSelectionBottomSheet
 import com.pixel.player.presentation.components.PlaylistMultiSelectionBottomSheet
@@ -400,6 +401,7 @@ fun LibraryScreen(
     smartMixViewModel: SmartMixViewModel = hiltViewModel()
 ) {
     CloudDownloadToasts(cloudDownloadsViewModel)
+    val songPages = rememberSongPageNavigator(navController, playerViewModel.songPages)
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val lastTabIndex by playerViewModel.lastLibraryTabIndexFlow.collectAsStateWithLifecycle()
@@ -2060,24 +2062,15 @@ fun LibraryScreen(
                 },
                 onDeleteFromDevice = playerViewModel::deleteFromDevice,
                 onNavigateToAlbum = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.AlbumDetail.createRoute(currentSong.albumId),
-                        patternToPop = Screen.AlbumDetail.route
-                    )
+                    songPages.openAlbum(currentSong)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtist = {
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(currentSong.artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
+                    songPages.openArtist(currentSong)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToArtistById = { artistId ->
-                    navController.navigateSafelyReplacing(
-                        route = Screen.ArtistDetail.createRoute(artistId),
-                        patternToPop = Screen.ArtistDetail.route
-                    )
+                    songPages.openArtist(currentSong, artistId)
                     showSongInfoBottomSheet = false
                 },
                 onNavigateToGenre = {
@@ -2215,6 +2208,10 @@ fun LibraryScreen(
             },
             onHideAll = {
                 playerViewModel.hideSongs(selectedSongs)
+                clearResolvedCategorySelection()
+            },
+            onLibraryChange = {
+                multiSelectionState.clearSelection()
                 clearResolvedCategorySelection()
             },
             onBatchEdit = {

@@ -427,6 +427,7 @@ constructor(
                     // after it stored the song that a deleted one turned into.
                     localSongStore.relinkDeletedSongs()
                     songIdMoves.apply()
+                    localSongStore.placeYouTubeSongs()
                     if (libraryChanged) {
                         runCatching {
                             musicDao.runPragma(androidx.sqlite.db.SimpleSQLiteQuery("PRAGMA optimize"))
@@ -698,8 +699,7 @@ constructor(
     private suspend fun moveAlbumPreferences(newAlbumIds: MutableMap<Long, MutableSet<Long>>) {
         if (newAlbumIds.isEmpty()) return
         val remainingIds = newAlbumIds.keys.chunked(500)
-            .flatMap { musicDao.getAlbumsByIds(it) }
-            .mapTo(HashSet()) { it.id }
+            .flatMapTo(HashSet()) { musicDao.getAlbumIdsOfOwnSongs(it) }
         val leftAlbums = newAlbumIds.filterKeys { it !in remainingIds }
         if (leftAlbums.isEmpty()) return
         mixPreferences.get().moveExcludedAlbums(leftAlbums)

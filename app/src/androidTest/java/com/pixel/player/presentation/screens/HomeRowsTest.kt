@@ -41,7 +41,7 @@ class HomeRowsTest {
         compose.setContent {
             listState = rememberLazyListState(initialFirstVisibleItemScrollOffset = restoredOffset)
             val rows = rememberHomeRows(
-                listState, arrangement, hasRecap = false, hasContinueListening = false, hasPins = pins,
+                listState, arrangement, hasStations = false, hasRecap = false, hasContinueListening = false, hasPins = pins,
                 hasDailyMix = true, hasJumpBackIn = jumpBackIn, hasRecentlyPlayed = history, hasRecentlyAdded = true
             )
             LazyColumn(state = listState, modifier = Modifier.height(100.dp)) {

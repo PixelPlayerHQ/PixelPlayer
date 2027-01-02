@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="youtube_account_sign_in">Entrar</string>
+    <string name="youtube_sign_in_brings">O que você ganha</string>
+    <string name="youtube_sign_in_library">Sua biblioteca do YouTube Music</string>
+    <string name="youtube_sign_in_library_text">Suas playlists, músicas curtidas, álbuns e artistas, ao lado das suas próprias músicas.</string>
+    <string name="youtube_sign_in_recommendations">Recomendações para você</string>
+    <string name="youtube_sign_in_recommendations_text">Descobrir mostra o que o YouTube Music escolhe para sua conta.</string>
+    <string name="youtube_sign_in_promises">Bom saber</string>
+    <string name="youtube_sign_in_reads">O PixelPlayer apenas lê</string>
+    <string name="youtube_sign_in_reads_text">Nada muda no YouTube: sem curtidas, sem playlists editadas, sem histórico de audição.</string>
+    <string name="youtube_sign_in_streams">As músicas são transmitidas sem sua conta</string>
+    <string name="youtube_sign_in_streams_text">A pesquisa e as estações também não a usam.</string>
+    <string name="youtube_sign_in_encrypted">Seu login fica neste celular</string>
+    <string name="youtube_sign_in_encrypted_text">Você digita a senha na página do Google. O PixelPlayer guarda apenas o login, criptografado, até você sair da conta.</string>
+    <string name="youtube_sign_in_continue">Continuar para o Google</string>
+    <string name="youtube_sign_in_waiting">Verificando sua conta…</string>
+    <string name="youtube_sign_in_channel_title">Escolha um canal</string>
+    <string name="youtube_sign_in_channel_text">Sua conta tem mais de um canal, cada um com a própria biblioteca. Para trocar depois, entre de novo.</string>
+    <string name="youtube_sign_in_done">Conectado como %1$s</string>
+    <string name="youtube_sign_in_no_web_view_title">O Android System WebView não está disponível</string>
+    <string name="youtube_sign_in_no_web_view_message">A página do Google precisa dele. Ative-o ou atualize-o na Play Store e tente novamente.</string>
+    <string name="youtube_sign_in_unfinished_title">O login não foi concluído</string>
+    <string name="youtube_sign_in_unfinished_message">O YouTube Music não abriu com sua conta. Nada foi salvo.</string>
+    <string name="youtube_sign_in_refused_title">O YouTube não aceitou o login</string>
+    <string name="youtube_sign_in_refused_message">Verifique se esta conta consegue abrir o YouTube Music e entre de novo.</string>
+    <string name="youtube_sign_in_not_saved_title">Não foi possível salvar o login</string>
+    <string name="youtube_sign_in_not_saved_message">Este celular não consegue criptografá-lo agora. Tente novamente ou reinicie o celular antes.</string>
+    <string name="youtube_sign_in_offline_message">Conecte-se à internet para concluir o login.</string>
+    <string name="youtube_problem_signed_out_title">Você não está conectado à sua conta</string>
+    <string name="youtube_problem_signed_out_message">Entre para ver o que há na sua conta do YouTube Music.</string>
+    <string name="youtube_account_section">Conta</string>
+    <string name="youtube_account_search_title">Conta do YouTube Music</string>
+    <string name="youtube_account_sign_in_subtitle">Veja suas playlists, curtidas, álbuns e recomendações</string>
+    <string name="youtube_account_expired">Sua sessão do YouTube expirou</string>
+    <string name="youtube_account_sign_in_again">Entrar de novo</string>
+    <string name="youtube_account_sign_in_again_subtitle">Suas playlists e recomendações voltam</string>
+    <string name="youtube_account_sign_out">Sair da conta</string>
+    <string name="youtube_account_sign_out_subtitle">Remove a conta deste celular</string>
+    <string name="youtube_account_sign_out_title">Sair da conta do YouTube Music?</string>
+    <string name="youtube_account_sign_out_message">Suas playlists e recomendações do YouTube vão desaparecer do PixelPlayer. As músicas salvas neste celular continuam aqui.</string>
+</resources>

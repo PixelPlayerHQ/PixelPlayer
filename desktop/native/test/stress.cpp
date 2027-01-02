@@ -54,13 +54,17 @@ class FakeOutput final : public Output {
     isRunning_ = true;
     thread_ = std::thread([this] {
       std::vector<float> buffer(4096);
+      // Some systems sleep up to 16 ms too long, which must not add up.
+      auto due = std::chrono::steady_clock::now();
       while (isRunning_) {
         const int frames = 1 + static_cast<int>(frames_++ % 2048);
         render_(context_, buffer.data(), frames);
         for (const float sample : buffer) {
           if (!std::isfinite(sample) || std::abs(sample) > 1.0001f) bad_++;
         }
-        std::this_thread::sleep_for(std::chrono::microseconds(isHasty_ ? 200 : frames * 1'000'000LL / rate_));
+        due += std::chrono::microseconds(isHasty_ ? 200 : frames * 1'000'000LL / rate_);
+        if (isHasty_) due = std::max(due, std::chrono::steady_clock::now());
+        std::this_thread::sleep_until(due);
       }
     });
     return true;

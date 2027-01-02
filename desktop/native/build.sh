@@ -296,7 +296,7 @@ run_desktop() {
     [[ -n ${DISPLAY:-} ]] || exec xvfb-run -a -s "-screen 0 1280x900x24" ./build.sh desktop
     # The services of the bus are started without these otherwise.
     export XDG_CURRENT_DESKTOP=GNOME
-    dbus-update-activation-environment DISPLAY XDG_CURRENT_DESKTOP
+    dbus-update-activation-environment DISPLAY XAUTHORITY XDG_CURRENT_DESKTOP
     openbox &
     trap "kill $!" EXIT
   fi

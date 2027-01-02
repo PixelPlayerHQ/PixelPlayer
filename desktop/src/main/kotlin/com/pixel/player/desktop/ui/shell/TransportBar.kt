@@ -41,6 +41,7 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.FadingCover
+import com.pixel.player.desktop.ui.components.FadingLabel
 import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.HeartButton
@@ -48,8 +49,7 @@ import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
-import com.pixel.player.desktop.ui.components.NameLabel
-import com.pixel.player.desktop.ui.components.PlayingTitle
+import com.pixel.player.desktop.ui.components.PlayingText
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
@@ -59,6 +59,7 @@ import com.pixel.player.desktop.ui.components.TransportSizes
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberSongDirection
 import com.pixel.player.desktop.ui.queue.rememberIsRound
 
 /** The player at the bottom of the library: song, transport in the middle of the window, audio. */
@@ -77,7 +78,7 @@ fun TransportBar(app: AppState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f)) { playback.current?.let { PlayingSong(app, it, playback.currentKey) } }
+        Box(Modifier.weight(1f)) { playback.current?.let { PlayingSong(app, it, playback) } }
         Column(
             Modifier.width(center),
             verticalArrangement = Arrangement.spacedBy(if (metrics.isNarrow || metrics.isShort) 3.dp else 7.dp),
@@ -90,7 +91,7 @@ fun TransportBar(app: AppState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PlayingSong(app: AppState, track: Track, songKey: Long?) {
+private fun PlayingSong(app: AppState, track: Track, playback: PlayerState) {
     val metrics = LocalMetrics.current
     val library by app.library.state.collectAsState()
     val isFavorite = track.id in library.favorites
@@ -98,20 +99,20 @@ private fun PlayingSong(app: AppState, track: Track, songKey: Long?) {
         horizontalArrangement = Arrangement.spacedBy(if (metrics.isNarrow) 8.dp else if (metrics.isMedium) 10.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CoverButton(app, track)
-        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            val title = if (metrics.isNarrow) Type.FooterTitle.copy(fontSize = 15.sp) else Type.FooterTitle
-            val artist = if (metrics.isNarrow) Type.FooterArtist.copy(fontSize = 13.sp) else Type.FooterArtist
-            PlayingTitle(track.title, songKey, app.clock, title, ColorRole.Ink.producer())
-            NameLabel(Strings.artist(track), artist, ColorRole.Text.producer())
-        }
+        CoverButton(app, track, rememberSongDirection(playback))
+        val title = if (metrics.isNarrow) Type.FooterTitle.copy(fontSize = 15.sp) else Type.FooterTitle
+        val artist = if (metrics.isNarrow) Type.FooterArtist.copy(fontSize = 13.sp) else Type.FooterArtist
+        PlayingText(
+            playback, app.clock, title, artist, ColorRole.Ink.producer(), ColorRole.Text.producer(),
+            Modifier.weight(1f, fill = false), distance = 5.dp,
+        )
         HeartButton(isFavorite, { app.toggleFavorite(track.id) })
     }
 }
 
 /** The cover of the playing song. It opens the full window player. */
 @Composable
-private fun CoverButton(app: AppState, track: Track) {
+private fun CoverButton(app: AppState, track: Track, direction: Int) {
     val metrics = LocalMetrics.current
     val side = metrics.footerCover
     val cover = app.coverOf(track)
@@ -132,7 +133,7 @@ private fun CoverButton(app: AppState, track: Track) {
             ),
         Alignment.Center,
     ) {
-        FadingCover(cover, side, radius, Modifier.size(side))
+        FadingCover(cover, side, radius, Modifier.size(side), direction = direction)
         if (isHovered) {
             Box(
                 Modifier.size(side).drawBehind {
@@ -249,7 +250,7 @@ fun QualityChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!isSmall) Icon(Glyph.Bars, 14.dp, color)
-        Label(text, if (LocalMetrics.current.isNarrow) Type.Quality.copy(fontSize = 11.5.sp) else Type.Quality, color)
+        FadingLabel(text, if (LocalMetrics.current.isNarrow) Type.Quality.copy(fontSize = 11.5.sp) else Type.Quality, color)
     }
 }
 

@@ -50,13 +50,13 @@ import com.pixel.player.desktop.ui.components.CoverPlace
 import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
-import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.Passage
-import com.pixel.player.desktop.ui.components.PlayingTitle
+import com.pixel.player.desktop.ui.components.PlayingText
 import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.lerp
+import com.pixel.player.desktop.ui.components.rememberSongDirection
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
@@ -77,7 +77,7 @@ fun SidePanel(app: AppState, tab: PanelTab, modifier: Modifier = Modifier) {
     val reading = remember { AnimatedFloat(if (tab == PanelTab.Lyrics) 1f else 0f) }
     LaunchedEffect(tab) { reading.animateTo(if (tab == PanelTab.Lyrics) 1f else 0f, Motion.move(190)) }
     Box(modifier.clip(RoundedCornerShape(metrics.corner)).drawBehind { drawRect(palette[ColorRole.Dock]) }) {
-        PanelArt(app, track, reading)
+        PanelArt(app, track, reading, rememberSongDirection(playback))
         Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
             Column(Modifier.fillMaxSize()) {
                 when (shown) {
@@ -116,7 +116,7 @@ private fun panelMotion(from: Dp) = SwapMotion(
 
 /** The cover of the playing song: at the top of the queue, and small beside the title over the lyrics. */
 @Composable
-private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
+private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat, direction: Int) {
     val metrics = LocalMetrics.current
     val palette = LocalPalette.current
     val cover = track?.let(app::coverOf)
@@ -139,6 +139,7 @@ private fun PanelArt(app: AppState, track: Track?, reading: AnimatedFloat) {
                 if (reading.value < 1f) drawRect(blend, size = size.copy(height = height.toPx()), alpha = 1f - reading.value)
             }
         },
+        direction,
     ) { size ->
         val side = (height * 0.88f).toPx()
         val queue = if (isRound) {
@@ -258,14 +259,13 @@ private fun PanelTitle(app: AppState, track: Track?, title: TextStyle, artistSiz
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        val playback by app.player.state.collectAsState()
+        Box(Modifier.weight(1f)) {
             if (track != null) {
-                val playback by app.player.state.collectAsState()
-                PlayingTitle(
-                    track.title, playback.currentKey, app.clock,
-                    title, ColorRole.Ink.producer(), rank = 1,
+                PlayingText(
+                    playback, app.clock, title, Type.FooterArtist.copy(fontSize = artistSize.value.sp),
+                    ColorRole.Ink.producer(), ColorRole.Text.producer(), rank = 1,
                 )
-                Label(Strings.artist(track), Type.FooterArtist.copy(fontSize = artistSize.value.sp), ColorRole.Text)
             }
         }
         IconButton(

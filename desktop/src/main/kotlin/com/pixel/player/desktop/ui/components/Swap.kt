@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -92,11 +93,19 @@ fun <T> Swap(
     val state = remember { SwapState(target, keyOf(target)) }
     state.show(target, keyOf(target), motion)
     LaunchedEffect(state.current) { state.run() }
-    Box(modifier) {
-        for (one in listOfNotNull(state.leaving, state.current)) key(one.key) {
-            val isLeaving = one !== state.current
-            Box((if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier).passing(one, isLeaving)) { content(one.value) }
-        }
+    Layout(
+        content = {
+            for (one in listOfNotNull(state.leaving, state.current)) key(one.key) {
+                val isLeaving = one !== state.current
+                Box((if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier).passing(one, isLeaving)) { content(one.value) }
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        // What is beside it gets its place for the new one at once.
+        val placeables = measurables.map { it.measure(constraints) }
+        val current = placeables.last()
+        layout(current.width, current.height) { placeables.forEach { it.place(0, 0) } }
     }
 }
 

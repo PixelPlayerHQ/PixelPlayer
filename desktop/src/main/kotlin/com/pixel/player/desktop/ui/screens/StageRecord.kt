@@ -1,6 +1,5 @@
 package com.pixel.player.desktop.ui.screens
 
-import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.PlayerState
 import com.pixel.player.desktop.player.RepeatMode
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
@@ -58,10 +57,9 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.HeartButton
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
-import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.PlacedCover
-import com.pixel.player.desktop.ui.components.PlayingTitle
+import com.pixel.player.desktop.ui.components.PlayingText
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
@@ -70,12 +68,15 @@ import com.pixel.player.desktop.ui.components.TransportGroup
 import com.pixel.player.desktop.ui.components.TransportSizes
 import com.pixel.player.desktop.ui.components.lerp
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.rememberSongDirection
 import com.pixel.player.desktop.ui.shell.QualityChip
 import com.pixel.player.desktop.ui.shell.footerCover
 import com.pixel.player.desktop.ui.shell.footerCoverRadius
 import com.pixel.player.desktop.ui.songMenu
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 
 /** The left half: the cover, which melts into the hero colour or lies on a cookie, and every control. */
 @Composable
@@ -87,11 +88,16 @@ internal fun StageRecord(app: AppState, playback: PlayerState, sizes: StageSizes
     // There from the first frame on, as it comes out of the footer.
     val sleeves = remember(app) { SleeveFade(Sleeve(coverId, coverId?.let(app::knownRoundCover) == true)) }
     val start = footerCoverRadius(sizes.metrics.footerCover, sleeves.now.isRound)
-    LaunchedEffect(coverId, track == null) { sleeves.show(app, coverId, side) }
+    val direction = rememberSongDirection(playback)
+    LaunchedEffect(coverId, track == null) { sleeves.show(app, coverId, side, direction) }
     Layout(
         content = {
             for (sleeve in listOfNotNull(sleeves.before, sleeves.now)) key(sleeve) {
-                val fade = Modifier.graphicsLayer { alpha = sleeves.alphaOf(sleeve) }
+                // Square ones reach both edges of their side, which they must not leave.
+                val fade = Modifier.graphicsLayer {
+                    alpha = sleeves.alphaOf(sleeve)
+                    if (sleeve.isRound) translationX = 12.dp.toPx() * sleeves.shiftOf(sleeve)
+                }
                 if (sleeve.isRound) {
                     RoundSleeve(sleeve.coverId, sizes, door, fade.layoutId(Part.Round))
                 } else {
@@ -153,31 +159,42 @@ private class SleeveFade(first: Sleeve) {
         private set
     var now: Sleeve by mutableStateOf(first)
         private set
-    private var fraction by mutableFloatStateOf(1f)
+    private val light = AnimatedFloat(1f)
+    private val way = AnimatedFloat(1f)
+    private var direction = 0
 
-    suspend fun show(app: AppState, coverId: Long?, sidePx: Int) {
+    suspend fun show(app: AppState, coverId: Long?, sidePx: Int, direction: Int) {
         val isRound = coverId != null && app.isRoundCover(coverId)
         if (now.coverId == coverId) {
             if (now.isRound != isRound) now = Sleeve(coverId, isRound)
             before = null
-            fraction = 1f
+            light.snapTo(1f)
+            way.snapTo(1f)
             return
         }
         // Only to have it in memory: the composable takes its own hold of it.
         if (coverId != null) app.covers.load(coverId, sidePx)?.let(app.covers::release)
         before = now
-        fraction = 0f
+        this.direction = direction
+        light.snapTo(0f)
+        way.snapTo(0f)
         now = Sleeve(coverId, isRound)
-        animate(fraction, 1f, animationSpec = Motion.fade(165)) { value, _ -> fraction = value }
+        coroutineScope {
+            launch { way.animateTo(1f, Motion.move(185)) }
+            light.animateTo(1f, Motion.fade(165))
+        }
         before = null
     }
 
     /** A square cover hides the one before, so that one only has to go when a round one comes. */
     fun alphaOf(sleeve: Sleeve): Float = when {
-        sleeve === now -> fraction
-        now.isRound -> 1f - fraction
+        sleeve === now -> light.value
+        now.isRound -> 1f - light.value
         else -> 1f
     }
+
+    /** From its place to the side that it goes to or comes from, as a part of the whole way. */
+    fun shiftOf(sleeve: Sleeve): Float = direction * if (sleeve === now) 1f - way.value else -way.value
 }
 
 /** Square and as large as its side, melting into the hero colour. */
@@ -251,7 +268,7 @@ private fun RoundSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, modi
 private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
     val track = playback.current
     Column(modifier) {
-        Identity(app, track, playback.currentKey, sizes)
+        Identity(app, track, playback, sizes)
         if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight))
         Transport(app, playback, sizes, Modifier.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
     }
@@ -273,7 +290,7 @@ private fun Progress(app: AppState, track: Track, isPlaying: Boolean) {
 }
 
 @Composable
-private fun Identity(app: AppState, track: Track?, songKey: Long?, sizes: StageSizes) {
+private fun Identity(app: AppState, track: Track?, playback: PlayerState, sizes: StageSizes) {
     val text = ColorRole.StageText.producer()
     val action = if (sizes.isShort) 40.dp else 48.dp
     Row(
@@ -283,10 +300,7 @@ private fun Identity(app: AppState, track: Track?, songKey: Long?, sizes: StageS
     ) {
         val title = Type.SongTitle.copy(fontSize = (sizes.width.value * 0.028f).coerceIn(26f, 52f).sp)
         val artist = Type.FooterArtist.copy(fontSize = (sizes.width.value * 0.0163f).coerceIn(18f, 28f).sp)
-        Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
-            PlayingTitle(track?.title ?: Strings.NothingPlaying, songKey, app.clock, title, text)
-            NameLabel(track?.let(Strings::artist).orEmpty(), artist, text)
-        }
+        PlayingText(playback, app.clock, title, artist, text, text, Modifier.weight(1f), gap = 5.dp)
         if (track == null) return@Row
         val library by app.library.state.collectAsState()
         val isFavorite = track.id in library.favorites

@@ -69,10 +69,7 @@ val Strips = listOf(
         settle()
         click(340, 180)
     }) { app.back() },
-    Strip("queue-next", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6) {
-        app.player.next()
-        app.player.togglePlay()
-    },
+    Strip("queue-next", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6) { next() },
     Strip("queue-remove", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6) { app.player.removeFromQueue(setOf(2)) },
     Strip("sort", Whole, stepMs = 24, count = 6, columns = 3) { click(510, 160) },
     Strip("album-open", Well, stepMs = 24, count = 16, columns = 4, arrange = {
@@ -88,6 +85,9 @@ val Strips = listOf(
     Strip("now-open", Whole, stepMs = 24, count = 16, columns = 4) { click(53, 770) },
     Strip("now-back", Whole, stepMs = 24, count = 16, columns = 4, arrange = { click(53, 770) }) { app.restore() },
     Strip("now-open-round", Whole, stepMs = 24, count = 16, columns = 4, playsBoutIt = true) { click(53, 770) },
+    Strip("song-next", Rect(0f, 720f, 1280f, 820f), stepMs = 24, count = 12, columns = 2) { next() },
+    Strip("song-stage", Whole, stepMs = 24, count = 12, columns = 4, arrange = { app.openNowPlaying() }) { next() },
+    Strip("song-stage-round", Whole, stepMs = 24, count = 12, columns = 4, playsBoutIt = true, arrange = { app.openNowPlaying() }) { next() },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 
@@ -97,6 +97,11 @@ private fun Stage.down(x: Int, y: Int) {
 }
 
 private fun Stage.up(x: Int, y: Int) = pointer(PointerEventType.Release, x, y, PointerButton.Primary)
+
+private fun Stage.next() {
+    app.player.next()
+    app.player.togglePlay()
+}
 
 /** Without the side panel. */
 internal fun Stage.openWide(screen: Screen) {

@@ -1,6 +1,5 @@
 package com.pixel.player.desktop.ui.components
 
-import androidx.compose.animation.core.animate
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -8,7 +7,6 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,12 +35,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.rememberCover
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Palette
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
 import org.jetbrains.skia.FilterTileMode
@@ -117,7 +118,13 @@ private const val HOVER_LINE_ALPHA = 0.4f
 
 /** Where in its element a cover is drawn, in pixels, and which part of it. */
 @Immutable
-data class CoverPlace(val bounds: Rect, val radius: Float, val crop: BiasAlignment = CenterCrop)
+data class CoverPlace(
+    val bounds: Rect,
+    val radius: Float,
+    val crop: BiasAlignment = CenterCrop,
+    /** How far the picture is moved to the right within its bounds. */
+    val shift: Float = 0f,
+)
 
 /** On the way between two places the picture keeps its proportions, and only its crop changes. */
 fun lerp(from: CoverPlace, to: CoverPlace, fraction: Float) = CoverPlace(
@@ -137,17 +144,21 @@ fun FadingCover(
     radius: Dp,
     modifier: Modifier = Modifier,
     crop: BiasAlignment = CenterCrop,
-) = FadingCover(trackId, side, modifier) { size -> CoverPlace(Rect(Offset.Zero, size), radius.toPx(), crop) }
+    direction: Int = 0,
+) = FadingCover(trackId, side, modifier, direction) { size -> CoverPlace(Rect(Offset.Zero, size), radius.toPx(), crop) }
 
-/** A [FadingCover] that [place] puts somewhere in the element. Read when it draws. */
+/**
+ * A [FadingCover] that [place] puts somewhere in the element. Read when it draws. The next picture
+ * comes from the right with a [direction] of 1 and from the left with -1.
+ */
 @Composable
-fun FadingCover(trackId: Long?, side: Dp, modifier: Modifier = Modifier, place: Density.(size: Size) -> CoverPlace) {
+fun FadingCover(trackId: Long?, side: Dp, modifier: Modifier = Modifier, direction: Int = 0, place: Density.(size: Size) -> CoverPlace) {
     val covers = LocalCovers.current
     val palette = LocalPalette.current
     val sizePx = with(LocalDensity.current) { side.toPx().roundToInt() }
     val fade = remember(covers) { CoverFade(covers, trackId, trackId?.let { covers.cached(it, sizePx) }) }
     LaunchedEffect(fade, trackId, sizePx) {
-        fade.show(trackId, trackId?.let { covers.cached(it, sizePx) ?: covers.load(it, sizePx) })
+        fade.show(trackId, trackId?.let { covers.cached(it, sizePx) ?: covers.load(it, sizePx) }, direction)
     }
     val before = remember { CoverBrush() }
     val now = remember { CoverBrush() }
@@ -156,16 +167,17 @@ fun FadingCover(trackId: Long?, side: Dp, modifier: Modifier = Modifier, place: 
             val to = place(size)
             val area = to.bounds
             val corner = CornerRadius(to.radius.coerceAtMost(area.minDimension / 2))
-            val fraction = fade.fraction
+            val fraction = fade.light.value
+            val travel = fade.direction * (if (side <= COMPACT) 5.dp else 12.dp).toPx()
             if (fraction < 1f) {
-                val brush = before.of(fade.before, to)
+                val brush = before.of(fade.before, to.copy(shift = -travel * fade.way.value))
                 if (brush != null) {
                     drawRoundRect(brush, area.topLeft, area.size, corner)
                 } else {
                     drawMissing(palette, corner, isEmpty = true, area = area)
                 }
             }
-            val brush = now.of(fade.now, to)
+            val brush = now.of(fade.now, if (fade.way.value < 1f) to.copy(shift = travel * (1f - fade.way.value)) else to)
             if (brush != null) {
                 drawRoundRect(brush, area.topLeft, area.size, corner, alpha = fraction)
             } else {
@@ -214,10 +226,10 @@ internal class CoverBrush {
     private var brush: ShaderBrush? = null
 
     fun of(bitmap: ImageBitmap?, place: CoverPlace): ShaderBrush? {
-        if (bitmap !== this.bitmap || place.bounds != this.place?.bounds || place.crop != this.place?.crop) {
+        if (bitmap !== this.bitmap || place.bounds != this.place?.bounds || place.crop != this.place?.crop || place.shift != this.place?.shift) {
             this.bitmap = bitmap
             this.place = place
-            brush = bitmap?.toBrush(place.bounds.size, place.crop, place.bounds.topLeft)
+            brush = bitmap?.toBrush(place.bounds.size, place.crop, place.bounds.topLeft + Offset(place.shift, 0f))
         }
         return brush
     }
@@ -228,14 +240,18 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
         private set
     var now: ImageBitmap? by mutableStateOf(initial)
         private set
-    var fraction by mutableFloatStateOf(1f)
+
+    /** The next picture over the one before, and how far both have moved. */
+    val light = AnimatedFloat(1f)
+    val way = AnimatedFloat(1f)
+    var direction = 0
         private set
 
     /** False until the first picture was looked for, so that the glyph doesn't flash up. */
     var isSettled by mutableStateOf(initial != null || trackId == null)
         private set
 
-    suspend fun show(next: Long?, bitmap: ImageBitmap?) {
+    suspend fun show(next: Long?, bitmap: ImageBitmap?, direction: Int) {
         val isSameSong = next == trackId
         trackId = next
         if (bitmap === now) {
@@ -246,16 +262,22 @@ private class CoverFade(private val covers: Covers, private var trackId: Long?, 
         if (isSameSong) {
             now?.let(covers::release)
             now = bitmap
-            fraction = 1f
+            light.snapTo(1f)
+            way.snapTo(1f)
             isSettled = true
             return
         }
         before?.let(covers::release)
         before = now
-        fraction = 0f
+        this.direction = direction
+        light.snapTo(0f)
+        way.snapTo(0f)
         now = bitmap
         isSettled = true
-        animate(0f, 1f, animationSpec = Motion.fade(165)) { value, _ -> fraction = value }
+        coroutineScope {
+            launch { way.animateTo(1f, Motion.move(185)) }
+            light.animateTo(1f, Motion.fade(165))
+        }
         before?.let(covers::release)
         before = null
     }
@@ -301,6 +323,9 @@ internal fun DrawScope.drawMissing(
         )
     }
 }
+
+/** Small pictures don't move as far. */
+private val COMPACT = 70.dp
 
 /** From here on the disc of a missing cover takes up less of it. */
 private val LARGE_MISSING = 90.dp

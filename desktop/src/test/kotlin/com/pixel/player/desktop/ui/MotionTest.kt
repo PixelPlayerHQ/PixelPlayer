@@ -74,7 +74,7 @@ class MotionTest {
 
     private fun everythingRests() = Stage(1280, 820, isDark = true).use { stage ->
         stage.settle()
-        assertWithMessage("rests while a song plays").that(stage.rests()).isFalse()
+        if (!Motion.isReduced) assertWithMessage("rests while a song plays").that(stage.rests()).isFalse()
         stage.app.togglePlay()
         for (step in steps) {
             step.act(stage)

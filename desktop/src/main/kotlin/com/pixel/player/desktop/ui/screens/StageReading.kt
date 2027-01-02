@@ -62,12 +62,16 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
     val fitting = remember { arrayOf(PanelTab.Lyrics) }
     if (!lyrics.isLoading) fitting[0] = if (lyrics.isEmpty) PanelTab.Queue else PanelTab.Lyrics
     val tab = app.nowPlayingTab ?: fitting[0]
+    // Nothing says that there are none while the lines of the song before go.
+    val held = remember { arrayOf(lyrics) }
+    if (app.nowPlayingTab != null || !lyrics.isLoading && !lyrics.isEmpty) held[0] = lyrics
+    val lines = held[0]
     Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage], alpha = door.pane.value) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
         Header(app, playback, tab, sizes, Modifier.arriving(door.header))
         Box(Modifier.weight(1f).fillMaxWidth().arriving(door.words, door.rise)) {
             Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
                 when (shown) {
-                    PanelTab.Lyrics -> LyricsView(app, lyrics, remember(sizes) { lyricsStyle(sizes) })
+                    PanelTab.Lyrics -> LyricsView(app, lines, remember(sizes) { lyricsStyle(sizes) })
                     PanelTab.Queue -> StageQueue(app, sizes)
                 }
             }

@@ -4,7 +4,8 @@
 #   native/build.sh                  the library, in native/build/lib
 #   native/build.sh trial            what Trial.kt needs on Linux and Windows, in native/build/trial
 #   native/build.sh stress <thread|address>   the stress program with that sanitizer, and runs it
-#   native/build.sh systems          asks the library for everything it does through the system. Opens no dialog
+#   native/build.sh systems          asks the library for what it does through the system: HTTP, files, secrets, sound
+#   native/build.sh systems dialogs  opens its dialogs, takes pictures of them and answers them. Only for the CI
 #   native/build.sh uploads          compares the uploads of graphics.mm with those of Metal (macOS)
 # Does nothing that is already done.
 #
@@ -105,6 +106,13 @@ download() {
   fi
 }
 
+# unpack <archive> <folder>. Without naming a path to tar, which takes the D: of one for a computer.
+unpack() {
+  rm -rf "$2"
+  mkdir -p "$2"
+  (cd "$2" && tar xJ --strip-components 1) <"$BUILD/downloads/$1"
+}
+
 # macOS has it. Elsewhere it is not certain to be there.
 build_zlib() {
   [[ $SYSTEM == macos ]] && return
@@ -113,8 +121,7 @@ build_zlib() {
   [[ -f $BUILD/zlib/stamp && $(<"$BUILD/zlib/stamp") == "$stamp" ]] && return
   download "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.xz" "zlib-$ZLIB_VERSION.tar.xz" "$ZLIB_SHA256"
   rm -rf "$BUILD/zlib"
-  mkdir -p "$BUILD/zlib/src"
-  tar xJf "$BUILD/downloads/zlib-$ZLIB_VERSION.tar.xz" -C "$BUILD/zlib/src" --strip-components 1
+  unpack "zlib-$ZLIB_VERSION.tar.xz" "$BUILD/zlib/src"
   local part objects=()
   # Without its functions for files of its own, which begin with gz.
   for part in adler32 crc32 deflate inffast inflate inftrees trees uncompr zutil; do
@@ -131,9 +138,8 @@ build_ffmpeg() {
   local stamp="$FFMPEG_VERSION $FFMPEG_SHA256 ${TARGET[*]} ${FFMPEG_OPTIONS[*]}"
   [[ -f $BUILD/ffmpeg/stamp && $(<"$BUILD/ffmpeg/stamp") == "$stamp" ]] && return
   download "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION.tar.xz" "$FFMPEG_SHA256"
-  rm -rf "$BUILD/ffmpeg" "$BUILD/ffmpeg-src"
-  mkdir -p "$BUILD/ffmpeg-src"
-  tar xJf "$BUILD/downloads/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$BUILD/ffmpeg-src" --strip-components 1
+  rm -rf "$BUILD/ffmpeg"
+  unpack "ffmpeg-$FFMPEG_VERSION.tar.xz" "$BUILD/ffmpeg-src"
   local compile="${TARGET[*]}" link="${TARGET[*]}" options=()
   if [[ $SYSTEM != macos ]]; then
     compile+=" -I$BUILD/zlib"
@@ -195,40 +201,68 @@ build_engine() {
       newest=$(objdump -T "$library.part" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)
       if [[ $(printf '%s\n' "$newest" GLIBC_2.35 | sort -V | tail -n 1) != GLIBC_2.35 ]]; then
         echo "$LIBRARY needs $newest, which Ubuntu 22.04 does not have. Build it there" >&2
-        [[ -z ${CI:-} ]] || exit 1
+        [[ -z ${GITHUB_ACTIONS:-} ]] || exit 1
       fi
       ;;
   esac
   mv "$library.part" "$library"
 }
 
-# The songs are short and made up, one of them is broken. They play from files and from a server.
+# The songs are short and made up, one of them is broken.
+SONGS=$BUILD/songs
+make_songs() {
+  [[ -d $SONGS ]] && return
+  mkdir -p "$SONGS.part"
+  local input=(-v error -f lavfi -i "sine=frequency=300:sample_rate=44100:duration=4")
+  ffmpeg "${input[@]}" -ac 2 "$SONGS.part/a.flac"
+  ffmpeg "${input[@]}" -b:a 128k "$SONGS.part/b.mp3"
+  ffmpeg "${input[@]}" -ar 48000 -b:a 96k "$SONGS.part/c.opus"
+  ffmpeg "${input[@]}" -ar 96000 -c:a pcm_s24le "$SONGS.part/d.wav"
+  ffmpeg "${input[@]}" -c:a aac "$SONGS.part/e.m4a"
+  ffmpeg "${input[@]}" -af aloop=loop=14:size=176400 "$SONGS.part/g.flac"
+  echo broken >"$SONGS.part/f.flac"
+  mv "$SONGS.part" "$SONGS"
+}
+
+# The machines of the CI have no sound card, and a sound server only if it is started.
+start_sound_server() {
+  [[ $SYSTEM == linux && -n ${GITHUB_ACTIONS:-} ]] || return 0
+  pactl info >/dev/null 2>&1 || pulseaudio --start --exit-idle-time=-1
+  pactl info | grep '^Server Name' || true
+}
+
+# They play from files and from a server.
 run_stress() {
   local out=$BUILD/stress-$1 sanitizer=(-fsanitize="$1" -fno-omit-frame-pointer)
   compile "$out" -O1 "${sanitizer[@]}"
   clang++ "${TARGET[@]}" "${FLAGS[@]}" -std=c++17 -g -O1 "${sanitizer[@]}" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp test/$SYSTEM/devices.cpp \
     "$out"/*.o "${LIBRARIES[@]}" "${LINK[@]}" -o "$out/stress.exe"
-  local songs=$BUILD/stress-songs
-  if [[ ! -d $songs ]]; then
-    mkdir -p "$songs"
-    local input=(-v error -f lavfi -i "sine=frequency=300:sample_rate=44100:duration=4")
-    ffmpeg "${input[@]}" -ac 2 "$songs/a.flac"
-    ffmpeg "${input[@]}" -b:a 128k "$songs/b.mp3"
-    ffmpeg "${input[@]}" -ar 48000 -b:a 96k "$songs/c.opus"
-    ffmpeg "${input[@]}" -ar 96000 -c:a pcm_s24le "$songs/d.wav"
-    ffmpeg "${input[@]}" -c:a aac "$songs/e.m4a"
-    echo broken >"$songs/f.flac"
-  fi
+  make_songs
+  start_sound_server
   local python=python3
   command -v python3 >/dev/null || python=python
-  exec 3< <(exec $python test/server.py "$songs")
+  exec 3< <(exec $python test/server.py "$SONGS")
   local server=$! port
   trap "kill $server" EXIT
   read -r port <&3
   port=${port%$'\r'}
-  # Windows looks here for the library of the sanitizer.
-  [[ $SYSTEM == windows ]] && PATH="$(cygpath -u "$(clang --print-resource-dir)")/lib/windows:$PATH"
-  "$out/stress.exe" "$songs"/* "http://127.0.0.1:$port"/{f.flac,b.mp3,c.opus,d.wav,e.m4a,a.flac}
+  if [[ $SYSTEM == windows ]]; then
+    # Windows looks here for the library of the sanitizer.
+    PATH="$(cygpath -u "$(clang --print-resource-dir)")/lib/windows:$PATH"
+  elif [[ $SYSTEM == linux ]]; then
+    # These are not built with the sanitizer, so it doesn't see what they lock.
+    printf 'race:%s\n' libpulse libcurl libgio libglib >"$out/suppressions"
+    export TSAN_OPTIONS=suppressions=$out/suppressions
+  fi
+  "$out/stress.exe" "$SONGS"/{a.flac,b.mp3,c.opus,d.wav,e.m4a,f.flac} "http://127.0.0.1:$port"/{f.flac,b.mp3,c.opus,d.wav,e.m4a,a.flac}
+}
+
+run_systems() {
+  build_engine
+  make_songs
+  start_sound_server
+  local java=${JAVA_HOME:+$JAVA_HOME/bin/}java
+  "$java" --enable-native-access=ALL-UNNAMED -Dstdout.encoding=UTF-8 test/systems/com/pixel/player/desktop/Systems.java "$BUILD/lib/$LIBRARY" "$SONGS" ${1:+"$BUILD/dialogs"}
 }
 
 download "https://raw.githubusercontent.com/mackron/miniaudio/$MINIAUDIO_VERSION/miniaudio.h" \
@@ -238,9 +272,10 @@ build_ffmpeg
 case ${1:-library} in
   library) build_engine ;;
   stress) run_stress "$2" ;;
+  systems) run_systems "${2:-}" ;;
   uploads)
     clang++ "${TARGET[@]}" -std=c++17 -fobjc-arc -O1 -Isrc/macos -isystem "$JNI" -isystem "$JNI/darwin" test/macos/uploads.mm "${LINK[@]}" -o "$BUILD/uploads"
     "$BUILD/uploads"
     ;;
-  *) echo "usage: $0 [trial | stress thread|address | systems | uploads]" >&2; exit 2 ;;
+  *) echo "usage: $0 [trial | stress thread|address | systems [dialogs] | uploads]" >&2; exit 2 ;;
 esac

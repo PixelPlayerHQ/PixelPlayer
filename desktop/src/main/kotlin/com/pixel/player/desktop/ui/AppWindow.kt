@@ -7,7 +7,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -17,9 +19,12 @@ import androidx.compose.ui.window.WindowPlacement
 import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
+import com.pixel.player.desktop.StartTrace
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.WindowMetrics
+import com.pixel.player.desktop.ui.components.LocalSystemLayers
+import com.pixel.player.desktop.ui.components.SystemLayers
 import dev.nucleusframework.application.DecoratedWindow
 import dev.nucleusframework.application.NucleusApplicationScope
 import dev.nucleusframework.window.DecoratedWindowScope
@@ -28,6 +33,7 @@ import dev.nucleusframework.window.WindowAppearance
 import dev.nucleusframework.window.WindowAppearanceMode
 import dev.nucleusframework.window.WindowBackground
 import dev.nucleusframework.window.WindowScaffold
+import dev.nucleusframework.window.tao.LocalTaoWindow
 import dev.nucleusframework.window.tao.TaoMonitors
 import dev.nucleusframework.window.windowDragArea
 
@@ -75,6 +81,12 @@ fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
 
 @Composable
 private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColors) {
+    LaunchedEffect(Unit) {
+        StartTrace.mark("composition")
+        // The next frame begins when this one is on the screen.
+        repeat(2) { withFrameNanos {} }
+        StartTrace.mark("frame")
+    }
     WindowBackground(colors[ColorRole.Shell])
     WindowAppearance(if (colors.isDark) WindowAppearanceMode.Dark else WindowAppearanceMode.Light)
     AppTheme(app, colors) {
@@ -83,7 +95,13 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
             titleBar = { Spacer(Modifier.fillMaxWidth().height(titleBarHeight(app))) },
             titleBarPlacement = TitleBarPlacement.Overlay(passThroughToContent = true),
         ) {
-            CompositionLocalProvider(LocalWindowDrag provides Modifier.windowDragArea()) { AppContent(app) }
+            val window = checkNotNull(LocalTaoWindow.current) { "Not in a window" }
+            val scope = rememberCoroutineScope()
+            val layers = remember(window, app) { SystemLayers(window.nativeHandle, scope, app::hasOverlay) }
+            CompositionLocalProvider(
+                LocalWindowDrag provides Modifier.windowDragArea(),
+                LocalSystemLayers provides layers,
+            ) { AppContent(app) }
         }
     }
 }

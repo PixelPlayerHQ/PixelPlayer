@@ -176,8 +176,9 @@ private fun Progress(app: AppState, playback: PlayerState) {
         horizontalArrangement = Arrangement.spacedBy(if (metrics.isNarrow) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TimeLabel(app.clock, Type.SmallTime, text, timeWidth, isEndAligned = true)
-        SeekBar(app.clock, duration, playback.isPlaying, ColorRole.Primary.producer(), Modifier.weight(1f))
+        val background = ColorRole.Shell.producer()
+        TimeLabel(app.clock, Type.SmallTime, text, background, timeWidth, isEndAligned = true)
+        SeekBar(app.clock, duration, playback.isPlaying, ColorRole.Primary.producer(), background, Modifier.weight(1f))
         Label(Strings.time(duration), Type.SmallTime, text, Modifier.width(timeWidth))
     }
 }

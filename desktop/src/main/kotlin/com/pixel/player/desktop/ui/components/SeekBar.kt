@@ -47,6 +47,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -62,6 +63,8 @@ import androidx.compose.ui.unit.offset
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.PlaybackClock
 import com.pixel.player.desktop.ui.Strings
+import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 import org.jetbrains.skia.FilterMipmap
 import org.jetbrains.skia.FilterMode
@@ -80,13 +83,17 @@ data class SeekBarSize(
     val waveScale: Float = 1f,
 )
 
-/** The wavy progress bar. The wave moves only while [isPlaying]; paused, the played part is straight. */
+/**
+ * The wavy progress bar. The wave moves only while [isPlaying]; paused, the played part is straight.
+ * [background] is the plain colour behind it.
+ */
 @Composable
 fun SeekBar(
     clock: PlaybackClock,
     durationMs: Long,
     isPlaying: Boolean,
     color: ColorProducer,
+    background: ColorProducer,
     modifier: Modifier = Modifier,
     size: SeekBarSize = SeekBarSize(),
 ) {
@@ -99,13 +106,22 @@ fun SeekBar(
         if (isHovered || isDragged) size.hoveredThumb else size.thumb,
         Motion.tween(Motion.THUMB),
     )
+    val outset = with(LocalDensity.current) { ceil(size.thumb.toPx() / 2).toInt() }
+    val handover = rememberHandover(
+        clock,
+        look = {
+            val isAtRest = !isHovered && !isDragged && thumb.value == size.thumb &&
+                !(isFocused && inputMode.inputMode == InputMode.Keyboard)
+            if (isPlaying && clock.isRunning && durationMs > 0 && isAtRest) SteadyLook(background(), color(), durationMs) else null
+        },
+    ) { look -> showPlaying(clock, durationMs, size, look, outset) }
     Spacer(
         modifier
             .height(size.height)
             .semantics {
                 contentDescription = Strings.Seek
                 // Read without observing: the position changes with every frame.
-                val position = Snapshot.withoutReadObservation { clock.positionMs }
+                val position = Snapshot.withoutReadObservation { clock.now() }
                 stateDescription = Strings.position(position, durationMs)
                 progressBarRangeInfo = ProgressBarRangeInfo(
                     position.toFloat().coerceAtMost(durationMs.toFloat()),
@@ -127,6 +143,7 @@ fun SeekBar(
                 true
             }
             .ownLayer(horizontal = size.hoveredThumb / 2 + FOCUS_ROOM, vertical = FOCUS_ROOM)
+            .then(handover.modifier(outset))
             .hoverable(interactions)
             .focusable(interactionSource = interactions)
             .pointerInput(clock, durationMs) {
@@ -147,9 +164,7 @@ fun SeekBar(
             }
             .drawWithCache {
                 val wavelength = WAVELENGTH.toPx()
-                // As odd or even as the element, so that the picture lies on whole pixels in its middle.
-                val waveHeight = (((WAVE_HEIGHT + WAVE_STROKE).toPx() * size.waveScale).roundToInt() + 2)
-                    .let { if ((this.size.height.roundToInt() - it) % 2 == 0) it else it + 1 }
+                val waveHeight = waveHeight(this.size.height, size.waveScale)
                 val wave = waveBrush(wavelength, waveHeight, WAVE_STROKE.toPx(), size.waveScale)
                 var waveTint = color()
                 var waveFilter = ColorFilter.tint(waveTint)
@@ -162,7 +177,9 @@ fun SeekBar(
                 val dot = END_DOT.toPx() / 2
                 onDrawBehind {
                     val tint = color()
-                    val played = if (durationMs > 0) end * (clock.positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
+                    // Under a layer this must not draw again for the song.
+                    val position = if (handover.isOver) Snapshot.withoutReadObservation { clock.positionMs } else clock.positionMs
+                    val played = if (durationMs > 0) end * (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
                     val remaining = (played + gap).coerceAtMost(end)
                     drawRoundRect(
                         tint,
@@ -177,7 +194,7 @@ fun SeekBar(
                             waveTint = tint
                             waveFilter = ColorFilter.tint(tint)
                         }
-                        val shift = clock.wave * wavelength
+                        val shift = (if (handover.isOver) Snapshot.withoutReadObservation { clock.wave } else clock.wave) * wavelength
                         translate(-shift, middle - waveHeight / 2f) {
                             drawRect(wave, Offset(shift, 0f), Size(played, waveHeight.toFloat()), colorFilter = waveFilter)
                         }
@@ -193,6 +210,72 @@ fun SeekBar(
             },
     )
 }
+
+/** The same picture as above in layers, which the window server moves to the end of the song by itself. */
+private suspend fun LayerScope.showPlaying(clock: PlaybackClock, durationMs: Long, sizes: SeekBarSize, look: SteadyLook, outset: Int) {
+    val end = size.width - outset * 2
+    val middle = size.height / 2
+    val dot = END_DOT.toPx() / 2
+    base(look.background) { drawCircle(look.color, dot, Offset(outset + end - 1.dp.toPx() - dot, middle)) }
+
+    val remaining = child(0)
+    val trackHeight = sizes.track.toPx()
+    val cap = ceil(trackHeight / 2).toInt()
+    image(remaining, cap * 2 + 1, trackHeight.roundToInt(), cap) {
+        drawRoundRect(look.color, cornerRadius = CornerRadius(trackHeight / 2), alpha = REMAINING_ALPHA)
+    }
+
+    val played = child(1, clips = true)
+    val wave = child(2, parent = 1)
+    val wavelength = WAVELENGTH.toPx()
+    val waveHeight = waveHeight(size.height, sizes.waveScale)
+    val waveWidth = ceil(end + wavelength).toInt()
+    image(wave, waveWidth, waveHeight) {
+        drawRect(waveBrush(wavelength, waveHeight, WAVE_STROKE.toPx(), sizes.waveScale), colorFilter = ColorFilter.tint(look.color))
+    }
+
+    val thumb = child(3)
+    val radius = sizes.thumb.toPx() / 2
+    val thumbSide = ceil(radius).toInt() * 2 + 2
+    image(thumb, thumbSide, thumbSide) { drawCircle(look.color, radius) }
+
+    while (true) {
+        val position = clock.now()
+        val startedAt = System.nanoTime()
+        fun expected() = position + (System.nanoTime() - startedAt) / 1_000_000
+        LayerBridge.update {
+            val x = end * (position.toFloat() / durationMs).coerceIn(0f, 1f)
+            val seconds = (durationMs - position) / 1000.0
+            val shift = clock.waveNow()
+            val rest = (x + TRACK_GAP.toPx()).coerceAtMost(end)
+            // It ends where the gap before it reaches the end of the bar.
+            val restSeconds = seconds * (end - rest) / (end - x).coerceAtLeast(1f)
+            LayerBridge.place(
+                remaining, outset + rest, middle - trackHeight / 2, end - rest, trackHeight, outset + end, 0f, restSeconds, 0.0, false,
+            )
+            LayerBridge.place(
+                played, outset.toFloat(), middle - waveHeight / 2f, x, waveHeight.toFloat(), outset.toFloat(), end, seconds, 0.0, false,
+            )
+            val waveSeconds = if (Motion.isReduced) 0.0 else Motion.WAVE / 1000.0
+            val from = if (Motion.isReduced) -shift * wavelength else 0f
+            val to = if (Motion.isReduced) from else -wavelength
+            LayerBridge.place(
+                wave, from, 0f, waveWidth.toFloat(), waveHeight.toFloat(), to, waveWidth.toFloat(), waveSeconds, shift * waveSeconds, true,
+            )
+            LayerBridge.place(
+                thumb, outset + x - thumbSide / 2f, middle - thumbSide / 2f, thumbSide.toFloat(), thumbSide.toFloat(),
+                outset + end - thumbSide / 2f, thumbSide.toFloat(), seconds, 0.0, false,
+            )
+        }
+        // The song may also jump from outside, or wait for a slow drive.
+        do clock.awaitSeek(CHECK_MS) while (abs(clock.now() - expected()) < MAX_DRIFT_MS)
+    }
+}
+
+/** As odd or even as the element, so that the picture lies on whole pixels in its middle. */
+private fun Density.waveHeight(elementHeight: Float, scale: Float): Int =
+    (((WAVE_HEIGHT + WAVE_STROKE).toPx() * scale).roundToInt() + 2)
+        .let { if ((elementHeight.roundToInt() - it) % 2 == 0) it else it + 1 }
 
 /**
  * A clipped layer that is this much larger than the element. The window repaints only the layers
@@ -245,6 +328,8 @@ private fun wavePath(wavelength: Float) = Path().apply {
 }
 
 const val SEEK_STEP_MS = 5_000L
+private const val CHECK_MS = 1_000L
+private const val MAX_DRIFT_MS = 150L
 private const val REMAINING_ALPHA = 0.26f
 private val WAVELENGTH = 26.dp
 private val WAVE_STROKE = 4.dp

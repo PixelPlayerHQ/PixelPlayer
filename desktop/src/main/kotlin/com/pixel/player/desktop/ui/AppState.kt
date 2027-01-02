@@ -70,6 +70,9 @@ class AppState(
     /** Each one puts the keyboard into the search field. */
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
+    /** A menu, a tooltip, a dialog or what is being dragged lies over the content. Observed. */
+    fun hasOverlay(): Boolean = menus.isOpen || tooltips.current != null || info != null || drag.dragged != null
+
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME
     private var albumCovers: Map<Long, Long> by mutableStateOf(emptyMap())

@@ -202,12 +202,13 @@ private fun RoundSleeve(coverId: Long?, sizes: StageSizes, modifier: Modifier) {
 private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
     val track = playback.current
     val text = ColorRole.StageText.producer()
+    val background = ColorRole.Hero.producer()
     val duration = track?.durationMs ?: 0
     Column(modifier) {
         Identity(app, track, sizes)
-        SeekBar(app.clock, duration, playback.isPlaying, text, Modifier.fillMaxWidth(), StageSeekBar)
+        SeekBar(app.clock, duration, playback.isPlaying, text, background, Modifier.fillMaxWidth(), StageSeekBar)
         Box(Modifier.fillMaxWidth().padding(top = 5.dp)) {
-            TimeLabel(app.clock, Type.EqualizerFigure, text, 72.dp, isEndAligned = false)
+            TimeLabel(app.clock, Type.EqualizerFigure, text, background, 72.dp, isEndAligned = false)
             if (track != null) {
                 // Taller than the line of the times and centred on it, without a say in its height.
                 Box(Modifier.matchParentSize().wrapContentSize(unbounded = true)) {

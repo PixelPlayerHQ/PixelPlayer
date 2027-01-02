@@ -54,6 +54,7 @@ import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.PlayButton
+import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
@@ -202,7 +203,7 @@ private fun RoundSleeve(coverId: Long?, sizes: StageSizes, modifier: Modifier) {
 private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
     val track = playback.current
     Column(modifier) {
-        Identity(app, track, sizes)
+        Identity(app, track, playback.currentKey, sizes)
         if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight))
         Transport(app, playback, sizes, Modifier.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
     }
@@ -224,7 +225,7 @@ private fun Progress(app: AppState, track: Track, isPlaying: Boolean) {
 }
 
 @Composable
-private fun Identity(app: AppState, track: Track?, sizes: StageSizes) {
+private fun Identity(app: AppState, track: Track?, songKey: Long?, sizes: StageSizes) {
     val text = ColorRole.StageText.producer()
     val action = if (sizes.isShort) 40.dp else 48.dp
     Row(
@@ -232,10 +233,10 @@ private fun Identity(app: AppState, track: Track?, sizes: StageSizes) {
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val title = Type.SongTitle.copy(fontSize = (sizes.width.value * 0.036f).coerceIn(32f, 68f).sp)
+        val title = Type.SongTitle.copy(fontSize = (sizes.width.value * 0.026f).coerceIn(26f, 48f).sp)
         val artist = Type.FooterArtist.copy(fontSize = (sizes.width.value * 0.0163f).coerceIn(18f, 28f).sp)
         Column(Modifier.weight(1f), Arrangement.spacedBy(5.dp)) {
-            NameLabel(track?.title ?: Strings.NothingPlaying, title, text)
+            PlayingTitle(track?.title ?: Strings.NothingPlaying, songKey, app.clock, title, text)
             NameLabel(track?.let(Strings::artist).orEmpty(), artist, text)
         }
         if (track == null) return@Row

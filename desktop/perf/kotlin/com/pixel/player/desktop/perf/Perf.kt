@@ -95,7 +95,7 @@ private class Run(private val scope: CoroutineScope) {
         window.setContent {
             val scope = rememberCoroutineScope()
             // PERF_LAYERS=off draws the seek bar as before there were layers.
-            val layers = remember { if (System.getenv("PERF_LAYERS") == "off") null else SystemLayers(window.view, scope, app::hasOverlay) }
+            val layers = remember { if (System.getenv("PERF_LAYERS") == "off") null else SystemLayers(window.view, scope, app::isCovered) }
             CompositionLocalProvider(LocalSystemLayers provides layers) { AppTheme(app) { AppContent(app) } }
             SideEffect {
                 if (!isComposed) mark("composition")

@@ -42,8 +42,8 @@ import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
-import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.OnQuietPhoto
+import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.QuietPhoto
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
@@ -225,7 +225,11 @@ private fun PanelTitle(app: AppState, track: Track?, titleSize: Dp, artistSize: 
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (track != null) {
-                NameLabel(track.title, Type.QueueTitle.copy(fontSize = titleSize.value.sp), ColorRole.Ink.producer())
+                val playback by app.player.state.collectAsState()
+                PlayingTitle(
+                    track.title, playback.currentKey, app.clock,
+                    Type.QueueTitle.copy(fontSize = titleSize.value.sp), ColorRole.Ink.producer(), rank = 1,
+                )
                 Label(Strings.artist(track), Type.FooterArtist.copy(fontSize = artistSize.value.sp), ColorRole.Text)
             }
         }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -62,15 +63,21 @@ class SystemLayers(
     internal val view: Long,
     /** For what has to be done after the composable that asks for it is gone. */
     internal val scope: CoroutineScope,
-    /** Something of the window may lie over the layers, which are always on top. Observed. */
-    internal val isCovered: () -> Boolean,
-)
+    /** Something of the window may lie over this place, and layers are always on top. Observed. */
+    internal val isCovered: (Rect) -> Boolean,
+) {
+    /** The titles on screen that don't fit. */
+    internal val titles = mutableStateListOf<TitleState>()
+}
 
 /** Null where there is no window of the system, as in previews. Everything is drawn by Compose then. */
 val LocalSystemLayers = staticCompositionLocalOf<SystemLayers?> { null }
 
 /** What an element looks like while it is steady. Another look gives it back to Compose until that is steady too. */
-internal data class SteadyLook(val background: Color, val color: Color, val content: Any)
+internal interface Look
+
+/** An element on a plain [background]. */
+internal data class SteadyLook(val background: Color, val color: Color, val content: Any) : Look
 
 /** One element that Compose and the window server draw in turns. */
 @Stable
@@ -121,16 +128,23 @@ private class HandoverNode(var handover: Handover, var outset: Int) : Modifier.N
 }
 
 /**
- * Gives an element to the window server once its [look] and place did not change for a while, and
+ * Gives an element to the window server once its [look] and place did not change for [settleMs], and
  * takes it back when they do. [look] is null while Compose has to draw it, and is observed.
  *
- * [present] fills the layer over the element, whose pixels it has to cover all: what Compose drew
- * last stays below it. It may go on for as long as the layer is shown.
+ * [present] fills the layer over the element. What Compose drew last stays below it, so it has to
+ * cover all of that, or the element draws nothing while it is over. It may go on for as long as the
+ * layer is shown. [isClocked] is for an element that follows the song when Compose draws it.
  */
 @Composable
-internal fun rememberHandover(clock: PlaybackClock, look: () -> SteadyLook?, present: suspend LayerScope.(SteadyLook) -> Unit): Handover {
+internal fun <L : Look> rememberHandover(
+    clock: PlaybackClock,
+    look: () -> L?,
+    settleMs: Long = SETTLE_MS,
+    isClocked: Boolean = true,
+    present: suspend LayerScope.(L) -> Unit,
+): Handover {
     val handover = remember(clock) { Handover() }
-    if (!handover.isOver) {
+    if (isClocked && !handover.isOver) {
         DisposableEffect(clock) {
             clock.addWatcher()
             onDispose(clock::removeWatcher)
@@ -143,11 +157,13 @@ internal fun rememberHandover(clock: PlaybackClock, look: () -> SteadyLook?, pre
     LaunchedEffect(handover, layers, density) {
         val layer = SystemLayer(layers, density, clock, handover)
         try {
-            snapshotFlow { if (layers.isCovered()) null else currentLook() to handover.place }.collectLatest { steady ->
+            snapshotFlow {
+                val place = handover.place
+                if (place == null || layers.isCovered(place)) null else currentLook()?.let { it to place }
+            }.collectLatest { steady ->
                 layer.giveBack()
-                val look = steady?.first ?: return@collectLatest
-                val place = steady.second ?: return@collectLatest
-                delay(SETTLE_MS)
+                val (look, place) = steady ?: return@collectLatest
+                delay(settleMs)
                 layer.take(place) { currentPresent(look) }
             }
         } finally {
@@ -269,6 +285,9 @@ internal object LayerBridge {
     @JvmStatic external fun place(
         layer: Long, x: Float, y: Float, width: Float, height: Float, toX: Float, toWidth: Float,
         seconds: Double, elapsed: Double, repeats: Boolean,
+    )
+    @JvmStatic external fun fadeEdges(
+        layer: Long, edge: Float, fromRight: Boolean, times: FloatArray, alphas: FloatArray, seconds: Double,
     )
 }
 

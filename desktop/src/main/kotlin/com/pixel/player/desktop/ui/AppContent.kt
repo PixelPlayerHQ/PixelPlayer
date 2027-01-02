@@ -84,7 +84,7 @@ fun AppContent(app: AppState) {
     val smallest = if (app.mode == WindowMode.Mini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
     val window = LocalWindowInfo.current.containerDpSize.let { DpSize(maxOf(it.width, smallest.width), maxOf(it.height, smallest.height)) }
     val isCollapsed = app.settings.value.isSidebarCollapsed
-    RunPlaybackClock(app.clock, playback.isPlaying, playback.queue.getOrNull(playback.index)?.key)
+    RunPlaybackClock(app.clock, playback.isPlaying, playback.currentKey)
     Box(
         Modifier
             .fillMaxSize()

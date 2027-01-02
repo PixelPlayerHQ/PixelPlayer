@@ -55,6 +55,9 @@ data class PlayerState(
     val error: String? = null,
 ) {
     val current: Track? get() = queue.getOrNull(index)?.track
+
+    /** The [QueueItem.key] of [current]. */
+    val currentKey: Long? get() = queue.getOrNull(index)?.key
 }
 
 /** [key] is unique in the queue, also when a song is in it twice. */

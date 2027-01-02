@@ -16,6 +16,7 @@ Needs macOS on Apple silicon, the Xcode command line tools and JDK 25.
 - **Kotlin and Compose, compiled to a native image.** SimpMusic, the largest Kotlin music player, moved its desktop app from Compose on the JVM to Rust: [1.5 GB of memory with a song playing became about 200 MB](https://github.com/maxrave-dev/SimpMusic#desktop-app). [Nucleus measured](https://nucleusframework.dev/en/docs/performance/benchmarks) the same Compose app at 616-695 MB on the JVM and 269-326 MB as a GraalVM native image, next to 268 MB for SwiftUI. So the JVM is only for development.
 - **Nucleus instead of AWT** for the window, the traffic lights, Now Playing and media keys. It stops drawing when the window is hidden.
 - **Our own engine in C++**: FFmpeg decodes, our mixer does gapless, crossfade, ReplayGain and the equalizer, miniaudio plays. One libmpv can't crossfade and has no hook for our equalizer, GStreamer is heavy, and the Rust decoders lack Opus.
+- **The window server moves the seek bar.** A window that draws with Metal holds 140-250 MB of the graphics driver until a second after its last frame (on an M5 Max), even if all it draws is a wave. So while a song plays the window draws nothing, and Core Animation layers show the seek bar and the time (`ui/components/SystemLayers.kt`).
 - **Shared code is compiled from the Android source tree** (`sharedSources` in `build.gradle.kts`), not copied.
 
 ## Limits
@@ -31,3 +32,17 @@ The trial fails if the native app can't keep these with a real library:
 | Start to first frame | 500 ms |
 | App size | 120 MB |
 | Scrolling the song list | no frame over 16.7 ms, 95 % under 8.3 ms |
+
+## Measuring
+
+```sh
+tools/measure.sh                            # the packaged app in its real window, about 90 seconds
+perf/build.sh                               # a harness that draws the same content without a window:
+./gradlew -Pperf createGraalvmNativeDistributable
+perf/run.sh /tmp/index scan=$HOME/Music     # once, songs are only read
+perf/run.sh /tmp/index play wait=8 measure=songs scroll=5 wait=8 measure=after now wait=8 measure=now
+```
+
+The steps are described in `Trial.kt` and `perf/kotlin/.../Perf.kt`. `PIXELPLAYER_TRACE=1` prints when the start of the app got where.
+
+With synced lyrics on screen every new line is drawn by the window, which brings back the memory of the driver for about a second.

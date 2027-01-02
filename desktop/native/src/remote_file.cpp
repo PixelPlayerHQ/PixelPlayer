@@ -96,6 +96,12 @@ void RemoteFile::unload() {
   schedule();
 }
 
+void RemoteFile::suspend(bool isSuspended) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  isSuspended_ = isSuspended;
+  schedule();
+}
+
 RemoteFile::State RemoteFile::state() const {
   const std::lock_guard<std::mutex> lock(mutex_);
   return state_;
@@ -112,11 +118,17 @@ RemoteFile::State RemoteFile::wait(int64_t loaded, int64_t step, int64_t ms) {
 
 /** Sees to it that what is needed most is being loaded. */
 void RemoteFile::schedule() {
-  if (state_.status != kLoading || isRetrying_) return;
-  if (!isWanted_ && readers_ == 0) {
+  if (state_.status != kLoading) return;
+  if (isSuspended_ || (!isWanted_ && readers_ == 0)) {
     cancelTransfer();
+    // The time until then does not count as one without an answer.
+    progressAtNs_ = 0;
+    // A reader that has just opened the song waits for its size.
+    const bool isNeeded = !waiting_.empty() || (readers_ > 0 && state_.loaded == 0);
+    if (isSuspended_ && isNeeded) fail(kNetwork, HttpError::kOffline);
     return;
   }
+  if (isRetrying_) return;
   const bool isWaitedFor = !waiting_.empty();
   if (transfer_) {
     if (!isWaitedFor || !isRanged_ || std::any_of(waiting_.begin(), waiting_.end(), [this](int64_t p) { return isServed(p); })) return;

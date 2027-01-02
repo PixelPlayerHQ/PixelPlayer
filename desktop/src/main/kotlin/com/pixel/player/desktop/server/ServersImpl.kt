@@ -145,6 +145,7 @@ internal class ServersImpl(
         val stored = servers.servers()
         stored.forEach { accounts[it.server.id] = Account(it.server) }
         mutableState.value = ServersState(stored.map { ServerStatus(it.server, it.isOffline, songCount = it.songCount, syncedAtMs = it.syncedMs) })
+        for (server in stored) if (server.isOffline) songFiles.suspend(server.server.id, true)
         songFiles.open()
         // The player needs them at once when a song is chosen.
         scope.launch {
@@ -293,6 +294,7 @@ internal class ServersImpl(
     override fun setOffline(id: Long, isOffline: Boolean) {
         val account = accounts[id] ?: return
         setStatus(id) { it.copy(isOffline = isOffline, problem = null) }
+        songFiles.suspend(id, isOffline)
         scope.launch {
             servers.setOffline(id, isOffline)
             if (isOffline) account.syncing?.cancel() else sync(id)

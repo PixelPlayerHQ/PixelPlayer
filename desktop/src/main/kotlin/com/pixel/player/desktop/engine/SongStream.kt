@@ -30,6 +30,9 @@ class SongStream internal constructor(
     fun load() = NativeStream.load(id, true)
     fun unload() = NativeStream.load(id, false)
 
+    /** While suspended, nothing is asked of the server. What the engine plays ends where the song is not there yet. */
+    fun suspend(isSuspended: Boolean) = NativeStream.suspend(id, isSuspended)
+
     fun state(): StreamState = read(NativeStream.await(id, 0, 0, 0))
 
     /** Waits until [step] more than [loaded] bytes are there, or it ended. */
@@ -99,6 +102,7 @@ private object NativeStream {
         maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long,
     ): Long
     @JvmStatic external fun load(stream: Long, isWanted: Boolean)
+    @JvmStatic external fun suspend(stream: Long, isSuspended: Boolean)
     @JvmStatic external fun await(stream: Long, loaded: Long, step: Long, ms: Long): ByteArray?
     @JvmStatic external fun close(stream: Long)
 }

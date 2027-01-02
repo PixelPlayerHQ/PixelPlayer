@@ -8,6 +8,7 @@ import java.net.URLDecoder
 import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 
 /** A web server on this machine that can be as slow and as unreliable as a real one. */
 open class FakeFileServer : AutoCloseable {
@@ -28,6 +29,8 @@ open class FakeFileServer : AutoCloseable {
     /** 0 sends as fast as it can. */
     @Volatile var bytesPerSecond = 0
     @Volatile var hasRanges = true
+    /** Of files. */
+    val sentBytes = AtomicLong()
 
     /** The next so many answers break off after [dropAfter] bytes. */
     val drops = AtomicInteger()
@@ -78,6 +81,7 @@ open class FakeFileServer : AutoCloseable {
             responseBody.write(file, at, count)
             responseBody.flush()
             at += count
+            sentBytes.addAndGet(count.toLong())
             if (bytesPerSecond > 0) Thread.sleep(count * 1000L / bytesPerSecond)
         }
         // Closing a body that is not complete closes the connection.

@@ -23,7 +23,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -60,6 +62,8 @@ internal class SongFiles(
     private var streamCount = 0L
 
     private val played = MutableStateFlow<List<String>>(emptyList())
+    /** Servers of which nothing may be asked. */
+    private val suspended = MutableStateFlow<Set<Long>>(emptySet())
     private val isPlayedLoading = MutableStateFlow(false)
     private val moreDownloads = Channel<Unit>(Channel.CONFLATED)
 
@@ -123,11 +127,24 @@ internal class SongFiles(
         played.value = paths
     }
 
-    private suspend fun loadPlayed(): Nothing = played.collectLatest { paths ->
+    /** Stops what is loaded from a server, or goes on with it. Downloads wait until then. */
+    fun suspend(serverId: Long, isSuspended: Boolean) {
+        synchronized(lock) {
+            suspended.update { if (isSuspended) it + serverId else it - serverId }
+            for ((path, loading) in streams) if (ServerPath.serverOf(path) == serverId) loading.stream.suspend(isSuspended)
+            if (isSuspended) for ((path, job) in downloads) if (ServerPath.serverOf(path) == serverId) job.cancel()
+        }
+        if (!isSuspended) resume()
+    }
+
+    /** With the lock. */
+    private fun isSuspended(path: String) = ServerPath.serverOf(path) in suspended.value
+
+    private suspend fun loadPlayed(): Unit = combine(played, suspended, ::Pair).collectLatest { (paths) ->
         closeUnused(paths)
         try {
             for (path in paths) {
-                val stream = synchronized(lock) { streams[path]?.takeIf { path !in files }?.stream } ?: continue
+                val stream = synchronized(lock) { streams[path]?.takeIf { path !in files && !isSuspended(path) }?.stream } ?: continue
                 isPlayedLoading.value = true
                 load(path, stream, isDownload = false)
             }
@@ -169,6 +186,10 @@ internal class SongFiles(
             if (!isWorthWaiting) index.forgetFiles(listOf(path))
             return false
         } finally {
+            if (!isOver && isDownload) synchronized(lock) {
+                progress.remove(path)
+                publish()
+            }
             // The engine still gets what it asks for, and so does a download of the same song.
             val isShared = synchronized(lock) { if (isDownload) path in played.value else path in downloads }
             if (!isOver && !isShared) stream.unload()
@@ -250,7 +271,7 @@ internal class SongFiles(
 
     /** With the lock. */
     private fun nextDownload(): Job? = waiting.keys.firstNotNullOfOrNull { path ->
-        if (path in stuck || path in downloads) return@firstNotNullOfOrNull null
+        if (path in stuck || path in downloads || isSuspended(path)) return@firstNotNullOfOrNull null
         val stream = stream(path, durationMs = 0) ?: return@firstNotNullOfOrNull null
         scope.launch { load(path, stream, isDownload = true) }.also { downloads[path] = it }
     }

@@ -50,6 +50,10 @@ STREAM(void, load)(JNIEnv*, jclass, jlong id, jboolean isWanted) {
   }
 }
 
+STREAM(void, suspend)(JNIEnv*, jclass, jlong id, jboolean isSuspended) {
+  if (const auto file = streams.find(id)) file->suspend(isSuspended);
+}
+
 /** Null once the stream is closed. */
 STREAM(jbyteArray, await)(JNIEnv* env, jclass, jlong id, jlong loaded, jlong step, jlong ms) {
   const auto file = streams.find(id);

@@ -559,6 +559,42 @@ class ServersTest {
     }
 
     @Test
+    fun `offline, nothing more is loaded`() = runBlocking<Unit> {
+        makeSongs(subsonic)
+        open().use { library ->
+            val id = library.add(ServerKind.Subsonic, subsonic)
+            val tracks = library.inOrder()
+            PlayerImpl(NativeAudioEngine(), temp.resolve("player"), songs = library.serversImpl).use { player ->
+                subsonic.bytesPerSecond = 150_000
+                player.play(tracks.take(1))
+                eventually("it plays") { player.positionMs() > 100 }
+                library.servers.download(tracks)
+                // The downloads let what plays go first.
+                library.servers.setOffline(id, true)
+                delay(300)
+                val sent = subsonic.sentBytes.get()
+                delay(700)
+                assertThat(subsonic.sentBytes.get()).isEqualTo(sent)
+                assertThat(library.servers.files.value.loading.keys).containsExactlyElementsIn(tracks.map { it.id })
+                eventually("what is not here stops") { !player.state.value.isPlaying }
+
+                library.servers.setOffline(id, false)
+                eventually("a download goes on") { subsonic.sentBytes.get() > sent }
+                library.servers.setOffline(id, true)
+                delay(300)
+                val again = subsonic.sentBytes.get()
+                delay(500)
+                assertThat(subsonic.sentBytes.get()).isEqualTo(again)
+
+                subsonic.bytesPerSecond = 0
+                library.servers.setOffline(id, false)
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.size == 3 && it.loading.isEmpty() } }
+                assertThat(Path.of(library.serversImpl.fileOf(tracks[0])!!).readBytes()).isEqualTo(subsonic.files["one.flac"])
+            }
+        }
+    }
+
+    @Test
     fun `downloads stay, go and survive a restart`() = runBlocking<Unit> {
         makeSongs(subsonic)
         open().use { library ->

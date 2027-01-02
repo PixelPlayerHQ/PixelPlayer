@@ -59,6 +59,8 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   void load();
   /** Takes back load(). */
   void unload();
+  /** While suspended, nothing is asked of the server. A reader fails where the song is not there yet. */
+  void suspend(bool isSuspended);
 
   State state() const;
   /** Waits until the state differs from a [loaded] count by [step] bytes or is final, at most [ms]. */
@@ -96,6 +98,7 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   /** What is there: the start of each part and its end. Parts never touch. */
   std::map<int64_t, int64_t> parts_;
   bool isWanted_ = false;
+  bool isSuspended_ = false;
   int readers_ = 0;
   std::multiset<int64_t> waiting_;
   /** False when the server only sends the whole song from its start. */

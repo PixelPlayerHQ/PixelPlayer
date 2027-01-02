@@ -33,6 +33,8 @@ class MediaFile {
 
   /** Length of what is heard at [timeBase], 0 if unknown. Off by some ms in MP4 files, exact elsewhere. */
   int64_t duration(AVRational timeBase) const;
+  /** Whether the file itself tells its length. Otherwise it is measured, or a guess. */
+  bool tellsDuration() const { return format_->duration_estimation_method != AVFMT_DURATION_FROM_BITRATE; }
   /** Encoded audio bytes after the header. */
   int64_t audioBytes() const { return audioBytes_; }
 

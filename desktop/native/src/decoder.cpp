@@ -50,8 +50,9 @@ std::string Decoder::start() {
   if (!decodeFrame()) return "No audio in this file";
   rate_ = frame_->sample_rate;
   firstPts_ = frame_->pts;
-  isOgg_ = strcmp(file_.format()->iformat->name, "ogg") == 0;
   totalFrames_ = file_.duration({1, rate_});
+  isOgg_ = strcmp(file_.format()->iformat->name, "ogg") == 0;
+  isEndKnown_ = totalFrames_ > 0 && file_.tellsDuration();
   pending_ = convert();
   return {};
 }
@@ -69,7 +70,7 @@ bool Decoder::decodeFrame() {
         framePosition_ = av_rescale_q(frame_->pts - firstPts_, file_.stream()->time_base, {1, rate_});
         isPositionKnown_ = true;
       }
-      if (isOgg_ && isPositionKnown_) {
+      if (isOgg_ && isEndKnown_ && isPositionKnown_) {
         // FFmpeg only trims the end when it read everything before it.
         const int64_t left = totalFrames_ - framePosition_;
         if (left <= 0) continue;

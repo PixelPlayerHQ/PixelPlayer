@@ -83,6 +83,7 @@ class Decoder final : public SampleSource {
   int64_t framePosition_ = 0;  // of frame_, in frames at rate_
   bool isPositionKnown_ = true;
   bool isOgg_ = false;
+  bool isEndKnown_ = false;
   Span pending_;
   std::vector<float> samples_;
 };

@@ -118,7 +118,7 @@ std::string MediaFile::findAudio(int64_t knownDurationMs) {
   if (needsPackets(stream_, format_)) {
     const int result = avformat_find_stream_info(format_, nullptr);
     if (result < 0) return errorText(result);
-    if (format_->duration_estimation_method == AVFMT_DURATION_FROM_BITRATE) {
+    if (!tellsDuration()) {
       if (input_) {
         // Measuring would load all of it first.
         measuredDuration_ = av_rescale_q(knownDurationMs, {1, 1000}, stream_->time_base);

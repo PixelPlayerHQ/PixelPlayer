@@ -55,6 +55,7 @@ import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Palette
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Dragged
 import com.pixel.player.desktop.ui.SongColumn
@@ -64,11 +65,13 @@ import com.pixel.player.desktop.ui.components.Contact
 import com.pixel.player.desktop.ui.components.Cover
 import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
+import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.ListScrollbar
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.RowState
 import com.pixel.player.desktop.ui.components.control
+import com.pixel.player.desktop.ui.components.dimmed
 import com.pixel.player.desktop.ui.components.glyph
 import com.pixel.player.desktop.ui.components.heart
 import com.pixel.player.desktop.ui.components.opensMenu
@@ -125,6 +128,8 @@ private fun SongRows(
     val library by app.library.state.collectAsState()
     val playback by app.player.state.collectAsState()
     val playingId = playback.current?.id
+    val files by app.library.servers.files.collectAsState()
+    val servers by app.library.servers.state.collectAsState()
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
     val rowLayout = remember(edges, columns) { rowPolicy(columns, edges) }
@@ -216,6 +221,8 @@ private fun SongRows(
                     isPlaying = table.isPlaying(track, playingId),
                     isPaused = !playback.isPlaying,
                     isFavorite = track.id in library.favorites,
+                    isDownloaded = track.id in files.downloaded,
+                    isPlayable = remember(track, files, servers) { app.servers.isPlayable(track) },
                     titleEnd = if (track.id in table.copies) titleEnd else null,
                     modifier = motion.row(this).then(entrance.row(index)).then(if (table.rowAt(index) in dragged) app.drag.source else Modifier),
                 )
@@ -270,6 +277,8 @@ private fun SongRow(
     isPlaying: Boolean,
     isPaused: Boolean,
     isFavorite: Boolean,
+    isDownloaded: Boolean,
+    isPlayable: Boolean,
     titleEnd: (@Composable (Track) -> Unit)?,
     modifier: Modifier,
 ) {
@@ -306,7 +315,7 @@ private fun SongRow(
             }
             if (columns.hasArt) Cover(app.coverOf(track), columns.art, 6.dp, Modifier.size(columns.art))
             val titleStyle = if (isPlaying) columns.playingTitleStyle else columns.titleStyle
-            if (titleEnd == null) {
+            if (titleEnd == null && !isDownloaded) {
                 NameLabel(track.title, titleStyle, state.title)
             } else {
                 Row(
@@ -314,7 +323,8 @@ private fun SongRow(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     NameLabel(track.title, titleStyle, state.title, Modifier.weight(1f, fill = false))
-                    titleEnd(track)
+                    if (isDownloaded) Icon(Glyph.Saved, 16.dp, ColorRole.Primary.producer(), Modifier.semantics { contentDescription = Strings.Downloaded })
+                    titleEnd?.invoke(track)
                 }
             }
             NameLabel(Strings.artist(track), columns.textStyle, state.text)
@@ -347,6 +357,7 @@ private fun SongRow(
                     true
                 }
             }
+            .then(if (isPlayable) Modifier else Modifier.dimmed(true))
             .rowSurface(state, palette)
             .then(if (columns.hasGrip) Modifier.grip(columns, palette) else Modifier)
             .then(if (columns.hasDividers && index < table.tracks.lastIndex) Modifier.divider(palette) else Modifier),

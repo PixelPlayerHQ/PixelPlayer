@@ -96,7 +96,13 @@ enum class Glyph(private val data: String, private val isFilled: Boolean = false
     Sort("M3 6h18M3 12h12M3 18h6"),
     Reset("M4.3 9a8 8 0 1 1 .5 7M4 4v5h5"),
     Info("M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 11v5m0-9v.2"),
-    Grid("M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z");
+    Grid("M4 4h6v6H4ZM14 4h6v6h-6ZM4 14h6v6H4ZM14 14h6v6h-6Z"),
+    Server("M5 3.5h14A2 2 0 0 1 21 5.5v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2Zm0 10h14a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2ZM7 7h.2M7 17h.2"),
+    Download("M12 4v11m-4-4 4 4 4-4M4 15v3q0 2 2 2h12q2 0 2-2v-3"),
+    Saved("M12 1.7a10.3 10.3 0 1 0 0 20.6 10.3 10.3 0 1 0 0-20.6ZM11 6h2v7l3-3 1.5 1.5L12 17l-5.5-5.5L8 10l3 3Z", isFilled = true),
+    Eye("M2 12Q12-3 22 12 12 27 2 12Zm13 0a3 3 0 1 0-6 0 3 3 0 0 0 6 0Z"),
+    EyeOff("M3 3l18 18M9 5.7Q16 4 22 12l-2 2.5M5 8.5 2 12q7 10 15 5M10 10q-2 5 4 4"),
+    Tick("M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM8 12l3 3 5-6");
 
     internal val path: Path by lazy(LazyThreadSafetyMode.NONE) {
         PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd }

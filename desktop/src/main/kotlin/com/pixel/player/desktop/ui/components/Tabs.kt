@@ -42,7 +42,7 @@ import kotlinx.coroutines.CoroutineScope
 /**
  * Two or more choices that share an edge, such as tabs. A pill moves to the selected one.
  * As far as [overPhoto] says, from 0 to 1, they have the fixed colours for a photograph below them.
- * A [glyph] comes before the word.
+ * A [glyph] comes before the word. With [shares] they divide the whole width that way.
  */
 @Composable
 fun <T> Tabs(
@@ -57,18 +57,23 @@ fun <T> Tabs(
     selectedStyle: TextStyle = Type.TabSelected,
     quietFill: ColorProducer = ColorRole.StageButton.producer(),
     quietColor: ColorProducer = ColorRole.StageText.producer(),
+    quietEdge: ColorProducer? = null,
     glyph: ((T) -> Glyph)? = null,
+    chosenFill: ColorRole = ColorRole.Primary,
+    chosenColor: ColorRole = ColorRole.OnPrimary,
+    shares: List<Float>? = null,
 ) {
     val index = options.indexOfFirst { it.first == selected }
     val scope = rememberCoroutineScope()
+    val pill = chosenFill.producer()
+    val onPill = chosenColor.producer()
     val plate = remember(options.size) { TabPlate(options.size, index) }
     LaunchedEffect(plate, index) { plate.moveTo(scope, index) }
     val fill = ColorProducer { lerp(quietFill(), PhotoColors.Quiet, overPhoto()) }
     val color = ColorProducer { lerp(quietColor(), PhotoColors.OnQuiet, overPhoto()) }
     val ring = ColorRole.Primary.producer()
-    val onRing = ColorRole.OnPrimary.producer()
-    val plateColor = ColorProducer { lerp(ring(), PhotoColors.Selected, overPhoto()) }
-    val plateText = ColorProducer { lerp(onRing(), PhotoColors.OnSelected, overPhoto()) }
+    val plateColor = ColorProducer { lerp(pill(), PhotoColors.Selected, overPhoto()) }
+    val plateText = ColorProducer { lerp(onPill(), PhotoColors.OnSelected, overPhoto()) }
     Layout(
         content = {
             options.forEachIndexed { tab, (value, text) ->
@@ -84,7 +89,7 @@ fun <T> Tabs(
                         )
                         .fillMaxHeight()
                         .padding(horizontal = padding),
-                    Arrangement.spacedBy(5.dp),
+                    Arrangement.spacedBy(5.dp, if (shares == null) Alignment.Start else Alignment.CenterHorizontally),
                     Alignment.CenterVertically,
                 ) {
                     if (glyph != null) Icon(glyph(value), 18.dp, { lerp(color(), plateText(), plate.chosen[tab].value) })
@@ -94,7 +99,7 @@ fun <T> Tabs(
         },
         modifier = modifier.drawBehind {
             for (tab in options.indices) {
-                with(plate) { drawTab(tab, fill(), (if (tab == index) plateText else color)()) }
+                with(plate) { drawTab(tab, fill(), (if (tab == index) plateText else color)(), quietEdge?.invoke() ?: Color.Transparent) }
             }
             with(plate) {
                 drawPlate(plateColor())
@@ -104,7 +109,11 @@ fun <T> Tabs(
     ) { measurables, constraints ->
         val gap = TAB_GAP.roundToPx()
         val rowHeight = height.roundToPx()
-        val placeables = measurables.map { it.measure(Constraints(maxWidth = constraints.maxWidth, minHeight = rowHeight, maxHeight = rowHeight)) }
+        val room = constraints.maxWidth - gap * (measurables.size - 1)
+        val placeables = measurables.mapIndexed { tab, measurable ->
+            val width = shares?.let { (room * it[tab] / it.sum()).toInt() }
+            measurable.measure(Constraints(width ?: 0, width ?: constraints.maxWidth, rowHeight, rowHeight))
+        }
         var x = 0
         placeables.forEachIndexed { tab, placeable ->
             plate.lefts[tab] = x.toFloat()
@@ -147,6 +156,7 @@ private class TabPlate(count: Int, private var index: Int) {
     private var fromLeft = 0f
     private var fromRight = 0f
     private val path = Path()
+    private var edgeLine = Stroke()
 
     private val left get() = lerp(fromLeft, lefts[index], way.value)
     private val right get() = lerp(fromRight, lefts[index] + widths[index], way.value)
@@ -164,7 +174,7 @@ private class TabPlate(count: Int, private var index: Int) {
     }
 
     /** One quiet tab. Its corners are round like the pill where that is over it. */
-    fun DrawScope.drawTab(tab: Int, fill: Color, foreground: Color) {
+    fun DrawScope.drawTab(tab: Int, fill: Color, foreground: Color, edge: Color) {
         val contact = contacts[tab]
         val chosen = chosen[tab].value
         val round = size.height / 2
@@ -177,6 +187,11 @@ private class TabPlate(count: Int, private var index: Int) {
             RoundRect(lefts[tab], 0f, lefts[tab] + widths[tab], size.height, corner(start), corner(end), corner(end), corner(start)),
         )
         if (chosen < 1f) drawPath(path, fill)
+        if (chosen < 1f && edge.alpha > 0f) {
+            val line = 1.dp.toPx()
+            if (edgeLine.width != line) edgeLine = Stroke(line)
+            drawPath(path, edge, style = edgeLine)
+        }
         drawPath(path, foreground.copy(alpha = foreground.alpha * HOVER_ALPHA * contact.hover))
         drawPath(path, Color.Black.copy(alpha = PRESS_ALPHA * contact.shade))
     }

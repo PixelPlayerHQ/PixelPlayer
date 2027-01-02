@@ -21,6 +21,8 @@ internal data class SavedPlayback(
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.Off,
     val deviceId: String? = null,
+    /** Whose queue [SavedQueue] is. Null for a source that is gone. */
+    val session: String? = "",
 )
 
 /** [unshuffledOrder] is where each song goes when shuffle is switched off, as indices of [tracks]. */
@@ -31,13 +33,25 @@ internal data class SavedQueue(
     val source: String = "",
 )
 
-/** The two files in [folder]. A file that cannot be read counts as missing. */
+/** A queue that waits until its source is shown again. */
+@Serializable
+internal data class PausedQueue(val queue: SavedQueue = SavedQueue(), val index: Int = -1, val positionMs: Long = 0)
+
+/** The files in [folder]. One that cannot be read counts as missing. */
 internal class PlayerFiles(private val folder: Path) {
     private val json = Json { ignoreUnknownKeys = true }
 
     fun readPlayback(): SavedPlayback = read(PLAYBACK, SavedPlayback.serializer()) ?: SavedPlayback()
     fun readQueue(): SavedQueue = read(QUEUE, SavedQueue.serializer()) ?: SavedQueue()
     fun write(playback: SavedPlayback) = write(PLAYBACK, SavedPlayback.serializer(), playback)
+    fun readPaused(session: String): PausedQueue? = read(nameOf(session), PausedQueue.serializer())
+    fun write(session: String, paused: PausedQueue) = write(nameOf(session), PausedQueue.serializer(), paused)
+    fun removePaused(session: String) {
+        runCatching { Files.deleteIfExists(folder.resolve(nameOf(session))) }
+    }
+
+    private fun nameOf(session: String) = if (session.isEmpty()) "queue-paused.json" else "queue-paused-$session.json"
+
     fun write(queue: SavedQueue) = write(QUEUE, SavedQueue.serializer(), queue)
 
     private fun <T> read(name: String, serializer: KSerializer<T>): T? {

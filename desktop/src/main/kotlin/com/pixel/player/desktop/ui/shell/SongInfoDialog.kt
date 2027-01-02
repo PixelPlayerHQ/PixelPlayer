@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.model.Track
+import com.pixel.player.desktop.server.Server
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
@@ -27,9 +28,9 @@ import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.tooltip
 
-/** What the file says about a song. Escape and a press outside close it. */
+/** What the file says about a song, and where it is: on [server], or in a folder. Escape and a press outside close it. */
 @Composable
-fun SongInfoDialog(track: Track, onDismiss: () -> Unit) {
+fun SongInfoDialog(track: Track, server: Server?, onDismiss: () -> Unit) {
     val done = remember { FocusRequester() }
     LaunchedEffect(track) { done.requestFocus() }
     Dialog(track.title, onDismiss) {
@@ -39,7 +40,11 @@ fun SongInfoDialog(track: Track, onDismiss: () -> Unit) {
             val facts = Strings.fileFacts(track)
             if (facts.isNotEmpty()) Label(facts, Type.FileFacts, text)
         }
-        FilePath(track.path, Modifier.padding(bottom = 20.dp))
+        if (server == null) {
+            FilePath(track.path, Modifier.padding(bottom = 20.dp))
+        } else {
+            Label("${Strings.service(server)} · ${server.name}", Type.MenuHint, ColorRole.Muted, Modifier.padding(bottom = 20.dp))
+        }
         DialogButtons {
             PillButton(
                 Strings.Done,

@@ -111,7 +111,7 @@ private fun CancelButton(app: AppState) = PillButton(Strings.Cancel, app.playlis
 /** Which playlist gets [tracks]. One that has all of them already can't be chosen. */
 @Composable
 private fun PlaylistSheet(app: AppState, tracks: List<Track>) {
-    val playlists = app.library.playlists.state.value.all
+    val playlists = app.library.playlists.state.value.all.filterNot { it.isFromServer }
     val full by produceState(emptySet<Long>(), tracks) {
         val ids = tracks.map { it.id }
         value = playlists.filter { playlist ->

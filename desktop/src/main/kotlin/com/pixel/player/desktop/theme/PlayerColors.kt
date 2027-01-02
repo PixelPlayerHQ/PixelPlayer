@@ -2,6 +2,7 @@ package com.pixel.player.desktop.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
@@ -124,6 +125,20 @@ class PlayerColors private constructor(private val argb: IntArray, val isDark: B
                 PlayerColors(IntArray(ColorRole.entries.size) { ColorRole.entries[it].argb(palettes, isDark) }, isDark)
             }
         }
+    }
+}
+
+/** The surface that lies between [ColorRole.Surface] and [ColorRole.Raised], for groups of settings and light fields. */
+val PlayerColors.well: Color
+    get() = this[ColorRole.Raised].copy(alpha = if (isDark) 0.44f else 0.53f).compositeOver(this[ColorRole.Surface])
+
+/** Whether something worked. The same for every cover. */
+class StatusColors private constructor(val success: Color, val error: Color) {
+    companion object {
+        private val Dark = StatusColors(success = Color(0xFF9CDBB8), error = Color(0xFFFFB4AB))
+        private val Light = StatusColors(success = Color(0xFF216C46), error = Color(0xFFA52529))
+
+        fun of(colors: PlayerColors) = if (colors.isDark) Dark else Light
     }
 }
 

@@ -104,7 +104,7 @@ private fun PlayingSong(app: AppState, track: Track, playback: PlayerState) {
         val artist = if (metrics.isNarrow) Type.FooterArtist.copy(fontSize = 13.sp) else Type.FooterArtist
         PlayingText(
             playback, app.clock, title, artist, ColorRole.Ink.producer(), ColorRole.Text.producer(),
-            Modifier.weight(1f, fill = false), distance = 5.dp,
+            Modifier.weight(1f, fill = false), distance = 5.dp, isWaiting = app.isWaitingForSong,
         )
         HeartButton(isFavorite, { app.toggleFavorite(track.id) })
     }

@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.DpSize
+import com.pixel.player.desktop.server.serverId
 import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.ColorSeed
@@ -46,6 +47,7 @@ import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
 import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
 import com.pixel.player.desktop.ui.screens.NowPlayingScreen
+import com.pixel.player.desktop.ui.servers.ServerDialogs
 import com.pixel.player.desktop.ui.shell.LibraryScreen
 import com.pixel.player.desktop.ui.shell.SongInfoDialog
 import com.pixel.player.desktop.ui.sleep.SleepPopover
@@ -96,7 +98,7 @@ fun AppContent(app: AppState) {
     val smallest = if (isMini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
     val window = LocalWindowInfo.current.containerDpSize.let { DpSize(maxOf(it.width, smallest.width), maxOf(it.height, smallest.height)) }
     val isCollapsed = app.settings.value.isSidebarCollapsed
-    RunPlaybackClock(app.clock, playback.isPlaying, playback.currentKey)
+    RunPlaybackClock(app.clock, playback.isPlaying && !playback.isLoading, playback.currentKey)
     Box(
         Modifier
             .fillMaxSize()
@@ -119,11 +121,12 @@ fun AppContent(app: AppState) {
             when {
                 isMini -> MiniPlayerScreen(app)
                 !library.isReady -> Unit
-                library.folders.isEmpty() -> FirstRunScreen(app)
+                !app.hasMusic() -> FirstRunScreen(app)
                 else -> MainScreens(app)
             }
-            DialogHost(app.info) { SongInfoDialog(it, onDismiss = { app.info = null }) }
+            DialogHost(app.info) { SongInfoDialog(it, app.library.servers.state.value[it.serverId]?.server, onDismiss = { app.info = null }) }
             PlaylistDialogs(app)
+            ServerDialogs(app)
             SleepPopover(app)
             NoticeHost(app.notices)
             MenuHost(app.menus)

@@ -71,6 +71,15 @@ class Navigator(start: Screen = Screen.Songs) {
         index++
     }
 
+    /** Nothing that was open before can be reached any more. */
+    fun restart(screen: Screen) {
+        onForget(entries.map { it.key })
+        entries.clear()
+        entries += HistoryEntry(nextKey++, screen)
+        index = 0
+        lastStep = PageStep.Peer
+    }
+
     fun back() {
         if (!canGoBack) return
         lastStep = PageStep.Back

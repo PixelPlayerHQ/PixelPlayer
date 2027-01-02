@@ -300,7 +300,7 @@ private fun Identity(app: AppState, track: Track?, playback: PlayerState, sizes:
     ) {
         val title = Type.SongTitle.copy(fontSize = (sizes.width.value * 0.028f).coerceIn(26f, 52f).sp)
         val artist = Type.FooterArtist.copy(fontSize = (sizes.width.value * 0.0163f).coerceIn(18f, 28f).sp)
-        PlayingText(playback, app.clock, title, artist, text, text, Modifier.weight(1f), gap = 5.dp)
+        PlayingText(playback, app.clock, title, artist, text, text, Modifier.weight(1f), gap = 5.dp, isWaiting = app.isWaitingForSong)
         if (track == null) return@Row
         val library by app.library.state.collectAsState()
         val isFavorite = track.id in library.favorites

@@ -66,7 +66,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** The whole window while the library has no folder. */
+/** The whole window while there is neither a folder nor a server. */
 @Composable
 fun FirstRunScreen(app: AppState) {
     val scope = rememberCoroutineScope()
@@ -78,7 +78,7 @@ fun FirstRunScreen(app: AppState) {
             .dropOutline(folders.isDraggedOver),
     ) {
         Header()
-        Welcome(folders, onChoose = { scope.launch { app.pickFolder()?.let { folders.add(listOf(it)) } } })
+        Welcome(folders, onChoose = { scope.launch { app.pickFolder()?.let { folders.add(listOf(it)) } } }, onServer = app.servers::startAdding)
     }
 }
 
@@ -140,7 +140,7 @@ private fun Header() {
 }
 
 @Composable
-private fun Welcome(folders: FolderIntake, onChoose: () -> Unit) {
+private fun Welcome(folders: FolderIntake, onChoose: () -> Unit, onServer: () -> Unit) {
     val window = LocalMetrics.current.window
     val width = window.width.value
     val title = Type.FirstRun.copy(fontSize = (width * 0.051f).coerceIn(46f, 85f).sp)
@@ -158,18 +158,28 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit) {
                     Modifier.padding(top = 23.dp, bottom = 34.dp).widthIn(max = 370.dp),
                     maxLines = 4,
                 )
-                PillButton(
-                    Strings.ChooseFolder,
-                    onChoose,
-                    ColorRole.OnPrimary.producer(),
-                    glyph = Glyph.Folders,
-                    fill = ColorRole.Primary.producer(),
-                    height = 54.dp,
-                    padding = 26.dp,
-                    iconSize = 23.dp,
-                    gap = 12.dp,
-                    style = Type.Action.copy(fontSize = 17.sp),
-                )
+                Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    PillButton(
+                        Strings.ChooseFolder,
+                        onChoose,
+                        ColorRole.OnPrimary.producer(),
+                        glyph = Glyph.Folders,
+                        fill = ColorRole.Primary.producer(),
+                        height = 54.dp,
+                        padding = 26.dp,
+                        iconSize = 23.dp,
+                        gap = 12.dp,
+                        style = Type.Action.copy(fontSize = 17.sp),
+                    )
+                    PillButton(
+                        Strings.AddServer,
+                        onServer,
+                        ColorRole.Ink.producer(),
+                        height = 54.dp,
+                        padding = 20.dp,
+                        style = Type.Action.copy(fontSize = 17.sp),
+                    )
+                }
                 val problem = folders.problem
                 Label(
                     problem ?: Strings.DropHint,

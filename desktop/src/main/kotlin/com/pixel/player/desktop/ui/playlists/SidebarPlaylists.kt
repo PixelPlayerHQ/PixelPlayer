@@ -122,7 +122,8 @@ private fun PlaylistRow(app: AppState, playlist: Playlist, hasArch: Boolean, isA
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
     val drop = remember(app, playlist.id, anchor) { PlaylistDrop(app, playlist.id, anchor) }
-    DisposableEffect(app.drag, drop) {
+    DisposableEffect(app.drag, drop, playlist.isFromServer) {
+        if (playlist.isFromServer) return@DisposableEffect onDispose {}
         app.drag.register(drop)
         onDispose { app.drag.unregister(drop) }
     }

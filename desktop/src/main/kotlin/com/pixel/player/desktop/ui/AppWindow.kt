@@ -114,7 +114,7 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
 }
 
 @Composable
-private fun titleBarHeight(app: AppState) = if (app.mode == WindowMode.Library && app.hasFolder()) {
+private fun titleBarHeight(app: AppState) = if (app.mode == WindowMode.Library && app.hasMusic()) {
     WindowMetrics.of(LocalWindowInfo.current.containerDpSize, isSidebarCollapsed = false).toolbar
 } else {
     WindowMetrics.TrafficLights.height

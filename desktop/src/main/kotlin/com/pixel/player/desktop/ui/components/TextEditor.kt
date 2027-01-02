@@ -27,18 +27,21 @@ class TextEditor(
     private val transformation: InputTransformation?,
     private val clipboard: Clipboard,
     private val scope: CoroutineScope,
+    /** Nothing leaves a field with a password. */
+    val isSecret: Boolean = false,
 ) {
     fun undo() = text.undoState.undo()
     fun redo() = text.undoState.redo()
     fun selectAll() = text.edit { selectAll() }
 
     fun copy() {
+        if (isSecret) return
         val selected = selected().ifEmpty { return }
         scope.launch { clipboard.setClipEntry(ClipEntry(StringSelection(selected))) }
     }
 
     fun cut() {
-        if (selected().isEmpty()) return
+        if (isSecret || selected().isEmpty()) return
         copy()
         change { replaceSelection("") }
     }

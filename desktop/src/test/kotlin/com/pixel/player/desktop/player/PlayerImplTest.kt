@@ -228,6 +228,56 @@ class PlayerImplTest {
         assertThat(engine.current!!.id).isEqualTo(2)
     }
 
+    /** What [PlayerImpl.openSession] does runs behind the calls. */
+    private fun waitFor(condition: () -> Boolean) {
+        val end = System.nanoTime() + 5_000_000_000
+        while (!condition()) {
+            check(System.nanoTime() < end) { "It never happened" }
+            Thread.sleep(2)
+        }
+    }
+
+    @Test
+    fun `every source has its own paused queue, and switching never starts or stops music`() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.play(tracks(1, 2, 3), startIndex = 1, source = "Mac")
+        player.openSession("server")
+        player.openSession("")
+        player.openSession("server")
+        player.togglePlay()
+        engine.settle()
+        assertThat(player.ids).containsExactly(1L, 2L, 3L).inOrder()
+
+        // The music of the Mac goes on until the server plays something.
+        player.togglePlay()
+        engine.position = 500
+        player.play(tracks(7, 8), source = "Server")
+        player.togglePlay()
+        player.openSession("")
+        waitFor { player.ids.size == 3 }
+        assertThat(player.currentId).isEqualTo(2)
+        assertThat(player.state.value.isPlaying).isFalse()
+        assertThat(engine.isPaused).isTrue()
+        assertThat(engine.startMs).isEqualTo(500)
+
+        player.openSession("other")
+        waitFor { player.ids.isEmpty() }
+        assertThat(engine.current).isNull()
+        player.close()
+
+        val again = player(FakeEngine())
+        assertThat(again.ids).isEmpty()
+        again.openSession("server")
+        waitFor { again.ids == listOf(7L, 8L) }
+        again.forgetSession("server")
+        waitFor { again.ids.isEmpty() }
+        again.openSession("server")
+        again.openSession("")
+        waitFor { again.ids.size == 3 }
+        assertThat(again.state.value.source).isEqualTo("Mac")
+    }
+
     @Test
     fun `damaged files do not keep the player from starting`() {
         folder.resolve("player.json").writeText("{\"settings\":")

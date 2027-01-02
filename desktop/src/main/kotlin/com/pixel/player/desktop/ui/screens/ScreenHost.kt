@@ -23,6 +23,8 @@ import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.settings.AboutScreen
 import com.pixel.player.desktop.ui.settings.LicenseScreen
+import com.pixel.player.desktop.ui.servers.ServersSection
+import com.pixel.player.desktop.ui.servers.SourceSongs
 import com.pixel.player.desktop.ui.settings.SettingsScreen
 import com.pixel.player.desktop.ui.folders.FolderScreen
 import com.pixel.player.desktop.ui.playlists.PlaylistScreen
@@ -58,14 +60,14 @@ fun ScreenHost(app: AppState) {
 @Composable
 private fun Screen(app: AppState, screen: Screen) {
     when (screen) {
-        Screen.Songs -> SongsScreen(app, Strings.Songs, TrackFilter.All)
+        Screen.Songs -> SourceSongs(app)
         Screen.Favorites -> SongsScreen(app, Strings.Favorites, TrackFilter.Favorites)
         is Screen.Artist -> SongsScreen(app, Strings.artist(screen.name), TrackFilter.OfArtist(screen.name))
         Screen.Albums -> AlbumsScreen(app)
         is Screen.Album -> AlbumScreen(app, screen.albumId)
         Screen.Artists -> ArtistsScreen(app)
         Screen.Equalizer -> EqualizerScreen(app)
-        Screen.Settings -> SettingsScreen(app)
+        Screen.Settings -> SettingsScreen(app, servers = { ServersSection(app) })
         Screen.About -> AboutScreen(app)
         is Screen.LicenseText -> LicenseScreen(screen.license, screen.notice)
         is Screen.Folder -> FolderScreen(app, screen.path)

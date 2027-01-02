@@ -207,7 +207,7 @@ private fun QueueRow(app: AppState, item: QueueItem, sizes: QueueSizes, index: I
             .fillMaxWidth()
             .height(sizes.row)
             .control(
-                onClick = { app.player.playQueueItem(index) },
+                onClick = { app.playQueueItem(index, track) },
                 foreground = ColorRole.Ink.producer(),
                 corners = remember(sizes.rowRadius) { Corners(sizes.rowRadius) },
                 feedback = Feedback.Row,
@@ -216,7 +216,7 @@ private fun QueueRow(app: AppState, item: QueueItem, sizes: QueueSizes, index: I
                         position,
                         listOf(
                             MenuEntry.Title(track.title),
-                            MenuEntry.Item(Strings.PlayNow, glyph = Glyph.Play) { app.player.playQueueItem(index) },
+                            MenuEntry.Item(Strings.PlayNow, glyph = Glyph.Play) { app.playQueueItem(index, track) },
                             MenuEntry.Item(Strings.AddToPlaylist, glyph = Glyph.Add) { app.playlists.choose(listOf(track)) },
                             MenuEntry.Item(Strings.RemoveFromQueue, glyph = Glyph.Minus) { app.player.removeFromQueue(setOf(index)) },
                         ),

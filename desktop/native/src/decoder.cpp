@@ -27,8 +27,16 @@ Decoder::~Decoder() {
 }
 
 std::string Decoder::open(const char* path) {
-  std::string error = file_.open(path);
-  if (!error.empty()) return error;
+  const std::string error = file_.open(path);
+  return error.empty() ? start() : error;
+}
+
+std::string Decoder::open(RemoteReader& reader) {
+  const std::string error = file_.open(reader);
+  return error.empty() ? start() : error;
+}
+
+std::string Decoder::start() {
   codec_ = avcodec_alloc_context3(file_.codec());
   packet_ = av_packet_alloc();
   frame_ = av_frame_alloc();
@@ -147,6 +155,7 @@ bool Decoder::seekWithMargin(int64_t frame, int64_t margin) {
 }
 
 void Decoder::seek(int64_t frame) {
+  file_.forgetInterruption();
   pending_ = {};
   frame = std::max<int64_t>(0, frame);
   int64_t margin = rate_ * kSeekMarginMs / 1000;

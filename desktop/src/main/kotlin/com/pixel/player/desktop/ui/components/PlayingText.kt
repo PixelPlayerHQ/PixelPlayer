@@ -18,7 +18,8 @@ import kotlin.math.sign
 
 /**
  * Title and artist of the song that plays. Those of the next one come from the side that the song
- * comes from, over [distance]. [rank] is for the title, see [PlayingTitle].
+ * comes from, over [distance]. [rank] is for the title, see [PlayingTitle]. While it [isWaiting] for its
+ * server, that is said in place of the artist.
  */
 @Composable
 fun PlayingText(
@@ -32,6 +33,7 @@ fun PlayingText(
     gap: Dp = 3.dp,
     distance: Dp = 9.dp,
     rank: Int = 0,
+    isWaiting: Boolean = false,
 ) {
     val direction = rememberSongDirection(playback)
     Swap(
@@ -42,7 +44,7 @@ fun PlayingText(
     ) { song ->
         Column(verticalArrangement = Arrangement.spacedBy(gap)) {
             PlayingTitle(song.track?.title ?: Strings.NothingPlaying, song.key, clock, title, titleColor, rank = rank)
-            NameLabel(song.track?.let(Strings::artist).orEmpty(), artist, artistColor)
+            NameLabel(if (isWaiting) Strings.LoadingSong else song.track?.let(Strings::artist).orEmpty(), artist, artistColor)
         }
     }
 }

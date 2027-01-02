@@ -15,6 +15,9 @@ constexpr int kRingSeconds = 5;
 constexpr double kPrimeSeconds = 0.2;
 /** How long before it is needed the next song is opened. */
 constexpr int kPreloadSeconds = 10;
+constexpr int kRemotePreloadSeconds = 25;
+/** What a song that ran dry waits for when it comes from a server, so that it does not stutter. */
+constexpr double kRemoteRecoverySeconds = 1.5;
 /** A resampled song without a follower waits this close to its end for one, to join it seamlessly. */
 constexpr int kJoinSeconds = 1;
 constexpr int kSliceFrames = 4096;
@@ -166,6 +169,11 @@ void Engine::render(float* output, int frames) {
   for (int done = 0; done < frames; done += kStep) {
     const int count = std::min(frames - done, kStep);
     step();
+    // Nobody listens in real time, so the music waits for the server instead of having gaps.
+    while (canSend() && (opening_ || nextOpening_ || (current_ && current_->isPending) || (next_ && next_->isPending))) {
+      wake_.wait(100);
+      step();
+    }
     if (isRunning_) {
       // At time 0, so that every frame counts as heard.
       mixer_.render(output + done * 2, count, 0);
@@ -208,6 +216,7 @@ void Engine::step() {
   }
   if (canSend()) {
     applyRequests();
+    finishOpening();
     fill();
     if (endedAtNs_ && !nextSource_ && !hasRequests_.load(std::memory_order_acquire)) {
       const int64_t due = *endedAtNs_;
@@ -217,6 +226,7 @@ void Engine::step() {
     }
     updateOutput();
   }
+  reportLoading();
   deliverEvents();
 }
 
@@ -295,14 +305,21 @@ void Engine::applyRequests() {
   } else if (requests.seekMs) {
     if (current_) {
       jump(*requests.seekMs);
+    } else if (opening_) {
+      opening_->decoder->seek(*requests.seekMs);
     } else {
       send({MixerCommand::kAcknowledge, nullptr, request_});
     }
   }
-  if (requests.isPlaying) setWantsPlaying(*requests.isPlaying && (current_ || endedAtNs_));
+  if (requests.isPlaying) setWantsPlaying(*requests.isPlaying && (current_ || endedAtNs_ || opening_));
 }
 
 void Engine::applyPlay(const Source& source, int64_t startMs) {
+  if (source.remote) {
+    silence();
+    opening_ = Opening{source, std::make_unique<RemoteDecoder>(source.remote, startMs, wake_)};
+    return;
+  }
   auto decoder = std::make_unique<Decoder>();
   const std::string error = decoder->open(source.path.c_str());
   if (!error.empty()) {
@@ -310,8 +327,26 @@ void Engine::applyPlay(const Source& source, int64_t startMs) {
     fail(source, error);
     return;
   }
-  Voice* voice = makeVoice(std::move(decoder), source);
+  Voice* voice = makeVoice(source, std::move(decoder));
   if (startMs > 0) moveVoice(*voice, startMs);
+  startVoice(voice);
+}
+
+/** Plays the song from a server once enough of it is there. */
+void Engine::finishOpening() {
+  if (!opening_) return;
+  const RemoteDecoder::State state = opening_->decoder->state();
+  if (state == RemoteDecoder::State::kPending) return;
+  Opening opening = std::move(*opening_);
+  opening_.reset();
+  if (state == RemoteDecoder::State::kFailed) {
+    startVoice(nullptr);
+    fail(opening.source, opening.decoder->error());
+    setWantsPlaying(false);
+    return;
+  }
+  Voice* voice = makeVoice(opening.source, nullptr, std::move(opening.decoder));
+  voice->isAnnounced = opening.isAnnounced;
   startVoice(voice);
 }
 
@@ -324,6 +359,7 @@ void Engine::fail(const Source& source, std::string message) {
 /** Replaces everything that plays or waits. Null leaves silence. */
 void Engine::startVoice(Voice* voice) {
   dropNext();
+  opening_.reset();
   epoch_++;
   current_ = voice;
   endedAtNs_.reset();
@@ -341,24 +377,52 @@ void Engine::startVoice(Voice* voice) {
   wake_.signal();  // to fill the rest
 }
 
+/** The same without a word about the position: positionMs() goes on to give the one that was asked for. */
+void Engine::silence() {
+  dropNext();
+  opening_.reset();
+  epoch_++;
+  current_ = nullptr;
+  endedAtNs_.reset();
+  send({MixerCommand::kStop, nullptr, (request_ - 1) & kRequestMask});
+}
+
 /** Goes on with the current song at [ms]. */
 void Engine::jump(int64_t ms) {
-  Voice* voice = makeVoice(std::move(current_->decoder), current_->source);
+  if (current_->remote) {
+    {
+      // For a jump that nobody asked for. A newer request has told a position of its own.
+      const std::lock_guard<std::mutex> lock(requestMutex_);
+      if (requests_.number == 0) request_ = announcePosition(ms);
+    }
+    Opening opening{current_->source, std::move(current_->remote), current_->isAnnounced};
+    opening.decoder->seek(ms);
+    silence();
+    opening_ = std::move(opening);
+    return;
+  }
+  Voice* voice = makeVoice(current_->source, std::move(current_->decoder));
   voice->isAnnounced = current_->isAnnounced;
   moveVoice(*voice, ms);
   startVoice(voice);
 }
 
-Voice* Engine::makeVoice(std::unique_ptr<Decoder> decoder, const Source& source) {
+Voice* Engine::makeVoice(const Source& source, std::unique_ptr<Decoder> decoder, std::unique_ptr<RemoteDecoder> remote) {
   voices_.push_back(std::make_unique<Voice>(static_cast<size_t>(rate_) * kRingSeconds));
   Voice& voice = *voices_.back();
   voice.source = source;
-  voice.durationMs = decoder->durationMs();
-  voice.durationFrames = av_rescale(decoder->totalFrames(), rate_, decoder->rate());
+  voice.decoder = std::move(decoder);
+  voice.remote = std::move(remote);
+  const SampleSource& samples = voice.samples();
+  voice.durationMs = samples.durationMs();
+  voice.durationFrames = av_rescale(samples.totalFrames(), rate_, samples.rate());
   voice.gain = std::pow(10.0, source.gainDb / 20);
   voice.epoch = epoch_;
-  voice.decoder = std::move(decoder);
-  if (voice.decoder->rate() != rate_) voice.resampler = std::make_unique<Resampler>(voice.decoder->rate(), rate_);
+  if (samples.rate() != rate_) voice.resampler = std::make_unique<Resampler>(samples.rate(), rate_);
+  if (voice.remote) {
+    voice.startFrame = voice.remote->startMs() * rate_ / 1000;
+    voice.recoverySeconds = kRemoteRecoverySeconds;
+  }
   return &voice;
 }
 
@@ -371,14 +435,17 @@ void Engine::moveVoice(Voice& voice, int64_t ms) {
 
 // Decoding.
 
-/** Decodes the next stretch into the ring. False when that is full, or the song over. */
+/** Decodes the next stretch into the ring. False when that is full, the song over or the server too slow. */
 bool Engine::feed(Voice& voice) {
+  voice.isPending = false;
   if (voice.resampled.frames == 0) {
     if (voice.decoded.frames == 0) {
       if (voice.isDecoded) return false;
-      voice.decoded = voice.decoder->read();
-      if (voice.decoded.frames == 0) {
-        voice.isDecoded = true;
+      const ReadResult result = voice.samples().read(voice.decoded);
+      if (result != ReadResult::kSamples) {
+        voice.isPending = result == ReadResult::kPending;
+        voice.isBroken = result == ReadResult::kFailed;
+        voice.isDecoded = result == ReadResult::kEnd;
         return false;
       }
     }
@@ -428,12 +495,34 @@ bool Engine::fill(Voice& voice) {
   while (feed(voice)) {
     if (hasRequests_.load(std::memory_order_acquire)) return false;
   }
+  if (voice.isBroken) {
+    giveUp(voice);
+    return false;
+  }
   if (voice.isDecoded) {
     finish(voice);
+  } else if (voice.isPending) {
+    // The server wakes the worker. The mixer only tells when the music stops.
+    voice.wakeLevel.store(voice.ring.readable() > 0 ? 1 : 0, std::memory_order_release);
   } else {
     voice.wakeLevel.store(static_cast<int64_t>(voice.ring.capacity() / 2), std::memory_order_release);
   }
   return true;
+}
+
+/** The server does not send the rest of the song. */
+void Engine::giveUp(Voice& voice) {
+  const Source source = voice.source;
+  const std::string error = voice.remote->error();
+  if (&voice == next_) {
+    dropNext();
+    nextSource_.reset();
+    fail(source, error);
+  } else {
+    startVoice(nullptr);
+    fail(source, error);
+    setWantsPlaying(false);
+  }
 }
 
 void Engine::fill() {
@@ -458,9 +547,24 @@ void Engine::fill() {
 /** Opens the next song once the current one comes close to its end. */
 void Engine::prepareNext() {
   if (!nextSource_ || next_ || !(current_ || endedAtNs_)) return;
+  const int preloadSeconds = nextSource_->remote ? kRemotePreloadSeconds : kPreloadSeconds;
   if (current_ && !current_->isDecoded) {
     const int64_t left = current_->durationFrames - current_->startFrame - current_->ring.consumed();
-    if (left > rate_ * (static_cast<int64_t>(kPreloadSeconds) + settings_.crossfadeMs / 1000)) return;
+    if (left > rate_ * (static_cast<int64_t>(preloadSeconds) + settings_.crossfadeMs / 1000)) return;
+  }
+  if (nextSource_->remote) {
+    if (!nextOpening_) nextOpening_ = Opening{*nextSource_, std::make_unique<RemoteDecoder>(nextSource_->remote, 0, wake_)};
+    const RemoteDecoder::State state = nextOpening_->decoder->state();
+    if (state == RemoteDecoder::State::kPending) return;
+    Opening opening = std::move(*nextOpening_);
+    nextOpening_.reset();
+    if (state == RemoteDecoder::State::kFailed) {
+      fail(*nextSource_, opening.decoder->error());
+      nextSource_.reset();
+    } else {
+      next_ = makeVoice(*nextSource_, nullptr, std::move(opening.decoder));
+    }
+    return;
   }
   auto decoder = std::make_unique<Decoder>();
   const std::string error = decoder->open(nextSource_->path.c_str());
@@ -469,11 +573,12 @@ void Engine::prepareNext() {
     nextSource_.reset();
     return;
   }
-  next_ = makeVoice(std::move(decoder), *nextSource_);
+  next_ = makeVoice(*nextSource_, std::move(decoder));
 }
 
 /** Forgets the prepared song, but not that it is next. */
 void Engine::dropNext() {
+  nextOpening_.reset();
   if (!next_) return;
   Voice* voice = std::exchange(next_, nullptr);
   if (voice->isSent) {
@@ -524,7 +629,7 @@ Output::Device Engine::targetDevice() {
 }
 
 void Engine::updateOutput() {
-  const bool isNeeded = wantsPlaying_ && (current_ || endedAtNs_);
+  const bool isNeeded = wantsPlaying_ && (current_ || endedAtNs_ || opening_);
   if (isNeeded && !isRunning_) {
     if (!startOutput()) setWantsPlaying(false);
   } else if (!isNeeded && isRunning_ && mixer_.hasTakenCommands() && mixer_.isQuiet()) {
@@ -579,6 +684,20 @@ void Engine::refreshOutput() {
 }
 
 // Events.
+
+/** Nothing is heard because a server has not sent it yet. */
+bool Engine::isHeldUp() const {
+  return opening_ || (current_ ? current_->isPending && current_->ring.readable() == 0 : nextOpening_.has_value());
+}
+
+void Engine::reportLoading() {
+  const bool isLoading = wantsPlaying_ && isHeldUp();
+  if (isLoading == isLoading_) return;
+  isLoading_ = isLoading;
+  Event event{Event::kLoadingChanged};
+  event.isPlaying = isLoading;
+  post(std::move(event));
+}
 
 /** Delivers [event] at [dueNs], and never before one that was posted earlier. */
 void Engine::post(Event event, int64_t dueNs) {

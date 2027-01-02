@@ -60,6 +60,8 @@ data class PlayerState(
     val queue: List<QueueItem> = emptyList(),
     val index: Int = -1,
     val isPlaying: Boolean = false,
+    /** It should play, but waits for a server. */
+    val isLoading: Boolean = false,
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.Off,
     /** Where the queue came from, e.g. an album title. */

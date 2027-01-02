@@ -19,7 +19,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.semantics.heading
@@ -31,6 +30,7 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
+import com.pixel.player.desktop.theme.well
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Feedback
@@ -72,9 +72,7 @@ fun SettingsGroup(rows: @Composable () -> Unit) {
     val palette = LocalPalette.current
     Column(
         Modifier.fillMaxWidth().drawBehind {
-            val mix = if (palette.colors.isDark) MIX_DARK else MIX_LIGHT
-            val fill = palette[ColorRole.Raised].copy(alpha = mix).compositeOver(palette[ColorRole.Surface])
-            drawRoundRect(fill, cornerRadius = CornerRadius(18.dp.toPx()))
+            drawRoundRect(palette.colors.well, cornerRadius = CornerRadius(18.dp.toPx()))
         },
     ) { rows() }
 }
@@ -164,5 +162,3 @@ fun ChoiceButton(text: String, anchor: Anchor, modifier: Modifier = Modifier, on
 internal val TALL_ROW = 56.dp
 private val ROW = 49.5.dp
 private val RowCorners = Corners(18.dp)
-private const val MIX_DARK = 0.44f
-private const val MIX_LIGHT = 0.53f

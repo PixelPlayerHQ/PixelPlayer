@@ -2,6 +2,8 @@ package com.pixel.player.desktop.library
 
 import androidx.compose.ui.graphics.asSkiaBitmap
 import com.pixel.player.desktop.engine.NativeMediaProbe
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.ExperimentalPathApi
@@ -14,11 +16,13 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.measureTime
 import kotlin.time.measureTimedValue
+import kotlin.time.toKotlinDuration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
@@ -98,7 +102,32 @@ private suspend fun measure(music: Path, temp: Path, samples: Path?) {
     println("grey: ${noColor.map { "${it.artist} - ${it.album}" }}")
     if (samples != null) writeSamples(samples, covers, hundred.take(10) + round.map { it.id })
     index.close()
+    measureWatching(temp)
 }
+
+/** An open library with nothing to do, and how soon it shows a new song. */
+private suspend fun measureWatching(temp: Path) {
+    val song = temp.resolve("music").createDirectories().resolve("song.wav")
+    LibraryImpl(temp.resolve("watching"), NativeMediaProbe).use { library ->
+        library.addFolder(song.parent.toString())
+        library.state.first { it.folders.isNotEmpty() && it.isReady }
+        delay(3.seconds)
+        val before = cpuTime()
+        delay(10.seconds)
+        report("CPU time in 10 s of watching", cpuTime() - before)
+        song.writeBytes(SILENCE)
+        report("a new song shows after", measureTime { library.state.first { it.trackCount == 1 } })
+    }
+}
+
+private fun cpuTime(): Duration = ProcessHandle.current().info().totalCpuDuration().get().toKotlinDuration()
+
+/** A WAV file with a tenth of a second of silence. */
+private val SILENCE: ByteArray = ByteBuffer.allocate(44 + 8820).order(ByteOrder.LITTLE_ENDIAN).apply {
+    put("RIFF".toByteArray()).putInt(36 + 8820).put("WAVEfmt ".toByteArray()).putInt(16)
+    putShort(1).putShort(1).putInt(44_100).putInt(88_200).putShort(2).putShort(16)
+    put("data".toByteArray()).putInt(8820)
+}.array()
 
 private suspend fun writeSamples(folder: Path, covers: CoversImpl, ids: List<Long>) {
     folder.createDirectories()

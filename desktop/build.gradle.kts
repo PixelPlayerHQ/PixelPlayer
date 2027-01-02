@@ -62,7 +62,26 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.test { useJUnitPlatform() }
+// FFmpeg, miniaudio and the engine in one library. The script skips what is up to date, so a change
+// in native/src takes seconds.
+val buildNative = tasks.register<Exec>("buildNative") {
+    description = "Builds libpixelplayer_engine.dylib."
+    inputs.files("native/build.sh").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("native/src").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file("native/build/lib/libpixelplayer_engine.dylib")
+    commandLine("native/build.sh")
+}
+
+// Nucleus finds the library here. Listed in META-INF/nucleus/native-libraries, it ships next to the
+// executable of the app instead of in a jar.
+tasks.processResources {
+    from(buildNative) { into("nucleus/native/darwin-aarch64") }
+}
+
+tasks.test {
+    useJUnitPlatform()
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
 
 // Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]
 tasks.register<JavaExec>("libraryTool") {

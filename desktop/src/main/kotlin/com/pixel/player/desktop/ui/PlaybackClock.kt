@@ -15,6 +15,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.theme.Motion
+import kotlinx.coroutines.delay
 
 /**
  * The position of the song for the screen, and the only frame loop of the app.
@@ -75,11 +76,14 @@ class PlaybackClock(private val player: Player) {
                 previous = now
                 sample()
             }
+            // 60 frames a second are enough for a wave that moves 16 dp in one, also on a faster screen.
+            delay(FRAME_PAUSE_MS)
         }
     }
 
     private companion object {
         const val NONE = -1L
+        const val FRAME_PAUSE_MS = 12L
         const val WAVE_NANOS = Motion.WAVE * 1_000_000f
     }
 }

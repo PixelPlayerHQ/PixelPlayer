@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.ColorProducer
@@ -30,7 +31,7 @@ fun TimeLabel(clock: PlaybackClock, style: TextStyle, color: ColorProducer, widt
     val last = remember(style) { arrayOfNulls<TextLayoutResult>(1) }
     val lastSecond = remember(style) { intArrayOf(-1) }
     Spacer(
-        modifier.size(width, height).drawBehind {
+        modifier.size(width, height).clipToBounds().drawBehind {
             val second = clock.seconds
             if (lastSecond[0] != second) {
                 lastSecond[0] = second

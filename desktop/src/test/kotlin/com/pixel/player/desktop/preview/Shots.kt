@@ -42,6 +42,7 @@ val Shots = listOf(
         hover(53, 770)
     },
     Shot("seek-hover") { hover(700, 795) },
+    Shot("tooltip") { hover(1119, 31) },
     Shot("drag") {
         selectRange()
         pointer(PointerEventType.Move, 600, 490)

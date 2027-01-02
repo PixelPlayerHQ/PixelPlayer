@@ -1,25 +1,24 @@
 package com.pixel.player.desktop
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import dev.nucleusframework.application.DecoratedWindow
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import com.pixel.player.desktop.ui.AppWindow
 import dev.nucleusframework.application.nucleusApplication
+import java.nio.file.Path
 
 fun main(args: Array<String>) = nucleusApplication(args) {
-    DecoratedWindow(onCloseRequest = ::exitApplication, title = "PixelPlayer") {
-        MaterialTheme(darkColorScheme()) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("PixelPlayer", style = MaterialTheme.typography.displayLarge)
-            }
-        }
-    }
+    val scope = rememberCoroutineScope()
+    val graph = remember { AppGraph(dataFolder(), scope) }
+    AppWindow(
+        graph.app,
+        onQuit = {
+            graph.close()
+            exitApplication()
+        },
+    )
 }
+
+/** Where the index, the scaled covers, the queue and the settings are. Another one for tests and trials. */
+private fun dataFolder(): Path =
+    System.getenv("PIXELPLAYER_HOME")?.let { Path.of(it) }
+        ?: Path.of(System.getProperty("user.home"), "Library", "Application Support", "com.pixel.player.desktop")

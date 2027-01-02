@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -41,7 +42,10 @@ import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.ScreenHost
 import kotlinx.coroutines.delay
 
-/** The main window: sidebar and toolbar around the library surface, the side panel, the transport. */
+/**
+ * The main window: sidebar and toolbar around the library surface, the side panel, the transport.
+ * Each is a clipped layer, so that a hover in one repaints nothing of the others.
+ */
 @Composable
 fun LibraryScreen(app: AppState) {
     val metrics = LocalMetrics.current
@@ -49,10 +53,10 @@ fun LibraryScreen(app: AppState) {
     val panel = app.settings.value.panel
     val contentWidth = metrics.contentWidth(isPanelOpen = panel != null)
     Box(Modifier.fillMaxSize()) {
-        Sidebar(app, Modifier.size(metrics.sidebar, metrics.window.height - metrics.footer))
+        Sidebar(app, Modifier.size(metrics.sidebar, metrics.window.height - metrics.footer).clipToBounds())
         Toolbar(
             app,
-            Modifier.offset(x = metrics.sidebar).size(metrics.window.width - metrics.sidebar - metrics.gap, metrics.toolbar),
+            Modifier.offset(x = metrics.sidebar).size(metrics.window.width - metrics.sidebar - metrics.gap, metrics.toolbar).clipToBounds(),
         )
         Box(
             Modifier
@@ -72,7 +76,7 @@ fun LibraryScreen(app: AppState) {
         )
         TransportBar(
             app,
-            Modifier.offset(y = metrics.window.height - metrics.footer).size(metrics.window.width, metrics.footer),
+            Modifier.offset(y = metrics.window.height - metrics.footer).size(metrics.window.width, metrics.footer).clipToBounds(),
         )
         PlaybackError(app, Modifier.align(Alignment.BottomCenter).padding(bottom = metrics.footer + 16.dp))
         DragLabel(app.drag)

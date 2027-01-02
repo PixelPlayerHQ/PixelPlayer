@@ -282,6 +282,8 @@ private class QueueDrop(
         follow()
         val at = first() + gap
         dragLeave()
+        // Otherwise the list follows its first row to wherever that goes.
+        list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
         when (dragged) {
             is Dragged.Songs -> app.insertIntoQueue(dragged.tracks, at)
             is Dragged.QueueEntry -> {

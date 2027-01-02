@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -37,6 +39,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +49,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.PlaybackClock
 import com.pixel.player.desktop.ui.Strings
@@ -107,6 +111,7 @@ fun SeekBar(
                 if (event.type == KeyEventType.KeyDown) clock.seekBy(delta)
                 true
             }
+            .ownLayer(horizontal = size.hoveredThumb / 2 + FOCUS_ROOM, vertical = FOCUS_ROOM)
             .hoverable(interactions)
             .focusable(interactionSource = interactions)
             .pointerInput(clock, durationMs) {
@@ -170,6 +175,20 @@ fun SeekBar(
     )
 }
 
+/**
+ * A clipped layer that is this much larger than the element. The window repaints only the layers
+ * that changed, so what moves all the time must not share one with what stands still.
+ */
+internal fun Modifier.ownLayer(horizontal: Dp = 0.dp, vertical: Dp = 0.dp): Modifier = this
+    .layout { measurable, constraints ->
+        val x = horizontal.roundToPx()
+        val y = vertical.roundToPx()
+        val placeable = measurable.measure(constraints.offset(x * 2, y * 2))
+        layout(placeable.width - x * 2, placeable.height - y * 2) { placeable.place(-x, -y) }
+    }
+    .clipToBounds()
+    .padding(horizontal, vertical)
+
 /** Half waves of a quarter of their length in height, from one wavelength before the start to the end. */
 private fun wavePath(width: Float, wavelength: Float) = Path().apply {
     val half = wavelength / 2
@@ -191,3 +210,6 @@ private val WAVE_STROKE = 4.dp
 private val TRACK_GAP = 10.dp
 private val END_DOT = 3.dp
 internal val FOCUS_GAP = 3.dp
+
+/** The focus ring around the thumb: gap, line and a little for its smooth edge. */
+private val FOCUS_ROOM = 6.dp

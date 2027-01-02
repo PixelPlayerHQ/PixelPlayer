@@ -3,6 +3,7 @@ package com.pixel.player.desktop
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Screen
+import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.delay
 
@@ -15,10 +16,21 @@ import kotlinx.coroutines.delay
  *     seek=90        jumps there in the song
  *     page=20        so many pages down in the songs
  *     songs albums artists equalizer now back queue lyrics mini   goes there
+ *     album=3        opens the third album
+ *     search=words   types them into the search, or clears it
+ *     scroll=5       moves two fingers on the trackpad for so many seconds, down or up (-5)
+ *     point=0.5,0.9  puts the pointer on this part of the window
  *     wait=5         lets seconds pass
- *     say=word       prints the word, for the script that waits for it
+ *     say=word       prints the word, for the script that waits for it, and marks it among the numbers
+ *
+ * `scroll`, `point` and the numbers need tools/trial.mm, whose library PIXELPLAYER_TRIAL_LIBRARY names.
  */
 internal class Trial(private val app: AppState) {
+
+    private val isWatched = System.getenv("PIXELPLAYER_TRIAL_LIBRARY")?.let {
+        System.load(it)
+        TrialNative.start("$it.log")
+    } != null
 
     suspend fun run(steps: List<String>, other: suspend (name: String, value: String) -> Unit = { name, _ -> error("Unknown step $name") }) {
         for (step in steps) {
@@ -43,8 +55,21 @@ internal class Trial(private val app: AppState) {
                 "back" -> app.restore()
                 "queue" -> app.showPanel(PanelTab.Queue)
                 "lyrics" -> app.showPanel(PanelTab.Lyrics)
+                "album" -> app.albums?.getOrNull(value.toInt() - 1)?.let { app.go(Screen.Album(it.id)) }
+                "search" -> for (length in (if (value.isEmpty()) 0..0 else 1..value.length)) {
+                    app.search(value.take(length))
+                    delay(KEY_MS)
+                }
+                "scroll" if isWatched -> value.toDouble().let {
+                    TrialNative.scroll(if (it < 0) -SCROLL_SPEED else SCROLL_SPEED, abs(it))
+                    delay(abs(it).seconds)
+                }
+                "point" -> TrialNative.move(value.substringBefore(',').toDouble(), value.substringAfter(',').toDouble())
                 "wait" -> delay(value.toInt().seconds)
-                "say" -> println("trial ${ProcessHandle.current().pid()} $value")
+                "say" -> {
+                    if (isWatched) TrialNative.mark(value)
+                    println("trial ${ProcessHandle.current().pid()} $value")
+                }
                 else -> other(name, value)
             }
         }
@@ -62,5 +87,17 @@ internal class Trial(private val app: AppState) {
 
     private companion object {
         const val PAGE_MS = 250L
+        const val KEY_MS = 150L
+
+        /** Points per second: a fast flick, all albums in some seconds. */
+        const val SCROLL_SPEED = 5_000.0
     }
+}
+
+/** The functions of tools/trial.mm. */
+internal object TrialNative {
+    @JvmStatic external fun start(path: String)
+    @JvmStatic external fun mark(name: String)
+    @JvmStatic external fun scroll(speed: Double, seconds: Double)
+    @JvmStatic external fun move(x: Double, y: Double)
 }

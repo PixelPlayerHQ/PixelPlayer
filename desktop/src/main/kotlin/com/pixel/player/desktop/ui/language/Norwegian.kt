@@ -74,6 +74,7 @@ internal object NorwegianTexts : Texts() {
     override val RemoveFromFavorites get() = "Fjern fra favoritter"
     override val SongInfo get() = "Sanginfo"
     override val ShowInFinder get() = "Vis i Finder"
+    override val ShowInFolder get() = "Vis i mappen"
     override val Done get() = "Ferdig"
 
     override val Playlists get() = "Spillelister"
@@ -184,6 +185,7 @@ internal object NorwegianTexts : Texts() {
 
     override val MusicFolders get() = "Musikkmapper"
     override val ThisMac get() = "Denne Macen"
+    override val ThisComputer get() = "Denne datamaskinen"
     override val AddMusicFolder get() = "Legg til musikkmappe"
     override val ScanAgain get() = "Se etter nye sanger"
     override val Settings get() = "Innstillinger"
@@ -202,7 +204,8 @@ internal object NorwegianTexts : Texts() {
     override val Output get() = "Utgang"
     override val RescanLibrary get() = "Skann biblioteket på nytt"
     override val Rescan get() = "Skann på nytt"
-    override val FolderNotReadable get() = "Kan ikke leses. Koble til disken, eller gi tilgang i Systeminnstillinger under «Personvern og sikkerhet»."
+    override val FolderNotReadableOnMac get() = "Kan ikke leses. Koble til disken, eller gi tilgang i Systeminnstillinger under «Personvern og sikkerhet»."
+    override val FolderNotReadableElsewhere get() = "Kan ikke leses. Koble til disken, eller kontroller tillatelsene til mappen."
     override val OnlineSearch get() = "Søk på nettet"
     override val OnlineSearchDetail get() = "Finner manglende sangtekster i LRCLIB. Titlene og artistene for disse sangene sendes til lrclib.net."
     override val About get() = "Om"
@@ -214,7 +217,8 @@ internal object NorwegianTexts : Texts() {
     override val ChooseFolder get() = "Velg mappe"
     override val ChooseFolderTitle get() = "Velg musikkmappen din"
     override val FirstRunTitle get() = "Velg\nmusikkmappe"
-    override val FirstRunText get() = "Legg til en mappe fra denne Macen.\nFilene dine blir der de er."
+    override val FirstRunTextOnMac get() = "Legg til en mappe fra denne Macen.\nFilene dine blir der de er."
+    override val FirstRunTextElsewhere get() = "Legg til en mappe fra denne datamaskinen.\nFilene dine blir der de er."
     override val DropHint get() = "Eller slipp en mappe i dette vinduet"
     override val DropFoldersOnly get() = "Slipp en mappe, ikke enkeltfiler."
 
@@ -243,8 +247,9 @@ internal object NorwegianTexts : Texts() {
     override val RockPreset get() = "Rock"
     override val VocalPreset get() = "Vokal"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "PixelPlayer kan ikke lese «$folder». Velg en annen mappe, eller gi tilgang i Systeminnstillinger."
+    override fun cannotReadElsewhere(folder: String) = "PixelPlayer kan ikke lese «$folder». Velg en annen mappe, eller kontroller tillatelsene."
     override fun files(count: Int) = counted(count, "fil", "filer")
 
     override fun songs(count: Int) = counted(count, "sang", "sanger")
@@ -291,7 +296,8 @@ internal object NorwegianTexts : Texts() {
     override val RemoveDownloads get() = "Fjern nedlastinger"
     override val CancelDownload get() = "Avbryt nedlasting"
     override val NoDownloads get() = "Ingen nedlastinger ennå"
-    override val DownloadsHint get() = "«Last ned» i menyen til en sang, et album eller en spilleliste beholder dem på denne Macen."
+    override val DownloadsHintOnMac get() = "«Last ned» i menyen til en sang, et album eller en spilleliste beholder dem på denne Macen."
+    override val DownloadsHintElsewhere get() = "«Last ned» i menyen til en sang, et album eller en spilleliste beholder dem på denne datamaskinen."
     override val OfflineNotHere get() = "Frakoblet · Denne sangen er ikke lastet ned"
     override val ReconnectToDownload get() = "Koble til på nytt for å laste ned sanger"
     override val LoadingSong get() = "Laster inn fra serveren…"
@@ -307,31 +313,39 @@ internal object NorwegianTexts : Texts() {
     override fun downloading(songs: Int) = "Laster ned ${songs(songs)}"
     override fun signInTo(server: String) = "Logg på $server"
     override fun removeServer(server: String) = "Vil du fjerne $server?"
-    override val RemovesSongs get() = "Sangene forsvinner fra biblioteket på denne Macen. Ingenting endres på serveren."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "Sangene forsvinner fra biblioteket på denne Macen. Ingenting endres på serveren."
+    override val RemovesSongsElsewhere get() = "Sangene forsvinner fra biblioteket på denne datamaskinen. Ingenting endres på serveren."
+    override fun removesDownloadsOnMac(count: Int) =
         "Sangene forsvinner fra biblioteket på denne Macen, med ${counted(count, "nedlasting", "nedlastinger")}. Ingenting endres på serveren."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "Sangene forsvinner fra biblioteket på denne datamaskinen, med ${counted(count, "nedlasting", "nedlastinger")}. Ingenting endres på serveren."
 
     override val InvalidAddress get() = "Skriv inn en fullstendig adresse."
     override val LoginInAddress get() = "Ikke ta med brukernavn og passord i adressen."
     override val DuplicateServer get() = "Denne kontoen er allerede tilkoblet."
-    override val MacOffline get() = "Denne Macen er frakoblet."
+    override val DeviceOfflineOnMac get() = "Denne Macen er frakoblet."
+    override val DeviceOfflineElsewhere get() = "Denne datamaskinen er frakoblet."
     override val ServerNotFound get() = "Fant ikke serveren. Kontroller adressen."
     override val ServerUnreachable get() = "Får ikke kontakt med serveren. Kontroller adressen."
-    override val ServerUntrusted get() = "Denne Macen stoler ikke på sertifikatet til serveren."
+    override val ServerUntrustedOnMac get() = "Denne Macen stoler ikke på sertifikatet til serveren."
+    override val ServerUntrustedElsewhere get() = "Denne datamaskinen stoler ikke på sertifikatet til serveren."
     override val NotSubsonic get() = "Ingen Navidrome- eller Subsonic-server svarer der."
     override val NotJellyfin get() = "Ingen Jellyfin-server svarer der."
     override val WrongLogin get() = "Påloggingen mislyktes. Kontroller opplysningene."
     override val ServerNotAllowed get() = "Denne kontoen kan ikke bruke serveren."
     override val ServerTooOld get() = "Serveren er for gammel. Oppdater den først."
     override val ServerFailed get() = "Serveren har et problem. Prøv igjen senere."
-    override val KeychainRefused get() = "Nøkkelringen tok ikke imot passordet. Lås den opp og prøv igjen."
+    override val PasswordNotKeptOnMac get() = "Nøkkelringen tok ikke imot passordet. Lås den opp og prøv igjen."
+    override val PasswordNotKeptElsewhere get() = "Passordlageret i systemet tok ikke imot passordet. Lås det opp og prøv igjen."
     override fun serverSays(message: String) = "Serveren svarer: $message"
     override fun serverFailed(status: Int) = "Serveren har et problem ($status). Prøv igjen senere."
 
     override val ChangeAccountTitle get() = "Vil du bytte til en annen konto?"
     override val ChangeAccount get() = "Bytt konto"
-    override fun losesDownloads(count: Int, size: String) =
+    override fun losesDownloadsOnMac(count: Int, size: String) =
         "${counted(count, "nedlastet sang", "nedlastede sanger")} ($size) slettes fra denne Macen."
+    override fun losesDownloadsElsewhere(count: Int, size: String) =
+        "${counted(count, "nedlastet sang", "nedlastede sanger")} ($size) slettes fra denne datamaskinen."
     override fun losesFavorites(count: Int) =
         "${counted(count, "endring", "endringer")} i favorittene som serveren ikke har ennå, går tapt."
 

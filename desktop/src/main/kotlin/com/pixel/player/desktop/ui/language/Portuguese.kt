@@ -74,6 +74,7 @@ internal object PortugueseTexts : Texts() {
     override val RemoveFromFavorites get() = "Remover dos favoritos"
     override val SongInfo get() = "Informações da música"
     override val ShowInFinder get() = "Mostrar no Finder"
+    override val ShowInFolder get() = "Mostrar na pasta"
     override val Done get() = "Concluir"
 
     override val Playlists get() = "Playlists"
@@ -185,6 +186,7 @@ internal object PortugueseTexts : Texts() {
 
     override val MusicFolders get() = "Pastas de música"
     override val ThisMac get() = "Este Mac"
+    override val ThisComputer get() = "Este computador"
     override val AddMusicFolder get() = "Adicionar pasta de música"
     override val ScanAgain get() = "Procurar músicas novas"
     override val Settings get() = "Ajustes"
@@ -203,7 +205,8 @@ internal object PortugueseTexts : Texts() {
     override val Output get() = "Saída"
     override val RescanLibrary get() = "Verificar a biblioteca novamente"
     override val Rescan get() = "Verificar"
-    override val FolderNotReadable get() = "Não é possível ler. Conecte o disco ou permita o acesso nos Ajustes do Sistema, em “Privacidade e Segurança”."
+    override val FolderNotReadableOnMac get() = "Não é possível ler. Conecte o disco ou permita o acesso nos Ajustes do Sistema, em “Privacidade e Segurança”."
+    override val FolderNotReadableElsewhere get() = "Não é possível ler. Conecte o disco ou verifique as permissões da pasta."
     override val OnlineSearch get() = "Busca na internet"
     override val OnlineSearchDetail get() = "Encontra no LRCLIB as letras que faltam. Os títulos e artistas dessas músicas são enviados para lrclib.net."
     override val About get() = "Sobre"
@@ -215,7 +218,8 @@ internal object PortugueseTexts : Texts() {
     override val ChooseFolder get() = "Escolher pasta"
     override val ChooseFolderTitle get() = "Escolha sua pasta de música"
     override val FirstRunTitle get() = "Escolha a pasta\nde música"
-    override val FirstRunText get() = "Adicione uma pasta deste Mac.\nSeus arquivos ficam onde estão."
+    override val FirstRunTextOnMac get() = "Adicione uma pasta deste Mac.\nSeus arquivos ficam onde estão."
+    override val FirstRunTextElsewhere get() = "Adicione uma pasta deste computador.\nSeus arquivos ficam onde estão."
     override val DropHint get() = "Ou solte uma pasta nesta janela"
     override val DropFoldersOnly get() = "Solte uma pasta em vez de arquivos avulsos."
 
@@ -244,8 +248,10 @@ internal object PortugueseTexts : Texts() {
     override val RockPreset get() = "Rock"
     override val VocalPreset get() = "Vocal"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "O PixelPlayer não consegue ler “$folder”. Escolha outra pasta ou permita o acesso nos Ajustes do Sistema."
+    override fun cannotReadElsewhere(folder: String) =
+        "O PixelPlayer não consegue ler “$folder”. Escolha outra pasta ou verifique as permissões dela."
     override fun files(count: Int) = plural(count, "arquivo", "arquivos")
 
     override fun songs(count: Int) = plural(count, "música", "músicas")
@@ -292,7 +298,8 @@ internal object PortugueseTexts : Texts() {
     override val RemoveDownloads get() = "Remover downloads"
     override val CancelDownload get() = "Cancelar download"
     override val NoDownloads get() = "Nenhum download ainda"
-    override val DownloadsHint get() = "“Baixar” no menu de uma música, um álbum ou uma playlist mantém o conteúdo neste Mac."
+    override val DownloadsHintOnMac get() = "“Baixar” no menu de uma música, um álbum ou uma playlist mantém o conteúdo neste Mac."
+    override val DownloadsHintElsewhere get() = "“Baixar” no menu de uma música, um álbum ou uma playlist mantém o conteúdo neste computador."
     override val OfflineNotHere get() = "Off-line · Esta música não foi baixada"
     override val ReconnectToDownload get() = "Conecte-se novamente para baixar músicas"
     override val LoadingSong get() = "Carregando do servidor…"
@@ -308,31 +315,39 @@ internal object PortugueseTexts : Texts() {
     override fun downloading(songs: Int) = "Baixando ${songs(songs)}"
     override fun signInTo(server: String) = "Entrar em $server"
     override fun removeServer(server: String) = "Remover $server?"
-    override val RemovesSongs get() = "As músicas dele saem da biblioteca deste Mac. Nada muda no servidor."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "As músicas dele saem da biblioteca deste Mac. Nada muda no servidor."
+    override val RemovesSongsElsewhere get() = "As músicas dele saem da biblioteca deste computador. Nada muda no servidor."
+    override fun removesDownloadsOnMac(count: Int) =
         "As músicas dele saem da biblioteca deste Mac, com ${plural(count, "download", "downloads")}. Nada muda no servidor."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "As músicas dele saem da biblioteca deste computador, com ${plural(count, "download", "downloads")}. Nada muda no servidor."
 
     override val InvalidAddress get() = "Digite um endereço completo."
     override val LoginInAddress get() = "Não inclua o nome de usuário e a senha no endereço."
     override val DuplicateServer get() = "Esta conta já está conectada."
-    override val MacOffline get() = "Este Mac está off-line."
+    override val DeviceOfflineOnMac get() = "Este Mac está off-line."
+    override val DeviceOfflineElsewhere get() = "Este computador está off-line."
     override val ServerNotFound get() = "Servidor não encontrado. Verifique o endereço."
     override val ServerUnreachable get() = "Não foi possível acessar o servidor. Verifique o endereço."
-    override val ServerUntrusted get() = "Este Mac não confia no certificado deste servidor."
+    override val ServerUntrustedOnMac get() = "Este Mac não confia no certificado deste servidor."
+    override val ServerUntrustedElsewhere get() = "Este computador não confia no certificado deste servidor."
     override val NotSubsonic get() = "Nenhum servidor Navidrome ou Subsonic responde nesse endereço."
     override val NotJellyfin get() = "Nenhum servidor Jellyfin responde nesse endereço."
     override val WrongLogin get() = "Falha ao entrar. Verifique seus dados."
     override val ServerNotAllowed get() = "Esta conta não pode usar o servidor."
     override val ServerTooOld get() = "Este servidor é antigo demais. Atualize-o primeiro."
     override val ServerFailed get() = "O servidor está com problemas. Tente novamente mais tarde."
-    override val KeychainRefused get() = "As Chaves não aceitaram a senha. Desbloqueie-as e tente novamente."
+    override val PasswordNotKeptOnMac get() = "As Chaves não aceitaram a senha. Desbloqueie-as e tente novamente."
+    override val PasswordNotKeptElsewhere get() = "O armazenamento de senhas do sistema não aceitou a senha. Desbloqueie-o e tente novamente."
     override fun serverSays(message: String) = "Resposta do servidor: $message"
     override fun serverFailed(status: Int) = "O servidor está com problemas ($status). Tente novamente mais tarde."
 
     override val ChangeAccountTitle get() = "Mudar para outra conta?"
     override val ChangeAccount get() = "Mudar de conta"
-    override fun losesDownloads(count: Int, size: String) =
+    override fun losesDownloadsOnMac(count: Int, size: String) =
         "${plural(count, "música baixada", "músicas baixadas")} ($size) ${if (count < 2) "será excluída" else "serão excluídas"} deste Mac."
+    override fun losesDownloadsElsewhere(count: Int, size: String) =
+        "${plural(count, "música baixada", "músicas baixadas")} ($size) ${if (count < 2) "será excluída" else "serão excluídas"} deste computador."
     override fun losesFavorites(count: Int) =
         "${plural(count, "alteração", "alterações")} nos favoritos que o servidor ainda não tem ${if (count < 2) "será perdida" else "serão perdidas"}."
 

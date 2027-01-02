@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
+import com.pixel.player.desktop.library.CoverImages
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.Library
 import com.pixel.player.desktop.library.LibraryState
@@ -24,14 +25,6 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.jetbrains.skia.Bitmap
-import org.jetbrains.skia.Canvas
-import org.jetbrains.skia.FilterMipmap
-import org.jetbrains.skia.FilterMode
-import org.jetbrains.skia.Image
-import org.jetbrains.skia.ImageInfo
-import org.jetbrains.skia.MipmapMode
-import org.jetbrains.skia.Rect
 
 /** The songs of `design/mock` in the order, with the favorites and the lyrics that the design shows. */
 class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
@@ -203,20 +196,7 @@ class SampleCovers(private val library: SampleLibrary, mock: Path) : Covers {
         const val GREY_COVER = "01.jpg"
     }
 
-    private fun decode(file: Path, sizePx: Int): ImageBitmap {
-        val image = Image.makeFromEncoded(Files.readAllBytes(file))
-        val scale = (sizePx.toFloat() / minOf(image.width, image.height)).coerceAtMost(1f)
-        val width = (image.width * scale).toInt()
-        val height = (image.height * scale).toInt()
-        val bitmap = Bitmap().apply { allocPixels(ImageInfo.makeN32Premul(width, height)) }
-        Canvas(bitmap).drawImageRect(
-            image,
-            Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
-            Rect.makeWH(width.toFloat(), height.toFloat()),
-            FilterMipmap(FilterMode.LINEAR, MipmapMode.LINEAR),
-            null,
-            true,
-        )
-        return bitmap.setImmutable().asComposeImageBitmap()
-    }
+    /** Scaled by the code of the app, so that the pictures show what it makes of a cover. */
+    private fun decode(file: Path, sizePx: Int): ImageBitmap =
+        checkNotNull(CoverImages.scaled(Files.readAllBytes(file), sizePx)) { file }.asComposeImageBitmap()
 }

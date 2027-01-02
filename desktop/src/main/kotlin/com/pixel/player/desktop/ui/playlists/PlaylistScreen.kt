@@ -90,13 +90,12 @@ fun PlaylistScreen(app: AppState, id: Long) {
     )
 }
 
-/** A list that makes itself. It has an order, but not one that a person can change. */
+/** A list that makes itself. What is played while it is open doesn't change it, so that no row moves away under the pointer. */
 @Composable
 fun SmartListScreen(app: AppState, list: SmartList) {
     val library by app.library.state.collectAsState()
-    val plays by app.library.playlists.plays.collectAsState()
     var entries: List<PlaylistEntry>? by remember { mutableStateOf(null) }
-    LaunchedEffect(list, library.revision, if (list == SmartList.RecentlyAdded) 0 else plays) {
+    LaunchedEffect(list, library.revision) {
         entries = app.library.playlists.tracks(list).map { PlaylistEntry(it.id, it) }
     }
     val loaded = entries ?: return

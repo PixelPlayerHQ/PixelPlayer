@@ -53,6 +53,7 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
@@ -193,7 +194,7 @@ private fun Entry(
             art()
             if (!isCollapsed) {
                 val style = if (isActive) Type.NavigationSelected.copy(fontSize = 14.sp) else Type.Playlist
-                Label(name, if (metrics.isMedium) style.copy(fontSize = 13.5.sp) else style, color, Modifier.weight(1f))
+                NameLabel(name, if (metrics.isMedium) style.copy(fontSize = 13.5.sp) else style, color, Modifier.weight(1f))
             }
         }
     }

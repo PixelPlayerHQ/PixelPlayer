@@ -265,8 +265,10 @@ private fun Stage.pickSongs() {
     open(Screen.Playlist(LATE_NIGHT))
     app.playlists.pickSongs(playlist(LATE_NIGHT))
     settle()
-    click(640, 330)
-    click(640, 500)
+    scroll(640, 400, 60f)
+    settle()
+    click(640, 380)
+    click(640, 490)
 }
 
 private fun Stage.deletePlaylist() {

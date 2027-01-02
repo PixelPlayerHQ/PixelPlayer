@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.desktop.theme.Type
@@ -55,7 +56,10 @@ data class SongColumns(
     }
 
     companion object {
-        /** The library table in a surface of [width]. [settings] hides columns that would fit. */
+        /**
+         * The library table in a surface of [width], which for one frame can be too narrow for any column while
+         * the window turns into the mini player. [settings] hides columns that would fit.
+         */
         fun songs(width: Dp, metrics: WindowMetrics, settings: UiSettings): SongColumns {
             val isNarrow = width <= 690.dp
             val isVeryNarrow = width <= 584.dp
@@ -68,7 +72,8 @@ data class SongColumns(
             val more = if (isNarrow) 25.dp else 30.dp
             val titleShare = if (isNarrow) 1.55f else 1.53f
             val albumShare = if (isVeryNarrow || !settings.showsAlbum) 0f else 1.16f
-            val share = (width - inset * 2 - number - year - format - favorite - duration - more) / (titleShare + 1f + albumShare)
+            val share = (width - inset * 2 - number - year - format - favorite - duration - more).coerceAtLeast(0.dp) /
+                (titleShare + 1f + albumShare)
             val size = if (width <= 474.dp) 13.sp else if (isNarrow) 13.5.sp else 14.sp
             return SongColumns(
                 inset = inset,
@@ -101,7 +106,7 @@ data class SongColumns(
             val favorite = if (isNarrow) 28.dp else 34.dp
             val duration = if (isNarrow) 41.dp else 47.dp
             val more = if (isSmall) 27.dp else 50.dp
-            val share = (width - inset * 2 - number - format - favorite - duration - more) / 2.6f
+            val share = (width - inset * 2 - number - format - favorite - duration - more).coerceAtLeast(0.dp) / 2.6f
             val titleSize = if (isSmall) 13.sp else 15.sp
             return SongColumns(
                 inset = inset,

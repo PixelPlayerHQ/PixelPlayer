@@ -9,7 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,6 +20,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.PlayerColors
@@ -49,8 +50,8 @@ fun isDark(app: AppState): Boolean = when (app.settings.value.appearance) {
 fun playingColors(app: AppState): PlayerColors {
     val playback by app.player.state.collectAsState()
     val coverId = playback.current?.let(app::coverOf)
-    var seed by remember { mutableIntStateOf(PlayerColors.DEFAULT_SEED) }
-    LaunchedEffect(coverId) { seed = coverId?.let { app.covers.seedColor(it) } ?: PlayerColors.DEFAULT_SEED }
+    var seed by remember { mutableStateOf(ColorSeed.Default) }
+    LaunchedEffect(coverId) { seed = app.seedOf(coverId) }
     val isDark = isDark(app)
     return remember(seed, isDark) { PlayerColors.of(seed, isDark) }
 }

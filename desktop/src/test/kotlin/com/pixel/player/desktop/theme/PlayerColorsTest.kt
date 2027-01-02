@@ -35,7 +35,7 @@ class PlayerColorsTest {
     }
 
     private fun assertRoles(seed: Int, isDark: Boolean, expected: String) {
-        val colors = PlayerColors.of(seed, isDark)
+        val colors = PlayerColors.of(ColorSeed(seed), isDark)
         assertThat(ColorRole.entries.map { "$it %06x".format(colors[it].toArgb() and 0xFFFFFF) })
             .isEqualTo(expected.split(' ').mapIndexed { index, hex -> "${ColorRole.entries[index]} $hex" })
     }

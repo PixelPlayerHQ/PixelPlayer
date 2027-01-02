@@ -175,7 +175,8 @@ private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment): ShaderBrush {
     val shader = asSkiaBitmap().makeShader(
         FilterTileMode.CLAMP,
         FilterTileMode.CLAMP,
-        FilterMipmap(FilterMode.LINEAR, MipmapMode.NONE),
+        // Small covers come in the size they are drawn in. Large ones are scaled down, like FilterQuality.Medium.
+        FilterMipmap(FilterMode.LINEAR, if (scale < 1f) MipmapMode.NEAREST else MipmapMode.NONE),
         Matrix33(scale, 0f, x, 0f, scale, y, 0f, 0f, 1f),
     )
     return ShaderBrush(shader.asComposeShader())

@@ -7,11 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.ImageBitmap
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.Library
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
+import com.pixel.player.desktop.theme.ColorSeed
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Tooltips
@@ -87,6 +89,14 @@ class AppState(
                 albums = loaded
             }
         }
+    }
+
+    /** What the colours for a cover are made from. The tint of a grey one is the mean of its pixels. */
+    suspend fun seedOf(coverId: Long?): ColorSeed {
+        if (coverId == null) return ColorSeed.Default
+        covers.seedColor(coverId)?.let { return ColorSeed(it) }
+        val cover = covers.load(coverId, MEAN_SIZE_PX) ?: return ColorSeed.Default
+        return ColorSeed(cover.meanColor(), isGrey = true).also { covers.release(cover) }
     }
 
     private val roundCovers = HashMap<Long, Boolean>()
@@ -210,7 +220,14 @@ class AppState(
 
     private companion object {
         const val DEFAULT_VOLUME = 0.7f
+        const val MEAN_SIZE_PX = 32
     }
+}
+
+private fun ImageBitmap.meanColor(): Int {
+    val pixels = IntArray(width * height).also { readPixels(it) }
+    fun mean(shift: Int) = (pixels.sumOf { (it ushr shift and 0xFF).toLong() } / pixels.size).toInt() shl shift
+    return 0xFF000000.toInt() or mean(16) or mean(8) or mean(0)
 }
 
 val LocalApp = staticCompositionLocalOf<AppState> { error("No AppState") }

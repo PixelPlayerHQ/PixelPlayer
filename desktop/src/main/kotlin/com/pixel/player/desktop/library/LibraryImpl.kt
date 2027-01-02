@@ -30,7 +30,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,9 +39,11 @@ import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * The library with its index and scaled covers in [directory], which it creates and owns.
@@ -58,6 +59,8 @@ class LibraryImpl internal constructor(
     http: Http = SystemHttp,
     secrets: Secrets = Keychain(),
     reconnectTime: Duration = 5.seconds,
+    /** How long [close] waits for a drive that does not answer. */
+    private val closePatience: Duration = 5.seconds,
 ) : Library, AutoCloseable {
 
     constructor(directory: Path, probe: MediaProbe) : this(directory, probe, SystemFolderWatcher, 1500.milliseconds)
@@ -239,9 +242,14 @@ class LibraryImpl internal constructor(
         return (EmbeddedLyricsInspector.inspect(fields) as? EmbeddedLyricsInspector.Result.Usable)?.lyrics
     }
 
-    /** Stops a scan after the files it is reading now. Nothing may be called afterwards. */
+    /**
+     * Stops a scan after the files it is reading now, and leaves it behind when that takes longer than
+     * [closePatience]: cancelled, it does not come back to the index. Nothing may be called afterwards.
+     */
     override fun close() {
-        runBlocking { scope.coroutineContext[Job]!!.cancelAndJoin() }
+        val work = scope.coroutineContext.job
+        work.cancel()
+        runBlocking { withTimeoutOrNull(closePatience) { work.join() } }
         serversImpl.close()
         coversImpl.clearMemory()
         index.close()

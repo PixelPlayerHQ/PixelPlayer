@@ -6,11 +6,13 @@ import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.desktop.library.CoverImages
 import com.pixel.player.desktop.library.Covers
+import com.pixel.player.desktop.library.FolderContent
 import com.pixel.player.desktop.library.Library
 import com.pixel.player.desktop.library.LibraryState
 import com.pixel.player.desktop.library.TrackColumn
 import com.pixel.player.desktop.library.TrackFilter
 import com.pixel.player.desktop.library.TrackSort
+import com.pixel.player.desktop.library.isInFolder
 import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Artist
 import com.pixel.player.desktop.model.AudioFormat
@@ -55,7 +57,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
             val source = sources[index]
             Track(
                 id = index.toLong(),
-                path = "/Music/${source.text("artist")}/${source.text("title")}.${source.text("codec")}",
+                path = "$MUSIC/${source.text("artist")}/${source.text("title")}.${source.text("codec")}",
                 title = source.text("title"),
                 artist = source.text("artist"),
                 album = source.text("album"),
@@ -95,12 +97,14 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
 
     override val state = MutableStateFlow(
         LibraryState(
-            folders = listOf("/Users/me/Music"),
+            folders = listOf(MUSIC),
             trackCount = all.size,
             favorites = setOf(1, 5, 16, 17, 8, 28, 27, BOUT_IT),
             isReady = true,
         ),
     )
+
+    override val playlists = SamplePlaylists(this)
 
     fun coverFile(trackId: Long): Path? = coverFiles[trackId]
 
@@ -116,6 +120,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
                 TrackFilter.Favorites -> track.id in state.value.favorites
                 is TrackFilter.OfAlbum -> track.albumId == filter.albumId
                 is TrackFilter.OfArtist -> track.artist == filter.name
+                is TrackFilter.InFolder -> isInFolder(track.path, filter.path)
             }
             isIn && words.all { it in track.title.lowercase() || it in track.artist.lowercase() || it in track.album.lowercase() }
         }
@@ -129,6 +134,11 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
             TrackColumn.TrackNumber -> compareBy { it.trackNumber }
         }
         return found.sortedWith(if (sort.descending) order.reversed() else order)
+    }
+
+    override suspend fun folder(path: String?): FolderContent {
+        fun below(folder: String) = folder to all.filter { isInFolder(it.path, folder) }
+        return if (path == null) FolderContent.ofRoots(state.value.folders.map(::below)) else FolderContent.of(path, below(path).second)
     }
 
     override suspend fun albums(query: String): List<Album> = all.groupBy { it.albumId }.map { (id, tracks) ->
@@ -151,6 +161,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
 
     companion object {
         const val BOUT_IT = 90L
+        const val MUSIC = "/Users/me/Music"
         private const val FIRST_COPY = 1000L
         private val DesignOrder = listOf(
             1, 10, 4, 2, 5, 6, 16, 34, 0, 17, 14, 23, 8, 28, 21, 13, 22, 25, 24, 3, 30, 11, 18, 19, 32, 33, 29, 20, 7, 12,

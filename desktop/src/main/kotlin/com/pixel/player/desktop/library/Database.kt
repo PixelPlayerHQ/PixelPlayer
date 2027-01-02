@@ -13,18 +13,21 @@ import kotlinx.coroutines.withContext
 /**
  * An SQLite file with one connection that writes and one that reads, so that reading never waits
  * for a scan. Each runs on one thread at a time, and never on the caller's.
+ *
+ * Each of [versions] is the SQL that makes a database out of the one before it. A new file runs all
+ * of them, an older one those that it lacks.
  */
-internal class Database(private val file: Path, private val schema: List<String>) : AutoCloseable {
+internal class Database(private val file: Path, private val versions: List<List<String>>) : AutoCloseable {
     private val writing = Dispatchers.IO.limitedParallelism(1)
     private val reading = Dispatchers.IO.limitedParallelism(1)
 
     private val writer = lazy {
         Files.createDirectories(file.parent)
         Session(connect()).apply {
-            val isNew = query("PRAGMA user_version") { getLong(0) }.single() == 0L
-            if (isNew) transaction {
-                schema.forEach { execute(it) }
-                execute("PRAGMA user_version = 1")
+            val version = query("PRAGMA user_version") { getInt(0) }.single()
+            if (version < versions.size) transaction {
+                versions.drop(version).flatten().forEach { execute(it) }
+                execute("PRAGMA user_version = ${versions.size}")
             }
         }
     }

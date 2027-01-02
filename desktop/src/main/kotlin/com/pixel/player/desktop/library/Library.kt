@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** The music folders, their index on disk and everything read from it. */
 interface Library {
     val state: StateFlow<LibraryState>
+    val playlists: Playlists
 
     /** Adds a folder, scans it and keeps watching it. Files are only ever read. */
     fun addFolder(path: String)
@@ -19,6 +20,8 @@ interface Library {
 
     /** Songs in [sort] order whose title, artist, album or genre match every word of [query]. */
     suspend fun tracks(query: String = "", sort: TrackSort = TrackSort(), filter: TrackFilter = TrackFilter.All): List<Track>
+    /** What is in the folder at [path]. Null for the music folders themselves. */
+    suspend fun folder(path: String?): FolderContent
     suspend fun albums(query: String = ""): List<Album>
     suspend fun artists(query: String = ""): List<Artist>
     suspend fun track(id: Long): Track?
@@ -53,6 +56,8 @@ sealed interface TrackFilter {
     data object Favorites : TrackFilter
     data class OfAlbum(val albumId: Long) : TrackFilter
     data class OfArtist(val name: String) : TrackFilter
+    /** Everything below the folder, however deep. */
+    data class InFolder(val path: String) : TrackFilter
 }
 
 /** Square covers, cropped and scaled on the way in and kept in a cache with a fixed limit in bytes. */

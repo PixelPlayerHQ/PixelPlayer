@@ -70,11 +70,15 @@ class LibraryImpl internal constructor(
 
     val covers: Covers get() = coversImpl
 
+    private val playlistsImpl = PlaylistsImpl(index)
+    override val playlists: Playlists get() = playlistsImpl
+
     init {
         scope.launch {
             val folders = index.folders().map { it.path }
             val count = index.trackCount()
             val favorites = index.favorites()
+            playlistsImpl.open()
             mutableState.update { it.copy(folders = folders, trackCount = count, favorites = favorites, isReady = true) }
             StartTrace.mark("library")
             watched.value = Watched(folders)
@@ -145,10 +149,19 @@ class LibraryImpl internal constructor(
         val count = index.trackCount()
         val favorites = index.favorites()
         mutableState.update { it.copy(trackCount = count, favorites = favorites, revision = it.revision + 1) }
+        playlistsImpl.refresh()
     }
 
     override suspend fun tracks(query: String, sort: TrackSort, filter: TrackFilter): List<Track> =
         index.tracks(query, sort, filter)
+
+    override suspend fun folder(path: String?): FolderContent {
+        val paths = if (path == null) state.value.folders else listOf(path)
+        val tracks = paths.map { it to index.tracks("", TrackSort(), TrackFilter.InFolder(it)) }
+        return withContext(Dispatchers.Default) {
+            if (path == null) FolderContent.ofRoots(tracks) else FolderContent.of(path, tracks.single().second)
+        }
+    }
 
     override suspend fun albums(query: String): List<Album> = index.albums(query)
     override suspend fun artists(query: String): List<Artist> = index.artists(query)

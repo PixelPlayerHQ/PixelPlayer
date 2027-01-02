@@ -103,8 +103,11 @@ class PlayerImpl internal constructor(
         engine.update(playback.settings.toEngine())
         playback.deviceId?.let(engine::selectOutput)
         thread(name = "Player events", isDaemon = true) {
-            restoreQueue()
-            isRestored.countDown()
+            try {
+                restoreQueue()
+            } finally {
+                isRestored.countDown()
+            }
             refreshDevices()
             while (true) onEvent(engine.awaitEvent() ?: break)
         }
@@ -658,6 +661,8 @@ class PlayerImpl internal constructor(
 
     /** Saves and closes the engine. */
     override fun close() {
+        // Without the queue of the last run, its place in it would be lost.
+        isRestored.await()
         synchronized(lock) {
             if (isClosed) return
             isClosed = true

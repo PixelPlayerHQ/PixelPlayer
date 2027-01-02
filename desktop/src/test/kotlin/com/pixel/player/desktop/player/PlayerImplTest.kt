@@ -302,6 +302,29 @@ class PlayerImplTest {
         assertThat(folder.resolve("queue.json").readText()).contains("/7.flac")
     }
 
+    @Test
+    fun `closing before the last queue is back keeps its place`() {
+        val first = FakeEngine()
+        player(first).run {
+            play(tracks(1, 2), startIndex = 1)
+            first.position = 777
+            close()
+        }
+        val saved = folder.resolve("queue.json").readText()
+        val slow = slowFile("queue.json")
+        val player = PlayerImpl(FakeEngine(), folder).also { players += it }
+        val closing = thread { player.close() }
+        closing.join(300)
+        slow.writeText(saved)
+        closing.join()
+        slow.deleteExisting()
+        slow.writeText(saved)
+
+        val again = player(FakeEngine())
+        assertThat(again.currentId).isEqualTo(2)
+        assertThat(again.positionMs()).isEqualTo(777)
+    }
+
     /** What [PlayerImpl.openSession] does runs behind the calls. */
     private fun waitFor(condition: () -> Boolean) {
         val end = System.nanoTime() + 5_000_000_000

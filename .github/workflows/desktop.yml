@@ -1,0 +1,42 @@
+name: Desktop
+
+on:
+  push:
+    branches:
+      - "spike/desktop-platforms*"
+    paths:
+      - "desktop/**"
+      - ".github/workflows/desktop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [blacksmith-4vcpu-ubuntu-2404, blacksmith-4vcpu-windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: What the machine has
+        shell: bash
+        run: |
+          uname -a; nproc; df -h . | tail -1
+          for t in clang clang++ clang-cl cl gcc cmake ninja make nasm perl python3 java ffmpeg Xvfb xvfb-run weston pulseaudio pipewire dbus-run-session pkg-config; do printf '%-18s %s\n' "$t" "$(command -v $t || echo -)"; done
+          env | grep -iE '^(JAVA_HOME|GRAAL|VCPKG|MSYS)' || true
+          ls /c/msys64/usr/bin/bash.exe /c/msys64/mingw64/bin 2>/dev/null | head -5 || true
+      - name: Windows graphics, sound and session
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-CimInstance Win32_VideoController | Format-List Name,DriverVersion,CurrentHorizontalResolution,CurrentVerticalResolution
+          Get-CimInstance Win32_SoundDevice | Format-List Name,Status
+          Get-Service Audiosrv,AudioEndpointBuilder | Format-Table Name,Status
+          "session $([System.Diagnostics.Process]::GetCurrentProcess().SessionId) interactive $([Environment]::UserInteractive)"
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -products * -latest -property installationPath

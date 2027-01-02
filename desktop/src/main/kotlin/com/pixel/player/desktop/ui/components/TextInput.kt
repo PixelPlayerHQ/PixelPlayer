@@ -17,6 +17,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -71,8 +73,11 @@ fun TextInput(
     val app = LocalApp.current
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val editor = remember(text, transformation, clipboard) { TextEditor(anchor, text, transformation, clipboard, scope) }
     var isFocused by remember { mutableStateOf(false) }
-    DisposableEffect(app, anchor) { onDispose { app.stopEditing(anchor) } }
+    DisposableEffect(app, editor) { onDispose { app.stopEditing(editor) } }
     Row(
         modifier
             .then(anchor.modifier)
@@ -112,7 +117,7 @@ fun TextInput(
                     .focusRequester(focus)
                     .onFocusChanged {
                         isFocused = it.isFocused
-                        if (it.isFocused) app.startEditing(anchor) else app.stopEditing(anchor)
+                        if (it.isFocused) app.startEditing(editor) else app.stopEditing(editor)
                     }
                     .onPreviewKeyEvent { event ->
                         val isEnter = onEnter != null && (event.key == Key.Enter || event.key == Key.NumPadEnter)

@@ -7,6 +7,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import com.pixel.player.desktop.library.SmartList
+import com.pixel.player.desktop.player.SleepTimer
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
@@ -199,6 +200,17 @@ val Shots = listOf(
         click(380, 179)
     },
     Shot("empty-wide", 1728, 1080) { showFirstRun() },
+    Shot("sleep") { openSleep() },
+    Shot("sleep-small", 900, 600) { openSleep() },
+    Shot("sleep-running") {
+        player.setSleepTimer(SleepTimer.At(System.currentTimeMillis() + 23 * 60_000))
+        openSleep()
+    },
+    Shot("sleep-custom") {
+        openSleep()
+        settle()
+        click(760, 625)
+    },
     Shot("settings") { showSettings() },
     Shot("settings-small", 900, 600) { showSettings() },
     Shot("settings-end", 900, 600) {
@@ -335,6 +347,14 @@ private const val FOCUS_MINECRAFT = 20
 private fun Stage.open(screen: Screen) {
     app.settings.update { copy(panel = null) }
     app.go(screen)
+}
+
+private fun Stage.openSleep() {
+    app.openNowPlaying()
+    settle()
+    app.showPanel(PanelTab.Queue)
+    settle()
+    if (width > 1000) click(960, 747) else click(645, 552)
 }
 
 private fun Stage.showSettings() {

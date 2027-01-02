@@ -55,11 +55,14 @@ fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
     val current = if (isMini) mini else main
     MenuBar(
         app,
+        isFullScreen = main.placement == WindowPlacement.Fullscreen,
+        onFullScreen = { main.placement = if (main.placement == WindowPlacement.Fullscreen) WindowPlacement.Floating else WindowPlacement.Fullscreen },
         onMinimize = { current.isMinimized = true },
         onZoom = { main.placement = if (main.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized },
         onClose = if (isMini) app::restore else onQuit,
         onQuit = onQuit,
     )
+    DockMenu(app)
     if (isMini) {
         DecoratedWindow(
             onCloseRequest = onQuit,

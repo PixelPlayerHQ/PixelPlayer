@@ -26,6 +26,7 @@ val sharedSources = listOf(
     "data/equalizer/NightCompressor.kt",
     "data/media/ReplayGainTags.kt",
     "data/model/Lyrics.kt",
+    "data/network/lyrics/LyricsfileParser.kt",
     "data/playlist/PlaylistFiles.kt",
     "presentation/utils/DecorativeFrames.kt",
     "utils/EmbeddedLyricsInspector.kt",
@@ -80,6 +81,7 @@ dependencies {
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.menu-macos:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.launcher-macos:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
     if (isPerf) implementation("dev.nucleusframework:nucleus.graalvm-runtime:$nucleusVersion")
 

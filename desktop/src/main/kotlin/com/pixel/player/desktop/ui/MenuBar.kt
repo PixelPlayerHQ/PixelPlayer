@@ -7,17 +7,26 @@ import com.pixel.player.desktop.hideApp
 import com.pixel.player.desktop.hideOtherApps
 import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.player.ReplayGainMode
+import com.pixel.player.desktop.player.SleepTimer
 import com.pixel.player.desktop.showAllApps
+import com.pixel.player.desktop.timeOfDay
+import com.pixel.player.desktop.ui.sleep.SleepMinutes
+import com.pixel.player.desktop.ui.sleep.sleepIn
 import dev.nucleusframework.menu.macos.NativeKey
 import dev.nucleusframework.menu.macos.NativeKeyShortcut
 import dev.nucleusframework.menu.macos.NativeMenuBar
 
-/**
- * The menu bar of macOS. There is no Edit menu: its shortcuts would be taken from the text fields,
- * which handle them themselves.
- */
+/** The menu bar of macOS. [isFullScreen] is about the main window, the only one that can fill a screen. */
 @Composable
-fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: () -> Unit, onQuit: () -> Unit) {
+fun MenuBar(
+    app: AppState,
+    isFullScreen: Boolean,
+    onFullScreen: () -> Unit,
+    onMinimize: () -> Unit,
+    onZoom: () -> Unit,
+    onClose: () -> Unit,
+    onQuit: () -> Unit,
+) {
     val playback by app.player.state.collectAsState()
     val playerSettings by app.player.settings.collectAsState()
     val library by app.library.state.collectAsState()
@@ -48,6 +57,19 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
             Separator()
             Item(Strings.CloseWindow, shortcut = NativeKeyShortcut("w"), onClick = onClose)
         }
+        Menu(Strings.EditMenu) {
+            val editor = app.editor
+            val isEditing = editor != null
+            Item(Strings.Undo, enabled = isEditing, shortcut = NativeKeyShortcut("z")) { editor?.undo() }
+            Item(Strings.Redo, enabled = isEditing, shortcut = NativeKeyShortcut("z", shift = true)) { editor?.redo() }
+            Separator()
+            Item(Strings.Cut, enabled = isEditing, shortcut = NativeKeyShortcut("x")) { editor?.cut() }
+            Item(Strings.Copy, enabled = isEditing, shortcut = NativeKeyShortcut("c")) { editor?.copy() }
+            Item(Strings.Paste, enabled = isEditing, shortcut = NativeKeyShortcut("v")) { editor?.paste() }
+            Item(Strings.SelectAll, enabled = isEditing || isLibrary, shortcut = NativeKeyShortcut("a")) {
+                if (editor != null) editor.selectAll() else app.table?.selectAll()
+            }
+        }
         Menu(Strings.PlaybackMenu) {
             Item(if (playback.isPlaying) Strings.Pause else Strings.Play, enabled = hasFolder) { app.togglePlay() }
             Item(Strings.NextSong, enabled = hasSong, shortcut = arrow(NativeKey.RIGHT)) { app.player.next() }
@@ -59,6 +81,23 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
                 playback.repeat != RepeatMode.Off,
                 { app.player.cycleRepeat() },
             )
+            Separator()
+            Menu(Strings.SleepTimer) {
+                val timer = playback.sleepTimer
+                if (timer is SleepTimer.At) {
+                    Item(Strings.sleepsAt(timeOfDay(timer.timeMs)), enabled = false)
+                    Separator()
+                }
+                for (minutes in SleepMinutes) Item(Strings.minutes(minutes), enabled = hasSong) { app.player.setSleepTimer(sleepIn(minutes)) }
+                CheckboxItem(
+                    Strings.EndOfSong,
+                    timer == SleepTimer.EndOfSong,
+                    { app.player.setSleepTimer(if (it) SleepTimer.EndOfSong else null) },
+                    enabled = hasSong,
+                )
+                Separator()
+                Item(Strings.CancelTimer, enabled = timer != null) { app.player.setSleepTimer(null) }
+            }
             Separator()
             Item(if (playerSettings.volume == 0f) Strings.Unmute else Strings.Mute) { app.toggleMute() }
             Menu(Strings.EvenVolume) {
@@ -103,6 +142,13 @@ fun MenuBar(app: AppState, onMinimize: () -> Unit, onZoom: () -> Unit, onClose: 
                 { app.toggleMini() },
                 enabled = hasFolder,
                 shortcut = NativeKeyShortcut("m", shift = true),
+            )
+            Separator()
+            Item(
+                if (isFullScreen) Strings.LeaveFullScreen else Strings.EnterFullScreen,
+                enabled = app.mode != WindowMode.Mini,
+                shortcut = NativeKeyShortcut("f", control = true),
+                onClick = onFullScreen,
             )
         }
         MenuWindow(Strings.WindowMenu) {

@@ -15,9 +15,9 @@ import com.pixel.player.desktop.model.Album
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.Player
 import com.pixel.player.desktop.theme.ColorSeed
-import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.Menus
 import com.pixel.player.desktop.ui.components.Notices
+import com.pixel.player.desktop.ui.components.TextEditor
 import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.playlists.PlaylistActions
 import com.pixel.player.desktop.ui.songs.SongTableState
@@ -66,19 +66,31 @@ class AppState(
     /** The song whose facts are on screen in a dialog. */
     var info: Track? by mutableStateOf(null)
 
-    /** Where the text field is that has the keyboard. A press anywhere else takes the keyboard from it. */
-    var editor: Anchor? by mutableStateOf(null)
+    /** The button or the place of the menu that the sleep timer belongs to, in root coordinates. Null while it is closed. */
+    var sleepAnchor: Rect? by mutableStateOf(null)
+        private set
+
+    fun openSleepTimer(anchor: Rect) {
+        sleepAnchor = anchor
+    }
+
+    fun closeSleepTimer() {
+        sleepAnchor = null
+    }
+
+    /** The text field that has the keyboard. */
+    var editor: TextEditor? by mutableStateOf(null)
         private set
 
     /** True while a text field has the keyboard, so that letters and Space belong to it. */
     val isEditing: Boolean get() = editor != null
 
-    fun startEditing(field: Anchor) {
+    fun startEditing(field: TextEditor) {
         editor = field
     }
 
     /** Does nothing when another field has the keyboard by now. */
-    fun stopEditing(field: Anchor) {
+    fun stopEditing(field: TextEditor) {
         if (editor === field) editor = null
     }
 
@@ -88,7 +100,7 @@ class AppState(
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
     /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
-    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
+    fun isCovered(place: Rect): Boolean = menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
 
     /** "Reduce motion" of the system, which [MotionChoice.System] follows. */
     var isSystemMotionReduced: Boolean by mutableStateOf(false)

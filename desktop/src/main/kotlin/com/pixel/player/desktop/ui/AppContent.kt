@@ -42,6 +42,7 @@ import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
 import com.pixel.player.desktop.ui.screens.NowPlayingScreen
 import com.pixel.player.desktop.ui.shell.LibraryScreen
 import com.pixel.player.desktop.ui.shell.SongInfoDialog
+import com.pixel.player.desktop.ui.sleep.SleepPopover
 
 /** True for the dark theme, by choice or because the system has it. */
 @Composable
@@ -95,7 +96,7 @@ fun AppContent(app: AppState) {
                 awaitEachGesture {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     if (event.type != PointerEventType.Press) return@awaitEachGesture
-                    val isInEditor = app.editor?.bounds?.contains(event.changes.first().position) == true
+                    val isInEditor = app.editor?.place?.bounds?.contains(event.changes.first().position) == true
                     if (!isInEditor) focus.clearFocus()
                 }
             }
@@ -111,6 +112,7 @@ fun AppContent(app: AppState) {
             }
             app.info?.let { SongInfoDialog(it, onDismiss = { app.info = null }) }
             PlaylistDialogs(app)
+            SleepPopover(app)
             NoticeHost(app.notices)
             MenuHost(app.menus)
             TooltipHost(app.tooltips)

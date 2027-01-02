@@ -116,7 +116,7 @@ fun PillButton(
             .control(onClick, color, fill = fill, corners = corners, isEnabled = isEnabled)
             .height(height)
             .padding(start = if (glyph != null) padding - 2.dp else padding, end = padding),
-        horizontalArrangement = Arrangement.spacedBy(gap),
+        horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (glyph != null) Icon(glyph, iconSize, color)

@@ -23,7 +23,7 @@ private val KeyEvent.isCommand get() = if (isMac) isMetaPressed else isCtrlPress
 fun AppState.onShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Escape) return escape()
-    if (menus.isOpen || info != null || playlists.dialog != null) return false
+    if (menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null) return false
     if (event.isCommand) return onCommand(event)
     if (isEditing || event.isMetaPressed || event.isCtrlPressed) return false
     if (event.isAltPressed) return onMoveKey(event)
@@ -84,6 +84,7 @@ private fun AppState.escape(): Boolean {
     when {
         drag.dragged != null -> drag.cancel()
         menus.isOpen -> menus.dismiss()
+        sleepAnchor != null -> closeSleepTimer()
         info != null -> info = null
         playlists.dialog != null -> playlists.dismiss()
         query.isNotEmpty() -> search("")

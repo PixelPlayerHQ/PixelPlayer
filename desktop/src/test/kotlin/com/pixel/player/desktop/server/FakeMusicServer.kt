@@ -29,6 +29,9 @@ internal abstract class FakeMusicServer : FakeFileServer() {
     /** Any request for a page of songs beyond this one fails. */
     @Volatile var failsAfter = Int.MAX_VALUE
 
+    /** Songs beyond this one are left out of the lists without a word. */
+    @Volatile var listsUpTo = Int.MAX_VALUE
+
     fun fill(count: Int) = repeat(count) { songs += FakeSong("s$it", albumId = "al${it / 10}", album = "Album ${it / 10}", track = it % 10 + 1) }
 
     fun count(part: String): Int = synchronized(requests) { requests.count { part in it } }

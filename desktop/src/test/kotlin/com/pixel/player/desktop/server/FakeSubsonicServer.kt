@@ -17,6 +17,8 @@ internal class FakeSubsonicServer : FakeMusicServer() {
     @Volatile var password = PASSWORD
     /** The most songs in one answer. */
     @Volatile var pageLimit = 500
+    /** Whether it counts its songs. */
+    @Volatile var counts = true
     /** Every page of albums is the first one. */
     @Volatile var ignoresAlbumOffset = false
     val endpoints = HashMap<String, Int>()
@@ -36,7 +38,7 @@ internal class FakeSubsonicServer : FakeMusicServer() {
                 put("openSubsonicExtensions", JSONArray(extensions.map { JSONObject().put("name", it).put("versions", JSONArray(listOf(1))) }))
             }
             "getScanStatus" -> exchange.answer {
-                val status = JSONObject().put("scanning", isScanning).put("count", songs.size)
+                val status = JSONObject().put("scanning", isScanning).put("count", if (counts) songs.size else 0)
                 if (isOpen) status.put("lastScan", lastScan)
                 put("scanStatus", status)
             }
@@ -44,13 +46,13 @@ internal class FakeSubsonicServer : FakeMusicServer() {
             "search3" -> {
                 val offset = parameter("songOffset")?.toInt() ?: 0
                 if (offset >= failsAfter) return exchange.send(500, "text/plain", "no".encodeToByteArray())
-                val page = if (isOpen) songs.drop(offset).take(minOf(pageLimit, parameter("songCount")!!.toInt())) else emptyList()
+                val page = if (isOpen) songs.take(listsUpTo).drop(offset).take(minOf(pageLimit, parameter("songCount")!!.toInt())) else emptyList()
                 exchange.answer { put("searchResult3", JSONObject().put("song", JSONArray(page.map(::json)))) }
             }
             "getAlbumList2" -> {
                 val albums = songs.distinctBy { it.albumId }.drop(if (ignoresAlbumOffset) 0 else parameter("offset")!!.toInt()).take(parameter("size")!!.toInt())
                 exchange.answer {
-                    val list = albums.map { JSONObject().put("id", it.albumId).put("name", it.album).put("coverArt", "cover-${it.albumId}") }
+                    val list = albums.map { JSONObject().put("id", it.albumId).put("name", it.album).put("coverArt", "cover-${it.albumId}").put("songCount", songs.count { song -> song.albumId == it.albumId }) }
                     put("albumList2", JSONObject().put("album", JSONArray(list)))
                 }
             }

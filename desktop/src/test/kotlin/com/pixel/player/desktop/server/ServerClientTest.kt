@@ -150,6 +150,23 @@ class ServerClientTest {
     }
 
     @Test
+    fun `Subsonic only calls its songs complete when their number is right`() = runBlocking<Unit> {
+        subsonic.fill(1_200)
+        val client = clientOf(ServerKind.Subsonic, subsonic)
+        for (counts in listOf(true, false)) {
+            // Without a count, the albums tell how many there have to be.
+            subsonic.counts = counts
+            subsonic.listsUpTo = Int.MAX_VALUE
+            assertThat((client.read().pass as SongPass.Everything).isComplete).isTrue()
+            subsonic.listsUpTo = 500
+            val cut = client.read()
+            assertThat(cut.songs).hasSize(500)
+            assertThat((cut.pass as SongPass.Everything).isComplete).isFalse()
+            assertThat(cut.pass.mark).isNull()
+        }
+    }
+
+    @Test
     fun `Subsonic falls back to the password once and remembers it`() = runBlocking<Unit> {
         subsonic.refusesTokens = true
         val signedIn = signIn(SystemHttp, login(ServerKind.Subsonic, subsonic.url))

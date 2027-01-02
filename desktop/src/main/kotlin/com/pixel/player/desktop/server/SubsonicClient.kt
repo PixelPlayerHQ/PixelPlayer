@@ -95,7 +95,10 @@ internal class SubsonicClient(
         if (!isListed) walkAlbums(albums.map { it.id }, reader)
         // While a server scans its files, it hides some of them.
         val isQuiet = before?.scanning != true && scanStatus() == before
-        SongPass.Everything(mark.takeIf { isQuiet }, isComplete = isQuiet && (reader.count > 0 || total == null || total == 0))
+        // Some do not count, or only what the last scan found new.
+        val expected = total?.takeIf { it > 0 } ?: albums.sumOf { it.songCount }
+        val isComplete = isQuiet && reader.count == expected
+        SongPass.Everything(mark.takeIf { isComplete }, isComplete)
     }
 
     private suspend fun scanStatus(): SubsonicScanStatus? = callIfThere("getScanStatus")?.let(NavidromeResponseParser::parseScanStatus)

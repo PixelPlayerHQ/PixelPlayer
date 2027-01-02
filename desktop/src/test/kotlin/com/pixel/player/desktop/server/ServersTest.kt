@@ -603,6 +603,30 @@ class ServersTest {
     }
 
     @Test
+    fun `a download that can't be stored is not loaded again and again`() = runBlocking<Unit> {
+        makeSongs(subsonic)
+        open().use { library ->
+            val id = library.add(ServerKind.Subsonic, subsonic)
+            val track = library.inOrder()[0]
+            val folder = temp.resolve("data/songs").toFile()
+            check(folder.setWritable(false))
+            try {
+                library.servers.download(listOf(track))
+                eventually("it is loaded") { subsonic.count("/stream") > 0 }
+                delay(1_500)
+                assertThat(subsonic.count("/stream")).isEqualTo(1)
+                assertThat(folder.resolve("loading").list()).isEmpty()
+                assertThat(library.servers.files.value.loading).containsKey(track.id)
+            } finally {
+                folder.setWritable(true)
+            }
+            library.servers.setOffline(id, false)
+            withTimeout(20.seconds) { library.servers.files.first { track.id in it.downloaded } }
+            assertThat(Path.of(library.serversImpl.fileOf(track)!!).readBytes()).isEqualTo(subsonic.files["one.flac"])
+        }
+    }
+
+    @Test
     fun `offline, nothing more is loaded`() = runBlocking<Unit> {
         makeSongs(subsonic)
         open().use { library ->

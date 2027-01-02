@@ -53,7 +53,10 @@ internal class SongFiles(
     /** Whether it may work later. */
     private val onFailure: (path: String, state: StreamState) -> Boolean,
 ) {
-    private class Loading(val stream: SongStream, var hasRequest: Boolean, var isKept: Boolean = false)
+    private class Loading(val stream: SongStream, var hasRequest: Boolean) {
+        /** Its file has been taken, or is being taken, to where it stays. */
+        var isKept = false
+    }
 
     private val lock = Any()
 
@@ -239,6 +242,13 @@ internal class SongFiles(
             withContext(Dispatchers.IO) { Files.move(file, folder.resolve(name), REPLACE_EXISTING) }
         } catch (e: IOException) {
             logWarning("A song could not be kept: $e")
+            // It would fail again at once.
+            synchronized(lock) {
+                streams[path]?.isKept = false
+                progress.remove(path)
+                if (path in waiting) stuck += path
+                publish()
+            }
             return
         }
         val stored = synchronized(lock) {

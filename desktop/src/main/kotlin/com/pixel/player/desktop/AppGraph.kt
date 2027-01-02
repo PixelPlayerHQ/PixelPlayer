@@ -8,7 +8,6 @@ import com.pixel.player.desktop.player.SystemMedia
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.SettingsStore
-import com.pixel.player.desktop.ui.pickMusicFolder
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
@@ -36,6 +35,7 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     }
 
     init {
+        StartTrace.mark("graph")
         scope.launch { Motion.isReduced = isMotionReduced() }
     }
 

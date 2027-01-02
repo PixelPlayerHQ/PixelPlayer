@@ -3,11 +3,11 @@ package com.pixel.player.desktop.preview
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import com.pixel.player.desktop.pickMusicFolder
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.AppWindow
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.SettingsStore
-import com.pixel.player.desktop.ui.pickMusicFolder
 import dev.nucleusframework.application.nucleusApplication
 import java.nio.file.Path
 import kotlinx.coroutines.delay

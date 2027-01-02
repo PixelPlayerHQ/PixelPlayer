@@ -65,9 +65,10 @@ compile() {
   shift
   rm -rf "$out"
   mkdir -p "$out"
-  for source in src/*.c src/*.cpp; do
+  for source in src/*.c src/*.cpp src/*.mm; do
     local standard=()
-    [[ $source == *.cpp ]] && standard=(-std=c++17 -fno-exceptions -fno-rtti)
+    [[ $source != *.c ]] && standard=(-std=c++17 -fno-exceptions -fno-rtti)
+    [[ $source == *.mm ]] && standard+=(-fobjc-arc)
     clang "${TARGET[@]}" ${standard[@]+"${standard[@]}"} -g -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
       -isystem "$BUILD/ffmpeg/include" -isystem "$BUILD/downloads" -isystem "$JNI" -isystem "$JNI/darwin" \
       -DMINIAUDIO_HEADER="\"miniaudio-$MINIAUDIO_VERSION.h\"" "$@" -c "$source" -o "$out/$(basename "$source").o" &
@@ -77,7 +78,7 @@ compile() {
 }
 
 LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
-SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation)
+SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework QuartzCore -lobjc)
 
 build_engine() {
   local library=$BUILD/lib/libpixelplayer_engine.dylib

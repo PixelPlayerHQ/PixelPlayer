@@ -229,6 +229,28 @@ class NativeAudioEngineTest {
     }
 
     @Test
+    fun `samples that are no numbers are silent and harm nothing after them`() {
+        val broken = FloatArray(44_100 * 2) { 0.25f }
+        for ((index, value) in listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.MAX_VALUE).withIndex()) {
+            broken[20_000 + index * 101] = value
+        }
+        val first = folder.resolve("broken.wav").apply { writeBytes(floatWav(44_100, broken)) }
+        val second = make("sine.flac", "0.5*sin(2*PI*300*t)", 2)
+        for (rate in listOf(44_100, 48_000)) {
+            NativeAudioEngine.offline(rate).use { engine ->
+                engine.update(EngineSettings(equalizer = EqualizerSettings(true, 0f, List(10) { -3f })))
+                engine.play(source(1, first))
+                engine.setNext(source(2, second))
+                val played = engine.take(rate * 2)
+                assertWithMessage("$rate Hz").that(played.all { abs(it) <= 1f }).isTrue()
+                engine.play(source(3, second))
+                engine.take(rate)
+                assertWithMessage("$rate Hz").that(level(engine.take(rate / 2), 0, rate / 2)).isWithin(0.03).of(0.5 / sqrt(2.0) * 0.67)
+            }
+        }
+    }
+
+    @Test
     fun `a song at a rate that nobody can hear fails and the next one plays`() {
         val sine = make("sine.flac", "0.5*sin(2*PI*300*t)", 1)
         for (rate in listOf(1, 2_000_000_000)) {

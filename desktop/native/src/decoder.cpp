@@ -1,6 +1,7 @@
 #include "decoder.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 extern "C" {
@@ -18,6 +19,8 @@ constexpr int64_t kSeekMarginMs = 300;
 
 /** What lies outside is a damaged header, or would take gigabytes to convert. */
 constexpr int kMinRate = 1'000, kMaxRate = 1 << 20;
+/** 120 dB over full scale. */
+constexpr float kLoudest = 1e6f;
 /** More than any real piece of a song becomes at once. */
 constexpr int kMaxConverted = 1 << 22;
 
@@ -29,6 +32,16 @@ int convertAll(SwrContext* context, const uint8_t** input, int frames, std::vect
   if (samples.size() < static_cast<size_t>(capacity) * 2) samples.resize(static_cast<size_t>(capacity) * 2);
   auto* output = reinterpret_cast<uint8_t*>(samples.data());
   return swr_convert(context, &output, capacity, input, frames);
+}
+
+/**
+ * Files with floating-point samples can hold anything. What is no number, or so loud that it becomes
+ * none, would stay in the resampler and the equalizer and spoil everything after it.
+ */
+void silenceImpossible(float* samples, int count) {
+  for (int i = 0; i < count; i++) {
+    if (!(std::abs(samples[i]) <= kLoudest)) samples[i] = 0;
+  }
 }
 
 }  // namespace
@@ -135,6 +148,8 @@ Span Decoder::convert() {
     configureConverter();
   }
   const int frames = convertAll(converter_, const_cast<const uint8_t**>(frame_->extended_data), frame_->nb_samples, samples_);
+  const AVSampleFormat format = av_get_packed_sample_fmt(static_cast<AVSampleFormat>(format_));
+  if (format == AV_SAMPLE_FMT_FLT || format == AV_SAMPLE_FMT_DBL) silenceImpossible(samples_.data(), frames * 2);
   return {samples_.data(), std::max(0, frames)};
 }
 

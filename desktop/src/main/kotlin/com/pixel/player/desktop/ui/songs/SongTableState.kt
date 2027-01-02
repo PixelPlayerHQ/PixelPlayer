@@ -59,6 +59,9 @@ class SongTableState(
     internal val hover = RowLight(-1)
     internal val picked = RowLight(app.selection.ids)
 
+    /** The id of the song that plays, for the mark in its row. */
+    internal val playing = RowLight(app.player.state.value.current?.id)
+
     /** Keeps both where they belong. */
     internal suspend fun light() = coroutineScope {
         launch { snapshotFlow { hoveredIndex }.collectLatest { hover.moveTo(it, Motion.fade(75)) } }

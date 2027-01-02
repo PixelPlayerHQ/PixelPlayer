@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Palette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.AppState
@@ -130,6 +131,7 @@ private fun SongRows(
     val motion = rememberListMotion(table.list, remember(table.tracks) { table.ids })
     val entrance = rememberEntrance(isLoaded = true)
     LaunchedEffect(table) { table.light() }
+    LaunchedEffect(table, playingId) { table.playing.moveTo(playingId, Motion.fade(85)) }
     val dragged = (app.drag.dragged as? Dragged.Songs)?.takeIf { it.table === table }?.rows.orEmpty()
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
@@ -227,6 +229,7 @@ private class SongRowState(
     private val app: AppState,
     private val table: SongTableState,
     private val palette: Palette,
+    private val track: Track,
     private val id: Long,
     private val index: Int,
     private val isPlaying: Boolean,
@@ -238,7 +241,9 @@ private class SongRowState(
     override val joinsAbove get() = table.isSelected(index - 1)
     override val joinsBelow get() = table.isSelected(index + 1)
 
-    val number = ColorProducer { palette[ColorRole.Muted].let { it.copy(alpha = it.alpha * (1f - hover)) } }
+    /** How much of the bars is there, and of the number in whose place they are. */
+    val bars get() = table.playing.of { table.isPlaying(track, it) } * (1f - hover)
+    val number = ColorProducer { palette[ColorRole.Muted].let { it.copy(alpha = it.alpha * (1f - hover - bars).coerceAtLeast(0f)) } }
 
     /** What only shows with the pointer on the row, or with the keyboard on itself: then there is no such light. */
     val quiet = ColorProducer { palette[ColorRole.Text].faded() }
@@ -268,8 +273,8 @@ private fun SongRow(
     titleEnd: (@Composable (Track) -> Unit)?,
     modifier: Modifier,
 ) {
-    val state = remember(table, palette, row, index, isPlaying) {
-        SongRowState(app, table, palette, row, index, isPlaying)
+    val state = remember(table, palette, track, row, index, isPlaying) {
+        SongRowState(app, table, palette, track, row, index, isPlaying)
     }
     val heart = remember { Contact() }
     Layout(
@@ -290,14 +295,14 @@ private fun SongRow(
                                 draw(palette[ColorRole.Ink].copy(alpha = hover), side, Offset((size.width - side) / 2, (size.height - side) / 2))
                             }
                         }
-                        if (hover < 1f) if (isPlaying) drawBars(palette[ColorRole.Primary].copy(alpha = 1f - hover)) else drawContent()
+                        val bars = state.bars
+                        if (bars > 0f) drawBars(palette[ColorRole.Primary].copy(alpha = bars))
+                        if (hover + bars < 1f) drawContent()
                     },
                 Alignment.Center,
             ) {
-                if (!isPlaying) {
-                    val number = if (columns.hasTrackNumbers) track.trackNumber else index + 1
-                    Label(number.toString(), Type.RowFigure, state.number)
-                }
+                val number = if (columns.hasTrackNumbers) track.trackNumber else index + 1
+                Label(number.toString(), Type.RowFigure, state.number)
             }
             if (columns.hasArt) Cover(app.coverOf(track), columns.art, 6.dp, Modifier.size(columns.art))
             val titleStyle = if (isPlaying) columns.playingTitleStyle else columns.titleStyle

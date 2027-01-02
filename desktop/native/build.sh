@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds libpixelplayer_engine.dylib: FFmpeg (audio only, LGPL) and miniaudio, linked into our engine.
 #   native/build.sh                  the library, in native/build/lib
+#   native/build.sh uploads          compares the uploads of graphics.mm with those of Metal
 #   native/build.sh stress <thread|address>   the stress program with that sanitizer, and runs it
 # Does nothing that is already done.
 set -euo pipefail
@@ -78,7 +79,7 @@ compile() {
 }
 
 LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
-SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -framework QuartzCore -framework Security -lobjc)
+SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -framework QuartzCore -framework Metal -framework IOSurface -framework Security -lobjc)
 
 build_engine() {
   local library=$BUILD/lib/libpixelplayer_engine.dylib
@@ -122,5 +123,9 @@ build_ffmpeg
 case ${1:-library} in
   library) build_engine ;;
   stress) run_stress "$2" ;;
-  *) echo "usage: $0 [stress thread|address]" >&2; exit 2 ;;
+  uploads)
+    clang++ "${TARGET[@]}" -std=c++17 -fobjc-arc -O1 -Isrc -isystem "$JNI" -isystem "$JNI/darwin" test/uploads.mm "${SYSTEM[@]}" -o "$BUILD/uploads"
+    "$BUILD/uploads"
+    ;;
+  *) echo "usage: $0 [uploads | stress thread|address]" >&2; exit 2 ;;
 esac

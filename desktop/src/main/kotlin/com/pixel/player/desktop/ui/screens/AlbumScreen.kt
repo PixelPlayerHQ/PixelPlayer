@@ -98,7 +98,9 @@ private class AlbumContent(val album: Album, val songs: List<Track>, val copies:
 private suspend fun AppState.loadAlbum(albumId: Long): AlbumContent? {
     val album = library.albums().firstOrNull { it.id == albumId } ?: return null
     val files = library.tracks(sort = TrackSort(TrackColumn.TrackNumber), filter = TrackFilter.OfAlbum(albumId))
-    val groups = files.groupBy { SongKey(it.discNumber, it.trackNumber, it.title, it.format.codec, it.format.sampleRate, it.format.bitDepth, it.durationMs / 1000) }
+    val groups = files.groupBy {
+        SongKey(it.discNumber, it.trackNumber, it.title, it.format.codec, it.format.sampleRate, it.format.bitDepth, it.durationMs / 1000)
+    }
     val songs = groups.values.map { it.first() }
     val copies = groups.values.filter { it.size > 1 }.associateBy { it.first().id }
     return AlbumContent(album, songs, copies, seedOf(album.coverTrackId))

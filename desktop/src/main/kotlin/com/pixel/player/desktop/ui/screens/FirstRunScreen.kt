@@ -115,6 +115,7 @@ internal class FolderIntake(private val app: AppState, private val scope: Corout
     }
 
     override fun onDrop(event: DragAndDropEvent): Boolean {
+        isDraggedOver = false
         val paths = event.taoPayload?.files.orEmpty()
         if (paths.isEmpty()) return false
         scope.launch { add(paths) }
@@ -148,7 +149,13 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit) {
         Row(Modifier.widthIn(max = 1480.dp).fillMaxWidth().padding(horizontal = window.width * 0.08f), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Label(Strings.FirstRunTitle, title, ColorRole.Ink, maxLines = 2)
-                Label(Strings.FirstRunText, Type.Body.merge(body), ColorRole.Text, Modifier.padding(top = 23.dp, bottom = 34.dp).widthIn(max = 370.dp), maxLines = 4)
+                Label(
+                    Strings.FirstRunText,
+                    Type.Body.merge(body),
+                    ColorRole.Text,
+                    Modifier.padding(top = 23.dp, bottom = 34.dp).widthIn(max = 370.dp),
+                    maxLines = 4,
+                )
                 PillButton(
                     Strings.ChooseFolder,
                     onChoose,

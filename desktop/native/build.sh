@@ -1,9 +1,16 @@
 #!/bin/bash
-# Builds libpixelplayer_engine.dylib: FFmpeg (audio only, LGPL) and miniaudio, linked into our engine.
+# Builds the engine for the system it runs on, with FFmpeg (audio only, LGPL) and miniaudio in it:
+# libpixelplayer_engine.dylib, libpixelplayer_engine.so or pixelplayer_engine.dll.
 #   native/build.sh                  the library, in native/build/lib
-#   native/build.sh uploads          compares the uploads of graphics.mm with those of Metal
+#   native/build.sh trial            what Trial.kt needs on Linux and Windows, in native/build/trial
 #   native/build.sh stress <thread|address>   the stress program with that sanitizer, and runs it
+#   native/build.sh systems          asks the library for everything it does through the system. Opens no dialog
+#   native/build.sh uploads          compares the uploads of graphics.mm with those of Metal (macOS)
 # Does nothing that is already done.
+#
+# Linux needs clang, nasm, make and the headers of libpulse, GLib and libcurl, which the library then
+# looks for when it runs. Windows needs clang, the build tools of Visual Studio and MSYS2 with make,
+# nasm and diffutils. It may be started in Git Bash.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -11,12 +18,12 @@ FFMPEG_VERSION=9.1
 FFMPEG_SHA256=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
 MINIAUDIO_VERSION=0.11.26
 MINIAUDIO_SHA256=6b376c7fbb1352ba1e0e432ab66069b335ea9405e45cb6c30b97ef0f3c9c3e0e
+ZLIB_VERSION=1.4
+ZLIB_SHA256=4f11c512053d7bab8d9e9b89bde3575add3e4c50a383b42ef6cb837035fc5a7c
 
 BUILD=$PWD/build
-TARGET=(-arch arm64 -mmacosx-version-min=12.0)
 # Only for the JNI headers, which some runtimes leave out.
 JNI=${JAVA_HOME:-}/include
-[[ -f $JNI/jni.h ]] || JNI=$(/usr/libexec/java_home)/include
 
 FFMPEG_OPTIONS=(
   --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-debug
@@ -29,6 +36,59 @@ FFMPEG_OPTIONS=(
   --enable-decoder=pcm_f32le,pcm_f32be,pcm_f64le,pcm_f64be,pcm_alaw,pcm_mulaw
 )
 
+# What the systems differ in:
+#   TARGET    flags of every compilation and link
+#   FLAGS     flags for our own sources
+#   SOURCES   folders in src
+#   LINK      what the library is linked with, beside FFmpeg
+#   SHARED    how the library is linked, and that it gives out the functions for Java and nothing else
+case $(uname -s) in
+  Darwin)
+    SYSTEM=macos JNI_SYSTEM=darwin LIBRARY=libpixelplayer_engine.dylib
+    [[ -f $JNI/jni.h ]] || JNI=$(/usr/libexec/java_home)/include
+    JOBS=$(sysctl -n hw.perflevel0.physicalcpu)
+    TARGET=(-arch arm64 -mmacosx-version-min=12.0)
+    FLAGS=(-DMA_ENABLE_COREAUDIO -DMA_NO_RUNTIME_LINKING)
+    SOURCES=(src src/posix src/macos)
+    LINK=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -framework QuartzCore -framework Metal -framework IOSurface -framework Security -lobjc)
+    SHARED=(-dynamiclib -install_name "@rpath/$LIBRARY" -Wl,-dead_strip -Wl,-exported_symbol,'_Java_*')
+    ;;
+  Linux)
+    SYSTEM=linux JNI_SYSTEM=linux LIBRARY=libpixelplayer_engine.so
+    [[ -f $JNI/jni.h ]] || JNI=$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")/include
+    JOBS=$(nproc)
+    TARGET=(-fPIC -pthread)
+    FLAGS=(-DMA_ENABLE_PULSEAUDIO -DMA_ENABLE_ALSA -ffunction-sections -fdata-sections)
+    for folder in $(pkg-config --cflags-only-I libpulse gio-2.0 libcurl); do FLAGS+=(-isystem "${folder#-I}"); done
+    SOURCES=(src src/posix src/linux)
+    LINK=("$BUILD/zlib/libz.a" -ldl -lm)
+    # The C++ library goes into ours: that of the system may be older than the one of the compiler.
+    SHARED=(-shared -static-libstdc++ -static-libgcc -Wl,-soname,"$LIBRARY" -Wl,-Bsymbolic -Wl,--gc-sections -Wl,--no-undefined
+      -Wl,-z,relro -Wl,-z,now -Wl,--version-script="$BUILD/exports")
+    ;;
+  MINGW* | MSYS*)
+    # FFmpeg's build needs a make that lives in the same world as its shell, which Git Bash has none of.
+    if ! command -v make >/dev/null; then
+      [[ -x /c/msys64/usr/bin/make && -z ${PIXELPLAYER_MSYS:-} ]] || { echo "make is missing. In MSYS2: pacman -S make nasm diffutils" >&2; exit 1; }
+      PIXELPLAYER_MSYS=1 exec /c/msys64/usr/bin/bash.exe -c 'PATH=/usr/bin:$PATH exec bash build.sh "$@"' build.sh "$@"
+    fi
+    SYSTEM=windows JNI_SYSTEM=win32 LIBRARY=pixelplayer_engine.dll
+    # With a drive at the start, so that programs of both worlds understand it.
+    BUILD=$(cygpath -m "$BUILD")
+    JNI=$(cygpath -m "$JNI")
+    JOBS=$(nproc)
+    command -v clang >/dev/null || PATH="/c/Program Files/LLVM/bin:$PATH"
+    # The C runtime goes into the library, so that nobody has to install one.
+    TARGET=(--target=x86_64-pc-windows-msvc -fms-runtime-lib=static)
+    FLAGS=(-DMA_ENABLE_WASAPI -DUNICODE -D_UNICODE -DNOMINMAX -DWIN32_LEAN_AND_MEAN -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00
+      -D_USE_MATH_DEFINES -D_CRT_SECURE_NO_WARNINGS -D_HAS_EXCEPTIONS=0 -D_HAS_STATIC_RTTI=0)
+    SOURCES=(src src/windows)
+    LINK=("$BUILD/zlib/z.lib" -fuse-ld=lld -ladvapi32 -lbcrypt -liphlpapi -lmincore -lole32 -lshell32 -luser32 -luuid -lwinhttp)
+    SHARED=(-shared -Wl,/OPT:REF -Wl,/OPT:ICF -Wl,/IMPLIB:"$BUILD/obj/pixelplayer_engine.lib")
+    ;;
+  *) echo "There is no engine for $(uname -s)" >&2; exit 1 ;;
+esac
+
 # download <url> <file> <sha256>
 download() {
   local file=$BUILD/downloads/$2
@@ -37,10 +97,34 @@ download() {
     curl -fsSL --retry 3 -o "$file.part" "$1"
     mv "$file.part" "$file"
   fi
-  if ! shasum -a 256 -c - <<<"$3  $file" >/dev/null; then
+  local sum
+  sum=$(shasum -a 256 <"$file" 2>/dev/null || sha256sum <"$file")
+  if [[ ${sum%% *} != "$3" ]]; then
     echo "$file does not have the pinned SHA-256, delete it and try again" >&2
     exit 1
   fi
+}
+
+# macOS has it. Elsewhere it is not certain to be there.
+build_zlib() {
+  [[ $SYSTEM == macos ]] && return
+  local library=$BUILD/zlib/libz.a stamp="$ZLIB_VERSION $ZLIB_SHA256 ${TARGET[*]}"
+  [[ $SYSTEM == windows ]] && library=$BUILD/zlib/z.lib
+  [[ -f $BUILD/zlib/stamp && $(<"$BUILD/zlib/stamp") == "$stamp" ]] && return
+  download "https://github.com/madler/zlib/releases/download/v$ZLIB_VERSION/zlib-$ZLIB_VERSION.tar.xz" "zlib-$ZLIB_VERSION.tar.xz" "$ZLIB_SHA256"
+  rm -rf "$BUILD/zlib"
+  mkdir -p "$BUILD/zlib/src"
+  tar xJf "$BUILD/downloads/zlib-$ZLIB_VERSION.tar.xz" -C "$BUILD/zlib/src" --strip-components 1
+  local part objects=()
+  # Without its functions for files of its own, which begin with gz.
+  for part in adler32 crc32 deflate inffast inflate inftrees trees uncompr zutil; do
+    clang "${TARGET[@]}" -O3 -w -c "$BUILD/zlib/src/$part.c" -o "$BUILD/zlib/$part.o"
+    objects+=("$BUILD/zlib/$part.o")
+  done
+  cp "$BUILD"/zlib/src/{zlib,zconf}.h "$BUILD/zlib"
+  if [[ $SYSTEM == windows ]]; then llvm-ar rcs "$library" "${objects[@]}"; else ar rcs "$library" "${objects[@]}"; fi
+  rm -rf "$BUILD/zlib/src" "${objects[@]}"
+  echo "$stamp" >"$BUILD/zlib/stamp"
 }
 
 build_ffmpeg() {
@@ -50,55 +134,80 @@ build_ffmpeg() {
   rm -rf "$BUILD/ffmpeg" "$BUILD/ffmpeg-src"
   mkdir -p "$BUILD/ffmpeg-src"
   tar xJf "$BUILD/downloads/ffmpeg-$FFMPEG_VERSION.tar.xz" -C "$BUILD/ffmpeg-src" --strip-components 1
+  local compile="${TARGET[*]}" link="${TARGET[*]}" options=()
+  if [[ $SYSTEM != macos ]]; then
+    compile+=" -I$BUILD/zlib"
+    link+=" -L$BUILD/zlib"
+  fi
+  if [[ $SYSTEM == windows ]]; then
+    link+=" -fuse-ld=lld"
+    options=(--target-os=win64 --arch=x86_64 --ar=llvm-ar --nm=llvm-nm --ranlib=llvm-ranlib)
+  fi
   (
     cd "$BUILD/ffmpeg-src"
-    ./configure --prefix="$BUILD/ffmpeg" --cc=clang --extra-cflags="${TARGET[*]}" --extra-ldflags="${TARGET[*]}" \
-      "${FFMPEG_OPTIONS[@]}" >configure.log || { tail -n 20 configure.log ffbuild/config.log >&2; exit 1; }
-    make -j"$(sysctl -n hw.perflevel0.physicalcpu)" install >make.log 2>&1 || { tail -n 40 make.log >&2; exit 1; }
+    ./configure --prefix="$PWD/../ffmpeg" --cc=clang --extra-cflags="$compile" --extra-ldflags="$link" \
+      ${options[@]+"${options[@]}"} "${FFMPEG_OPTIONS[@]}" >configure.log || { tail -n 20 configure.log ffbuild/config.log >&2; exit 1; }
+    make -j"$JOBS" install >make.log 2>&1 || { tail -n 40 make.log >&2; exit 1; }
   )
   rm -rf "$BUILD/ffmpeg-src"
   echo "$stamp" >"$BUILD/ffmpeg/stamp"
 }
 
-# compile <folder for the objects> <flags...>: all of src, each file on its own core.
+# compile <folder for the objects> <flags...>: all sources for this system, each file on its own core.
 compile() {
-  local out=$1 source pids=()
+  local out=$1 folder source pids=()
   shift
   rm -rf "$out"
   mkdir -p "$out"
-  for source in src/*.c src/*.cpp src/*.mm; do
-    local standard=()
-    [[ $source != *.c ]] && standard=(-std=c++17 -fno-exceptions -fno-rtti)
-    [[ $source == *.mm ]] && standard+=(-fobjc-arc)
-    clang "${TARGET[@]}" ${standard[@]+"${standard[@]}"} -g -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
-      -isystem "$BUILD/ffmpeg/include" -isystem "$BUILD/downloads" -isystem "$JNI" -isystem "$JNI/darwin" \
-      -DMINIAUDIO_HEADER="\"miniaudio-$MINIAUDIO_VERSION.h\"" "$@" -c "$source" -o "$out/$(basename "$source").o" &
-    pids+=($!)
+  for folder in "${SOURCES[@]}"; do
+    for source in "$folder"/*.c "$folder"/*.cpp "$folder"/*.mm; do
+      [[ -f $source ]] || continue
+      local standard=()
+      [[ $source != *.c ]] && standard=(-std=c++17 -fno-exceptions -fno-rtti)
+      [[ $source == *.mm ]] && standard+=(-fobjc-arc)
+      clang "${TARGET[@]}" ${standard[@]+"${standard[@]}"} -g -Wall -Wextra -Wno-missing-field-initializers -Werror -fvisibility=hidden \
+        -Isrc -isystem "$BUILD/ffmpeg/include" -isystem "$BUILD/downloads" -isystem "$JNI" -isystem "$JNI/$JNI_SYSTEM" \
+        -DMINIAUDIO_HEADER="\"miniaudio-$MINIAUDIO_VERSION.h\"" "${FLAGS[@]}" "$@" -c "$source" -o "$out/$(basename "$folder")-$(basename "$source").o" &
+      pids+=($!)
+    done
   done
   for pid in "${pids[@]}"; do wait "$pid"; done
 }
 
 LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
-SYSTEM=(-lz -framework CoreAudio -framework AudioToolbox -framework CoreFoundation -framework CoreGraphics -framework Foundation -framework AppKit -framework UniformTypeIdentifiers -framework QuartzCore -framework Metal -framework IOSurface -framework Security -lobjc)
 
 build_engine() {
-  local library=$BUILD/lib/libpixelplayer_engine.dylib
+  local library=$BUILD/lib/$LIBRARY
   if [[ -f $library && -z $(find src build.sh "$BUILD/ffmpeg/stamp" -newer "$library") ]]; then return; fi
   compile "$BUILD/obj" -O3
   mkdir -p "$BUILD/lib"
-  clang++ "${TARGET[@]}" -dynamiclib -o "$library.part" "$BUILD"/obj/*.o "${LIBRARIES[@]}" "${SYSTEM[@]}" \
-    -install_name @rpath/libpixelplayer_engine.dylib -Wl,-dead_strip \
-    -Wl,-exported_symbol,'_Java_*'
-  strip -x "$library.part"
-  codesign --force --sign - "$library.part" 2>/dev/null
+  [[ $SYSTEM == linux ]] && echo '{ global: Java_*; local: *; };' >"$BUILD/exports"
+  clang++ "${TARGET[@]}" "${SHARED[@]}" -o "$library.part" "$BUILD"/obj/*.o "${LIBRARIES[@]}" "${LINK[@]}"
+  case $SYSTEM in
+    macos)
+      strip -x "$library.part"
+      codesign --force --sign - "$library.part" 2>/dev/null
+      ;;
+    linux)
+      strip --strip-unneeded "$library.part"
+      # Ubuntu 22.04 has this version of the C library.
+      local newest
+      newest=$(objdump -T "$library.part" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)
+      if [[ $(printf '%s\n' "$newest" GLIBC_2.35 | sort -V | tail -n 1) != GLIBC_2.35 ]]; then
+        echo "$LIBRARY needs $newest, which Ubuntu 22.04 does not have. Build it there" >&2
+        [[ -z ${CI:-} ]] || exit 1
+      fi
+      ;;
+  esac
   mv "$library.part" "$library"
 }
 
 # The songs are short and made up, one of them is broken. They play from files and from a server.
 run_stress() {
-  compile "$BUILD/stress-$1" -O1 -fsanitize="$1" -fno-omit-frame-pointer
-  clang++ "${TARGET[@]}" -std=c++17 -g -O1 -fsanitize="$1" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp "$BUILD/stress-$1"/*.o \
-    "${LIBRARIES[@]}" "${SYSTEM[@]}" -o "$BUILD/stress-$1/stress"
+  local out=$BUILD/stress-$1 sanitizer=(-fsanitize="$1" -fno-omit-frame-pointer)
+  compile "$out" -O1 "${sanitizer[@]}"
+  clang++ "${TARGET[@]}" "${FLAGS[@]}" -std=c++17 -g -O1 "${sanitizer[@]}" -Isrc -isystem "$BUILD/ffmpeg/include" test/stress.cpp test/$SYSTEM/devices.cpp \
+    "$out"/*.o "${LIBRARIES[@]}" "${LINK[@]}" -o "$out/stress.exe"
   local songs=$BUILD/stress-songs
   if [[ ! -d $songs ]]; then
     mkdir -p "$songs"
@@ -110,22 +219,28 @@ run_stress() {
     ffmpeg "${input[@]}" -c:a aac "$songs/e.m4a"
     echo broken >"$songs/f.flac"
   fi
-  exec 3< <(exec python3 test/server.py "$songs")
+  local python=python3
+  command -v python3 >/dev/null || python=python
+  exec 3< <(exec $python test/server.py "$songs")
   local server=$! port
   trap "kill $server" EXIT
   read -r port <&3
-  "$BUILD/stress-$1/stress" "$songs"/* "http://127.0.0.1:$port"/{f.flac,b.mp3,c.opus,d.wav,e.m4a,a.flac}
+  port=${port%$'\r'}
+  # Windows looks here for the library of the sanitizer.
+  [[ $SYSTEM == windows ]] && PATH="$(cygpath -u "$(clang --print-resource-dir)")/lib/windows:$PATH"
+  "$out/stress.exe" "$songs"/* "http://127.0.0.1:$port"/{f.flac,b.mp3,c.opus,d.wav,e.m4a,a.flac}
 }
 
 download "https://raw.githubusercontent.com/mackron/miniaudio/$MINIAUDIO_VERSION/miniaudio.h" \
   "miniaudio-$MINIAUDIO_VERSION.h" "$MINIAUDIO_SHA256"
+build_zlib
 build_ffmpeg
 case ${1:-library} in
   library) build_engine ;;
   stress) run_stress "$2" ;;
   uploads)
-    clang++ "${TARGET[@]}" -std=c++17 -fobjc-arc -O1 -Isrc -isystem "$JNI" -isystem "$JNI/darwin" test/uploads.mm "${SYSTEM[@]}" -o "$BUILD/uploads"
+    clang++ "${TARGET[@]}" -std=c++17 -fobjc-arc -O1 -Isrc/macos -isystem "$JNI" -isystem "$JNI/darwin" test/macos/uploads.mm "${LINK[@]}" -o "$BUILD/uploads"
     "$BUILD/uploads"
     ;;
-  *) echo "usage: $0 [uploads | stress thread|address]" >&2; exit 2 ;;
+  *) echo "usage: $0 [trial | stress thread|address | systems | uploads]" >&2; exit 2 ;;
 esac

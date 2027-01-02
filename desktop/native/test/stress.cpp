@@ -1,22 +1,21 @@
 // Uses the engine from many threads at once, with devices that come, go and change their sample
 // rate. A sanitizer build of it finds races and bad memory use. Arguments: audio files, and
 // addresses of the same on a server.
-#include <stdlib.h>
-#include <unistd.h>
-
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
-#include <cstring>
+#include <cstdlib>
+#include <filesystem>
 #include <random>
 #include <thread>
-
-#include <CoreAudio/CoreAudio.h>
 
 #include "engine.h"
 
 using namespace pixelplayer;
+
+/** Comes and goes while the devices of the system change, and leaves nothing behind. In test/<system>/devices.cpp. */
+bool letsGoOfDevices();
 
 namespace {
 
@@ -89,48 +88,6 @@ class FakeOutput final : public Output {
   std::thread thread_;
 };
 
-/**
- * Stands in for the functions of CoreAudio that output.cpp links to. Every listener hears of a
- * change as soon as it is there, and of another one while it goes and shortly after that.
- */
-struct FakeHal {
-  struct Listener {
-    AudioObjectID object;
-    AudioObjectPropertySelector selector;
-  };
-  static constexpr AudioObjectID kDevices[] = {70, 71};
-
-  std::mutex mutex;
-  std::vector<Listener> listeners;
-
-  static void call(dispatch_queue_t queue, AudioObjectPropertyListenerBlock block, int afterMs) {
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, afterMs * 1'000'000LL), queue, ^{
-      const AudioObjectPropertyAddress address = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
-      block(1, &address);
-    });
-  }
-} hal;
-
-/** Comes and goes while devices change, and leaves no listener behind. */
-bool letsGoOfDevices() {
-  std::atomic<int> changes{0};
-  for (int i = 0; i < 200; i++) {
-    const auto output = makeSystemOutput();
-    output->onChange([&] { changes++; });
-    if (i % 2) std::this_thread::sleep_for(std::chrono::microseconds(200));
-    output->onChange(nullptr);
-    const int before = changes;
-    std::this_thread::sleep_for(std::chrono::milliseconds(3));
-    if (changes != before) {
-      fprintf(stderr, "a change was reported after the end\n");
-      return false;
-    }
-  }
-  const std::lock_guard<std::mutex> lock(hal.mutex);
-  if (!hal.listeners.empty()) fprintf(stderr, "%zu listeners were left behind\n", hal.listeners.size());
-  return hal.listeners.empty() && changes > 0;
-}
-
 /** A song that runs dry all the time while more of it arrives never gets louder or changes its sign. */
 bool fadesIntoUnderruns() {
   Semaphore wake;
@@ -161,13 +118,13 @@ bool fadesIntoUnderruns() {
 Source makeSource(int64_t token, const std::string& file, double gainDb) {
   Source source{token, file, gainDb};
   if (file.compare(0, 7, "http://") != 0) return source;
-  char path[] = "/tmp/pixelplayer-stress-XXXXXX";
-  ::close(mkstemp(path));
+  static std::atomic<int> count{0};
+  const auto path = std::filesystem::temp_directory_path() / ("pixelplayer-stress-" + std::to_string(nowNs()) + "-" + std::to_string(count++));
   HttpRequest request;
   request.url = file;
-  source.remote = std::make_shared<RemoteFile>(path, request, 4'000);
+  source.remote = std::make_shared<RemoteFile>(path.string(), request, 4'000);
   // What is open stays.
-  unlink(path);
+  if (!std::filesystem::remove(path)) abort();
   if (token % 2) source.remote->load();
   return source;
 }
@@ -204,42 +161,6 @@ bool survivesDeviceChanges(const std::string& file) {
 }
 
 }  // namespace
-
-OSStatus AudioObjectAddPropertyListenerBlock(AudioObjectID object, const AudioObjectPropertyAddress* address, dispatch_queue_t queue,
-                                             AudioObjectPropertyListenerBlock block) {
-  const std::lock_guard<std::mutex> lock(hal.mutex);
-  hal.listeners.push_back({object, address->mSelector});
-  FakeHal::call(queue, block, 0);
-  return noErr;
-}
-
-OSStatus AudioObjectRemovePropertyListenerBlock(AudioObjectID object, const AudioObjectPropertyAddress* address, dispatch_queue_t queue,
-                                                AudioObjectPropertyListenerBlock block) {
-  const std::lock_guard<std::mutex> lock(hal.mutex);
-  const auto listener = std::find_if(hal.listeners.begin(), hal.listeners.end(), [&](const FakeHal::Listener& other) {
-    return other.object == object && other.selector == address->mSelector;
-  });
-  if (listener == hal.listeners.end()) return kAudioHardwareIllegalOperationError;
-  hal.listeners.erase(listener);
-  FakeHal::call(queue, block, 0);
-  FakeHal::call(queue, block, 1);
-  return noErr;
-}
-
-OSStatus AudioObjectGetPropertyDataSize(AudioObjectID, const AudioObjectPropertyAddress* address, UInt32, const void*, UInt32* size) {
-  *size = address->mSelector == kAudioHardwarePropertyDevices ? sizeof FakeHal::kDevices : sizeof(AudioObjectID);
-  return noErr;
-}
-
-OSStatus AudioObjectGetPropertyData(AudioObjectID, const AudioObjectPropertyAddress* address, UInt32, const void*, UInt32* size, void* data) {
-  if (address->mSelector == kAudioDevicePropertyIsHidden) return kAudioHardwareUnknownPropertyError;
-  if (address->mSelector == kAudioHardwarePropertyDevices) {
-    memcpy(data, FakeHal::kDevices, *size);
-  } else {
-    memset(data, 0, *size);
-  }
-  return noErr;
-}
 
 int main(int argc, char** argv) {
   if (argc < 2) {

@@ -1,24 +1,16 @@
-#include "output.h"
-
 #include <AudioToolbox/AudioToolbox.h>
 #include <CoreAudio/CoreAudio.h>
 #include <dispatch/dispatch.h>
-
-#define MA_ENABLE_ONLY_SPECIFIC_BACKENDS
-#define MA_ENABLE_COREAUDIO
-#define MA_ENABLE_NULL
-#include MINIAUDIO_HEADER
 
 #include <algorithm>
 #include <cstring>
 #include <memory>
 
+#include "miniaudio_output.h"
+
 namespace pixelplayer {
 
 namespace {
-
-/** Long, so that the CPU sleeps: nothing here has to react faster than a button. */
-constexpr int kPeriodMs = 40;
 
 constexpr AudioObjectPropertyAddress globalProperty(AudioObjectPropertySelector selector) {
   return {selector, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
@@ -155,64 +147,6 @@ class DeviceWatcher {
   AudioObjectPropertyListenerBlock block_;
 };
 
-/** Plays through miniaudio. The device is always named, so that miniaudio does not switch on its own. */
-class MiniaudioOutput : public Output {
- public:
-  explicit MiniaudioOutput(ma_backend backend) : backend_(backend) {}
-  ~MiniaudioOutput() override {
-    close();
-    if (hasContext_) ma_context_uninit(&context_);
-  }
-
-  bool open(const Device& device, Render render, void* context) override {
-    if (!hasContext_) {
-      hasContext_ = ma_context_init(&backend_, 1, nullptr, &context_) == MA_SUCCESS;
-      if (!hasContext_) return false;
-    }
-    render_ = render;
-    renderContext_ = context;
-    ma_device_id id = {};
-    strlcpy(id.coreaudio, device.id.c_str(), sizeof id.coreaudio);
-    ma_device_config config = ma_device_config_init(ma_device_type_playback);
-    config.playback.pDeviceID = backend_ == ma_backend_null ? nullptr : &id;
-    config.playback.format = ma_format_f32;
-    config.playback.channels = 2;
-    config.playback.channelMixMode = ma_channel_mix_mode_simple;
-    config.periodSizeInMilliseconds = kPeriodMs;
-    config.performanceProfile = ma_performance_profile_conservative;
-    config.noPreSilencedOutputBuffer = MA_TRUE;
-    config.noClip = MA_TRUE;
-    config.dataCallback = [](ma_device* self, void* output, const void*, ma_uint32 frames) {
-      auto* me = static_cast<MiniaudioOutput*>(self->pUserData);
-      me->render_(me->renderContext_, static_cast<float*>(output), static_cast<int>(frames));
-    };
-    config.pUserData = this;
-    isOpen_ = ma_device_init(&context_, &config, &device_) == MA_SUCCESS;
-    return isOpen_;
-  }
-
-  void close() override {
-    if (isOpen_) ma_device_uninit(&device_);
-    isOpen_ = false;
-  }
-
-  bool start() override { return ma_device_start(&device_) == MA_SUCCESS; }
-  void stop() override { ma_device_stop(&device_); }
-  int sampleRate() const override { return static_cast<int>(device_.sampleRate); }
-
- protected:
-  const ma_device& device() const { return device_; }
-
- private:
-  ma_backend backend_;
-  ma_context context_ = {};
-  ma_device device_ = {};
-  Render render_ = nullptr;
-  void* renderContext_ = nullptr;
-  bool hasContext_ = false;
-  bool isOpen_ = false;
-};
-
 class SystemOutput final : public MiniaudioOutput {
  public:
   SystemOutput() : MiniaudioOutput(ma_backend_coreaudio) {}
@@ -246,19 +180,18 @@ class SystemOutput final : public MiniaudioOutput {
     return static_cast<int>(latency);
   }
 
+ protected:
+  bool nameDevice(const Device& device, ma_device_id& id) const override {
+    strlcpy(id.coreaudio, device.id.c_str(), sizeof id.coreaudio);
+    return true;
+  }
+
  private:
   std::unique_ptr<DeviceWatcher> watcher_;
-};
-
-class NullOutput final : public MiniaudioOutput {
- public:
-  NullOutput() : MiniaudioOutput(ma_backend_null) {}
-  std::vector<Device> devices() override { return {{"null", "No sound", true, 48'000}}; }
 };
 
 }  // namespace
 
 std::unique_ptr<Output> makeSystemOutput() { return std::make_unique<SystemOutput>(); }
-std::unique_ptr<Output> makeNullOutput() { return std::make_unique<NullOutput>(); }
 
 }  // namespace pixelplayer

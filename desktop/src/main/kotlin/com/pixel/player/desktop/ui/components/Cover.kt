@@ -103,6 +103,7 @@ fun Cover(
     )
 }
 
+private const val HALFWAY = 0.707f
 private val NoHover = { 0f }
 private const val HOVER_SHADE = 0.12f
 private const val LINE_ALPHA = 0.12f
@@ -198,7 +199,8 @@ private fun ImageBitmap.toBrush(size: Size, crop: BiasAlignment): ShaderBrush {
         FilterTileMode.CLAMP,
         FilterTileMode.CLAMP,
         // Small covers come in the size they are drawn in. Large ones are scaled down, like FilterQuality.Medium.
-        FilterMipmap(FilterMode.LINEAR, if (scale < 1f) MipmapMode.NEAREST else MipmapMode.NONE),
+        // Above this scale the nearest of the smaller copies is the picture itself, and they take a third more memory.
+        FilterMipmap(FilterMode.LINEAR, if (scale < HALFWAY) MipmapMode.NEAREST else MipmapMode.NONE),
         Matrix33(scale, 0f, x, 0f, scale, y, 0f, 0f, 1f),
     )
     return ShaderBrush(shader.asComposeShader())

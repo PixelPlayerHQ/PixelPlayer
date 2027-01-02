@@ -13,6 +13,7 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.io.path.name
 import kotlin.io.path.useDirectoryEntries
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -28,7 +29,7 @@ internal class CoversImpl(
     private val index: LibraryIndex,
     private val probe: MediaProbe,
     private val directory: Path,
-    maxBytes: Long = 48L shl 20,
+    maxBytes: Long = 16L shl 20,
 ) : Covers {
     /** Cover keys of the tracks seen so far, [NO_COVER] for one without. */
     private val coverKeys = ConcurrentHashMap<Long, Long>()
@@ -43,7 +44,7 @@ internal class CoversImpl(
         return if (cover == NO_COVER) null else memory[cover or memorySize(sizePx)]
     }
 
-    override suspend fun load(trackId: Long, sizePx: Int): ImageBitmap? = withContext(dispatcher) {
+    override suspend fun load(trackId: Long, sizePx: Int): ImageBitmap? = lend {
         val cover = coverOf(trackId)
         val size = memorySize(sizePx)
         cover?.let { image(cover.key or size) { scaledCover(trackId, cover, size.toInt()) } }
@@ -51,7 +52,7 @@ internal class CoversImpl(
 
     override fun release(image: ImageBitmap) = memory.release(image)
 
-    override suspend fun backdrop(trackId: Long): ImageBitmap? = withContext(dispatcher) {
+    override suspend fun backdrop(trackId: Long): ImageBitmap? = lend {
         val cover = coverOf(trackId)
         cover?.let { image(cover.key or BACKDROP) { scaledCover(trackId, cover, SMALL)?.use(CoverImages::blurred) } }
     }
@@ -82,6 +83,17 @@ internal class CoversImpl(
     }
 
     fun clearMemory() = memory.clear()
+
+    /** What [load] returns belongs to the caller, unless that was cancelled meanwhile and never gets it. */
+    private suspend fun lend(load: suspend () -> ImageBitmap?): ImageBitmap? {
+        var image: ImageBitmap? = null
+        try {
+            return withContext(dispatcher) { load().also { image = it } }
+        } catch (e: CancellationException) {
+            image?.let(::release)
+            throw e
+        }
+    }
 
     private suspend fun image(key: Long, make: suspend () -> Bitmap?): ImageBitmap? =
         memory[key] ?: loads.withLock(key) { memory[key] ?: make()?.let { memory.put(key, it) } }

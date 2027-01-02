@@ -152,7 +152,7 @@ internal object CoverImages {
     private const val MAX_COLORS = 64
 
     /** Below this share of colorful pixels a cover is grey, whatever color its specks have. */
-    private const val MIN_COLORFUL_SHARE = 0.03
+    private const val MIN_COLORFUL_SHARE = 0.01
     private const val COLORFUL_CHROMA = 12.0
 
     fun lookOf(cover: Bitmap): CoverLook {

@@ -21,6 +21,9 @@ internal interface ServerClient {
      */
     suspend fun readSongs(lastMark: String?, onPage: suspend (songs: List<ServerSong>, total: Int?) -> Unit): SongPass
 
+    /** The smallest question there is: whether somebody answers. */
+    suspend fun ping()
+
     suspend fun favorites(): Set<String>
     suspend fun setFavorite(songId: String, isFavorite: Boolean)
 

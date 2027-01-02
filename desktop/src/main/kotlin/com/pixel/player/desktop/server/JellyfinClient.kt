@@ -102,6 +102,10 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         return if (ownTag.isEmpty()) null else "${json.optString("Id")}/$ownTag"
     }
 
+    override suspend fun ping() {
+        get("/Users/$userId/Items", *SONGS, "Limit" to "1")
+    }
+
     override suspend fun favorites(): Set<String> = buildSet {
         var start = 0
         do {

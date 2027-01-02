@@ -221,6 +221,11 @@ internal class SubsonicClient(
 
     // Favorites and playlists
 
+    override suspend fun ping() = guarded {
+        call("ping")
+        Unit
+    }
+
     override suspend fun favorites(): Set<String> = guarded {
         NavidromeResponseParser.parseStarred2(call("getStarred2")).songs.mapTo(HashSet()) { it.id }
     }

@@ -24,6 +24,7 @@ import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -56,13 +57,14 @@ class LibraryImpl internal constructor(
     private val settleTime: Duration,
     http: Http = SystemHttp,
     secrets: Secrets = Keychain(),
+    reconnectTime: Duration = 5.seconds,
 ) : Library, AutoCloseable {
 
     constructor(directory: Path, probe: MediaProbe) : this(directory, probe, SystemFolderWatcher, 1500.milliseconds)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val index = LibraryIndex(directory.resolve("library.db"))
-    internal val serversImpl = ServersImpl(index, http, secrets, directory.resolve("songs"), scope, ::showServerChange, ::showSource)
+    internal val serversImpl = ServersImpl(index, http, secrets, directory.resolve("songs"), scope, ::showServerChange, ::showSource, reconnectTime)
     override val servers: Servers get() = serversImpl
     private val coversImpl = CoversImpl(index, probe, directory.resolve("covers"), askServer = serversImpl::cover)
     private val scanner = LibraryScanner(index, probe, ::showProgress, ::showChange)

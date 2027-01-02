@@ -17,6 +17,7 @@ import com.pixel.player.desktop.player.SongSource
 import java.nio.file.Path
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -28,6 +29,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -48,6 +50,8 @@ internal class ServersImpl(
     /** The songs with these ids changed or went away. */
     private val onChange: suspend (trackIds: Collection<Long>) -> Unit,
     private val onSelect: suspend (source: Long) -> Unit,
+    /** How soon a server that did not answer is asked again. Then it takes longer each time. */
+    private val reconnectTime: Duration,
 ) : Servers, SongSource {
     private val servers = index.servers
     private val accounts = ConcurrentHashMap<Long, Account>()
@@ -66,6 +70,7 @@ internal class ServersImpl(
         private val opening = Mutex()
         val sending = Mutex()
         var syncing: Job? = null
+        var reconnecting: Job? = null
 
         @Volatile
         var client: ServerClient? = null
@@ -103,7 +108,30 @@ internal class ServersImpl(
         val before = state.value[id]?.problem
         if (before == problem) return
         setStatus(id) { it.copy(problem = problem) }
-        if (problem == null) songFiles.resume()
+        if (problem == null) songFiles.resume() else if (problem.isPassing) reconnect(id)
+    }
+
+    /** Asks once in a while until the server answers, then catches up with it. */
+    private fun reconnect(id: Long) {
+        val account = accounts[id] ?: return
+        synchronized(account) {
+            if (account.reconnecting?.isActive == true) return
+            account.reconnecting = scope.launch {
+                var pause = reconnectTime
+                while (true) {
+                    delay(pause)
+                    val status = state.value[id] ?: return@launch
+                    if (status.isOffline || status.problem?.isPassing != true) return@launch
+                    try {
+                        account.ask { it.ping() }
+                        break
+                    } catch (_: ServerException) {
+                        pause = minOf(pause * 2, MAX_RECONNECT_TIME)
+                    }
+                }
+                sync(id)
+            }
+        }
     }
 
     /** Reads what is known. [source] is the server that was shown last; the one that is still there comes back. */
@@ -193,6 +221,7 @@ internal class ServersImpl(
         mutableState.update { state -> state.copy(all = state.all.filter { it.server.id != id }) }
         scope.launch {
             withContext(NonCancellable) {
+                account.reconnecting?.cancel()
                 account.syncing?.cancelAndJoin()
                 if (index.source == id) onSelect(0)
                 account.client?.let(::signOut)
@@ -494,6 +523,7 @@ internal class ServersImpl(
         val CHANGE_INTERVAL = 1.seconds
         /** What was read so recently is not read again just because the server is shown. */
         val FRESH = 10.minutes
+        val MAX_RECONNECT_TIME = 1.minutes
         /** Subsonic sends its errors as an answer like any other. */
         val WRONG_LOGIN = Regex("""["']?code["']?\s*[:=]\s*["']?4[04]\b""")
     }

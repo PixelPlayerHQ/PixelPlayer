@@ -55,7 +55,7 @@ class ServersTest {
     }
 
     private fun open(name: String = "data") =
-        LibraryImpl(temp.resolve(name), FakeProbe(), SystemFolderWatcher, settleTime = 50.milliseconds, SystemHttp, secrets)
+        LibraryImpl(temp.resolve(name), FakeProbe(), SystemFolderWatcher, settleTime = 50.milliseconds, SystemHttp, secrets, reconnectTime = 300.milliseconds)
 
     private fun login(kind: ServerKind, server: FakeMusicServer) =
         ServerLogin(kind, server.url, FakeMusicServer.USER, FakeMusicServer.PASSWORD)
@@ -200,6 +200,23 @@ class ServersTest {
                 assertWithMessage("$kind").that(server.favorites).containsExactly("s1", "s2", "s4")
                 assertThat(server.reports.single()).contains("s3")
                 assertThat(library.tracks(filter = TrackFilter.Favorites).titles()).containsExactly("Song s1", "Song s2", "Song s4")
+            }
+        }
+    }
+
+    @Test
+    fun `a server that comes back is found without being asked for`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(2)
+                val id = library.add(kind, server)
+                server.status = 503
+                library.setFavorite(library.tracks()[0].id, true)
+                library.await(id) { it.problem != null }
+                server.fill(4)
+                server.status = null
+                library.await(id) { it.problem == null && it.songCount == 4 }
+                assertThat(server.favorites).containsExactly("s0")
             }
         }
     }

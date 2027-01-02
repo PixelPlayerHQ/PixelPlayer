@@ -18,11 +18,14 @@ interface Player {
     /** Changes whenever the position does other than by playing on: with a seek, and with another song. */
     val jumps: StateFlow<Int>
 
-    /** Replaces the queue and plays [tracks] from [startIndex]. */
-    fun play(tracks: List<Track>, startIndex: Int = 0, source: String = "")
+    /** Replaces the queue and plays [tracks] from [startIndex]. Without [shuffle] that stays as it is. */
+    fun play(tracks: List<Track>, startIndex: Int = 0, source: String = "", shuffle: Boolean? = null)
     fun playQueueItem(index: Int)
     fun playNext(tracks: List<Track>)
     fun addToQueue(tracks: List<Track>)
+
+    /** Puts [tracks] in front of the queue entry at [at], or at the end when it is beyond the last one. */
+    fun insertIntoQueue(tracks: List<Track>, at: Int)
     fun removeFromQueue(indices: Set<Int>)
     fun moveInQueue(from: Int, to: Int)
     fun clearUpcoming()

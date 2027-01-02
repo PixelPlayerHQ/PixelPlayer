@@ -46,6 +46,12 @@ internal class CoverLook(val seedColor: Int?, val isRound: Boolean)
 internal object CoverImages {
     private const val BYTES_PER_PIXEL = 4
     private const val LARGE_DECODE_BYTES = 16 shl 20
+
+    /** The pixels of a CD cover that was scanned with 1200 dpi. */
+    private const val MAX_DECODE_BYTES = 128 shl 20
+
+    /** A progressive JPEG needs up to six bytes for each pixel, whatever size it is decoded to. */
+    private const val MAX_JPEG_PIXELS = 64 shl 20
     private const val WEBP_QUALITY = 90
 
     private const val BACKDROP_SIZE = 64
@@ -82,19 +88,28 @@ internal object CoverImages {
         image.encodeToData(EncodedImageFormat.WEBP, WEBP_QUALITY)?.use { it.bytes }
     }
 
-    /** Null when [encoded] is not an image Skia can read to its end. */
+    /** Null when [encoded] is not an image Skia can read to its end, and for one that would take too much memory. */
     fun decode(encoded: ByteArray, minSide: Int = Int.MAX_VALUE): Bitmap? = try {
         Data.makeFromBytes(encoded).use { data ->
             Codec.makeFromData(data).use { codec ->
-                if (codec.encodedOrigin != EncodedOrigin.TOP_LEFT) return decodeUpright(encoded)
-                val eighths = if (codec.encodedImageFormat == EncodedImageFormat.JPEG) {
+                val isJpeg = codec.encodedImageFormat == EncodedImageFormat.JPEG
+                val eighths = if (isJpeg) {
                     ceil(minSide * 8f / min(codec.width, codec.height)).toInt().coerceIn(1, 8)
                 } else {
                     8
                 }
                 // A JPEG is decoded right to a fraction of its size, which takes far less memory and time.
                 val info = infoFor((codec.width * eighths + 7) / 8, (codec.height * eighths + 7) / 8, codec.isOpaque)
-                allowingOneLarge(info) { newBitmap(info).also { codec.readPixels(it) }.setImmutable() }
+                val origin = codec.encodedOrigin
+                val bytes = info.width.toLong() * info.height * BYTES_PER_PIXEL * if (origin == EncodedOrigin.TOP_LEFT) 1 else 2
+                if (bytes > MAX_DECODE_BYTES || isJpeg && codec.width.toLong() * codec.height > MAX_JPEG_PIXELS) {
+                    logWarning("A cover of ${codec.width} x ${codec.height} pixels is too large")
+                    return null
+                }
+                allowingOneLarge(bytes) {
+                    val bitmap = newBitmap(info).also { codec.readPixels(it) }.setImmutable()
+                    if (origin == EncodedOrigin.TOP_LEFT) bitmap else bitmap.use { upright(it, origin) }
+                }
             }
         }
     } catch (e: IllegalArgumentException) {
@@ -102,16 +117,23 @@ internal object CoverImages {
         null
     }
 
-    /** A photo that says how the camera was held. */
-    private fun decodeUpright(encoded: ByteArray): Bitmap = Image.makeFromEncoded(encoded).use { image ->
-        val info = infoFor(image.width, image.height, isOpaque = true)
-        allowingOneLarge(info) {
-            newBitmap(info).also { image.readPixels(null, it, 0, 0, false) }.setImmutable()
+    /** A photo says how the camera was held. */
+    private fun upright(photo: Bitmap, origin: EncodedOrigin): Bitmap {
+        val isTurned = origin.swapsWidthHeight()
+        val width = if (isTurned) photo.height else photo.width
+        val height = if (isTurned) photo.width else photo.height
+        val result = newBitmap(infoFor(width, height, photo.isOpaque))
+        Image.makeFromBitmap(photo).use { image ->
+            Canvas(result).use { canvas ->
+                canvas.concat(origin.toMatrix(width, height))
+                canvas.drawImage(image, 0f, 0f)
+            }
         }
+        return result.setImmutable()
     }
 
-    private inline fun allowingOneLarge(info: ImageInfo, decode: () -> Bitmap): Bitmap =
-        if (info.width * info.height > LARGE_DECODE_BYTES / BYTES_PER_PIXEL) synchronized(oneLargeDecode, decode) else decode()
+    private inline fun allowingOneLarge(bytes: Long, decode: () -> Bitmap): Bitmap =
+        if (bytes > LARGE_DECODE_BYTES) synchronized(oneLargeDecode, decode) else decode()
 
     fun blurred(source: Bitmap): Bitmap {
         val size = min(source.width, BACKDROP_SIZE)

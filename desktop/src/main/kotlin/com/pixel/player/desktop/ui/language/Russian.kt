@@ -334,6 +334,15 @@ internal object RussianTexts : Texts() {
     override fun serverSays(message: String) = "Ответ сервера: $message"
     override fun serverFailed(status: Int) = "На сервере произошла ошибка ($status). Повторите попытку позже."
 
+    override val ChangeAccountTitle get() = "Сменить учётную запись?"
+    override val ChangeAccount get() = "Сменить"
+    override fun losesDownloads(count: Int, size: String) =
+        "С этого Mac ${plural(count, "будет удалён", "будут удалены", "будет удалено")} " +
+            "${counted(count, "скачанный трек", "скачанных трека", "скачанных треков")} ($size)."
+    override fun losesFavorites(count: Int) = "Будут потеряны изменения в избранном, которых ещё нет на сервере: ${number(count)}."
+    override val MegabyteUnit get() = "МБ"
+    override val GigabyteUnit get() = "ГБ"
+
     override val SortByDateAdded get() = "Сортировать по дате добавления"
     override val SortByTitle get() = "Сортировать по названию"
     override val SortByArtist get() = "Сортировать по исполнителю"

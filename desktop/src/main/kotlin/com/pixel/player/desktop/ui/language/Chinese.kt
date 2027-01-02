@@ -329,6 +329,11 @@ internal object ChineseTexts : Texts() {
     override fun serverSays(message: String) = "服务器消息：$message"
     override fun serverFailed(status: Int) = "服务器出现问题（$status）。请稍后重试。"
 
+    override val ChangeAccountTitle get() = "要切换到其他账户吗？"
+    override val ChangeAccount get() = "切换账户"
+    override fun losesDownloads(count: Int, size: String) = "将从这台 Mac 中删除 ${number(count)} 首已下载的歌曲（$size）。"
+    override fun losesFavorites(count: Int) = "${number(count)} 项尚未同步到服务器的收藏更改将会丢失。"
+
     override val SortByDateAdded get() = "按添加时间排序"
     override val SortByTitle get() = "按标题排序"
     override val SortByArtist get() = "按艺人排序"

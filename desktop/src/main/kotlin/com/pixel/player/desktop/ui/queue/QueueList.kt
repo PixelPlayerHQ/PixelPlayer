@@ -304,7 +304,7 @@ private class QueueDrop(
         // Otherwise the list follows its first row to wherever that goes.
         list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
         when (dragged) {
-            is Dragged.Songs -> app.insertIntoQueue(dragged.tracks, at)
+            is Dragged.Songs -> app.player.insertIntoQueue(dragged.tracks, at)
             is Dragged.QueueEntry -> {
                 val to = if (dragged.index < at) at - 1 else at
                 if (to != dragged.index) app.player.moveInQueue(dragged.index, to)

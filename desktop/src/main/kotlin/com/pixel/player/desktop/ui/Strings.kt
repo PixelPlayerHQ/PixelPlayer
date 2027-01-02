@@ -8,6 +8,7 @@ import com.pixel.player.desktop.player.RepeatMode
 import com.pixel.player.desktop.player.ReplayGainMode
 import com.pixel.player.desktop.server.Server
 import com.pixel.player.desktop.server.ServerKind
+import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.server.ServerProblem
 import com.pixel.player.desktop.server.ServerStatus
 import com.pixel.player.desktop.ui.language.appLanguage
@@ -456,6 +457,31 @@ open class Texts {
         }
         ServerProblem.KeychainRefused -> KeychainRefused
     }
+
+    open val ChangeAccountTitle get() = "Change to another account?"
+    open val ChangeAccount get() = "Change account"
+
+    /** What is deleted when a server gets another account, one sentence in each line. */
+    fun changeAccountText(loss: ServerLoss): String = listOfNotNull(
+        if (loss.downloads > 0) losesDownloads(loss.downloads, size(loss.bytes)) else null,
+        if (loss.favorites > 0) losesFavorites(loss.favorites) else null,
+    ).joinToString("\n")
+    protected open fun losesDownloads(count: Int, size: String) =
+        "${counted(count, "downloaded song", "downloaded songs")} ($size) will be deleted from this Mac."
+    protected open fun losesFavorites(count: Int) =
+        "${counted(count, "change", "changes")} to favorites that the server doesn’t have yet will be lost."
+
+    /** As Finder counts: 1 MB is a million bytes. */
+    private fun size(bytes: Long): String {
+        val tenths = (bytes + 50_000_000) / 100_000_000
+        return if (tenths >= 10) {
+            "${tenths / 10}$decimalSeparator${tenths % 10}\u00A0$GigabyteUnit"
+        } else {
+            "${maxOf(1, (bytes + 500_000) / 1_000_000)}\u00A0$MegabyteUnit"
+        }
+    }
+    protected open val MegabyteUnit get() = "MB"
+    protected open val GigabyteUnit get() = "GB"
 
     /** A path as people know it, with ~ for the home folder. */
     fun folder(path: String): String {

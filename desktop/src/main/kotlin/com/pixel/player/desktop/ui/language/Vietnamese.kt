@@ -330,6 +330,11 @@ internal object VietnameseTexts : Texts() {
     override fun serverSays(message: String) = "Máy chủ trả lời: $message"
     override fun serverFailed(status: Int) = "Máy chủ đang gặp sự cố ($status). Hãy thử lại sau."
 
+    override val ChangeAccountTitle get() = "Chuyển sang tài khoản khác?"
+    override val ChangeAccount get() = "Đổi tài khoản"
+    override fun losesDownloads(count: Int, size: String) = "${songs(count)} đã tải xuống ($size) sẽ bị xóa khỏi máy Mac này."
+    override fun losesFavorites(count: Int) = "${number(count)} thay đổi trong mục yêu thích mà máy chủ chưa nhận được sẽ bị mất."
+
     override val SortByDateAdded get() = "Sắp xếp theo ngày thêm"
     override val SortByTitle get() = "Sắp xếp theo tiêu đề"
     override val SortByArtist get() = "Sắp xếp theo nghệ sĩ"

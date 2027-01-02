@@ -9,6 +9,8 @@ import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import com.pixel.player.desktop.library.SmartList
 import com.pixel.player.desktop.player.SleepTimer
+import com.pixel.player.desktop.server.ServerLogin
+import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
@@ -17,8 +19,10 @@ import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Tooltips
 import com.pixel.player.desktop.ui.language.appLanguage
+import com.pixel.player.desktop.ui.servers.ServerDialog
 import com.pixel.player.desktop.ui.settings.License
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.runBlocking
 
 /** The names match the pictures in `design/mock/out` where there is one. */
 val Shots = listOf(
@@ -343,6 +347,14 @@ val Shots = listOf(
     Shot("server-sign-in") {
         library.servers.fill(DOWNLOADED)
         app.servers.startSignIn(library.servers.state.value.all.first().server)
+    },
+    Shot("server-change-account") {
+        library.servers.fill(DOWNLOADED)
+        val server = library.servers.state.value.all.first().server
+        library.servers.loss = ServerLoss(downloads = 12, bytes = 340_000_000, favorites = 3)
+        val login = ServerLogin(server.kind, server.url, "bob", "right")
+        app.servers.startSignIn(server)
+        runBlocking { app.servers.finish(app.servers.dialog as ServerDialog.Login, library.servers.test(login, server.id)) }
     },
     Shot("server-settings") {
         library.servers.fill(DOWNLOADED)

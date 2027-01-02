@@ -65,6 +65,9 @@ class PlayerImpl internal constructor(
     /** Where the current song goes on when the engine does not have it: after a restart, or at its end. */
     private var unloadedPositionMs: Long? = 0L
 
+    /** Where the current song was last put or paused, for when the engine loses it while nothing plays. */
+    private var restingPositionMs = 0L
+
     /** Songs that did not play. They are passed over until the user picks them. */
     private val broken = HashSet<Long>()
     private var failuresInARow = 0
@@ -99,8 +102,11 @@ class PlayerImpl internal constructor(
         engine.update(playback.settings.toEngine())
         playback.deviceId?.let(engine::selectOutput)
         thread(name = "Player events", isDaemon = true) {
-            restoreQueue()
-            isRestored.countDown()
+            try {
+                restoreQueue()
+            } finally {
+                isRestored.countDown()
+            }
             refreshDevices()
             while (true) onEvent(engine.awaitEvent() ?: break)
         }
@@ -110,8 +116,9 @@ class PlayerImpl internal constructor(
 
     // The queue.
 
-    override fun play(tracks: List<Track>, startIndex: Int, source: String) = change {
+    override fun play(tracks: List<Track>, startIndex: Int, source: String, shuffle: Boolean?) = change {
         if (tracks.isEmpty()) return@change
+        val isShuffled = shuffle ?: state.value.shuffle
         val items = newItems(tracks)
         val chosen = startIndex.coerceIn(items.indices)
         val start = (chosen..items.lastIndex).firstOrNull { songs.isAvailable(tracks[it]) } ?: chosen
@@ -123,8 +130,9 @@ class PlayerImpl internal constructor(
             session = wantedSession
         }
         broken.clear()
-        setQueue(items, start) { it.copy(source = source) }
-        if (state.value.shuffle) shuffle(items)
+        unshuffled = emptyList()
+        setQueue(items, start) { it.copy(source = source, shuffle = isShuffled) }
+        if (isShuffled) shuffle(items)
         load(play = true)
     }
 
@@ -139,6 +147,8 @@ class PlayerImpl internal constructor(
 
     override fun addToQueue(tracks: List<Track>) = insert(tracks) { queue.size }
 
+    override fun insertIntoQueue(tracks: List<Track>, at: Int) = insert(tracks) { at.coerceIn(0, queue.size) }
+
     private fun insert(tracks: List<Track>, place: PlayerState.() -> Int) = change {
         if (tracks.isEmpty()) return@change
         val items = newItems(tracks)
@@ -150,7 +160,8 @@ class PlayerImpl internal constructor(
             val target = if (before == null) unshuffled.size else unshuffled.indexOf(before) + 1
             unshuffled = unshuffled.take(target) + items.map { it.key } + unshuffled.drop(target)
         }
-        setQueue(old.queue.take(at) + items + old.queue.drop(at), old.index.coerceAtLeast(0))
+        val index = if (at <= old.index) old.index + items.size else old.index.coerceAtLeast(0)
+        setQueue(old.queue.take(at) + items + old.queue.drop(at), index)
         if (old.queue.isEmpty()) load(play = false)
     }
 
@@ -236,10 +247,7 @@ class PlayerImpl internal constructor(
     override fun togglePlay() = change {
         if (state.value.current == null) return@change
         when {
-            state.value.isPlaying -> {
-                wantsPlaying = false
-                engine.pause()
-            }
+            state.value.isPlaying -> pause()
             unloadedPositionMs != null -> {
                 state.value.queue.getOrNull(state.value.index)?.let { broken -= it.key }
                 load(play = true, startMs = unloadedPositionMs!!)
@@ -251,6 +259,12 @@ class PlayerImpl internal constructor(
             }
         }
         _state.value = state.value.copy(isPlaying = wantsPlaying)
+    }
+
+    private fun pause() {
+        wantsPlaying = false
+        restingPositionMs = positionMs()
+        engine.pause()
     }
 
     override fun next() = change {
@@ -274,6 +288,7 @@ class PlayerImpl internal constructor(
     override fun seekTo(positionMs: Long) = change { jump(positionMs.coerceAtLeast(0)) }
 
     private fun jump(positionMs: Long) {
+        restingPositionMs = positionMs
         if (unloadedPositionMs != null) unloadedPositionMs = positionMs else engine.seekTo(positionMs)
         _jumps.value++
     }
@@ -308,6 +323,7 @@ class PlayerImpl internal constructor(
         wantsPlaying = play
         hasStarted = false
         unloadedPositionMs = null
+        restingPositionMs = startMs
         val source = sourceOf(item)
         currentToken = source.token
         engine.play(source, startMs, paused = !play)
@@ -394,7 +410,7 @@ class PlayerImpl internal constructor(
         System.err.println("Player: ${track?.path} does not play: $message")
         if (isCurrent && !wantsPlaying) {
             // Nobody waits for it: a restored song on a drive that is not there yet, for example.
-            unload(0)
+            unload(restingPositionMs)
             return
         }
         failuresInARow++
@@ -451,10 +467,7 @@ class PlayerImpl internal constructor(
     }
 
     private fun fallAsleep() = change {
-        if (wantsPlaying) {
-            wantsPlaying = false
-            engine.pause()
-        }
+        if (wantsPlaying) pause()
         _state.value = state.value.copy(isPlaying = false, sleepTimer = null)
     }
 
@@ -565,7 +578,7 @@ class PlayerImpl internal constructor(
     private fun restore(paused: PausedQueue) {
         val saved = paused.queue
         val items = newItems(saved.tracks)
-        val isShuffled = state.value.shuffle && saved.unshuffledOrder.sorted() == items.indices.toList()
+        val isShuffled = saved.unshuffledOrder.sorted() == items.indices.toList()
         unshuffled = if (isShuffled) saved.unshuffledOrder.map { items[it].key } else emptyList()
         _state.value = state.value.copy(
             queue = items,
@@ -647,13 +660,15 @@ class PlayerImpl internal constructor(
 
     /** Saves and closes the engine. */
     override fun close() {
+        // Without the queue of the last run, its place in it would be lost.
+        isRestored.await()
         synchronized(lock) {
             if (isClosed) return
             isClosed = true
         }
+        // After what is still being written: all of it goes through the same files.
+        saver.submit(Runnable(::save)).get()
         saver.shutdown()
-        saver.awaitTermination(1, TimeUnit.SECONDS)
-        save()
         engine.close()
     }
 

@@ -329,6 +329,13 @@ internal object PortugueseTexts : Texts() {
     override fun serverSays(message: String) = "Resposta do servidor: $message"
     override fun serverFailed(status: Int) = "O servidor está com problemas ($status). Tente novamente mais tarde."
 
+    override val ChangeAccountTitle get() = "Mudar para outra conta?"
+    override val ChangeAccount get() = "Mudar de conta"
+    override fun losesDownloads(count: Int, size: String) =
+        "${plural(count, "música baixada", "músicas baixadas")} ($size) ${if (count < 2) "será excluída" else "serão excluídas"} deste Mac."
+    override fun losesFavorites(count: Int) =
+        "${plural(count, "alteração", "alterações")} nos favoritos que o servidor ainda não tem ${if (count < 2) "será perdida" else "serão perdidas"}."
+
     override val SortByDateAdded get() = "Ordenar por data de adição"
     override val SortByTitle get() = "Ordenar por título"
     override val SortByArtist get() = "Ordenar por artista"

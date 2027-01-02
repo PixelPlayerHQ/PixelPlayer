@@ -329,6 +329,11 @@ internal object KoreanTexts : Texts() {
     override fun serverSays(message: String) = "서버 메시지: $message"
     override fun serverFailed(status: Int) = "서버에 문제가 있습니다($status). 나중에 다시 시도하세요."
 
+    override val ChangeAccountTitle get() = "다른 계정으로 변경할까요?"
+    override val ChangeAccount get() = "계정 변경"
+    override fun losesDownloads(count: Int, size: String) = "다운로드한 ${songs(count)}($size)이 이 Mac에서 삭제됩니다."
+    override fun losesFavorites(count: Int) = "서버에 아직 반영되지 않은 즐겨찾기 변경 사항 ${number(count)}개가 사라집니다."
+
     override val SortByDateAdded get() = "추가된 날짜순으로 정렬"
     override val SortByTitle get() = "제목순으로 정렬"
     override val SortByArtist get() = "아티스트순으로 정렬"

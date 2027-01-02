@@ -330,6 +330,11 @@ internal object IndonesianTexts : Texts() {
     override fun serverSays(message: String) = "Jawaban server: $message"
     override fun serverFailed(status: Int) = "Server sedang bermasalah ($status). Coba lagi nanti."
 
+    override val ChangeAccountTitle get() = "Beralih ke akun lain?"
+    override val ChangeAccount get() = "Ganti akun"
+    override fun losesDownloads(count: Int, size: String) = "${songs(count)} yang diunduh ($size) akan dihapus dari Mac ini."
+    override fun losesFavorites(count: Int) = "${number(count)} perubahan favorit yang belum sampai ke server akan hilang."
+
     override val SortByDateAdded get() = "Urutkan berdasarkan tanggal ditambahkan"
     override val SortByTitle get() = "Urutkan berdasarkan judul"
     override val SortByArtist get() = "Urutkan berdasarkan artis"

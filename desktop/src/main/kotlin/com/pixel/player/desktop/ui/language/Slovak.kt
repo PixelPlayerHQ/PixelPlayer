@@ -331,6 +331,13 @@ internal object SlovakTexts : Texts() {
     override fun serverSays(message: String) = "Odpoveď servera: $message"
     override fun serverFailed(status: Int) = "Server má problém ($status). Skúste to neskôr."
 
+    override val ChangeAccountTitle get() = "Prejsť na iný účet?"
+    override val ChangeAccount get() = "Zmeniť účet"
+    override fun losesDownloads(count: Int, size: String) =
+        "Z tohto Macu sa ${westSlavicPlural(count, "vymaže", "vymažú", "vymaže")} " +
+            "${counted(count, "stiahnutá skladba", "stiahnuté skladby", "stiahnutých skladieb")} ($size)."
+    override fun losesFavorites(count: Int) = "Stratia sa zmeny v obľúbených, ktoré server ešte nemá: ${number(count)}."
+
     override val SortByDateAdded get() = "Zoradiť podľa dátumu pridania"
     override val SortByTitle get() = "Zoradiť podľa názvu"
     override val SortByArtist get() = "Zoradiť podľa interpreta"

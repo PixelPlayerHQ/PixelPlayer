@@ -12,6 +12,9 @@ internal class PlaylistFile(val name: String?, val entries: List<Entry>) {
     /** [info] is the "Artist - Title" of `#EXTINF`, empty without one. [durationSeconds] is 0 when unknown. */
     class Entry(val location: String, val info: String, val durationSeconds: Long)
 
+    /** What [write] makes an entry of. Without a [track] there is only the place of the file to tell. */
+    class Song(val path: String, val track: Track?)
+
     companion object {
         fun parse(text: String): PlaylistFile {
             var name: String? = null
@@ -44,15 +47,17 @@ internal class PlaylistFile(val name: String?, val entries: List<Entry>) {
          * The text of an M3U8 file called [file]. What lies in the same one of [musicFolders] as the
          * file is written relative to it, so that both can move together. All else is absolute.
          */
-        fun write(file: Path, name: String, tracks: List<Track>, musicFolders: List<String>): String = buildString {
+        fun write(file: Path, name: String, songs: List<Song>, musicFolders: List<String>): String = buildString {
             val target = file.toAbsolutePath().normalize()
             val shared = musicFolders.filter { isInFolder(target.toString(), it) }
             append("#EXTM3U\n#PLAYLIST:").append(name.onOneLine()).append('\n')
-            for (track in tracks) {
-                append("#EXTINF:").append((track.durationMs + 500) / 1000).append(',')
-                append(infoOf(track).onOneLine()).append('\n')
-                val isRelative = shared.any { isInFolder(track.path, it) }
-                val location = if (isRelative) target.parent.relativize(Path.of(track.path)).toString() else track.path
+            for (song in songs) {
+                if (song.track != null) {
+                    append("#EXTINF:").append((song.track.durationMs + 500) / 1000).append(',')
+                    append(infoOf(song.track).onOneLine()).append('\n')
+                }
+                val isRelative = shared.any { isInFolder(song.path, it) }
+                val location = if (isRelative) target.parent.relativize(Path.of(song.path)).toString() else song.path
                 // Otherwise it would be a comment.
                 if (location.startsWith('#')) append("./")
                 append(location).append('\n')

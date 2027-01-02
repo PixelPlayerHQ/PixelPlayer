@@ -328,6 +328,13 @@ internal object NorwegianTexts : Texts() {
     override fun serverSays(message: String) = "Serveren svarer: $message"
     override fun serverFailed(status: Int) = "Serveren har et problem ($status). Prøv igjen senere."
 
+    override val ChangeAccountTitle get() = "Vil du bytte til en annen konto?"
+    override val ChangeAccount get() = "Bytt konto"
+    override fun losesDownloads(count: Int, size: String) =
+        "${counted(count, "nedlastet sang", "nedlastede sanger")} ($size) slettes fra denne Macen."
+    override fun losesFavorites(count: Int) =
+        "${counted(count, "endring", "endringer")} i favorittene som serveren ikke har ennå, går tapt."
+
     override val SortByDateAdded get() = "Sorter etter dato lagt til"
     override val SortByTitle get() = "Sorter etter tittel"
     override val SortByArtist get() = "Sorter etter artist"

@@ -18,16 +18,23 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.plus
 
 /** Everything that lives as long as the app, created in the order in which it is needed. */
-class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
+class AppGraph(dataFolder: Path, parent: CoroutineScope) : AutoCloseable {
     init {
         Files.createDirectories(dataFolder)
     }
+
+    private val scope = parent + Job(parent.coroutineContext.job)
+    private var isClosed = false
 
     private val library = LibraryImpl(dataFolder, NativeMediaProbe)
     private val player = PlayerImpl(NativeAudioEngine(), dataFolder, songs = library.serversImpl)
@@ -70,8 +77,14 @@ class AppGraph(dataFolder: Path, scope: CoroutineScope) : AutoCloseable {
     /** By the accounts of the servers, whose names nothing else ever gets. This Mac has an empty one. */
     private data class Sources(val shown: String, val all: List<String>)
 
+    /** Takes as long as the disk does. Who calls it a second time waits for the first one. */
+    @Synchronized
     override fun close() {
+        if (isClosed) return
+        isClosed = true
         settings.flush()
+        // What the windows left running must not come to a closed library.
+        scope.cancel()
         systemMedia?.close()
         player.close()
         library.close()

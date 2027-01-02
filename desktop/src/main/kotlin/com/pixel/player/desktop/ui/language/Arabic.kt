@@ -332,6 +332,13 @@ internal object ArabicTexts : Texts() {
     override fun serverSays(message: String) = "رد الخادم: $message"
     override fun serverFailed(status: Int) = "توجد مشكلة في الخادم ($status). أعد المحاولة لاحقًا."
 
+    override val ChangeAccountTitle get() = "هل تريد التبديل إلى حساب آخر؟"
+    override val ChangeAccount get() = "تبديل الحساب"
+    override fun losesDownloads(count: Int, size: String) = "ستُحذف من هذا الـ Mac الأغاني التي تم تنزيلها: ${number(count)} ($size)."
+    override fun losesFavorites(count: Int) = "ستُفقد تغييرات المفضلة التي لم تصل إلى الخادم بعد: ${number(count)}."
+    override val MegabyteUnit get() = "ميغابايت"
+    override val GigabyteUnit get() = "غيغابايت"
+
     override val SortByDateAdded get() = "فرز حسب تاريخ الإضافة"
     override val SortByTitle get() = "فرز حسب العنوان"
     override val SortByArtist get() = "فرز حسب الفنان"

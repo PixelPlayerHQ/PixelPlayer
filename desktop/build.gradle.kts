@@ -10,6 +10,18 @@ plugins {
     id("dev.nucleusframework") version "3.0.9"
 }
 
+/** What is called differently on each system. [nucleus] and [sqlite] are their folders for its libraries. */
+class HostSystem(val nucleus: String, val engine: String, val sqlite: String, val sqliteLibrary: String)
+
+val osName: String = System.getProperty("os.name")
+val isMac = osName.startsWith("Mac")
+val isWindows = osName.startsWith("Windows")
+val host = when {
+    isMac -> HostSystem("darwin-aarch64", "libpixelplayer_engine.dylib", "osx_arm64", "libsqliteJni.dylib")
+    isWindows -> HostSystem("win32-x64", "pixelplayer_engine.dll", "windows_x64", "sqliteJni.dll")
+    else -> HostSystem("linux-x64", "libpixelplayer_engine.so", "linux_x64", "libsqliteJni.so")
+}
+
 val nucleusVersion = "3.0.9"
 val composeVersion = "1.13.0"
 
@@ -116,7 +128,8 @@ dependencies {
 tasks.register<JavaExec>("runSample") {
     classpath = sourceSets.test.get().runtimeClasspath
     mainClass = "com.pixel.player.desktop.preview.SampleAppKt"
-    jvmArgs("-XstartOnFirstThread", "--enable-native-access=ALL-UNNAMED")
+    if (isMac) jvmArgs("-XstartOnFirstThread")
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
@@ -131,22 +144,30 @@ tasks.register<JavaExec>("scrollBenchmark") {
 // FFmpeg, miniaudio and the engine in one library. The script skips what is up to date, so a change
 // in native/src takes seconds.
 val buildNative = tasks.register<Exec>("buildNative") {
-    description = "Builds libpixelplayer_engine.dylib."
+    description = "Builds ${host.engine}."
     inputs.files("native/build.sh").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.dir("native/src").withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.file("native/build/lib/libpixelplayer_engine.dylib")
-    commandLine("native/build.sh")
+    outputs.file("native/build/lib/${host.engine}")
+    if (isWindows) {
+        // By its path: Windows would take the bash of its Linux subsystem first, wherever that is in PATH.
+        val bash = System.getenv("PATH").split(';').map { File(it, "bash.exe") }
+            .firstOrNull { it.isFile && !it.path.contains("system32", ignoreCase = true) && !it.path.contains("WindowsApps", ignoreCase = true) }
+        commandLine(bash?.path ?: "C:/Program Files/Git/bin/bash.exe", "native/build.sh")
+    } else {
+        commandLine("native/build.sh")
+    }
 }
 
 // Nucleus finds the libraries here. Listed in META-INF/nucleus/native-libraries, they ship next to
 // the executable of the app instead of in a jar. SQLite would otherwise carry the ones of all systems
 // inside the executable and write its own to a temporary file at each start.
 tasks.processResources {
-    into("nucleus/native/darwin-aarch64") {
+    val folder = host.nucleus
+    into("nucleus/native/$folder") {
         from(buildNative)
         from({ sqliteJar.map(::zipTree) }) {
-            include("natives/osx_arm64/*.dylib")
-            eachFile { relativePath = RelativePath(true, "nucleus", "native", "darwin-aarch64", name) }
+            include("natives/${host.sqlite}/${host.sqliteLibrary}")
+            eachFile { relativePath = RelativePath(true, "nucleus", "native", folder, name) }
             includeEmptyDirs = false
         }
     }
@@ -200,7 +221,7 @@ val appIcon = tasks.register<Exec>("appIcon") {
 }
 
 // The packaged apps have it in their bundle. From here the process sets it itself.
-tasks.withType<JavaExec>().named { it == "run" }.configureEach {
+if (isMac) tasks.withType<JavaExec>().named { it == "run" }.configureEach {
     dependsOn(appIcon)
     environment("PIXELPLAYER_ICON", layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile.path)
 }
@@ -229,9 +250,12 @@ nucleus.application {
     mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
     nucleusOptimization { partialRedraw = true }
     nativeDistributions {
-        targetFormats(TargetFormat.Dmg)
+        targetFormats(if (isMac) TargetFormat.Dmg else if (isWindows) TargetFormat.Nsis else TargetFormat.AppImage)
         packageName = "PixelPlayer"
         packageVersion = "1.0.0"
+        description = "Plays your music"
+        vendor = "PixelPlayer"
+        homepage = "https://github.com/PixelPlayerHQ/PixelPlayer"
         macOS {
             bundleID = "com.pixel.player.desktop"
             appCategory = "public.app-category.music"
@@ -243,6 +267,23 @@ nucleus.application {
                     // Music servers at home often have no certificate, and macOS asks once before it lets an app reach them.
                     "<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>" +
                     "<key>NSLocalNetworkUsageDescription</key><string>${localNetworkUse["en"]}</string>"
+            }
+        }
+        windows {
+            nsis {
+                // For one person, so it asks for no administrator.
+                oneClick = false
+                perMachine = false
+                allowToChangeInstallationDirectory = true
+                createDesktopShortcut = false
+                multiLanguageInstaller = true
+            }
+        }
+        linux {
+            iconFile = file("src/main/icon/icon.png")
+            appCategory = "AudioVideo;Audio;Player"
+            appImage {
+                genericName = "Music player"
             }
         }
     }

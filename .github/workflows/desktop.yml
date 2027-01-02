@@ -131,6 +131,12 @@ jobs:
       - name: Build the native app and its packages
         run: ./gradlew packageGraalvmNativeDistributionForCurrentOS --stacktrace
 
+      - name: Build what measures the app
+        if: runner.os != 'macOS'
+        run: |
+          native/build.sh trial
+          echo "PIXELPLAYER_TRIAL_LIBRARY=$(find "$PWD/native/build/trial" -name "*.so" -o -name "*.dll")" >>"$GITHUB_ENV"
+
       # The app as people get it, with made-up songs and a picture of every screen.
       - name: Walk through the AppImage on X11
         if: runner.os == 'Linux'

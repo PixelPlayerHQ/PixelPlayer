@@ -97,7 +97,7 @@ private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColo
         ) {
             val window = checkNotNull(LocalTaoWindow.current) { "Not in a window" }
             val scope = rememberCoroutineScope()
-            val layers = remember(window, app) { SystemLayers(window.nativeHandle, scope, app::hasOverlay) }
+            val layers = remember(window, app) { SystemLayers(window.nativeHandle, scope, app::isCovered) }
             CompositionLocalProvider(
                 LocalWindowDrag provides Modifier.windowDragArea(),
                 LocalSystemLayers provides layers,

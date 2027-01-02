@@ -23,6 +23,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
@@ -42,8 +43,8 @@ import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
-import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.OnQuietPhoto
+import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.QuietPhoto
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
@@ -138,7 +139,7 @@ private fun QueueHeader(app: AppState, track: Track?) {
         PanelTitle(
             app,
             track,
-            titleSize = (metrics.panel * 0.086f).coerceIn(22.dp, 30.dp),
+            title = Type.QueueTitle.copy(fontSize = (metrics.panel.value * 0.076f).coerceIn(20f, 28f).sp),
             artistSize = if (isNarrow) 13.dp else 15.dp,
             Modifier
                 .align(Alignment.BottomStart)
@@ -168,7 +169,7 @@ private fun LyricsHeader(app: AppState, track: Track?) {
         PanelTitle(
             app,
             track,
-            titleSize = 20.dp,
+            title = Type.FooterTitle,
             artistSize = if (metrics.isNarrowPanel) 13.dp else 15.dp,
             Modifier.align(Alignment.BottomStart).padding(start = 84.dp, end = 15.dp, bottom = 14.dp).height(54.dp),
         )
@@ -216,7 +217,7 @@ private val PanelTabs = listOf(PanelTab.Queue to Strings.Queue, PanelTab.Lyrics 
 private const val SHADE_ALPHA = 0.08f
 
 @Composable
-private fun PanelTitle(app: AppState, track: Track?, titleSize: Dp, artistSize: Dp, modifier: Modifier) {
+private fun PanelTitle(app: AppState, track: Track?, title: TextStyle, artistSize: Dp, modifier: Modifier) {
     val palette = LocalPalette.current
     Row(
         modifier.fillMaxWidth(),
@@ -225,7 +226,11 @@ private fun PanelTitle(app: AppState, track: Track?, titleSize: Dp, artistSize: 
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             if (track != null) {
-                NameLabel(track.title, Type.QueueTitle.copy(fontSize = titleSize.value.sp), ColorRole.Ink.producer())
+                val playback by app.player.state.collectAsState()
+                PlayingTitle(
+                    track.title, playback.currentKey, app.clock,
+                    title, ColorRole.Ink.producer(), rank = 1,
+                )
                 Label(Strings.artist(track), Type.FooterArtist.copy(fontSize = artistSize.value.sp), ColorRole.Text)
             }
         }

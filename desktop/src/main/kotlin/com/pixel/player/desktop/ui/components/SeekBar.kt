@@ -186,8 +186,7 @@ fun SeekBar(
                 val dot = END_DOT.toPx() / 2
                 onDrawBehind {
                     val tint = color()
-                    // Under a layer this must not draw again for the song.
-                    val position = if (handover.isOver) Snapshot.withoutReadObservation { clock.positionMs } else clock.positionMs
+                    val position = if (handover.isOver) Snapshot.withoutReadObservation { clock.now() } else clock.positionMs
                     val played = if (durationMs > 0) end * (position.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
                     val remaining = (played + gap).coerceAtMost(end)
                     drawRoundRect(
@@ -203,7 +202,7 @@ fun SeekBar(
                             waveTint = tint
                             waveFilter = ColorFilter.tint(tint)
                         }
-                        val shift = (if (handover.isOver) Snapshot.withoutReadObservation { clock.wave } else clock.wave) * wavelength
+                        val shift = (if (handover.isOver) Snapshot.withoutReadObservation { clock.waveNow() } else clock.wave) * wavelength
                         translate(-shift, middle - waveHeight / 2f) {
                             drawRect(wave, Offset(shift, 0f), Size(played, waveHeight.toFloat()), colorFilter = waveFilter)
                         }

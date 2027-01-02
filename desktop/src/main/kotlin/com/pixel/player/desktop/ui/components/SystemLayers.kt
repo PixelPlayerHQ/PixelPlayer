@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -20,9 +21,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asSkiaBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.node.DrawModifierNode
+import androidx.compose.ui.node.LayoutAwareModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.invalidateDraw
+import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -56,42 +63,88 @@ class SystemLayers(
     internal val view: Long,
     /** For what has to be done after the composable that asks for it is gone. */
     internal val scope: CoroutineScope,
-    /** Something of the window may lie over the layers, which are always on top. Observed. */
-    internal val isCovered: () -> Boolean,
-)
+    /** Something of the window may lie over this place, and layers are always on top. Observed. */
+    internal val isCovered: (Rect) -> Boolean,
+) {
+    /** The titles on screen that don't fit. */
+    internal val titles = mutableStateListOf<TitleState>()
+}
 
 /** Null where there is no window of the system, as in previews. Everything is drawn by Compose then. */
 val LocalSystemLayers = staticCompositionLocalOf<SystemLayers?> { null }
 
 /** What an element looks like while it is steady. Another look gives it back to Compose until that is steady too. */
-internal data class SteadyLook(val background: Color, val color: Color, val content: Any)
+internal interface Look
+
+/** An element on a plain [background]. */
+internal data class SteadyLook(val background: Color, val color: Color, val content: Any) : Look
 
 /** One element that Compose and the window server draw in turns. */
 @Stable
 internal class Handover {
-    /** True while the window server draws it. The element must not draw again for the song then. */
+    /**
+     * True while the window server draws it. The element must not observe the song then, but draw
+     * where it is now whenever something else makes it draw: it may be what is seen next.
+     */
     var isOver by mutableStateOf(false)
         internal set
     internal var place by mutableStateOf<Rect?>(null)
+        private set
 
-    /** For the element. Its layer reaches [outset] pixels further on the left and on the right. */
-    fun modifier(outset: Int): Modifier = Modifier.onPlaced {
-        val element = Rect(it.positionInWindow(), it.size.toSize())
-        place = Rect(element.left - outset, element.top, element.right + outset, element.bottom)
+    /**
+     * For the element, below the layer that it draws into. What the window server shows reaches
+     * [outset] pixels further on the left and on the right.
+     */
+    fun modifier(outset: Int): Modifier = HandoverElement(this, outset)
+
+    /** True when that is another place than before. */
+    fun moveTo(next: Rect): Boolean {
+        if (next == place) return false
+        place = next
+        return true
     }
 }
 
+private data class HandoverElement(val handover: Handover, val outset: Int) : ModifierNodeElement<HandoverNode>() {
+    override fun create() = HandoverNode(handover, outset)
+    override fun update(node: HandoverNode) {
+        node.handover = handover
+        node.outset = outset
+    }
+    override fun InspectorInfo.inspectableProperties() {
+        name = "handover"
+    }
+}
+
+private class HandoverNode(var handover: Handover, var outset: Int) : Modifier.Node(), LayoutAwareModifierNode, DrawModifierNode {
+    override fun onPlaced(coordinates: LayoutCoordinates) {
+        val element = Rect(coordinates.positionInWindow(), coordinates.size.toSize())
+        val hasMoved = handover.moveTo(Rect(element.left - outset, element.top, element.right + outset, element.bottom))
+        // The frame that moves it has to show it as it is now, and not as it was when the layer took over.
+        if (hasMoved && handover.isOver) invalidateDraw()
+    }
+
+    override fun ContentDrawScope.draw() = drawContent()
+}
+
 /**
- * Gives an element to the window server once its [look] and place did not change for a while, and
+ * Gives an element to the window server once its [look] and place did not change for [settleMs], and
  * takes it back when they do. [look] is null while Compose has to draw it, and is observed.
  *
- * [present] fills the layer over the element, whose pixels it has to cover all: what Compose drew
- * last stays below it. It may go on for as long as the layer is shown.
+ * [present] fills the layer over the element. What Compose drew last stays below it, so it has to
+ * cover all of that, or the element draws nothing while it is over. It may go on for as long as the
+ * layer is shown. [isClocked] is for an element that follows the song when Compose draws it.
  */
 @Composable
-internal fun rememberHandover(clock: PlaybackClock, look: () -> SteadyLook?, present: suspend LayerScope.(SteadyLook) -> Unit): Handover {
+internal fun <L : Look> rememberHandover(
+    clock: PlaybackClock,
+    look: () -> L?,
+    settleMs: Long = SETTLE_MS,
+    isClocked: Boolean = true,
+    present: suspend LayerScope.(L) -> Unit,
+): Handover {
     val handover = remember(clock) { Handover() }
-    if (!handover.isOver) {
+    if (isClocked && !handover.isOver) {
         DisposableEffect(clock) {
             clock.addWatcher()
             onDispose(clock::removeWatcher)
@@ -104,11 +157,13 @@ internal fun rememberHandover(clock: PlaybackClock, look: () -> SteadyLook?, pre
     LaunchedEffect(handover, layers, density) {
         val layer = SystemLayer(layers, density, clock, handover)
         try {
-            snapshotFlow { if (layers.isCovered()) null else currentLook() to handover.place }.collectLatest { steady ->
-                layer.giveBack(steady?.second)
-                val look = steady?.first ?: return@collectLatest
-                val place = steady.second ?: return@collectLatest
-                delay(SETTLE_MS)
+            snapshotFlow {
+                val place = handover.place
+                if (place == null || layers.isCovered(place)) null else currentLook()?.let { it to place }
+            }.collectLatest { steady ->
+                layer.giveBack()
+                val (look, place) = steady ?: return@collectLatest
+                delay(settleMs)
                 layer.take(place) { currentPresent(look) }
             }
         } finally {
@@ -153,42 +208,44 @@ private class SystemLayer(
     private var root = 0L
     private var shownAt: Rect? = null
 
-    suspend fun take(place: Rect, present: suspend LayerScope.() -> Unit) {
-        remove()
-        root = LayerBridge.attach(layers.view, density.density)
-        if (root == 0L) return
-        val scope = LayerScope(root, density, place.size)
-        // Undispatched: it comes back here as soon as it waits for something, with its pictures in place.
-        coroutineScope {
+    suspend fun take(place: Rect, present: suspend LayerScope.() -> Unit) = coroutineScope {
+        // All of it in one change: a layer that appears by itself is faded in with everything around it.
+        LayerBridge.update {
+            root = LayerBridge.attach(layers.view, density.density)
+            if (root == 0L) return@coroutineScope
+            val scope = LayerScope(root, density, place.size)
+            // Undispatched: it comes back here as soon as it waits for something, with its pictures in place.
             launch(start = CoroutineStart.UNDISPATCHED) { scope.present() }
-            LayerBridge.update { LayerBridge.show(root, place.left, place.top, place.width, place.height) }
-            shownAt = place
-            handover.isOver = true
-            awaitCancellation()
+            LayerBridge.show(root, place.left, place.top, place.width, place.height)
         }
+        shownAt = place
+        handover.isOver = true
+        awaitCancellation()
     }
 
     /** Lets Compose draw again below the layer and then takes that away, so that nothing is ever missing. */
-    suspend fun giveBack(place: Rect?) {
-        if (root == 0L) return
+    suspend fun giveBack() {
+        if (!handover.isOver) return
         withContext(NonCancellable) {
             clock.catchUp()
             handover.isOver = false
-            if (place == null || place == shownAt) awaitNextFrameOnScreen()
+            // The next frame draws what changed. When the one after it begins, that is on the screen.
+            // An element that moved was drawn anew by the frame that moved it.
+            repeat(if (handover.place == shownAt) 2 else 1) { withFrameNanos {} }
             remove()
         }
     }
 
     fun close() {
-        if (root == 0L) return
         clock.catchUp()
         handover.isOver = false
+        if (root == 0L) return
         val gone = root
         root = 0L
-        // With the frame that no longer has the element.
+        // When the frame that no longer has the element is on the screen.
         layers.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             try {
-                awaitNextFrameOnScreen()
+                withFrameNanos {}
             } finally {
                 LayerBridge.remove(gone)
             }
@@ -199,11 +256,7 @@ private class SystemLayer(
         if (root == 0L) return
         LayerBridge.remove(root)
         root = 0L
-        shownAt = null
     }
-
-    /** The next frame draws what changed. When the one after it begins, that is on the screen. */
-    private suspend fun awaitNextFrameOnScreen() = repeat(2) { withFrameNanos {} }
 }
 
 /** The functions of native/src/layers.mm. Only on the main thread. */
@@ -232,6 +285,9 @@ internal object LayerBridge {
     @JvmStatic external fun place(
         layer: Long, x: Float, y: Float, width: Float, height: Float, toX: Float, toWidth: Float,
         seconds: Double, elapsed: Double, repeats: Boolean,
+    )
+    @JvmStatic external fun fadeEdges(
+        layer: Long, edge: Float, fromRight: Boolean, times: FloatArray, alphas: FloatArray, seconds: Double,
     )
 }
 

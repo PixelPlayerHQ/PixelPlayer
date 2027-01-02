@@ -93,7 +93,7 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
             gains.forEachIndexed { index, gain ->
                 val color = if (index == 0) accent else primary
                 val name = if (index == 0) Strings.Preamp else BandNames[index - 1]
-                Label(Strings.gain(gain.roundToInt()), Type.EqualizerFigure, color, Modifier.clearAndSetSemantics {})
+                Label(Strings.gain(gain.roundToInt()), Type.LargeFigure, color, Modifier.clearAndSetSemantics {})
                 Fader(
                     gain.roundToInt(),
                     name = if (index == 0) name else Strings.band(name),
@@ -102,7 +102,7 @@ internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerS
                     isEnabled = settings.isEnabled,
                     onChange = { level -> change(current.withLevel(index, level)) },
                 )
-                Label(name, Type.EqualizerFigure, text, Modifier.clearAndSetSemantics {})
+                Label(name, Type.Frequency, text, Modifier.clearAndSetSemantics {})
             }
         },
         modifier = modifier

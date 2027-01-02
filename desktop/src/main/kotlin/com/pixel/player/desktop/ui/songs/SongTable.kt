@@ -293,7 +293,7 @@ private fun SongRow(
             NameLabel(Strings.artist(track), columns.textStyle, state.text)
             if (columns.hasAlbum) NameLabel(track.album, columns.textStyle, state.text)
             if (columns.hasYear) Label(Strings.year(track.year), Type.RowFigure, state.text)
-            if (columns.hasFormat) Label(Strings.quality(track.format), Type.RowFigure, state.text)
+            if (columns.hasFormat) Label(Strings.quality(track.format), Type.RowFormat, state.text)
             Box(
                 Modifier
                     .size(28.dp)

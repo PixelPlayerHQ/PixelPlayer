@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.ImageBitmap
 import com.pixel.player.desktop.library.Covers
 import com.pixel.player.desktop.library.Library
@@ -86,8 +87,8 @@ class AppState(
     /** Each one puts the keyboard into the search field. */
     val searchRequests: SharedFlow<Unit> = mutableSearchRequests
 
-    /** A menu, a tooltip, a dialog or what is being dragged lies over the content. Observed. */
-    fun hasOverlay(): Boolean = menus.isOpen || tooltips.current != null || info != null || playlists.dialog != null || drag.dragged != null
+    /** A menu, a tooltip, a dialog or what is being dragged may lie over this part of the content. Observed. */
+    fun isCovered(place: Rect): Boolean = menus.isOpen || info != null || playlists.dialog != null || drag.dragged != null || tooltips.covers(place)
 
     private var modeBeforeMini = WindowMode.Library
     private var volumeBeforeMute = DEFAULT_VOLUME

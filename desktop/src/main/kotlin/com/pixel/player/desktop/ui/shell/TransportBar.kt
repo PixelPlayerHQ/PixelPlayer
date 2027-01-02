@@ -46,6 +46,7 @@ import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PlayButton
+import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
@@ -72,7 +73,7 @@ fun TransportBar(app: AppState, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(gap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.weight(1f)) { playback.current?.let { PlayingSong(app, it) } }
+        Box(Modifier.weight(1f)) { playback.current?.let { PlayingSong(app, it, playback.currentKey) } }
         Column(
             Modifier.width(center),
             verticalArrangement = Arrangement.spacedBy(if (metrics.isNarrow || metrics.isShort) 3.dp else 7.dp),
@@ -85,7 +86,7 @@ fun TransportBar(app: AppState, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun PlayingSong(app: AppState, track: Track) {
+private fun PlayingSong(app: AppState, track: Track, songKey: Long?) {
     val metrics = LocalMetrics.current
     val library by app.library.state.collectAsState()
     val isFavorite = track.id in library.favorites
@@ -97,7 +98,7 @@ private fun PlayingSong(app: AppState, track: Track) {
         Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             val title = if (metrics.isNarrow) Type.FooterTitle.copy(fontSize = 15.sp) else Type.FooterTitle
             val artist = if (metrics.isNarrow) Type.FooterArtist.copy(fontSize = 13.sp) else Type.FooterArtist
-            NameLabel(track.title, title, ColorRole.Ink.producer())
+            PlayingTitle(track.title, songKey, app.clock, title, ColorRole.Ink.producer())
             NameLabel(Strings.artist(track), artist, ColorRole.Text.producer())
         }
         IconButton(
@@ -254,7 +255,7 @@ fun QualityChip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!isSmall) Icon(Glyph.Bars, 14.dp, color)
-        Label(text, if (isSmall) Type.Quality.copy(fontSize = 11.sp) else Type.Quality, color)
+        Label(text, if (LocalMetrics.current.isNarrow) Type.Quality.copy(fontSize = 11.5.sp) else Type.Quality, color)
     }
 }
 

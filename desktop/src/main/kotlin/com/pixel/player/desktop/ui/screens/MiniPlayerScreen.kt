@@ -38,6 +38,7 @@ import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.NameLabel
 import com.pixel.player.desktop.ui.components.PlayButton
+import com.pixel.player.desktop.ui.components.PlayingTitle
 import com.pixel.player.desktop.ui.components.SeekBar
 import com.pixel.player.desktop.ui.components.SeekBarSize
 import com.pixel.player.desktop.ui.components.TimeLabel
@@ -73,7 +74,7 @@ private fun Identity(app: AppState, playback: PlayerState) {
     val track = playback.current
     Row(Modifier.fillMaxWidth().then(LocalWindowDrag.current), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), Arrangement.spacedBy(3.dp)) {
-            NameLabel(track?.title ?: Strings.NothingPlaying, MiniTitle, text)
+            PlayingTitle(track?.title ?: Strings.NothingPlaying, playback.currentKey, app.clock, Type.MiniTitle, text)
             NameLabel(track?.let(Strings::artist).orEmpty(), Type.QueueArtist, text)
         }
         if (track != null) {
@@ -137,7 +138,6 @@ private fun Progress(app: AppState, playback: PlayerState) {
 }
 
 private val ArtCrop = BiasAlignment(horizontalBias = -0.34f, verticalBias = 0f)
-private val MiniTitle = Type.FooterTitle.copy(fontSize = 16.sp, letterSpacing = 0.sp)
 private val MiniTime = Type.SmallTime.copy(fontSize = 11.sp)
 private val MiniTarget = DpSize(30.dp, 30.dp)
 private val SkipSize = DpSize(48.dp, 34.dp)

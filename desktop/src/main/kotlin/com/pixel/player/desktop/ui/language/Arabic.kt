@@ -12,6 +12,7 @@ internal object ArabicTexts : Texts() {
     override val SearchResults get() = "نتائج البحث"
     override val SearchLibrary get() = "البحث في المكتبة"
     override val ClearSearch get() = "مسح البحث"
+    override val MainMenu get() = "القائمة الرئيسية"
     override val ToggleSidebar get() = "إظهار الشريط الجانبي أو إخفاؤه"
     override val Back get() = "رجوع"
     override val Forward get() = "للأمام"
@@ -75,6 +76,7 @@ internal object ArabicTexts : Texts() {
     override val RemoveFromFavorites get() = "إزالة من المفضلة"
     override val SongInfo get() = "معلومات الأغنية"
     override val ShowInFinder get() = "إظهار في فايندر"
+    override val ShowInFolder get() = "إظهار في المجلد"
     override val Done get() = "تم"
 
     override val Playlists get() = "قوائم التشغيل"
@@ -188,6 +190,7 @@ internal object ArabicTexts : Texts() {
 
     override val MusicFolders get() = "مجلدات الموسيقى"
     override val ThisMac get() = "هذا الـ Mac"
+    override val ThisComputer get() = "هذا الكمبيوتر"
     override val AddMusicFolder get() = "إضافة مجلد موسيقى"
     override val ScanAgain get() = "البحث عن أغانٍ جديدة"
     override val Settings get() = "الإعدادات"
@@ -206,7 +209,8 @@ internal object ArabicTexts : Texts() {
     override val Output get() = "المخرج"
     override val RescanLibrary get() = "إعادة فحص المكتبة"
     override val Rescan get() = "إعادة الفحص"
-    override val FolderNotReadable get() = "تعذرت القراءة. وصّل القرص، أو اسمح بالوصول في إعدادات النظام ضمن «الخصوصية والأمن»."
+    override val FolderNotReadableOnMac get() = "تعذرت القراءة. وصّل القرص، أو اسمح بالوصول في إعدادات النظام ضمن «الخصوصية والأمن»."
+    override val FolderNotReadableElsewhere get() = "تعذرت القراءة. وصّل القرص، أو تحقق من أذونات المجلد."
     override val OnlineSearch get() = "البحث عبر الإنترنت"
     override val OnlineSearchDetail get() = "يعثر على الكلمات الناقصة في LRCLIB. تُرسَل عناوين هذه الأغاني وأسماء فنانيها إلى lrclib.net."
     override val About get() = "حول التطبيق"
@@ -218,7 +222,8 @@ internal object ArabicTexts : Texts() {
     override val ChooseFolder get() = "اختيار مجلد"
     override val ChooseFolderTitle get() = "اختر مجلد الموسيقى"
     override val FirstRunTitle get() = "اختر مجلد\nالموسيقى"
-    override val FirstRunText get() = "أضف مجلدًا من هذا الـ Mac.\nتبقى ملفاتك في مكانها."
+    override val FirstRunTextOnMac get() = "أضف مجلدًا من هذا الـ Mac.\nتبقى ملفاتك في مكانها."
+    override val FirstRunTextElsewhere get() = "أضف مجلدًا من هذا الكمبيوتر.\nتبقى ملفاتك في مكانها."
     override val DropHint get() = "أو أفلت مجلدًا في أي مكان من هذه النافذة"
     override val DropFoldersOnly get() = "أفلت مجلدًا بدلًا من ملفات منفردة."
 
@@ -247,8 +252,9 @@ internal object ArabicTexts : Texts() {
     override val RockPreset get() = "روك"
     override val VocalPreset get() = "غناء"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "لا يستطيع PixelPlayer قراءة «$folder». اختر مجلدًا آخر أو اسمح بالوصول في إعدادات النظام."
+    override fun cannotReadElsewhere(folder: String) = "لا يستطيع PixelPlayer قراءة «$folder». اختر مجلدًا آخر أو تحقق من أذونات المجلد."
     override fun files(count: Int) = counted(count, "ملف واحد", "ملفان", "ملفات", "ملفًا", "ملف")
 
     override fun songs(count: Int) = counted(count, "أغنية واحدة", "أغنيتان", "أغانٍ", "أغنية")
@@ -295,7 +301,8 @@ internal object ArabicTexts : Texts() {
     override val RemoveDownloads get() = "إزالة التنزيلات"
     override val CancelDownload get() = "إلغاء التنزيل"
     override val NoDownloads get() = "لا توجد تنزيلات بعد"
-    override val DownloadsHint get() = "اختر «تنزيل» من قائمة أغنية أو ألبوم أو قائمة تشغيل للاحتفاظ بها على هذا الـ Mac."
+    override val DownloadsHintOnMac get() = "اختر «تنزيل» من قائمة أغنية أو ألبوم أو قائمة تشغيل للاحتفاظ بها على هذا الـ Mac."
+    override val DownloadsHintElsewhere get() = "اختر «تنزيل» من قائمة أغنية أو ألبوم أو قائمة تشغيل للاحتفاظ بها على هذا الكمبيوتر."
     override val OfflineNotHere get() = "دون اتصال · لم يتم تنزيل هذه الأغنية"
     override val ReconnectToDownload get() = "أعد الاتصال لتنزيل الأغاني"
     override val LoadingSong get() = "جاري التحميل من الخادم…"
@@ -311,30 +318,37 @@ internal object ArabicTexts : Texts() {
     override fun downloading(songs: Int) = "جاري تنزيل ${songsAfter(songs)}"
     override fun signInTo(server: String) = "تسجيل الدخول إلى $server"
     override fun removeServer(server: String) = "هل تريد إزالة $server؟"
-    override val RemovesSongs get() = "ستُزال أغانيه من مكتبة هذا الـ Mac. لن يتغير شيء على الخادم."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "ستُزال أغانيه من مكتبة هذا الـ Mac. لن يتغير شيء على الخادم."
+    override val RemovesSongsElsewhere get() = "ستُزال أغانيه من مكتبة هذا الكمبيوتر. لن يتغير شيء على الخادم."
+    override fun removesDownloadsOnMac(count: Int) =
         "ستُزال أغانيه من مكتبة هذا الـ Mac، ومعها ${songsAfter(count)} تم تنزيلها. لن يتغير شيء على الخادم."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "ستُزال أغانيه من مكتبة هذا الكمبيوتر، ومعها ${songsAfter(count)} تم تنزيلها. لن يتغير شيء على الخادم."
 
     override val InvalidAddress get() = "أدخل عنوانًا كاملًا."
     override val LoginInAddress get() = "لا تكتب اسم المستخدم وكلمة المرور في العنوان."
     override val DuplicateServer get() = "هذا الحساب متصل بالفعل."
-    override val MacOffline get() = "هذا الـ Mac غير متصل بالإنترنت."
+    override val DeviceOfflineOnMac get() = "هذا الـ Mac غير متصل بالإنترنت."
+    override val DeviceOfflineElsewhere get() = "هذا الكمبيوتر غير متصل بالإنترنت."
     override val ServerNotFound get() = "لم يتم العثور على الخادم. تحقق من العنوان."
     override val ServerUnreachable get() = "تعذر الوصول إلى الخادم. تحقق من العنوان."
-    override val ServerUntrusted get() = "لا يثق هذا الـ Mac بشهادة هذا الخادم."
+    override val ServerUntrustedOnMac get() = "لا يثق هذا الـ Mac بشهادة هذا الخادم."
+    override val ServerUntrustedElsewhere get() = "لا يثق هذا الكمبيوتر بشهادة هذا الخادم."
     override val NotSubsonic get() = "لا يوجد خادم Navidrome أو Subsonic على هذا العنوان."
     override val NotJellyfin get() = "لا يوجد خادم Jellyfin على هذا العنوان."
     override val WrongLogin get() = "فشل تسجيل الدخول. تحقق من بياناتك."
     override val ServerNotAllowed get() = "لا يُسمح لهذا الحساب باستخدام الخادم."
     override val ServerTooOld get() = "هذا الخادم قديم جدًا. حدّثه أولًا."
     override val ServerFailed get() = "توجد مشكلة في الخادم. أعد المحاولة لاحقًا."
-    override val KeychainRefused get() = "لم تقبل سلسلة المفاتيح كلمة المرور. افتح قفلها ثم أعد المحاولة."
+    override val PasswordNotKeptOnMac get() = "لم تقبل سلسلة المفاتيح كلمة المرور. افتح قفلها ثم أعد المحاولة."
+    override val PasswordNotKeptElsewhere get() = "لم يقبل مخزن كلمات المرور في النظام كلمة المرور. افتح قفله ثم أعد المحاولة."
     override fun serverSays(message: String) = "رد الخادم: $message"
     override fun serverFailed(status: Int) = "توجد مشكلة في الخادم ($status). أعد المحاولة لاحقًا."
 
     override val ChangeAccountTitle get() = "هل تريد التبديل إلى حساب آخر؟"
     override val ChangeAccount get() = "تبديل الحساب"
-    override fun losesDownloads(count: Int, size: String) = "ستُحذف من هذا الـ Mac الأغاني التي تم تنزيلها: ${number(count)} ($size)."
+    override fun losesDownloadsOnMac(count: Int, size: String) = "ستُحذف من هذا الـ Mac الأغاني التي تم تنزيلها: ${number(count)} ($size)."
+    override fun losesDownloadsElsewhere(count: Int, size: String) = "ستُحذف من هذا الكمبيوتر الأغاني التي تم تنزيلها: ${number(count)} ($size)."
     override fun losesFavorites(count: Int) = "ستُفقد تغييرات المفضلة التي لم تصل إلى الخادم بعد: ${number(count)}."
     override val MegabyteUnit get() = "ميغابايت"
     override val GigabyteUnit get() = "غيغابايت"

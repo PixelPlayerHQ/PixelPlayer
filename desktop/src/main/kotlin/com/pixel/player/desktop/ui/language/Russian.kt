@@ -12,6 +12,7 @@ internal object RussianTexts : Texts() {
     override val SearchResults get() = "Результаты поиска"
     override val SearchLibrary get() = "Поиск в медиатеке"
     override val ClearSearch get() = "Очистить поиск"
+    override val MainMenu get() = "Главное меню"
     override val ToggleSidebar get() = "Боковое меню"
     override val Back get() = "Назад"
     override val Forward get() = "Вперёд"
@@ -75,6 +76,7 @@ internal object RussianTexts : Texts() {
     override val RemoveFromFavorites get() = "Удалить из избранного"
     override val SongInfo get() = "Информация о треке"
     override val ShowInFinder get() = "Показать в Finder"
+    override val ShowInFolder get() = "Показать в папке"
     override val Done get() = "Готово"
 
     override val Playlists get() = "Плейлисты"
@@ -188,6 +190,7 @@ internal object RussianTexts : Texts() {
 
     override val MusicFolders get() = "Папки с музыкой"
     override val ThisMac get() = "Этот Mac"
+    override val ThisComputer get() = "Этот ПК"
     override val AddMusicFolder get() = "Добавить папку с музыкой"
     override val ScanAgain get() = "Найти новые треки"
     override val Settings get() = "Настройки"
@@ -206,7 +209,8 @@ internal object RussianTexts : Texts() {
     override val Output get() = "Вывод звука"
     override val RescanLibrary get() = "Пересканировать медиатеку"
     override val Rescan get() = "Пересканировать"
-    override val FolderNotReadable get() = "Не удаётся прочитать. Подключите диск или разрешите доступ в Системных настройках, раздел «Конфиденциальность и безопасность»."
+    override val FolderNotReadableOnMac get() = "Не удаётся прочитать. Подключите диск или разрешите доступ в Системных настройках, раздел «Конфиденциальность и безопасность»."
+    override val FolderNotReadableElsewhere get() = "Не удаётся прочитать. Подключите диск или проверьте права доступа к папке."
     override val OnlineSearch get() = "Поиск в интернете"
     override val OnlineSearchDetail get() = "Находит недостающие тексты в LRCLIB. Названия и исполнители этих треков отправляются на lrclib.net."
     override val About get() = "О приложении"
@@ -218,7 +222,8 @@ internal object RussianTexts : Texts() {
     override val ChooseFolder get() = "Выбрать папку"
     override val ChooseFolderTitle get() = "Выберите папку с музыкой"
     override val FirstRunTitle get() = "Выберите папку\nс музыкой"
-    override val FirstRunText get() = "Добавьте папку с этого Mac.\nФайлы останутся на своих местах."
+    override val FirstRunTextOnMac get() = "Добавьте папку с этого Mac.\nФайлы останутся на своих местах."
+    override val FirstRunTextElsewhere get() = "Добавьте папку с этого компьютера.\nФайлы останутся на своих местах."
     override val DropHint get() = "Или перетащите папку в это окно"
     override val DropFoldersOnly get() = "Перетащите папку, а не отдельные файлы."
 
@@ -247,8 +252,10 @@ internal object RussianTexts : Texts() {
     override val RockPreset get() = "Рок"
     override val VocalPreset get() = "Вокал"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "PixelPlayer не может прочитать «$folder». Выберите другую папку или разрешите доступ в Системных настройках."
+    override fun cannotReadElsewhere(folder: String) =
+        "PixelPlayer не может прочитать «$folder». Выберите другую папку или проверьте права доступа к ней."
     override fun files(count: Int) = counted(count, "файл", "файла", "файлов")
     override fun band(name: String) = "$name Гц"
     override val DecibelUnit get() = "дБ"
@@ -297,7 +304,8 @@ internal object RussianTexts : Texts() {
     override val RemoveDownloads get() = "Удалить загрузки"
     override val CancelDownload get() = "Отменить загрузку"
     override val NoDownloads get() = "Пока нет загрузок"
-    override val DownloadsHint get() = "Команда «Скачать» в меню трека, альбома или плейлиста сохранит музыку на этом Mac."
+    override val DownloadsHintOnMac get() = "Команда «Скачать» в меню трека, альбома или плейлиста сохранит музыку на этом Mac."
+    override val DownloadsHintElsewhere get() = "Команда «Скачать» в меню трека, альбома или плейлиста сохранит музыку на этом компьютере."
     override val OfflineNotHere get() = "Офлайн · Этот трек не скачан"
     override val ReconnectToDownload get() = "Подключитесь снова, чтобы скачать треки"
     override val LoadingSong get() = "Загрузка с сервера…"
@@ -313,31 +321,40 @@ internal object RussianTexts : Texts() {
     override fun downloading(songs: Int) = "${plural(songs, "Скачивается", "Скачиваются", "Скачивается")} ${songs(songs)}"
     override fun signInTo(server: String) = "Вход на $server"
     override fun removeServer(server: String) = "Удалить $server?"
-    override val RemovesSongs get() = "Его треки исчезнут из медиатеки на этом Mac. На сервере ничего не изменится."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "Его треки исчезнут из медиатеки на этом Mac. На сервере ничего не изменится."
+    override val RemovesSongsElsewhere get() = "Его треки исчезнут из медиатеки на этом компьютере. На сервере ничего не изменится."
+    override fun removesDownloadsOnMac(count: Int) =
         "Его треки исчезнут из медиатеки на этом Mac вместе со скачанными (${number(count)}). На сервере ничего не изменится."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "Его треки исчезнут из медиатеки на этом компьютере вместе со скачанными (${number(count)}). На сервере ничего не изменится."
 
     override val InvalidAddress get() = "Введите полный адрес."
     override val LoginInAddress get() = "Уберите имя пользователя и пароль из адреса."
     override val DuplicateServer get() = "Эта учётная запись уже подключена."
-    override val MacOffline get() = "Этот Mac не в сети."
+    override val DeviceOfflineOnMac get() = "Этот Mac не в сети."
+    override val DeviceOfflineElsewhere get() = "Этот компьютер не в сети."
     override val ServerNotFound get() = "Сервер не найден. Проверьте адрес."
     override val ServerUnreachable get() = "Сервер недоступен. Проверьте адрес."
-    override val ServerUntrusted get() = "Этот Mac не доверяет сертификату сервера."
+    override val ServerUntrustedOnMac get() = "Этот Mac не доверяет сертификату сервера."
+    override val ServerUntrustedElsewhere get() = "Этот компьютер не доверяет сертификату сервера."
     override val NotSubsonic get() = "По этому адресу нет сервера Navidrome или Subsonic."
     override val NotJellyfin get() = "По этому адресу нет сервера Jellyfin."
     override val WrongLogin get() = "Не удалось войти. Проверьте данные."
     override val ServerNotAllowed get() = "Этой учётной записи нельзя пользоваться сервером."
     override val ServerTooOld get() = "Сервер слишком старый. Сначала обновите его."
     override val ServerFailed get() = "На сервере произошла ошибка. Повторите попытку позже."
-    override val KeychainRefused get() = "Связка ключей не приняла пароль. Разблокируйте её и повторите попытку."
+    override val PasswordNotKeptOnMac get() = "Связка ключей не приняла пароль. Разблокируйте её и повторите попытку."
+    override val PasswordNotKeptElsewhere get() = "Системное хранилище паролей не приняло пароль. Разблокируйте его и повторите попытку."
     override fun serverSays(message: String) = "Ответ сервера: $message"
     override fun serverFailed(status: Int) = "На сервере произошла ошибка ($status). Повторите попытку позже."
 
     override val ChangeAccountTitle get() = "Сменить учётную запись?"
     override val ChangeAccount get() = "Сменить"
-    override fun losesDownloads(count: Int, size: String) =
+    override fun losesDownloadsOnMac(count: Int, size: String) =
         "С этого Mac ${plural(count, "будет удалён", "будут удалены", "будет удалено")} " +
+            "${counted(count, "скачанный трек", "скачанных трека", "скачанных треков")} ($size)."
+    override fun losesDownloadsElsewhere(count: Int, size: String) =
+        "С этого компьютера ${plural(count, "будет удалён", "будут удалены", "будет удалено")} " +
             "${counted(count, "скачанный трек", "скачанных трека", "скачанных треков")} ($size)."
     override fun losesFavorites(count: Int) = "Будут потеряны изменения в избранном, которых ещё нет на сервере: ${number(count)}."
     override val MegabyteUnit get() = "МБ"

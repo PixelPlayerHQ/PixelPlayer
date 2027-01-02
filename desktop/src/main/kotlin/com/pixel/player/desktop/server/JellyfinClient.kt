@@ -4,6 +4,7 @@ import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.network.jellyfin.JellyfinResponseParser
 import com.pixel.player.data.network.navidrome.jsonObjects
 import com.pixel.player.data.repository.toAppLyrics
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.model.AudioFormat
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -213,7 +214,7 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         }
 
         private fun authorization(deviceId: String, token: String?): String =
-            "MediaBrowser Client=\"PixelPlayer\", Device=\"Mac\", DeviceId=\"$deviceId\", Version=\"1.0\"" +
+            "MediaBrowser Client=\"PixelPlayer\", Device=\"${Host.current.device}\", DeviceId=\"$deviceId\", Version=\"1.0\"" +
                 if (token == null) "" else ", Token=\"$token\""
 
         private fun HttpResponse.checked(): HttpResponse {

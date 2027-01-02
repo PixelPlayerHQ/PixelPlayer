@@ -12,6 +12,7 @@ internal object IndonesianTexts : Texts() {
     override val SearchResults get() = "Hasil penelusuran"
     override val SearchLibrary get() = "Cari di pustaka"
     override val ClearSearch get() = "Hapus pencarian"
+    override val MainMenu get() = "Menu utama"
     override val ToggleSidebar get() = "Tampilkan atau sembunyikan bar samping"
     override val Back get() = "Kembali"
     override val Forward get() = "Maju"
@@ -74,6 +75,7 @@ internal object IndonesianTexts : Texts() {
     override val RemoveFromFavorites get() = "Hapus dari favorit"
     override val SongInfo get() = "Info lagu"
     override val ShowInFinder get() = "Tampilkan di Finder"
+    override val ShowInFolder get() = "Tampilkan di folder"
     override val Done get() = "Selesai"
 
     override val Playlists get() = "Playlist"
@@ -186,6 +188,7 @@ internal object IndonesianTexts : Texts() {
 
     override val MusicFolders get() = "Folder musik"
     override val ThisMac get() = "Mac ini"
+    override val ThisComputer get() = "PC ini"
     override val AddMusicFolder get() = "Tambahkan folder musik"
     override val ScanAgain get() = "Cari lagu baru"
     override val Settings get() = "Pengaturan"
@@ -204,7 +207,8 @@ internal object IndonesianTexts : Texts() {
     override val Output get() = "Keluaran"
     override val RescanLibrary get() = "Pindai ulang pustaka"
     override val Rescan get() = "Pindai ulang"
-    override val FolderNotReadable get() = "Tidak dapat dibaca. Hubungkan drivenya, atau izinkan akses di Pengaturan Sistem pada “Privasi & Keamanan”."
+    override val FolderNotReadableOnMac get() = "Tidak dapat dibaca. Hubungkan drivenya, atau izinkan akses di Pengaturan Sistem pada “Privasi & Keamanan”."
+    override val FolderNotReadableElsewhere get() = "Tidak dapat dibaca. Hubungkan drivenya, atau periksa izin foldernya."
     override val OnlineSearch get() = "Pencarian online"
     override val OnlineSearchDetail get() = "Mencari lirik yang belum ada di LRCLIB. Judul dan artis lagu tersebut dikirim ke lrclib.net."
     override val About get() = "Tentang"
@@ -216,7 +220,8 @@ internal object IndonesianTexts : Texts() {
     override val ChooseFolder get() = "Pilih folder"
     override val ChooseFolderTitle get() = "Pilih folder musik Anda"
     override val FirstRunTitle get() = "Pilih folder\nmusik Anda"
-    override val FirstRunText get() = "Tambahkan folder dari Mac ini.\nFile Anda tetap di tempatnya."
+    override val FirstRunTextOnMac get() = "Tambahkan folder dari Mac ini.\nFile Anda tetap di tempatnya."
+    override val FirstRunTextElsewhere get() = "Tambahkan folder dari komputer ini.\nFile Anda tetap di tempatnya."
     override val DropHint get() = "Atau lepaskan folder di jendela ini"
     override val DropFoldersOnly get() = "Lepaskan folder, bukan file satuan."
 
@@ -245,8 +250,9 @@ internal object IndonesianTexts : Texts() {
     override val RockPreset get() = "Rock"
     override val VocalPreset get() = "Vokal"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "PixelPlayer tidak dapat membaca “$folder”. Pilih folder lain atau izinkan akses di Pengaturan Sistem."
+    override fun cannotReadElsewhere(folder: String) = "PixelPlayer tidak dapat membaca “$folder”. Pilih folder lain atau periksa izinnya."
     override fun files(count: Int) = "${number(count)} file"
 
     override fun songs(count: Int) = "${number(count)} lagu"
@@ -293,7 +299,8 @@ internal object IndonesianTexts : Texts() {
     override val RemoveDownloads get() = "Hapus unduhan"
     override val CancelDownload get() = "Batalkan unduhan"
     override val NoDownloads get() = "Belum ada unduhan"
-    override val DownloadsHint get() = "Pilih “Unduh” di menu lagu, album, atau playlist untuk menyimpannya di Mac ini."
+    override val DownloadsHintOnMac get() = "Pilih “Unduh” di menu lagu, album, atau playlist untuk menyimpannya di Mac ini."
+    override val DownloadsHintElsewhere get() = "Pilih “Unduh” di menu lagu, album, atau playlist untuk menyimpannya di komputer ini."
     override val OfflineNotHere get() = "Offline · Lagu ini belum diunduh"
     override val ReconnectToDownload get() = "Hubungkan kembali untuk mengunduh lagu"
     override val LoadingSong get() = "Memuat dari server…"
@@ -309,30 +316,37 @@ internal object IndonesianTexts : Texts() {
     override fun downloading(songs: Int) = "Mengunduh ${songs(songs)}"
     override fun signInTo(server: String) = "Masuk ke $server"
     override fun removeServer(server: String) = "Hapus $server?"
-    override val RemovesSongs get() = "Lagunya akan hilang dari pustaka Mac ini. Tidak ada yang berubah di server."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "Lagunya akan hilang dari pustaka Mac ini. Tidak ada yang berubah di server."
+    override val RemovesSongsElsewhere get() = "Lagunya akan hilang dari pustaka komputer ini. Tidak ada yang berubah di server."
+    override fun removesDownloadsOnMac(count: Int) =
         "Lagunya akan hilang dari pustaka Mac ini, termasuk ${number(count)} unduhan. Tidak ada yang berubah di server."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "Lagunya akan hilang dari pustaka komputer ini, termasuk ${number(count)} unduhan. Tidak ada yang berubah di server."
 
     override val InvalidAddress get() = "Masukkan alamat lengkap."
     override val LoginInAddress get() = "Jangan sertakan nama pengguna dan kata sandi dalam alamat."
     override val DuplicateServer get() = "Akun ini sudah terhubung."
-    override val MacOffline get() = "Mac ini sedang offline."
+    override val DeviceOfflineOnMac get() = "Mac ini sedang offline."
+    override val DeviceOfflineElsewhere get() = "Komputer ini sedang offline."
     override val ServerNotFound get() = "Server tidak ditemukan. Periksa alamatnya."
     override val ServerUnreachable get() = "Server tidak dapat dijangkau. Periksa alamatnya."
-    override val ServerUntrusted get() = "Mac ini tidak memercayai sertifikat server ini."
+    override val ServerUntrustedOnMac get() = "Mac ini tidak memercayai sertifikat server ini."
+    override val ServerUntrustedElsewhere get() = "Komputer ini tidak memercayai sertifikat server ini."
     override val NotSubsonic get() = "Tidak ada server Navidrome atau Subsonic di alamat itu."
     override val NotJellyfin get() = "Tidak ada server Jellyfin di alamat itu."
     override val WrongLogin get() = "Gagal masuk. Periksa data Anda."
     override val ServerNotAllowed get() = "Akun ini tidak boleh menggunakan server."
     override val ServerTooOld get() = "Server ini terlalu lama. Perbarui dahulu."
     override val ServerFailed get() = "Server sedang bermasalah. Coba lagi nanti."
-    override val KeychainRefused get() = "Rantai kunci tidak menerima kata sandi. Buka kuncinya, lalu coba lagi."
+    override val PasswordNotKeptOnMac get() = "Rantai kunci tidak menerima kata sandi. Buka kuncinya, lalu coba lagi."
+    override val PasswordNotKeptElsewhere get() = "Penyimpanan kata sandi sistem tidak menerima kata sandi. Buka kuncinya, lalu coba lagi."
     override fun serverSays(message: String) = "Jawaban server: $message"
     override fun serverFailed(status: Int) = "Server sedang bermasalah ($status). Coba lagi nanti."
 
     override val ChangeAccountTitle get() = "Beralih ke akun lain?"
     override val ChangeAccount get() = "Ganti akun"
-    override fun losesDownloads(count: Int, size: String) = "${songs(count)} yang diunduh ($size) akan dihapus dari Mac ini."
+    override fun losesDownloadsOnMac(count: Int, size: String) = "${songs(count)} yang diunduh ($size) akan dihapus dari Mac ini."
+    override fun losesDownloadsElsewhere(count: Int, size: String) = "${songs(count)} yang diunduh ($size) akan dihapus dari komputer ini."
     override fun losesFavorites(count: Int) = "${number(count)} perubahan favorit yang belum sampai ke server akan hilang."
 
     override val SortByDateAdded get() = "Urutkan berdasarkan tanggal ditambahkan"

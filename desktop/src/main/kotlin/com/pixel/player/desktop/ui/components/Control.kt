@@ -25,7 +25,6 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.layout.Measurable
@@ -59,6 +58,7 @@ import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.ui.isMenuPressed
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -379,9 +379,9 @@ private class DimNode(private var isDimmed: Boolean) : Modifier.Node(), LayoutMo
     }
 }
 
-/** A secondary click, or Control and a click as on every Mac. */
+/** A secondary click, or what stands for one. */
 val PointerEvent.opensMenu: Boolean
-    get() = buttons.isSecondaryPressed || buttons.isPrimaryPressed && keyboardModifiers.isCtrlPressed
+    get() = buttons.isSecondaryPressed || buttons.isPrimaryPressed && keyboardModifiers.isMenuPressed
 
 internal const val HOVER_ALPHA = 0.09f
 internal const val PRESS_ALPHA = 0.09f

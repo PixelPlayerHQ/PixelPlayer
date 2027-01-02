@@ -17,7 +17,7 @@ internal class Message(val id: Long, val kind: Kind, val songId: String, val val
     enum class Kind { Favorite, Play }
 }
 
-/** A song of a server that is on this Mac, or is meant to be: then it has no [name] yet. */
+/** A song of a server that is on this computer, or is meant to be: then it has no [name] yet. */
 internal class StoredSong(val path: String, val trackId: Long?, val name: String?, val size: Long, val isDownload: Boolean, val usedMs: Long)
 
 /** The SQL of servers and of what is kept of them, except for the songs, which are in `tracks` with the others. */
@@ -54,7 +54,7 @@ internal class ServerIndex(private val database: Database) {
 
     private fun encode(details: ServerDetails) = json.encodeToString(ServerDetails.serializer(), details)
 
-    /** The server that was shown last, 0 for this Mac. */
+    /** The server that was shown last, 0 for this computer. */
     suspend fun shown(): Long = database.read { query("SELECT id FROM servers WHERE is_shown") { getLong(0) }.firstOrNull() ?: 0 }
 
     suspend fun setShown(id: Long) = database.write { execute("UPDATE servers SET is_shown = (id = ?)", id) }

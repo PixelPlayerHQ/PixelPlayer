@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The music folders and servers, their index on disk and everything read from it. All answers are
- * about one source at a time: the files of this Mac, or the server chosen with [Servers.select].
+ * about one source at a time: the files of this computer, or the server chosen with [Servers.select].
  */
 interface Library {
     val state: StateFlow<LibraryState>
@@ -42,7 +42,7 @@ interface Library {
 
 @Immutable
 data class LibraryState(
-    /** The server that is shown, or 0 for the files of this Mac. */
+    /** The server that is shown, or 0 for the files of this computer. */
     val source: Long = 0,
     val folders: List<String> = emptyList(),
     val trackCount: Int = 0,
@@ -68,7 +68,7 @@ sealed interface TrackFilter {
     data class OfArtist(val name: String) : TrackFilter
     /** Everything below the folder, however deep. */
     data class InFolder(val path: String) : TrackFilter
-    /** Songs of a server that are kept on this Mac. */
+    /** Songs of a server that are kept on this computer. */
     data object Downloaded : TrackFilter
 }
 

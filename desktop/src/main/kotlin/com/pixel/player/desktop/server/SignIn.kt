@@ -9,7 +9,7 @@ class ServerLogin(val kind: ServerKind, val address: String, val userName: Strin
     override fun hashCode(): Int = address.hashCode()
 }
 
-/** A login that worked. [secret] is what the keychain keeps: the password, or a token in its place. */
+/** A login that worked. [secret] is what [Secrets] keep: the password, or a token in its place. */
 internal class SignedIn(val server: Server, val secret: String) {
     operator fun component1() = server
     operator fun component2() = secret

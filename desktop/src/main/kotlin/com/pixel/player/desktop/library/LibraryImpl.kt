@@ -22,6 +22,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -132,7 +133,7 @@ class LibraryImpl internal constructor(
     override fun addFolder(path: String) = changeFolders {
         // FSEvents and the walk both need the real path, and links in the folder are not followed.
         val folder = try {
-            Path.of(path).toRealPath().toString()
+            Path.of(path).toRealPath().invariantSeparatorsPathString
         } catch (e: IOException) {
             logWarning("Can't open $path: $e")
             return@changeFolders

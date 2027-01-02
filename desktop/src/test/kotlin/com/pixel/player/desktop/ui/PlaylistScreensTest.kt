@@ -68,8 +68,8 @@ class PlaylistScreensTest {
         click(600, 183 + 20)
         press(Key.DirectionDown, isShift = true)
         drag(600, 183 + 20, 100, 580)
-        assertThat(titles(ON_THE_ROAD)).isEqualTo(before + "Luv (sic) pt2")
-        assertThat(before).contains("family ties")
+        assertThat(titles(ON_THE_ROAD)).isEqualTo(before + "Low (sun) pt2")
+        assertThat(before).contains("fading kite")
         drag(600, 183 + 20, 100, 580)
         assertThat(titles(ON_THE_ROAD)).hasSize(before.size + 1)
         // The notice offers the copy.
@@ -79,7 +79,7 @@ class PlaylistScreensTest {
         settle()
         press(Key.MoveEnd)
         settle()
-        assertThat(app.table!!.selected().map { it.title }).containsExactly("family ties")
+        assertThat(app.table!!.selected().map { it.title }).containsExactly("fading kite")
     }
 
     @Test
@@ -98,7 +98,7 @@ class PlaylistScreensTest {
         val before = shown
         click(590, 358)
         settle()
-        assertThat(app.table!!.tracks.first().artist).isEqualTo("Baby Keem")
+        assertThat(app.table!!.tracks.first().artist).isEqualTo("Baby Kelp")
         drag(600, row(1), 600, row(3) + 15)
         press(Key.DirectionDown, isAlt = true)
         settle()
@@ -111,16 +111,16 @@ class PlaylistScreensTest {
     @Test
     fun `a song goes into a playlist from the queue, and Backspace takes it out`() = stage(Screen.Playlist(LATE_NIGHT), hasPanel = true) {
         val before = shown
-        // 'Bout It, the third of the queue. Beside it the header is smaller, and the first row starts at 316.
+        // 'Way Out, the third of the queue. Beside it the header is smaller, and the first row starts at 316.
         drag(1100, 529, 500, 316 + 44 * 2)
-        assertThat(shown).isEqualTo(before.take(2) + "'Bout It" + before.drop(2))
+        assertThat(shown).isEqualTo(before.take(2) + "'Way Out" + before.drop(2))
         click(500, 316 + 44 * 2 + 22)
         press(Key.Backspace)
         settle()
         assertThat(shown).isEqualTo(before)
         assertThat(app.selection.isEmpty).isTrue()
         undo()
-        assertThat(shown).contains("'Bout It")
+        assertThat(shown).contains("'Way Out")
     }
 
     @Test

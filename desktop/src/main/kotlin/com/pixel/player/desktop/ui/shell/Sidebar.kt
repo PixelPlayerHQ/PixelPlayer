@@ -32,14 +32,17 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.captionStart
 import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.FittingRow
 import com.pixel.player.desktop.ui.components.Glyph
@@ -83,11 +86,15 @@ fun Sidebar(app: AppState, modifier: Modifier = Modifier) {
     val active = if (app.query.isNotBlank()) null else rootOf(app.navigator.current.screen)
     CompositionLocalProvider(LocalWords provides rememberWords(isCollapsed)) {
         Column(modifier) {
-            WindowRow(app)
-            if (isCollapsed) {
-                Spacer(Modifier.height(40.dp))
+            if (!Host.isMac) {
+                Brand(app)
             } else {
-                Wordmark()
+                WindowRow(app)
+                if (isCollapsed) {
+                    Spacer(Modifier.height(40.dp))
+                } else {
+                    Wordmark()
+                }
             }
             val playlists by app.library.playlists.state.collectAsState()
             val list = rememberLazyListState()
@@ -137,6 +144,7 @@ private fun LibraryHeading() {
     }
 }
 
+/** The room of the traffic lights, and the switch of the sidebar beside them. */
 @Composable
 private fun WindowRow(app: AppState) {
     val metrics = LocalMetrics.current
@@ -144,7 +152,7 @@ private fun WindowRow(app: AppState) {
         IconButton(
             Glyph.Sidebar,
             Strings.ToggleSidebar,
-            onClick = { app.settings.update { copy(isSidebarCollapsed = !isSidebarCollapsed) } },
+            app::toggleSidebar,
             if (metrics.isCollapsed) {
                 Modifier.offset(x = 22.dp, y = 51.dp).words()
             } else {
@@ -155,14 +163,41 @@ private fun WindowRow(app: AppState) {
     }
 }
 
+/** Without traffic lights the name is in the header, as far as the buttons of the window leave room for it. */
+@Composable
+private fun Brand(app: AppState) {
+    val metrics = LocalMetrics.current
+    val header = Modifier.fillMaxWidth().height(metrics.toolbar).then(LocalWindowDrag.current)
+    if (metrics.isCollapsed) {
+        Box(header, Alignment.Center) { if (hasRailSwitch()) SidebarSwitch(app, Modifier.words()) }
+        return
+    }
+    val (usual, gap, size) = brandSizes(metrics)
+    val start = captionStart(usual)
+    FittingRow(steps = 2, header.words().padding(start = start), Arrangement.spacedBy(gap)) { shrunk ->
+        if (shrunk < 2) Icon(Glyph.Logo, 29.dp, ColorRole.Primary.producer())
+        if (shrunk < 1) Label(Strings.AppName, Type.Wordmark.copy(fontSize = size), ColorRole.Ink)
+    }
+}
+
+/** Whether the switch stands over the rail. Otherwise it is the first of the toolbar. */
+@Composable
+internal fun hasRailSwitch(): Boolean = LocalMetrics.current.isCollapsed && captionStart(0.dp) == 0.dp
+
+@Composable
+internal fun SidebarSwitch(app: AppState, modifier: Modifier = Modifier) =
+    IconButton(Glyph.Sidebar, Strings.ToggleSidebar, app::toggleSidebar, modifier, size = DpSize(38.dp, 38.dp), iconSize = 19.dp)
+
+private fun brandSizes(metrics: WindowMetrics) = when {
+    metrics.isNarrow -> Triple(15.dp, 5.dp, 16.sp)
+    metrics.isMedium -> Triple(17.dp, 6.dp, 18.sp)
+    else -> Triple(22.dp, 8.dp, 20.sp)
+}
+
 @Composable
 private fun Wordmark() {
     val metrics = LocalMetrics.current
-    val (start, gap, size) = when {
-        metrics.isNarrow -> Triple(15.dp, 5.dp, 16.sp)
-        metrics.isMedium -> Triple(17.dp, 6.dp, 18.sp)
-        else -> Triple(22.dp, 8.dp, 20.sp)
-    }
+    val (start, gap, size) = brandSizes(metrics)
     Row(
         Modifier.words().fillMaxWidth().height(if (metrics.isShort) 37.dp else 48.dp).then(LocalWindowDrag.current).padding(start = start),
         horizontalArrangement = Arrangement.spacedBy(gap),
@@ -267,7 +302,7 @@ private fun SourceButton(app: AppState) {
         Arrangement.spacedBy(if (metrics.isMedium) 6.dp else 7.dp),
     ) { shrunk ->
         Icon(glyph, 20.dp, color)
-        Label(server?.name ?: Strings.ThisMac, Type.Button, color, Modifier.weight(1f, fill = false).words())
+        Label(server?.name ?: Strings.ThisDevice, Type.Button, color, Modifier.weight(1f, fill = false).words())
         if (shrunk == 0) MenuArrow(anchor, 16.dp, color)
     }
 }

@@ -44,7 +44,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
@@ -68,6 +67,7 @@ import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.ui.PlaybackClock
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.isCommandPressed
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -151,7 +151,7 @@ fun SeekBar(
                     Key.DirectionRight -> SEEK_STEP_MS
                     else -> return@onKeyEvent false
                 }
-                if (event.isMetaPressed) return@onKeyEvent false
+                if (event.isCommandPressed) return@onKeyEvent false
                 if (event.type == KeyEventType.KeyDown) clock.seekBy(delta)
                 true
             }

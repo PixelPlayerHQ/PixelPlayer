@@ -12,6 +12,7 @@ internal object SlovakTexts : Texts() {
     override val SearchResults get() = "Výsledky hľadania"
     override val SearchLibrary get() = "Hľadať v knižnici"
     override val ClearSearch get() = "Vymazať hľadanie"
+    override val MainMenu get() = "Hlavná ponuka"
     override val ToggleSidebar get() = "Zobraziť alebo skryť postranný panel"
     override val Back get() = "Späť"
     override val Forward get() = "Dopredu"
@@ -75,6 +76,7 @@ internal object SlovakTexts : Texts() {
     override val RemoveFromFavorites get() = "Odstrániť z obľúbených"
     override val SongInfo get() = "Informácie o skladbe"
     override val ShowInFinder get() = "Zobraziť vo Finderi"
+    override val ShowInFolder get() = "Zobraziť v priečinku"
     override val Done get() = "Hotovo"
 
     override val Playlists get() = "Zoznamy skladieb"
@@ -187,6 +189,7 @@ internal object SlovakTexts : Texts() {
 
     override val MusicFolders get() = "Priečinky s hudbou"
     override val ThisMac get() = "Tento Mac"
+    override val ThisComputer get() = "Toto PC"
     override val AddMusicFolder get() = "Pridať priečinok s hudbou"
     override val ScanAgain get() = "Vyhľadať nové skladby"
     override val Settings get() = "Nastavenia"
@@ -205,7 +208,8 @@ internal object SlovakTexts : Texts() {
     override val Output get() = "Výstup"
     override val RescanLibrary get() = "Znova prehľadať knižnicu"
     override val Rescan get() = "Prehľadať"
-    override val FolderNotReadable get() = "Nedá sa prečítať. Pripojte jeho disk alebo povoľte prístup v Systémových nastaveniach v časti „Súkromie a bezpečnosť“."
+    override val FolderNotReadableOnMac get() = "Nedá sa prečítať. Pripojte jeho disk alebo povoľte prístup v Systémových nastaveniach v časti „Súkromie a bezpečnosť“."
+    override val FolderNotReadableElsewhere get() = "Nedá sa prečítať. Pripojte jeho disk alebo skontrolujte povolenia priečinka."
     override val OnlineSearch get() = "Hľadanie na internete"
     override val OnlineSearchDetail get() = "Nájde chýbajúce texty na LRCLIB. Názvy a interpreti týchto skladieb sa pritom odošlú na lrclib.net."
     override val About get() = "O aplikácii"
@@ -217,7 +221,8 @@ internal object SlovakTexts : Texts() {
     override val ChooseFolder get() = "Vybrať priečinok"
     override val ChooseFolderTitle get() = "Vyberte priečinok s hudbou"
     override val FirstRunTitle get() = "Vyberte svoj\npriečinok"
-    override val FirstRunText get() = "Pridajte priečinok z tohto Macu.\nVaše súbory zostanú, kde sú."
+    override val FirstRunTextOnMac get() = "Pridajte priečinok z tohto Macu.\nVaše súbory zostanú, kde sú."
+    override val FirstRunTextElsewhere get() = "Pridajte priečinok z tohto počítača.\nVaše súbory zostanú, kde sú."
     override val DropHint get() = "Alebo potiahnite priečinok do tohto okna"
     override val DropFoldersOnly get() = "Potiahnite priečinok, nie jednotlivé súbory."
 
@@ -246,8 +251,10 @@ internal object SlovakTexts : Texts() {
     override val RockPreset get() = "Rock"
     override val VocalPreset get() = "Vokály"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "PixelPlayer nedokáže prečítať „$folder“. Vyberte iný priečinok alebo povoľte prístup v Systémových nastaveniach."
+    override fun cannotReadElsewhere(folder: String) =
+        "PixelPlayer nedokáže prečítať „$folder“. Vyberte iný priečinok alebo skontrolujte jeho povolenia."
     override fun files(count: Int) = counted(count, "súbor", "súbory", "súborov")
 
     override fun songs(count: Int) = counted(count, "skladba", "skladby", "skladieb")
@@ -294,7 +301,8 @@ internal object SlovakTexts : Texts() {
     override val RemoveDownloads get() = "Odstrániť stiahnuté súbory"
     override val CancelDownload get() = "Zrušiť sťahovanie"
     override val NoDownloads get() = "Zatiaľ nič stiahnuté"
-    override val DownloadsHint get() = "Voľba Stiahnuť v ponuke skladby, albumu alebo zoznamu skladieb ich uloží do tohto Macu."
+    override val DownloadsHintOnMac get() = "Voľba Stiahnuť v ponuke skladby, albumu alebo zoznamu skladieb ich uloží do tohto Macu."
+    override val DownloadsHintElsewhere get() = "Voľba Stiahnuť v ponuke skladby, albumu alebo zoznamu skladieb ich uloží do tohto počítača."
     override val OfflineNotHere get() = "Offline · Táto skladba nie je stiahnutá"
     override val ReconnectToDownload get() = "Na sťahovanie skladieb sa znova pripojte"
     override val LoadingSong get() = "Načítava sa zo servera…"
@@ -310,31 +318,40 @@ internal object SlovakTexts : Texts() {
     override fun downloading(songs: Int) = "${westSlavicPlural(songs, "Sťahuje", "Sťahujú", "Sťahuje")} sa ${songs(songs)}"
     override fun signInTo(server: String) = "Prihlásiť sa k $server"
     override fun removeServer(server: String) = "Odstrániť $server?"
-    override val RemovesSongs get() = "Jeho skladby zmiznú z knižnice v tomto Macu. Na serveri sa nič nezmení."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "Jeho skladby zmiznú z knižnice v tomto Macu. Na serveri sa nič nezmení."
+    override val RemovesSongsElsewhere get() = "Jeho skladby zmiznú z knižnice v tomto počítači. Na serveri sa nič nezmení."
+    override fun removesDownloadsOnMac(count: Int) =
         "Jeho skladby zmiznú z knižnice v tomto Macu vrátane stiahnutých (${number(count)}). Na serveri sa nič nezmení."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "Jeho skladby zmiznú z knižnice v tomto počítači vrátane stiahnutých (${number(count)}). Na serveri sa nič nezmení."
 
     override val InvalidAddress get() = "Zadajte úplnú adresu."
     override val LoginInAddress get() = "Do adresy nepíšte používateľské meno ani heslo."
     override val DuplicateServer get() = "Tento účet je už pripojený."
-    override val MacOffline get() = "Tento Mac je offline."
+    override val DeviceOfflineOnMac get() = "Tento Mac je offline."
+    override val DeviceOfflineElsewhere get() = "Tento počítač je offline."
     override val ServerNotFound get() = "Server sa nenašiel. Skontrolujte adresu."
     override val ServerUnreachable get() = "Server nie je dostupný. Skontrolujte adresu."
-    override val ServerUntrusted get() = "Tento Mac nedôveruje certifikátu tohto servera."
+    override val ServerUntrustedOnMac get() = "Tento Mac nedôveruje certifikátu tohto servera."
+    override val ServerUntrustedElsewhere get() = "Tento počítač nedôveruje certifikátu tohto servera."
     override val NotSubsonic get() = "Na tejto adrese nie je server Navidrome ani Subsonic."
     override val NotJellyfin get() = "Na tejto adrese nie je server Jellyfin."
     override val WrongLogin get() = "Prihlásenie zlyhalo. Skontrolujte údaje."
     override val ServerNotAllowed get() = "Tento účet nesmie používať server."
     override val ServerTooOld get() = "Tento server je príliš starý. Najprv ho aktualizujte."
     override val ServerFailed get() = "Server má problém. Skúste to neskôr."
-    override val KeychainRefused get() = "Kľúčenka heslo neprijala. Odomknite ju a skúste to znova."
+    override val PasswordNotKeptOnMac get() = "Kľúčenka heslo neprijala. Odomknite ju a skúste to znova."
+    override val PasswordNotKeptElsewhere get() = "Systémové úložisko hesiel heslo neprijalo. Odomknite ho a skúste to znova."
     override fun serverSays(message: String) = "Odpoveď servera: $message"
     override fun serverFailed(status: Int) = "Server má problém ($status). Skúste to neskôr."
 
     override val ChangeAccountTitle get() = "Prejsť na iný účet?"
     override val ChangeAccount get() = "Zmeniť účet"
-    override fun losesDownloads(count: Int, size: String) =
+    override fun losesDownloadsOnMac(count: Int, size: String) =
         "Z tohto Macu sa ${westSlavicPlural(count, "vymaže", "vymažú", "vymaže")} " +
+            "${counted(count, "stiahnutá skladba", "stiahnuté skladby", "stiahnutých skladieb")} ($size)."
+    override fun losesDownloadsElsewhere(count: Int, size: String) =
+        "Z tohto počítača sa ${westSlavicPlural(count, "vymaže", "vymažú", "vymaže")} " +
             "${counted(count, "stiahnutá skladba", "stiahnuté skladby", "stiahnutých skladieb")} ($size)."
     override fun losesFavorites(count: Int) = "Stratia sa zmeny v obľúbených, ktoré server ešte nemá: ${number(count)}."
 

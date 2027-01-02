@@ -12,6 +12,7 @@ internal object VietnameseTexts : Texts() {
     override val SearchResults get() = "Kết quả tìm kiếm"
     override val SearchLibrary get() = "Tìm trong thư viện"
     override val ClearSearch get() = "Xóa tìm kiếm"
+    override val MainMenu get() = "Menu chính"
     override val ToggleSidebar get() = "Hiện hoặc ẩn thanh bên"
     override val Back get() = "Quay lại"
     override val Forward get() = "Tiến"
@@ -74,6 +75,7 @@ internal object VietnameseTexts : Texts() {
     override val RemoveFromFavorites get() = "Xóa khỏi yêu thích"
     override val SongInfo get() = "Thông tin bài hát"
     override val ShowInFinder get() = "Hiển thị trong Finder"
+    override val ShowInFolder get() = "Hiển thị trong thư mục"
     override val Done get() = "Xong"
 
     override val Playlists get() = "Danh sách phát"
@@ -186,6 +188,7 @@ internal object VietnameseTexts : Texts() {
 
     override val MusicFolders get() = "Thư mục nhạc"
     override val ThisMac get() = "Mac này"
+    override val ThisComputer get() = "PC này"
     override val AddMusicFolder get() = "Thêm thư mục nhạc"
     override val ScanAgain get() = "Tìm bài hát mới"
     override val Settings get() = "Cài đặt"
@@ -204,7 +207,8 @@ internal object VietnameseTexts : Texts() {
     override val Output get() = "Đầu ra"
     override val RescanLibrary get() = "Quét lại thư viện"
     override val Rescan get() = "Quét lại"
-    override val FolderNotReadable get() = "Không thể đọc. Hãy kết nối ổ đĩa hoặc cho phép truy cập trong Cài đặt hệ thống, mục “Quyền riêng tư & Bảo mật”."
+    override val FolderNotReadableOnMac get() = "Không thể đọc. Hãy kết nối ổ đĩa hoặc cho phép truy cập trong Cài đặt hệ thống, mục “Quyền riêng tư & Bảo mật”."
+    override val FolderNotReadableElsewhere get() = "Không thể đọc. Hãy kết nối ổ đĩa hoặc kiểm tra quyền của thư mục."
     override val OnlineSearch get() = "Tìm trên mạng"
     override val OnlineSearchDetail get() = "Tìm lời bài hát còn thiếu trên LRCLIB. Tiêu đề và nghệ sĩ của các bài hát đó được gửi tới lrclib.net."
     override val About get() = "Giới thiệu"
@@ -216,7 +220,8 @@ internal object VietnameseTexts : Texts() {
     override val ChooseFolder get() = "Chọn thư mục"
     override val ChooseFolderTitle get() = "Chọn thư mục nhạc của bạn"
     override val FirstRunTitle get() = "Chọn thư mục\nnhạc của bạn"
-    override val FirstRunText get() = "Thêm một thư mục từ máy Mac này.\nCác tệp của bạn vẫn ở nguyên chỗ cũ."
+    override val FirstRunTextOnMac get() = "Thêm một thư mục từ máy Mac này.\nCác tệp của bạn vẫn ở nguyên chỗ cũ."
+    override val FirstRunTextElsewhere get() = "Thêm một thư mục từ máy tính này.\nCác tệp của bạn vẫn ở nguyên chỗ cũ."
     override val DropHint get() = "Hoặc thả một thư mục vào cửa sổ này"
     override val DropFoldersOnly get() = "Hãy thả một thư mục thay vì từng tệp."
 
@@ -245,8 +250,9 @@ internal object VietnameseTexts : Texts() {
     override val RockPreset get() = "Rock"
     override val VocalPreset get() = "Giọng hát"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "PixelPlayer không thể đọc “$folder”. Hãy chọn thư mục khác hoặc cho phép truy cập trong Cài đặt hệ thống."
+    override fun cannotReadElsewhere(folder: String) = "PixelPlayer không thể đọc “$folder”. Hãy chọn thư mục khác hoặc kiểm tra quyền của thư mục."
     override fun files(count: Int) = "${number(count)} tệp"
 
     override fun songs(count: Int) = "${number(count)} bài hát"
@@ -293,7 +299,8 @@ internal object VietnameseTexts : Texts() {
     override val RemoveDownloads get() = "Xóa các bản tải xuống"
     override val CancelDownload get() = "Hủy tải xuống"
     override val NoDownloads get() = "Chưa có bản tải xuống"
-    override val DownloadsHint get() = "Chọn “Tải xuống” trong menu của bài hát, album hoặc danh sách phát để giữ lại trên máy Mac này."
+    override val DownloadsHintOnMac get() = "Chọn “Tải xuống” trong menu của bài hát, album hoặc danh sách phát để giữ lại trên máy Mac này."
+    override val DownloadsHintElsewhere get() = "Chọn “Tải xuống” trong menu của bài hát, album hoặc danh sách phát để giữ lại trên máy tính này."
     override val OfflineNotHere get() = "Ngoại tuyến · Bài hát này chưa được tải xuống"
     override val ReconnectToDownload get() = "Kết nối lại để tải bài hát xuống"
     override val LoadingSong get() = "Đang tải từ máy chủ…"
@@ -309,30 +316,37 @@ internal object VietnameseTexts : Texts() {
     override fun downloading(songs: Int) = "Đang tải xuống ${songs(songs)}"
     override fun signInTo(server: String) = "Đăng nhập vào $server"
     override fun removeServer(server: String) = "Xóa $server?"
-    override val RemovesSongs get() = "Các bài hát của máy chủ sẽ rời khỏi thư viện trên máy Mac này. Không có gì thay đổi trên máy chủ."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "Các bài hát của máy chủ sẽ rời khỏi thư viện trên máy Mac này. Không có gì thay đổi trên máy chủ."
+    override val RemovesSongsElsewhere get() = "Các bài hát của máy chủ sẽ rời khỏi thư viện trên máy tính này. Không có gì thay đổi trên máy chủ."
+    override fun removesDownloadsOnMac(count: Int) =
         "Các bài hát của máy chủ, cùng ${number(count)} bản tải xuống, sẽ rời khỏi thư viện trên máy Mac này. Không có gì thay đổi trên máy chủ."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "Các bài hát của máy chủ, cùng ${number(count)} bản tải xuống, sẽ rời khỏi thư viện trên máy tính này. Không có gì thay đổi trên máy chủ."
 
     override val InvalidAddress get() = "Hãy nhập địa chỉ đầy đủ."
     override val LoginInAddress get() = "Đừng ghi tên người dùng và mật khẩu trong địa chỉ."
     override val DuplicateServer get() = "Tài khoản này đã được kết nối."
-    override val MacOffline get() = "Máy Mac này đang ngoại tuyến."
+    override val DeviceOfflineOnMac get() = "Máy Mac này đang ngoại tuyến."
+    override val DeviceOfflineElsewhere get() = "Máy tính này đang ngoại tuyến."
     override val ServerNotFound get() = "Không tìm thấy máy chủ. Hãy kiểm tra địa chỉ."
     override val ServerUnreachable get() = "Không thể kết nối tới máy chủ. Hãy kiểm tra địa chỉ."
-    override val ServerUntrusted get() = "Máy Mac này không tin cậy chứng chỉ của máy chủ."
+    override val ServerUntrustedOnMac get() = "Máy Mac này không tin cậy chứng chỉ của máy chủ."
+    override val ServerUntrustedElsewhere get() = "Máy tính này không tin cậy chứng chỉ của máy chủ."
     override val NotSubsonic get() = "Không có máy chủ Navidrome hoặc Subsonic tại địa chỉ đó."
     override val NotJellyfin get() = "Không có máy chủ Jellyfin tại địa chỉ đó."
     override val WrongLogin get() = "Đăng nhập không thành công. Hãy kiểm tra thông tin của bạn."
     override val ServerNotAllowed get() = "Tài khoản này không được phép dùng máy chủ."
     override val ServerTooOld get() = "Máy chủ này quá cũ. Hãy cập nhật trước."
     override val ServerFailed get() = "Máy chủ đang gặp sự cố. Hãy thử lại sau."
-    override val KeychainRefused get() = "Chuỗi khóa không nhận mật khẩu. Hãy mở khóa rồi thử lại."
+    override val PasswordNotKeptOnMac get() = "Chuỗi khóa không nhận mật khẩu. Hãy mở khóa rồi thử lại."
+    override val PasswordNotKeptElsewhere get() = "Kho mật khẩu của hệ thống không nhận mật khẩu. Hãy mở khóa rồi thử lại."
     override fun serverSays(message: String) = "Máy chủ trả lời: $message"
     override fun serverFailed(status: Int) = "Máy chủ đang gặp sự cố ($status). Hãy thử lại sau."
 
     override val ChangeAccountTitle get() = "Chuyển sang tài khoản khác?"
     override val ChangeAccount get() = "Đổi tài khoản"
-    override fun losesDownloads(count: Int, size: String) = "${songs(count)} đã tải xuống ($size) sẽ bị xóa khỏi máy Mac này."
+    override fun losesDownloadsOnMac(count: Int, size: String) = "${songs(count)} đã tải xuống ($size) sẽ bị xóa khỏi máy Mac này."
+    override fun losesDownloadsElsewhere(count: Int, size: String) = "${songs(count)} đã tải xuống ($size) sẽ bị xóa khỏi máy tính này."
     override fun losesFavorites(count: Int) = "${number(count)} thay đổi trong mục yêu thích mà máy chủ chưa nhận được sẽ bị mất."
 
     override val SortByDateAdded get() = "Sắp xếp theo ngày thêm"

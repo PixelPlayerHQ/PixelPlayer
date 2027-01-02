@@ -39,7 +39,7 @@ internal sealed interface SongRequest {
 }
 
 /**
- * The songs of servers that are on this Mac: downloads, which stay, and what was played, up to
+ * The songs of servers that are on this computer: downloads, which stay, and what was played, up to
  * [maxCacheBytes]. A song that plays is loaded to its end, then the one after it, so that both are
  * there when the network is not. Downloads wait for these.
  */

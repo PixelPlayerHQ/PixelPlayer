@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.library.Playlist
 import com.pixel.player.desktop.library.SmartList
 import com.pixel.player.desktop.library.TrackColumn
@@ -147,10 +148,10 @@ class PlaylistActions(
 
     fun export(playlist: Playlist) {
         scope.launch {
-            val path = pickTarget("${playlist.name.replace('/', '-').replace(':', '-')}.m3u8") ?: return@launch
+            val path = pickTarget("${Host.current.fileName(playlist.name)}.m3u8") ?: return@launch
             try {
                 playlists.exportTo(Path.of(path), playlist.id)
-                app.notices.show(Notice(Strings.exported(path.substringAfterLast('/')), Strings.ShowInFinder) { app.showInFinder(path) })
+                app.notices.show(Notice(Strings.exported(path.substringAfterLast('/')), Strings.ShowFile) { app.showFile(path) })
             } catch (e: IOException) {
                 System.err.println("Can't write $path: $e")
                 app.notices.show(Notice(Strings.cannotWritePlaylist(path.substringAfterLast('/'))))

@@ -83,7 +83,7 @@ internal class ServersImpl(
             private set
 
         suspend fun client(): ServerClient = client ?: opening.withLock {
-            client ?: open(withContext(Dispatchers.IO) { secrets.load(server.account) } ?: throw ServerException(ServerProblem.KeychainRefused))
+            client ?: open(withContext(Dispatchers.IO) { secrets.load(server.account) } ?: throw ServerException(ServerProblem.PasswordNotKept))
         }
 
         fun open(secret: String): ServerClient = server.client(http, secret) { details ->
@@ -263,7 +263,7 @@ internal class ServersImpl(
     private suspend fun store(server: Server, secret: String) {
         val label = "PixelPlayer: ${server.userName} on ${ServerAddress.hostOf(server.url)}"
         val isStored = withContext(Dispatchers.IO) { secrets.store(server.account, label, secret) }
-        if (!isStored) throw ServerException(ServerProblem.KeychainRefused)
+        if (!isStored) throw ServerException(ServerProblem.PasswordNotKept)
     }
 
     override fun rename(id: Long, name: String) {
@@ -573,7 +573,7 @@ internal class ServersImpl(
         null
     }
 
-    /** Where the song is on this Mac. Null if it is not. */
+    /** Where the song is on this computer. Null if it is not. */
     fun fileOf(track: Track): String? = if (songFiles.isHere(track.path)) songFiles.file(track)?.path else null
 
     // Files
@@ -593,7 +593,7 @@ internal class ServersImpl(
         val client = accounts[id]?.client
         return when {
             client != null -> SongRequest.Ready(client.song(ServerPath.songOf(path)))
-            // The keychain has not answered yet.
+            // The secrets have not answered yet.
             status.problem == null -> SongRequest.Later
             else -> SongRequest.None
         }

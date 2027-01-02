@@ -1,11 +1,13 @@
 package com.pixel.player.desktop.library
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.desktop.Host
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createDirectories
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.writeText
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -22,15 +24,15 @@ class FolderWatcherTest {
     lateinit var temp: Path
 
     @Test
-    fun `hears of new music and leaves the library of Apple Music alone`() = runBlocking<Unit> {
+    fun `hears of new music and leaves what is hidden and the library of Apple Music alone`() = runBlocking<Unit> {
         val music = temp.toRealPath().resolve("music").createDirectories()
-        val library = music.resolve("Music Library.musiclibrary").createDirectories()
+        val library = music.resolve(if (Host.isMac) "Music Library.musiclibrary" else ".music").createDirectories()
         library.resolve("Library.musicdb").writeText("songs")
         fun openedAt() = Files.readAttributes(library, BasicFileAttributes::class.java).lastAccessTime()
         val before = openedAt()
 
         val changes = AtomicInteger()
-        val watching = launch(Dispatchers.Default) { SystemFolderWatcher.changes(listOf(music.toString())).collect { changes.incrementAndGet() } }
+        val watching = launch(Dispatchers.Default) { SystemFolderWatcher.changes(listOf(music.invariantSeparatorsPathString)).collect { changes.incrementAndGet() } }
         withTimeout(10.seconds) {
             var copies = 0
             while (changes.get() == 0) {
@@ -43,7 +45,8 @@ class FolderWatcherTest {
         library.resolve("Artwork").createDirectories()
         delay(500.milliseconds)
         assertThat(changes.get()).isEqualTo(0)
-        assertThat(openedAt()).isEqualTo(before)
+        // Opening it is enough for macOS to ask the person for access.
+        if (Host.isMac) assertThat(openedAt()).isEqualTo(before)
         watching.cancel()
     }
 }

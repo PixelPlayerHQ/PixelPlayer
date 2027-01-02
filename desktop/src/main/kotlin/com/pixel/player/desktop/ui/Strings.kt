@@ -12,6 +12,7 @@ import com.pixel.player.desktop.server.ServerLoss
 import com.pixel.player.desktop.server.ServerProblem
 import com.pixel.player.desktop.server.ServerStatus
 import com.pixel.player.desktop.ui.language.appLanguage
+import com.pixel.player.desktop.Host
 import java.util.Locale
 
 /** Every text that a person reads in this app, in the [appLanguage]. Observed, so that another language shows at once. */
@@ -32,7 +33,11 @@ open class Texts {
     open val Library get() = "Library"
     open val SearchResults get() = "Search results"
     open val SearchLibrary get() = "Search library"
-    val SearchShortcut get() = "⌘ K"
+    val SearchShortcut get() = if (Host.isMac) "⌘ K" else command("F")
+    /** How a shortcut is written where the keys have words on them. */
+    fun command(key: String) = "$ControlKey+$key"
+    protected open val ControlKey get() = "Ctrl"
+    open val MainMenu get() = "Main menu"
     open val ClearSearch get() = "Clear search"
     open val ToggleSidebar get() = "Toggle sidebar"
     open val Back get() = "Back"
@@ -99,7 +104,9 @@ open class Texts {
     open val AddToFavorites get() = "Add to favorites"
     open val RemoveFromFavorites get() = "Remove from favorites"
     open val SongInfo get() = "Song info"
-    open val ShowInFinder get() = "Show in Finder"
+    val ShowFile get() = if (Host.isMac) ShowInFinder else ShowInFolder
+    protected open val ShowInFinder get() = "Show in Finder"
+    protected open val ShowInFolder get() = "Show in folder"
     open val Done get() = "Done"
 
     open val Playlists get() = "Playlists"
@@ -236,7 +243,10 @@ open class Texts {
     }
 
     open val MusicFolders get() = "Music folders"
-    open val ThisMac get() = "This Mac"
+    val ThisDevice get() = if (Host.isMac) ThisMac else ThisComputer
+    protected open val ThisMac get() = "This Mac"
+    /** Short, because it stands beside the gear in the narrowest sidebar. */
+    protected open val ThisComputer get() = "This PC"
     open val AddMusicFolder get() = "Add music folder"
     open val ScanAgain get() = "Look for new songs"
     open val Settings get() = "Settings"
@@ -260,7 +270,9 @@ open class Texts {
     open val Output get() = "Output"
     open val RescanLibrary get() = "Rescan library"
     open val Rescan get() = "Rescan"
-    open val FolderNotReadable get() = "Can’t be read. Connect its drive, or allow access in System Settings under Privacy & Security."
+    val FolderNotReadable get() = if (Host.isMac) FolderNotReadableOnMac else FolderNotReadableElsewhere
+    protected open val FolderNotReadableOnMac get() = "Can’t be read. Connect its drive, or allow access in System Settings under Privacy & Security."
+    protected open val FolderNotReadableElsewhere get() = "Can’t be read. Connect its drive, or check the permissions of the folder."
     open val OnlineSearch get() = "Online search"
     open val OnlineSearchDetail get() = "Finds missing lyrics on LRCLIB. This sends the titles and artists of those songs to lrclib.net."
     open val About get() = "About"
@@ -281,7 +293,9 @@ open class Texts {
     open val ChooseFolder get() = "Choose folder"
     open val ChooseFolderTitle get() = "Choose your music folder"
     open val FirstRunTitle get() = "Choose your\nmusic folder"
-    open val FirstRunText get() = "Add a folder from this Mac.\nYour files stay where they are."
+    val FirstRunText get() = if (Host.isMac) FirstRunTextOnMac else FirstRunTextElsewhere
+    protected open val FirstRunTextOnMac get() = "Add a folder from this Mac.\nYour files stay where they are."
+    protected open val FirstRunTextElsewhere get() = "Add a folder from this computer.\nYour files stay where they are."
     open val DropHint get() = "Or drop a folder anywhere in this window"
     open val DropFoldersOnly get() = "Drop a folder rather than individual files."
 
@@ -312,10 +326,12 @@ open class Texts {
 
     fun albumFacts(year: Int, songs: Int, durationMs: Long) =
         listOfNotNull(year.takeIf { it > 0 }?.toString(), songs(songs), time(durationMs)).joinToString("\u3000·\u3000")
-    open fun cannotRead(folder: String) = "PixelPlayer can’t read “$folder”. Choose another folder or allow access in System Settings."
+    fun cannotRead(folder: String) = if (Host.isMac) cannotReadOnMac(folder) else cannotReadElsewhere(folder)
+    protected open fun cannotReadOnMac(folder: String) = "PixelPlayer can’t read “$folder”. Choose another folder or allow access in System Settings."
+    protected open fun cannotReadElsewhere(folder: String) = "PixelPlayer can’t read “$folder”. Choose another folder or check its permissions."
     open fun files(count: Int) = counted(count, "file", "files")
     /** Enough of [path] to tell two files with the same name apart. */
-    fun fileInFolder(path: String) = path.split('/').takeLast(2).joinToString("/")
+    fun fileInFolder(path: String) = path.split('/').takeLast(2).joinToString(Host.current.separator.toString())
     open fun band(name: String) = "$name Hz"
     fun gain(decibels: Int) = if (decibels > 0) "+$decibels" else if (decibels < 0) "−${-decibels}" else "0"
     fun decibels(decibels: Int) = "${gain(decibels)}\u00A0$DecibelUnit"
@@ -367,7 +383,9 @@ open class Texts {
     open val RemoveDownloads get() = "Remove downloads"
     open val CancelDownload get() = "Cancel download"
     open val NoDownloads get() = "No downloads yet"
-    open val DownloadsHint get() = "Download in the menu of a song, an album or a playlist keeps it on this Mac."
+    val DownloadsHint get() = if (Host.isMac) DownloadsHintOnMac else DownloadsHintElsewhere
+    protected open val DownloadsHintOnMac get() = "Download in the menu of a song, an album or a playlist keeps it on this Mac."
+    protected open val DownloadsHintElsewhere get() = "Download in the menu of a song, an album or a playlist keeps it on this computer."
     open val OfflineNotHere get() = "Offline · This song isn’t downloaded"
     open val ReconnectToDownload get() = "Reconnect to download songs"
     open val LoadingSong get() = "Loading from the server…"
@@ -399,7 +417,7 @@ open class Texts {
             sync != null -> sync.total?.let { loadingSongs(sync.done, it) } ?: LoadingSongs
             else -> when (val problem = status.problem) {
                 null -> Connected
-                ServerProblem.WrongLogin, ServerProblem.KeychainRefused -> SignInAgain
+                ServerProblem.WrongLogin, ServerProblem.PasswordNotKept -> SignInAgain
                 ServerProblem.Untrusted -> CertificateRefused
                 ServerProblem.NotAllowed -> NoAccess
                 is ServerProblem.Failed -> if (problem.status > 0) serverError(problem.status) else ServerError
@@ -413,24 +431,35 @@ open class Texts {
     open fun signInTo(server: String) = "Sign in to $server"
     open fun removeServer(server: String) = "Remove $server?"
     fun removeServerText(downloads: Int) = if (downloads == 0) RemovesSongs else removesDownloads(downloads)
-    open val RemovesSongs get() = "Its songs leave the library of this Mac. Nothing changes on the server."
-    protected open fun removesDownloads(count: Int) =
+    val RemovesSongs get() = if (Host.isMac) RemovesSongsOnMac else RemovesSongsElsewhere
+    protected open val RemovesSongsOnMac get() = "Its songs leave the library of this Mac. Nothing changes on the server."
+    protected open val RemovesSongsElsewhere get() = "Its songs leave the library of this computer. Nothing changes on the server."
+    private fun removesDownloads(count: Int) = if (Host.isMac) removesDownloadsOnMac(count) else removesDownloadsElsewhere(count)
+    protected open fun removesDownloadsOnMac(count: Int) =
         "Its songs leave the library of this Mac, with ${counted(count, "download", "downloads")}. Nothing changes on the server."
+    protected open fun removesDownloadsElsewhere(count: Int) =
+        "Its songs leave the library of this computer, with ${counted(count, "download", "downloads")}. Nothing changes on the server."
 
     open val InvalidAddress get() = "Enter a complete address."
     open val LoginInAddress get() = "Leave the username and password out of the address."
     open val DuplicateServer get() = "This account is already connected."
-    open val MacOffline get() = "This Mac is offline."
+    val DeviceOffline get() = if (Host.isMac) DeviceOfflineOnMac else DeviceOfflineElsewhere
+    protected open val DeviceOfflineOnMac get() = "This Mac is offline."
+    protected open val DeviceOfflineElsewhere get() = "This computer is offline."
     open val ServerNotFound get() = "Server not found. Check the address."
     open val ServerUnreachable get() = "Server unreachable. Check the address."
-    open val ServerUntrusted get() = "This Mac doesn’t trust the certificate of this server."
+    val ServerUntrusted get() = if (Host.isMac) ServerUntrustedOnMac else ServerUntrustedElsewhere
+    protected open val ServerUntrustedOnMac get() = "This Mac doesn’t trust the certificate of this server."
+    protected open val ServerUntrustedElsewhere get() = "This computer doesn’t trust the certificate of this server."
     open val NotSubsonic get() = "No Navidrome or Subsonic server answers there."
     open val NotJellyfin get() = "No Jellyfin server answers there."
     open val WrongLogin get() = "Sign-in failed. Check your details."
     open val ServerNotAllowed get() = "This account may not use the server."
     open val ServerTooOld get() = "This server is too old. Update it first."
     open val ServerFailed get() = "The server has a problem. Try again later."
-    open val KeychainRefused get() = "The keychain didn’t take the password. Unlock it and try again."
+    val PasswordNotKept get() = if (Host.isMac) PasswordNotKeptOnMac else PasswordNotKeptElsewhere
+    protected open val PasswordNotKeptOnMac get() = "The keychain didn’t take the password. Unlock it and try again."
+    protected open val PasswordNotKeptElsewhere get() = "The password store of the system didn’t take the password. Unlock it and try again."
     protected open fun serverSays(message: String) = "The server says: $message"
     protected open fun serverFailed(status: Int) = "The server has a problem ($status). Try again later."
 
@@ -439,7 +468,7 @@ open class Texts {
         ServerProblem.InvalidAddress -> InvalidAddress
         ServerProblem.LoginInAddress -> LoginInAddress
         ServerProblem.Duplicate -> DuplicateServer
-        ServerProblem.Offline -> MacOffline
+        ServerProblem.Offline -> DeviceOffline
         ServerProblem.NotFound -> ServerNotFound
         ServerProblem.NoAnswer -> ServerUnreachable
         ServerProblem.Untrusted -> ServerUntrusted
@@ -455,7 +484,7 @@ open class Texts {
             problem.status > 0 -> serverFailed(problem.status)
             else -> ServerFailed
         }
-        ServerProblem.KeychainRefused -> KeychainRefused
+        ServerProblem.PasswordNotKept -> PasswordNotKept
     }
 
     open val ChangeAccountTitle get() = "Change to another account?"
@@ -466,12 +495,15 @@ open class Texts {
         if (loss.downloads > 0) losesDownloads(loss.downloads, size(loss.bytes)) else null,
         if (loss.favorites > 0) losesFavorites(loss.favorites) else null,
     ).joinToString("\n")
-    protected open fun losesDownloads(count: Int, size: String) =
+    private fun losesDownloads(count: Int, size: String) = if (Host.isMac) losesDownloadsOnMac(count, size) else losesDownloadsElsewhere(count, size)
+    protected open fun losesDownloadsOnMac(count: Int, size: String) =
         "${counted(count, "downloaded song", "downloaded songs")} ($size) will be deleted from this Mac."
+    protected open fun losesDownloadsElsewhere(count: Int, size: String) =
+        "${counted(count, "downloaded song", "downloaded songs")} ($size) will be deleted from this computer."
     protected open fun losesFavorites(count: Int) =
         "${counted(count, "change", "changes")} to favorites that the server doesn’t have yet will be lost."
 
-    /** As Finder counts: 1 MB is a million bytes. */
+    /** As Finder and the file managers of Linux count: 1 MB is a million bytes. */
     private fun size(bytes: Long): String {
         val tenths = (bytes + 50_000_000) / 100_000_000
         return if (tenths >= 10) {
@@ -483,11 +515,8 @@ open class Texts {
     protected open val MegabyteUnit get() = "MB"
     protected open val GigabyteUnit get() = "GB"
 
-    /** A path as people know it, with ~ for the home folder. */
-    fun folder(path: String): String {
-        val home = System.getProperty("user.home")
-        return if (home.isNotEmpty() && path.startsWith("$home/")) "~" + path.removePrefix(home) else path
-    }
+    /** A path as people know it. */
+    fun folder(path: String): String = Host.current.shown(path)
 
     open val SortByDateAdded get() = "Sort by date added"
     open val SortByTitle get() = "Sort by title"
@@ -551,14 +580,15 @@ open class Texts {
         .joinToString("") { Character.toString(Character.toUpperCase(it)) }
         .ifEmpty { name.trim().take(1) }
 
-    /** [path] without as many folders from its middle as it takes to satisfy [fits]. The name of the file stays. */
+    /** A shown [path] without as many folders from its middle as it takes to satisfy [fits]. The name of the file stays. */
     fun shortPath(path: String, fits: (String) -> Boolean): String {
         if (fits(path)) return path
-        val parts = path.split('/')
+        val separator = Host.current.separator
+        val parts = path.split(separator)
         val folders = parts.dropLast(1)
         for (kept in folders.size - 1 downTo 1) {
             for (atEnd in kept / 2 downTo 0) {
-                val short = (folders.take(kept - atEnd) + "…" + folders.takeLast(atEnd) + parts.last()).joinToString("/")
+                val short = (folders.take(kept - atEnd) + "…" + folders.takeLast(atEnd) + parts.last()).joinToString(separator.toString())
                 if (fits(short)) return short
             }
         }

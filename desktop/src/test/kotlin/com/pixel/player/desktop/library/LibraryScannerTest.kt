@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.library
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.engine.MediaProbe
 import com.pixel.player.desktop.engine.ProbeResult
 import com.pixel.player.desktop.model.Track
@@ -10,6 +11,7 @@ import java.nio.file.attribute.FileTime
 import kotlin.io.path.createDirectories
 import kotlin.io.path.deleteExisting
 import kotlin.io.path.deleteRecursively
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.moveTo
 import kotlin.io.path.setLastModifiedTime
 import kotlin.io.path.writeText
@@ -19,6 +21,8 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 
 class LibraryScannerTest {
@@ -33,7 +37,7 @@ class LibraryScannerTest {
     fun open() = runBlocking {
         music = temp.resolve("music").createDirectories()
         index = LibraryIndex(temp.resolve("data/library.db"))
-        index.addFolder(music.toString())
+        index.addFolder(music.invariantSeparatorsPathString)
     }
 
     @AfterEach
@@ -92,7 +96,7 @@ class LibraryScannerTest {
     @Test
     fun `forgets removed files but not those of a missing drive`() = runBlocking<Unit> {
         val drive = temp.resolve("drive").createDirectories()
-        index.addFolder(drive.toString())
+        index.addFolder(drive.invariantSeparatorsPathString)
         drive.song("a.flac", "title" to "On the drive")
         val removed = music.song("b.flac", "title" to "Removed")
         scan()
@@ -106,7 +110,7 @@ class LibraryScannerTest {
         assertThat(index.favorites()).isEmpty()
 
         music.song("b.flac", "title" to "Removed")
-        index.removeFolder(drive.toString())
+        index.removeFolder(drive.invariantSeparatorsPathString)
         scan()
         assertThat(tracks().titles()).containsExactly("Removed")
         assertThat(index.favorites()).containsExactly(tracks().single().id)
@@ -138,16 +142,18 @@ class LibraryScannerTest {
         assertThat(tracks().first().id).isEqualTo(before.single().id)
     }
 
+    /** Windows knows no such permissions. */
+    @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `never opens hidden folders and the libraries of other apps`() {
         music.song("a.flac", "title" to "A")
-        val closed = listOf("Music/Music Library.musiclibrary", ".hidden").map { music.resolve(it) }
+        val closed = listOfNotNull("Music/Music Library.musiclibrary".takeIf { Host.isMac }, ".hidden").map { music.resolve(it) }
         closed.forEach { it.song("b.flac", "title" to "B") }
         val permissions = Files.getPosixFilePermissions(music)
         closed.forEach { Files.setPosixFilePermissions(it, emptySet()) }
         try {
-            val found = findMusic(music.toString()) {}
-            assertThat(found.files.map { it.path }).containsExactly("$music/a.flac")
+            val found = findMusic(music.invariantSeparatorsPathString) {}
+            assertThat(found.files.map { it.path }).containsExactly("${music.invariantSeparatorsPathString}/a.flac")
             assertThat(found.unreadable).isEmpty()
         } finally {
             closed.forEach { Files.setPosixFilePermissions(it, permissions) }
@@ -159,7 +165,7 @@ class LibraryScannerTest {
         repeat(20) { music.song("$it/a.flac", "title" to "A") }
         var looks = 0
         assertThrows<CancellationException> {
-            findMusic(music.toString()) { if (++looks == 5) throw CancellationException() }
+            findMusic(music.invariantSeparatorsPathString) { if (++looks == 5) throw CancellationException() }
         }
         assertThat(looks).isEqualTo(5)
     }
@@ -213,11 +219,11 @@ class LibraryScannerTest {
     @Test
     fun `a folder in another one counts once and can be taken out`() = runBlocking<Unit> {
         music.song("rock/a.flac", "title" to "A")
-        index.addFolder(music.resolve("rock").toString())
+        index.addFolder(music.resolve("rock").invariantSeparatorsPathString)
         scan()
         assertThat(probe.probed).containsExactly("a.flac")
 
-        index.removeFolder(music.resolve("rock").toString())
+        index.removeFolder(music.resolve("rock").invariantSeparatorsPathString)
         scan()
         assertThat(tracks().titles()).containsExactly("A")
     }
@@ -280,6 +286,8 @@ class LibraryScannerTest {
         assertThat(tracks(filter = TrackFilter.OfArtist("David Bowie")).titles()).containsExactly("1")
     }
 
+    /** Windows knows no such permissions. */
+    @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `a folder that can not be listed keeps its songs`() = runBlocking<Unit> {
         music.song("locked/a.flac", "title" to "A")

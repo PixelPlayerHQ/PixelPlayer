@@ -9,12 +9,8 @@ import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.type
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.ui.components.SEEK_STEP_MS
-
-private val isMac = System.getProperty("os.name").startsWith("Mac")
-
-/** Command on a Mac, Control elsewhere. */
-private val KeyEvent.isCommand get() = if (isMac) isMetaPressed else isCtrlPressed
 
 /**
  * The keys of the app, for what focused controls and text fields left over. On a Mac the menu bar
@@ -23,8 +19,9 @@ private val KeyEvent.isCommand get() = if (isMac) isMetaPressed else isCtrlPress
 fun AppState.onShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Escape) return escape()
+    if (!Host.isMac && onWindowKey(event)) return true
     if (menus.isOpen || sleepAnchor != null || info != null || playlists.dialog != null || servers.dialog != null) return false
-    if (event.isCommand) return onCommand(event)
+    if (event.isCommandPressed) return onCommand(event) || !Host.isMac && onMenuCommand(event)
     if (isEditing || event.isMetaPressed || event.isCtrlPressed) return false
     if (event.isAltPressed) return onMoveKey(event)
     when (event.key) {
@@ -55,8 +52,41 @@ private fun AppState.onCommand(event: KeyEvent): Boolean {
     return true
 }
 
-/** Option and an arrow move the selected songs of a playlist. */
+/** What works whatever is open. On a Mac the system and the menu bar have it. */
+private fun AppState.onWindowKey(event: KeyEvent): Boolean {
+    val window = window ?: return false
+    when {
+        event.key == Key.F11 -> if (mode == WindowMode.Mini) return false else window.toggleFullScreen()
+        event.key == Key.F10 && !event.isShiftPressed -> if (menus.isOpen) menus.dismiss() else openAppMenu()
+        event.isCommandPressed && event.key == Key.Q -> window.quit()
+        event.isCommandPressed && event.key == Key.W -> if (mode == WindowMode.Mini) restore() else window.quit()
+        else -> return false
+    }
+    return true
+}
+
+/** The shortcuts that a Mac has in its menu bar. */
+private fun AppState.onMenuCommand(event: KeyEvent): Boolean {
+    val isLibrary = mode == WindowMode.Library
+    when (event.key) {
+        Key.F -> focusSearch()
+        Key.N -> if (isLibrary) playlists.startNew() else return false
+        Key.O -> addFolder()
+        Key.R -> refresh()
+        Key.One -> go(Screen.Songs)
+        Key.Two -> go(Screen.Albums)
+        Key.Three -> go(Screen.Artists)
+        Key.Four -> go(Screen.Favorites)
+        Key.Five -> go(Screen.Folder(null))
+        else -> return false
+    }
+    return true
+}
+
+/** Option and an arrow move the selected songs of a playlist. Elsewhere Alt and an arrow also walk through the history. */
 private fun AppState.onMoveKey(event: KeyEvent): Boolean = when (event.key) {
+    Key.DirectionLeft -> if (Host.isMac) null else true.also { back() }
+    Key.DirectionRight -> if (Host.isMac) null else true.also { forward() }
     Key.DirectionUp -> table?.moveSelected(isUp = true)
     Key.DirectionDown -> table?.moveSelected(isUp = false)
     else -> null

@@ -110,7 +110,7 @@ private fun ServerAction(app: AppState, status: ServerStatus) {
         IconButton(Glyph.Reset, Strings.RefreshLibrary, { servers.sync(server.id) }, isEnabled = status.sync == null)
         return
     }
-    val needsLogin = !status.isOffline && (status.problem == ServerProblem.WrongLogin || status.problem == ServerProblem.KeychainRefused)
+    val needsLogin = !status.isOffline && (status.problem == ServerProblem.WrongLogin || status.problem == ServerProblem.PasswordNotKept)
     PillButton(
         if (needsLogin) Strings.SignIn else if (status.isOffline) Strings.GoOnline else Strings.Retry,
         {

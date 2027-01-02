@@ -1,7 +1,18 @@
 package com.pixel.player.desktop.preview
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asComposeImageBitmap
+import androidx.compose.ui.graphics.asSkiaBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.SyncedLine
 import com.pixel.player.desktop.library.CoverImages
@@ -28,30 +39,34 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import org.jetbrains.skia.EncodedImageFormat
+import org.jetbrains.skia.Image
 
-/** The songs of `design/mock` in the order, with the favorites and the lyrics that the design shows. */
-class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
-    private val sources: List<JsonObject> =
-        Json.parseToJsonElement(Files.readString(mock.resolve("tracks.json"))).jsonArray.map { it.jsonObject }
+/**
+ * Made-up songs in the order, with the favorites and the lyrics that the design shows. The pictures of
+ * the design have the songs of its [mock] instead, which is only on the machine of the designer.
+ */
+class SampleLibrary(mock: Path? = null, copies: Int = 1) : Library {
+    private val sources: List<JsonObject> = Json.parseToJsonElement(
+        if (mock != null) Files.readString(mock.resolve("tracks.json")) else checkNotNull(javaClass.getResource("/sample-tracks.json")).readText(),
+    ).jsonArray.map { it.jsonObject }
 
     private val order = DesignOrder + sources.indices.filter { it !in DesignOrder }
-    private val coverFiles = HashMap<Long, Path>()
+    private val coverNames = HashMap<Long, String>()
 
-    /** Ids are the places in `tracks.json`, so that they match those in `mock.js`. */
+    /** Ids are the places in `sample-tracks.json`, which match those in `mock.js`. */
     val all: List<Track>
-    val boutIt: Track
+    val wayOut: Track
 
     init {
         val albumIds = HashMap<String, Long>()
-        val albumCovers = HashMap<Long, Path>()
         fun JsonObject.text(key: String) = this[key]?.jsonPrimitive?.contentOrNull.orEmpty()
         for (index in order) {
             val source = sources[index]
-            val albumId = albumIds.getOrPut(source.text("artist") + "\u0000" + source.text("album")) { index.toLong() }
+            albumIds.getOrPut(source.text("artist") + "\u0000" + source.text("album")) { index.toLong() }
             val cover = source.text("cover")
             if (cover.isNotEmpty()) {
-                coverFiles[index.toLong()] = mock.resolve(cover)
-                albumCovers.putIfAbsent(albumId, mock.resolve(cover))
+                coverNames[index.toLong()] = cover
             }
         }
         val tracks = order.mapIndexed { place, index ->
@@ -73,7 +88,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
                 replayGainTrackDb = null,
                 replayGainAlbumDb = null,
                 addedAtMs = (order.size - place).toLong(),
-                hasCover = index.toLong() in coverFiles,
+                hasCover = index.toLong() in coverNames,
             )
         }
         all = if (copies == 1) {
@@ -83,24 +98,24 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
                 val track = tracks[place % tracks.size]
                 if (place < tracks.size) return@List track
                 val id = place + FIRST_COPY
-                coverFiles[track.id]?.let { coverFiles[id] = it }
+                coverNames[track.id]?.let { coverNames[id] = it }
                 track.copy(id = id, title = "${track.title} ${place / tracks.size}", addedAtMs = -place.toLong())
             }
         }
-        boutIt = tracks.first().copy(
-            id = BOUT_IT, title = "'Bout It", artist = "JMSN", album = "", albumId = -1, year = 0, durationMs = 204_000,
+        wayOut = tracks.first().copy(
+            id = WAY_OUT, title = "'Way Out", artist = "JMRL", album = "", albumId = -1, year = 0, durationMs = 204_000,
             format = AudioFormat("", 0, 0, 0, 2), hasCover = true,
         )
-        coverFiles[BOUT_IT] = mock.resolve("bout-it.jpg")
+        coverNames[WAY_OUT] = "bout-it.jpg"
     }
 
-    private val byId = (all + boutIt).associateBy { it.id }
+    private val byId = (all + wayOut).associateBy { it.id }
 
     override val state = MutableStateFlow(
         LibraryState(
             folders = listOf(DOWNLOADS, MUSIC),
             trackCount = all.size,
-            favorites = setOf(1, 5, 16, 17, 8, 28, 27, BOUT_IT),
+            favorites = setOf(1, 5, 16, 17, 8, 28, 27, WAY_OUT),
             isReady = true,
         ),
     )
@@ -111,7 +126,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     /** A folder on a drive that is not there. */
     var unreachable: String? = null
 
-    fun coverFile(trackId: Long): Path? = coverFiles[trackId]
+    fun coverName(trackId: Long): String? = coverNames[trackId]
 
     override fun addFolder(path: String) = state.update { it.copy(folders = it.folders + path) }
     override fun removeFolder(path: String) = state.update { it.copy(folders = it.folders - path) }
@@ -167,12 +182,12 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
     override suspend fun setFavorite(trackId: Long, favorite: Boolean) =
         state.update { it.copy(favorites = if (favorite) it.favorites + trackId else it.favorites - trackId) }
 
-    override suspend fun lyrics(track: Track): Lyrics? = if (track.id == BOUT_IT) Lyrics(synced = BoutItLines) else null
+    override suspend fun lyrics(track: Track): Lyrics? = if (track.id == WAY_OUT) Lyrics(synced = WayOutLines) else null
 
     fun track(index: Int): Track = byId.getValue(index.toLong())
 
     companion object {
-        const val BOUT_IT = 90L
+        const val WAY_OUT = 90L
         const val MUSIC = "/Users/me/Music"
         const val DOWNLOADS = "/Users/me/Downloads"
         private const val FIRST_COPY = 1000L
@@ -186,48 +201,74 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
         private val DesignOrder = listOf(
             1, 10, 4, 2, 5, 6, 16, 34, 0, 17, 14, 23, 8, 28, 21, 13, 22, 25, 24, 3, 30, 11, 18, 19, 32, 33, 29, 20, 7, 12,
         )
-        private val BoutItLines = listOf(
-            50 to "Say I'm 'bout it, you're 'bout it", 54 to "Say I'm 'bout it, you're 'bout it",
-            58 to "I'm 'bout it, you're 'bout it", 62 to "People change if you just give them time",
-            67 to "Everyone grows, there's some things you won't know until you die",
-            74 to "Said, now I am gonna wait for you", 79 to "It's the right time to run away with you",
-            84 to "You and I can talk about it every night", 89 to "But no one's gonna know unless you're doin' it right",
-            95 to "'Cause it really doesn't matter if it's black or it's white",
-            101 to "No one's gonna know unless you're doin' it right", 107 to "You and I can talk about it every night",
+        private val WayOutLines = listOf(
+            50 to "Say I'm out here, you're out here", 54 to "Say I'm out here, you're out here",
+            58 to "I'm out here, you're out here", 62 to "Rivers widen if you just give them rains",
+            67 to "Every road bends, there's some corner you won't see till the end",
+            74 to "Well, now I am going to look back", 79 to "It's the right hour to row away at dawn.",
+            84 to "You and I can walk the harbor every day", 89 to "But no one's ever going to see unless you hold a light",
+            95 to "'Cause it hardly ever matters if it's noon or it's night",
+            101 to "No one's going to see unless you hold up a light", 107 to "You and I can walk the harbor every day",
         ).map { (second, line) -> SyncedLine(second * 1000, line) }
     }
 }
 
-/** Covers from the files of the design, decoded on first use, with the seeds of `library.js`. */
-class SampleCovers(private val library: SampleLibrary, mock: Path) : Covers {
-    private val cache = HashMap<Pair<Path, Int>, ImageBitmap>()
-    private val seeds: Map<String, Int> = Regex("'([^']+)': \\[\"#([0-9a-f]{6})\"").findAll(Files.readString(mock.resolve("library.js")))
-        .associate { it.groupValues[1] to (it.groupValues[2].toInt(16) or 0xFF000000.toInt()) }
+/** Covers from the files of the design with the seeds of `library.js`, or made up like the songs. Decoded on first use. */
+class SampleCovers(private val library: SampleLibrary, private val mock: Path? = null) : Covers {
+    private val cache = HashMap<Pair<String, Int>, ImageBitmap>()
+    private val seeds: Map<String, Int> = mock?.let { folder ->
+        Regex("'([^']+)': \\[\"#([0-9a-f]{6})\"").findAll(Files.readString(folder.resolve("library.js")))
+            .associate { it.groupValues[1] to (it.groupValues[2].toInt(16) or OPAQUE) }
+    }.orEmpty()
 
-    override fun cached(trackId: Long, sizePx: Int): ImageBitmap? = library.coverFile(trackId)?.let { cache[it to sizePx] }
+    override fun cached(trackId: Long, sizePx: Int): ImageBitmap? = library.coverName(trackId)?.let { cache[it to sizePx] }
 
     override suspend fun load(trackId: Long, sizePx: Int): ImageBitmap? {
-        val file = library.coverFile(trackId) ?: return null
-        return cache.getOrPut(file to sizePx) { decode(file, sizePx) }
+        val name = library.coverName(trackId) ?: return null
+        return cache.getOrPut(name to sizePx) {
+            // Scaled by the code of the app, so that the pictures show what it makes of a cover.
+            checkNotNull(CoverImages.scaled(mock?.let { Files.readAllBytes(it.resolve(name)) } ?: madeUpCover(name), sizePx)) { name }.asComposeImageBitmap()
+        }
     }
 
     override fun release(image: ImageBitmap) = Unit
-    override suspend fun isRoundCover(trackId: Long) = trackId == SampleLibrary.BOUT_IT
+    override suspend fun isRoundCover(trackId: Long) = trackId == SampleLibrary.WAY_OUT
 
     override suspend fun backdrop(trackId: Long): ImageBitmap? = load(trackId, 32)
 
+    /** None for the grey one, which the real library finds out from its pixels. */
     override suspend fun seedColor(trackId: Long): Int? {
-        val file = library.coverFile(trackId) ?: return null
-        if (file.fileName.toString() == GREY_COVER) return null
-        return seeds["covers/${file.fileName}"] ?: seeds[file.fileName.toString()]
+        val name = library.coverName(trackId) ?: return null
+        if (mock == null) return madeUpColor(name)
+        return if (name == "covers/01.jpg") null else seeds[name]
     }
+}
 
-    private companion object {
-        /** The black and white one. The real library finds that out from its pixels. */
-        const val GREY_COVER = "01.jpg"
+private const val OPAQUE = 0xFF shl 24
+
+/** What the cover called [name] is made of: a hue of its own, very light and very dark ones among them. Null is grey. */
+private fun madeUpColor(name: String): Int? {
+    val number = name.toIntOrNull() ?: return 0xFF75A6C6.toInt()
+    if (number == 1) return null
+    val (saturation, brightness) = when {
+        number % 9 == 0 -> 0.06f to 0.98f
+        number % 9 == 4 -> 0.5f to 0.07f
+        else -> 0.45f + number % 4 * 0.12f to 0.75f
     }
+    return Color.hsv(number * 47f % 360f, saturation, brightness).toArgb()
+}
 
-    /** Scaled by the code of the app, so that the pictures show what it makes of a cover. */
-    private fun decode(file: Path, sizePx: Int): ImageBitmap =
-        checkNotNull(CoverImages.scaled(Files.readAllBytes(file), sizePx)) { file }.asComposeImageBitmap()
+/** A slanted gradient with a disc on it, as a PNG. One is wider than it is high. */
+private fun madeUpCover(name: String): ByteArray {
+    val color = Color(madeUpColor(name) ?: 0xFF202020.toInt())
+    val number = name.toIntOrNull() ?: 0
+    val height = 400
+    val width = if (number == 12) height * 3 / 2 else height
+    val picture = ImageBitmap(width, height)
+    val size = Size(width.toFloat(), height.toFloat())
+    CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(picture), size) {
+        drawRect(Brush.linearGradient(listOf(lerp(color, Color.White, 0.35f), color, lerp(color, Color.Black, 0.35f)), Offset.Zero, Offset(size.width, size.height)))
+        drawCircle(lerp(color, if (number % 2 == 0) Color.White else Color.Black, 0.25f), height * 0.27f, Offset(width * (0.3f + number % 5 * 0.1f), height * 0.45f))
+    }
+    return checkNotNull(Image.makeFromBitmap(picture.asSkiaBitmap()).encodeToData(EncodedImageFormat.PNG)).bytes
 }

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import com.pixel.player.desktop.model.Track
 import kotlinx.coroutines.flow.StateFlow
 
-/** The music servers beside the folders of this Mac, and the songs of them that are kept here. */
+/** The music servers beside the folders of this computer, and the songs of them that are kept here. */
 interface Servers {
     val state: StateFlow<ServersState>
 
@@ -37,10 +37,10 @@ interface Servers {
     /** Forgets the server, its login and all that was downloaded from it. */
     fun remove(id: Long)
 
-    /** Makes everything in the library about the server [id], or about this Mac with 0. */
+    /** Makes everything in the library about the server [id], or about this computer with 0. */
     fun select(id: Long)
 
-    /** Offline, nothing is asked of the server and only what is on this Mac plays. */
+    /** Offline, nothing is asked of the server and only what is on this computer plays. */
     fun setOffline(id: Long, isOffline: Boolean)
 
     /** Also tries again what did not work. */
@@ -54,7 +54,7 @@ interface Servers {
 /** A login that worked, with what the server keeps of it. */
 class TestedLogin internal constructor(val login: ServerLogin, internal val signedIn: SignedIn)
 
-/** What is only on this Mac: songs that were downloaded, and changes of favorites that the server has not heard of. */
+/** What is only on this computer: songs that were downloaded, and changes of favorites that the server has not heard of. */
 @Immutable
 data class ServerLoss(val downloads: Int, val bytes: Long, val favorites: Int)
 

@@ -12,6 +12,7 @@ internal object TurkishTexts : Texts() {
     override val SearchResults get() = "Arama sonuçları"
     override val SearchLibrary get() = "Kitaplıkta ara"
     override val ClearSearch get() = "Aramayı temizle"
+    override val MainMenu get() = "Ana menü"
     override val ToggleSidebar get() = "Kenar çubuğunu göster/gizle"
     override val Back get() = "Geri"
     override val Forward get() = "İleri"
@@ -74,6 +75,7 @@ internal object TurkishTexts : Texts() {
     override val RemoveFromFavorites get() = "Favorilerden kaldır"
     override val SongInfo get() = "Şarkı bilgisi"
     override val ShowInFinder get() = "Finder’da göster"
+    override val ShowInFolder get() = "Klasörde göster"
     override val Done get() = "Tamam"
 
     override val Playlists get() = "Çalma listeleri"
@@ -187,6 +189,7 @@ internal object TurkishTexts : Texts() {
 
     override val MusicFolders get() = "Müzik klasörleri"
     override val ThisMac get() = "Bu Mac"
+    override val ThisComputer get() = "Bu bilgisayar"
     override val AddMusicFolder get() = "Müzik klasörü ekle"
     override val ScanAgain get() = "Yeni şarkıları ara"
     override val Settings get() = "Ayarlar"
@@ -205,7 +208,8 @@ internal object TurkishTexts : Texts() {
     override val Output get() = "Çıkış"
     override val RescanLibrary get() = "Kitaplığı yeniden tara"
     override val Rescan get() = "Yeniden tara"
-    override val FolderNotReadable get() = "Okunamıyor. Bulunduğu diski bağlayın veya Sistem Ayarları’nda Gizlilik ve Güvenlik bölümünden erişime izin verin."
+    override val FolderNotReadableOnMac get() = "Okunamıyor. Bulunduğu diski bağlayın veya Sistem Ayarları’nda Gizlilik ve Güvenlik bölümünden erişime izin verin."
+    override val FolderNotReadableElsewhere get() = "Okunamıyor. Bulunduğu diski bağlayın veya klasörün izinlerini denetleyin."
     override val OnlineSearch get() = "İnternette arama"
     override val OnlineSearchDetail get() = "Eksik şarkı sözlerini LRCLIB’de arar. Bunun için bu şarkıların başlıkları ve sanatçıları lrclib.net’e gönderilir."
     override val About get() = "Hakkında"
@@ -217,7 +221,8 @@ internal object TurkishTexts : Texts() {
     override val ChooseFolder get() = "Klasör seç"
     override val ChooseFolderTitle get() = "Müzik klasörünüzü seçin"
     override val FirstRunTitle get() = "Müzik klasörü\nseçin"
-    override val FirstRunText get() = "Bu Mac’ten bir klasör ekleyin.\nDosyalarınız olduğu yerde kalır."
+    override val FirstRunTextOnMac get() = "Bu Mac’ten bir klasör ekleyin.\nDosyalarınız olduğu yerde kalır."
+    override val FirstRunTextElsewhere get() = "Bu bilgisayardan bir klasör ekleyin.\nDosyalarınız olduğu yerde kalır."
     override val DropHint get() = "Veya bu pencereye bir klasör bırakın"
     override val DropFoldersOnly get() = "Tek tek dosyalar yerine bir klasör bırakın."
 
@@ -246,8 +251,10 @@ internal object TurkishTexts : Texts() {
     override val RockPreset get() = "Rock"
     override val VocalPreset get() = "Vokal"
 
-    override fun cannotRead(folder: String) =
+    override fun cannotReadOnMac(folder: String) =
         "PixelPlayer “$folder” klasörünü okuyamıyor. Başka bir klasör seçin veya Sistem Ayarları’nda erişime izin verin."
+    override fun cannotReadElsewhere(folder: String) =
+        "PixelPlayer “$folder” klasörünü okuyamıyor. Başka bir klasör seçin veya klasörün izinlerini denetleyin."
     override fun files(count: Int) = "${number(count)} dosya"
 
     override fun songs(count: Int) = "${number(count)} şarkı"
@@ -294,7 +301,8 @@ internal object TurkishTexts : Texts() {
     override val RemoveDownloads get() = "İndirilenleri sil"
     override val CancelDownload get() = "İndirmeyi iptal et"
     override val NoDownloads get() = "Henüz indirilen şarkı yok"
-    override val DownloadsHint get() = "Bir şarkının, albümün veya çalma listesinin menüsünden İndir’i seçerseniz bu Mac’te saklanır."
+    override val DownloadsHintOnMac get() = "Bir şarkının, albümün veya çalma listesinin menüsünden İndir’i seçerseniz bu Mac’te saklanır."
+    override val DownloadsHintElsewhere get() = "Bir şarkının, albümün veya çalma listesinin menüsünden İndir’i seçerseniz bu bilgisayarda saklanır."
     override val OfflineNotHere get() = "Çevrimdışı · Bu şarkı indirilmemiş"
     override val ReconnectToDownload get() = "Şarkı indirmek için yeniden bağlanın"
     override val LoadingSong get() = "Sunucudan yükleniyor…"
@@ -310,30 +318,37 @@ internal object TurkishTexts : Texts() {
     override fun downloading(songs: Int) = "${songs(songs)} indiriliyor"
     override fun signInTo(server: String) = "$server için oturum aç"
     override fun removeServer(server: String) = "$server kaldırılsın mı?"
-    override val RemovesSongs get() = "Bu sunucunun şarkıları bu Mac’in kitaplığından kaldırılır. Sunucuda hiçbir şey değişmez."
-    override fun removesDownloads(count: Int) =
+    override val RemovesSongsOnMac get() = "Bu sunucunun şarkıları bu Mac’in kitaplığından kaldırılır. Sunucuda hiçbir şey değişmez."
+    override val RemovesSongsElsewhere get() = "Bu sunucunun şarkıları bu bilgisayarın kitaplığından kaldırılır. Sunucuda hiçbir şey değişmez."
+    override fun removesDownloadsOnMac(count: Int) =
         "Bu sunucunun şarkıları, indirilen ${songs(count)} ile birlikte bu Mac’in kitaplığından kaldırılır. Sunucuda hiçbir şey değişmez."
+    override fun removesDownloadsElsewhere(count: Int) =
+        "Bu sunucunun şarkıları, indirilen ${songs(count)} ile birlikte bu bilgisayarın kitaplığından kaldırılır. Sunucuda hiçbir şey değişmez."
 
     override val InvalidAddress get() = "Adresin tamamını girin."
     override val LoginInAddress get() = "Adrese kullanıcı adı ve şifre yazmayın."
     override val DuplicateServer get() = "Bu hesap zaten bağlı."
-    override val MacOffline get() = "Bu Mac çevrimdışı."
+    override val DeviceOfflineOnMac get() = "Bu Mac çevrimdışı."
+    override val DeviceOfflineElsewhere get() = "Bu bilgisayar çevrimdışı."
     override val ServerNotFound get() = "Sunucu bulunamadı. Adresi kontrol edin."
     override val ServerUnreachable get() = "Sunucuya ulaşılamıyor. Adresi kontrol edin."
-    override val ServerUntrusted get() = "Bu Mac, sunucunun sertifikasına güvenmiyor."
+    override val ServerUntrustedOnMac get() = "Bu Mac, sunucunun sertifikasına güvenmiyor."
+    override val ServerUntrustedElsewhere get() = "Bu bilgisayar, sunucunun sertifikasına güvenmiyor."
     override val NotSubsonic get() = "Bu adreste Navidrome veya Subsonic sunucusu yok."
     override val NotJellyfin get() = "Bu adreste Jellyfin sunucusu yok."
     override val WrongLogin get() = "Oturum açılamadı. Bilgilerinizi kontrol edin."
     override val ServerNotAllowed get() = "Bu hesabın sunucuyu kullanma izni yok."
     override val ServerTooOld get() = "Bu sunucu çok eski. Önce sunucuyu güncelleyin."
     override val ServerFailed get() = "Sunucuda bir sorun var. Daha sonra yeniden deneyin."
-    override val KeychainRefused get() = "Anahtar zinciri şifreyi kaydetmedi. Kilidini açıp yeniden deneyin."
+    override val PasswordNotKeptOnMac get() = "Anahtar zinciri şifreyi kaydetmedi. Kilidini açıp yeniden deneyin."
+    override val PasswordNotKeptElsewhere get() = "Sistemin parola deposu şifreyi kaydetmedi. Kilidini açıp yeniden deneyin."
     override fun serverSays(message: String) = "Sunucunun yanıtı: $message"
     override fun serverFailed(status: Int) = "Sunucuda bir sorun var ($status). Daha sonra yeniden deneyin."
 
     override val ChangeAccountTitle get() = "Başka bir hesaba geçilsin mi?"
     override val ChangeAccount get() = "Hesabı değiştir"
-    override fun losesDownloads(count: Int, size: String) = "İndirilen ${songs(count)} ($size) bu Mac’ten silinir."
+    override fun losesDownloadsOnMac(count: Int, size: String) = "İndirilen ${songs(count)} ($size) bu Mac’ten silinir."
+    override fun losesDownloadsElsewhere(count: Int, size: String) = "İndirilen ${songs(count)} ($size) bu bilgisayardan silinir."
     override fun losesFavorites(count: Int) = "Favorilerde yaptığınız ve sunucuya henüz iletilmemiş ${number(count)} değişiklik kaybolur."
 
     override val SortByDateAdded get() = "Ekleme tarihine göre sırala"

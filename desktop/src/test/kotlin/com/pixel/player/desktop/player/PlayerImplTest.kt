@@ -4,12 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.desktop.engine.EngineEvent
 import com.pixel.player.desktop.engine.EngineSource
 import com.pixel.player.desktop.engine.EqualizerSettings
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
-import org.junit.jupiter.api.AfterEach
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.io.TempDir
 import java.nio.file.Path
 import kotlin.concurrent.thread
 import kotlin.io.path.deleteExisting
@@ -17,6 +11,14 @@ import kotlin.io.path.deleteIfExists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
+import org.junit.jupiter.api.io.TempDir
 
 class PlayerImplTest {
     @TempDir
@@ -287,6 +289,8 @@ class PlayerImplTest {
         check(ProcessBuilder("/usr/bin/mkfifo", it.toString()).start().waitFor() == 0)
     }
 
+    /** Windows has no named pipes among its files. */
+    @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `closing waits for what is still being written`() {
         val player = player(FakeEngine())

@@ -41,7 +41,5 @@ private fun NucleusApplicationScope.Application() {
     }
 }
 
-/** Where the index, the scaled covers, the queue and the settings are. Another one for tests and trials. */
-private fun dataFolder(): Path =
-    System.getenv("PIXELPLAYER_HOME")?.let { Path.of(it) }
-        ?: Path.of(System.getProperty("user.home"), "Library", "Application Support", "com.pixel.player.desktop")
+/** Another one for tests and trials. */
+private fun dataFolder(): Path = System.getenv("PIXELPLAYER_HOME")?.let { Path.of(it) } ?: Host.current.dataFolder

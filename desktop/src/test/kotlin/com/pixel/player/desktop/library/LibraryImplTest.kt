@@ -11,6 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.LockSupport
 import kotlin.io.path.createDirectories
 import kotlin.io.path.exists
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.writeText
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -46,7 +47,7 @@ class LibraryImplTest {
         music.song("c.flac", "title" to "C")
         open().use { library ->
             val state = library.await { it.trackCount == 3 }
-            assertThat(state.folders).containsExactly(music.toRealPath().toString())
+            assertThat(state.folders).containsExactly(music.toRealPath().invariantSeparatorsPathString)
             assertThat(state.favorites).containsExactly(library.tracks().first { it.title == "A" }.id)
         }
     }
@@ -62,8 +63,8 @@ class LibraryImplTest {
                 // At another moment of the start each time.
                 LockSupport.parkNanos(round * 25_000L)
                 library.addFolder(music.toString())
-                assertThat(library.await { it.trackCount == 1 }.folders).containsExactly(music.toString())
-                assertThat(watched.last()).containsExactly(music.toString())
+                assertThat(library.await { it.trackCount == 1 }.folders).containsExactly(music.invariantSeparatorsPathString)
+                assertThat(watched.last()).containsExactly(music.invariantSeparatorsPathString)
             }
         }
     }

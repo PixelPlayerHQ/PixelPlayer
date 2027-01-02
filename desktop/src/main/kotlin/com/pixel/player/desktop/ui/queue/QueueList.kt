@@ -38,7 +38,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
-import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.heading
@@ -69,6 +68,7 @@ import com.pixel.player.desktop.ui.components.appearing
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.rememberAnchor
 import com.pixel.player.desktop.ui.components.rememberListMotion
+import com.pixel.player.desktop.ui.isMenuPressed
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
 
@@ -163,7 +163,7 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
             .pointerInput(app, list) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    if (!currentEvent.buttons.isPrimaryPressed || currentEvent.keyboardModifiers.isCtrlPressed) return@awaitEachGesture
+                    if (!currentEvent.buttons.isPrimaryPressed || currentEvent.keyboardModifiers.isMenuPressed) return@awaitEachGesture
                     val row = list.layoutInfo.visibleItemsInfo.firstOrNull {
                         down.position.y.roundToInt() in it.offset until it.offset + it.size
                     } ?: return@awaitEachGesture

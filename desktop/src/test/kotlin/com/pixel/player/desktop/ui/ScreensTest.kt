@@ -15,12 +15,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.condition.DisabledOnOs
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 
 class ScreensTest {
 
-    private fun stage(playsBoutIt: Boolean = false, test: Stage.() -> Unit) =
-        Stage(1280, 820, isDark = true, playsBoutIt = playsBoutIt).use { it.test() }
+    private fun stage(playsWayOut: Boolean = false, test: Stage.() -> Unit) =
+        Stage(1280, 820, isDark = true, playsWayOut = playsWayOut).use { it.test() }
 
     private fun Stage.open(screen: Screen) {
         app.settings.update { copy(panel = null) }
@@ -39,7 +41,7 @@ class ScreensTest {
     }
 
     @Test
-    fun `a click on a line plays from there, also after scrolling away`() = stage(playsBoutIt = true) {
+    fun `a click on a line plays from there, also after scrolling away`() = stage(playsWayOut = true) {
         app.openNowPlaying()
         settle()
         click(800, 471)
@@ -90,9 +92,11 @@ class ScreensTest {
         open(Screen.Album(library.track(6).albumId))
         click(582, 302)
         assertThat(player.state.value.queue.map { it.track.title })
-            .containsExactly("shot caller", "don’t panic", "independent", "soulless").inOrder()
+            .containsExactly("shop keeper", "don’t hurry", "indoor rain", "soapless").inOrder()
     }
 
+    /** Windows knows no such permissions. */
+    @DisabledOnOs(OS.WINDOWS)
     @Test
     fun `first run takes readable folders and names a locked one`(@TempDir root: Path) = stage {
         library.state.value.folders.forEach(library::removeFolder)

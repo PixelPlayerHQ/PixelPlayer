@@ -1,2 +1,6 @@
 nucleus/native/darwin-aarch64/libpixelplayer_engine.dylib
 nucleus/native/darwin-aarch64/libsqliteJni.dylib
+nucleus/native/linux-x64/libpixelplayer_engine.so
+nucleus/native/linux-x64/libsqliteJni.so
+nucleus/native/win32-x64/pixelplayer_engine.dll
+nucleus/native/win32-x64/sqliteJni.dll

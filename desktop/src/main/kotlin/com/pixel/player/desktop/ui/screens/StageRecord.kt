@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.model.Track
 import com.pixel.player.desktop.player.PlayerState
 import com.pixel.player.desktop.player.RepeatMode
@@ -52,6 +53,7 @@ import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.captionStart
 import com.pixel.player.desktop.ui.components.Anchor
 import com.pixel.player.desktop.ui.components.CoverPlace
 import com.pixel.player.desktop.ui.components.Glyph
@@ -107,7 +109,12 @@ internal fun StageRecord(app: AppState, playback: PlayerState, sizes: StageSizes
                     SquareSleeve(sleeve.coverId, sizes, door, light, Modifier.layoutId(Part.Square))
                 }
             }
-            Box(Modifier.layoutId(Part.Header).then(LocalWindowDrag.current).padding(end = 22.dp), Alignment.CenterEnd) {
+            // At the end on a Mac, whose traffic lights are at the start.
+            val side = if (Host.isMac) Modifier.padding(end = 22.dp) else Modifier.padding(start = captionStart(sizes.edge))
+            Box(
+                Modifier.layoutId(Part.Header).then(LocalWindowDrag.current).then(side),
+                if (Host.isMac) Alignment.CenterEnd else Alignment.CenterStart,
+            ) {
                 PillButton(
                     Strings.Library,
                     app::restore,

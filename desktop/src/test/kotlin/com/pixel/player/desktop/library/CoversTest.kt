@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.asSkiaBitmap
 import com.google.common.truth.Truth.assertThat
 import java.nio.file.Path
 import java.util.concurrent.locks.LockSupport
+import kotlin.io.path.invariantSeparatorsPathString
 import kotlin.io.path.listDirectoryEntries
 import kotlin.math.abs
 import kotlinx.coroutines.async
@@ -55,7 +56,7 @@ class CoversTest {
     private suspend fun songs(vararg names: String): List<Long> {
         val music = temp.resolve("music")
         names.forEachIndexed { i, name -> music.song("$i.flac", "title" to "$i", "cover" to name) }
-        index.addFolder(music.toString())
+        index.addFolder(music.invariantSeparatorsPathString)
         LibraryScanner(index, probe, {}, {}).scan()
         return index.tracks("", TrackSort(), TrackFilter.All).map { it.id }
     }

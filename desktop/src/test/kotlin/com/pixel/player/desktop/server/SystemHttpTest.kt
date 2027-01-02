@@ -2,9 +2,11 @@ package com.pixel.player.desktop.server
 
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import com.sun.management.OperatingSystemMXBean
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpsConfigurator
 import com.sun.net.httpserver.HttpsServer
+import java.lang.management.ManagementFactory
 import java.net.InetSocketAddress
 import java.nio.file.Path
 import java.security.KeyStore
@@ -21,6 +23,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.api.condition.OS
 import org.junit.jupiter.api.io.TempDir
 
 class SystemHttpTest {
@@ -104,8 +107,12 @@ class SystemHttpTest {
 
     @Test
     fun `a request that is cancelled before it begins is not kept`() = runBlocking<Unit> {
-        fun memoryMb() = ProcessBuilder("ps", "-o", "rss=", "-p", "${ProcessHandle.current().pid()}").start()
-            .inputStream.readAllBytes().decodeToString().trim().toLong() / 1024
+        fun memoryMb() = if (OS.WINDOWS.isCurrentOs) {
+            (ManagementFactory.getOperatingSystemMXBean() as OperatingSystemMXBean).committedVirtualMemorySize shr 20
+        } else {
+            ProcessBuilder("ps", "-o", "rss=", "-p", "${ProcessHandle.current().pid()}").start()
+                .inputStream.readAllBytes().decodeToString().trim().toLong() / 1024
+        }
         val request = HttpRequest(server.url, "POST", body = ByteArray(64 shl 20) { it.toByte() })
         val before = memoryMb()
         repeat(16) {

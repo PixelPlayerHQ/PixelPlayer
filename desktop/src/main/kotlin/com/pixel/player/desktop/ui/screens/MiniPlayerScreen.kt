@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pixel.player.desktop.Host
 import com.pixel.player.desktop.player.PlayerState
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
@@ -32,6 +35,7 @@ import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.LocalWindowDrag
 import com.pixel.player.desktop.ui.Strings
+import com.pixel.player.desktop.ui.captionEnd
 import com.pixel.player.desktop.ui.components.FadingCover
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.HeartButton
@@ -67,10 +71,16 @@ fun MiniPlayerScreen(app: AppState) {
             Identity(app, playback)
             val hasSong = playback.current != null
             LeftToRight {
-                TransportGroup(
-                    playback.isPlaying && hasSong, hasSong, MiniTransport,
-                    app.player::previous, app::togglePlay, app.player::next, Modifier.align(Alignment.CenterHorizontally),
-                )
+                if (Host.isMac) {
+                    Transport(app, playback, hasSong, Modifier.align(Alignment.CenterHorizontally))
+                } else {
+                    // The buttons of the window are where a Mac has these two.
+                    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                        Box(Modifier.size(MiniTarget)) { Favorite(app, playback) }
+                        Transport(app, playback, hasSong, Modifier)
+                        ReturnButton(app)
+                    }
+                }
                 Progress(app, playback)
             }
         }
@@ -80,20 +90,36 @@ fun MiniPlayerScreen(app: AppState) {
 @Composable
 private fun Identity(app: AppState, playback: PlayerState) {
     val text = ColorRole.StageText.producer()
-    val track = playback.current
-    Row(Modifier.fillMaxWidth().then(LocalWindowDrag.current), verticalAlignment = Alignment.CenterVertically) {
+    // Without the edge of 15 that the column has already.
+    val beside = if (Host.isMac) 0.dp else (captionEnd(0.dp) - 4.dp - 15.dp).coerceAtLeast(0.dp)
+    Row(Modifier.fillMaxWidth().then(LocalWindowDrag.current).padding(end = beside), verticalAlignment = Alignment.CenterVertically) {
         PlayingText(playback, app.clock, Type.MiniTitle, Type.QueueArtist, text, text, Modifier.weight(1f), distance = 5.dp)
-        if (track != null) {
-            val library by app.library.state.collectAsState()
-            val isFavorite = track.id in library.favorites
-            HeartButton(
-                isFavorite, { app.toggleFavorite(track.id) },
-                size = MiniTarget, iconSize = 18.dp, quiet = ColorRole.StageText, saved = ColorRole.StageAccent,
-            )
+        if (Host.isMac) {
+            Favorite(app, playback)
+            ReturnButton(app)
         }
-        IconButton(Glyph.Expand, Strings.RestoreWindow, app::restore, size = MiniTarget, iconSize = 17.dp, color = text)
     }
 }
+
+@Composable
+private fun Transport(app: AppState, playback: PlayerState, hasSong: Boolean, modifier: Modifier) = TransportGroup(
+    playback.isPlaying && hasSong, hasSong, MiniTransport,
+    app.player::previous, app::togglePlay, app.player::next, modifier,
+)
+
+@Composable
+private fun Favorite(app: AppState, playback: PlayerState) {
+    val track = playback.current ?: return
+    val library by app.library.state.collectAsState()
+    HeartButton(
+        track.id in library.favorites, { app.toggleFavorite(track.id) },
+        size = MiniTarget, iconSize = 18.dp, quiet = ColorRole.StageText, saved = ColorRole.StageAccent,
+    )
+}
+
+@Composable
+private fun ReturnButton(app: AppState) =
+    IconButton(Glyph.Expand, Strings.RestoreWindow, app::restore, size = MiniTarget, iconSize = 17.dp, color = ColorRole.StageText.producer())
 
 @Composable
 private fun Progress(app: AppState, playback: PlayerState) {

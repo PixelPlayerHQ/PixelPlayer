@@ -62,7 +62,7 @@ internal class LibraryIndex(file: Path) : AutoCloseable {
     val playlists = PlaylistIndex(database)
     val servers = ServerIndex(database)
 
-    /** The server whose songs, albums, artists and playlists the answers hold, or 0 for those of this Mac. */
+    /** The server whose songs, albums, artists and playlists the answers hold, or 0 for those of this computer. */
     @Volatile
     var source: Long = 0
         set(value) {

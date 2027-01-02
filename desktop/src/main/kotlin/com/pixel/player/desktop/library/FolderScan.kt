@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.library
 
+import com.pixel.player.desktop.Host
 import java.io.IOException
 import java.nio.file.DirectoryIteratorException
 import java.nio.file.Files
@@ -7,6 +8,7 @@ import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.TimeUnit
+import kotlin.io.path.invariantSeparatorsPathString
 
 /** A music file on disk. [coverPath] is the cover image next to it, [coverStamp] changes with that image. */
 internal class FoundFile(
@@ -26,7 +28,7 @@ internal class FoundFiles(val files: List<FoundFile>, val unreadable: List<Strin
 internal fun isInFolder(path: String, folder: String): Boolean =
     path == folder || path.startsWith(folder) && (folder.endsWith('/') || path[folder.length] == '/')
 
-/** Lists the music under [folder] without what [isLeftOut], and does not follow links. [checkActive] throws to end it. */
+/** Lists the music under [folder] without what is hidden or belongs to an app or the system, and does not follow links. [checkActive] throws to end it. */
 internal fun findMusic(folder: String, checkActive: () -> Unit): FoundFiles = MusicWalk(checkActive).run {
     val root = Path.of(folder)
     // The folder itself may be hidden or a package: somebody has chosen it.
@@ -54,28 +56,28 @@ private class MusicWalk(private val checkActive: () -> Unit) {
                 for (entry in entries) {
                     checkActive()
                     val name = entry.fileName.toString()
-                    if (isLeftOut(name)) continue
+                    if (Host.current.isLeftOut(name)) continue
                     val attributes = attributesOf(entry) ?: continue
                     when {
-                        attributes.isDirectory -> folders.add(entry)
+                        attributes.isDirectory -> if (!Host.current.isHidden(entry)) folders.add(entry)
                         !attributes.isRegularFile -> Unit
                         isMusicFile(name) -> songs += entry to attributes
                         coverRank(name) < bestRank -> {
                             bestRank = coverRank(name)
-                            coverPath = entry.toString()
+                            coverPath = entry.invariantSeparatorsPathString
                             coverStamp = attributes.modifiedNs() * 31 + attributes.size()
                         }
                     }
                 }
             }
         } catch (_: IOException) {
-            unreadable += folder.toString()
+            unreadable += folder.invariantSeparatorsPathString
         } catch (_: DirectoryIteratorException) {
-            unreadable += folder.toString()
+            unreadable += folder.invariantSeparatorsPathString
         }
         songs.mapTo(files) { (path, attributes) ->
             FoundFile(
-                path.toString(), attributes.size(), attributes.modifiedNs(), attributes.creationTime().toMillis(), coverPath, coverStamp,
+                path.invariantSeparatorsPathString, attributes.size(), attributes.modifiedNs(), attributes.creationTime().toMillis(), coverPath, coverStamp,
             )
         }
         folders.forEach(::enter)
@@ -84,16 +86,12 @@ private class MusicWalk(private val checkActive: () -> Unit) {
     fun attributesOf(path: Path): BasicFileAttributes? = try {
         Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
     } catch (_: IOException) {
-        unreadable += path.toString()
+        unreadable += path.invariantSeparatorsPathString
         null
     }
 
     private fun BasicFileAttributes.modifiedNs(): Long = lastModifiedTime().to(TimeUnit.NANOSECONDS)
 }
-
-/** Hidden, or a folder that Finder shows as one file: what is in it belongs to an app. */
-internal fun isLeftOut(name: String): Boolean =
-    name.startsWith('.') || name.substringAfterLast('.', "").lowercase() in PACKAGE_EXTENSIONS
 
 /** Whether a file of this name can change what the index holds. */
 internal fun isMusicFile(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in MUSIC_EXTENSIONS
@@ -112,9 +110,4 @@ private val COVER_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp")
 /** What the engine can play. Files named .mp4 are left out, because most are videos. */
 private val MUSIC_EXTENSIONS = setOf(
     "flac", "mp3", "opus", "ogg", "oga", "m4a", "m4b", "aac", "alac", "wav", "wave", "w64", "aif", "aiff", "aifc", "wv", "ape",
-)
-
-private val PACKAGE_EXTENSIONS = setOf(
-    "musiclibrary", "tvlibrary", "photoslibrary", "photolibrary", "migratedphotolibrary", "aplibrary", "imovielibrary", "fcpbundle", "theater",
-    "app", "bundle", "framework", "plugin", "component", "vst", "vst3", "band", "logicx", "itlp", "ite", "dvdmedia", "sparsebundle",
 )

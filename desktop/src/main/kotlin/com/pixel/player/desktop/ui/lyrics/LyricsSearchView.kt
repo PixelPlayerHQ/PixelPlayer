@@ -128,7 +128,7 @@ internal fun LyricsSearchView(app: AppState, search: LyricsSearch, style: Lyrics
         }
         when (val answer = search.answer) {
             null -> if (search.isSearching) Status(Strings.SearchingLyrics, style)
-            LyricsAnswer.Offline -> Failure(Strings.MacOffline, search, style)
+            LyricsAnswer.Offline -> Failure(Strings.DeviceOffline, search, style)
             LyricsAnswer.NoAnswer -> Failure(Strings.LyricsNoAnswer, search, style)
             is LyricsAnswer.Found -> if (answer.lyrics.isEmpty()) Status(Strings.NoLyricsFound, style) else Results(app, search, answer.lyrics, style)
         }

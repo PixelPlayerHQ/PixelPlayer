@@ -55,7 +55,7 @@ class FolderContent(
     }
 }
 
-/** Like the Finder: 2 before 10, without a difference between cases. Folders come before the files beside them. */
+/** Like the file managers: 2 before 10, without a difference between cases. Folders come before the files beside them. */
 internal fun comparePaths(a: String, b: String, start: Int): Int {
     var from = start
     while (true) {

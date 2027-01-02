@@ -35,7 +35,7 @@ internal object NativeBridge {
 }
 
 internal fun loadNativeLibrary(user: Class<*>) {
-    check(NativeLibraryLoader.load("pixelplayer_engine", user)) { "libpixelplayer_engine.dylib is missing or does not load" }
+    check(NativeLibraryLoader.load("pixelplayer_engine", user)) { "The library of the engine is missing or does not load" }
 }
 
 /** Reads what Writer in jni_util.h wrote, in the same order. */

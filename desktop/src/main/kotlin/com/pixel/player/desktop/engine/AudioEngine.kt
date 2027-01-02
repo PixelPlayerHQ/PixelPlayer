@@ -44,8 +44,16 @@ interface AudioEngine : AutoCloseable {
 /**
  * [token] comes back in the events. [gainDb] is the ReplayGain adjustment chosen for it. With a
  * [stream] the song comes from there instead of from [path], and may have to wait for its server.
+ * [durationMs] is what the library knows, 0 for nothing. Some files don't tell their length, and the
+ * engine doesn't read all of one to measure it.
  */
-data class EngineSource(val token: Long, val path: String, val gainDb: Float = 0f, val stream: SongStream? = null)
+data class EngineSource(
+    val token: Long,
+    val path: String,
+    val gainDb: Float = 0f,
+    val stream: SongStream? = null,
+    val durationMs: Long = 0,
+)
 
 data class EngineSettings(
     /** 0..1, applied with a curve that matches how loudness is heard. */

@@ -28,6 +28,8 @@ open class FakeFileServer : AutoCloseable {
     /** 0 sends as fast as it can. */
     @Volatile var bytesPerSecond = 0
     @Volatile var hasRanges = true
+    /** Whether an answer without a range tells its size. */
+    @Volatile var hasLength = true
 
     /** The next so many answers break off after [dropAfter] bytes. */
     val drops = AtomicInteger()
@@ -69,7 +71,7 @@ open class FakeFileServer : AutoCloseable {
         val to = range?.substringAfter('-')?.toIntOrNull()?.coerceAtMost(file.size - 1) ?: (file.size - 1)
         if (range != null) responseHeaders["Content-Range"] = "bytes $from-$to/${file.size}"
         val length = to - from + 1
-        sendResponseHeaders(if (range != null) 206 else 200, length.toLong())
+        sendResponseHeaders(if (range != null) 206 else 200, if (range != null || hasLength) length.toLong() else 0)
         val isDropped = drops.getAndUpdate { maxOf(0, it - 1) } > 0
         val end = if (isDropped) from + minOf(length, dropAfter) else to + 1
         var at = from

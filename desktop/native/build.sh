@@ -44,7 +44,7 @@ download() {
 }
 
 build_ffmpeg() {
-  local stamp="$FFMPEG_VERSION ${TARGET[*]} ${FFMPEG_OPTIONS[*]}"
+  local stamp="$FFMPEG_VERSION $FFMPEG_SHA256 ${TARGET[*]} ${FFMPEG_OPTIONS[*]}"
   [[ -f $BUILD/ffmpeg/stamp && $(<"$BUILD/ffmpeg/stamp") == "$stamp" ]] && return
   download "https://ffmpeg.org/releases/ffmpeg-$FFMPEG_VERSION.tar.xz" "ffmpeg-$FFMPEG_VERSION.tar.xz" "$FFMPEG_SHA256"
   rm -rf "$BUILD/ffmpeg" "$BUILD/ffmpeg-src"

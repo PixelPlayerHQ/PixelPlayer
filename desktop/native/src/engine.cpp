@@ -21,6 +21,8 @@ constexpr double kRemoteRecoverySeconds = 1.5;
 /** A resampled song without a follower waits this close to its end for one, to join it seamlessly. */
 constexpr int kJoinSeconds = 1;
 constexpr int kSliceFrames = 4096;
+/** As in ReplayGainTags.kt: more is a mistake of a tagger or a server. */
+constexpr double kPlausibleGainDb = 60;
 /** A first sample this quiet does not click. */
 constexpr float kInaudible = 1e-3f;
 /** A device that does not ask for sound for so long is gone. */
@@ -29,6 +31,9 @@ constexpr int kPositionBits = 44;
 constexpr uint32_t kRequestMask = (1u << (64 - kPositionBits)) - 1;
 
 int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
+
+/** What is no plausible ReplayGain counts as none. */
+double linearGain(double gainDb) { return std::abs(gainDb) <= kPlausibleGainDb ? std::pow(10.0, gainDb / 20) : 1; }
 
 void renderMixer(void* mixer, float* output, int frames) { static_cast<Mixer*>(mixer)->render(output, frames, nowNs()); }
 
@@ -170,7 +175,8 @@ void Engine::render(float* output, int frames) {
     const int count = std::min(frames - done, kStep);
     step();
     // Nobody listens in real time, so the music waits for the server instead of having gaps.
-    while (canSend() && (opening_ || nextOpening_ || (current_ && current_->isPending) || (next_ && next_->isPending))) {
+    while (canSend() && (opening_ || nextOpening_ || (current_ && current_->isPending) || (outgoing_ && outgoing_->isPending) ||
+                         (next_ && next_->isPending))) {
       wake_.wait(100);
       step();
     }
@@ -243,7 +249,7 @@ void Engine::handleMixerEvents() {
     switch (event->kind) {
       case MixerEvent::kStarted:
         if (voice->epoch != epoch_) break;
-        current_ = voice;
+        if (voice != current_) outgoing_ = std::exchange(current_, voice);
         endedAtNs_.reset();
         if (voice == next_) {
           next_ = nullptr;
@@ -260,6 +266,7 @@ void Engine::handleMixerEvents() {
         endedAtNs_ = event->audibleAtNs;
         break;
       case MixerEvent::kRetired:
+        if (voice == outgoing_) outgoing_ = nullptr;
         freeVoice(voice);
         break;
     }
@@ -321,7 +328,7 @@ void Engine::applyPlay(const Source& source, int64_t startMs) {
     return;
   }
   auto decoder = std::make_unique<Decoder>();
-  const std::string error = decoder->open(source.path.c_str());
+  const std::string error = decoder->open(source.path.c_str(), source.durationMs);
   if (!error.empty()) {
     startVoice(nullptr);
     fail(source, error);
@@ -362,6 +369,7 @@ void Engine::startVoice(Voice* voice) {
   opening_.reset();
   epoch_++;
   current_ = voice;
+  outgoing_ = nullptr;
   endedAtNs_.reset();
   if (!voice) {
     send({MixerCommand::kStop, nullptr, request_});
@@ -382,7 +390,7 @@ void Engine::silence() {
   dropNext();
   opening_.reset();
   epoch_++;
-  current_ = nullptr;
+  current_ = outgoing_ = nullptr;
   endedAtNs_.reset();
   send({MixerCommand::kStop, nullptr, (request_ - 1) & kRequestMask});
 }
@@ -416,7 +424,7 @@ Voice* Engine::makeVoice(const Source& source, std::unique_ptr<Decoder> decoder,
   const SampleSource& samples = voice.samples();
   voice.durationMs = samples.durationMs();
   voice.durationFrames = av_rescale(samples.totalFrames(), rate_, samples.rate());
-  voice.gain = std::pow(10.0, source.gainDb / 20);
+  voice.gain = linearGain(source.gainDb);
   voice.epoch = epoch_;
   if (samples.rate() != rate_) voice.resampler = std::make_unique<Resampler>(samples.rate(), rate_);
   if (voice.remote) {
@@ -444,14 +452,19 @@ bool Engine::feed(Voice& voice) {
       const ReadResult result = voice.samples().read(voice.decoded);
       if (result != ReadResult::kSamples) {
         voice.isPending = result == ReadResult::kPending;
-        voice.isBroken = result == ReadResult::kFailed;
+        if (result == ReadResult::kFailed) voice.error = voice.remote->error();
         voice.isDecoded = result == ReadResult::kEnd;
         return false;
       }
     }
     const Span slice = {voice.decoded.samples, std::min(voice.decoded.frames, kSliceFrames)};
     voice.decoded = {slice.samples + slice.frames * 2, voice.decoded.frames - slice.frames};
-    voice.resampled = voice.resampler ? voice.resampler->convert(slice) : slice;
+    if (!voice.resampler) {
+      voice.resampled = slice;
+    } else if (!voice.resampler->convert(slice, voice.resampled)) {
+      voice.error = "The sample rate can not be changed";
+      return false;
+    }
   }
   const auto written = static_cast<int>(voice.ring.write(voice.resampled.samples, static_cast<size_t>(voice.resampled.frames)));
   voice.resampled = {voice.resampled.samples + written * 2, voice.resampled.frames - written};
@@ -464,7 +477,7 @@ bool Engine::feed(Voice& voice) {
  */
 void Engine::finish(Voice& voice) {
   if (voice.resampler) {
-    const bool isJoining = settings_.crossfadeMs == 0;
+    const bool isJoining = settings_.crossfadeMs == 0 && &voice != outgoing_;
     const auto left = static_cast<int64_t>(voice.ring.readable());
     if (isJoining && &voice != current_ && voice.ring.written() > rate_ * kJoinSeconds) return;
     if (isJoining && &voice == current_) {
@@ -495,7 +508,7 @@ bool Engine::fill(Voice& voice) {
   while (feed(voice)) {
     if (hasRequests_.load(std::memory_order_acquire)) return false;
   }
-  if (voice.isBroken) {
+  if (!voice.error.empty()) {
     giveUp(voice);
     return false;
   }
@@ -510,11 +523,14 @@ bool Engine::fill(Voice& voice) {
   return true;
 }
 
-/** The server does not send the rest of the song. */
+/** The rest of the song can not be played. */
 void Engine::giveUp(Voice& voice) {
   const Source source = voice.source;
-  const std::string error = voice.remote->error();
-  if (&voice == next_) {
+  const std::string error = voice.error;
+  if (&voice == outgoing_) {
+    // The song after it plays already.
+    voice.endFrame.store(voice.ring.written(), std::memory_order_release);
+  } else if (&voice == next_) {
     dropNext();
     nextSource_.reset();
     fail(source, error);
@@ -526,7 +542,7 @@ void Engine::giveUp(Voice& voice) {
 }
 
 void Engine::fill() {
-  if (current_ && !fill(*current_)) {
+  if ((current_ && !fill(*current_)) || (outgoing_ && !fill(*outgoing_))) {
     wake_.signal();
     return;
   }
@@ -567,7 +583,7 @@ void Engine::prepareNext() {
     return;
   }
   auto decoder = std::make_unique<Decoder>();
-  const std::string error = decoder->open(nextSource_->path.c_str());
+  const std::string error = decoder->open(nextSource_->path.c_str(), nextSource_->durationMs);
   if (!error.empty()) {
     fail(*nextSource_, error);
     nextSource_.reset();

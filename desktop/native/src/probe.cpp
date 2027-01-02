@@ -57,6 +57,7 @@ bool isLossy(AVCodecID codec) {
 bool probe(const char* path, ProbeResult& result) {
   MediaFile file;
   if (!file.open(path).empty()) return false;
+  if (!file.tellsDuration()) file.measureDuration();
   const AVCodecParameters* audio = file.stream()->codecpar;
   result.durationMs = file.duration({1, 1000});
   result.sampleRate = audio->sample_rate;

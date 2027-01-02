@@ -329,7 +329,7 @@ class PlayerImpl internal constructor(
         val token = ++lastToken
         issued[token] = item.key
         val file = songs.open(item.track)
-        return EngineSource(token, file.path, gainOf(item.track), file.stream)
+        return EngineSource(token, file.path, gainOf(item.track), file.stream, item.track.durationMs)
     }
 
     private fun gainOf(track: Track): Float = when (settings.value.replayGain) {

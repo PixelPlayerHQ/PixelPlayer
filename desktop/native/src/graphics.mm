@@ -32,8 +32,8 @@ constexpr int64_t kRestNanos = 1200 * NSEC_PER_MSEC;
 /** So much more than after the last garbage collection makes the next one worth it. */
 constexpr size_t kGarbageBytes = 8 << 20;
 
-IMP new_texture, new_buffer, blit_encoder, next_drawable;
-id<MTLRenderPipelineState> copy_bgra, copy_rgba, copy_r, halve_bgra, halve_rgba, halve_r;
+IMP new_texture, blit_encoder, next_drawable;
+id<MTLRenderPipelineState> copy_words, fill_words, copy_bgra, copy_rgba, copy_r, halve_bgra, halve_rgba, halve_r;
 id<MTLSamplerState> linear;
 
 dispatch_semaphore_t has_garbage = dispatch_semaphore_create(0);
@@ -50,6 +50,9 @@ NSString *const kShaders = @R"(
 using namespace metal;
 
 vertex float4 cover(uint i [[vertex_id]]) { return float4(i == 1 ? 3 : -1, i == 2 ? 3 : -1, 0, 1); }
+
+vertex void copy_words(uint i [[vertex_id]], const device uint *from [[buffer(0)]], device uint *to [[buffer(1)]]) { to[i] = from[i]; }
+vertex void fill_words(uint i [[vertex_id]], constant uint &word [[buffer(0)]], device uint *to [[buffer(1)]]) { to[i] = word; }
 
 struct Source { ulong offset; uint row_bytes; uint x; uint y; };
 
@@ -83,6 +86,14 @@ id<MTLRenderPipelineState> pipeline(id<MTLLibrary> library, NSString *fragment, 
   return [library.device newRenderPipelineStateWithDescriptor:descriptor error:nil];
 }
 
+/** Draws nothing: its vertex function writes to a buffer. */
+id<MTLRenderPipelineState> buffer_pipeline(id<MTLLibrary> library, NSString *vertex) {
+  MTLRenderPipelineDescriptor *descriptor = [MTLRenderPipelineDescriptor new];
+  descriptor.vertexFunction = [library newFunctionWithName:vertex];
+  descriptor.rasterizationEnabled = NO;
+  return [library.device newRenderPipelineStateWithDescriptor:descriptor error:nil];
+}
+
 id<MTLRenderPipelineState> copy_pipeline(MTLPixelFormat format) {
   return format == MTLPixelFormatBGRA8Unorm ? copy_bgra : format == MTLPixelFormatRGBA8Unorm ? copy_rgba : format == MTLPixelFormatR8Unorm ? copy_r : nil;
 }
@@ -91,11 +102,17 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
   return format == MTLPixelFormatBGRA8Unorm ? halve_bgra : format == MTLPixelFormatRGBA8Unorm ? halve_rgba : format == MTLPixelFormatR8Unorm ? halve_r : nil;
 }
 
+/** One picture that a pass can draw into. Arrays, cubes and volumes are left to Metal. */
+bool is_picture(id<MTLTexture> texture) { return texture.textureType == MTLTextureType2D && texture.usage & MTLTextureUsageRenderTarget; }
+
+/** What Metal asks of copies between buffers on a Mac, and what a word at a time can do. */
+bool is_whole_words(NSUInteger from, NSUInteger to, NSUInteger size) { return (from | to | size) % 4 == 0 && size > 0; }
+
 }  // namespace
 
 /**
- * Takes the place of a blit encoder. What Skia does for each picture becomes a render pass or a copy
- * by the CPU, everything else goes to a real blit encoder.
+ * Takes the place of a blit encoder. What Skia does for each picture becomes a render pass in the
+ * same place among the commands, everything else goes to a real blit encoder.
  */
 @interface PixelPlayerUploads : NSObject
 @end
@@ -151,7 +168,7 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
        destinationLevel:(NSUInteger)level
       destinationOrigin:(MTLOrigin)origin {
   id<MTLRenderPipelineState> pipeline = copy_pipeline(texture.pixelFormat);
-  if (pipeline == nil || !(texture.usage & MTLTextureUsageRenderTarget)) {
+  if (pipeline == nil || !is_picture(texture)) {
     [self.blit copyFromBuffer:buffer
                  sourceOffset:offset
             sourceBytesPerRow:rowBytes
@@ -178,7 +195,7 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
 
 - (void)generateMipmapsForTexture:(id<MTLTexture>)texture {
   id<MTLRenderPipelineState> pipeline = halve_pipeline(texture.pixelFormat);
-  if (pipeline == nil || !(texture.usage & MTLTextureUsageRenderTarget)) {
+  if (pipeline == nil || !is_picture(texture)) {
     [self.blit generateMipmapsForTexture:texture];
     return;
   }
@@ -198,23 +215,39 @@ id<MTLRenderPipelineState> halve_pipeline(MTLPixelFormat format) {
   }
 }
 
-/** Skia fills each of its constant buffers once, right after it made it, so nothing waits for what is in there. */
+/** A pass without a picture that writes [words] words into [buffer], from [source] if there is one. */
+- (void)write:(NSUInteger)words to:(id<MTLBuffer>)buffer at:(NSUInteger)to from:(id<MTLBuffer>)source at:(NSUInteger)from orValue:(uint8_t)value {
+  [self endEncoding];
+  MTLRenderPassDescriptor *descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+  descriptor.renderTargetWidth = descriptor.renderTargetHeight = descriptor.defaultRasterSampleCount = 1;
+  id<MTLRenderCommandEncoder> pass = [_commands renderCommandEncoderWithDescriptor:descriptor];
+  [pass setRenderPipelineState:source != nil ? copy_words : fill_words];
+  if (source != nil) {
+    [pass setVertexBuffer:source offset:from atIndex:0];
+  } else {
+    const uint32_t word = value * 0x01010101u;
+    [pass setVertexBytes:&word length:sizeof word atIndex:0];
+  }
+  [pass setVertexBuffer:buffer offset:to atIndex:1];
+  [pass drawPrimitives:MTLPrimitiveTypePoint vertexStart:0 vertexCount:words];
+  [pass endEncoding];
+}
+
 - (void)copyFromBuffer:(id<MTLBuffer>)source
           sourceOffset:(NSUInteger)from
               toBuffer:(id<MTLBuffer>)destination
      destinationOffset:(NSUInteger)to
                   size:(NSUInteger)size {
-  if (source.storageMode == MTLStorageModeShared && destination.storageMode == MTLStorageModeShared) {
-    memcpy(static_cast<char *>(destination.contents) + to, static_cast<const char *>(source.contents) + from, size);
+  if (is_whole_words(from, to, size)) {
+    [self write:size / 4 to:destination at:to from:source at:from orValue:0];
   } else {
     [self.blit copyFromBuffer:source sourceOffset:from toBuffer:destination destinationOffset:to size:size];
   }
 }
 
-/** Only a new part of its staging buffer, before it copies that into a texture. */
 - (void)fillBuffer:(id<MTLBuffer>)buffer range:(NSRange)range value:(uint8_t)value {
-  if (buffer.storageMode == MTLStorageModeShared) {
-    memset(static_cast<char *>(buffer.contents) + range.location, value, range.length);
+  if (is_whole_words(0, range.location, range.length)) {
+    [self write:range.length / 4 to:buffer at:range.location from:nil at:0 orValue:value];
   } else {
     [self.blit fillBuffer:buffer range:range value:value];
   }
@@ -295,22 +328,15 @@ id next_watched_drawable(CAMetalLayer *self, SEL selector) {
 id upload_encoder(id self, SEL) { return [[PixelPlayerUploads alloc] initWithCommands:self]; }
 
 typedef id<MTLTexture> (*NewTexture)(id, SEL, MTLTextureDescriptor *) NS_RETURNS_RETAINED;
-typedef id<MTLBuffer> (*NewBuffer)(id, SEL, NSUInteger, MTLResourceOptions) NS_RETURNS_RETAINED;
 
 id<MTLTexture> new_drawable_texture(id self, SEL selector, MTLTextureDescriptor *descriptor) NS_RETURNS_RETAINED;
-id<MTLBuffer> new_shared_buffer(id self, SEL selector, NSUInteger length, MTLResourceOptions options) NS_RETURNS_RETAINED;
 
 id<MTLTexture> new_drawable_texture(id self, SEL selector, MTLTextureDescriptor *descriptor) {
-  if (descriptor.usage == MTLTextureUsageShaderRead && copy_pipeline(descriptor.pixelFormat) != nil) {
+  if (descriptor.textureType == MTLTextureType2D && descriptor.usage == MTLTextureUsageShaderRead && copy_pipeline(descriptor.pixelFormat) != nil) {
     descriptor = [descriptor copy];
     descriptor.usage |= MTLTextureUsageRenderTarget;
   }
   return reinterpret_cast<NewTexture>(new_texture)(self, selector, descriptor);
-}
-
-id<MTLBuffer> new_shared_buffer(id self, SEL selector, NSUInteger length, MTLResourceOptions options) {
-  if (options == MTLResourceStorageModePrivate) options = MTLResourceStorageModeShared;
-  return reinterpret_cast<NewBuffer>(new_buffer)(self, selector, length, options);
 }
 
 IMP replace(Class owner, SEL selector, IMP replacement) { return method_setImplementation(class_getInstanceMethod(owner, selector), replacement); }
@@ -326,6 +352,8 @@ GRAPHICS(void, prepare)(JNIEnv *, jclass) {
     if (device == nil || !device.hasUnifiedMemory) return;
     id<MTLLibrary> library = [device newLibraryWithSource:kShaders options:nil error:nil];
     if (library == nil) return;
+    copy_words = buffer_pipeline(library, @"copy_words");
+    fill_words = buffer_pipeline(library, @"fill_words");
     copy_bgra = pipeline(library, @"copy4", MTLPixelFormatBGRA8Unorm);
     copy_rgba = pipeline(library, @"copy4", MTLPixelFormatRGBA8Unorm);
     copy_r = pipeline(library, @"copy1", MTLPixelFormatR8Unorm);
@@ -338,12 +366,10 @@ GRAPHICS(void, prepare)(JNIEnv *, jclass) {
 
     const Class device_class = object_getClass(device), commands_class = object_getClass([[device newCommandQueue] commandBuffer]);
     new_texture = class_getMethodImplementation(device_class, @selector(newTextureWithDescriptor:));
-    new_buffer = class_getMethodImplementation(device_class, @selector(newBufferWithLength:options:));
     blit_encoder = class_getMethodImplementation(commands_class, @selector(blitCommandEncoder));
     next_drawable = class_getMethodImplementation(CAMetalLayer.class, @selector(nextDrawable));
     std::atomic_thread_fence(std::memory_order_release);
     replace(device_class, @selector(newTextureWithDescriptor:), reinterpret_cast<IMP>(new_drawable_texture));
-    replace(device_class, @selector(newBufferWithLength:options:), reinterpret_cast<IMP>(new_shared_buffer));
     replace(commands_class, @selector(blitCommandEncoder), reinterpret_cast<IMP>(upload_encoder));
     replace(CAMetalLayer.class, @selector(nextDrawable), reinterpret_cast<IMP>(next_watched_drawable));
   }

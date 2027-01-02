@@ -19,9 +19,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -69,6 +69,7 @@ fun EqualizerScreen(app: AppState) {
         PresetRow(app, equalizer)
         Mixer(
             equalizer,
+            width - inset * 2,
             onChange = app.player::setEqualizer,
             Modifier.weight(1f).fillMaxWidth().padding(top = (window.height * 0.06f).coerceIn(26.dp, 78.dp)),
         )
@@ -119,6 +120,7 @@ private fun PresetRow(app: AppState, equalizer: EqualizerSettings) {
     }
 }
 
+/** The state in words and the switch. Everything that reacts to the pointer stays within the track. */
 @Composable
 private fun PowerSwitch(isOn: Boolean, onToggle: () -> Unit) {
     val palette = LocalPalette.current
@@ -126,26 +128,30 @@ private fun PowerSwitch(isOn: Boolean, onToggle: () -> Unit) {
     val track = fadingColor(if (isOn) ColorRole.Primary else ColorRole.Raised)
     val thumb = fadingColor(if (isOn) ColorRole.OnPrimary else ColorRole.Muted)
     val ink = ColorRole.Ink.producer()
-    Row(
-        Modifier
-            .control(onToggle, ink, label = Strings.Equalizer, role = Role.Switch)
-            .semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off },
-        Arrangement.spacedBy(12.dp),
-        Alignment.CenterVertically,
-    ) {
-        Label(if (isOn) Strings.On else Strings.Off, Type.Button.copy(fontSize = 15.sp), ink)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Label(
+            if (isOn) Strings.On else Strings.Off,
+            Type.Button.copy(fontSize = 15.sp),
+            ink,
+            Modifier.clearAndSetSemantics {},
+        )
         Box(
-            Modifier.size(50.dp, 30.dp).drawBehind {
-                drawRoundRect(track(), cornerRadius = CornerRadius(size.height / 2))
-                val radius = 11.dp.toPx()
-                val start = 4.dp.toPx() + radius
-                val x = start + (size.width - start * 2) * position.value
-                drawCircle(thumb(), radius, Offset(x, size.height / 2))
-                if (isOn) {
-                    val side = 16.dp.toPx()
-                    with(Glyph.Check) { draw(palette[ColorRole.Primary].copy(alpha = position.value), side, Offset(x - side / 2, (size.height - side) / 2)) }
-                }
-            },
+            Modifier
+                .size(50.dp, 30.dp)
+                .control(onToggle, ink, label = Strings.Equalizer, fill = track, role = Role.Switch)
+                .semantics { toggleableState = if (isOn) ToggleableState.On else ToggleableState.Off }
+                .drawBehind {
+                    val radius = 11.dp.toPx()
+                    val start = 4.dp.toPx() + radius
+                    val x = start + (size.width - start * 2) * position.value
+                    drawCircle(thumb(), radius, Offset(x, size.height / 2))
+                    if (isOn) {
+                        val side = 16.dp.toPx()
+                        with(Glyph.Check) {
+                            draw(palette[ColorRole.Primary].copy(alpha = position.value), side, Offset(x - side / 2, (size.height - side) / 2))
+                        }
+                    }
+                },
         )
     }
 }

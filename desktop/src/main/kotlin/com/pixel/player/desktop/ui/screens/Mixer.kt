@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.engine.EqualizerSettings
 import com.pixel.player.desktop.theme.ColorRole
@@ -52,14 +53,34 @@ import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+/** The columns of a mixer of [width], in dp from its start. */
+private class MixerColumns(width: Dp) {
+    private val share = (width - ScaleWidth) / SHARES
+
+    /** Too narrow for the large thumbs. The preamp keeps what its name needs then. */
+    private val isNarrow = share < 44.dp
+
+    /** The preamp keeps a third of its column free for the line after it. */
+    private val preamp = if (isNarrow) 32.dp else share * PREAMP_SHARE * 0.67f / 2
+    private val bands = if (isNarrow) 64.dp else share * PREAMP_SHARE
+    private val band = (width - ScaleWidth - bands) / BandNames.size
+
+    val divider = ScaleWidth + if (isNarrow) bands else share * DIVIDER_AT
+    val fader = minOf(44.dp, band)
+    val thumb = if (isNarrow) 26.dp else 34.dp
+
+    fun centre(index: Int): Dp = ScaleWidth + if (index == 0) preamp else bands + band * (index - 0.5f)
+}
+
 /**
- * The preamp and the ten bands as vertical faders over common lines. The preamp column is half as
- * wide again as a band, with a divider at its end. While the equalizer is off everything is pale
- * and still, with the values kept.
+ * The preamp and the ten bands as vertical faders over common lines, [width] wide. The preamp column
+ * is half as wide again as a band, with a divider at its end. While the equalizer is off everything
+ * is pale and still, with the values kept.
  */
 @Composable
-internal fun Mixer(settings: EqualizerSettings, onChange: (EqualizerSettings) -> Unit, modifier: Modifier) {
+internal fun Mixer(settings: EqualizerSettings, width: Dp, onChange: (EqualizerSettings) -> Unit, modifier: Modifier) {
     val palette = LocalPalette.current
+    val columns = remember(width) { MixerColumns(width) }
     val current by rememberUpdatedState(settings)
     val change by rememberUpdatedState(onChange)
     val accent = ColorRole.Accent.producer()
@@ -77,6 +98,7 @@ internal fun Mixer(settings: EqualizerSettings, onChange: (EqualizerSettings) ->
                     gain.roundToInt(),
                     name = if (index == 0) name else Strings.band(name),
                     color = color,
+                    thumbWidth = columns.thumb,
                     isEnabled = settings.isEnabled,
                     onChange = { level -> change(current.withLevel(index, level)) },
                 )
@@ -100,16 +122,13 @@ internal fun Mixer(settings: EqualizerSettings, onChange: (EqualizerSettings) ->
                         alpha = if (isZero) 1f else SHADE_ALPHA,
                     )
                 }
-                val share = (size.width - start) / SHARES
-                drawRect(palette[ColorRole.Line], Offset(start + share * DIVIDER_AT - line, 0f), Size(line, size.height))
+                drawRect(palette[ColorRole.Line], Offset(columns.divider.toPx() - line, 0f), Size(line, size.height))
             },
     ) { measurables, constraints ->
-        val start = ScaleWidth.toPx()
         val labels = LabelHeight.roundToPx()
         val range = constraints.maxHeight - labels * 2
-        val share = (constraints.maxWidth - start) / SHARES
         val overhang = ThumbHeight.toPx() / 2
-        val faderWidth = min(44.dp.toPx(), share).roundToInt()
+        val faderWidth = columns.fader.roundToPx()
         val faderHeight = (range + overhang * 2).roundToInt()
         val free = Constraints()
         val placeables = measurables.mapIndexed { index, measurable ->
@@ -124,8 +143,7 @@ internal fun Mixer(settings: EqualizerSettings, onChange: (EqualizerSettings) ->
             }
             for (band in 0..BandNames.size) {
                 val first = Scale.size + band * PARTS
-                // The preamp keeps a third of its column free for the divider.
-                val centre = start + if (band == 0) share * PREAMP_SHARE * 0.67f / 2 else share * (PREAMP_SHARE + band - 0.5f)
+                val centre = columns.centre(band).toPx()
                 fun left(width: Int) = (centre - width / 2f).roundToInt()
                 val gain = placeables[first]
                 val fader = placeables[first + 1]
@@ -147,7 +165,7 @@ private fun EqualizerSettings.withLevel(index: Int, level: Int): EqualizerSettin
 
 /** One fader. Its box is half a thumb taller than the range at both ends. */
 @Composable
-private fun Fader(gain: Int, name: String, color: ColorProducer, isEnabled: Boolean, onChange: (Int) -> Unit) {
+private fun Fader(gain: Int, name: String, color: ColorProducer, thumbWidth: Dp, isEnabled: Boolean, onChange: (Int) -> Unit) {
     val palette = LocalPalette.current
     val interactions = remember { MutableInteractionSource() }
     val isFocused by interactions.collectIsFocusedAsState()
@@ -222,9 +240,8 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, isEnabled: Bool
                 if (gain != 0) {
                     drawRoundRect(tint, Offset(centre - rail / 2, min(y, zero)), Size(rail, abs(zero - y)), railRadius)
                 }
-                val thumbWidth = min(34.dp.toPx(), size.width * 0.9f)
-                val thumb = Size(thumbWidth, ThumbHeight.toPx())
-                val corner = Offset(centre - thumbWidth / 2, y - overhang)
+                val thumb = Size(thumbWidth.toPx(), ThumbHeight.toPx())
+                val corner = Offset(centre - thumb.width / 2, y - overhang)
                 fun outline(distance: Float) = Size(thumb.width + distance * 2, thumb.height + distance * 2)
                 val clearance = 3.dp.toPx()
                 val radius = 6.dp.toPx()
@@ -233,8 +250,8 @@ private fun Fader(gain: Int, name: String, color: ColorProducer, isEnabled: Bool
                 val notch = 2.dp.toPx()
                 drawRoundRect(
                     palette[ColorRole.OnPrimary],
-                    Offset(centre - thumbWidth / 4, y - notch / 2),
-                    Size(thumbWidth / 2, notch),
+                    Offset(centre - thumb.width / 4, y - notch / 2),
+                    Size(thumb.width / 2, notch),
                     CornerRadius(notch / 2),
                 )
                 if (isFocused && inputMode.inputMode == InputMode.Keyboard) {

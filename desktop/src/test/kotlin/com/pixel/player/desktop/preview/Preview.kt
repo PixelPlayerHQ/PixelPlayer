@@ -8,6 +8,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -24,12 +25,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.pixel.player.desktop.Host
+import com.pixel.player.desktop.LinuxHost
+import com.pixel.player.desktop.MacHost
+import com.pixel.player.desktop.WindowsHost
 import com.pixel.player.desktop.lyrics.OnlineLyrics
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppContent
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.AppTheme
 import com.pixel.player.desktop.ui.Appearance
+import com.pixel.player.desktop.ui.Captions
+import com.pixel.player.desktop.ui.LocalCaptions
 import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.SettingsStore
 import com.pixel.player.desktop.ui.WindowMode
@@ -54,7 +61,7 @@ class Shot(
     val width: Int = 1280,
     val height: Int = 820,
     val isDark: Boolean = true,
-    val playsBoutIt: Boolean = false,
+    val playsWayOut: Boolean = false,
     val copies: Int = 1,
     val content: (@Composable (AppState) -> Unit)? = null,
     val arrange: Stage.() -> Unit = {},
@@ -66,19 +73,29 @@ class Stage(
     val width: Int,
     val height: Int,
     isDark: Boolean,
-    playsBoutIt: Boolean = false,
+    playsWayOut: Boolean = false,
     copies: Int = 1,
     private val content: (@Composable (AppState) -> Unit)? = null,
     language: Language = Language.English,
+    /** The places in the tests are those of a Mac, on whichever system they run. */
+    private val host: Host = MacHost,
+    /** The songs of the design instead of the made-up ones. */
+    mock: Path? = null,
+    private val captions: Captions = if (host === MacHost) Captions() else Captions(right = if (host === WindowsHost) 138.dp else 42.dp),
 ) : AutoCloseable {
-    private val mock = Path.of("design/mock")
+    private val before = Host.current
+
+    init {
+        Host.current = host
+    }
+
     private val lyricsFolder = Files.createTempDirectory("lyrics")
     val library = SampleLibrary(mock, copies)
     val player = run {
-        val current = if (playsBoutIt) library.boutIt else library.track(5)
-        val third = if (playsBoutIt) library.track(5) else library.boutIt
+        val current = if (playsWayOut) library.wayOut else library.track(5)
+        val third = if (playsWayOut) library.track(5) else library.wayOut
         val upcoming = listOf(16, 1, -1, 10, 4, 6, 34, 25, 2, 14, 33, 21, 17, 22, 0).map { if (it < 0) third else library.track(it) }
-        SamplePlayer(listOf(current) + upcoming, if (playsBoutIt) 76_000 else 54_000)
+        SamplePlayer(listOf(current) + upcoming, if (playsWayOut) 76_000 else 54_000)
     }
     val app = AppState(
         player = player,
@@ -110,8 +127,9 @@ class Stage(
     @Composable
     fun Content() {
         CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
-            AppTheme(app) { content?.invoke(app) ?: AppContent(app) }
-            if (content == null) {
+            CompositionLocalProvider(LocalCaptions provides captions) { AppTheme(app) { content?.invoke(app) ?: AppContent(app) } }
+            if (content == null && host !== MacHost) CaptionStandIns(captions)
+            if (content == null && host === MacHost) {
                 val toolbar = WindowMetrics.of(DpSize(width.dp, height.dp), isSidebarCollapsed = false).toolbar
                 val isLibrary = app.mode == WindowMode.Library && app.hasMusic()
                 TrafficLights(if (isLibrary) toolbar / 2 else WindowMetrics.TrafficLights.height / 2, isMirrored = appLanguage.isRightToLeft)
@@ -162,9 +180,9 @@ class Stage(
     }
 
     /** As the window does it: what the content leaves goes to the shortcuts. */
-    fun press(key: Key, isMeta: Boolean = false, isShift: Boolean = false, isAlt: Boolean = false) {
+    fun press(key: Key, isMeta: Boolean = false, isShift: Boolean = false, isAlt: Boolean = false, isCtrl: Boolean = false) {
         for (type in listOf(KeyEventType.KeyDown, KeyEventType.KeyUp)) {
-            val event = KeyEvent(key, type, isMetaPressed = isMeta, isShiftPressed = isShift, isAltPressed = isAlt)
+            val event = KeyEvent(key, type, isCtrlPressed = isCtrl, isMetaPressed = isMeta, isShiftPressed = isShift, isAltPressed = isAlt)
             if (!scene.sendKeyEvent(event)) app.onShortcut(event)
             frame()
         }
@@ -172,12 +190,26 @@ class Stage(
 
     override fun close() {
         scene.close()
+        Host.current = before
         lyricsFolder.toFile().deleteRecursively()
     }
 
     companion object {
         const val SCALE = 2
         private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
+    }
+}
+
+/** Null where it isn't: it has real covers, so it stays on the machine of the designer. */
+internal val DesignMock: Path? = Path.of("design/mock").takeIf { Files.exists(it) }
+
+/** Where the system draws the buttons of the window. */
+@Composable
+private fun CaptionStandIns(captions: Captions) {
+    Canvas(Modifier.fillMaxSize()) {
+        val color = Color(0x40808080)
+        drawRect(color, size = Size(captions.left.toPx(), 48.dp.toPx()))
+        drawRect(color, Offset(size.width - captions.right.toPx(), 0f), Size(captions.right.toPx(), 48.dp.toPx()))
     }
 }
 
@@ -194,7 +226,7 @@ internal fun TrafficLights(y: Dp, isMirrored: Boolean = false) {
 
 /**
  * Arguments: the folder for the pictures, then the names of the shots, all of them by default. A name
- * can go on with a theme, a size and a language of its own: `songs@light@900x600@tr`. The names of [Strips] work too, with a language.
+ * can go on with a theme, a size, a language and a system of its own: `songs@light@900x600@tr@windows`. The names of [Strips] work too, with a language.
  */
 fun main(args: Array<String>) {
     val folder = Path.of(args.firstOrNull() ?: "build/preview")
@@ -211,9 +243,10 @@ fun main(args: Array<String>) {
             continue
         }
         val shot = checkNotNull(Shots.firstOrNull { it.name == name }) { "No shot $name" }
-        val size = options.firstOrNull { 'x' in it }?.split('x')?.map(String::toInt) ?: listOf(shot.width, shot.height)
+        val size = options.firstOrNull { it.first().isDigit() }?.split('x')?.map(String::toInt) ?: listOf(shot.width, shot.height)
+        val host = if ("windows" in options) WindowsHost else if ("linux" in options) LinuxHost else MacHost
         val isDark = if ("light" in options) false else if ("dark" in options) true else shot.isDark
-        Stage(size[0], size[1], isDark, shot.playsBoutIt, shot.copies, shot.content, language).use { stage ->
+        Stage(size[0], size[1], isDark, shot.playsWayOut, shot.copies, shot.content, language, host, DesignMock).use { stage ->
             stage.settle()
             shot.arrange(stage)
             stage.settle()

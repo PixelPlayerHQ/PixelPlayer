@@ -6,7 +6,7 @@ import com.pixel.player.desktop.lyrics.LyricsAnswer
 import com.pixel.player.desktop.preview.Stage
 import org.junit.jupiter.api.Test
 
-/** The sample LRCLIB has three entries for 'Bout It and none for anything else. */
+/** The sample LRCLIB has three entries for 'Way Out and none for anything else. */
 class LyricsSearchTest {
 
     /** Lets the answers come, which are read and written on other threads. */
@@ -19,7 +19,7 @@ class LyricsSearchTest {
         assertThat(condition()).isTrue()
     }
 
-    private fun stage(playsBoutIt: Boolean, test: Stage.() -> Unit) = Stage(1280, 820, isDark = true, playsBoutIt = playsBoutIt).use {
+    private fun stage(playsWayOut: Boolean, test: Stage.() -> Unit) = Stage(1280, 820, isDark = true, playsWayOut = playsWayOut).use {
         it.app.openNowPlaying()
         it.app.showPanel(PanelTab.Lyrics)
         it.settle()
@@ -27,11 +27,11 @@ class LyricsSearchTest {
     }
 
     @Test
-    fun `nothing is sent before Return, the best comes chosen, and its lyrics take the place of the old ones`() = stage(playsBoutIt = true) {
-        app.searchLyrics(library.boutIt)
+    fun `nothing is sent before Return, the best comes chosen, and its lyrics take the place of the old ones`() = stage(playsWayOut = true) {
+        app.searchLyrics(library.wayOut)
         settle()
         val search = app.lyricsSearch!!
-        assertThat(search.text.text.toString()).isEqualTo("'Bout It JMSN")
+        assertThat(search.text.text.toString()).isEqualTo("'Way Out JMRL")
         assertThat(search.answer).isNull()
         press(Key.Enter)
         until { search.answer != null }
@@ -45,13 +45,13 @@ class LyricsSearchTest {
     }
 
     @Test
-    fun `a new song and Escape end the search`() = stage(playsBoutIt = true) {
-        app.searchLyrics(library.boutIt)
+    fun `a new song and Escape end the search`() = stage(playsWayOut = true) {
+        app.searchLyrics(library.wayOut)
         settle()
         press(Key.Escape)
         assertThat(app.lyricsSearch).isNull()
         assertThat(app.mode).isEqualTo(WindowMode.NowPlaying)
-        app.searchLyrics(library.boutIt)
+        app.searchLyrics(library.wayOut)
         player.next()
         settle()
         assertThat(app.lyricsSearch).isNull()

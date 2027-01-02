@@ -24,7 +24,7 @@ class FloatingTest {
         press(Key.Escape)
         frame()
         click(300, row(4))
-        assertThat(selected).containsExactly("Dreiton")
+        assertThat(selected).containsExactly("Driftel")
     }
 
     @Test
@@ -34,7 +34,7 @@ class FloatingTest {
         press(Key.Escape)
         frame()
         press(Key.DirectionDown)
-        assertThat(selected).containsExactly("Ribbon In the Sea")
+        assertThat(selected).containsExactly("Ripple On the Bay")
     }
 
     @Test
@@ -45,7 +45,7 @@ class FloatingTest {
         press(Key.DirectionUp)
         press(Key.Enter)
         settle()
-        assertThat(app.info?.title).isEqualTo("family ties")
+        assertThat(app.info?.title).isEqualTo("fading kite")
         press(Key.Enter)
         assertThat(app.info).isNull()
     }
@@ -57,6 +57,6 @@ class FloatingTest {
         press(Key.Escape)
         frame()
         click(300, row(4))
-        assertThat(selected).containsExactly("Dreiton")
+        assertThat(selected).containsExactly("Driftel")
     }
 }

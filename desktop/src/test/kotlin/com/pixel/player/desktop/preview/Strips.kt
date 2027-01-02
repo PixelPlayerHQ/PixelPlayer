@@ -28,7 +28,7 @@ class Strip(
     val height: Int = 820,
     val isDark: Boolean = true,
     val isPlaying: Boolean = false,
-    val playsBoutIt: Boolean = false,
+    val playsWayOut: Boolean = false,
     val isReduced: Boolean = false,
     val arrange: Stage.() -> Unit = {},
     val act: Stage.() -> Unit,
@@ -61,8 +61,8 @@ val Strips = listOf(
     Strip("expand", Whole, stepMs = 32, count = 9, columns = 3, arrange = {
         app.settings.update { copy(isSidebarCollapsed = true) }
     }) { app.settings.update { copy(isSidebarCollapsed = false) } },
-    Strip("panel-tabs", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsBoutIt = true) { click(1100, 92) },
-    Strip("panel-tabs-back", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsBoutIt = true, arrange = {
+    Strip("panel-tabs", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsWayOut = true) { click(1100, 92) },
+    Strip("panel-tabs-back", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsWayOut = true, arrange = {
         app.showPanel(PanelTab.Lyrics)
     }) { click(1000, 92) },
     Strip("panel-open", Whole, stepMs = 32, count = 9, columns = 3, arrange = { app.togglePanel() }) { app.togglePanel() },
@@ -89,10 +89,10 @@ val Strips = listOf(
     }) { app.back() },
     Strip("now-open", Whole, stepMs = 24, count = 16, columns = 4) { click(53, 770) },
     Strip("now-back", Whole, stepMs = 24, count = 16, columns = 4, arrange = { click(53, 770) }) { app.restore() },
-    Strip("now-open-round", Whole, stepMs = 24, count = 16, columns = 4, playsBoutIt = true) { click(53, 770) },
+    Strip("now-open-round", Whole, stepMs = 24, count = 16, columns = 4, playsWayOut = true) { click(53, 770) },
     Strip("song-next", Rect(0f, 720f, 1280f, 820f), stepMs = 24, count = 12, columns = 2) { next() },
     Strip("song-stage", Whole, stepMs = 24, count = 12, columns = 4, arrange = { app.openNowPlaying() }) { next() },
-    Strip("song-stage-round", Whole, stepMs = 24, count = 12, columns = 4, playsBoutIt = true, arrange = { app.openNowPlaying() }) { next() },
+    Strip("song-stage-round", Whole, stepMs = 24, count = 12, columns = 4, playsWayOut = true, arrange = { app.openNowPlaying() }) { next() },
     Strip("seek", Rect(350f, 780f, 930f, 812f), stepMs = 16, count = 16, columns = 1, isPlaying = true, arrange = { hover(780, 795) }) { click(780, 795) },
     Strip("pause", Rect(350f, 780f, 930f, 812f), stepMs = 16, count = 12, columns = 1, isPlaying = true) { app.togglePlay() },
     Strip("play", Rect(350f, 780f, 930f, 812f), stepMs = 16, count = 14, columns = 1) { app.togglePlay() },
@@ -116,7 +116,7 @@ val Strips = listOf(
     },
     Strip("first-run", Whole, stepMs = 24, count = 12, columns = 4) { library.state.value.folders.forEach(library::removeFolder) },
     Strip("clear-queue", Rect(940f, 56f, 1280f, 730f), stepMs = 24, count = 12, columns = 6) { app.player.clearUpcoming() },
-    Strip("lyrics-jump", Whole, stepMs = 16, count = 16, columns = 4, playsBoutIt = true, arrange = { app.openNowPlaying() }) { app.clock.seekTo(190_000) },
+    Strip("lyrics-jump", Whole, stepMs = 16, count = 16, columns = 4, playsWayOut = true, arrange = { app.openNowPlaying() }) { app.clock.seekTo(190_000) },
     Strip("reduced-now-open", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true) { click(53, 770) },
     Strip("reduced-now-back", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true, arrange = { app.openNowPlaying() }) { app.restore() },
     Strip("reduced-deeper", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true, arrange = { app.go(Screen.Artists) }) { click(340, 180) },
@@ -143,7 +143,7 @@ internal fun Stage.openWide(screen: Screen) {
     app.go(screen)
 }
 
-internal fun Strip.film(file: Path, language: Language) = Stage(width, height, isDark, playsBoutIt, language = language).use { stage ->
+internal fun Strip.film(file: Path, language: Language) = Stage(width, height, isDark, playsWayOut, language = language).use { stage ->
     Motion.isReduced = isReduced
     if (!isPlaying) stage.app.togglePlay()
     stage.settle()

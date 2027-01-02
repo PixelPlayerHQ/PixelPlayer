@@ -36,13 +36,13 @@ class MainWindowTest {
     fun `clicks and keys select one song, a range or single ones`() = stage {
         click(600, row(1))
         click(600, row(3), modifiers = PointerKeyboardModifiers(isShiftPressed = true))
-        assertThat(selected).containsExactly("Luv (sic) pt2", "family ties", "Ribbon In the Sea").inOrder()
+        assertThat(selected).containsExactly("Low (sun) pt2", "fading kite", "Ripple On the Bay").inOrder()
         click(600, row(2), modifiers = PointerKeyboardModifiers(isMetaPressed = true))
-        assertThat(selected).containsExactly("Luv (sic) pt2", "Ribbon In the Sea").inOrder()
+        assertThat(selected).containsExactly("Low (sun) pt2", "Ripple On the Bay").inOrder()
         press(Key.DirectionDown)
-        assertThat(selected).containsExactly("Ribbon In the Sea")
+        assertThat(selected).containsExactly("Ripple On the Bay")
         press(Key.DirectionDown, isShift = true)
-        assertThat(selected).containsExactly("Ribbon In the Sea", "Dreiton").inOrder()
+        assertThat(selected).containsExactly("Ripple On the Bay", "Driftel").inOrder()
     }
 
     @Test
@@ -61,7 +61,7 @@ class MainWindowTest {
         click(600, row(3))
         press(Key.DirectionDown, isShift = true)
         drag(600, row(3), 1100, 453)
-        assertThat(upcoming).isEqualTo(before.take(1) + listOf("Ribbon In the Sea", "Dreiton") + before.drop(1))
+        assertThat(upcoming).isEqualTo(before.take(1) + listOf("Ripple On the Bay", "Driftel") + before.drop(1))
     }
 
     @Test
@@ -118,7 +118,7 @@ class MainWindowTest {
         click(510, 160)
         settle()
         assertThat(app.table!!.list.firstVisibleItemIndex).isEqualTo(0)
-        assertThat(app.table!!.tracks.first().artist).isEqualTo("21 Savage")
+        assertThat(app.table!!.tracks.first().artist).isEqualTo("31 Sledge")
     }
 
     /** The mini window draws one more frame after the mode changed, so every screen gets its size for a moment. */

@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
  * Paths have slashes everywhere, also on Windows, which takes them like its own. Only what a person
  * reads and what another program gets has the [separator] of the system.
  */
-internal sealed class Host {
+sealed class Host {
     /** What servers get to read: the name of the system, and that of the [device] in their lists. */
     abstract val label: String
     open val device: String get() = label
@@ -47,13 +47,18 @@ internal sealed class Host {
     }
 
     companion object {
+        private var another: Host? = null
+
         /** Set only for pictures of how the app looks somewhere else. */
-        var current: Host = when (Platform.Current) {
-            Platform.MacOS -> MacHost
-            Platform.Windows -> WindowsHost
-            else -> LinuxHost
-        }
-            internal set
+        var current: Host
+            get() = another ?: when (Platform.Current) {
+                Platform.MacOS -> MacHost
+                Platform.Windows -> WindowsHost
+                else -> LinuxHost
+            }
+            internal set(value) {
+                another = value
+            }
 
         /**
          * The one with a menu bar, a Dock and the buttons of the window on the left, and with Core
@@ -63,7 +68,7 @@ internal sealed class Host {
     }
 }
 
-internal object MacHost : Host() {
+data object MacHost : Host() {
     override val label get() = "macOS"
     override val device get() = "Mac"
     override val dataFolder: Path
@@ -83,7 +88,7 @@ internal object MacHost : Host() {
     )
 }
 
-internal object WindowsHost : Host() {
+data object WindowsHost : Host() {
     override val label get() = "Windows"
     override val dataFolder: Path
         get() = (absoluteFolder("LOCALAPPDATA") ?: Path.of(System.getProperty("user.home"), "AppData", "Local")).resolve("PixelPlayer")
@@ -108,7 +113,7 @@ internal object WindowsHost : Host() {
     override fun shown(path: String) = path.replace('/', separator)
 }
 
-internal object LinuxHost : Host() {
+data object LinuxHost : Host() {
     override val label get() = "Linux"
     override val dataFolder: Path
         get() = (absoluteFolder("XDG_DATA_HOME") ?: Path.of(System.getProperty("user.home"), ".local", "share")).resolve("pixelplayer")

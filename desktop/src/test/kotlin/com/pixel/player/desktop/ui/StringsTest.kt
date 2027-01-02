@@ -33,7 +33,7 @@ class StringsTest {
 
     @Test
     fun `initials come from the first artist and from any script`() {
-        assertThat(listOf("Don Toliver;SahBabii", "MASS OF THE FERMENTING DREGS", "göksel", "夢を見たい", "(G)I-DLE", "¥$", "").map(Strings::initials))
-            .containsExactly("DT", "MO", "G", "夢", "G", "¥", "").inOrder()
+        assertThat(listOf("Don Tolmera;SolBarri", "MOSS ON THE FERMENTED BRICKS", "göksel", "星を見たい", "(G)I-DLE", "€£", "").map(Strings::initials))
+            .containsExactly("DT", "MO", "G", "星", "G", "€", "").inOrder()
     }
 }

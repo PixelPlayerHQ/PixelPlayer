@@ -30,7 +30,7 @@ val Shots = listOf(
     Shot("songs-light", isDark = false) { designState(rowY = 285) },
     Shot("songs-wide", 1728, 1080) { designState(rowY = 315) },
     Shot("songs-small", 900, 600) { designState(rowY = 253) },
-    Shot("lyrics", playsBoutIt = true) {
+    Shot("lyrics", playsWayOut = true) {
         app.showPanel(PanelTab.Lyrics)
         selectRange()
     },
@@ -105,10 +105,10 @@ val Shots = listOf(
     },
     Shot("controls", 900, 600, content = { Controls(it) }),
     Shot("controls-light", 900, 600, isDark = false, content = { Controls(it) }),
-    Shot("now", playsBoutIt = true) { app.openNowPlaying() },
-    Shot("now-light", isDark = false, playsBoutIt = true) { app.openNowPlaying() },
-    Shot("now-wide", 1728, 1080, playsBoutIt = true) { app.openNowPlaying() },
-    Shot("now-small", 900, 600, playsBoutIt = true) { app.openNowPlaying() },
+    Shot("now", playsWayOut = true) { app.openNowPlaying() },
+    Shot("now-light", isDark = false, playsWayOut = true) { app.openNowPlaying() },
+    Shot("now-wide", 1728, 1080, playsWayOut = true) { app.openNowPlaying() },
+    Shot("now-small", 900, 600, playsWayOut = true) { app.openNowPlaying() },
     Shot("now-cover") { app.openNowPlaying() },
     Shot("now-cover-light", isDark = false) { app.openNowPlaying() },
     Shot("now-cover-wide", 1728, 1080) { app.openNowPlaying() },
@@ -140,13 +140,13 @@ val Shots = listOf(
         app.openNowPlaying()
         app.showPanel(PanelTab.Lyrics)
     },
-    Shot("now-free", playsBoutIt = true) {
+    Shot("now-free", playsWayOut = true) {
         app.openNowPlaying()
         settle()
         scroll(1000, 400, 6f)
         hover(800, 400)
     },
-    Shot("now-end", playsBoutIt = true) {
+    Shot("now-end", playsWayOut = true) {
         app.openNowPlaying()
         settle()
         scroll(1000, 400, 30f)
@@ -160,7 +160,7 @@ val Shots = listOf(
         settle()
         click(1100, 40)
     },
-    Shot("now-focus", playsBoutIt = true) {
+    Shot("now-focus", playsWayOut = true) {
         app.openNowPlaying()
         settle()
         repeat(5) { press(Key.Tab) }
@@ -206,10 +206,10 @@ val Shots = listOf(
         click(380, 179)
     },
     Shot("empty-wide", 1728, 1080) { showFirstRun() },
-    Shot("lyrics-search", playsBoutIt = true) { searchLyrics() },
-    Shot("lyrics-search-small", 900, 600, playsBoutIt = true) { searchLyrics() },
-    Shot("lyrics-search-panel", playsBoutIt = true) { searchLyrics(inPanel = true) },
-    Shot("lyrics-search-panel-small", 900, 600, playsBoutIt = true) { searchLyrics(inPanel = true) },
+    Shot("lyrics-search", playsWayOut = true) { searchLyrics() },
+    Shot("lyrics-search-small", 900, 600, playsWayOut = true) { searchLyrics() },
+    Shot("lyrics-search-panel", playsWayOut = true) { searchLyrics(inPanel = true) },
+    Shot("lyrics-search-panel-small", 900, 600, playsWayOut = true) { searchLyrics(inPanel = true) },
     Shot("lyrics-search-none") {
         app.openNowPlaying()
         app.searchLyrics(library.track(5))
@@ -456,7 +456,7 @@ private fun Stage.open(screen: Screen) {
 
 private fun Stage.searchLyrics(inPanel: Boolean = false) {
     if (!inPanel) app.openNowPlaying()
-    app.searchLyrics(library.boutIt)
+    app.searchLyrics(library.wayOut)
     settle()
     app.lyricsSearch!!.submit()
     Thread.sleep(300)

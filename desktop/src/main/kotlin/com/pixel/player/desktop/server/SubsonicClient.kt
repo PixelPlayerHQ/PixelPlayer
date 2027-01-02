@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.server
 
 import com.pixel.player.data.model.Lyrics
+import com.pixel.player.data.navidrome.model.NavidromeAlbum
 import com.pixel.player.data.navidrome.model.NavidromeAuthMethod
 import com.pixel.player.data.network.navidrome.HttpStatusException
 import com.pixel.player.data.network.navidrome.NavidromeResponseParser
@@ -84,12 +85,14 @@ internal class SubsonicClient(
         if (mark != null && mark == lastMark) return@guarded SongPass.Unchanged(mark)
 
         val total = before?.count?.toInt()
-        val reader = SongReader(albumCovers(), total, onPage)
+        val albums = albums()
+        // One picture for all songs of an album is loaded once.
+        val reader = SongReader(albums.mapNotNull { album -> album.coverArt?.let { album.id to it } }.toMap(), total, onPage)
         val isListed = when (val strategy = abilities.librarySync) {
             SubsonicLibrarySyncStrategy.AlbumWalk -> false
             is SubsonicLibrarySyncStrategy.SearchAll -> searchAll(strategy, total, reader)
         }
-        if (!isListed) walkAlbums(reader)
+        if (!isListed) walkAlbums(albums.map { it.id }, reader)
         // While a server scans its files, it hides some of them.
         val isQuiet = before?.scanning != true && scanStatus() == before
         SongPass.Everything(mark.takeIf { isQuiet }, isComplete = isQuiet && (reader.count > 0 || total == null || total == 0))
@@ -134,35 +137,31 @@ internal class SubsonicClient(
         return strategy.stableOrder || total == null || reader.count >= total
     }
 
-    private suspend fun walkAlbums(reader: SongReader) {
-        for (albums in albumPages()) {
-            for (some in albums.chunked(PARALLEL_ALBUMS)) {
-                val songs = coroutineScope {
-                    some.map { album ->
-                        async { call("getAlbum", "id" to album.optString("id")).optJSONObject("album")?.optJSONArray("song").jsonObjects() }
-                    }.awaitAll()
-                }
-                reader.take(songs.flatten())
+    private suspend fun walkAlbums(ids: List<String>, reader: SongReader) {
+        for (some in ids.chunked(PARALLEL_ALBUMS)) {
+            val songs = coroutineScope {
+                some.map { async { call("getAlbum", "id" to it).optJSONObject("album")?.optJSONArray("song").jsonObjects() } }.awaitAll()
             }
+            reader.take(songs.flatten())
         }
     }
 
-    private suspend fun albumPages(): List<List<JSONObject>> = buildList {
-        var offset = 0
-        do {
-            val page = call("getAlbumList2", "type" to "alphabeticalByName", "size" to "$PAGE", "offset" to "$offset")
-                .optJSONObject("albumList2")?.optJSONArray("album").jsonObjects()
-            add(page)
-            offset += page.size
-        } while (page.size == PAGE)
-    }
-
-    /** One picture for all songs of an album is loaded once. */
-    private suspend fun albumCovers(): Map<String, String> = try {
-        albumPages().flatten().map(NavidromeResponseParser::parseAlbum).mapNotNull { album -> album.coverArt?.let { album.id to it } }.toMap()
-    } catch (e: SubsonicException) {
-        logWarning("The server does not list its albums: ${e.code}")
-        emptyMap()
+    private suspend fun albums(): Collection<NavidromeAlbum> {
+        val albums = LinkedHashMap<String, NavidromeAlbum>()
+        try {
+            var offset = 0
+            do {
+                val before = albums.size
+                val page = call("getAlbumList2", "type" to "alphabeticalByName", "size" to "$PAGE", "offset" to "$offset")
+                    .optJSONObject("albumList2")?.optJSONArray("album").jsonObjects()
+                page.map(NavidromeResponseParser::parseAlbum).associateByTo(albums) { it.id }
+                offset += page.size
+                // Without a new one, the server does not know the offset.
+            } while (page.size == PAGE && albums.size > before)
+        } catch (e: SubsonicException) {
+            logWarning("The server does not list its albums: ${e.code}")
+        }
+        return albums.values
     }
 
     /** Takes each song once, in whatever order they come. */

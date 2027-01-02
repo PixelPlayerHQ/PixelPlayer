@@ -4,7 +4,9 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.model.AudioFormat
 import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -137,6 +139,14 @@ class ServerClientTest {
         val read = clientOf(ServerKind.Subsonic, subsonic).read()
         assertThat(read.songs.map { it.id }.toSet()).hasSize(70)
         assertThat(read.pass.mark).isNull()
+    }
+
+    @Test
+    fun `Subsonic stops when the pages of albums bring nothing new`() = runBlocking<Unit> {
+        repeat(600) { subsonic.songs += FakeSong("s$it", albumId = "al$it") }
+        subsonic.ignoresAlbumOffset = true
+        val client = clientOf(ServerKind.Subsonic, subsonic)
+        withTimeout(5.seconds) { assertThat(client.read().songs).hasSize(600) }
     }
 
     @Test

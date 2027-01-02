@@ -17,6 +17,8 @@ internal class FakeSubsonicServer : FakeMusicServer() {
     @Volatile var password = PASSWORD
     /** The most songs in one answer. */
     @Volatile var pageLimit = 500
+    /** Every page of albums is the first one. */
+    @Volatile var ignoresAlbumOffset = false
     val endpoints = HashMap<String, Int>()
 
     override fun handle(exchange: HttpExchange) {
@@ -46,7 +48,7 @@ internal class FakeSubsonicServer : FakeMusicServer() {
                 exchange.answer { put("searchResult3", JSONObject().put("song", JSONArray(page.map(::json)))) }
             }
             "getAlbumList2" -> {
-                val albums = songs.distinctBy { it.albumId }.drop(parameter("offset")!!.toInt()).take(parameter("size")!!.toInt())
+                val albums = songs.distinctBy { it.albumId }.drop(if (ignoresAlbumOffset) 0 else parameter("offset")!!.toInt()).take(parameter("size")!!.toInt())
                 exchange.answer {
                     val list = albums.map { JSONObject().put("id", it.albumId).put("name", it.album).put("coverArt", "cover-${it.albumId}") }
                     put("albumList2", JSONObject().put("album", JSONArray(list)))

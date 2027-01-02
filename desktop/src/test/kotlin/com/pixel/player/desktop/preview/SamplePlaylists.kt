@@ -12,7 +12,7 @@ import java.nio.file.Path
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
-/** The four playlists of the design, in memory. What the real ones do is in `PlaylistsTest`. */
+/** The playlists of the design, in memory. What the real ones do is in `PlaylistsTest`. */
 class SamplePlaylists(private val library: SampleLibrary) : Playlists {
     private class Content(val name: String, val entries: List<PlaylistEntry>, val isDeleted: Boolean = false)
 
@@ -25,10 +25,9 @@ class SamplePlaylists(private val library: SampleLibrary) : Playlists {
     override val plays = MutableStateFlow(0)
 
     init {
-        put("Your Mix", 4, 1, 2, 10, 16, 5, 0, 19, 33, 23, 32)
-        put("Late night", 34, 22, 14, 28, 24, 8, 6, 23)
+        put("Late night", 34, 5, 16, 4, 1, 10, 2, 17, 14, 28, 24, 8, 6, 23)
         put("On the road", 6, 25, 0, 21, 19, 30, 33, 28, 10)
-        put("Focus", 17, 2, 4, 31, 1, 38, 83)
+        put("Sunday morning")
         played += listOf(5, 16, 34, 2, 5, 17, 5, 16).map { id -> library.all.first { it.id == id.toLong() } }
         publish()
     }

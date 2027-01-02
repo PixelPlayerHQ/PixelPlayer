@@ -22,14 +22,15 @@ import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlin.math.roundToInt
 
 /** What is being dragged inside the window. */
 sealed interface Dragged {
     val text: String
 
-    /** Songs from a table, in the order of the table. */
-    class Songs(val tracks: List<Track>) : Dragged {
+    /** Songs from a table, in the order of the table, which [rows] of [table] they are, if it has any. */
+    class Songs(val tracks: List<Track>, val table: SongTableState? = null, val rows: Set<Long> = emptySet()) : Dragged {
         override val text = tracks.singleOrNull()?.title ?: Strings.songs(tracks.size)
     }
 

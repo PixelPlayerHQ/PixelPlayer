@@ -57,7 +57,7 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
             val source = sources[index]
             Track(
                 id = index.toLong(),
-                path = "$MUSIC/${source.text("artist")}/${source.text("title")}.${source.text("codec")}",
+                path = "$MUSIC/${folderOf(source.text("artist"))}${source.text("title").replace('/', ':')}.${source.text("codec")}",
                 title = source.text("title"),
                 artist = source.text("artist"),
                 album = source.text("album"),
@@ -163,6 +163,15 @@ class SampleLibrary(private val mock: Path, copies: Int = 1) : Library {
         const val BOUT_IT = 90L
         const val MUSIC = "/Users/me/Music"
         private const val FIRST_COPY = 1000L
+
+        /** Genres with artists in them, some songs beside both. */
+        private fun folderOf(artist: String) = when (artist.length % 5) {
+            0 -> ""
+            1 -> "Hip hop/"
+            2 -> "Hip hop/$artist/"
+            3 -> "Indie/"
+            else -> "Soundtracks/$artist/"
+        }
         private val DesignOrder = listOf(
             1, 10, 4, 2, 5, 6, 16, 34, 0, 17, 14, 23, 8, 28, 21, 13, 22, 25, 24, 3, 30, 11, 18, 19, 32, 33, 29, 20, 7, 12,
         )

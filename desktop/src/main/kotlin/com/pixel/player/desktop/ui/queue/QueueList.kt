@@ -98,7 +98,14 @@ fun UpNextHeader(app: AppState, title: TextStyle, modifier: Modifier = Modifier)
             Glyph.More,
             Strings.QueueOptions,
             onClick = {
-                app.menus.open(anchor.bounds, listOf(MenuEntry.Item(Strings.ClearUpNext) { app.player.clearUpcoming() }))
+                val queue = app.player.state.value.queue.map { it.track }
+                app.menus.open(
+                    anchor.bounds,
+                    buildList {
+                        if (queue.isNotEmpty()) add(MenuEntry.Item(Strings.SaveAsPlaylist) { app.playlists.startNew(queue.distinctBy { it.id }) })
+                        add(MenuEntry.Item(Strings.ClearUpNext) { app.player.clearUpcoming() })
+                    },
+                )
             },
             anchor.modifier,
         )
@@ -203,6 +210,7 @@ private fun QueueRow(app: AppState, item: QueueItem, sizes: QueueSizes, index: I
                         listOf(
                             MenuEntry.Title(track.title),
                             MenuEntry.Item(Strings.PlayNow) { app.player.playQueueItem(index) },
+                            MenuEntry.Item(Strings.AddToPlaylist) { app.playlists.choose(listOf(track)) },
                             MenuEntry.Item(Strings.RemoveFromQueue) { app.player.removeFromQueue(setOf(index)) },
                         ),
                     )

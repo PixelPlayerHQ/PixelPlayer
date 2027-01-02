@@ -3,6 +3,7 @@ package com.pixel.player.desktop.ui.shell
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,8 +12,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import com.pixel.player.desktop.ui.components.MenuEntry
 import com.pixel.player.desktop.ui.components.control
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.playlists.sidebarPlaylists
 
 private class Destination(val screen: Screen, val glyph: Glyph, val text: String)
 
@@ -50,6 +52,7 @@ private val Destinations = listOf(
     Destination(Screen.Songs, Glyph.Songs, Strings.Songs),
     Destination(Screen.Albums, Glyph.Albums, Strings.Albums),
     Destination(Screen.Artists, Glyph.Artists, Strings.Artists),
+    Destination(Screen.Folder(null), Glyph.Folders, Strings.Folders),
     Destination(Screen.Favorites, Glyph.Heart, Strings.Favorites),
 )
 
@@ -57,6 +60,7 @@ private val Destinations = listOf(
 private fun rootOf(screen: Screen): Screen = when (screen) {
     is Screen.Album -> Screen.Albums
     is Screen.Artist -> Screen.Artists
+    is Screen.Folder -> Screen.Folder(null)
     else -> screen
 }
 
@@ -73,34 +77,30 @@ fun Sidebar(app: AppState, modifier: Modifier = Modifier) {
         } else {
             Wordmark()
         }
-        Column(
+        val playlists by app.library.playlists.state.collectAsState()
+        LazyColumn(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isMedium) 10.dp else 13.dp)
-                .padding(top = if (metrics.isShort) 2.dp else 8.dp, bottom = if (metrics.isShort) 2.dp else 12.dp),
+                .padding(horizontal = if (isCollapsed) 0.dp else if (metrics.isMedium) 10.dp else 13.dp),
+            contentPadding = PaddingValues(top = if (metrics.isShort) 2.dp else 8.dp, bottom = if (metrics.isShort) 2.dp else 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (!isCollapsed) {
-                Box(
-                    Modifier.fillMaxWidth().height(if (metrics.isShort) 31.dp else 36.dp),
-                    Alignment.CenterStart,
-                ) {
-                    Label(
-                        Strings.Library,
-                        Type.SidebarHeading,
-                        ColorRole.Muted,
-                        Modifier.padding(start = 13.dp).semantics { heading() },
-                    )
-                }
-            }
-            Destinations.forEach {
+            if (!isCollapsed) item(key = "library", contentType = "heading") { LibraryHeading() }
+            items(Destinations, key = { it.text }, contentType = { "destination" }) {
                 NavigationItem(it, isActive = it.screen == active, onClick = { app.go(it.screen) })
                 if (!metrics.isShort) Spacer(Modifier.height(2.dp))
             }
+            sidebarPlaylists(app, playlists.all, active)
         }
         SourceRow(app)
+    }
+}
+
+@Composable
+private fun LibraryHeading() {
+    Box(Modifier.fillMaxWidth().height(if (LocalMetrics.current.isShort) 31.dp else 32.dp), Alignment.CenterStart) {
+        Label(Strings.Library, Type.SidebarHeading, ColorRole.Muted, Modifier.padding(start = 13.dp).semantics { heading() })
     }
 }
 

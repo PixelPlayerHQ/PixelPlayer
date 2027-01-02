@@ -84,6 +84,8 @@ class Stage(
         scope = scope,
         pickFolder = { "/Users/me/More music" },
         showInFinder = {},
+        pickPlaylist = { "/Users/me/Downloads/list.m3u8" },
+        pickPlaylistTarget = { "/Users/me/Downloads/$it" },
     )
 
     private val lifecycle = object : LifecycleOwner {

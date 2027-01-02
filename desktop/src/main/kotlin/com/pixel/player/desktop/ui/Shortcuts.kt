@@ -23,9 +23,10 @@ private val KeyEvent.isCommand get() = if (isMac) isMetaPressed else isCtrlPress
 fun AppState.onShortcut(event: KeyEvent): Boolean {
     if (event.type != KeyEventType.KeyDown) return false
     if (event.key == Key.Escape) return escape()
-    if (menus.isOpen || info != null) return false
+    if (menus.isOpen || info != null || playlists.dialog != null) return false
     if (event.isCommand) return onCommand(event)
-    if (isEditing || event.isMetaPressed || event.isCtrlPressed || event.isAltPressed) return false
+    if (isEditing || event.isMetaPressed || event.isCtrlPressed) return false
+    if (event.isAltPressed) return onMoveKey(event)
     when (event.key) {
         Key.Spacebar -> togglePlay()
         Key.DirectionLeft -> clock.seekBy(-SEEK_STEP_MS)
@@ -53,6 +54,13 @@ private fun AppState.onCommand(event: KeyEvent): Boolean {
     return true
 }
 
+/** Option and an arrow move the selected songs of a playlist. */
+private fun AppState.onMoveKey(event: KeyEvent): Boolean = when (event.key) {
+    Key.DirectionUp -> table?.moveSelected(isUp = true)
+    Key.DirectionDown -> table?.moveSelected(isUp = false)
+    else -> null
+} ?: false
+
 private fun AppState.onTableKey(event: KeyEvent): Boolean {
     val table = table ?: return false
     val isRange = event.isShiftPressed
@@ -64,6 +72,7 @@ private fun AppState.onTableKey(event: KeyEvent): Boolean {
         Key.MoveHome -> table.moveLeadTo(0, isRange)
         Key.MoveEnd -> table.moveLeadTo(Int.MAX_VALUE, isRange)
         Key.Enter, Key.NumPadEnter -> return table.playLead()
+        Key.Backspace, Key.Delete -> return table.removeSelected()
         else -> return false
     }
     return true
@@ -75,6 +84,7 @@ private fun AppState.escape(): Boolean {
         drag.dragged != null -> drag.cancel()
         menus.isOpen -> menus.dismiss()
         info != null -> info = null
+        playlists.dialog != null -> playlists.dismiss()
         query.isNotEmpty() -> search("")
         mode != WindowMode.Library -> restore()
         !selection.isEmpty -> selection.clear()

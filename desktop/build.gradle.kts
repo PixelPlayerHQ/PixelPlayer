@@ -22,9 +22,12 @@ val sharedSources = listOf(
     "data/equalizer/EqualizerNativeDsp.kt",
     "data/equalizer/EqualizerPreset.kt",
     "data/equalizer/NightCompressor.kt",
+    "data/media/ReplayGainTags.kt",
     "data/model/Lyrics.kt",
     "presentation/utils/DecorativeFrames.kt",
+    "utils/EmbeddedLyricsInspector.kt",
     "utils/Extensions.kt",
+    "utils/GenreParser.kt",
     "utils/LegacyTextDecoder.kt",
     "utils/LyricsUtils.kt",
     "utils/TextFolding.kt",
@@ -50,6 +53,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
     implementation("dev.nucleusframework:nucleus.nucleus-application:$nucleusVersion")
+    implementation("dev.nucleusframework:nucleus.fs-watcher:$nucleusVersion")
     implementation("dev.nucleusframework:nucleus.media-control:$nucleusVersion")
 
     testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
@@ -58,7 +62,33 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
-tasks.test { useJUnitPlatform() }
+// FFmpeg, miniaudio and the engine in one library. The script skips what is up to date, so a change
+// in native/src takes seconds.
+val buildNative = tasks.register<Exec>("buildNative") {
+    description = "Builds libpixelplayer_engine.dylib."
+    inputs.files("native/build.sh").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("native/src").withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file("native/build/lib/libpixelplayer_engine.dylib")
+    commandLine("native/build.sh")
+}
+
+// Nucleus finds the library here. Listed in META-INF/nucleus/native-libraries, it ships next to the
+// executable of the app instead of in a jar.
+tasks.processResources {
+    from(buildNative) { into("nucleus/native/darwin-aarch64") }
+}
+
+tasks.test {
+    useJUnitPlatform()
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
+}
+
+// Scans a folder into a temporary index and prints timings: -Pmusic=/path/to/music [-Psamples=/folder/for/scaled/covers]
+tasks.register<JavaExec>("libraryTool") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.library.LibraryToolKt"
+    args(listOf("music", "samples").mapNotNull { providers.gradleProperty(it).orNull })
+}
 
 nucleus.application {
     mainClass = "com.pixel.player.desktop.MainKt"

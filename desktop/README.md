@@ -30,6 +30,15 @@ Navidrome and other Subsonic servers, and Jellyfin. Each one is a source of its 
 - Hearts and plays go back to the server, later if it does not answer. Its playlists can be played here but not changed.
 - `./gradlew run` reaches no server by name over `http://`: macOS allows that by the Info.plist of the app, and the JVM has none. Numeric addresses and `https://` work.
 
+## Languages
+
+The 16 languages of the Android app. The app follows macOS until somebody picks one in the settings. Each is a Kotlin class in `ui/language` that overrides the English texts of `ui/Strings.kt`, so a text without a translation stays English. Only the chosen one is loaded.
+
+- A new text goes into `Strings.kt`, with its translations into the classes. `LanguageTest` names what is missing.
+- `localNetworkUse` in `build.gradle.kts` has to list every language, or the dialogs of macOS stay English.
+- Arabic mirrors the window. Songs still run from left to right: the seek bar, the transport buttons and the equalizer keep their direction.
+- `./gradlew preview --args="build/preview songs@tr@900x600"` draws a screen in a language.
+
 ## Limits
 
 The trial fails if the native app can't keep these with a real library:

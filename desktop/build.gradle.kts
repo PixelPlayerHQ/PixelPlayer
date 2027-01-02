@@ -205,6 +205,26 @@ tasks.withType<JavaExec>().named { it == "run" }.configureEach {
     environment("PIXELPLAYER_ICON", layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile.path)
 }
 
+/** Why macOS asks for the local network, in every language of the app. With these macOS also uses them for its dialogs. */
+val localNetworkUse = mapOf(
+    "en" to "PixelPlayer plays from music servers in your network.",
+    "ar" to "يشغّل PixelPlayer الموسيقى من خوادم الموسيقى في شبكتك.",
+    "cs" to "PixelPlayer přehrává z hudebních serverů ve vaší síti.",
+    "de" to "PixelPlayer spielt Musik von Musikservern in deinem Netzwerk.",
+    "es" to "PixelPlayer reproduce desde servidores de música de tu red.",
+    "fr" to "PixelPlayer lit la musique des serveurs musicaux de votre réseau.",
+    "id" to "PixelPlayer memutar dari server musik di jaringan Anda.",
+    "it" to "PixelPlayer riproduce dai server musicali nella tua rete.",
+    "ko" to "PixelPlayer는 네트워크에 있는 음악 서버에서 재생합니다.",
+    "nb" to "PixelPlayer spiller fra musikkservere i nettverket ditt.",
+    "pt-BR" to "O PixelPlayer reproduz de servidores de música na sua rede.",
+    "ru" to "PixelPlayer воспроизводит музыку с серверов в вашей сети.",
+    "sk" to "PixelPlayer prehráva z hudobných serverov vo vašej sieti.",
+    "tr" to "PixelPlayer, ağınızdaki müzik sunucularından çalar.",
+    "vi" to "PixelPlayer phát nhạc từ các máy chủ nhạc trong mạng của bạn.",
+    "zh-Hans" to "PixelPlayer 可播放你网络中音乐服务器上的音乐。",
+)
+
 nucleus.application {
     mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
     nucleusOptimization { partialRedraw = true }
@@ -218,10 +238,11 @@ nucleus.application {
             iconFile.fileProvider(appIcon.map { it.outputs.files.singleFile })
             // Without it macOS keeps up to 200 MB of freed covers for the next ones.
             infoPlist {
+                localNetworkUse.forEach { (language, text) -> localization(language, mapOf("NSLocalNetworkUsageDescription" to text)) }
                 extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>" +
                     // Music servers at home often have no certificate, and macOS asks once before it lets an app reach them.
                     "<key>NSAppTransportSecurity</key><dict><key>NSAllowsArbitraryLoads</key><true/></dict>" +
-                    "<key>NSLocalNetworkUsageDescription</key><string>PixelPlayer plays from music servers in your network.</string>"
+                    "<key>NSLocalNetworkUsageDescription</key><string>${localNetworkUse["en"]}</string>"
             }
         }
     }

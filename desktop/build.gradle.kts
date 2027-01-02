@@ -64,6 +64,22 @@ dependencies {
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 }
 
+// Opens the window with sample songs and without sound.
+tasks.register<JavaExec>("runSample") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.SampleAppKt"
+    jvmArgs("-XstartOnFirstThread", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
+// Scrolls 5,000 sample songs without a window and prints what a frame costs.
+tasks.register<JavaExec>("scrollBenchmark") {
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.pixel.player.desktop.preview.ScrollBenchmarkKt"
+    jvmArgs("-Djava.awt.headless=true", "--enable-native-access=ALL-UNNAMED")
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+}
+
 // FFmpeg, miniaudio and the engine in one library. The script skips what is up to date, so a change
 // in native/src takes seconds.
 val buildNative = tasks.register<Exec>("buildNative") {

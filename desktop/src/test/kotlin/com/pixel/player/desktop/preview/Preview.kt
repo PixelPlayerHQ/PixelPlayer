@@ -65,7 +65,7 @@ class Stage(
     isDark: Boolean,
     playsBoutIt: Boolean = false,
     copies: Int = 1,
-    content: (@Composable (AppState) -> Unit)? = null,
+    private val content: (@Composable (AppState) -> Unit)? = null,
 ) : AutoCloseable {
     private val mock = Path.of("design/mock")
     val library = SampleLibrary(mock, copies)
@@ -94,7 +94,13 @@ class Stage(
         app.settings.update { copy(appearance = if (isDark) Appearance.Dark else Appearance.Light, panel = PanelTab.Queue) }
     }
 
-    val scene = ImageComposeScene(width * SCALE, height * SCALE, Density(SCALE.toFloat()), Dispatchers.Unconfined) {
+    val scene by lazy(LazyThreadSafetyMode.NONE) {
+        ImageComposeScene(width * SCALE, height * SCALE, Density(SCALE.toFloat()), Dispatchers.Unconfined) { Content() }
+    }
+
+    /** What the window shows, for a scene of another kind. */
+    @Composable
+    fun Content() {
         CompositionLocalProvider(LocalLifecycleOwner provides lifecycle) {
             AppTheme(app) { content?.invoke(app) ?: AppContent(app) }
             if (content == null && app.mode != WindowMode.Mini) {

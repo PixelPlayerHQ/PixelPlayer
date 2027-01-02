@@ -1,8 +1,10 @@
 package com.pixel.player.desktop.ui.songs
 
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -72,6 +74,7 @@ import com.pixel.player.desktop.ui.songMenu
  * A table of songs: fixed header, lazy rows, selection, keyboard lead, menus and drags.
  *
  * @param sort what the header marks, null when the order is fixed, as in an album.
+ * @param titleEnd comes right behind the title of the songs in [SongTableState.copies].
  */
 @Composable
 fun SongTable(
@@ -81,6 +84,7 @@ fun SongTable(
     sort: SongSort?,
     onSort: (SongColumn) -> Unit,
     modifier: Modifier = Modifier,
+    titleEnd: (@Composable (Track) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val edges = remember(columns, density) { columns.edges(density) }
@@ -90,7 +94,7 @@ fun SongTable(
         if (table.tracks.isEmpty()) {
             Box(Modifier.fillMaxSize(), Alignment.Center) { Label(Strings.NoSongs, Type.Body, ColorRole.Muted) }
         } else {
-            SongRows(app, table, columns, edges)
+            SongRows(app, table, columns, edges, titleEnd)
         }
     }
     DisposableEffect(app, table) {
@@ -100,7 +104,13 @@ fun SongTable(
 }
 
 @Composable
-private fun SongRows(app: AppState, table: SongTableState, columns: SongColumns, edges: IntArray) {
+private fun SongRows(
+    app: AppState,
+    table: SongTableState,
+    columns: SongColumns,
+    edges: IntArray,
+    titleEnd: (@Composable (Track) -> Unit)?,
+) {
     val library by app.library.state.collectAsState()
     val playback by app.player.state.collectAsState()
     val playingId = playback.current?.id
@@ -184,9 +194,10 @@ private fun SongRows(app: AppState, table: SongTableState, columns: SongColumns,
             itemsIndexed(table.tracks, key = { _, track -> track.id }, contentType = { _, _ -> 0 }) { index, track ->
                 SongRow(
                     app, table, columns, rowLayout, palette, track, index,
-                    isPlaying = track.id == playingId,
+                    isPlaying = table.isPlaying(track, playingId),
                     isPaused = !playback.isPlaying,
                     isFavorite = track.id in library.favorites,
+                    titleEnd = if (track.id in table.copies) titleEnd else null,
                 )
             }
         }
@@ -226,6 +237,7 @@ private fun SongRow(
     isPlaying: Boolean,
     isPaused: Boolean,
     isFavorite: Boolean,
+    titleEnd: (@Composable (Track) -> Unit)?,
 ) {
     val row = remember(table, palette, track.id, index, isPlaying) {
         SongRowState(app, table, palette, track.id, index, isPlaying)
@@ -259,7 +271,18 @@ private fun SongRow(
                 }
             }
             if (columns.hasArt) Cover(app.coverOf(track), columns.art, 6.dp, Modifier.size(columns.art))
-            NameLabel(track.title, if (isPlaying) columns.playingTitleStyle else columns.titleStyle, row.title)
+            val titleStyle = if (isPlaying) columns.playingTitleStyle else columns.titleStyle
+            if (titleEnd == null) {
+                NameLabel(track.title, titleStyle, row.title)
+            } else {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(if (columns.textEnd < 14.dp) 8.dp else 11.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NameLabel(track.title, titleStyle, row.title, Modifier.weight(1f, fill = false))
+                    titleEnd(track)
+                }
+            }
             NameLabel(Strings.artist(track), columns.textStyle, row.text)
             if (columns.hasAlbum) NameLabel(track.album, columns.textStyle, row.text)
             if (columns.hasYear) Label(Strings.year(track.year), Type.RowFigure, row.text)

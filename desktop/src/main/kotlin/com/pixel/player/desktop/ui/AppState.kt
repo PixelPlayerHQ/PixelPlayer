@@ -1,6 +1,8 @@
 package com.pixel.player.desktop.ui
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -141,6 +143,10 @@ class AppState(
     fun restore() {
         mode = if (mode == WindowMode.Mini) modeBeforeMini else WindowMode.Library
     }
+
+    /** Observes the library, so a composable that calls this follows it. */
+    @Composable
+    fun hasFolder(): Boolean = library.state.collectAsState().value.folders.isNotEmpty()
 
     fun toggleMini() = if (mode == WindowMode.Mini) restore() else openMini()
 

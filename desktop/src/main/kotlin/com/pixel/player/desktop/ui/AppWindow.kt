@@ -1,0 +1,115 @@
+package com.pixel.player.desktop.ui
+
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.WindowPlacement
+import androidx.compose.ui.window.WindowPosition
+import androidx.compose.ui.window.WindowState
+import androidx.compose.ui.window.rememberWindowState
+import com.pixel.player.desktop.theme.ColorRole
+import com.pixel.player.desktop.theme.PlayerColors
+import com.pixel.player.desktop.theme.WindowMetrics
+import dev.nucleusframework.application.DecoratedWindow
+import dev.nucleusframework.application.NucleusApplicationScope
+import dev.nucleusframework.window.DecoratedWindowScope
+import dev.nucleusframework.window.TitleBarPlacement
+import dev.nucleusframework.window.WindowAppearance
+import dev.nucleusframework.window.WindowAppearanceMode
+import dev.nucleusframework.window.WindowBackground
+import dev.nucleusframework.window.WindowScaffold
+import dev.nucleusframework.window.tao.TaoMonitors
+import dev.nucleusframework.window.windowDragArea
+
+/** The main window or the mini player, never both, and the menu bar. */
+@Composable
+fun NucleusApplicationScope.AppWindow(app: AppState, onQuit: () -> Unit) {
+    val colors = playingColors(app)
+    val window = remember { app.settings.value.window?.takeIf(::isOnScreen) }
+    val main = rememberWindowState(
+        placement = if (window?.isMaximized == true) WindowPlacement.Maximized else WindowPlacement.Floating,
+        position = if (window != null) WindowPosition(window.x.dp, window.y.dp) else WindowPosition(Alignment.Center),
+        size = if (window != null) DpSize(window.width.dp, window.height.dp) else WindowMetrics.DefaultWindow,
+    )
+    val mini = rememberWindowState(size = WindowMetrics.MiniWindow, position = WindowPosition(Alignment.BottomEnd))
+    LaunchedEffect(main) { snapshotFlow { main.bounds(app.settings.value.window) }.collect { app.settings.update { copy(window = it) } } }
+
+    val isMini = app.mode == WindowMode.Mini
+    val current = if (isMini) mini else main
+    MenuBar(
+        app,
+        onMinimize = { current.isMinimized = true },
+        onZoom = { main.placement = if (main.placement == WindowPlacement.Maximized) WindowPlacement.Floating else WindowPlacement.Maximized },
+        onClose = if (isMini) app::restore else onQuit,
+        onQuit = onQuit,
+    )
+    if (isMini) {
+        DecoratedWindow(
+            onCloseRequest = onQuit,
+            state = mini,
+            title = Strings.AppName,
+            resizable = false,
+            onKeyEvent = app::onShortcut,
+        ) { WindowContent(app, colors) }
+    } else {
+        DecoratedWindow(
+            onCloseRequest = onQuit,
+            state = main,
+            title = Strings.AppName,
+            nativeContextMenu = true,
+            minimumSize = WindowMetrics.MinWindow,
+            onKeyEvent = app::onShortcut,
+        ) { WindowContent(app, colors) }
+    }
+}
+
+@Composable
+private fun DecoratedWindowScope.WindowContent(app: AppState, colors: PlayerColors) {
+    WindowBackground(colors[ColorRole.Shell])
+    WindowAppearance(if (colors.isDark) WindowAppearanceMode.Dark else WindowAppearanceMode.Light)
+    AppTheme(app, colors) {
+        WindowScaffold(
+            // Empty: the content draws its own toolbar. Its height centres the traffic lights.
+            titleBar = { Spacer(Modifier.fillMaxWidth().height(titleBarHeight(app))) },
+            titleBarPlacement = TitleBarPlacement.Overlay(passThroughToContent = true),
+        ) {
+            CompositionLocalProvider(LocalWindowDrag provides Modifier.windowDragArea()) { AppContent(app) }
+        }
+    }
+}
+
+@Composable
+private fun titleBarHeight(app: AppState) = if (app.mode == WindowMode.Library && app.hasFolder()) {
+    WindowMetrics.of(LocalWindowInfo.current.containerDpSize, isSidebarCollapsed = false).toolbar
+} else {
+    WindowMetrics.TrafficLights.height
+}
+
+/** The bounds to come back to. A maximized window keeps the ones that it had before. */
+private fun WindowState.bounds(last: WindowBounds?): WindowBounds? {
+    val position = position
+    if (placement != WindowPlacement.Floating) return last?.copy(isMaximized = placement == WindowPlacement.Maximized)
+    if (position !is WindowPosition.Absolute) return last
+    return WindowBounds(position.x.value, position.y.value, size.width.value, size.height.value)
+}
+
+/** False when the screen that the window was on is gone, or its top edge can't be reached. */
+private fun isOnScreen(window: WindowBounds): Boolean = TaoMonitors.all().any { monitor ->
+    val scale = monitor.scaleFactor
+    val area = monitor.workAreaPx
+    val middle = (window.x + window.width / 2) * scale
+    val top = window.y * scale
+    middle >= area.left && middle < area.right && top >= area.top && top < area.bottom - MIN_VISIBLE * scale
+}
+
+private const val MIN_VISIBLE = 60

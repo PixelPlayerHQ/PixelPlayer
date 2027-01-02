@@ -8,8 +8,7 @@
 #     -s      only this window: small is 1280 x 820, large is maximized. Both by default
 #     folder  ~/Music by default, which is only read
 #
-# Opens a window and takes the focus. Leave it visible and the pointer outside of it: what is covered
-# isn't drawn. Plays without a sound, leaves Now Playing and the media keys alone, and keeps its index
+# Opens a window above all others, which takes the focus but not the pointer. Plays without a sound, leaves Now Playing and the media keys alone, and keeps its index
 # in a temporary folder, which the next run uses again. What runs is a copy of the app with a bundle id
 # of its own and without a Dock icon, so that the system never takes it for the real one.
 set -euo pipefail

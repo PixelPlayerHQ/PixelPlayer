@@ -111,8 +111,12 @@ TRIAL(void, start)(JNIEnv *env, jclass, jstring path) {
 }
 
 TRIAL(void, mark)(JNIEnv *env, jclass, jstring name) {
-  // Nothing is drawn below the windows of somebody who goes on working.
-  dispatch_async(dispatch_get_main_queue(), ^{ content().window.level = NSFloatingWindowLevel; });
+  // Somebody may go on working: nothing is drawn below other windows, and their pointer must not count.
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSWindow *window = content().window;
+    window.level = NSFloatingWindowLevel;
+    window.ignoresMouseEvents = YES;
+  });
   const char *text = env->GetStringUTFChars(name, nullptr);
   write("M %.4f %s\n", CACurrentMediaTime(), text);
   env->ReleaseStringUTFChars(name, text);

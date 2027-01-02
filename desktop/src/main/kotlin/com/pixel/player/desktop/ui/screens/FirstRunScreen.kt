@@ -29,7 +29,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -58,6 +57,7 @@ import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
 import com.pixel.player.desktop.ui.components.appearing
+import com.pixel.player.desktop.ui.components.veiled
 import dev.nucleusframework.window.tao.taoPayload
 import java.nio.file.Files
 import java.nio.file.Path
@@ -149,7 +149,7 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit, onServer: () ->
     val body = TextStyle(fontSize = (width * 0.014f).coerceIn(16f, 22f).sp, lineHeight = 1.48.em)
     Box(Modifier.fillMaxSize().padding(top = HeaderHeight, bottom = 40.dp), Alignment.Center) {
         Row(Modifier.width(inner), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).then(appearing(6.dp, 135))) {
+            Column(Modifier.weight(1f).then(appearing(ColorRole.Shell, 6.dp, 135))) {
                 Label(Strings.FirstRunTitle, title, ColorRole.Ink, maxLines = 2)
                 Label(
                     Strings.FirstRunText,
@@ -204,9 +204,7 @@ private fun growing(): Modifier {
         launch { way.animateTo(1f, Motion.enter(180, after = 40)) }
         light.animateTo(1f, Motion.fade(180, after = 40))
     }
-    return Modifier.graphicsLayer {
-        alpha = light.value
-        compositingStrategy = CompositingStrategy.ModulateAlpha
+    return Modifier.veiled(ColorRole.Shell.producer()) { light.value }.graphicsLayer {
         scaleX = lerp(0.975f, 1f, way.value)
         scaleY = scaleX
     }

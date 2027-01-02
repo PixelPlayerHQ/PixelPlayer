@@ -47,7 +47,7 @@ class StageDoor(isOpen: Boolean) {
     val melt = AnimatedFloat(rest)
     val cookie = AnimatedFloat(rest)
 
-    /** All of the player at once, where nothing may grow or there is no cover to grow from. */
+    /** All of the player at once, where nothing may grow or there is no cover to grow from. It comes out of the dark. */
     val whole = AnimatedFloat(1f)
     private val parts = listOf(room, art, pane, words, rise, header, melt, cookie)
     private val isPlain get() = Motion.isReduced || from == null
@@ -85,9 +85,14 @@ class StageDoor(isOpen: Boolean) {
         isMoving = true
         try {
             if (isPlain) {
-                // The library is all there below the player that comes or goes.
-                dark.snapTo(0f)
-                whole.animateTo(goal, Motion.fade(140))
+                val half = Motion.fade(if (Motion.isReduced) 42 else 70)
+                if (isOpening) {
+                    dark.animateTo(1f, half)
+                    whole.animateTo(1f, half)
+                } else {
+                    whole.animateTo(0f, half)
+                    dark.animateTo(0f, half)
+                }
             } else coroutineScope {
                 whole.snapTo(1f)
                 if (isOpening) {
@@ -104,7 +109,9 @@ class StageDoor(isOpen: Boolean) {
                     launch { room.animateTo(0f, Motion.move(235)) }
                     launch { art.animateTo(0f, Motion.move(235)) }
                     launch { dark.animateTo(0f, Motion.fade(145, after = 60)) }
-                    for (part in listOf(pane, words, rise, header, melt, cookie)) launch { part.animateTo(0f, Motion.fade(120)) }
+                    for (part in listOf(pane, rise, melt, cookie)) launch { part.animateTo(0f, Motion.fade(120)) }
+                    // Before the library comes up below them.
+                    for (part in listOf(words, header)) launch { part.animateTo(0f, Motion.fade(60)) }
                 }
             }
             parts.forEach { it.snapTo(goal) }

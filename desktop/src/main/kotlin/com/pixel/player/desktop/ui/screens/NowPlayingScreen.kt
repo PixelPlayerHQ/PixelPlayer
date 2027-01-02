@@ -10,7 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceIn
@@ -19,6 +19,7 @@ import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.ui.AppState
+import com.pixel.player.desktop.ui.components.veiled
 
 /** The player over the whole window: the record with its controls, and lyrics or the queue beside it. */
 @Composable
@@ -46,10 +47,12 @@ internal class StageSizes(val metrics: WindowMetrics) {
     val bottom: Dp = height * if (isShort) 0.04f else 0.05f
 }
 
-/** What belongs to the player and is not there yet on the way to it. */
+/** Small things on the picture that are not there yet on the way to the player. */
 internal fun Modifier.arriving(light: AnimatedFloat, rise: AnimatedFloat? = null): Modifier = graphicsLayer {
     alpha = light.value
-    // No texture as large as half the window.
-    compositingStrategy = CompositingStrategy.ModulateAlpha
     if (rise != null) translationY = 8.dp.toPx() * (1f - rise.value)
 }
+
+/** The same for what is large and lies on the reading side, whose [ground] comes up with [StageDoor.pane]. */
+internal fun Modifier.arriving(ground: ColorProducer, light: AnimatedFloat, rise: AnimatedFloat): Modifier =
+    veiled(ground, 8.dp) { light.value }.graphicsLayer { translationY = 8.dp.toPx() * (1f - rise.value) }

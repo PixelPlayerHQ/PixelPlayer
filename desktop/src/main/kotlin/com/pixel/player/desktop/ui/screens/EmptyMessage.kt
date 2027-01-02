@@ -21,7 +21,7 @@ import com.pixel.player.desktop.ui.components.appearing
 @Composable
 fun EmptyMessage(title: String, note: String? = null, action: String? = null, onAction: () -> Unit = {}) {
     Column(
-        Modifier.fillMaxSize().then(appearing()).padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().then(appearing(ColorRole.Surface)).padding(horizontal = 20.dp),
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {

@@ -75,6 +75,8 @@ import kotlinx.coroutines.flow.collectLatest
 /** Sizes of the rows, which the side panel and the full window player choose. */
 @Immutable
 data class QueueSizes(
+    /** What the rows lie on. */
+    val ground: ColorRole,
     val row: Dp,
     val rowRadius: Dp,
     val rowStart: Dp,
@@ -146,17 +148,18 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
     }
 
     if (upcoming.isEmpty()) {
-        Box(modifier.then(anchor.modifier).fillMaxSize().then(appearing()).padding(horizontal = 16.dp), Alignment.Center) {
+        Box(modifier.then(anchor.modifier).fillMaxSize().then(appearing(sizes.ground)).padding(horizontal = 16.dp), Alignment.Center) {
             Label(Strings.EmptyQueue, Type.StageMessage, ColorRole.StageSub)
         }
         return
     }
+    val ground = sizes.ground.producer()
     val motion = rememberListMotion(list, remember(upcoming) { upcoming.map { it.key } }, moveMs = 175, dissolveMs = 115)
     val dragged = (app.drag.dragged as? Dragged.QueueEntry)?.index
     LazyColumn(
         modifier
             .then(anchor.modifier)
-            .then(motion.list)
+            .then(motion.list(ground))
             .pointerInput(app, list) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -193,7 +196,7 @@ fun QueueList(app: AppState, sizes: QueueSizes, modifier: Modifier = Modifier) {
         contentPadding = PaddingValues(bottom = 8.dp),
     ) {
         itemsIndexed(upcoming, key = { _, item -> item.key }, contentType = { _, _ -> 0 }) { index, item ->
-            QueueRow(app, item, sizes, index = first + index, motion.row(this).then(if (first + index == dragged) app.drag.source else Modifier))
+            QueueRow(app, item, sizes, index = first + index, motion.row(this).then(if (first + index == dragged) app.drag.source(ground) else Modifier))
         }
     }
 }

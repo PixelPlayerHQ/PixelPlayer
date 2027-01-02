@@ -135,6 +135,7 @@ private fun SongRows(
     val rowLayout = remember(edges, columns) { rowPolicy(columns, edges) }
     val motion = rememberListMotion(table.list, remember(table.tracks) { table.ids })
     val entrance = rememberEntrance(isLoaded = true)
+    val surface = ColorRole.Surface.producer()
     LaunchedEffect(table) { table.light() }
     LaunchedEffect(table, playingId) { table.playing.moveTo(playingId, Motion.fade(85)) }
     val dragged = (app.drag.dragged as? Dragged.Songs)?.takeIf { it.table === table }?.rows.orEmpty()
@@ -142,7 +143,7 @@ private fun SongRows(
         LazyColumn(
             Modifier
                 .fillMaxSize()
-                .then(motion.list)
+                .then(motion.list(surface))
                 .then(anchor.modifier)
                 .semantics {
                     contentDescription = Strings.Songs
@@ -224,7 +225,7 @@ private fun SongRows(
                     isDownloaded = track.id in files.downloaded,
                     isPlayable = remember(track, files, servers) { app.servers.isPlayable(track) },
                     titleEnd = if (track.id in table.copies) titleEnd else null,
-                    modifier = motion.row(this).then(entrance.row(index)).then(if (table.rowAt(index) in dragged) app.drag.source else Modifier),
+                    modifier = motion.row(this).then(entrance.row(index, surface)).then(if (table.rowAt(index) in dragged) app.drag.source(surface) else Modifier),
                 )
             }
         }

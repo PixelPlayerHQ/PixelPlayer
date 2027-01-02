@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.VolumeSlider
 import com.pixel.player.desktop.ui.components.fadingColor
 import com.pixel.player.desktop.ui.components.rememberAnchor
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.lyrics.FollowButton
 import com.pixel.player.desktop.ui.lyrics.LyricsSearchStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
@@ -68,10 +71,12 @@ internal fun StageReading(app: AppState, playback: PlayerState, sizes: StageSize
     val held = remember { arrayOf(lyrics) }
     if (app.nowPlayingTab != null || !lyrics.isLoading && !lyrics.isEmpty) held[0] = lyrics
     val lines = held[0]
+    // Below it the library is dark by then.
+    val ground = ColorProducer { palette[ColorRole.Stage].copy(alpha = door.pane.value).compositeOver(palette[ColorRole.Shell]) }
     Column(modifier.drawBehind { drawRect(palette[ColorRole.Stage], alpha = door.pane.value) }.padding(start = sizes.edge * 1.12f, end = sizes.edge)) {
-        Header(app, playback, tab, sizes, Modifier.arriving(door.header))
-        Box(Modifier.weight(1f).fillMaxWidth().arriving(door.words, door.rise)) {
-            Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+        Header(app, playback, tab, sizes, Modifier.veiled(ground) { door.header.value })
+        Box(Modifier.weight(1f).fillMaxWidth().arriving(ground, door.words, door.rise)) {
+            Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize(), ground = ColorRole.Stage) { shown ->
                 when (shown) {
                     PanelTab.Lyrics -> LyricsView(app, lines, remember(sizes) { lyricsStyle(sizes) })
                     PanelTab.Queue -> StageQueue(app, sizes)
@@ -167,6 +172,7 @@ private fun StageQueue(app: AppState, sizes: StageSizes) {
 }
 
 private fun queueSizes(sizes: StageSizes) = QueueSizes(
+    ground = ColorRole.Stage,
     row = (sizes.height * 0.09f).coerceIn(64.dp, 84.dp),
     rowRadius = 12.dp,
     rowStart = 0.dp,

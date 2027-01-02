@@ -14,8 +14,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
@@ -30,6 +30,7 @@ import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.ui.components.FloatingMotion
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.rememberFloating
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.songs.SongTableState
 import kotlin.math.roundToInt
 
@@ -78,7 +79,7 @@ class DragState {
     private val lift = AnimatedFloat(0f)
 
     /** For the rows that are being dragged, which stay where they are until the drop. */
-    val source: Modifier = Modifier.graphicsLayer { alpha = 1f - (1f - DRAGGED_ALPHA) * lift.value }
+    fun source(ground: ColorProducer): Modifier = Modifier.veiled(ground) { 1f - (1f - DRAGGED_ALPHA) * lift.value }
 
     internal suspend fun lift() {
         lift.snapTo(0f)

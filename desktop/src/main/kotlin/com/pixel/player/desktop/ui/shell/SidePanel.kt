@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorProducer
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
@@ -52,12 +53,13 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Passage
 import com.pixel.player.desktop.ui.components.PlayingText
-import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
+import com.pixel.player.desktop.ui.components.SwapParts
 import com.pixel.player.desktop.ui.components.Tabs
 import com.pixel.player.desktop.ui.components.lerp
 import com.pixel.player.desktop.ui.components.rememberSongDirection
 import com.pixel.player.desktop.ui.components.rememberTooltipObstacle
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.lyrics.LyricsStyle
 import com.pixel.player.desktop.ui.lyrics.LyricsView
 import com.pixel.player.desktop.ui.lyrics.rememberLyrics
@@ -78,25 +80,28 @@ fun SidePanel(app: AppState, tab: PanelTab, modifier: Modifier = Modifier) {
     LaunchedEffect(tab) { reading.animateTo(if (tab == PanelTab.Lyrics) 1f else 0f, Motion.move(190)) }
     Box(modifier.clip(RoundedCornerShape(metrics.corner)).drawBehind { drawRect(palette[ColorRole.Dock]) }) {
         PanelArt(app, track, reading, rememberSongDirection(playback))
-        Swap(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown ->
+        val dock = ColorRole.Dock.producer()
+        // The names lie on the picture. What is below them is large and lies on the plain panel.
+        SwapParts(tab, { _, to -> if (to == PanelTab.Lyrics) ToLyrics else ToQueue }, Modifier.fillMaxSize()) { shown, light, lightAlone ->
+            val names = Modifier.graphicsLayer { alpha = light() }
             Column(Modifier.fillMaxSize()) {
                 when (shown) {
                     PanelTab.Queue -> {
-                        QueueHeader(app, track)
+                        Box(names) { QueueHeader(app, track) }
                         val isNarrow = metrics.isNarrowPanel
                         UpNextHeader(
                             app,
                             Type.UpNext,
-                            Modifier
+                            names
                                 .fillMaxWidth()
                                 .height(if (isNarrow) 41.dp else 48.dp)
                                 .padding(start = if (isNarrow) 16.dp else 20.dp, end = 14.dp),
                         )
-                        QueueList(app, queueSizes(metrics), Modifier.weight(1f).padding(horizontal = 10.dp))
+                        QueueList(app, queueSizes(metrics), Modifier.weight(1f).veiled(dock, light = lightAlone).padding(horizontal = 10.dp))
                     }
                     PanelTab.Lyrics -> {
-                        LyricsHeader(app, track)
-                        LyricsView(app, rememberLyrics(app, track), LyricsStyle.Panel, Modifier.weight(1f).fillMaxWidth())
+                        Box(names) { LyricsHeader(app, track) }
+                        LyricsView(app, rememberLyrics(app, track), LyricsStyle.Panel, Modifier.weight(1f).fillMaxWidth().veiled(dock, light = lightAlone))
                     }
                 }
             }
@@ -161,6 +166,7 @@ private val WindowMetrics.isNarrowPanel get() = panel <= 268.dp
 private fun queueSizes(metrics: WindowMetrics): QueueSizes {
     val isNarrow = metrics.isNarrowPanel
     return QueueSizes(
+        ground = ColorRole.Dock,
         row = if (metrics.isWide) 60.dp else if (isNarrow && !metrics.isVeryShort) 49.dp else 52.dp,
         rowRadius = 12.dp,
         rowStart = if (isNarrow) 6.dp else 10.dp,

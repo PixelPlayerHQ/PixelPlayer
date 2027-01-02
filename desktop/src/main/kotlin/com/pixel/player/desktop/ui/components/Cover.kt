@@ -189,10 +189,17 @@ fun FadingCover(trackId: Long?, side: Dp, modifier: Modifier = Modifier, directi
 
 /**
  * A cover at its [place], which is read when it draws and may be outside of the element. Until the
- * picture for [side] is loaded, the one for [smallSide] stands in, if there is one.
+ * picture for [side] is loaded, the one for [smallSide] stands in, if there is one. [light] is its opacity.
  */
 @Composable
-fun PlacedCover(trackId: Long?, side: Dp, smallSide: Dp, modifier: Modifier = Modifier, place: Density.(size: Size) -> CoverPlace) {
+fun PlacedCover(
+    trackId: Long?,
+    side: Dp,
+    smallSide: Dp,
+    modifier: Modifier = Modifier,
+    light: () -> Float = { 1f },
+    place: Density.(size: Size) -> CoverPlace,
+) {
     val covers = LocalCovers.current
     val palette = LocalPalette.current
     val density = LocalDensity.current
@@ -211,9 +218,9 @@ fun PlacedCover(trackId: Long?, side: Dp, smallSide: Dp, modifier: Modifier = Mo
             val corner = CornerRadius(to.radius.coerceAtMost(to.bounds.minDimension / 2))
             val picture = brush.of(large ?: small, to)
             if (picture != null) {
-                drawRoundRect(picture, to.bounds.topLeft, to.bounds.size, corner)
+                drawRoundRect(picture, to.bounds.topLeft, to.bounds.size, corner, light())
             } else {
-                drawMissing(palette, corner, isEmpty = trackId == null, area = to.bounds)
+                drawMissing(palette, corner, isEmpty = trackId == null, light(), to.bounds)
             }
         },
     )

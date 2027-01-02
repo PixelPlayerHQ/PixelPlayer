@@ -11,6 +11,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import com.pixel.player.desktop.library.TrackFilter
+import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.HistoryEntry
 import com.pixel.player.desktop.ui.PageStep
@@ -21,14 +22,14 @@ import com.pixel.player.desktop.ui.components.CoverFlightHost
 import com.pixel.player.desktop.ui.components.LocalCoverFlight
 import com.pixel.player.desktop.ui.components.Swap
 import com.pixel.player.desktop.ui.components.SwapMotion
-import com.pixel.player.desktop.ui.settings.AboutScreen
-import com.pixel.player.desktop.ui.settings.LicenseScreen
-import com.pixel.player.desktop.ui.servers.ServersSection
-import com.pixel.player.desktop.ui.servers.SourceSongs
-import com.pixel.player.desktop.ui.settings.SettingsScreen
 import com.pixel.player.desktop.ui.folders.FolderScreen
 import com.pixel.player.desktop.ui.playlists.PlaylistScreen
 import com.pixel.player.desktop.ui.playlists.SmartListScreen
+import com.pixel.player.desktop.ui.servers.ServersSection
+import com.pixel.player.desktop.ui.servers.SourceSongs
+import com.pixel.player.desktop.ui.settings.AboutScreen
+import com.pixel.player.desktop.ui.settings.LicenseScreen
+import com.pixel.player.desktop.ui.settings.SettingsScreen
 
 /** The width of the library surface. It jumps to its final value when the side panel opens or closes. */
 val LocalContentWidth = staticCompositionLocalOf<Dp> { error("Outside of the library surface") }
@@ -47,7 +48,7 @@ fun ScreenHost(app: AppState) {
     val page = if (app.query.isNotBlank()) Page.Results(app.query.trim()) else Page.Entry(app.navigator.current)
     val flight = remember { CoverFlight() }
     CompositionLocalProvider(LocalCoverFlight provides flight) {
-        Swap(page, { from, to -> app.motionOf(from, to, flight) }, Modifier.fillMaxSize(), keyOf = { it.key }) { shown ->
+        Swap(page, { from, to -> app.motionOf(from, to, flight) }, Modifier.fillMaxSize(), keyOf = { it.key }, ground = ColorRole.Surface) { shown ->
             when (shown) {
                 is Page.Results -> SongsScreen(app, Strings.SearchResults, TrackFilter.All, query = shown.query)
                 is Page.Entry -> saved.SaveableStateProvider(shown.entry.key) { Screen(app, shown.entry.screen) }

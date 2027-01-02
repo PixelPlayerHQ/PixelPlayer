@@ -17,8 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -37,6 +35,7 @@ import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.PlayerColors
 import com.pixel.player.desktop.theme.PlayerTheme
 import com.pixel.player.desktop.theme.WindowMetrics
+import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.components.DialogHost
 import com.pixel.player.desktop.ui.components.LocalCovers
 import com.pixel.player.desktop.ui.components.LocalMenus
@@ -45,6 +44,7 @@ import com.pixel.player.desktop.ui.components.MenuHost
 import com.pixel.player.desktop.ui.components.NoticeHost
 import com.pixel.player.desktop.ui.components.TooltipHost
 import com.pixel.player.desktop.ui.components.inert
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.playlists.PlaylistDialogs
 import com.pixel.player.desktop.ui.screens.FirstRunScreen
 import com.pixel.player.desktop.ui.screens.MiniPlayerScreen
@@ -156,11 +156,7 @@ private fun MainScreens(app: AppState) {
         ) { saved.SaveableStateProvider("library") { LibraryScreen(app) } }
     }
     if (door.hasPlayer) {
-        val whole = Modifier.graphicsLayer {
-            alpha = door.whole.value
-            compositingStrategy = CompositingStrategy.ModulateAlpha
-        }
-        Box(Modifier.fillMaxSize().inert(!isOpen).then(whole)) { NowPlayingScreen(app, door) }
+        Box(Modifier.fillMaxSize().inert(!isOpen).veiled(ColorRole.Shell.producer()) { door.whole.value }) { NowPlayingScreen(app, door) }
     }
 }
 

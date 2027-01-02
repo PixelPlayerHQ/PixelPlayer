@@ -94,26 +94,25 @@ internal fun StageRecord(app: AppState, playback: PlayerState, sizes: StageSizes
         content = {
             for (sleeve in listOfNotNull(sleeves.before, sleeves.now)) key(sleeve) {
                 // Square ones reach both edges of their side, which they must not leave.
-                val fade = Modifier.graphicsLayer {
-                    alpha = sleeves.alphaOf(sleeve)
-                    if (sleeve.isRound) translationX = 12.dp.toPx() * sleeves.shiftOf(sleeve)
-                }
+                val light = { sleeves.alphaOf(sleeve) }
                 if (sleeve.isRound) {
-                    RoundSleeve(sleeve.coverId, sizes, door, fade.layoutId(Part.Round))
+                    val shift = Modifier.graphicsLayer { translationX = 12.dp.toPx() * sleeves.shiftOf(sleeve) }
+                    RoundSleeve(sleeve.coverId, sizes, door, light, shift.layoutId(Part.Round))
                 } else {
-                    SquareSleeve(sleeve.coverId, sizes, door, fade.layoutId(Part.Square))
+                    SquareSleeve(sleeve.coverId, sizes, door, light, Modifier.layoutId(Part.Square))
                 }
             }
-            Box(Modifier.layoutId(Part.Header).arriving(door.header).then(LocalWindowDrag.current).padding(end = 22.dp), Alignment.CenterEnd) {
+            Box(Modifier.layoutId(Part.Header).then(LocalWindowDrag.current).padding(end = 22.dp), Alignment.CenterEnd) {
                 PillButton(
                     Strings.Library,
                     app::restore,
                     ColorRole.StageText.producer(),
+                    Modifier.arriving(door.header),
                     glyph = Glyph.Down,
                     fill = ColorRole.StageButton.producer(),
                 )
             }
-            Controls(app, playback, sizes, Modifier.layoutId(Part.Base).arriving(door.words, door.rise).padding(horizontal = sizes.edge))
+            Controls(app, playback, sizes, Modifier.arriving(door.words, door.rise), Modifier.layoutId(Part.Base).padding(horizontal = sizes.edge))
         },
         modifier = modifier.drawWithContent {
             if (door.room.value >= 1f) {
@@ -199,11 +198,11 @@ private class SleeveFade(first: Sleeve) {
 
 /** Square and as large as its side, melting into the hero colour. */
 @Composable
-private fun SquareSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, modifier: Modifier) {
+private fun SquareSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, light: () -> Float, modifier: Modifier) {
     val palette = LocalPalette.current
     val anchor = rememberAnchor()
     StageCover(
-        coverId, sizes, door, isRound = false, anchor,
+        coverId, sizes, door, isRound = false, anchor, light,
         modifier.drawWithCache {
             val hero = palette[ColorRole.Hero]
             val melt = Brush.verticalGradient(0.48f to hero.copy(alpha = 0f), 0.88f to hero)
@@ -214,7 +213,7 @@ private fun SquareSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, mod
                 withTransform({
                     translate(picture.left, picture.top)
                     scale(picture.width / size.width, picture.height / size.height, Offset.Zero)
-                }) { drawRect(melt, alpha = door.melt.value) }
+                }) { drawRect(melt, alpha = door.melt.value * light()) }
             }
         },
     )
@@ -222,8 +221,8 @@ private fun SquareSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, mod
 
 /** Fills its element, or is on its way there from the footer. */
 @Composable
-private fun StageCover(coverId: Long?, sizes: StageSizes, door: StageDoor, isRound: Boolean, anchor: Anchor, modifier: Modifier) {
-    PlacedCover(coverId, maxOf(sizes.record, sizes.height * ART_HEIGHT), sizes.metrics.footerCover, modifier.then(anchor.modifier)) { size ->
+private fun StageCover(coverId: Long?, sizes: StageSizes, door: StageDoor, isRound: Boolean, anchor: Anchor, light: () -> Float, modifier: Modifier) {
+    PlacedCover(coverId, maxOf(sizes.record, sizes.height * ART_HEIGHT), sizes.metrics.footerCover, modifier.then(anchor.modifier), light) { size ->
         placeOf(door, size, anchor, sizes, isRound)
     }
 }
@@ -237,17 +236,17 @@ private fun Density.placeOf(door: StageDoor, size: Size, anchor: Anchor, sizes: 
 }
 
 @Composable
-private fun RoundSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, modifier: Modifier) {
+private fun RoundSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, light: () -> Float, modifier: Modifier) {
     val palette = LocalPalette.current
     Layout(
         content = {
             Spacer(
                 Modifier.drawWithCache {
                     val cookie = cookiePath(size.width)
-                    onDrawBehind { drawPath(cookie, palette[ColorRole.StageAlt], alpha = door.cookie.value) }
+                    onDrawBehind { drawPath(cookie, palette[ColorRole.StageAlt], alpha = door.cookie.value * light()) }
                 },
             )
-            StageCover(coverId, sizes, door, isRound = true, rememberAnchor(), Modifier)
+            StageCover(coverId, sizes, door, isRound = true, rememberAnchor(), light, Modifier)
         },
         modifier = modifier,
     ) { (cookie, photo), constraints ->
@@ -265,12 +264,13 @@ private fun RoundSleeve(coverId: Long?, sizes: StageSizes, door: StageDoor, modi
 }
 
 @Composable
-private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, modifier: Modifier) {
+private fun Controls(app: AppState, playback: PlayerState, sizes: StageSizes, row: Modifier, modifier: Modifier) {
     val track = playback.current
     Column(modifier) {
-        Identity(app, track, playback, sizes)
-        if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight))
-        Transport(app, playback, sizes, Modifier.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
+        // Each row by itself needs a much smaller texture for its opacity.
+        Box(row) { Identity(app, track, playback, sizes) }
+        Column(row) { if (track != null) Progress(app, track, playback.isPlaying) else Spacer(Modifier.height(ProgressHeight)) }
+        Transport(app, playback, sizes, row.padding(top = if (sizes.isShort) 20.dp else (sizes.height * 0.044f).coerceIn(25.dp, 57.dp)))
     }
 }
 

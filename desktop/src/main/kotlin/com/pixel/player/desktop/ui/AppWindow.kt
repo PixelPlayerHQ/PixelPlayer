@@ -24,6 +24,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
 import com.pixel.player.desktop.Host
+import com.pixel.player.desktop.LinuxHost
 import com.pixel.player.desktop.StartTrace
 import com.pixel.player.desktop.WindowsHost
 import com.pixel.player.desktop.isMotionReduced
@@ -151,8 +152,9 @@ private fun titleBarHeight(app: AppState) = if (app.mode == WindowMode.Library &
 private fun WindowState.bounds(last: WindowBounds?): WindowBounds? {
     val position = position
     if (placement != WindowPlacement.Floating) return last?.copy(isMaximized = placement == WindowPlacement.Maximized)
-    if (position !is WindowPosition.Absolute) return last
-    return WindowBounds(position.x.value, position.y.value, size.width.value, size.height.value)
+    if (position is WindowPosition.Absolute) return WindowBounds(position.x.value, position.y.value, size.width.value, size.height.value)
+    // Wayland tells nobody where a window is, and puts it where it wants.
+    return if (Host.current === LinuxHost) WindowBounds(last?.x ?: 0f, last?.y ?: 0f, size.width.value, size.height.value) else last
 }
 
 /** False when the screen that the window was on is gone, or its top edge can't be reached. */

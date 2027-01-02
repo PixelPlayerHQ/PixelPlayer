@@ -91,6 +91,15 @@ class ServerClientTest {
     }
 
     @Test
+    fun `a gain that no song can have is none`() = runBlocking<Unit> {
+        for ((kind, server) in both) {
+            for (gain in listOf(-200.0, -60.0, 12.5, 60.5, 5_000.0)) server.songs += FakeSong("$gain", gainDb = gain)
+            val gains = clientOf(kind, server).read().songs.associate { it.id to it.tags.gainTrackDb }
+            assertWithMessage("$kind").that(gains).containsExactly("-200.0", null, "-60.0", -60f, "12.5", 12.5f, "60.5", null, "5000.0", null)
+        }
+    }
+
+    @Test
     fun `a page that fails fails the pass`() = runBlocking<Unit> {
         for ((kind, server) in both) {
             server.fill(1_200)

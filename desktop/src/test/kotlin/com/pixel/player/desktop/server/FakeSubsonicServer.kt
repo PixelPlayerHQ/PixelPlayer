@@ -111,5 +111,5 @@ internal class FakeSubsonicServer : FakeMusicServer() {
         .put("suffix", song.file.substringAfterLast('.')).put("bitRate", 900).put("samplingRate", 96_000).put("bitDepth", 24).put("channelCount", 2)
         .put("size", files[song.file]?.size ?: 1_000).put("path", "${song.artist}/${song.album}/${song.file}").put("created", "2025-05-05T05:05:05Z")
         .put("coverArt", "mf-${song.id}")
-        .put("replayGain", JSONObject().put("trackGain", -6.5).put("albumGain", -7))
+        .put("replayGain", JSONObject().put("trackGain", song.gainDb).put("albumGain", -7))
 }

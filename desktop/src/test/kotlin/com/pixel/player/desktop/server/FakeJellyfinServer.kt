@@ -89,7 +89,7 @@ internal class FakeJellyfinServer : FakeMusicServer() {
             .put("Artists", JSONArray(listOf(song.artist))).put("AlbumArtist", song.artist).put("Album", song.album).put("AlbumId", song.albumId)
             .put("AlbumPrimaryImageTag", "tag-${song.albumId}").put("IndexNumber", song.track).put("ParentIndexNumber", 1).put("ProductionYear", 2020)
             .put("Genres", JSONArray(listOf("Rock"))).put("RunTimeTicks", song.seconds * 10_000_000L).put("DateCreated", "2025-05-05T05:05:05Z")
-            .put("MediaSources", JSONArray(listOf(source))).put("NormalizationGain", -6.5)
+            .put("MediaSources", JSONArray(listOf(source))).put("NormalizationGain", song.gainDb)
     }
 
     private fun HttpExchange.json(body: JSONObject) = send(200, "application/json", body.toString().encodeToByteArray())

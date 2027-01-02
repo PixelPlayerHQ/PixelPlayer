@@ -103,9 +103,13 @@ internal fun songTags(
     return TrackTags(
         title, credit.ifEmpty { UNKNOWN_ARTIST }, names, album, owner,
         albumId = stableHash(albumKey ?: "${foldText(album)}\nserver\n${foldText(owner)}"),
-        trackNumber, discNumber, year, GenreParser.split(genre).joinToString(", "), gainTrackDb, gainAlbumDb,
+        trackNumber, discNumber, year, GenreParser.split(genre).joinToString(", "),
+        gainTrackDb?.takeIf { it in PLAUSIBLE_GAIN_DB }, gainAlbumDb?.takeIf { it in PLAUSIBLE_GAIN_DB },
     )
 }
+
+/** As ReplayGainTags has it for files. More is a mistake that would be very loud, or no number at all in the end. */
+private val PLAUSIBLE_GAIN_DB = -60f..60f
 
 /** The name of the codec as the engine gives it for files. [codec] is what the server says, or the ending of the file name. */
 internal fun codecName(codec: String, isLossless: Boolean): String = when (codec.lowercase()) {

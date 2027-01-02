@@ -14,6 +14,7 @@ internal data class FakeSong(
     val seconds: Int = 180,
     /** When the server saved it last, in seconds since 1970. */
     val savedAt: Long = 0,
+    val gainDb: Double = -6.5,
 )
 
 /** What [FakeSubsonicServer] and [FakeJellyfinServer] share. The user is `ann` with the password `s3cret&ş`. */

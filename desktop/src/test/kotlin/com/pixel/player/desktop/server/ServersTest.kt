@@ -16,6 +16,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.Instant
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import kotlin.io.path.createDirectories
 import kotlin.io.path.readBytes
 import kotlin.time.Duration.Companion.milliseconds
@@ -41,7 +42,12 @@ class ServersTest {
 
     private class MemorySecrets : Secrets {
         val all = ConcurrentHashMap<String, String>()
-        override fun load(account: String) = all[account]
+        /** The keychain may ask a person first. */
+        @Volatile var answer = CountDownLatch(0)
+        override fun load(account: String): String? {
+            answer.await()
+            return all[account]
+        }
         override fun store(account: String, label: String, secret: String) = true.also { all[account] = secret }
         override fun remove(account: String) {
             all.remove(account)
@@ -101,6 +107,14 @@ class ServersTest {
         delay(2)
         servers.sync(id)
         return await(id) { (it.syncedAtMs > before || it.problem != null) && condition(it) }
+    }
+
+    /** Also when the server does not list everything. */
+    private suspend fun LibraryImpl.syncOnce(id: Long): ServerStatus {
+        subsonic.lastScan = Instant.now().toString()
+        servers.sync(id)
+        serversImpl.awaitSync(id)
+        return servers.state.value[id]!!
     }
 
     private suspend fun eventually(what: String, condition: suspend () -> Boolean) {
@@ -199,8 +213,53 @@ class ServersTest {
                 assertThat(library.syncAgain(id) { it.problem == null }.songCount).isEqualTo(1_200)
                 // An empty answer is rather a disk that is not there.
                 server.songs.clear()
-                subsonic.lastScan = Instant.now().toString()
-                assertThat(library.syncAgain(id).songCount).isEqualTo(1_200)
+                assertThat(library.syncOnce(id).songCount).isEqualTo(1_200)
+            }
+        }
+    }
+
+    @Test
+    fun `nothing goes unless the server has listed everything`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(1_200)
+                server.files["s700.flac"] = ByteArray(1_000)
+                server.favorites += listOf("s1", "s700")
+                server.playlists["Road"] = listOf("s1", "s700")
+                server.playlists["Work"] = listOf("s2")
+                val id = library.add(kind, server)
+                library.servers.download(library.tracks().filter { it.title == "Song s700" })
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.isNotEmpty() } }
+                val before = library.servers.state.value[id]!!
+
+                suspend fun isAllThere(): Boolean = library.tracks().size == 1_200 && library.servers.files.value.downloaded.size == 1 &&
+                    library.tracks(filter = TrackFilter.Favorites).titles().containsAll(listOf("Song s1", "Song s700")) &&
+                    library.playlists.state.value.all.associate { it.name to it.trackCount }.let { it["Road"] == 2 && it["Work"] == 1 }
+                assertWithMessage("$kind").that(isAllThere()).isTrue()
+
+                // Half of its disk is away, and what it says about the rest is no better.
+                server.listsUpTo = 500
+                jellyfin.tellsTotals = false
+                server.favorites -= "s700"
+                server.playlists["Road"] = listOf("s1")
+                server.playlists -= "Work"
+                // What is new still comes.
+                server.favorites += "s2"
+                server.playlists["New"] = listOf("s2")
+                val after = library.syncOnce(id)
+                assertWithMessage("$kind").that(isAllThere()).isTrue()
+                assertThat(library.tracks(filter = TrackFilter.Favorites)).hasSize(3)
+                assertThat(library.playlists.state.value.all.map { it.name }).contains("New")
+                assertWithMessage("it is read again soon").that(after.syncedAtMs).isEqualTo(before.syncedAtMs)
+
+                server.songs.removeIf { it.id == "s700" }
+                server.listsUpTo = Int.MAX_VALUE
+                jellyfin.tellsTotals = true
+                library.syncOnce(id)
+                assertThat(library.tracks()).hasSize(1_199)
+                assertThat(library.tracks(filter = TrackFilter.Favorites).titles()).containsExactly("Song s1", "Song s2")
+                assertThat(library.playlists.state.value.all.associate { it.name to it.trackCount }).containsExactly("Road", 1, "New", 1)
+                assertThat(library.servers.files.value.downloaded).isEmpty()
             }
         }
     }
@@ -227,6 +286,37 @@ class ServersTest {
                 assertWithMessage("$kind").that(server.favorites).containsExactly("s1", "s2", "s4")
                 assertThat(server.reports.single()).contains("s3")
                 assertThat(library.tracks(filter = TrackFilter.Favorites).titles()).containsExactly("Song s1", "Song s2", "Song s4")
+            }
+        }
+    }
+
+    @Test
+    fun `a heart waits until the server has really taken it`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(3)
+                val id = library.add(kind, server)
+                val tracks = library.tracks()
+                // Too many requests, something in between that answers everything, and a server that is not well.
+                for ((index, status) in listOf(429, 200, 404).withIndex()) {
+                    server.requests.clear()
+                    server.status = status
+                    library.setFavorite(tracks[index].id, true)
+                    eventually("$kind is asked") { server.count("avorite") + server.count("star") > 0 }
+                    delay(if (kind == ServerKind.Subsonic && status == 429) 2_500 else 200)
+                    server.status = null
+                    if (status == 429) eventually("$kind hears it later") { "s0" in server.favorites } else library.syncOnce(id)
+                    assertWithMessage("$kind after $status").that(server.favorites).contains("s$index")
+                    assertThat(library.tracks(filter = TrackFilter.Favorites)).hasSize(index + 1)
+                }
+
+                // One that the server does not know is no reason to wait for ever.
+                val gone = server.songs.removeFirst()
+                library.setFavorite(tracks.first { it.title == gone.title }.id, false)
+                library.setFavorite(tracks.first { it.title == "Song s2" }.id, false)
+                eventually("$kind hears the next one") { "s2" !in server.favorites }
+                library.syncOnce(id)
+                assertThat(library.tracks(filter = TrackFilter.Favorites).titles()).containsExactly("Song s1")
             }
         }
     }
@@ -284,6 +374,61 @@ class ServersTest {
             } while (status.problem == ServerProblem.WrongLogin)
             assertThat(requests).isGreaterThan(5)
             assertThat(library.tracks()).hasSize(jellyfin.songs.size)
+        }
+    }
+
+    @Test
+    fun `another account gets nothing of the one before`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(5)
+                server.files["s3.flac"] = ByteArray(1_000)
+                server.users += "bob"
+                val id = library.add(kind, server)
+                library.servers.rename(id, "Living room")
+                library.servers.download(library.tracks().filter { it.title == "Song s3" })
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.isNotEmpty() } }
+                library.servers.setOffline(id, true)
+                library.setFavorite(library.tracks().first { it.title == "Song s1" }.id, true)
+
+                if (kind == ServerKind.Jellyfin) jellyfin.userId = "u2"
+                library.servers.change(id, library.servers.test(ServerLogin(kind, server.url, "bob", FakeMusicServer.PASSWORD), replacing = id))
+                eventually("$kind: the old one goes") { library.servers.state.value.all.none { it.server.id == id } && library.servers.files.value.downloaded.isEmpty() }
+                val status = library.await(library.servers.state.value.all.last().server.id)
+                assertThat(status.server.name to status.server.userName).isEqualTo("Living room" to "bob")
+                assertThat(library.state.value.source).isEqualTo(status.server.id)
+                assertThat(library.tracks()).hasSize(5)
+                assertWithMessage("$kind").that(server.favorites).isEmpty()
+                assertThat(library.tracks(filter = TrackFilter.Favorites)).isEmpty()
+            }
+            eventually("the old secrets go") { secrets.all.size == 2 }
+        }
+    }
+
+    @Test
+    fun `an account keeps what it has when its server moves`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(30)
+                server.files["s3.flac"] = ByteArray(1_000)
+                val id = library.add(kind, server)
+                library.servers.download(library.tracks().filter { it.title == "Song s3" })
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.isNotEmpty() } }
+                val moved = if (kind == ServerKind.Subsonic) FakeSubsonicServer() else FakeJellyfinServer()
+                moved.use {
+                    moved.songs += server.songs
+                    library.servers.change(id, library.servers.test(login(kind, moved), replacing = id))
+                    assertWithMessage("$kind").that(library.await(id) { it.server.url == moved.url }.songCount).isEqualTo(30)
+                    assertThat(library.servers.files.value.downloaded).hasSize(1)
+                }
+                // Somebody else's server can have an ann and an s1 too.
+                val other = if (kind == ServerKind.Subsonic) FakeSubsonicServer() else FakeJellyfinServer().apply { userId = "u9" }
+                other.use {
+                    repeat(30) { number -> other.songs += FakeSong("s$number", title = "Other $number") }
+                    library.servers.change(id, library.servers.test(login(kind, other), replacing = id))
+                    eventually("$kind starts afresh") { library.servers.state.value.all.none { it.server.id == id } && library.servers.files.value.downloaded.isEmpty() }
+                }
+            }
         }
     }
 
@@ -395,6 +540,165 @@ class ServersTest {
                     eventually("the one after it") { player.state.value.current == tracks[0] && player.positionMs() > 200 }
                     server.status = null
                 }
+            }
+        }
+    }
+
+    @Test
+    fun `no address of a song or a cover holds the login where a form is possible`() = runBlocking<Unit> {
+        makeSongs(subsonic)
+        subsonic.files["cover"] = temp.resolve("cover.png").also {
+            TestAudio.ffmpeg("-f", "lavfi", "-i", "color=red:size=30x30", "-frames:v", "1", it.toString())
+        }.readBytes()
+        subsonic.refusesTokens = true
+        subsonic.extensions = listOf("formPost")
+        open().use { library ->
+            library.add(ServerKind.Subsonic, subsonic)
+            subsonic.requests.clear()
+            val tracks = library.inOrder()
+            assertThat(library.covers.load(tracks[0].id, 30)).isNotNull()
+            library.servers.download(tracks)
+            withTimeout(20.seconds) { library.servers.files.first { it.downloaded.size == 3 } }
+            assertThat(Path.of(library.serversImpl.fileOf(tracks[0])!!).readBytes()).isEqualTo(subsonic.files["one.flac"])
+            assertThat(subsonic.requests.toSet()).containsExactly("/rest/getCoverArt.view", "/rest/stream.view")
+        }
+    }
+
+    @Test
+    fun `a song that is played before the keychain has answered waits for it`() = runBlocking<Unit> {
+        makeSongs(jellyfin)
+        for (isAllowed in listOf(true, false)) {
+            // Each without songs that are here already.
+            open("$isAllowed").use { it.add(ServerKind.Jellyfin, jellyfin) }
+            if (!isAllowed) secrets.all.clear()
+            secrets.answer = CountDownLatch(1)
+            open("$isAllowed").use { library ->
+                try {
+                    library.state.first { it.isReady }
+                    playEarly(library, isAllowed)
+                } finally {
+                    secrets.answer.countDown()
+                }
+            }
+        }
+    }
+
+    private suspend fun playEarly(library: LibraryImpl, isAllowed: Boolean) {
+        val tracks = library.inOrder()
+        PlayerImpl(NativeAudioEngine(), temp.resolve("player-$isAllowed"), songs = library.serversImpl).use { player ->
+            player.play(tracks)
+            eventually("it waits") { player.state.value.isLoading }
+            delay(300)
+            assertThat(player.state.value.current).isEqualTo(tracks[0])
+            assertThat(player.state.value.isPlaying).isTrue()
+            secrets.answer.countDown()
+            if (isAllowed) {
+                eventually("it plays") { player.positionMs() > 100 }
+                assertThat(player.state.value.current).isEqualTo(tracks[0])
+            } else {
+                eventually("it gives up") { !player.state.value.isPlaying }
+                assertThat(library.servers.state.value.all.single().problem).isEqualTo(ServerProblem.KeychainRefused)
+            }
+        }
+    }
+
+    @Test
+    fun `a download is loaded again when the server gets another file`() = runBlocking<Unit> {
+        fun LibraryImpl.fileOfOne(tracks: List<Track>) = serversImpl.fileOf(tracks[0])?.let { Path.of(it).readBytes() }
+        open().use { library ->
+            for ((kind, server) in both) {
+                makeSongs(server)
+                fun replaceOne() {
+                    server.files["one.flac"] = server.files.getValue("one.flac").let { it + it.copyOf(10_000) }
+                    server.songs.replaceAll { if (it.id == "one") it.copy(savedAt = Instant.now().epochSecond) else it }
+                }
+                val id = library.add(kind, server)
+                val tracks = library.inOrder()
+                library.servers.download(tracks.take(1))
+                withTimeout(20.seconds) { library.servers.files.first { tracks[0].id in it.downloaded } }
+                replaceOne()
+                library.syncOnce(id)
+                withTimeout(10.seconds) { library.servers.files.first { tracks[0].id in it.downloaded && it.loading.isEmpty() } }
+                assertWithMessage("$kind").that(library.fileOfOne(tracks)).isEqualTo(server.files["one.flac"])
+
+                // In the middle of a download, whose first part is from the old file.
+                library.servers.removeDownloads(tracks)
+                withTimeout(20.seconds) { library.servers.files.first { tracks[0].id !in it.downloaded } }
+                server.bytesPerSecond = 300_000
+                server.dropAfter = 100_000
+                server.drops.set(1)
+                server.ranges.clear()
+                library.servers.download(tracks.take(1))
+                eventually("$kind sends it") { server.ranges.isNotEmpty() }
+                replaceOne()
+                eventually("$kind is asked for the rest") { server.ranges.size > 1 }
+                delay(200)
+                assertThat(library.servers.files.value.loading).containsKey(tracks[0].id)
+                server.bytesPerSecond = 0
+                library.syncOnce(id)
+                withTimeout(10.seconds) { library.servers.files.first { tracks[0].id in it.downloaded } }
+                assertWithMessage("$kind").that(library.fileOfOne(tracks)).isEqualTo(server.files["one.flac"])
+            }
+        }
+    }
+
+    @Test
+    fun `a download that can't be stored is not loaded again and again`() = runBlocking<Unit> {
+        makeSongs(subsonic)
+        open().use { library ->
+            val id = library.add(ServerKind.Subsonic, subsonic)
+            val track = library.inOrder()[0]
+            val folder = temp.resolve("data/songs").toFile()
+            check(folder.setWritable(false))
+            try {
+                library.servers.download(listOf(track))
+                eventually("it is loaded") { subsonic.count("/stream") > 0 }
+                delay(1_500)
+                assertThat(subsonic.count("/stream")).isEqualTo(1)
+                assertThat(folder.resolve("loading").list()).isEmpty()
+                assertThat(library.servers.files.value.loading).containsKey(track.id)
+            } finally {
+                folder.setWritable(true)
+            }
+            library.servers.setOffline(id, false)
+            withTimeout(20.seconds) { library.servers.files.first { track.id in it.downloaded } }
+            assertThat(Path.of(library.serversImpl.fileOf(track)!!).readBytes()).isEqualTo(subsonic.files["one.flac"])
+        }
+    }
+
+    @Test
+    fun `offline, nothing more is loaded`() = runBlocking<Unit> {
+        makeSongs(subsonic)
+        open().use { library ->
+            val id = library.add(ServerKind.Subsonic, subsonic)
+            val tracks = library.inOrder()
+            PlayerImpl(NativeAudioEngine(), temp.resolve("player"), songs = library.serversImpl).use { player ->
+                subsonic.bytesPerSecond = 150_000
+                player.play(tracks.take(1))
+                eventually("it plays") { player.positionMs() > 100 }
+                library.servers.download(tracks)
+                // The downloads let what plays go first.
+                library.servers.setOffline(id, true)
+                delay(300)
+                val sent = subsonic.sentBytes.get()
+                delay(700)
+                assertThat(subsonic.sentBytes.get()).isEqualTo(sent)
+                assertThat(library.servers.files.value.loading.keys).containsExactlyElementsIn(tracks.map { it.id })
+                eventually("what is not here stops") { !player.state.value.isPlaying }
+                assertThat(library.servers.state.value[id]!!.problem).isNull()
+
+                library.servers.setOffline(id, false)
+                eventually("a download goes on") { subsonic.sentBytes.get() > sent }
+                library.servers.setOffline(id, true)
+                delay(300)
+                val again = subsonic.sentBytes.get()
+                delay(500)
+                assertThat(subsonic.sentBytes.get()).isEqualTo(again)
+
+                subsonic.bytesPerSecond = 0
+                library.servers.setOffline(id, false)
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.size == 3 && it.loading.isEmpty() } }
+                assertThat(Path.of(library.serversImpl.fileOf(tracks[0])!!).readBytes()).isEqualTo(subsonic.files["one.flac"])
             }
         }
     }

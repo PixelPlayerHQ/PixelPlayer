@@ -4,7 +4,9 @@ import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.model.AudioFormat
 import java.time.Instant
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
@@ -91,6 +93,15 @@ class ServerClientTest {
     }
 
     @Test
+    fun `a gain that no song can have is none`() = runBlocking<Unit> {
+        for ((kind, server) in both) {
+            for (gain in listOf(-200.0, -60.0, 12.5, 60.5, 5_000.0)) server.songs += FakeSong("$gain", gainDb = gain)
+            val gains = clientOf(kind, server).read().songs.associate { it.id to it.tags.gainTrackDb }
+            assertWithMessage("$kind").that(gains).containsExactly("-200.0", null, "-60.0", -60f, "12.5", 12.5f, "60.5", null, "5000.0", null)
+        }
+    }
+
+    @Test
     fun `a page that fails fails the pass`() = runBlocking<Unit> {
         for ((kind, server) in both) {
             server.fill(1_200)
@@ -131,6 +142,31 @@ class ServerClientTest {
     }
 
     @Test
+    fun `Subsonic stops when the pages of albums bring nothing new`() = runBlocking<Unit> {
+        repeat(600) { subsonic.songs += FakeSong("s$it", albumId = "al$it") }
+        subsonic.ignoresAlbumOffset = true
+        val client = clientOf(ServerKind.Subsonic, subsonic)
+        withTimeout(5.seconds) { assertThat(client.read().songs).hasSize(600) }
+    }
+
+    @Test
+    fun `Subsonic only calls its songs complete when their number is right`() = runBlocking<Unit> {
+        subsonic.fill(1_200)
+        val client = clientOf(ServerKind.Subsonic, subsonic)
+        for (counts in listOf(true, false)) {
+            // Without a count, the albums tell how many there have to be.
+            subsonic.counts = counts
+            subsonic.listsUpTo = Int.MAX_VALUE
+            assertThat((client.read().pass as SongPass.Everything).isComplete).isTrue()
+            subsonic.listsUpTo = 500
+            val cut = client.read()
+            assertThat(cut.songs).hasSize(500)
+            assertThat((cut.pass as SongPass.Everything).isComplete).isFalse()
+            assertThat(cut.pass.mark).isNull()
+        }
+    }
+
+    @Test
     fun `Subsonic falls back to the password once and remembers it`() = runBlocking<Unit> {
         subsonic.refusesTokens = true
         val signedIn = signIn(SystemHttp, login(ServerKind.Subsonic, subsonic.url))
@@ -148,6 +184,27 @@ class ServerClientTest {
         subsonic.requests.clear()
         assertThat(client.read().songs).hasSize(3)
         assertThat(subsonic.requests.none { "u=ann" in it }).isTrue()
+    }
+
+    @Test
+    fun `Jellyfin only calls its songs complete when their number is right`() = runBlocking<Unit> {
+        jellyfin.fill(1_200)
+        val client = clientOf(ServerKind.Jellyfin, jellyfin)
+        // Without a total, it still has to be asked for more.
+        jellyfin.tellsTotals = false
+        val whole = client.read()
+        assertThat(whole.songs).hasSize(1_200)
+        assertThat((whole.pass as SongPass.Everything).isComplete).isFalse()
+        assertThat(whole.pass.mark).isNull()
+        val changes = client.read("2026-01-01T00:00:00Z").pass as SongPass.Changes
+        assertThat(changes.total).isNull()
+
+        jellyfin.tellsTotals = true
+        jellyfin.listsUpTo = 500
+        val cut = client.read()
+        assertThat(cut.songs).hasSize(500)
+        assertThat((cut.pass as SongPass.Everything).isComplete).isFalse()
+        assertThat(cut.pass.mark).isNull()
     }
 
     @Test
@@ -171,9 +228,9 @@ class ServerClientTest {
             val client = clientOf(kind, server)
             client.setFavorite("s2", true)
             client.setFavorite("s1", false)
-            assertWithMessage("$kind").that(client.favorites()).containsExactly("s2")
-            assertThat(client.playlists().map { it.name }).containsExactly("Road")
-            assertThat(client.playlistSongs("Road")).containsExactly("s3", "s0", "s3").inOrder()
+            assertWithMessage("$kind").that(client.favorites().items).containsExactly("s2")
+            assertThat(client.playlists().items.map { it.name }).containsExactly("Road")
+            assertThat(client.playlistSongs("Road").items).containsExactly("s3", "s0", "s3").inOrder()
             val lyrics = client.lyrics("s1", "Artist", "Song s1")!!
             assertThat(lyrics.synced!!.map { it.time to it.line }).containsExactly(1_000 to "First", 2_000 to "Second").inOrder()
         }

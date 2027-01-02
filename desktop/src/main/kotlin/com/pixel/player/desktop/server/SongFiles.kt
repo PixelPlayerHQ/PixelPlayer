@@ -23,9 +23,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** How to ask a server for a song. */
+internal sealed interface SongRequest {
+    class Ready(val request: HttpRequest) : SongRequest
+    /** Not known yet: [SongFiles.provide] will be called. */
+    data object Later : SongRequest
+    /** Nothing can be asked of the server now. */
+    data object None : SongRequest
+}
 
 /**
  * The songs of servers that are on this Mac: downloads, which stay, and what was played, up to
@@ -38,12 +49,14 @@ internal class SongFiles(
     private val folder: Path,
     private val scope: CoroutineScope,
     private val maxCacheBytes: Long = 4L shl 30,
-    /** Null while nothing can be asked of the server of this song. */
-    private val request: (path: String) -> HttpRequest?,
+    private val request: (path: String) -> SongRequest,
     /** Whether it may work later. */
     private val onFailure: (path: String, state: StreamState) -> Boolean,
 ) {
-    private class Loading(val stream: SongStream, var isKept: Boolean = false)
+    private class Loading(val stream: SongStream, var hasRequest: Boolean) {
+        /** Its file has been taken, or is being taken, to where it stays. */
+        var isKept = false
+    }
 
     private val lock = Any()
 
@@ -60,6 +73,8 @@ internal class SongFiles(
     private var streamCount = 0L
 
     private val played = MutableStateFlow<List<String>>(emptyList())
+    /** Servers of which nothing may be asked. */
+    private val suspended = MutableStateFlow<Set<Long>>(emptySet())
     private val isPlayedLoading = MutableStateFlow(false)
     private val moreDownloads = Channel<Unit>(Channel.CONFLATED)
 
@@ -113,9 +128,31 @@ internal class SongFiles(
     private fun stream(path: String, durationMs: Long): SongStream? {
         // Also one whose file is gone: it is still open.
         streams[path]?.let { return it.stream }
-        val request = request(path) ?: return null
+        val request = request(path)
+        if (request == SongRequest.None) return null
         val file = folder.resolve(LOADING).resolve("${++streamCount}-${nameOf(path)}")
-        return SongStream(file, request.url, request.headers, durationMs).also { streams[path] = Loading(it) }
+        val ready = (request as? SongRequest.Ready)?.request
+        return SongStream(file, ready, durationMs).also { streams[path] = Loading(it, hasRequest = ready != null) }
+    }
+
+    /** Songs were opened before it was known how to ask for them. Now it is, or it is known that they can't be had. */
+    fun provide(serverId: Long) {
+        synchronized(lock) {
+            for ((path, loading) in streams.filter { (path, loading) -> !loading.hasRequest && ServerPath.serverOf(path) == serverId }) {
+                val request = request(path)
+                if (request is SongRequest.Ready) {
+                    loading.stream.provide(request.request)
+                    loading.hasRequest = true
+                } else if (request == SongRequest.None) {
+                    // What waits for it in the engine fails.
+                    loading.stream.suspend(true)
+                    loading.stream.close()
+                    delete(loading.stream.file)
+                    streams.remove(path)
+                }
+            }
+        }
+        moreDownloads.trySend(Unit)
     }
 
     /** What plays and what comes next. */
@@ -123,11 +160,24 @@ internal class SongFiles(
         played.value = paths
     }
 
-    private suspend fun loadPlayed(): Nothing = played.collectLatest { paths ->
+    /** Stops what is loaded from a server, or goes on with it. Downloads wait until then. */
+    fun suspend(serverId: Long, isSuspended: Boolean) {
+        synchronized(lock) {
+            suspended.update { if (isSuspended) it + serverId else it - serverId }
+            for ((path, loading) in streams) if (ServerPath.serverOf(path) == serverId) loading.stream.suspend(isSuspended)
+            if (isSuspended) for ((path, job) in downloads) if (ServerPath.serverOf(path) == serverId) job.cancel()
+        }
+        if (!isSuspended) resume()
+    }
+
+    /** With the lock. */
+    private fun isSuspended(path: String) = ServerPath.serverOf(path) in suspended.value
+
+    private suspend fun loadPlayed(): Unit = combine(played, suspended, ::Pair).collectLatest { (paths) ->
         closeUnused(paths)
         try {
             for (path in paths) {
-                val stream = synchronized(lock) { streams[path]?.takeIf { path !in files }?.stream } ?: continue
+                val stream = synchronized(lock) { streams[path]?.takeIf { path !in files && !isSuspended(path) }?.stream } ?: continue
                 isPlayedLoading.value = true
                 load(path, stream, isDownload = false)
             }
@@ -160,6 +210,8 @@ internal class SongFiles(
                 withContext(NonCancellable) { keep(path, stream.file, state.loaded, isDownload) }
                 return true
             }
+            // It was stopped here, which says nothing about the server.
+            if (synchronized(lock) { isSuspended(path) || streams[path]?.stream !== stream }) return false
             val isWorthWaiting = onFailure(path, state)
             synchronized(lock) {
                 progress.remove(path)
@@ -169,6 +221,10 @@ internal class SongFiles(
             if (!isWorthWaiting) index.forgetFiles(listOf(path))
             return false
         } finally {
+            if (!isOver && isDownload) synchronized(lock) {
+                progress.remove(path)
+                publish()
+            }
             // The engine still gets what it asks for, and so does a download of the same song.
             val isShared = synchronized(lock) { if (isDownload) path in played.value else path in downloads }
             if (!isOver && !isShared) stream.unload()
@@ -186,6 +242,13 @@ internal class SongFiles(
             withContext(Dispatchers.IO) { Files.move(file, folder.resolve(name), REPLACE_EXISTING) }
         } catch (e: IOException) {
             logWarning("A song could not be kept: $e")
+            // It would fail again at once.
+            synchronized(lock) {
+                streams[path]?.isKept = false
+                progress.remove(path)
+                if (path in waiting) stuck += path
+                publish()
+            }
             return
         }
         val stored = synchronized(lock) {
@@ -250,7 +313,8 @@ internal class SongFiles(
 
     /** With the lock. */
     private fun nextDownload(): Job? = waiting.keys.firstNotNullOfOrNull { path ->
-        if (path in stuck || path in downloads) return@firstNotNullOfOrNull null
+        if (path in stuck || path in downloads || isSuspended(path)) return@firstNotNullOfOrNull null
+        if (request(path) !is SongRequest.Ready) return@firstNotNullOfOrNull null
         val stream = stream(path, durationMs = 0) ?: return@firstNotNullOfOrNull null
         scope.launch { load(path, stream, isDownload = true) }.also { downloads[path] = it }
     }
@@ -272,6 +336,22 @@ internal class SongFiles(
         val names = synchronized(lock) { paths.mapNotNull { files.remove(it)?.name }.also { publish() } }
         withContext(Dispatchers.IO) { names.forEach { delete(folder.resolve(it)) } }
         index.forgetFiles(paths)
+    }
+
+    /** The server has other files for these songs. Those that were downloaded are downloaded again. */
+    suspend fun replace(paths: Collection<String>) {
+        val downloaded = synchronized(lock) {
+            // One that is half here would go on with the new file.
+            for (path in paths) downloads[path]?.cancel()
+            paths.mapNotNull(files::get).filter { it.isDownload }.map { StoredSong(it.path, it.trackId, null, 0, isDownload = true, usedMs = 0) }
+        }
+        forget(paths - synchronized(lock) { waiting.keys.toSet() })
+        index.saveFiles(downloaded)
+        synchronized(lock) {
+            downloaded.associateByTo(waiting) { it.path }
+            publish()
+        }
+        resume()
     }
 
     suspend fun forgetServer(id: Long) {

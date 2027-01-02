@@ -21,27 +21,28 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         // By the clock of the server, and early enough for what it saves right now.
         val now = now()
         val changedSince = lastMark?.let { listOf("MinDateLastSaved" to it) }.orEmpty()
+        val isComplete = readPages(
+            "Fields" to "MediaSources,Genres,Path,DateCreated", "SortBy" to "DateCreated,SortName", *changedSince.toTypedArray(),
+        ) { songs, total -> onPage(songs.map(::songOf), total) }
+        if (lastMark == null) return SongPass.Everything(now.takeIf { isComplete }, isComplete)
+        return SongPass.Changes(now, if (isComplete) get("/Users/$userId/Items", *SONGS, "Limit" to "0").total() else null)
+    }
+
+    /** Gives each song once. True if they are as many as the server says, and it says the same with every page. */
+    private suspend fun readPages(vararg parameters: Pair<String, String>, onPage: suspend (songs: List<JSONObject>, total: Int?) -> Unit): Boolean {
         val seen = HashSet<String>()
-        var total: Int
+        val totals = HashSet<Int?>()
         var start = 0
         do {
-            val page = get(
-                "/Users/$userId/Items",
-                *SONGS,
-                "Fields" to "MediaSources,Genres,Path,DateCreated",
-                "SortBy" to "DateCreated,SortName",
-                "StartIndex" to "$start",
-                "Limit" to "$PAGE",
-                *changedSince.toTypedArray(),
-            )
+            val page = get("/Users/$userId/Items", *SONGS, *parameters, "StartIndex" to "$start", "Limit" to "$PAGE")
             val items = page.items()
-            total = page.optInt("TotalRecordCount", 0)
+            val total = page.total().also(totals::add)
             start += items.size
             val new = items.filter { seen.add(it.optString("Id")) }
-            if (new.isNotEmpty()) onPage(new.map(::songOf), total)
-        } while (items.isNotEmpty() && start < total)
-        if (lastMark == null) return SongPass.Everything(now, isComplete = seen.size >= total)
-        return SongPass.Changes(now, get("/Users/$userId/Items", *SONGS, "Limit" to "0").optInt("TotalRecordCount", 0))
+            if (new.isNotEmpty()) onPage(new, total)
+            // Without a new one, the server does not know the start.
+        } while (new.isNotEmpty() && (total == null || start < total))
+        return totals.singleOrNull() == seen.size
     }
 
     private suspend fun now(): String {
@@ -106,28 +107,33 @@ internal class JellyfinClient(private val http: Http, private val server: Server
         get("/Users/$userId/Items", *SONGS, "Limit" to "1")
     }
 
-    override suspend fun favorites(): Set<String> = buildSet {
-        var start = 0
-        do {
-            val page = get("/Users/$userId/Items", *SONGS, "Filters" to "IsFavorite", "StartIndex" to "$start", "Limit" to "$PAGE")
-            val items = page.items()
-            items.mapTo(this) { it.optString("Id") }
-            start += items.size
-        } while (items.isNotEmpty() && start < page.optInt("TotalRecordCount", 0))
+    override suspend fun favorites(): Listing<Set<String>> {
+        val ids = HashSet<String>()
+        val isComplete = readPages("Filters" to "IsFavorite") { songs, _ -> songs.mapTo(ids) { it.optString("Id") } }
+        return Listing(ids, isComplete)
     }
 
-    override suspend fun setFavorite(songId: String, isFavorite: Boolean) {
-        request(if (isFavorite) "POST" else "DELETE", "/Users/$userId/FavoriteItems/$songId")
+    override suspend fun setFavorite(songId: String, isFavorite: Boolean) =
+        tell(if (isFavorite) "POST" else "DELETE", "/Users/$userId/FavoriteItems/$songId")
+
+    private suspend fun tell(method: String, path: String, vararg parameters: Pair<String, String>) {
+        val answer = ask(method, path, *parameters)
+        // A proxy says the same while Jellyfin is away. Then this fails too.
+        if (answer.status == 404 || answer.status == 400) ping() else answer.checked().json(ServerKind.Jellyfin)
     }
 
-    override suspend fun playlists(): List<ServerPlaylist> =
-        get("/Users/$userId/Items", "IncludeItemTypes" to "Playlist", "Recursive" to "true", "Fields" to "ChildCount,DateLastSaved", "SortBy" to "SortName")
-            .items().filter(JellyfinResponseParser::isAudioPlaylist)
-            // Nothing that Jellyfin tells about a playlist changes for certain when its songs do.
-            .map { ServerPlaylist(it.optString("Id"), it.optString("Name"), stamp = null) }
+    override suspend fun playlists(): Listing<List<ServerPlaylist>> {
+        val page = get("/Users/$userId/Items", "IncludeItemTypes" to "Playlist", "Recursive" to "true", "Fields" to "ChildCount,DateLastSaved", "SortBy" to "SortName")
+        // Nothing that Jellyfin tells about a playlist changes for certain when its songs do.
+        val playlists = page.items().filter(JellyfinResponseParser::isAudioPlaylist).map { ServerPlaylist(it.optString("Id"), it.optString("Name"), stamp = null) }
+        return Listing(playlists, isComplete = page.total() == page.items().size)
+    }
 
-    override suspend fun playlistSongs(playlistId: String): List<String> =
-        get("/Playlists/$playlistId/Items", "UserId" to userId).items().filter(JellyfinResponseParser::isAudioItem).map { it.optString("Id") }
+    override suspend fun playlistSongs(playlistId: String): Listing<List<String>> {
+        val page = get("/Playlists/$playlistId/Items", "UserId" to userId)
+        val songs = page.items().filter(JellyfinResponseParser::isAudioItem).map { it.optString("Id") }
+        return Listing(songs, isComplete = page.total() == page.items().size)
+    }
 
     override suspend fun lyrics(songId: String, artist: String, title: String): Lyrics? {
         val answer = http.ask(HttpRequest("${server.url}/Audio/$songId/Lyrics", headers = headers()))
@@ -155,7 +161,7 @@ internal class JellyfinClient(private val http: Http, private val server: Server
     override val countsReports get() = true
 
     override suspend fun countPlay(songId: String, atMs: Long) {
-        request("POST", "/Users/$userId/PlayedItems/$songId", "DatePlayed" to Instant.ofEpochMilli(atMs).toString())
+        tell("POST", "/Users/$userId/PlayedItems/$songId", "DatePlayed" to Instant.ofEpochMilli(atMs).toString())
     }
 
     override suspend fun signOut() {
@@ -176,10 +182,13 @@ internal class JellyfinClient(private val http: Http, private val server: Server
     private suspend fun get(path: String, vararg parameters: Pair<String, String>): JSONObject =
         request("GET", path, *parameters).json(ServerKind.Jellyfin)
 
-    private suspend fun request(method: String, path: String, vararg parameters: Pair<String, String>, body: JSONObject? = null): HttpResponse {
+    private suspend fun request(method: String, path: String, vararg parameters: Pair<String, String>, body: JSONObject? = null): HttpResponse =
+        ask(method, path, *parameters, body = body).checked()
+
+    private suspend fun ask(method: String, path: String, vararg parameters: Pair<String, String>, body: JSONObject? = null): HttpResponse {
         val query = if (parameters.isEmpty()) "" else "?${query(parameters.asList())}"
         val headers = if (body == null) headers() else headers() + ("Content-Type" to "application/json")
-        return http.ask(HttpRequest("${server.url}$path$query", method, headers, body?.toString()?.encodeToByteArray())).checked()
+        return http.ask(HttpRequest("${server.url}$path$query", method, headers, body?.toString()?.encodeToByteArray()))
     }
 
     companion object {
@@ -199,7 +208,7 @@ internal class JellyfinClient(private val http: Http, private val server: Server
             val answer = http.ask(HttpRequest("$url/Users/AuthenticateByName", "POST", headers, login.encodeToByteArray())).checked().json(ServerKind.Jellyfin)
             val details = ServerDetails("jellyfin", userId = answer.optJSONObject("User")?.optString("Id").orEmpty(), deviceId)
             val token = answer.optString("AccessToken")
-            if (details.userId.isEmpty() || token.isEmpty()) throw ServerException(ServerProblem.NotA(ServerKind.Jellyfin))
+            if (details.userId.isEmpty() || token.isEmpty() || token.any(Char::isISOControl)) throw ServerException(ServerProblem.NotA(ServerKind.Jellyfin))
             return details to token
         }
 
@@ -218,6 +227,9 @@ internal class JellyfinClient(private val http: Http, private val server: Server
                 },
             )
         }
+
+        /** Null if the server does not tell, which is not the same as none. */
+        private fun JSONObject.total(): Int? = if (has("TotalRecordCount")) optInt("TotalRecordCount") else null
 
         private fun JSONObject.items(): List<JSONObject> =
             (optJSONArray("Items") ?: throw ServerException(ServerProblem.NotA(ServerKind.Jellyfin))).jsonObjects()

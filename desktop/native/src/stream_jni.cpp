@@ -29,11 +29,21 @@ using namespace pixelplayer;
 
 extern "C" {
 
-STREAM(jlong, open)(JNIEnv* env, jclass, jbyteArray path, jbyteArray url, jbyteArray headers, jlong durationMs) {
+STREAM(jlong, open)(JNIEnv* env, jclass, jbyteArray path, jlong durationMs, jlong maxUnknownBytes, jlong reservedBytes,
+                    jlong patienceMs) {
+  const RemoteFile::Limits limits{maxUnknownBytes, reservedBytes, patienceMs * 1'000'000};
+  return streams.add(std::make_shared<RemoteFile>(fromJava(env, path), durationMs, limits));
+}
+
+STREAM(void, provide)(JNIEnv* env, jclass, jlong id, jbyteArray method, jbyteArray url, jbyteArray headers, jbyteArray body) {
+  const auto file = streams.find(id);
+  if (!file) return;
   HttpRequest request;
+  request.method = fromJava(env, method);
   request.url = fromJava(env, url);
   request.headers = httpHeaders(fromJava(env, headers));
-  return streams.add(std::make_shared<RemoteFile>(fromJava(env, path), std::move(request), durationMs));
+  if (body) request.body = fromJava(env, body);
+  file->provide(std::move(request));
 }
 
 STREAM(void, load)(JNIEnv*, jclass, jlong id, jboolean isWanted) {
@@ -44,6 +54,10 @@ STREAM(void, load)(JNIEnv*, jclass, jlong id, jboolean isWanted) {
   } else {
     file->unload();
   }
+}
+
+STREAM(void, suspend)(JNIEnv*, jclass, jlong id, jboolean isSuspended) {
+  if (const auto file = streams.find(id)) file->suspend(isSuspended);
 }
 
 /** Null once the stream is closed. */

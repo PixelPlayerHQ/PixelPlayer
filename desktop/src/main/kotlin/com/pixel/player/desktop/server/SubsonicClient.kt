@@ -1,6 +1,7 @@
 package com.pixel.player.desktop.server
 
 import com.pixel.player.data.model.Lyrics
+import com.pixel.player.data.navidrome.model.NavidromeAlbum
 import com.pixel.player.data.navidrome.model.NavidromeAuthMethod
 import com.pixel.player.data.network.navidrome.HttpStatusException
 import com.pixel.player.data.network.navidrome.NavidromeResponseParser
@@ -84,15 +85,25 @@ internal class SubsonicClient(
         if (mark != null && mark == lastMark) return@guarded SongPass.Unchanged(mark)
 
         val total = before?.count?.toInt()
-        val reader = SongReader(albumCovers(), total, onPage)
+        val albums = albums()
+        // One picture for all songs of an album is loaded once.
+        val reader = SongReader(albums.mapNotNull { album -> album.coverArt?.let { album.id to it } }.toMap(), total, onPage)
         val isListed = when (val strategy = abilities.librarySync) {
             SubsonicLibrarySyncStrategy.AlbumWalk -> false
             is SubsonicLibrarySyncStrategy.SearchAll -> searchAll(strategy, total, reader)
         }
-        if (!isListed) walkAlbums(reader)
+        if (!isListed) walkAlbums(albums.map { it.id }, reader)
         // While a server scans its files, it hides some of them.
         val isQuiet = before?.scanning != true && scanStatus() == before
-        SongPass.Everything(mark.takeIf { isQuiet }, isComplete = isQuiet && (reader.count > 0 || total == null || total == 0))
+        // Some do not count, or only what the last scan found new.
+        val expected = total?.takeIf { it > 0 } ?: albums.sumOf { it.songCount }
+        val isComplete = isQuiet && reader.count == expected
+        SongPass.Everything(mark.takeIf { isComplete }, isComplete)
+    }
+
+    /** Null if there is no such song. */
+    suspend fun titleOf(songId: String): String? = guarded {
+        callIfThere("getSong", "id" to songId)?.optJSONObject("song")?.let { NavidromeResponseParser.parseSong(it).title }
     }
 
     private suspend fun scanStatus(): SubsonicScanStatus? = callIfThere("getScanStatus")?.let(NavidromeResponseParser::parseScanStatus)
@@ -134,35 +145,31 @@ internal class SubsonicClient(
         return strategy.stableOrder || total == null || reader.count >= total
     }
 
-    private suspend fun walkAlbums(reader: SongReader) {
-        for (albums in albumPages()) {
-            for (some in albums.chunked(PARALLEL_ALBUMS)) {
-                val songs = coroutineScope {
-                    some.map { album ->
-                        async { call("getAlbum", "id" to album.optString("id")).optJSONObject("album")?.optJSONArray("song").jsonObjects() }
-                    }.awaitAll()
-                }
-                reader.take(songs.flatten())
+    private suspend fun walkAlbums(ids: List<String>, reader: SongReader) {
+        for (some in ids.chunked(PARALLEL_ALBUMS)) {
+            val songs = coroutineScope {
+                some.map { async { call("getAlbum", "id" to it).optJSONObject("album")?.optJSONArray("song").jsonObjects() } }.awaitAll()
             }
+            reader.take(songs.flatten())
         }
     }
 
-    private suspend fun albumPages(): List<List<JSONObject>> = buildList {
-        var offset = 0
-        do {
-            val page = call("getAlbumList2", "type" to "alphabeticalByName", "size" to "$PAGE", "offset" to "$offset")
-                .optJSONObject("albumList2")?.optJSONArray("album").jsonObjects()
-            add(page)
-            offset += page.size
-        } while (page.size == PAGE)
-    }
-
-    /** One picture for all songs of an album is loaded once. */
-    private suspend fun albumCovers(): Map<String, String> = try {
-        albumPages().flatten().map(NavidromeResponseParser::parseAlbum).mapNotNull { album -> album.coverArt?.let { album.id to it } }.toMap()
-    } catch (e: SubsonicException) {
-        logWarning("The server does not list its albums: ${e.code}")
-        emptyMap()
+    private suspend fun albums(): Collection<NavidromeAlbum> {
+        val albums = LinkedHashMap<String, NavidromeAlbum>()
+        try {
+            var offset = 0
+            do {
+                val before = albums.size
+                val page = call("getAlbumList2", "type" to "alphabeticalByName", "size" to "$PAGE", "offset" to "$offset")
+                    .optJSONObject("albumList2")?.optJSONArray("album").jsonObjects()
+                page.map(NavidromeResponseParser::parseAlbum).associateByTo(albums) { it.id }
+                offset += page.size
+                // Without a new one, the server does not know the offset.
+            } while (page.size == PAGE && albums.size > before)
+        } catch (e: SubsonicException) {
+            logWarning("The server does not list its albums: ${e.code}")
+        }
+        return albums.values
     }
 
     /** Takes each song once, in whatever order they come. */
@@ -226,25 +233,34 @@ internal class SubsonicClient(
         Unit
     }
 
-    override suspend fun favorites(): Set<String> = guarded {
-        NavidromeResponseParser.parseStarred2(call("getStarred2")).songs.mapTo(HashSet()) { it.id }
+    override suspend fun favorites(): Listing<Set<String>> = guarded {
+        val answer = call("getStarred2")
+        Listing(NavidromeResponseParser.parseStarred2(answer).songs.mapTo(HashSet()) { it.id }, isComplete = answer.has("starred2"))
     }
 
-    override suspend fun setFavorite(songId: String, isFavorite: Boolean) = guarded {
-        call(if (isFavorite) "star" else "unstar", "id" to songId)
-        Unit
+    override suspend fun setFavorite(songId: String, isFavorite: Boolean) = tell(if (isFavorite) "star" else "unstar", "id" to songId)
+
+    private suspend fun tell(endpoint: String, vararg parameters: Pair<String, String>): Unit = guarded {
+        try {
+            call(endpoint, *parameters)
+        } catch (e: SubsonicException) {
+            if (!e.isNotFound) throw e
+        }
     }
 
-    override suspend fun playlists(): List<ServerPlaylist> = guarded {
-        NavidromeResponseParser.parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist").jsonObjects())
+    override suspend fun playlists(): Listing<List<ServerPlaylist>> = guarded {
+        val answer = call("getPlaylists")
+        val playlists = NavidromeResponseParser.parsePlaylists(answer.optJSONObject("playlists")?.optJSONArray("playlist").jsonObjects())
             .filter { it.id.isNotEmpty() }
             .map { ServerPlaylist(it.id, it.name, if (it.changed > 0) "${it.changed}|${it.songCount}" else null) }
+        Listing(playlists, isComplete = answer.has("playlists"))
     }
 
-    override suspend fun playlistSongs(playlistId: String): List<String> = guarded {
+    override suspend fun playlistSongs(playlistId: String): Listing<List<String>> = guarded {
         val playlist = call("getPlaylist", "id" to playlistId).optJSONObject("playlist")
             ?: throw ServerException(ServerProblem.NotA(ServerKind.Subsonic))
-        playlist.optJSONArray("entry").jsonObjects().map { it.optString("id") }
+        val songs = playlist.optJSONArray("entry").jsonObjects().map { it.optString("id") }
+        Listing(songs, isComplete = playlist.optInt("songCount", songs.size) == songs.size)
     }
 
     // Lyrics
@@ -289,19 +305,16 @@ internal class SubsonicClient(
 
     override val countsReports get() = false
 
-    override suspend fun countPlay(songId: String, atMs: Long) = guarded {
-        call("scrobble", "id" to songId, "submission" to "true", "time" to "$atMs")
-        Unit
-    }
+    override suspend fun countPlay(songId: String, atMs: Long) = tell("scrobble", "id" to songId, "submission" to "true", "time" to "$atMs")
 
     /** Every request signs in by itself. */
     override suspend fun signOut() = Unit
 
     // Files
 
-    override fun song(songId: String) = HttpRequest(mediaUrl("stream", "id" to songId, "format" to "raw"))
+    override fun song(songId: String) = request("stream", login(method) + listOf("id" to songId, "format" to "raw"))
 
-    override fun cover(cover: String, sizePx: Int) = HttpRequest(mediaUrl("getCoverArt", "id" to cover, "size" to "$sizePx"))
+    override fun cover(cover: String, sizePx: Int) = request("getCoverArt", login(method) + listOf("id" to cover, "size" to "$sizePx"))
 
     override suspend fun load(request: HttpRequest): ByteArray? = guarded {
         val answer = http.ask(request)
@@ -318,10 +331,15 @@ internal class SubsonicClient(
         }
     }
 
-    private fun mediaUrl(endpoint: String, vararg parameters: Pair<String, String>) =
-        "${server.url}/rest/$endpoint.view?${query(login(method) + parameters)}"
-
     // Requests
+
+    private fun request(endpoint: String, parameters: List<Pair<String, String>>): HttpRequest {
+        val url = "${server.url}/rest/$endpoint.view"
+        val query = query(parameters)
+        // In a body, the login does not get into the log of a proxy.
+        if (capabilities?.usesFormPost != true) return HttpRequest("$url?$query")
+        return HttpRequest(url, "POST", mapOf("Content-Type" to "application/x-www-form-urlencoded"), query.encodeToByteArray())
+    }
 
     private fun login(method: NavidromeAuthMethod): List<Pair<String, String>> = buildList {
         when (method) {
@@ -368,14 +386,7 @@ internal class SubsonicClient(
     }
 
     private suspend fun exchange(endpoint: String, method: NavidromeAuthMethod, parameters: Array<out Pair<String, String>>): JSONObject {
-        val query = query(login(method) + ("f" to "json") + parameters)
-        val url = "${server.url}/rest/$endpoint.view"
-        // In a body, the login does not get into the log of a proxy.
-        val request = if (capabilities?.usesFormPost == true) {
-            HttpRequest(url, "POST", mapOf("Content-Type" to "application/x-www-form-urlencoded"), query.encodeToByteArray())
-        } else {
-            HttpRequest("$url?$query")
-        }
+        val request = request(endpoint, login(method) + ("f" to "json") + parameters)
         repeat(MAX_WAITS) {
             val answer = http.ask(request)
             if (answer.status != TOO_MANY_REQUESTS) return readEnvelope(answer)

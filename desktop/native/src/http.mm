@@ -38,9 +38,19 @@ NSString *textOf(const std::string &text) {
   return [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding] ?: @"";
 }
 
-bool isSameServer(NSURL *a, NSURL *b) {
-  return [a.scheme isEqualToString:b.scheme] && [a.host.lowercaseString isEqualToString:b.host.lowercaseString] &&
-         (a.port == b.port || [a.port isEqual:b.port]);
+int portOf(NSURL *url) {
+  if (url.port != nil) return url.port.intValue;
+  return [url.scheme.lowercaseString isEqualToString:@"https"] ? 443 : 80;
+}
+
+/**
+ * Whether what was meant for [original] may go to [url]: to the same host, scheme and port, or from
+ * http://server to https://server, where a login still has to be a POST with its body.
+ */
+bool isSameServer(NSURL *original, NSURL *url) {
+  if ([original.host caseInsensitiveCompare:url.host ?: @""] != NSOrderedSame) return false;
+  if ([original.scheme caseInsensitiveCompare:url.scheme ?: @""] == NSOrderedSame) return portOf(original) == portOf(url);
+  return portOf(original) == 80 && [url.scheme.lowercaseString isEqualToString:@"https"] && portOf(url) == 443;
 }
 
 }  // namespace
@@ -104,10 +114,9 @@ bool isSameServer(NSURL *a, NSURL *b) {
     return;
   }
   NSMutableURLRequest *next = [request mutableCopy];
+  // The step before this one may already have been on another server.
   NSURLRequest *original = task.originalRequest;
-  const bool isUpgrade = [from.host.lowercaseString isEqualToString:to.host.lowercaseString];
-  if (isUpgrade || isSameServer(from, to)) {
-    // http://server often leads to https://server, where a login still has to be a POST with its body.
+  if (isSameServer(original.URL, to)) {
     if (response.statusCode != 303) {
       next.HTTPMethod = original.HTTPMethod;
       next.HTTPBody = original.HTTPBody;
@@ -115,6 +124,9 @@ bool isSameServer(NSURL *a, NSURL *b) {
     [original.allHTTPHeaderFields enumerateKeysAndObjectsUsingBlock:^(NSString *name, NSString *value, BOOL *) {
       [next setValue:value forHTTPHeaderField:name];
     }];
+  } else if (original.HTTPBody != nil) {
+    // The system would send the body on.
+    next = nil;
   } else {
     [next setValue:nil forHTTPHeaderField:@"Authorization"];
   }

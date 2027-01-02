@@ -3,12 +3,16 @@ package com.pixel.player.desktop.engine
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import com.pixel.player.desktop.server.FakeFileServer
+import com.pixel.player.desktop.server.HttpRequest
+import com.sun.net.httpserver.HttpExchange
 import java.nio.file.Path
+import kotlin.io.path.fileSize
 import kotlin.io.path.readBytes
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.Timeout
@@ -37,7 +41,7 @@ class SongStreamTest {
     }
 
     private fun stream(name: String) =
-        SongStream(folder.resolve("loading-${streams.size}-$name"), "${server.url}/$name").also { streams += it }
+        SongStream(folder.resolve("loading-${streams.size}-$name"), HttpRequest("${server.url}/$name")).also { streams += it }
 
     private fun source(token: Long, name: String) = EngineSource(token, "", stream = stream(name))
 
@@ -175,7 +179,7 @@ class SongStreamTest {
     fun `a server that is gone is given up soon, and found again`() {
         val expected = TestAudio.decode(make("song.flac", NOISE, 2), 44_100)
         val closed = FakeFileServer().apply { close() }
-        val lost = SongStream(folder.resolve("lost"), "${closed.url}/song.flac").also { streams += it }
+        val lost = SongStream(folder.resolve("lost"), HttpRequest("${closed.url}/song.flac")).also { streams += it }
         val start = TimeSource.Monotonic.markNow()
         NativeAudioEngine.offline(44_100).use { engine ->
             engine.play(EngineSource(1, "", stream = lost))
@@ -210,6 +214,81 @@ class SongStreamTest {
             val end = System.nanoTime() + 5_000_000_000
             while (engine.positionMs() < 10_200 && System.nanoTime() < end) Thread.sleep(10)
             assertThat(engine.positionMs()).isAtLeast(10_200)
+        }
+    }
+
+    private suspend fun SongStream.end(): StreamState = withTimeout(10.seconds) {
+        load()
+        var state = await(0, 1)
+        while (!state.isFinal) state = await(state.loaded, 100_000)
+        state
+    }
+
+    @Test
+    fun `a song that never ends does not fill the disk`() = runBlocking<Unit> {
+        val endless = object : FakeFileServer() {
+            override fun handle(exchange: HttpExchange) {
+                exchange.responseHeaders["Content-Type"] = "audio/flac"
+                // Without a length.
+                exchange.sendResponseHeaders(200, 0)
+                while (true) exchange.responseBody.write(ByteArray(64 * 1024))
+            }
+        }
+        endless.use {
+            val stream = SongStream(folder.resolve("endless"), HttpRequest(endless.url), limits = StreamLimits(maxUnknownBytes = 4_000_000)).also { streams += it }
+            assertThat(stream.end().failure).isEqualTo(StreamFailure.Disk)
+            assertThat(stream.file.fileSize()).isAtMost(4_000_000)
+        }
+        server.files["song.flac"] = ByteArray(100_000)
+        val stream = SongStream(folder.resolve("full"), HttpRequest("${server.url}/song.flac"), limits = StreamLimits(reservedBytes = Long.MAX_VALUE)).also { streams += it }
+        assertThat(stream.end().failure).isEqualTo(StreamFailure.Disk)
+        assertThat(stream.file.fileSize()).isEqualTo(0)
+    }
+
+    @Test
+    fun `a server that always breaks off at the same place is given up`() = runBlocking<Unit> {
+        server.files["song.flac"] = ByteArray(200_000)
+        server.hasRanges = false
+        server.dropAfter = 50_000
+        server.drops.set(Int.MAX_VALUE)
+        val stream = SongStream(folder.resolve("song"), HttpRequest("${server.url}/song.flac"), limits = StreamLimits(patience = 1.seconds)).also { streams += it }
+        assertThat(stream.end().failure).isEqualTo(StreamFailure.Network)
+        assertThat(stream.state().loaded).isEqualTo(50_000)
+    }
+
+    /** Sends at most 40,000 bytes at a time, and says about them what [rangeOf] makes of their start, end and total. */
+    private fun loadInParts(rangeOf: (Long, Long, Int) -> String?): StreamState {
+        val song = ByteArray(100_000) { it.toByte() }
+        val parts = object : FakeFileServer() {
+            override fun handle(exchange: HttpExchange) {
+                val from = exchange.requestHeaders.getFirst("Range").removePrefix("bytes=").substringBefore('-').toInt()
+                if (from >= song.size) return exchange.send(416, "audio/flac", ByteArray(0))
+                val to = minOf(from + 40_000, song.size) - 1
+                rangeOf(from.toLong(), to.toLong(), song.size)?.let { exchange.responseHeaders["Content-Range"] = it }
+                exchange.send(206, "audio/flac", song.copyOfRange(from, to + 1))
+            }
+        }
+        return parts.use {
+            val stream = SongStream(folder.resolve("parts-${streams.size}"), HttpRequest(parts.url)).also { streams += it }
+            val state = runBlocking { stream.end() }
+            if (state.status == StreamState.Status.Complete) assertThat(stream.file.readBytes()).isEqualTo(song)
+            state
+        }
+    }
+
+    @Test
+    fun `a part of a song is never taken for all of it`() {
+        // A server may send less than it was asked for, also without telling how much there is.
+        assertThat(loadInParts { from, to, total -> "bytes $from-$to/$total" }.status).isEqualTo(StreamState.Status.Complete)
+        assertThat(loadInParts { from, to, _ -> "bytes $from-$to/*" }.status).isEqualTo(StreamState.Status.Complete)
+        for (wrong in listOf<(Long, Long, Int) -> String?>(
+            { _, _, _ -> null },
+            { _, _, _ -> "bytes" },
+            { from, to, total -> "bytes ${from + 1}-$to/$total" },
+            { from, to, total -> "bytes $from-${to - 1}/$total" },
+            { from, to, _ -> "bytes $from-$to/$to" },
+        )) {
+            assertThat(loadInParts(wrong).failure).isEqualTo(StreamFailure.Refused)
         }
     }
 

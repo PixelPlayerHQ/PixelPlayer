@@ -1,7 +1,10 @@
 package com.pixel.player.desktop.engine
 
+import com.pixel.player.desktop.server.HttpRequest
 import com.pixel.player.desktop.server.packHeaders
 import java.nio.file.Path
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -11,19 +14,31 @@ import kotlinx.coroutines.withContext
  * native side does the loading: in order, but with what the engine waits for first, and again and
  * again after a lost connection. [file] is complete only once [await] says so.
  */
-class SongStream(
+class SongStream internal constructor(
     val file: Path,
-    url: String,
-    headers: Map<String, String> = emptyMap(),
+    request: HttpRequest?,
     durationMs: Long = 0,
+    limits: StreamLimits = StreamLimits(),
 ) : AutoCloseable {
     internal val id = NativeStream.open(
-        file.toString().encodeToByteArray(), url.encodeToByteArray(), packHeaders(headers), durationMs,
+        file.toString().encodeToByteArray(), durationMs, limits.maxUnknownBytes, limits.reservedBytes, limits.patience.inWholeMilliseconds,
+    )
+
+    init {
+        request?.let(::provide)
+    }
+
+    /** For a song that was opened without a request. Until then, the engine waits. */
+    internal fun provide(request: HttpRequest) = NativeStream.provide(
+        id, request.method.encodeToByteArray(), request.url.encodeToByteArray(), packHeaders(request.headers), request.body,
     )
 
     /** Loads all of it, and not only what the engine plays. Also tries again after a failure. */
     fun load() = NativeStream.load(id, true)
     fun unload() = NativeStream.load(id, false)
+
+    /** While suspended, nothing is asked of the server. What the engine plays ends where the song is not there yet. */
+    fun suspend(isSuspended: Boolean) = NativeStream.suspend(id, isSuspended)
 
     fun state(): StreamState = read(NativeStream.await(id, 0, 0, 0))
 
@@ -56,6 +71,15 @@ class SongStream(
     }
 }
 
+class StreamLimits(
+    /** The most that is taken from a server that does not say how much is coming. */
+    val maxUnknownBytes: Long = 2L shl 30,
+    /** What stays free on the disk. */
+    val reservedBytes: Long = 256L shl 20,
+    /** How long a song that has begun may bring nothing new. */
+    val patience: Duration = 1.minutes,
+)
+
 /** [size] is -1 until the server tells it. A server that refused the song gave [httpStatus] and [answer]. */
 class StreamState(
     val status: Status,
@@ -80,8 +104,10 @@ private object NativeStream {
         loadNativeLibrary(NativeStream::class.java)
     }
 
-    @JvmStatic external fun open(path: ByteArray, url: ByteArray, headers: ByteArray, durationMs: Long): Long
+    @JvmStatic external fun open(path: ByteArray, durationMs: Long, maxUnknownBytes: Long, reservedBytes: Long, patienceMs: Long): Long
+    @JvmStatic external fun provide(stream: Long, method: ByteArray, url: ByteArray, headers: ByteArray, body: ByteArray?)
     @JvmStatic external fun load(stream: Long, isWanted: Boolean)
+    @JvmStatic external fun suspend(stream: Long, isSuspended: Boolean)
     @JvmStatic external fun await(stream: Long, loaded: Long, step: Long, ms: Long): ByteArray?
     @JvmStatic external fun close(stream: Long)
 }

@@ -17,6 +17,10 @@ internal class FakeSubsonicServer : FakeMusicServer() {
     @Volatile var password = PASSWORD
     /** The most songs in one answer. */
     @Volatile var pageLimit = 500
+    /** Whether it counts its songs. */
+    @Volatile var counts = true
+    /** Every page of albums is the first one. */
+    @Volatile var ignoresAlbumOffset = false
     val endpoints = HashMap<String, Int>()
 
     override fun handle(exchange: HttpExchange) {
@@ -34,7 +38,7 @@ internal class FakeSubsonicServer : FakeMusicServer() {
                 put("openSubsonicExtensions", JSONArray(extensions.map { JSONObject().put("name", it).put("versions", JSONArray(listOf(1))) }))
             }
             "getScanStatus" -> exchange.answer {
-                val status = JSONObject().put("scanning", isScanning).put("count", songs.size)
+                val status = JSONObject().put("scanning", isScanning).put("count", if (counts) songs.size else 0)
                 if (isOpen) status.put("lastScan", lastScan)
                 put("scanStatus", status)
             }
@@ -42,13 +46,13 @@ internal class FakeSubsonicServer : FakeMusicServer() {
             "search3" -> {
                 val offset = parameter("songOffset")?.toInt() ?: 0
                 if (offset >= failsAfter) return exchange.send(500, "text/plain", "no".encodeToByteArray())
-                val page = if (isOpen) songs.drop(offset).take(minOf(pageLimit, parameter("songCount")!!.toInt())) else emptyList()
+                val page = if (isOpen) songs.take(listsUpTo).drop(offset).take(minOf(pageLimit, parameter("songCount")!!.toInt())) else emptyList()
                 exchange.answer { put("searchResult3", JSONObject().put("song", JSONArray(page.map(::json)))) }
             }
             "getAlbumList2" -> {
-                val albums = songs.distinctBy { it.albumId }.drop(parameter("offset")!!.toInt()).take(parameter("size")!!.toInt())
+                val albums = songs.distinctBy { it.albumId }.drop(if (ignoresAlbumOffset) 0 else parameter("offset")!!.toInt()).take(parameter("size")!!.toInt())
                 exchange.answer {
-                    val list = albums.map { JSONObject().put("id", it.albumId).put("name", it.album).put("coverArt", "cover-${it.albumId}") }
+                    val list = albums.map { JSONObject().put("id", it.albumId).put("name", it.album).put("coverArt", "cover-${it.albumId}").put("songCount", songs.count { song -> song.albumId == it.albumId }) }
                     put("albumList2", JSONObject().put("album", JSONArray(list)))
                 }
             }
@@ -58,8 +62,12 @@ internal class FakeSubsonicServer : FakeMusicServer() {
             "getStarred2" -> exchange.answer {
                 put("starred2", JSONObject().put("song", JSONArray(songs.filter { it.id in favorites }.map(::json))))
             }
-            "star" -> exchange.answer().also { favorites += parameter("id")!! }
-            "unstar" -> exchange.answer().also { favorites -= parameter("id")!! }
+            "star", "unstar" -> {
+                val id = parameter("id")!!
+                if (songs.none { it.id == id }) return exchange.answer(70, "Song not found")
+                exchange.answer()
+                if (endpoint == "star") favorites += id else favorites -= id
+            }
             "scrobble" -> exchange.answer().also { reports += "scrobble ${parameter("id")} ${parameter("submission")} ${parameter("time")}" }
             "reportPlayback" -> exchange.answer().also { reports += "${parameter("state")} ${parameter("mediaId")}" }
             "getPlaylists" -> exchange.answer {
@@ -78,6 +86,10 @@ internal class FakeSubsonicServer : FakeMusicServer() {
                 put("lyricsList", JSONObject().put("structuredLyrics", JSONArray(listOf(lyrics))))
             }
             "getLyrics" -> exchange.answer { put("lyrics", JSONObject().put("value", "Only words")) }
+            "getSong" -> {
+                val song = songs.firstOrNull { it.id == parameter("id") } ?: return exchange.answer(70, "Song not found")
+                exchange.answer { put("song", json(song)) }
+            }
             "getCoverArt" -> files["cover"]?.let { exchange.send(200, "image/png", it) } ?: exchange.answer(70, "Artwork not found")
             "stream" -> {
                 val file = songs.firstOrNull { it.id == parameter("id") }?.let { files[it.file] }
@@ -95,7 +107,7 @@ internal class FakeSubsonicServer : FakeMusicServer() {
         } else {
             parameter("p") == "enc:${password.encodeToByteArray().toHexString()}"
         }
-        return if (isRight && parameter("u") == USER) null else 40
+        return if (isRight && parameter("u") in users) null else 40
     }
 
     private fun HttpExchange.answer(error: Int? = null, message: String = "", content: JSONObject.() -> Unit = {}) {
@@ -111,5 +123,5 @@ internal class FakeSubsonicServer : FakeMusicServer() {
         .put("suffix", song.file.substringAfterLast('.')).put("bitRate", 900).put("samplingRate", 96_000).put("bitDepth", 24).put("channelCount", 2)
         .put("size", files[song.file]?.size ?: 1_000).put("path", "${song.artist}/${song.album}/${song.file}").put("created", "2025-05-05T05:05:05Z")
         .put("coverArt", "mf-${song.id}")
-        .put("replayGain", JSONObject().put("trackGain", -6.5).put("albumGain", -7))
+        .put("replayGain", JSONObject().put("trackGain", song.gainDb).put("albumGain", -7))
 }

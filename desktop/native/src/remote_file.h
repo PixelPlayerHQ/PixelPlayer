@@ -6,6 +6,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <string>
 
@@ -38,8 +39,18 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
     std::string answer;
   };
 
+  /** As in SongStream.kt. */
+  struct Limits {
+    int64_t maxUnknownBytes = int64_t{2} << 30;
+    int64_t reservedBytes = int64_t{256} << 20;
+    int64_t patienceNs = 60'000'000'000;
+  };
+
   /** Writes to [path], which it makes anew. [durationMs] is for songs that do not tell, 0 if unknown. */
-  RemoteFile(std::string path, HttpRequest request, int64_t durationMs);
+  RemoteFile(std::string path, int64_t durationMs, Limits limits);
+  RemoteFile(std::string path, HttpRequest request, int64_t durationMs) : RemoteFile(std::move(path), durationMs, Limits{}) {
+    request_ = std::move(request);
+  }
   ~RemoteFile();
   RemoteFile(const RemoteFile&) = delete;
   RemoteFile& operator=(const RemoteFile&) = delete;
@@ -47,10 +58,15 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   const std::string& path() const { return path_; }
   int64_t durationMs() const { return durationMs_; }
 
+  /** How to ask for the song. Until then, everybody waits. */
+  void provide(HttpRequest request);
+
   /** Loads all of it, also without a reader. Tries again after a failure. */
   void load();
   /** Takes back load(). */
   void unload();
+  /** While suspended, nothing is asked of the server. A reader fails where the song is not there yet. */
+  void suspend(bool isSuspended);
 
   State state() const;
   /** Waits until the state differs from a [loaded] count by [step] bytes or is final, at most [ms]. */
@@ -66,6 +82,7 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   void retry(HttpError error);
   void fail(Failure failure, HttpError error);
   bool isServed(int64_t position) const;
+  bool hasRoomFor(int64_t bytes) const;
   int64_t available(int64_t position) const;
   int64_t firstHole(int64_t from) const;
   void add(int64_t from, int64_t to);
@@ -76,8 +93,8 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   void onEnd(uint64_t id, HttpError error);
 
   const std::string path_;
-  const HttpRequest request_;
   const int64_t durationMs_;
+  const Limits limits_;
   int file_ = -1;
 
   mutable std::mutex mutex_;
@@ -85,7 +102,9 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   State state_;
   /** What is there: the start of each part and its end. Parts never touch. */
   std::map<int64_t, int64_t> parts_;
+  std::optional<HttpRequest> request_;
   bool isWanted_ = false;
+  bool isSuspended_ = false;
   int readers_ = 0;
   std::multiset<int64_t> waiting_;
   /** False when the server only sends the whole song from its start. */
@@ -100,6 +119,8 @@ class RemoteFile : public std::enable_shared_from_this<RemoteFile> {
   int attempts_ = 0;
   bool isRetrying_ = false;
   int64_t progressAtNs_ = 0;
+  /** So much more may be written before the free space is looked at again. */
+  int64_t room_ = 0;
 };
 
 /** Reads a [RemoteFile] from one thread. */

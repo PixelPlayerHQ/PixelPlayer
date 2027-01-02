@@ -2,13 +2,16 @@
 
 #include <dispatch/dispatch.h>
 #include <fcntl.h>
+#include <sys/statvfs.h>
 #include <time.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <cerrno>
 #include <chrono>
+#include <cstdio>
 #include <cstdlib>
+#include <optional>
 
 namespace pixelplayer {
 
@@ -21,14 +24,14 @@ constexpr int64_t kReach = 128 << 10;
  * ends by itself leaves its connection to the next one.
  */
 constexpr int64_t kJumpBytes = 256 << 10;
-/** Without a single byte for so long, a song that had begun is given up. */
-constexpr int64_t kPatienceNs = 60'000'000'000;
 constexpr int64_t kFirstPatienceNs = 20'000'000'000;
 /** A server that can't be reached at the start of a song is asked so many times more. */
 constexpr int kFirstAttempts = 2;
 constexpr int64_t kFirstDelayMs = 250;
 constexpr int64_t kLongestDelayMs = 4'000;
 constexpr size_t kMaxAnswer = 4096;
+/** Others fill the disk too, so its free space is looked at again after so much. */
+constexpr int64_t kRoomStep = 16 << 20;
 
 int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
 
@@ -38,10 +41,28 @@ bool isMessage(const std::string& contentType) {
          contentType.find("text/") == 0;
 }
 
+/** The places that a 206 is about: bytes 0-99/1000. */
+struct Range {
+  int64_t from = 0;
+  int64_t to = 0;  // the last one
+  int64_t total = -1;  // -1 if the server does not know it
+};
+
+std::optional<Range> rangeOf(const HttpResponse& response) {
+  const std::string text = response.header("content-range");
+  Range range;
+  char total[24] = {};
+  if (sscanf(text.c_str(), "bytes %lld-%lld/%23[0-9*]", &range.from, &range.to, total) != 3) return std::nullopt;
+  if (total[0] != '*') range.total = strtoll(total, nullptr, 10);
+  const bool isInside = range.from >= 0 && range.to >= range.from && (range.total < 0 || range.to < range.total);
+  const bool isWhole = response.length < 0 || response.length == range.to - range.from + 1;
+  return isInside && isWhole ? std::optional(range) : std::nullopt;
+}
+
 }  // namespace
 
-RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs)
-    : path_(std::move(path)), request_(std::move(request)), durationMs_(durationMs) {
+RemoteFile::RemoteFile(std::string path, int64_t durationMs, Limits limits)
+    : path_(std::move(path)), durationMs_(durationMs), limits_(limits) {
   file_ = ::open(path_.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
   if (file_ < 0) {
     state_.status = kFailed;
@@ -52,6 +73,12 @@ RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs
 RemoteFile::~RemoteFile() {
   if (transfer_) transfer_->cancel();
   if (file_ >= 0) ::close(file_);
+}
+
+void RemoteFile::provide(HttpRequest request) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  request_ = std::move(request);
+  schedule();
 }
 
 void RemoteFile::load() {
@@ -75,6 +102,12 @@ void RemoteFile::unload() {
   schedule();
 }
 
+void RemoteFile::suspend(bool isSuspended) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  isSuspended_ = isSuspended;
+  schedule();
+}
+
 RemoteFile::State RemoteFile::state() const {
   const std::lock_guard<std::mutex> lock(mutex_);
   return state_;
@@ -91,11 +124,17 @@ RemoteFile::State RemoteFile::wait(int64_t loaded, int64_t step, int64_t ms) {
 
 /** Sees to it that what is needed most is being loaded. */
 void RemoteFile::schedule() {
-  if (state_.status != kLoading || isRetrying_) return;
-  if (!isWanted_ && readers_ == 0) {
+  if (state_.status != kLoading) return;
+  if (isSuspended_ || (!isWanted_ && readers_ == 0)) {
     cancelTransfer();
+    // The time until then does not count as one without an answer.
+    progressAtNs_ = 0;
+    // A reader that has just opened the song waits for its size.
+    const bool isNeeded = !waiting_.empty() || (readers_ > 0 && state_.loaded == 0);
+    if (isSuspended_ && isNeeded) fail(kNetwork, HttpError::kOffline);
     return;
   }
+  if (isRetrying_ || !request_) return;
   const bool isWaitedFor = !waiting_.empty();
   if (transfer_) {
     if (!isWaitedFor || !isRanged_ || std::any_of(waiting_.begin(), waiting_.end(), [this](int64_t p) { return isServed(p); })) return;
@@ -112,6 +151,13 @@ bool RemoteFile::isServed(int64_t position) const {
   return transfer_ && position >= position_ && position - position_ <= kReach && (end_ < 0 || position < end_);
 }
 
+bool RemoteFile::hasRoomFor(int64_t bytes) const {
+  struct statvfs disk;
+  if (fstatvfs(file_, &disk) != 0) return true;
+  const auto free = static_cast<int64_t>(disk.f_bavail) * static_cast<int64_t>(disk.f_frsize);
+  return free > limits_.reservedBytes && free - limits_.reservedBytes >= bytes;
+}
+
 void RemoteFile::start(int64_t from, bool isJump) {
   cancelTransfer();
   const auto next = parts_.upper_bound(from);
@@ -121,7 +167,7 @@ void RemoteFile::start(int64_t from, bool isJump) {
   isRefusal_ = false;
   if (progressAtNs_ == 0) progressAtNs_ = nowNs();
 
-  HttpRequest request = request_;
+  HttpRequest request = *request_;
   // A compressed answer has no places to jump to.
   request.headers.emplace_back("Accept-Encoding", "identity");
   request.headers.emplace_back("Range", "bytes=" + std::to_string(from) + "-" + (end_ >= 0 ? std::to_string(end_ - 1) : ""));
@@ -161,7 +207,7 @@ void RemoteFile::retry(HttpError error) {
   const bool hasBegun = state_.loaded > 0;
   const bool isHopeless = error == HttpError::kUntrusted || error == HttpError::kInvalidUrl ||
                           (!hasBegun && attempts_ >= kFirstAttempts && error != HttpError::kLost && error != HttpError::kTimeout);
-  if (isHopeless || nowNs() - progressAtNs_ > (hasBegun ? kPatienceNs : kFirstPatienceNs)) {
+  if (isHopeless || nowNs() - progressAtNs_ > (hasBegun ? limits_.patienceNs : std::min(limits_.patienceNs, kFirstPatienceNs))) {
     fail(kNetwork, error);
     return;
   }
@@ -224,6 +270,11 @@ bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
     state_.httpStatus = status;
     return false;
   }
+  if (status == 416 && state_.size < 0 && position_ > 0 && available(0) == position_) {
+    // There is nothing behind the last part, whose server did not know that.
+    state_.size = position_;
+    return false;
+  }
   if ((status != 200 && status != 206) || isMessage(response.header("content-type"))) {
     isRefusal_ = true;
     state_.httpStatus = status;
@@ -233,17 +284,14 @@ bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
   state_.httpStatus = 0;
   int64_t size = -1;
   if (status == 206) {
-    // bytes 0-99/1000
-    const std::string range = response.header("content-range");
-    const size_t slash = range.find('/');
-    const size_t digits = range.find_first_of("0123456789");
-    if (digits != std::string::npos && strtoll(range.c_str() + digits, nullptr, 10) != position_) {
+    const std::optional<Range> range = rangeOf(response);
+    if (!range || range->from != position_) {
       fail(kRefused, HttpError::kOther);
       return false;
     }
-    if (slash != std::string::npos && slash + 1 < range.size() && range[slash + 1] != '*') {
-      size = strtoll(range.c_str() + slash + 1, nullptr, 10);
-    }
+    size = range->total;
+    // It may be less than what was asked for. The rest is the next request.
+    end_ = end_ < 0 ? range->to + 1 : std::min(end_, range->to + 1);
   } else {
     isRanged_ = position_ == 0 && response.header("accept-ranges") == "bytes";
     position_ = 0;
@@ -257,6 +305,11 @@ bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
   }
   if (size >= 0) state_.size = size;
   if (end_ < 0 || (state_.size >= 0 && end_ > state_.size)) end_ = state_.size;
+  room_ = 0;
+  if (state_.size >= 0 && !hasRoomFor(state_.size - state_.loaded)) {
+    fail(kDisk, HttpError::kNone);
+    return false;
+  }
   changed_.notify_all();
   return true;
 }
@@ -269,6 +322,13 @@ void RemoteFile::onData(uint64_t id, const char* data, size_t size) {
     return;
   }
   if (end_ >= 0) size = static_cast<size_t>(std::clamp<int64_t>(end_ - position_, 0, static_cast<int64_t>(size)));
+  const auto bytes = static_cast<int64_t>(size);
+  const bool isTooMuch = state_.size < 0 && position_ + bytes > limits_.maxUnknownBytes;
+  if (isTooMuch || (room_ < bytes && !hasRoomFor(room_ = std::max(bytes, kRoomStep)))) {
+    fail(kDisk, HttpError::kNone);
+    return;
+  }
+  room_ -= bytes;
   for (size_t done = 0; done < size;) {
     const ssize_t written = pwrite(file_, data + done, size - done, position_ + static_cast<int64_t>(done));
     if (written < 0) {
@@ -279,10 +339,14 @@ void RemoteFile::onData(uint64_t id, const char* data, size_t size) {
     done += static_cast<size_t>(written);
   }
   if (size == 0) return;
-  add(position_, position_ + static_cast<int64_t>(size));
-  position_ += static_cast<int64_t>(size);
-  attempts_ = 0;
-  progressAtNs_ = nowNs();
+  const int64_t before = state_.loaded;
+  add(position_, position_ + bytes);
+  position_ += bytes;
+  // A server without ranges starts over each time, which alone gets a song nowhere.
+  if (state_.loaded > before) {
+    attempts_ = 0;
+    progressAtNs_ = nowNs();
+  }
   changed_.notify_all();
 }
 

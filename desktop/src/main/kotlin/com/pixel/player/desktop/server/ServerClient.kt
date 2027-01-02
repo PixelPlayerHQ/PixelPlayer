@@ -24,17 +24,18 @@ internal interface ServerClient {
     /** The smallest question there is: whether somebody answers. */
     suspend fun ping()
 
-    suspend fun favorites(): Set<String>
+    suspend fun favorites(): Listing<Set<String>>
+    /** Returns when the server has taken it, or does not know the song. Everything else may work later. */
     suspend fun setFavorite(songId: String, isFavorite: Boolean)
 
-    suspend fun playlists(): List<ServerPlaylist>
+    suspend fun playlists(): Listing<List<ServerPlaylist>>
     /** The ids of its songs in order. */
-    suspend fun playlistSongs(playlistId: String): List<String>
+    suspend fun playlistSongs(playlistId: String): Listing<List<String>>
 
     suspend fun lyrics(songId: String, artist: String, title: String): Lyrics?
 
     suspend fun reportPlayback(songId: String, state: PlaybackState, positionMs: Long)
-    /** Counts a play. Not for one that the server [countsReports] of. */
+    /** Counts a play, and returns as [setFavorite] does. Not for one that the server [countsReports] of. */
     suspend fun countPlay(songId: String, atMs: Long)
     /** Whether it takes the start of a song in [reportPlayback] for a play. */
     val countsReports: Boolean
@@ -51,6 +52,9 @@ internal interface ServerClient {
     suspend fun load(request: HttpRequest): ByteArray?
 }
 
+/** What a server lists. Only if that [isComplete] is something gone that is not in it. */
+internal class Listing<T>(val items: T, val isComplete: Boolean)
+
 internal enum class PlaybackState { Started, Playing, Paused, Stopped }
 
 /** How a pass over the songs of a server ended. [mark] is for the next one; null if that has to read everything. */
@@ -59,9 +63,9 @@ internal sealed interface SongPass {
 
     /** Nothing was read, because nothing changed. */
     class Unchanged(override val mark: String) : SongPass
-    /** Only what changed was read. [total] is how many songs there are now. */
-    class Changes(override val mark: String, val total: Int) : SongPass
-    /** Everything was read. If it [isComplete], other songs are not on the server any more. */
+    /** Only what changed was read. [total] is how many songs there are now, null if that is not certain. */
+    class Changes(override val mark: String, val total: Int?) : SongPass
+    /** Everything that the server listed was read. Only if that [isComplete] are other songs gone. */
     class Everything(override val mark: String?, val isComplete: Boolean) : SongPass
 }
 
@@ -103,9 +107,13 @@ internal fun songTags(
     return TrackTags(
         title, credit.ifEmpty { UNKNOWN_ARTIST }, names, album, owner,
         albumId = stableHash(albumKey ?: "${foldText(album)}\nserver\n${foldText(owner)}"),
-        trackNumber, discNumber, year, GenreParser.split(genre).joinToString(", "), gainTrackDb, gainAlbumDb,
+        trackNumber, discNumber, year, GenreParser.split(genre).joinToString(", "),
+        gainTrackDb?.takeIf { it in PLAUSIBLE_GAIN_DB }, gainAlbumDb?.takeIf { it in PLAUSIBLE_GAIN_DB },
     )
 }
+
+/** As ReplayGainTags has it for files. More is a mistake that would be very loud, or no number at all in the end. */
+private val PLAUSIBLE_GAIN_DB = -60f..60f
 
 /** The name of the codec as the engine gives it for files. [codec] is what the server says, or the ending of the file name. */
 internal fun codecName(codec: String, isLossless: Boolean): String = when (codec.lowercase()) {

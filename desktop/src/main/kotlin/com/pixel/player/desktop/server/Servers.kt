@@ -25,7 +25,10 @@ interface Servers {
     @Throws(ServerException::class)
     suspend fun add(tested: TestedLogin)
 
-    /** Another login or address for the server [id], of the same kind. */
+    /**
+     * Another login or address for the server [id], of the same kind. If that is the account of
+     * somebody else, it takes the place of the server and begins with nothing.
+     */
     @Throws(ServerException::class)
     suspend fun change(id: Long, tested: TestedLogin)
     fun rename(id: Long, name: String)

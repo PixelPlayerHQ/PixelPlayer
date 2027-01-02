@@ -27,6 +27,7 @@ Navidrome and other Subsonic servers, and Jellyfin. Each one is a source of its 
 
 - Passwords (Subsonic) and tokens (Jellyfin) are only in the login keychain. A build with an ad-hoc signature is a new program to macOS each time, which may then ask before it gives them out.
 - Songs are loaded as they are on the server. The last 4 GB that were played are kept, and everything that was downloaded, in `songs` in the data folder.
+- A song, heart or playlist only goes here when the server has listed everything, by its own count. Another account on the same entry begins with nothing of the one before.
 - Hearts and plays go back to the server, later if it does not answer. Its playlists can be played here but not changed.
 - `./gradlew run` reaches no server by name over `http://`: macOS allows that by the Info.plist of the app, and the JVM has none. Numeric addresses and `https://` work.
 

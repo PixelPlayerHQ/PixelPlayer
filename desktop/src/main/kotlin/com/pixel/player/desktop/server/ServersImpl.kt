@@ -76,6 +76,7 @@ internal class ServersImpl(
         val sending = Mutex()
         var syncing: Job? = null
         var reconnecting: Job? = null
+        var resending: Job? = null
 
         @Volatile
         var client: ServerClient? = null
@@ -89,7 +90,10 @@ internal class ServersImpl(
             server = server.copy(details = details)
             setStatus(server.id) { it.copy(server = server) }
             scope.launch { servers.update(server) }
-        }.also { client = it }
+        }.also {
+            client = it
+            songFiles.provide(server.id)
+        }
 
         /** Asks the server, and learns from it whether it can be reached. */
         suspend fun <T> ask(question: suspend (ServerClient) -> T): T {
@@ -144,6 +148,7 @@ internal class ServersImpl(
         val stored = servers.servers()
         stored.forEach { accounts[it.server.id] = Account(it.server) }
         mutableState.value = ServersState(stored.map { ServerStatus(it.server, it.isOffline, songCount = it.songCount, syncedAtMs = it.syncedMs) })
+        for (server in stored) if (server.isOffline) songFiles.suspend(server.server.id, true)
         songFiles.open()
         // The player needs them at once when a song is chosen.
         scope.launch {
@@ -151,6 +156,7 @@ internal class ServersImpl(
                 account.client()
             } catch (e: ServerException) {
                 setProblem(account.server.id, e.problem)
+                songFiles.provide(account.server.id)
             }
             songFiles.resume()
         }
@@ -190,17 +196,22 @@ internal class ServersImpl(
         isStarted.await()
         val (server, secret) = tested.signedIn
         if (isKnown(server)) throw ServerException(ServerProblem.Duplicate)
+        selectNow(keep(server, secret))
+    }
+
+    private suspend fun keep(server: Server, secret: String): Long {
         store(server, secret)
         val added = server.copy(id = servers.add(server))
         accounts[added.id] = Account(added).apply { open(secret) }
         mutableState.update { it.copy(all = it.all + ServerStatus(added)) }
-        selectNow(added.id)
+        return added.id
     }
 
     override suspend fun change(id: Long, tested: TestedLogin) {
         val account = accounts[id] ?: return
         val (server, secret) = tested.signedIn
         if (isKnown(server, besides = id)) throw ServerException(ServerProblem.Duplicate)
+        if (!isSameAccount(account.server, tested.signedIn)) return replace(account.server, server, secret)
         store(account.server, secret)
         account.syncing?.cancelAndJoin()
         account.client?.let(::signOut)
@@ -209,6 +220,29 @@ internal class ServersImpl(
         servers.update(account.server)
         setStatus(id) { it.copy(server = account.server, problem = null) }
         sync(id)
+    }
+
+    /** Hearts, plays and downloads of one person are nothing for the account of another. */
+    private suspend fun replace(old: Server, new: Server, secret: String) {
+        val hasOwnName = old.name != ServerAddress.hostOf(old.url)
+        val wasShown = index.source == old.id
+        val id = keep(if (hasOwnName) new.copy(name = old.name) else new, secret)
+        if (wasShown) selectNow(id) else sync(id)
+        remove(old.id)
+    }
+
+    /** Whether what is known of [old] is also true for [new], which has signed in. */
+    private suspend fun isSameAccount(old: Server, new: SignedIn): Boolean {
+        // Jellyfin makes up an id for each of its users that no other server has.
+        if (old.kind == ServerKind.Jellyfin) return old.details.userId == new.server.details.userId
+        if (!old.userName.equals(new.server.userName, ignoreCase = true)) return false
+        if (old.url == new.server.url) return true
+        // Subsonic has nothing of the kind, but a server that moved still has its songs under their ids.
+        val titles = servers.sampleTitles(old.id, SAMPLE_SONGS)
+        val client = SubsonicClient(http, new.server, new.secret)
+        val found = titles.count { (path, title) -> client.titleOf(ServerPath.songOf(path)) == title }
+        // Some may have changed since they were read.
+        return found > 0 && found >= titles.size * 3 / 4
     }
 
     private fun isKnown(server: Server, besides: Long = 0) = accounts.values.any { it.server.id != besides && it.server.isSameAs(server) }
@@ -234,6 +268,7 @@ internal class ServersImpl(
         scope.launch {
             withContext(NonCancellable) {
                 account.reconnecting?.cancel()
+                account.resending?.cancel()
                 account.syncing?.cancelAndJoin()
                 if (index.source == id) onSelect(0)
                 account.client?.let(::signOut)
@@ -263,6 +298,7 @@ internal class ServersImpl(
     override fun setOffline(id: Long, isOffline: Boolean) {
         val account = accounts[id] ?: return
         setStatus(id) { it.copy(isOffline = isOffline, problem = null) }
+        songFiles.suspend(id, isOffline)
         scope.launch {
             servers.setOffline(id, isOffline)
             if (isOffline) account.syncing?.cancel() else sync(id)
@@ -284,17 +320,25 @@ internal class ServersImpl(
         }
     }
 
+    /** Returns when the reading that runs now, if any, is over. */
+    internal suspend fun awaitSync(id: Long) {
+        accounts[id]?.syncing?.join()
+    }
+
     private suspend fun synchronize(account: Account) {
         val id = account.server.id
         setStatus(id) { it.copy(sync = ServerSync()) }
         try {
-            send(account)
-            val mark = account.ask { readSongs(account, it, servers.servers().firstOrNull { stored -> stored.server.id == id }?.mark) }
-            account.ask { readFavorites(id, it) }
-            account.ask { readPlaylists(id, it) }
-            val now = System.currentTimeMillis()
-            servers.setSynced(id, mark, now)
-            setStatus(id) { it.copy(syncedAtMs = now) }
+            if (!send(account)) sendLater(account)
+            val songs = account.ask { readSongs(account, it, servers.servers().firstOrNull { stored -> stored.server.id == id }?.mark) }
+            account.ask { readFavorites(id, it, songs.isComplete) }
+            account.ask { readPlaylists(id, it, songs.isComplete) }
+            // What is missing may be back soon, so the next time does not wait and looks at everything.
+            if (songs.isComplete) {
+                val now = System.currentTimeMillis()
+                servers.setSynced(id, songs.mark, now)
+                setStatus(id) { it.copy(syncedAtMs = now) }
+            }
             onChange(emptyList())
         } catch (_: ServerException) {
             // The state tells it. What was read stays.
@@ -306,14 +350,17 @@ internal class ServersImpl(
         }
     }
 
-    /** Brings the index in line with the songs of the server. Returns the mark for the next time. */
-    private suspend fun readSongs(account: Account, client: ServerClient, lastMark: String?): String? {
+    /** [mark] is for the next time. Unless it [isComplete], nothing of the server may be taken for gone. */
+    private class SongsRead(val mark: String?, val isComplete: Boolean)
+
+    /** Brings the index in line with the songs of the server. */
+    private suspend fun readSongs(account: Account, client: ServerClient, lastMark: String?): SongsRead {
         val id = account.server.id
         val first = Reading(id)
         val pass = client.readSongs(lastMark) { songs, total -> first.take(songs, total) }
         first.finish()
-        if (pass is SongPass.Unchanged) return pass.mark
-        if (pass is SongPass.Changes && servers.songCount(id) == pass.total) return pass.mark
+        if (pass is SongPass.Unchanged) return SongsRead(pass.mark, isComplete = true)
+        if (pass is SongPass.Changes && servers.songCount(id) == pass.total) return SongsRead(pass.mark, isComplete = true)
 
         // Only a look at everything shows what is gone.
         val (reading, whole) = if (pass is SongPass.Everything) {
@@ -322,8 +369,8 @@ internal class ServersImpl(
             val second = Reading(id)
             second to client.readSongs(null) { songs, total -> second.take(songs, total) }.also { second.finish() }
         }
-        if (whole !is SongPass.Everything || !whole.isComplete) return null
-        return if (reading.removeOthers()) whole.mark else null
+        val isComplete = whole is SongPass.Everything && whole.isComplete && reading.removeOthers()
+        return SongsRead(whole.mark.takeIf { isComplete }, isComplete)
     }
 
     /** One pass over the songs of a server. */
@@ -347,7 +394,7 @@ internal class ServersImpl(
                 if (old != null && old.size != song.size) outdated += path
                 song.toChange(path, old?.id, stamp)
             }
-            if (outdated.isNotEmpty()) songFiles.forget(outdated)
+            if (outdated.isNotEmpty()) songFiles.replace(outdated)
             if (changes.isNotEmpty()) {
                 index.apply(changes)
                 hasNews = true
@@ -401,30 +448,36 @@ internal class ServersImpl(
         )
     }
 
-    private suspend fun readFavorites(id: Long, client: ServerClient) {
+    private suspend fun readFavorites(id: Long, client: ServerClient, areSongsComplete: Boolean) {
         val changes = favoriteChanges.get()
+        // What the server has not heard yet is newer than what it says.
+        val (added, removed) = servers.messages(id).filter { it.kind == Message.Kind.Favorite }.partition { it.value == 1L }
         val favorites = client.favorites()
-        // What was changed here in the meantime is newer, and what was not sent yet too. The next time is soon enough.
-        if (favoriteChanges.get() != changes || servers.messages(id).any { it.kind == Message.Kind.Favorite }) return
-        servers.setFavorites(id, favorites.map { ServerPath.of(id, it) })
+        // And so is what was changed here in the meantime. The next time is soon enough.
+        if (favoriteChanges.get() != changes) return
+        val ids = favorites.items + added.map { it.songId } - removed.mapTo(HashSet()) { it.songId }
+        servers.setFavorites(id, ids.map { ServerPath.of(id, it) }, mayRemove = areSongsComplete && favorites.isComplete)
     }
 
-    private suspend fun readPlaylists(id: Long, client: ServerClient) {
+    private suspend fun readPlaylists(id: Long, client: ServerClient, areSongsComplete: Boolean) {
         val known = servers.playlistStamps(id)
         val playlists = client.playlists()
-        val changed = playlists.filter { it.stamp == null || known[it.id] != it.stamp }
+        val changed = playlists.items.filter { it.stamp == null || known[it.id] != it.stamp }
         for (some in changed.chunked(PARALLEL_PLAYLISTS)) {
             val songs = coroutineScope { some.map { async { client.playlistSongs(it.id) } }.awaitAll() }
-            some.zip(songs) { playlist, ids -> servers.savePlaylist(id, playlist.id, playlist.name, playlist.stamp, ids.map { ServerPath.of(id, it) }) }
+            some.zip(songs) { playlist, entries ->
+                val stamp = playlist.stamp.takeIf { entries.isComplete }
+                val mayRemove = areSongsComplete && entries.isComplete
+                servers.savePlaylist(id, playlist.id, playlist.name, stamp, entries.items.map { ServerPath.of(id, it) }, mayRemove)
+            }
         }
-        servers.removePlaylists(id, known.keys - playlists.mapTo(HashSet()) { it.id })
+        if (areSongsComplete && playlists.isComplete) servers.removePlaylists(id, known.keys - playlists.items.mapTo(HashSet()) { it.id })
     }
 
     // Telling
 
     /** [Track.path] is that of a song on a server. */
     suspend fun setFavorite(path: String, isFavorite: Boolean) {
-        favoriteChanges.incrementAndGet()
         tell(path, Message.Kind.Favorite, if (isFavorite) 1 else 0)
     }
 
@@ -439,17 +492,18 @@ internal class ServersImpl(
     private suspend fun tell(path: String, kind: Message.Kind, value: Long) {
         val account = accounts[ServerPath.serverOf(path)] ?: return
         servers.addMessage(account.server.id, kind, ServerPath.songOf(path), value)
+        if (kind == Message.Kind.Favorite) favoriteChanges.incrementAndGet()
         scope.launch {
             try {
-                send(account)
+                if (!send(account)) sendLater(account)
             } catch (_: ServerException) {
                 // It waits in the index for the next time.
             }
         }
     }
 
-    /** Sends everything that waits, in order. */
-    private suspend fun send(account: Account) = account.sending.withLock {
+    /** Sends what waits, in order. What the server does not take goes on waiting. False if it wants to be asked less often. */
+    private suspend fun send(account: Account): Boolean = account.sending.withLock {
         for (message in servers.messages(account.server.id)) {
             try {
                 account.ask { client ->
@@ -459,10 +513,28 @@ internal class ServersImpl(
                     }
                 }
             } catch (e: ServerException) {
-                // A song that the server does not know any more would stand in the way for ever.
                 if (e.problem.isAboutServer) throw e
+                if (e.problem == TOO_MANY_REQUESTS) return false
+                // It may be about this song only, which must not stand in the way of the others.
+                continue
             }
             servers.removeMessage(message.id)
+        }
+        return true
+    }
+
+    private fun sendLater(account: Account): Unit = synchronized(account) {
+        if (account.resending?.isActive == true) return
+        account.resending = scope.launch {
+            var pause = reconnectTime
+            try {
+                do {
+                    delay(pause)
+                    pause = minOf(pause * 2, MAX_RECONNECT_TIME)
+                } while (!send(account))
+            } catch (_: ServerException) {
+                // Once the server is back, everything is sent.
+            }
         }
     }
 
@@ -503,17 +575,25 @@ internal class ServersImpl(
         scope.launch { songFiles.remove(tracks.map { it.path }) }
     }
 
-    private fun requestFor(path: String): HttpRequest? {
+    private fun requestFor(path: String): SongRequest {
         val id = ServerPath.serverOf(path)
-        if (state.value[id]?.isOffline != false) return null
-        return accounts[id]?.client?.song(ServerPath.songOf(path))
+        val status = state.value[id]
+        if (status?.isOffline != false) return SongRequest.None
+        val client = accounts[id]?.client
+        return when {
+            client != null -> SongRequest.Ready(client.song(ServerPath.songOf(path)))
+            // The keychain has not answered yet.
+            status.problem == null -> SongRequest.Later
+            else -> SongRequest.None
+        }
     }
 
     private fun onStreamFailure(path: String, state: StreamState): Boolean {
         val isLogin = state.httpStatus == 401 || WRONG_LOGIN.containsMatchIn(state.answer)
         val problem = when (state.failure) {
             StreamFailure.Network -> ServerProblem.NoAnswer
-            StreamFailure.Refused -> if (isLogin) ServerProblem.WrongLogin else return false
+            // Without a status, the answer was no good: it may be from another file than the one before.
+            StreamFailure.Refused -> if (isLogin) ServerProblem.WrongLogin else return state.httpStatus == 0
             else -> return true
         }
         setProblem(ServerPath.serverOf(path), problem)
@@ -543,10 +623,12 @@ internal class ServersImpl(
     private companion object {
         const val PARALLEL_COVERS = 6
         const val PARALLEL_PLAYLISTS = 5
+        const val SAMPLE_SONGS = 12
         val CHANGE_INTERVAL = 1.seconds
         /** What was read so recently is not read again just because the server is shown. */
         val FRESH = 10.minutes
         val MAX_RECONNECT_TIME = 1.minutes
+        val TOO_MANY_REQUESTS = ServerProblem.Failed(429)
         /** Subsonic sends its errors as an answer like any other. */
         val WRONG_LOGIN = Regex("""["']?code["']?\s*[:=]\s*["']?4[04]\b""")
     }

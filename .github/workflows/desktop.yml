@@ -61,8 +61,15 @@ jobs:
           sudo apt-get update -q
           # Of the libraries only the headers: the engine looks for them at run time.
           sudo apt-get install -qy --no-install-recommends clang nasm patchelf \
-            libpulse-dev libglib2.0-dev libcurl4-openssl-dev libx11-dev libxtst-dev \
-            ffmpeg python3 pulseaudio gnome-keyring dbus-x11
+            libpulse-dev libglib2.0-dev libcurl4-openssl-dev libgtk-3-dev \
+            ffmpeg python3 pulseaudio gnome-keyring dbus-x11 \
+            xdg-desktop-portal xdg-desktop-portal-gtk xvfb openbox xdotool
+          # A session with a place for passwords, as every desktop has it.
+          cat >"$RUNNER_TEMP/session" <<'END'
+          #!/bin/bash
+          exec dbus-run-session -- bash -c 'echo -n test | gnome-keyring-daemon --unlock --components=secrets >/dev/null; exec "$@"' session "$@"
+          END
+          chmod +x "$RUNNER_TEMP/session"
 
       - name: Install what the build and the tests need
         if: runner.os == 'Windows'
@@ -75,34 +82,43 @@ jobs:
         run: command -v ffmpeg || brew install --quiet ffmpeg
 
       - name: Restore FFmpeg
-        uses: actions/cache@v6
+        id: ffmpeg
+        uses: actions/cache/restore@v6
         with:
-          path: |
+          path: &ffmpeg |
             desktop/native/build/ffmpeg
+            desktop/native/build/zlib
             desktop/native/build/downloads
           key: desktop-ffmpeg-${{ matrix.os }}-${{ hashFiles('desktop/native/build.sh') }}
+          # An older one is fine: build.sh looks at what it holds.
+          restore-keys: desktop-ffmpeg-${{ matrix.os }}-
 
       - name: Build the engine
         run: native/build.sh
+
+      - name: Keep FFmpeg
+        if: steps.ffmpeg.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *ffmpeg
+          key: ${{ steps.ffmpeg.outputs.cache-primary-key }}
 
       # On the branch of the engine only: they take minutes, and nothing else changes what they look at.
       - name: Stress the engine
         if: ${{ github.ref_name == 'spike/desktop-platforms-native' && runner.os != 'macOS' }}
         run: |
+          session=(); [[ $RUNNER_OS == Windows ]] || session=("$RUNNER_TEMP/session")
           [[ $RUNNER_OS == Windows ]] || native/build.sh stress thread
           native/build.sh stress address
-          native/build.sh systems
+          "${session[@]}" native/build.sh systems
+          native/build.sh trial
 
       - name: Run the tests
         if: ${{ !cancelled() }}
         timeout-minutes: 20
         run: |
-          if [[ $RUNNER_OS == Linux ]]; then
-            # A session with a place for passwords, as every desktop has it.
-            dbus-run-session -- bash -c 'echo -n test | gnome-keyring-daemon --unlock --components=secrets >/dev/null; ./gradlew test --stacktrace'
-          else
-            ./gradlew test --stacktrace
-          fi
+          session=(); [[ $RUNNER_OS == Linux ]] && session=("$RUNNER_TEMP/session")
+          "${session[@]}" ./gradlew test --stacktrace
 
       - name: Keep the test reports
         if: failure()
@@ -120,8 +136,8 @@ jobs:
         if: runner.os == 'Linux'
         timeout-minutes: 5
         run: |
-          sudo apt-get install -qy --no-install-recommends xvfb openbox imagemagick x11-xserver-utils \
-            libgtk-3-0 libegl1 libgl1-mesa-dri fonts-noto-cjk fonts-noto-core sway grim
+          sudo apt-get install -qy --no-install-recommends imagemagick x11-xserver-utils \
+            libegl1 libgl1-mesa-dri fonts-noto-cjk fonts-noto-core sway grim
           Xvfb :7 -screen 0 1600x1000x24 -noreset >/dev/null 2>&1 &
           export DISPLAY=:7
           sleep 2

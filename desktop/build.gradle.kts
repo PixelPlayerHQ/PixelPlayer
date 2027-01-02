@@ -155,6 +155,28 @@ tasks.register<JavaExec>("preview") {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
 }
 
+// All the sizes that macOS draws the icon in, from the one picture of 1024 pixels.
+val appIcon = tasks.register<Exec>("appIcon") {
+    description = "Makes the .icns of the app."
+    val source = layout.projectDirectory.file("src/main/icon/icon.png").asFile
+    val iconset = temporaryDir.resolve("PixelPlayer.iconset")
+    val icon = layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile
+    inputs.file(source).withPathSensitivity(PathSensitivity.NONE)
+    outputs.file(icon)
+    val sizes = listOf(16, 32, 128, 256, 512).joinToString("\n") { side ->
+        "sips -z $side $side \"$1\" --out \"$2/icon_${side}x$side.png\"\n" +
+            "sips -z ${side * 2} ${side * 2} \"$1\" --out \"$2/icon_${side}x$side@2x.png\""
+    }
+    val script = "set -e\nrm -rf \"$2\"\nmkdir -p \"$2\" \"$(dirname \"$3\")\"\n{\n$sizes\n} >/dev/null\niconutil -c icns -o \"$3\" \"$2\""
+    commandLine("/bin/bash", "-c", script, "appIcon", source.path, iconset.path, icon.path)
+}
+
+// The packaged apps have it in their bundle. From here the process sets it itself.
+tasks.withType<JavaExec>().named { it == "run" }.configureEach {
+    dependsOn(appIcon)
+    environment("PIXELPLAYER_ICON", layout.buildDirectory.file("icon/PixelPlayer.icns").get().asFile.path)
+}
+
 nucleus.application {
     mainClass = if (isPerf) "com.pixel.player.desktop.perf.PerfKt" else "com.pixel.player.desktop.MainKt"
     nucleusOptimization { partialRedraw = true }
@@ -165,6 +187,7 @@ nucleus.application {
         macOS {
             bundleID = "com.pixel.player.desktop"
             appCategory = "public.app-category.music"
+            iconFile.fileProvider(appIcon.map { it.outputs.files.singleFile })
             // Without it macOS keeps up to 200 MB of freed covers for the next ones.
             infoPlist {
                 extraKeysRawXml = "<key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>"

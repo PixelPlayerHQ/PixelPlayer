@@ -22,12 +22,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -42,11 +44,15 @@ import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
 import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
+import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.DragLabel
 import com.pixel.player.desktop.ui.PanelTab
+import com.pixel.player.desktop.ui.components.FloatingMotion
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.popupSurface
+import com.pixel.player.desktop.ui.components.rememberFloating
+import com.pixel.player.desktop.ui.components.veiled
 import com.pixel.player.desktop.ui.screens.LocalContentWidth
 import com.pixel.player.desktop.ui.screens.ScreenHost
 import kotlinx.coroutines.delay
@@ -101,6 +107,7 @@ fun LibraryScreen(app: AppState) {
         SlidingPanel(
             app,
             panel,
+            edge = { well.end.value.dp - (metrics.window.width - metrics.gap - metrics.panel) },
             Modifier
                 .offset(metrics.window.width - metrics.gap - metrics.panel, metrics.toolbar)
                 .size(metrics.panel, metrics.contentHeight),
@@ -124,8 +131,9 @@ private fun PlaybackError(app: AppState, modifier: Modifier) {
         delay(ERROR_MS)
         message = null
     }
-    val text = message ?: return
-    Box(modifier.widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
+    val floating = rememberFloating(message, FloatingMotion.Notice) ?: return
+    val text = floating.value
+    Box(modifier.then(floating.modifier()).widthIn(max = 480.dp).popupSurface().padding(horizontal = 18.dp, vertical = 12.dp)) {
         Label(text, Type.Menu, ColorRole.Ink, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, maxLines = 3)
     }
 }
@@ -168,9 +176,9 @@ private class WellShape(private val corner: Dp, private val start: Dp, private v
     override fun hashCode() = (corner.hashCode() * 31 + start.hashCode()) * 31 + end.hashCode()
 }
 
-/** Fades and slides the panel. */
+/** Fades and slides the panel, which ends at the [edge] of the surface beside it, from its own left edge on. */
 @Composable
-private fun SlidingPanel(app: AppState, tab: PanelTab?, modifier: Modifier) {
+private fun SlidingPanel(app: AppState, tab: PanelTab?, edge: () -> Dp, modifier: Modifier) {
     val isOpen = tab != null
     val place = remember { AnimatedFloat(if (isOpen) 0f else 1f) }
     val light = remember { AnimatedFloat(if (isOpen) 1f else 0f) }
@@ -185,11 +193,14 @@ private fun SlidingPanel(app: AppState, tab: PanelTab?, modifier: Modifier) {
     // While it closes, it still shows what it did.
     val last = remember { arrayOf(tab ?: PanelTab.Queue) }
     if (tab != null) last[0] = tab
+    val shell = ColorRole.Shell.producer()
     SidePanel(
         app,
         last[0],
-        modifier.graphicsLayer {
-            alpha = light.value
+        modifier.drawWithContent {
+            val left = edge().toPx()
+            if (left <= 0f) drawContent() else clipRect(left, right = size.width + OPEN_FROM.toPx()) { this@drawWithContent.drawContent() }
+        }.veiled(shell, sideways = OPEN_FROM) { light.value }.graphicsLayer {
             translationX = place.value * (if (isOpen) OPEN_FROM else CLOSE_TO).toPx()
         },
     )

@@ -15,12 +15,13 @@ import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.producer
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.appearing
 
 /** In the middle of a library surface that has nothing to show: why, and a [note] or an [action] that helps. */
 @Composable
 fun EmptyMessage(title: String, note: String? = null, action: String? = null, onAction: () -> Unit = {}) {
     Column(
-        Modifier.fillMaxSize().padding(horizontal = 20.dp),
+        Modifier.fillMaxSize().then(appearing(ColorRole.Surface)).padding(horizontal = 20.dp),
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {

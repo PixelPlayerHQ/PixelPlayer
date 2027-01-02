@@ -1,5 +1,6 @@
 package com.pixel.player.desktop.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.draganddrop.dragAndDropTarget
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -36,10 +39,13 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import com.pixel.player.desktop.library.canReadFolder
+import com.pixel.player.desktop.theme.AnimatedFloat
 import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.LocalMetrics
 import com.pixel.player.desktop.theme.LocalPalette
+import com.pixel.player.desktop.theme.Motion
 import com.pixel.player.desktop.theme.Type
 import com.pixel.player.desktop.theme.WindowMetrics
 import com.pixel.player.desktop.theme.producer
@@ -50,6 +56,8 @@ import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
 import com.pixel.player.desktop.ui.components.PillButton
+import com.pixel.player.desktop.ui.components.appearing
+import com.pixel.player.desktop.ui.components.veiled
 import dev.nucleusframework.window.tao.taoPayload
 import java.nio.file.Files
 import java.nio.file.Path
@@ -67,7 +75,7 @@ fun FirstRunScreen(app: AppState) {
         Modifier
             .fillMaxSize()
             .dragAndDropTarget({ it.taoPayload?.files?.isNotEmpty() == true }, folders)
-            .then(if (folders.isDraggedOver) Modifier.dropOutline() else Modifier),
+            .dropOutline(folders.isDraggedOver),
     ) {
         Header()
         Welcome(folders, onChoose = { scope.launch { app.pickFolder()?.let { folders.add(listOf(it)) } } }, onServer = app.servers::startAdding)
@@ -141,7 +149,7 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit, onServer: () ->
     val body = TextStyle(fontSize = (width * 0.014f).coerceIn(16f, 22f).sp, lineHeight = 1.48.em)
     Box(Modifier.fillMaxSize().padding(top = HeaderHeight, bottom = 40.dp), Alignment.Center) {
         Row(Modifier.width(inner), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).then(appearing(ColorRole.Shell, 6.dp, 135))) {
                 Label(Strings.FirstRunTitle, title, ColorRole.Ink, maxLines = 2)
                 Label(
                     Strings.FirstRunText,
@@ -182,27 +190,44 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit, onServer: () ->
                 )
             }
             // Half of the row, or what the pictures need: then the text gives way.
-            Box(Modifier.width(maxOf(inner / 2, cluster)), Alignment.CenterEnd) { CoverCluster(Modifier.size(cluster)) }
+            Box(Modifier.width(maxOf(inner / 2, cluster)), Alignment.CenterEnd) { CoverCluster(Modifier.size(cluster).then(growing())) }
         }
+    }
+}
+
+/** The pictures come after the words, as one. */
+@Composable
+private fun growing(): Modifier {
+    val light = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
+    val way = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        launch { way.animateTo(1f, Motion.enter(180, after = 40)) }
+        light.animateTo(1f, Motion.fade(180, after = 40))
+    }
+    return Modifier.veiled(ColorRole.Shell.producer()) { light.value }.graphicsLayer {
+        scaleX = lerp(0.975f, 1f, way.value)
+        scaleY = scaleX
     }
 }
 
 /** A dashed line 20 inside the window while folders are held over it. */
 @Composable
-private fun Modifier.dropOutline(): Modifier {
+private fun Modifier.dropOutline(isOn: Boolean): Modifier {
     val palette = LocalPalette.current
+    val light = animateFloatAsState(if (isOn) 1f else 0f, Motion.react)
     return drawWithCache {
         val line = 3.dp.toPx()
         val inset = 20.dp.toPx() - line / 2
         val dashes = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 2.5f, line * 1.5f)))
         onDrawWithContent {
             drawContent()
-            drawRoundRect(
+            if (light.value > 0f) drawRoundRect(
                 palette[ColorRole.Primary],
                 Offset(inset, inset),
                 Size(size.width - inset * 2, size.height - inset * 2),
                 CornerRadius(12.dp.toPx()),
                 dashes,
+                light.value,
             )
         }
     }

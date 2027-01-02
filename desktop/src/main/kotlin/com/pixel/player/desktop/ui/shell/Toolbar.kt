@@ -30,6 +30,8 @@ import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.IconButton
 import com.pixel.player.desktop.ui.components.Label
+import com.pixel.player.desktop.ui.components.Swap
+import com.pixel.player.desktop.ui.components.SwapMotion
 import com.pixel.player.desktop.ui.components.TextInput
 import com.pixel.player.desktop.ui.components.ToggleIconButton
 
@@ -83,10 +85,12 @@ private fun SearchField(app: AppState, modifier: Modifier) {
         }
     }
     TextInput(text, Strings.SearchLibrary, modifier, hint = Strings.SearchLibrary, glyph = Glyph.Search, focus = focus) {
-        if (text.text.isEmpty()) {
-            Label(Strings.SearchShortcut, Type.Shortcut, ColorRole.Muted)
-        } else {
-            IconButton(Glyph.Close, Strings.ClearSearch, { app.search("") }, size = DpSize(24.dp, 24.dp), iconSize = 14.dp)
+        Swap(text.text.isEmpty(), { _, _ -> SwapMotion.Dissolve }) { isEmpty ->
+            if (isEmpty) {
+                Label(Strings.SearchShortcut, Type.Shortcut, ColorRole.Muted)
+            } else {
+                IconButton(Glyph.Close, Strings.ClearSearch, { app.search("") }, size = DpSize(24.dp, 24.dp), iconSize = 14.dp)
+            }
         }
     }
 }

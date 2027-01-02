@@ -51,8 +51,9 @@ import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Corners
 import com.pixel.player.desktop.ui.components.Cover
 import com.pixel.player.desktop.ui.components.Dialog
-import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.DialogButtons
+import com.pixel.player.desktop.ui.components.DialogHost
+import com.pixel.player.desktop.ui.components.Feedback
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.Label
@@ -65,9 +66,8 @@ import kotlinx.coroutines.launch
 
 /** Whichever dialog about playlists is open. */
 @Composable
-fun PlaylistDialogs(app: AppState) {
-    when (val dialog = app.playlists.dialog) {
-        null -> Unit
+fun PlaylistDialogs(app: AppState) = DialogHost(app.playlists.dialog) { dialog ->
+    when (dialog) {
         is PlaylistDialog.Create ->
             NameDialog(app, dialog, Strings.NewPlaylist, dialog.name, Strings.CreatePlaylist) { app.playlists.create(it, dialog.tracks) }
         is PlaylistDialog.Rename ->

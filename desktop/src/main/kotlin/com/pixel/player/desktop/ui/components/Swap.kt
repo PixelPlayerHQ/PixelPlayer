@@ -12,9 +12,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
@@ -28,7 +30,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.pixel.player.desktop.theme.AnimatedFloat
+import com.pixel.player.desktop.theme.ColorRole
 import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.theme.producer
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -60,6 +64,12 @@ class SwapMotion(val leave: Passage, val come: Passage) {
             Passage(move = { Motion.fade(130) }, fade = { Motion.fade(130, after = 55) }),
         )
 
+        /** For a small thing that takes the place of another one. */
+        val Dissolve = SwapMotion(
+            Passage(move = { Motion.fade(75) }, fade = { Motion.fade(75) }),
+            Passage(move = { Motion.fade(75) }, fade = { Motion.fade(75) }),
+        )
+
         /** Other results for other words in the same place. */
         val Results = SwapMotion(
             Passage(move = { Motion.fade(55) }, fade = { Motion.fade(55) }),
@@ -80,6 +90,7 @@ class SwapMotion(val leave: Passage, val come: Passage) {
  * Shows [target]. Another one comes in as [motion] says while the one before goes, drawn below it and
  * out of reach. Both are measured once, in their place. What [content] shows has to come from its
  * parameter, as it is called for both. What it remembers is kept under [keyOf] while it is shown.
+ * Anything large needs the plain [ground] that it lies on, see [veiled].
  */
 @Composable
 fun <T> Swap(
@@ -87,16 +98,45 @@ fun <T> Swap(
     motion: (from: T, to: T) -> SwapMotion,
     modifier: Modifier = Modifier,
     keyOf: (T) -> Any? = { it },
+    ground: ColorRole? = null,
     content: @Composable (T) -> Unit,
+) {
+    val color = ground?.producer()
+    SwapParts(target, motion, modifier, keyOf) { value, light, lightAlone ->
+        Box(if (color == null) Modifier.graphicsLayer { alpha = light() } else Modifier.veiled(color, light = lightAlone)) { content(value) }
+    }
+}
+
+/**
+ * A [Swap] whose [content] fades its parts by itself, with its light: that of an opacity, and the one
+ * for [veiled], where only the brighter one of both contents can be seen.
+ */
+@Composable
+internal fun <T> SwapParts(
+    target: T,
+    motion: (from: T, to: T) -> SwapMotion,
+    modifier: Modifier = Modifier,
+    keyOf: (T) -> Any? = { it },
+    content: @Composable (value: T, light: () -> Float, lightAlone: () -> Float) -> Unit,
 ) {
     val state = remember { SwapState(target, keyOf(target)) }
     state.show(target, keyOf(target), motion)
     LaunchedEffect(state.current) { state.run() }
-    Box(modifier) {
-        for (one in listOfNotNull(state.leaving, state.current)) key(one.key) {
-            val isLeaving = one !== state.current
-            Box((if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier).passing(one, isLeaving)) { content(one.value) }
-        }
+    Layout(
+        content = {
+            for (one in listOfNotNull(state.leaving, state.current)) key(one.key) {
+                val isLeaving = one !== state.current
+                Box((if (isLeaving) Modifier.clearAndSetSemantics {} else Modifier).passing(one, isLeaving)) {
+                    content(one.value, { one.light.value }, { state.lightAlone(one) })
+                }
+            }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        // What is beside it gets its place for the new one at once.
+        val placeables = measurables.map { it.measure(constraints) }
+        val current = placeables.last()
+        layout(current.width, current.height) { placeables.forEach { it.place(0, 0) } }
     }
 }
 
@@ -120,6 +160,12 @@ private class SwapState<T>(target: T, key: Any?) {
         current = if (before?.key == key) before!!.also { it.value = target } else Passenger(key, target, 0f).also { it.away.snapTo(1f) }
         current.passage = motion.come
         this.motion = motion
+    }
+
+    fun lightAlone(one: Passenger<T>): Float {
+        val other = (if (one === current) leaving else current) ?: return one.light.value
+        val isBrighter = if (one === current) one.light.value > other.light.value else one.light.value >= other.light.value
+        return if (isBrighter) one.light.value else 0f
     }
 
     suspend fun run() {
@@ -173,12 +219,11 @@ private class PassingNode(var passenger: Passenger<*>, var isLeaving: Boolean) :
         val placeable = measurable.measure(constraints)
         return layout(placeable.width, placeable.height) {
             val passenger = passenger
-            if (passenger.away.value == 0f && passenger.light.value == 1f) {
+            if (passenger.away.value == 0f) {
                 placeable.place(0, 0)
             } else {
                 placeable.placeWithLayer(0, 0) {
                     val passage = passenger.passage
-                    alpha = passenger.light.value
                     translationX = (passage?.x ?: 0.dp).toPx() * passenger.away.value
                     translationY = (passage?.y ?: 0.dp).toPx() * passenger.away.value
                 }

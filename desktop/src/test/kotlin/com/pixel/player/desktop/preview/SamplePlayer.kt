@@ -35,14 +35,17 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
     )
 
     override fun positionMs() = position
+    override val jumps = MutableStateFlow(0)
 
     override fun play(tracks: List<Track>, startIndex: Int, source: String) {
         position = 0
+        jumps.value++
         state.update { it.copy(queue = items(tracks), index = startIndex, isPlaying = true, source = source) }
     }
 
     override fun playQueueItem(index: Int) {
         position = 0
+        jumps.value++
         state.update { it.copy(index = index, isPlaying = true) }
     }
 
@@ -68,6 +71,7 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
     override fun previous() = playQueueItem((state.value.index - 1).coerceAtLeast(0))
     override fun seekTo(positionMs: Long) {
         position = positionMs
+        jumps.value++
     }
     override fun setShuffle(enabled: Boolean) = state.update { it.copy(shuffle = enabled) }
     override fun cycleRepeat() = state.update { it.copy(repeat = RepeatMode.entries[(it.repeat.ordinal + 1) % RepeatMode.entries.size]) }

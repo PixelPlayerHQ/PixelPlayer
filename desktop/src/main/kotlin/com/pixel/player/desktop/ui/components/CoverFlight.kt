@@ -220,6 +220,8 @@ private class FlightPictures(private val covers: Covers, private val small: Imag
 
     fun close() {
         isClosed = true
+        smallBrush.close()
+        largeBrush.close()
         small?.let(covers::release)
         large?.let(covers::release)
     }

@@ -11,6 +11,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <memory>
 
 namespace pixelplayer {
 
@@ -64,69 +65,94 @@ std::vector<AudioObjectID> outputObjects() {
   return outputs;
 }
 
-/** Calls back when the devices, the default one, or the sample rate or life of one of them change. */
+/**
+ * Calls back when the devices, the default one, or the sample rate or life of one of them change.
+ * CoreAudio may still call once more after a listener is removed, so its block owns what it uses.
+ */
 class DeviceWatcher {
  public:
   explicit DeviceWatcher(std::function<void()> onChange)
-      : queue_(dispatch_queue_create("com.pixel.player.desktop.devices", DISPATCH_QUEUE_SERIAL)) {
-    onChange_ = std::move(onChange);
-    block_ = Block_copy(^(UInt32, const AudioObjectPropertyAddress*) {
-      watchDevices();
-      onChange_();
-    });
-    add(kAudioObjectSystemObject, kAudioHardwarePropertyDevices);
-    add(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice);
-    dispatch_sync(queue_, ^{ watchDevices(); });
+      : queue_(dispatch_queue_create("com.pixel.player.desktop.devices", DISPATCH_QUEUE_SERIAL)),
+        listeners_(std::make_shared<Listeners>(queue_, std::move(onChange))) {
+    const std::shared_ptr<Listeners> listeners = listeners_;
+    block_ = Block_copy(^(UInt32, const AudioObjectPropertyAddress*) { listeners->handleChange(); });
+    dispatch_sync(queue_, ^{ listeners->start(block_); });
   }
 
   ~DeviceWatcher() {
-    dispatch_sync(queue_, ^{
-      for (const Watched& watched : watched_) remove(watched);
-      watched_.clear();
-    });
-    // A change that was on its way when the listeners went.
-    dispatch_sync(queue_, ^{});
+    dispatch_sync(queue_, ^{ listeners_->stop(); });
     Block_release(block_);
     dispatch_release(queue_);
   }
 
  private:
-  struct Watched {
-    AudioObjectID object;
-    AudioObjectPropertySelector selector;
-  };
+  /** Only used on the queue. */
+  class Listeners {
+   public:
+    Listeners(dispatch_queue_t queue, std::function<void()> onChange) : queue_(queue), onChange_(std::move(onChange)) {}
 
-  void watchDevices() {
-    const std::vector<AudioObjectID> objects = outputObjects();
-    std::vector<Watched> kept;
-    for (const Watched& watched : watched_) {
-      if (watched.object == kAudioObjectSystemObject || std::find(objects.begin(), objects.end(), watched.object) != objects.end()) {
-        kept.push_back(watched);
-      } else {
-        remove(watched);
+    void start(AudioObjectPropertyListenerBlock block) {
+      block_ = block;
+      add(kAudioObjectSystemObject, kAudioHardwarePropertyDevices);
+      add(kAudioObjectSystemObject, kAudioHardwarePropertyDefaultOutputDevice);
+      watchDevices();
+    }
+
+    void stop() {
+      for (const Watched& watched : watched_) remove(watched);
+      watched_.clear();
+      block_ = nullptr;
+    }
+
+    void handleChange() {
+      if (!block_) return;
+      watchDevices();
+      onChange_();
+    }
+
+   private:
+    struct Watched {
+      AudioObjectID object;
+      AudioObjectPropertySelector selector;
+    };
+
+    void watchDevices() {
+      const std::vector<AudioObjectID> objects = outputObjects();
+      std::vector<Watched> kept;
+      for (const Watched& watched : watched_) {
+        if (watched.object == kAudioObjectSystemObject || std::find(objects.begin(), objects.end(), watched.object) != objects.end()) {
+          kept.push_back(watched);
+        } else {
+          remove(watched);
+        }
+      }
+      watched_ = std::move(kept);
+      for (const AudioObjectID object : objects) {
+        const bool isKnown = std::any_of(watched_.begin(), watched_.end(), [object](const Watched& w) { return w.object == object; });
+        if (!isKnown) add(object, kAudioDevicePropertyNominalSampleRate);
       }
     }
-    watched_ = std::move(kept);
-    for (const AudioObjectID object : objects) {
-      const bool isKnown = std::any_of(watched_.begin(), watched_.end(), [object](const Watched& w) { return w.object == object; });
-      if (!isKnown) add(object, kAudioDevicePropertyNominalSampleRate);
+
+    void add(AudioObjectID object, AudioObjectPropertySelector selector) {
+      const AudioObjectPropertyAddress address = globalProperty(selector);
+      if (AudioObjectAddPropertyListenerBlock(object, &address, queue_, block_) == noErr) watched_.push_back({object, selector});
     }
-  }
 
-  void add(AudioObjectID object, AudioObjectPropertySelector selector) {
-    const AudioObjectPropertyAddress address = globalProperty(selector);
-    if (AudioObjectAddPropertyListenerBlock(object, &address, queue_, block_) == noErr) watched_.push_back({object, selector});
-  }
+    void remove(const Watched& watched) {
+      const AudioObjectPropertyAddress address = globalProperty(watched.selector);
+      AudioObjectRemovePropertyListenerBlock(watched.object, &address, queue_, block_);
+    }
 
-  void remove(const Watched& watched) {
-    const AudioObjectPropertyAddress address = globalProperty(watched.selector);
-    AudioObjectRemovePropertyListenerBlock(watched.object, &address, queue_, block_);
-  }
+    const dispatch_queue_t queue_;
+    const std::function<void()> onChange_;
+    /** Null before start() and after stop(). */
+    AudioObjectPropertyListenerBlock block_ = nullptr;
+    std::vector<Watched> watched_;
+  };
 
-  dispatch_queue_t queue_;
-  std::function<void()> onChange_;
+  const dispatch_queue_t queue_;
+  const std::shared_ptr<Listeners> listeners_;
   AudioObjectPropertyListenerBlock block_;
-  std::vector<Watched> watched_;  // only on queue_
 };
 
 /** Plays through miniaudio. The device is always named, so that miniaudio does not switch on its own. */

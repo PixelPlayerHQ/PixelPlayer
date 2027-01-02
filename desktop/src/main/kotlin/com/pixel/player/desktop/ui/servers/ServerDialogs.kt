@@ -41,6 +41,7 @@ import com.pixel.player.desktop.ui.AppState
 import com.pixel.player.desktop.ui.Strings
 import com.pixel.player.desktop.ui.components.Dialog
 import com.pixel.player.desktop.ui.components.DialogButtons
+import com.pixel.player.desktop.ui.components.DialogHost
 import com.pixel.player.desktop.ui.components.Glyph
 import com.pixel.player.desktop.ui.components.Icon
 import com.pixel.player.desktop.ui.components.IconButton
@@ -51,9 +52,8 @@ import com.pixel.player.desktop.ui.components.TextInput
 
 /** Whichever dialog about servers is open. */
 @Composable
-fun ServerDialogs(app: AppState) {
-    when (val dialog = app.servers.dialog) {
-        null -> Unit
+fun ServerDialogs(app: AppState) = DialogHost(app.servers.dialog) { dialog ->
+    when (dialog) {
         is ServerDialog.Login -> LoginDialog(app, dialog)
         is ServerDialog.Rename -> RenameDialog(app, dialog.server)
         is ServerDialog.Remove -> RemoveDialog(app, dialog)

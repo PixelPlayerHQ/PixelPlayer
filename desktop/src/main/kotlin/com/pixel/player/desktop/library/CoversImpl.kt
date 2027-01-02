@@ -1,7 +1,6 @@
 package com.pixel.player.desktop.library
 
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asSkiaBitmap
 import com.pixel.player.desktop.engine.MediaProbe
 import com.pixel.player.desktop.server.ServerException
 import com.pixel.player.desktop.server.ServerPath

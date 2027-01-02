@@ -4,11 +4,15 @@
 #include <stdlib.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <random>
 #include <thread>
+
+#include <CoreAudio/CoreAudio.h>
 
 #include "engine.h"
 
@@ -85,6 +89,75 @@ class FakeOutput final : public Output {
   std::thread thread_;
 };
 
+/**
+ * Stands in for the functions of CoreAudio that output.cpp links to. Every listener hears of a
+ * change as soon as it is there, and of another one while it goes and shortly after that.
+ */
+struct FakeHal {
+  struct Listener {
+    AudioObjectID object;
+    AudioObjectPropertySelector selector;
+  };
+  static constexpr AudioObjectID kDevices[] = {70, 71};
+
+  std::mutex mutex;
+  std::vector<Listener> listeners;
+
+  static void call(dispatch_queue_t queue, AudioObjectPropertyListenerBlock block, int afterMs) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, afterMs * 1'000'000LL), queue, ^{
+      const AudioObjectPropertyAddress address = {kAudioHardwarePropertyDevices, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain};
+      block(1, &address);
+    });
+  }
+} hal;
+
+/** Comes and goes while devices change, and leaves no listener behind. */
+bool letsGoOfDevices() {
+  std::atomic<int> changes{0};
+  for (int i = 0; i < 200; i++) {
+    const auto output = makeSystemOutput();
+    output->onChange([&] { changes++; });
+    if (i % 2) std::this_thread::sleep_for(std::chrono::microseconds(200));
+    output->onChange(nullptr);
+    const int before = changes;
+    std::this_thread::sleep_for(std::chrono::milliseconds(3));
+    if (changes != before) {
+      fprintf(stderr, "a change was reported after the end\n");
+      return false;
+    }
+  }
+  const std::lock_guard<std::mutex> lock(hal.mutex);
+  if (!hal.listeners.empty()) fprintf(stderr, "%zu listeners were left behind\n", hal.listeners.size());
+  return hal.listeners.empty() && changes > 0;
+}
+
+/** A song that runs dry all the time while more of it arrives never gets louder or changes its sign. */
+bool fadesIntoUnderruns() {
+  Semaphore wake;
+  Mixer mixer(wake);
+  mixer.configure(48'000);
+  Voice voice(1024);
+  voice.durationFrames = INT32_MAX;
+  voice.recoverySeconds = 0;
+  mixer.send({MixerCommand::kSwitch, &voice, 1});
+  mixer.send({MixerCommand::kPlay});
+  std::atomic<bool> isDone{false};
+  std::thread producer([&] {
+    const float samples[] = {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f};
+    while (!isDone) voice.ring.write(samples, 3);
+  });
+  int bad = 0;
+  for (int i = 0; i < 200'000; i++) {
+    float output[2 * 64];
+    mixer.render(output, 64, 0);
+    for (const float sample : output) bad += !(sample >= 0 && sample <= 0.5f);
+  }
+  isDone = true;
+  producer.join();
+  if (bad) fprintf(stderr, "%d bad samples in underruns\n", bad);
+  return bad == 0;
+}
+
 Source makeSource(int64_t token, const std::string& file, double gainDb) {
   Source source{token, file, gainDb};
   if (file.compare(0, 7, "http://") != 0) return source;
@@ -110,13 +183,13 @@ bool survivesDeviceChanges(const std::string& file) {
   const auto wait = [](int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); };
   wait(400);
   int64_t position = engine.positionMs();
-  bool isGood = position > 1'200 && position < 1'500;
+  // A server may take its time, here and after each change.
+  bool isGood = position >= (isRemote ? 1'000 : 1'200) && position < 1'500;
   const std::pair<bool, int> changes[] = {{false, 44'100}, {true, 96'000}, {true, 44'100}};
   for (const auto& [isPlugged, rate] : changes) {
     output->change(isPlugged, rate);
     wait(300);
     const int64_t now = engine.positionMs();
-    // A server may take its time to go on.
     isGood = isGood && now >= position + (isRemote ? -5 : 100) && now < position + 400;
     position = now;
   }
@@ -132,12 +205,49 @@ bool survivesDeviceChanges(const std::string& file) {
 
 }  // namespace
 
+OSStatus AudioObjectAddPropertyListenerBlock(AudioObjectID object, const AudioObjectPropertyAddress* address, dispatch_queue_t queue,
+                                             AudioObjectPropertyListenerBlock block) {
+  const std::lock_guard<std::mutex> lock(hal.mutex);
+  hal.listeners.push_back({object, address->mSelector});
+  FakeHal::call(queue, block, 0);
+  return noErr;
+}
+
+OSStatus AudioObjectRemovePropertyListenerBlock(AudioObjectID object, const AudioObjectPropertyAddress* address, dispatch_queue_t queue,
+                                                AudioObjectPropertyListenerBlock block) {
+  const std::lock_guard<std::mutex> lock(hal.mutex);
+  const auto listener = std::find_if(hal.listeners.begin(), hal.listeners.end(), [&](const FakeHal::Listener& other) {
+    return other.object == object && other.selector == address->mSelector;
+  });
+  if (listener == hal.listeners.end()) return kAudioHardwareIllegalOperationError;
+  hal.listeners.erase(listener);
+  FakeHal::call(queue, block, 0);
+  FakeHal::call(queue, block, 1);
+  return noErr;
+}
+
+OSStatus AudioObjectGetPropertyDataSize(AudioObjectID, const AudioObjectPropertyAddress* address, UInt32, const void*, UInt32* size) {
+  *size = address->mSelector == kAudioHardwarePropertyDevices ? sizeof FakeHal::kDevices : sizeof(AudioObjectID);
+  return noErr;
+}
+
+OSStatus AudioObjectGetPropertyData(AudioObjectID, const AudioObjectPropertyAddress* address, UInt32, const void*, UInt32* size, void* data) {
+  if (address->mSelector == kAudioDevicePropertyIsHidden) return kAudioHardwareUnknownPropertyError;
+  if (address->mSelector == kAudioHardwarePropertyDevices) {
+    memcpy(data, FakeHal::kDevices, *size);
+  } else {
+    memset(data, 0, *size);
+  }
+  return noErr;
+}
+
 int main(int argc, char** argv) {
   if (argc < 2) {
     fprintf(stderr, "usage: stress <audio files>\n");
     return 2;
   }
   const std::vector<std::string> files(argv + 1, argv + argc);
+  if (!letsGoOfDevices() || !fadesIntoUnderruns()) return 1;
   if (!survivesDeviceChanges(files[0]) || !survivesDeviceChanges(files.back())) return 1;
   auto owned = std::make_unique<FakeOutput>();
   FakeOutput* output = owned.get();

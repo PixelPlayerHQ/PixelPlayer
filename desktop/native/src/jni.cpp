@@ -62,14 +62,15 @@ ENGINE(void, close)(JNIEnv*, jclass, jlong handle) { engine(handle).close(); }
 
 ENGINE(void, free)(JNIEnv*, jclass, jlong handle) { delete &engine(handle); }
 
-ENGINE(void, play)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jlong stream, jfloat gainDb, jlong startMs, jboolean isPaused) {
-  engine(handle).play({token, fromJava(env, path), gainDb, pixelplayer::remoteFile(stream)}, startMs, isPaused);
+ENGINE(void, play)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jlong stream, jfloat gainDb, jlong durationMs, jlong startMs,
+                   jboolean isPaused) {
+  engine(handle).play({token, fromJava(env, path), gainDb, pixelplayer::remoteFile(stream), durationMs}, startMs, isPaused);
 }
 
 /** Without a path, nothing is next. */
-ENGINE(void, setNext)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jlong stream, jfloat gainDb) {
+ENGINE(void, setNext)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jlong stream, jfloat gainDb, jlong durationMs) {
   std::optional<pixelplayer::Source> source;
-  if (path) source = {token, fromJava(env, path), gainDb, pixelplayer::remoteFile(stream)};
+  if (path) source = {token, fromJava(env, path), gainDb, pixelplayer::remoteFile(stream), durationMs};
   engine(handle).setNext(std::move(source));
 }
 

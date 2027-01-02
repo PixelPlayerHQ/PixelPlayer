@@ -3,11 +3,12 @@ package com.pixel.player.desktop.theme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import com.materialkolor.dynamiccolor.ColorSpec.SpecVersion
 import com.materialkolor.hct.Hct
 import com.materialkolor.palettes.TonalPalette
 import com.materialkolor.scheme.SchemeTonalSpot
-import kotlin.math.roundToInt
 
 /** [Ground] is the primary palette of the cover. Unlike [Primary] it stays grey with a grey cover. */
 internal enum class Tones { Neutral, NeutralVariant, Primary, Secondary, Tertiary, Ground }
@@ -101,11 +102,11 @@ class PlayerColors private constructor(private val argb: IntArray, val isDark: B
 
     operator fun get(role: ColorRole): Color = Color(argb[role.ordinal])
 
-    /** The mix at [fraction] of the way to [other], channel by channel. */
+    /** The mix at [fraction] of the way to [other], even to the eye. */
     fun mix(other: PlayerColors, fraction: Float): PlayerColors {
         if (fraction <= 0f) return this
         if (fraction >= 1f) return other
-        return PlayerColors(IntArray(argb.size) { mixArgb(argb[it], other.argb[it], fraction) }, other.isDark)
+        return PlayerColors(IntArray(argb.size) { lerp(Color(argb[it]), Color(other.argb[it]), fraction).toArgb() }, other.isDark)
     }
 
     override fun equals(other: Any?) = other is PlayerColors && isDark == other.isDark && argb.contentEquals(other.argb)
@@ -130,15 +131,6 @@ class PlayerColors private constructor(private val argb: IntArray, val isDark: B
 /** The surface that lies between [ColorRole.Surface] and [ColorRole.Raised], for groups of settings and light fields. */
 val PlayerColors.well: Color
     get() = this[ColorRole.Raised].copy(alpha = if (isDark) 0.44f else 0.53f).compositeOver(this[ColorRole.Surface])
-
-private fun mixArgb(from: Int, to: Int, fraction: Float): Int {
-    fun channel(shift: Int): Int {
-        val a = from ushr shift and 0xFF
-        val b = to ushr shift and 0xFF
-        return (a + (b - a) * fraction).roundToInt() shl shift
-    }
-    return channel(24) or channel(16) or channel(8) or channel(0)
-}
 
 /** Whether something worked. The same for every cover. */
 class StatusColors private constructor(val success: Color, val error: Color) {

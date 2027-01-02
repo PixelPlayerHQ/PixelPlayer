@@ -150,6 +150,8 @@ class Engine {
   std::vector<std::unique_ptr<Voice>> voices_;
   Voice* current_ = nullptr;
   Voice* next_ = nullptr;
+  /** The song before, which the mixer still fades out. It may need more than what was decoded ahead. */
+  Voice* outgoing_ = nullptr;
   std::optional<Source> nextSource_;
   std::optional<Opening> opening_;      // becomes current_
   std::optional<Opening> nextOpening_;  // becomes next_

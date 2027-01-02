@@ -88,7 +88,7 @@ val Shots = listOf(
         scroll(700, 400, LONG_NAMES)
         settle()
         hover(700, 250)
-        Thread.sleep(Tooltips.NAME_DELAY_MS + 200)
+        Thread.sleep(Tooltips.DELAY_MS + 200)
     },
     Shot("drag") { dragRange() },
     Shot("drag-table") { dragRange(x = 700, y = 300) },
@@ -184,7 +184,7 @@ val Shots = listOf(
         app.go(Screen.Albums)
         settle()
         repeat(FOCUS_MINECRAFT) { press(Key.Tab) }
-        Thread.sleep(Tooltips.NAME_DELAY_MS + 200)
+        Thread.sleep(Tooltips.DELAY_MS + 200)
     },
     Shot("albums-wide", 1728, 1080) { open(Screen.Albums) },
     Shot("albums-narrow", 900, 600) { app.go(Screen.Albums) },

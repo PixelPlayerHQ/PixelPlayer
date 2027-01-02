@@ -66,12 +66,12 @@ private const val SQUARE_COVER_MS = 450
 private const val MAX_WIDE_COVER_RATIO = 1.15f
 
 /** The part of the wide cover's height over which it fades into the player. */
-private const val MELT_FRACTION = 0.45f
+private const val MELT_FRACTION = 0.25f
 private const val MELT_STEPS = 8
 
 /** Black this strong keeps white text at a contrast of 4.5:1, even on a white cover. */
 private const val TOP_SCRIM_ALPHA = 0.6f
-private val TopScrimFade = 72.dp
+private val TopScrimFade = 40.dp
 
 private const val COMPACT_WIDTH_DP = 600
 private const val MIN_HEIGHT_TO_WIDTH = 1.35f

@@ -17,6 +17,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -93,7 +95,7 @@ fun AppContent(app: AppState) {
     val focus = LocalFocusManager.current
     val palette = LocalPalette.current
     val isMini = app.mode == WindowMode.Mini
-    val veil = remember(isMini) { AnimatedFloat(if (app.hasChangedWindow) 1f else 0f) }
+    val veil = remember(isMini) { AnimatedFloat(if (app.hasChangedWindow && !Motion.isReduced) 1f else 0f) }
     LaunchedEffect(veil) { veil.animateTo(0f, Motion.fade(135)) }
     val smallest = if (isMini) WindowMetrics.MiniWindow else WindowMetrics.MinWindow
     val window = LocalWindowInfo.current.containerDpSize.let { DpSize(maxOf(it.width, smallest.width), maxOf(it.height, smallest.height)) }
@@ -153,7 +155,13 @@ private fun MainScreens(app: AppState) {
             },
         ) { saved.SaveableStateProvider("library") { LibraryScreen(app) } }
     }
-    if (door.hasPlayer) Box(Modifier.fillMaxSize().inert(!isOpen)) { NowPlayingScreen(app, door) }
+    if (door.hasPlayer) {
+        val whole = Modifier.graphicsLayer {
+            alpha = door.whole.value
+            compositingStrategy = CompositingStrategy.ModulateAlpha
+        }
+        Box(Modifier.fillMaxSize().inert(!isOpen).then(whole)) { NowPlayingScreen(app, door) }
+    }
 }
 
 /**

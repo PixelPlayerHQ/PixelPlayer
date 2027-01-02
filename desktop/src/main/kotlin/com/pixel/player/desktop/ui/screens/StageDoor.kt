@@ -47,6 +47,11 @@ class StageDoor(isOpen: Boolean) {
     val melt = AnimatedFloat(rest)
     val cookie = AnimatedFloat(rest)
 
+    /** All of the player at once, where nothing may grow or there is no cover to grow from. */
+    val whole = AnimatedFloat(1f)
+    private val parts = listOf(room, art, pane, words, rise, header, melt, cookie)
+    private val isPlain get() = Motion.isReduced || from == null
+
     /** Both screens are there. */
     var isMoving: Boolean by mutableStateOf(false)
         private set
@@ -59,7 +64,15 @@ class StageDoor(isOpen: Boolean) {
 
     /** For the frame in which a person wants the other one. */
     fun prepare(isOpening: Boolean) {
-        if (isOpening) hasPlayer = true else hasLibrary = true
+        if (!isOpening) {
+            hasLibrary = true
+        } else if (!hasPlayer) {
+            if (isPlain) {
+                parts.forEach { it.snapTo(1f) }
+                whole.snapTo(0f)
+            }
+            hasPlayer = true
+        }
     }
 
     /** The cover in the footer in the window, or null when there is none to start from. */
@@ -71,11 +84,12 @@ class StageDoor(isOpen: Boolean) {
         prepare(isOpening)
         isMoving = true
         try {
-            coroutineScope {
-                if (from == null) {
-                    room.snapTo(1f)
-                    art.snapTo(1f)
-                }
+            if (isPlain) {
+                // The library is all there below the player that comes or goes.
+                dark.snapTo(0f)
+                whole.animateTo(goal, Motion.fade(140))
+            } else coroutineScope {
+                whole.snapTo(1f)
                 if (isOpening) {
                     launch { room.animateTo(1f, Motion.move(290)) }
                     launch { art.animateTo(1f, Motion.move(265)) }
@@ -87,16 +101,14 @@ class StageDoor(isOpen: Boolean) {
                     launch { melt.animateTo(1f, Motion.fade(155, after = 75)) }
                     launch { cookie.animateTo(1f, Motion.fade(130, after = 105)) }
                 } else {
-                    if (from != null) {
-                        launch { room.animateTo(0f, Motion.move(235)) }
-                        launch { art.animateTo(0f, Motion.move(235)) }
-                    }
+                    launch { room.animateTo(0f, Motion.move(235)) }
+                    launch { art.animateTo(0f, Motion.move(235)) }
                     launch { dark.animateTo(0f, Motion.fade(145, after = 60)) }
                     for (part in listOf(pane, words, rise, header, melt, cookie)) launch { part.animateTo(0f, Motion.fade(120)) }
                 }
             }
-            room.snapTo(goal)
-            art.snapTo(goal)
+            parts.forEach { it.snapTo(goal) }
+            dark.snapTo(goal)
             hasLibrary = !isOpening
             hasPlayer = isOpening
         } finally {

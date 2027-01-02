@@ -3,6 +3,8 @@ package com.pixel.player.desktop.preview
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
+import com.pixel.player.desktop.theme.Motion
+import com.pixel.player.desktop.ui.PanelTab
 import com.pixel.player.desktop.ui.Screen
 import com.pixel.player.desktop.ui.components.Notice
 import java.nio.file.Files
@@ -26,6 +28,7 @@ class Strip(
     val isDark: Boolean = true,
     val isPlaying: Boolean = false,
     val playsBoutIt: Boolean = false,
+    val isReduced: Boolean = false,
     val arrange: Stage.() -> Unit = {},
     val act: Stage.() -> Unit,
 )
@@ -59,7 +62,7 @@ val Strips = listOf(
     }) { app.settings.update { copy(isSidebarCollapsed = false) } },
     Strip("panel-tabs", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsBoutIt = true) { click(1100, 92) },
     Strip("panel-tabs-back", Rect(960f, 60f, 1280f, 720f), stepMs = 24, count = 12, columns = 6, playsBoutIt = true, arrange = {
-        app.showPanel(com.pixel.player.desktop.ui.PanelTab.Lyrics)
+        app.showPanel(PanelTab.Lyrics)
     }) { click(1000, 92) },
     Strip("panel-open", Whole, stepMs = 32, count = 9, columns = 3, arrange = { app.togglePanel() }) { app.togglePanel() },
     Strip("panel-close", Whole, stepMs = 32, count = 9, columns = 3) { app.togglePanel() },
@@ -113,6 +116,11 @@ val Strips = listOf(
     Strip("first-run", Whole, stepMs = 24, count = 12, columns = 4) { library.state.value.folders.forEach(library::removeFolder) },
     Strip("clear-queue", Rect(940f, 56f, 1280f, 730f), stepMs = 24, count = 12, columns = 6) { app.player.clearUpcoming() },
     Strip("lyrics-jump", Whole, stepMs = 16, count = 16, columns = 4, playsBoutIt = true, arrange = { app.openNowPlaying() }) { app.clock.seekTo(190_000) },
+    Strip("reduced-now-open", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true) { click(53, 770) },
+    Strip("reduced-now-back", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true, arrange = { app.openNowPlaying() }) { app.restore() },
+    Strip("reduced-deeper", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true, arrange = { app.go(Screen.Artists) }) { click(340, 180) },
+    Strip("reduced-song", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true) { next() },
+    Strip("reduced-dialog", Whole, stepMs = 24, count = 8, columns = 4, isReduced = true) { app.info = library.track(5) },
     Strip("tabs", Rect(960f, 65f, 1265f, 125f), stepMs = 16, columns = 2, arrange = { hover(1000, 300) }) { click(1100, 92) },
 )
 
@@ -135,6 +143,7 @@ internal fun Stage.openWide(screen: Screen) {
 }
 
 internal fun Strip.film(file: Path) = Stage(width, height, isDark, playsBoutIt).use { stage ->
+    Motion.isReduced = isReduced
     if (!isPlaying) stage.app.togglePlay()
     stage.settle()
     stage.arrange()

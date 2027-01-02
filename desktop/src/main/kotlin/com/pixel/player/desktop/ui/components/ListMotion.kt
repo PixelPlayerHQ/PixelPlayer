@@ -84,7 +84,7 @@ fun rememberListMotion(list: LazyListState, keys: List<Any>, moveMs: Int = 155, 
 /** For what comes up a little in an empty place, such as the message that there is nothing. */
 @Composable
 internal fun appearing(rise: Dp = 4.dp, ms: Int = 125): Modifier {
-    val light = remember { AnimatedFloat(0f) }
+    val light = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
     val way = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
     LaunchedEffect(Unit) {
         launch { way.animateTo(1f, Motion.enter(ms)) }

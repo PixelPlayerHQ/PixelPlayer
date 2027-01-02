@@ -198,7 +198,7 @@ private fun Welcome(folders: FolderIntake, onChoose: () -> Unit, onServer: () ->
 /** The pictures come after the words, as one. */
 @Composable
 private fun growing(): Modifier {
-    val light = remember { AnimatedFloat(0f) }
+    val light = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
     val way = remember { AnimatedFloat(if (Motion.isReduced) 1f else 0f) }
     LaunchedEffect(Unit) {
         launch { way.animateTo(1f, Motion.enter(180, after = 40)) }

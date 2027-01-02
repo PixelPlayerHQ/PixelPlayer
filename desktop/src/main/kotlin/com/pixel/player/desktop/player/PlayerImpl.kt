@@ -326,6 +326,7 @@ class PlayerImpl(
             // The engine never starts by itself, so that would be an answer to an older call.
             if (!event.isPlaying || wantsPlaying) _state.value = state.value.copy(isPlaying = event.isPlaying)
         }
+        is EngineEvent.LoadingChanged -> change { _state.value = state.value.copy(isLoading = event.isLoading) }
         is EngineEvent.DeviceChanged -> refreshDevices()
     }
 

@@ -1,0 +1,87 @@
+package com.pixel.player.desktop.engine
+
+import com.pixel.player.desktop.server.packHeaders
+import java.nio.file.Path
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+/**
+ * A song on a server on its way into [file], which the engine can play from the first bytes on. The
+ * native side does the loading: in order, but with what the engine waits for first, and again and
+ * again after a lost connection. [file] is complete only once [await] says so.
+ */
+class SongStream(
+    val file: Path,
+    url: String,
+    headers: Map<String, String> = emptyMap(),
+    durationMs: Long = 0,
+) : AutoCloseable {
+    internal val id = NativeStream.open(
+        file.toString().encodeToByteArray(), url.encodeToByteArray(), packHeaders(headers), durationMs,
+    )
+
+    /** Loads all of it, and not only what the engine plays. Also tries again after a failure. */
+    fun load() = NativeStream.load(id, true)
+    fun unload() = NativeStream.load(id, false)
+
+    fun state(): StreamState = read(NativeStream.await(id, 0, 0, 0))
+
+    /** Waits until [step] more than [loaded] bytes are there, or it ended. */
+    suspend fun await(loaded: Long, step: Long): StreamState = withContext(Dispatchers.IO) {
+        var state: StreamState
+        do {
+            ensureActive()
+            state = read(NativeStream.await(id, loaded, step, WAIT_MS))
+        } while (!state.isFinal && state.loaded < loaded + step)
+        state
+    }
+
+    /** What the engine plays of it goes on. */
+    override fun close() = NativeStream.close(id)
+
+    private fun read(bytes: ByteArray?): StreamState {
+        val reader = NativeReader(bytes ?: return StreamState(StreamState.Status.Failed, 0, -1, StreamFailure.Closed, 0, ""))
+        val status = StreamState.Status.entries[reader.int()]
+        val loaded = reader.long()
+        val size = reader.long()
+        val failure = StreamFailure.entries[reader.int()]
+        reader.int()
+        return StreamState(status, loaded, size, failure, httpStatus = reader.int(), answer = reader.text())
+    }
+
+    private companion object {
+        /** How long a cancelled wait goes on at most. */
+        const val WAIT_MS = 500L
+    }
+}
+
+/** [size] is -1 until the server tells it. A server that refused the song gave [httpStatus] and [answer]. */
+class StreamState(
+    val status: Status,
+    val loaded: Long,
+    val size: Long,
+    val failure: StreamFailure,
+    val httpStatus: Int,
+    val answer: String,
+) {
+    /** In the order of RemoteFile::Status. */
+    enum class Status { Loading, Complete, Failed }
+
+    val isFinal: Boolean get() = status != Status.Loading
+}
+
+/** In the order of RemoteFile::Failure. */
+enum class StreamFailure { None, Network, Refused, Disk, Closed }
+
+/** The functions of native/src/stream_jni.cpp. */
+private object NativeStream {
+    init {
+        loadNativeLibrary(NativeStream::class.java)
+    }
+
+    @JvmStatic external fun open(path: ByteArray, url: ByteArray, headers: ByteArray, durationMs: Long): Long
+    @JvmStatic external fun load(stream: Long, isWanted: Boolean)
+    @JvmStatic external fun await(stream: Long, loaded: Long, step: Long, ms: Long): ByteArray?
+    @JvmStatic external fun close(stream: Long)
+}

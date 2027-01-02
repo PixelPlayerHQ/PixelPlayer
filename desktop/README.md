@@ -17,6 +17,7 @@ Needs macOS on Apple silicon, the Xcode command line tools and JDK 25.
 - **Nucleus instead of AWT** for the window, the traffic lights, Now Playing and media keys. It stops drawing when the window is hidden.
 - **Our own engine in C++**: FFmpeg decodes, our mixer does gapless, crossfade, ReplayGain and the equalizer, miniaudio plays. One libmpv can't crossfade and has no hook for our equalizer, GStreamer is heavy, and the Rust decoders lack Opus.
 - **The window server moves the seek bar.** A window that draws with Metal holds 140-250 MB of the graphics driver until a second after its last frame (on an M5 Max), even if all it draws is a wave. So while a song plays the window draws nothing, and Core Animation layers show the seek bar and the time (`ui/components/SystemLayers.kt`).
+- **A song on a server is a file that is still being written.** The system's own network stack (NSURLSession: its certificates, proxies and VPNs, and no TLS of our own) copies it to the disk while FFmpeg reads the same file on a thread per song. What the decoder waits for is asked for first, and a lost connection goes on where it broke off. FFmpeg's own HTTPS knows neither the proxies nor a cache, and would block the engine. `native/build.sh stress thread` also plays from a bad server.
 - **Shared code is compiled from the Android source tree** (`sharedSources` in `build.gradle.kts`), not copied.
 
 ## Limits

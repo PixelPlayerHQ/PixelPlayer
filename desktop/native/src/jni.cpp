@@ -6,6 +6,7 @@
 
 #include "engine.h"
 #include "jni_util.h"
+#include "stream_jni.h"
 #include "probe.h"
 
 namespace {
@@ -61,14 +62,14 @@ ENGINE(void, close)(JNIEnv*, jclass, jlong handle) { engine(handle).close(); }
 
 ENGINE(void, free)(JNIEnv*, jclass, jlong handle) { delete &engine(handle); }
 
-ENGINE(void, play)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jfloat gainDb, jlong startMs, jboolean isPaused) {
-  engine(handle).play({token, fromJava(env, path), gainDb}, startMs, isPaused);
+ENGINE(void, play)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jlong stream, jfloat gainDb, jlong startMs, jboolean isPaused) {
+  engine(handle).play({token, fromJava(env, path), gainDb, pixelplayer::remoteFile(stream)}, startMs, isPaused);
 }
 
 /** Without a path, nothing is next. */
-ENGINE(void, setNext)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jfloat gainDb) {
+ENGINE(void, setNext)(JNIEnv* env, jclass, jlong handle, jlong token, jbyteArray path, jlong stream, jfloat gainDb) {
   std::optional<pixelplayer::Source> source;
-  if (path) source = {token, fromJava(env, path), gainDb};
+  if (path) source = {token, fromJava(env, path), gainDb, pixelplayer::remoteFile(stream)};
   engine(handle).setNext(std::move(source));
 }
 

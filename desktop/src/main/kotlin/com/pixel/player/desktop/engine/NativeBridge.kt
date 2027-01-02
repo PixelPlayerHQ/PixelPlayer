@@ -17,8 +17,8 @@ internal object NativeBridge {
     @JvmStatic external fun openOffline(sampleRate: Int): Long
     @JvmStatic external fun close(handle: Long)
     @JvmStatic external fun free(handle: Long)
-    @JvmStatic external fun play(handle: Long, token: Long, path: ByteArray, gainDb: Float, startMs: Long, isPaused: Boolean)
-    @JvmStatic external fun setNext(handle: Long, token: Long, path: ByteArray?, gainDb: Float)
+    @JvmStatic external fun play(handle: Long, token: Long, path: ByteArray, stream: Long, gainDb: Float, startMs: Long, isPaused: Boolean)
+    @JvmStatic external fun setNext(handle: Long, token: Long, path: ByteArray?, stream: Long, gainDb: Float)
     @JvmStatic external fun setPlaying(handle: Long, isPlaying: Boolean)
     @JvmStatic external fun stop(handle: Long)
     @JvmStatic external fun seek(handle: Long, ms: Long)

@@ -8,6 +8,7 @@
 
 #include "decoder.h"
 #include "equalizer.h"
+#include "remote_decoder.h"
 #include "sync.h"
 
 namespace pixelplayer {
@@ -16,8 +17,10 @@ struct Source {
   int64_t token = 0;
   std::string path;
   double gainDb = 0;
+  /** Instead of a path: a song on a server. */
+  std::shared_ptr<RemoteFile> remote;
   bool operator==(const Source& other) const {
-    return token == other.token && path == other.path && gainDb == other.gainDb;
+    return token == other.token && path == other.path && gainDb == other.gainDb && remote == other.remote;
   }
 };
 
@@ -36,6 +39,8 @@ struct Voice {
   double gain = 1;
   /** Starts in the middle of a sound, which would click. */
   bool needsFadeIn = false;
+  /** What has to be ready again before it goes on after it ran dry. */
+  double recoverySeconds = 0.1;
   /** Counts the jumps: what the mixer reports about a voice from before the last one is out of date. */
   uint32_t epoch = 0;
 
@@ -47,10 +52,15 @@ struct Voice {
 
   // Only for the worker.
   std::unique_ptr<Decoder> decoder;
+  std::unique_ptr<RemoteDecoder> remote;  // instead of a decoder
+  SampleSource& samples() const { return remote ? static_cast<SampleSource&>(*remote) : *decoder; }
   std::unique_ptr<Resampler> resampler;
   Span decoded;
   Span resampled;
   bool isDecoded = false;
+  /** The next samples have not come from the server yet. */
+  bool isPending = false;
+  bool isBroken = false;
   bool isSent = false;
   /** Whether the app knows that this song plays; a seek makes a new voice of the same song. */
   bool isAnnounced = false;

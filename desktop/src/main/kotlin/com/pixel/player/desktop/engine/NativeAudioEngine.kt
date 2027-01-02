@@ -38,11 +38,11 @@ class NativeAudioEngine private constructor(private val handle: Long) : AudioEng
     }
 
     override fun play(source: EngineSource, startMs: Long, paused: Boolean) = use(Unit) {
-        NativeBridge.play(it, source.token, source.path.encodeToByteArray(), source.gainDb, startMs, paused)
+        NativeBridge.play(it, source.token, source.path.encodeToByteArray(), source.stream?.id ?: 0, source.gainDb, startMs, paused)
     }
 
     override fun setNext(source: EngineSource?) = use(Unit) {
-        NativeBridge.setNext(it, source?.token ?: 0, source?.path?.encodeToByteArray(), source?.gainDb ?: 0f)
+        NativeBridge.setNext(it, source?.token ?: 0, source?.path?.encodeToByteArray(), source?.stream?.id ?: 0, source?.gainDb ?: 0f)
     }
 
     override fun resume() = use(Unit) { NativeBridge.setPlaying(it, true) }
@@ -78,7 +78,8 @@ class NativeAudioEngine private constructor(private val handle: Long) : AudioEng
             1 -> EngineEvent.PlayingChanged(isPlaying)
             2 -> EngineEvent.Ended
             3 -> EngineEvent.Failed(token, message)
-            else -> EngineEvent.DeviceChanged(device)
+            4 -> EngineEvent.DeviceChanged(device)
+            else -> EngineEvent.LoadingChanged(isPlaying)
         }
     }
 

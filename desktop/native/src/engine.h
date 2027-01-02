@@ -20,9 +20,10 @@ struct Settings {
 };
 
 struct Event {
-  enum Kind { kStarted, kPlayingChanged, kEnded, kFailed, kDeviceChanged } kind;
+  enum Kind { kStarted, kPlayingChanged, kEnded, kFailed, kDeviceChanged, kLoadingChanged } kind;
   int64_t token = 0;
   int64_t durationMs = 0;
+  /** Or whether it is loading. */
   bool isPlaying = false;
   std::string message;
   std::optional<Output::Device> device;
@@ -30,7 +31,8 @@ struct Event {
 
 /**
  * Decodes on one worker thread and plays through [Output]. Calls come from any thread and only
- * leave a note for the worker, which alone touches files, decoders and the device.
+ * leave a note for the worker, which alone touches files, decoders and the device. Songs on a
+ * server have a thread of their own ([RemoteDecoder]), so that the worker never waits for them.
  *
  * The worker sleeps while nothing plays, and about 2.5 s at a time while a song does.
  */
@@ -72,6 +74,12 @@ class Engine {
     std::optional<std::string> deviceId;
     uint32_t number = 0;
   };
+  /** A song on a server that is not ready to play, at its start or after a jump. */
+  struct Opening {
+    Source source;
+    std::unique_ptr<RemoteDecoder> decoder;
+    bool isAnnounced = false;
+  };
   struct ScheduledEvent {
     int64_t dueNs;
     Event event;
@@ -88,15 +96,18 @@ class Engine {
   void handleMixerEvents();
   void applyRequests();
   void applyPlay(const Source& source, int64_t startMs);
+  void finishOpening();
   void fill();
   bool fill(Voice& voice);
   bool feed(Voice& voice);
   void finish(Voice& voice);
+  void giveUp(Voice& voice);
   void prepareNext();
   void dropNext();
-  Voice* makeVoice(std::unique_ptr<Decoder> decoder, const Source& source);
+  Voice* makeVoice(const Source& source, std::unique_ptr<Decoder> decoder, std::unique_ptr<RemoteDecoder> remote = nullptr);
   void moveVoice(Voice& voice, int64_t ms);
   void startVoice(Voice* voice);
+  void silence();
   void jump(int64_t ms);
   void fail(const Source& source, std::string message);
   void freeVoice(Voice* voice);
@@ -109,6 +120,9 @@ class Engine {
   void stopOutput();
   void refreshOutput();
   Output::Device targetDevice();
+
+  bool isHeldUp() const;
+  void reportLoading();
 
   void post(Event event, int64_t dueNs = 0);
   void deliverEvents();
@@ -137,6 +151,9 @@ class Engine {
   Voice* current_ = nullptr;
   Voice* next_ = nullptr;
   std::optional<Source> nextSource_;
+  std::optional<Opening> opening_;      // becomes current_
+  std::optional<Opening> nextOpening_;  // becomes next_
+  bool isLoading_ = false;
   uint32_t epoch_ = 0;
   uint32_t request_ = 0;
   /** The mixer is through with the last song and waits for the next one, since then. */

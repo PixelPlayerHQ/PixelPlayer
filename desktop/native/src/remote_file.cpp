@@ -1,0 +1,371 @@
+#include "remote_file.h"
+
+#include <dispatch/dispatch.h>
+#include <fcntl.h>
+#include <time.h>
+#include <unistd.h>
+
+#include <algorithm>
+#include <cerrno>
+#include <chrono>
+#include <cstdlib>
+
+namespace pixelplayer {
+
+namespace {
+
+/** A part so close behind what is being loaded is waited for. */
+constexpr int64_t kReach = 128 << 10;
+/**
+ * What a jump asks for first. Finding a place in a song takes several jumps, and a request that
+ * ends by itself leaves its connection to the next one.
+ */
+constexpr int64_t kJumpBytes = 256 << 10;
+/** Without a single byte for so long, a song that had begun is given up. */
+constexpr int64_t kPatienceNs = 60'000'000'000;
+constexpr int64_t kFirstPatienceNs = 20'000'000'000;
+/** A server that can't be reached at the start of a song is asked so many times more. */
+constexpr int kFirstAttempts = 2;
+constexpr int64_t kFirstDelayMs = 250;
+constexpr int64_t kLongestDelayMs = 4'000;
+constexpr size_t kMaxAnswer = 4096;
+
+int64_t nowNs() { return static_cast<int64_t>(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)); }
+
+/** What servers send instead of a song when something is wrong, with any status. */
+bool isMessage(const std::string& contentType) {
+  return contentType.find("json") != std::string::npos || contentType.find("xml") != std::string::npos ||
+         contentType.find("text/") == 0;
+}
+
+}  // namespace
+
+RemoteFile::RemoteFile(std::string path, HttpRequest request, int64_t durationMs)
+    : path_(std::move(path)), request_(std::move(request)), durationMs_(durationMs) {
+  file_ = ::open(path_.c_str(), O_RDWR | O_CREAT | O_TRUNC | O_CLOEXEC, 0600);
+  if (file_ < 0) {
+    state_.status = kFailed;
+    state_.failure = kDisk;
+  }
+}
+
+RemoteFile::~RemoteFile() {
+  if (transfer_) transfer_->cancel();
+  if (file_ >= 0) ::close(file_);
+}
+
+void RemoteFile::load() {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  isWanted_ = true;
+  if (state_.status == kFailed && file_ >= 0) {
+    state_.status = kLoading;
+    state_.failure = kNoFailure;
+    state_.error = HttpError::kNone;
+    state_.httpStatus = 0;
+    state_.answer.clear();
+    attempts_ = 0;
+    progressAtNs_ = 0;
+  }
+  schedule();
+}
+
+void RemoteFile::unload() {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  isWanted_ = false;
+  schedule();
+}
+
+RemoteFile::State RemoteFile::state() const {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  return state_;
+}
+
+RemoteFile::State RemoteFile::wait(int64_t loaded, int64_t step, int64_t ms) {
+  std::unique_lock<std::mutex> lock(mutex_);
+  changed_.wait_for(lock, std::chrono::milliseconds(ms),
+                    [&] { return state_.status != kLoading || state_.loaded >= loaded + step; });
+  return state_;
+}
+
+// With the lock.
+
+/** Sees to it that what is needed most is being loaded. */
+void RemoteFile::schedule() {
+  if (state_.status != kLoading || isRetrying_) return;
+  if (!isWanted_ && readers_ == 0) {
+    cancelTransfer();
+    return;
+  }
+  const bool isWaitedFor = !waiting_.empty();
+  if (transfer_) {
+    if (!isWaitedFor || !isRanged_ || std::any_of(waiting_.begin(), waiting_.end(), [this](int64_t p) { return isServed(p); })) return;
+  }
+  // Waiting readers come first, then what follows the last part, then the gaps that jumps have left.
+  if (isWaitedFor && isRanged_) {
+    start(*waiting_.begin(), *waiting_.begin() != position_);
+  } else {
+    start(isRanged_ ? firstHole(position_) : 0, false);
+  }
+}
+
+bool RemoteFile::isServed(int64_t position) const {
+  return transfer_ && position >= position_ && position - position_ <= kReach && (end_ < 0 || position < end_);
+}
+
+void RemoteFile::start(int64_t from, bool isJump) {
+  cancelTransfer();
+  const auto next = parts_.upper_bound(from);
+  end_ = next != parts_.end() ? next->first : state_.size;
+  if (isJump && (end_ < 0 || end_ > from + kJumpBytes)) end_ = from + kJumpBytes;
+  position_ = from;
+  isRefusal_ = false;
+  if (progressAtNs_ == 0) progressAtNs_ = nowNs();
+
+  HttpRequest request = request_;
+  // A compressed answer has no places to jump to.
+  request.headers.emplace_back("Accept-Encoding", "identity");
+  request.headers.emplace_back("Range", "bytes=" + std::to_string(from) + "-" + (end_ >= 0 ? std::to_string(end_ - 1) : ""));
+  const uint64_t id = ++transferId_;
+  const std::weak_ptr<RemoteFile> file = weak_from_this();
+  HttpHandler handler;
+  handler.onResponse = [file, id](const HttpResponse& response) {
+    const auto self = file.lock();
+    return self && self->onResponse(id, response);
+  };
+  handler.onData = [file, id](const char* data, size_t size) {
+    if (const auto self = file.lock()) self->onData(id, data, size);
+  };
+  handler.onEnd = [file, id](HttpError error) {
+    if (const auto self = file.lock()) self->onEnd(id, error);
+  };
+  transfer_ = startHttp(request, std::move(handler));
+}
+
+void RemoteFile::cancelTransfer() {
+  if (!transfer_) return;
+  transfer_->cancel();
+  transfer_.reset();
+  transferId_++;
+}
+
+void RemoteFile::fail(Failure failure, HttpError error) {
+  cancelTransfer();
+  state_.status = kFailed;
+  state_.failure = failure;
+  state_.error = error;
+  changed_.notify_all();
+}
+
+/** Tries again after a while that gets longer each time, unless nothing came for too long. */
+void RemoteFile::retry(HttpError error) {
+  const bool hasBegun = state_.loaded > 0;
+  const bool isHopeless = error == HttpError::kUntrusted || error == HttpError::kInvalidUrl ||
+                          (!hasBegun && attempts_ >= kFirstAttempts && error != HttpError::kLost && error != HttpError::kTimeout);
+  if (isHopeless || nowNs() - progressAtNs_ > (hasBegun ? kPatienceNs : kFirstPatienceNs)) {
+    fail(kNetwork, error);
+    return;
+  }
+  const int64_t delayMs = std::min(kLongestDelayMs, kFirstDelayMs << std::min(attempts_, 10));
+  attempts_++;
+  isRetrying_ = true;
+  const std::weak_ptr<RemoteFile> file = weak_from_this();
+  dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delayMs * 1'000'000), dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+    const auto self = file.lock();
+    if (!self) return;
+    const std::lock_guard<std::mutex> lock(self->mutex_);
+    self->isRetrying_ = false;
+    self->schedule();
+  });
+}
+
+int64_t RemoteFile::available(int64_t position) const {
+  auto part = parts_.upper_bound(position);
+  if (part == parts_.begin()) return 0;
+  --part;
+  return std::max<int64_t>(0, part->second - position);
+}
+
+/** The first place at or after [from] that is missing, else the first one of all. */
+int64_t RemoteFile::firstHole(int64_t from) const {
+  const int64_t hole = from + available(from);
+  if (hole == 0 || state_.size < 0 || hole < state_.size) return hole;
+  return available(0);
+}
+
+void RemoteFile::add(int64_t from, int64_t to) {
+  auto next = parts_.upper_bound(from);
+  if (next != parts_.begin()) {
+    const auto before = std::prev(next);
+    if (before->second >= from) {
+      from = before->first;
+      to = std::max(to, before->second);
+      parts_.erase(before);
+    }
+  }
+  while (next != parts_.end() && next->first <= to) {
+    to = std::max(to, next->second);
+    next = parts_.erase(next);
+  }
+  parts_[from] = to;
+  state_.loaded = 0;
+  for (const auto& [start, end] : parts_) state_.loaded += end - start;
+}
+
+// From the network.
+
+bool RemoteFile::onResponse(uint64_t id, const HttpResponse& response) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  if (id != transferId_) return false;
+  const int status = response.status;
+  if (status == 408 || status == 429 || status >= 500) {
+    // The end of the transfer, which follows, leads to another try.
+    isRefusal_ = false;
+    end_ = -2;
+    state_.httpStatus = status;
+    return false;
+  }
+  if ((status != 200 && status != 206) || isMessage(response.header("content-type"))) {
+    isRefusal_ = true;
+    state_.httpStatus = status;
+    state_.answer.clear();
+    return true;
+  }
+  state_.httpStatus = 0;
+  int64_t size = -1;
+  if (status == 206) {
+    // bytes 0-99/1000
+    const std::string range = response.header("content-range");
+    const size_t slash = range.find('/');
+    const size_t digits = range.find_first_of("0123456789");
+    if (digits != std::string::npos && strtoll(range.c_str() + digits, nullptr, 10) != position_) {
+      fail(kRefused, HttpError::kOther);
+      return false;
+    }
+    if (slash != std::string::npos && slash + 1 < range.size() && range[slash + 1] != '*') {
+      size = strtoll(range.c_str() + slash + 1, nullptr, 10);
+    }
+  } else {
+    isRanged_ = position_ == 0 && response.header("accept-ranges") == "bytes";
+    position_ = 0;
+    end_ = -1;
+    size = response.length;
+  }
+  if (size >= 0 && state_.size >= 0 && size != state_.size) {
+    // Another file than the one that the first parts are from.
+    fail(kRefused, HttpError::kOther);
+    return false;
+  }
+  if (size >= 0) state_.size = size;
+  if (end_ < 0 || (state_.size >= 0 && end_ > state_.size)) end_ = state_.size;
+  changed_.notify_all();
+  return true;
+}
+
+void RemoteFile::onData(uint64_t id, const char* data, size_t size) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  if (id != transferId_ || state_.status != kLoading) return;
+  if (isRefusal_) {
+    state_.answer.append(data, std::min(size, kMaxAnswer - std::min(kMaxAnswer, state_.answer.size())));
+    return;
+  }
+  if (end_ >= 0) size = static_cast<size_t>(std::clamp<int64_t>(end_ - position_, 0, static_cast<int64_t>(size)));
+  for (size_t done = 0; done < size;) {
+    const ssize_t written = pwrite(file_, data + done, size - done, position_ + static_cast<int64_t>(done));
+    if (written < 0) {
+      if (errno == EINTR) continue;
+      fail(kDisk, HttpError::kNone);
+      return;
+    }
+    done += static_cast<size_t>(written);
+  }
+  if (size == 0) return;
+  add(position_, position_ + static_cast<int64_t>(size));
+  position_ += static_cast<int64_t>(size);
+  attempts_ = 0;
+  progressAtNs_ = nowNs();
+  changed_.notify_all();
+}
+
+void RemoteFile::onEnd(uint64_t id, HttpError error) {
+  const std::lock_guard<std::mutex> lock(mutex_);
+  if (id != transferId_) return;
+  transfer_.reset();
+  if (state_.status != kLoading) return;
+  if (isRefusal_) {
+    fail(kRefused, HttpError::kNone);
+    return;
+  }
+  if (error == HttpError::kNone && end_ == -1) state_.size = end_ = position_;
+  if (state_.size >= 0 && available(0) >= state_.size) {
+    state_.status = kComplete;
+    changed_.notify_all();
+    return;
+  }
+  const bool isWhole = end_ >= 0 && position_ >= end_;
+  if (isWhole) {
+    schedule();
+  } else {
+    retry(error == HttpError::kNone || error == HttpError::kCancelled ? HttpError::kLost : error);
+  }
+}
+
+// Reading.
+
+RemoteReader::RemoteReader(std::shared_ptr<RemoteFile> file) : file_(std::move(file)) {
+  const std::lock_guard<std::mutex> lock(file_->mutex_);
+  file_->readers_++;
+  file_->schedule();
+}
+
+RemoteReader::~RemoteReader() {
+  const std::lock_guard<std::mutex> lock(file_->mutex_);
+  file_->readers_--;
+  file_->schedule();
+}
+
+int RemoteReader::read(uint8_t* buffer, int size) {
+  {
+    RemoteFile& file = *file_;
+    std::unique_lock<std::mutex> lock(file.mutex_);
+    int64_t ready = file.available(position_);
+    if (ready == 0 && file.state_.size >= 0 && position_ >= file.state_.size) return 0;
+    if (ready == 0) {
+      const auto place = file.waiting_.insert(position_);
+      file.schedule();
+      file.changed_.wait(lock, [&] {
+        ready = file.available(position_);
+        return ready > 0 || isInterrupted() || file.state_.status != RemoteFile::kLoading ||
+               (file.state_.size >= 0 && position_ >= file.state_.size);
+      });
+      file.waiting_.erase(place);
+      // Another reader may wait for a part that only now gets its turn.
+      if (!file.waiting_.empty()) file.schedule();
+    }
+    if (ready == 0) {
+      if (isInterrupted()) return kInterrupted;
+      return file.state_.status == RemoteFile::kFailed ? kFailed : 0;
+    }
+    size = static_cast<int>(std::min<int64_t>(size, ready));
+  }
+  const ssize_t count = pread(file_->file_, buffer, static_cast<size_t>(size), position_);
+  if (count < 0) return kFailed;
+  position_ += count;
+  return static_cast<int>(count);
+}
+
+int64_t RemoteReader::size() {
+  RemoteFile& file = *file_;
+  std::unique_lock<std::mutex> lock(file.mutex_);
+  file.changed_.wait(lock, [&] {
+    return file.state_.size >= 0 || file.state_.loaded > 0 || isInterrupted() || file.state_.status != RemoteFile::kLoading;
+  });
+  return file.state_.size;
+}
+
+void RemoteReader::interrupt() {
+  const std::lock_guard<std::mutex> lock(file_->mutex_);
+  isInterrupted_.store(true, std::memory_order_release);
+  file_->changed_.notify_all();
+}
+
+}  // namespace pixelplayer

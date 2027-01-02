@@ -512,7 +512,20 @@ public class Systems {
     public static void main(String[] arguments) throws Exception {
         System.load(Path.of(arguments[0]).toAbsolutePath().toString());
         Path songs = Path.of(arguments[1]).toAbsolutePath();
-        if (arguments.length > 2) {
+        if (arguments.length > 2 && arguments[2].equals("alsa")) {
+            step("sound through ALSA alone", () -> {
+                long engine = NativeBridge.open(!IS_CI);
+                String devices = devices(engine);
+                NativeBridge.play(engine, 1, utf8(songs.resolve("g.flac").toString()), 0, 0, 0, 0, false);
+                Thread.sleep(1_000);
+                long position = NativeBridge.position(engine);
+                String result = devices + "at " + position + " ms, " + events(engine);
+                check(devices.contains("*") && position > 0, result);
+                NativeBridge.close(engine);
+                NativeBridge.free(engine);
+                return result;
+            });
+        } else if (arguments.length > 2) {
             if (!IS_CI) throw new IllegalStateException("It would take the keyboard from whoever works here");
             settings();
             dialogs(Files.createDirectories(Path.of(arguments[2]).toAbsolutePath()));

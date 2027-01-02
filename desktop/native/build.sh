@@ -189,6 +189,15 @@ LIBRARIES=("$BUILD"/ffmpeg/lib/lib{avformat,avcodec,swresample,avutil}.a)
 # FFmpeg calls them like this for compilers that link with the libraries of Microsoft.
 [[ $SYSTEM == windows ]] && LIBRARIES=("$BUILD"/ffmpeg/lib/{avformat,avcodec,swresample,avutil}.lib)
 
+# What [library] needs of the system.
+needs() {
+  case $SYSTEM in
+    macos) otool -L "$library.part" ;;
+    linux) objdump -p "$library.part" | grep NEEDED ;;
+    windows) llvm-readobj --coff-imports "$library.part" | grep '^  Name:' ;;
+  esac
+}
+
 build_engine() {
   local library=$BUILD/lib/$LIBRARY
   if [[ -f $library && -z $(find src build.sh "$BUILD/ffmpeg/stamp" -newer "$library") ]]; then return; fi
@@ -211,7 +220,17 @@ build_engine() {
         [[ -z ${GITHUB_ACTIONS:-} ]] || exit 1
       fi
       ;;
+    windows)
+      if needs | grep -iE 'vcruntime|msvcp|api-ms-win-crt'; then
+        echo "$LIBRARY needs a runtime of Visual Studio, which not every Windows has" >&2
+        exit 1
+      fi
+      ;;
   esac
+  if [[ -n ${GITHUB_ACTIONS:-} ]]; then
+    wc -c "$library.part"
+    needs
+  fi
   mv "$library.part" "$library"
 }
 
@@ -251,7 +270,7 @@ make_songs() {
 
 # The machines of the CI have no sound card, and a sound server only if it is started.
 start_sound_server() {
-  [[ $SYSTEM == linux && -n ${GITHUB_ACTIONS:-} ]] || return 0
+  [[ $SYSTEM == linux && -n ${GITHUB_ACTIONS:-} && -z ${PULSE_SERVER:-} ]] || return 0
   pactl info >/dev/null 2>&1 || pulseaudio --start --exit-idle-time=-1
   pactl info | grep '^Server Name' || true
 }
@@ -291,6 +310,13 @@ run_systems() {
   "$java" --enable-native-access=ALL-UNNAMED -Dstdout.encoding=UTF-8 test/systems/com/pixel/player/desktop/Systems.java "$BUILD/lib/$LIBRARY" "$SONGS" "$@"
 }
 
+# Without the sound server, and with a device of ALSA that takes everything at once.
+run_alsa() {
+  echo '</usr/share/alsa/alsa.conf>
+pcm.!default { type null }' >"$BUILD/asound.conf"
+  PULSE_SERVER=unix:/nowhere ALSA_CONFIG_PATH=$BUILD/asound.conf run_systems alsa
+}
+
 run_desktop() {
   if [[ $SYSTEM == linux ]]; then
     [[ -n ${DISPLAY:-} ]] || exec xvfb-run -a -s "-screen 0 1280x900x24" ./build.sh desktop
@@ -311,7 +337,10 @@ case ${1:-library} in
   library) build_engine ;;
   trial) build_trial ;;
   stress) run_stress "$2" ;;
-  systems) run_systems ;;
+  systems)
+    run_systems
+    [[ $SYSTEM != linux || -z ${GITHUB_ACTIONS:-} ]] || run_alsa
+    ;;
   desktop) run_desktop ;;
   uploads)
     clang++ "${TARGET[@]}" -std=c++17 -fobjc-arc -O1 -Isrc/macos -isystem "$JNI" -isystem "$JNI/darwin" test/macos/uploads.mm "${LINK[@]}" -o "$BUILD/uploads"

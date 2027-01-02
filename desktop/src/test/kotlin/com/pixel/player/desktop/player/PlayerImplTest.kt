@@ -311,6 +311,33 @@ class PlayerImplTest {
     }
 
     @Test
+    fun `every source keeps its own shuffled order`() {
+        val engine = FakeEngine()
+        val player = player(engine)
+        player.play((1L..9L).map { track(it) }, shuffle = true)
+        val shuffled = player.ids
+        assertThat(shuffled).isNotEqualTo(shuffled.sorted())
+
+        // The music of the Mac still plays when the server takes over.
+        player.openSession("server")
+        player.play(tracks(11, 12), shuffle = false)
+        assertThat(player.ids).containsExactly(11L, 12L).inOrder()
+        player.togglePlay()
+        player.openSession("")
+        waitFor { player.ids.size == 9 }
+        assertThat(player.ids).isEqualTo(shuffled)
+        assertThat(player.state.value.shuffle).isTrue()
+
+        player.openSession("server")
+        waitFor { player.ids.size == 2 }
+        assertThat(player.state.value.shuffle).isFalse()
+        player.openSession("")
+        waitFor { player.ids.size == 9 }
+        player.setShuffle(false)
+        assertThat(player.ids).isEqualTo((1L..9L).toList())
+    }
+
+    @Test
     fun `damaged files do not keep the player from starting`() {
         folder.resolve("player.json").writeText("{\"settings\":")
         folder.resolve("queue.json").writeText("[]")

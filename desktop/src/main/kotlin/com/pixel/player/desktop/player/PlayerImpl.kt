@@ -114,8 +114,9 @@ class PlayerImpl internal constructor(
 
     // The queue.
 
-    override fun play(tracks: List<Track>, startIndex: Int, source: String) = change {
+    override fun play(tracks: List<Track>, startIndex: Int, source: String, shuffle: Boolean?) = change {
         if (tracks.isEmpty()) return@change
+        val isShuffled = shuffle ?: state.value.shuffle
         val items = newItems(tracks)
         val chosen = startIndex.coerceIn(items.indices)
         val start = (chosen..items.lastIndex).firstOrNull { songs.isAvailable(tracks[it]) } ?: chosen
@@ -127,8 +128,9 @@ class PlayerImpl internal constructor(
             session = wantedSession
         }
         broken.clear()
-        setQueue(items, start) { it.copy(source = source) }
-        if (state.value.shuffle) shuffle(items)
+        unshuffled = emptyList()
+        setQueue(items, start) { it.copy(source = source, shuffle = isShuffled) }
+        if (isShuffled) shuffle(items)
         load(play = true)
     }
 
@@ -571,7 +573,7 @@ class PlayerImpl internal constructor(
     private fun restore(paused: PausedQueue) {
         val saved = paused.queue
         val items = newItems(saved.tracks)
-        val isShuffled = state.value.shuffle && saved.unshuffledOrder.sorted() == items.indices.toList()
+        val isShuffled = saved.unshuffledOrder.sorted() == items.indices.toList()
         unshuffled = if (isShuffled) saved.unshuffledOrder.map { items[it].key } else emptyList()
         _state.value = state.value.copy(
             queue = items,

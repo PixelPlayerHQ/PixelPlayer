@@ -15,8 +15,8 @@ interface Player {
 
     fun positionMs(): Long
 
-    /** Replaces the queue and plays [tracks] from [startIndex]. */
-    fun play(tracks: List<Track>, startIndex: Int = 0, source: String = "")
+    /** Replaces the queue and plays [tracks] from [startIndex]. Without [shuffle] that stays as it is. */
+    fun play(tracks: List<Track>, startIndex: Int = 0, source: String = "", shuffle: Boolean? = null)
     fun playQueueItem(index: Int)
     fun playNext(tracks: List<Track>)
     fun addToQueue(tracks: List<Track>)

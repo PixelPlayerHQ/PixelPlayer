@@ -36,9 +36,11 @@ class SamplePlayer(tracks: List<Track>, var position: Long) : Player {
 
     override fun positionMs() = position
 
-    override fun play(tracks: List<Track>, startIndex: Int, source: String) {
+    override fun play(tracks: List<Track>, startIndex: Int, source: String, shuffle: Boolean?) {
         position = 0
-        state.update { it.copy(queue = items(tracks), index = startIndex, isPlaying = true, source = source) }
+        state.update {
+            it.copy(queue = items(tracks), index = startIndex, isPlaying = true, source = source, shuffle = shuffle ?: it.shuffle)
+        }
     }
 
     override fun playQueueItem(index: Int) {

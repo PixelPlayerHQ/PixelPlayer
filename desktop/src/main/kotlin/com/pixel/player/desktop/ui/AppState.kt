@@ -280,8 +280,7 @@ class AppState(
     /** Replaces the queue with [tracks] in their order and starts at [index]. */
     fun play(tracks: List<Track>, index: Int, source: String) {
         if (tracks.isEmpty()) return
-        player.setShuffle(false)
-        player.play(tracks, index, source)
+        player.play(tracks, index, source, shuffle = false)
     }
 
     /** [track] is at [index]. */
@@ -291,8 +290,7 @@ class AppState(
 
     fun playShuffled(tracks: List<Track>, source: String) {
         if (tracks.isEmpty()) return
-        player.setShuffle(true)
-        player.play(tracks, tracks.indices.random(), source)
+        player.play(tracks, tracks.indices.random(), source, shuffle = true)
     }
 
     /** With nothing to play yet, starts the library. */

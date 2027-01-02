@@ -8,6 +8,7 @@ import androidx.compose.ui.text.PlatformParagraphStyle
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.platform.Typeface
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.TextUnit
@@ -116,6 +117,7 @@ private fun words(
     lineHeight = line.em,
     letterSpacing = tracking.spacing,
     fontFamily = GoogleSansFlex.family("wght" to weight, "wdth" to width, "ROND" to round),
+    fontWeight = FontWeight(weight),
     lineHeightStyle = centered,
     platformStyle = plainEdges,
 )

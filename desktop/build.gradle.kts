@@ -184,6 +184,10 @@ nucleus.application {
     }
 }
 
+if (providers.gradleProperty("symbols").isPresent) {
+    tasks.named { it.startsWith("strip") && "Graalvm" in it }.configureEach { enabled = false }
+}
+
 // Nucleus ships the whole libjvm of the JDK (15 MB) for AWT. native-image makes one of 60 KB for it.
 tasks.withType<Copy>().named { it == "copyGraalvmAwtDylibs" }.configureEach {
     eachFile { if (name == "libjvm.dylib" && file.parentFile.name == "server") exclude() }

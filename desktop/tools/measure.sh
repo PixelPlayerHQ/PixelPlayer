@@ -10,7 +10,8 @@
 #
 # Opens a window and takes the focus. Leave it visible and the pointer outside of it: what is covered
 # isn't drawn. Plays without a sound, leaves Now Playing and the media keys alone, and keeps its index
-# in a temporary folder, which the next run uses again.
+# in a temporary folder, which the next run uses again. What runs is a copy of the app with a bundle id
+# of its own and without a Dock icon, so that the system never takes it for the real one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 APP=${PIXELPLAYER_APP:-$PWD/build/compose/binaries/main/graalvm-app/PixelPlayer.app}
@@ -29,10 +30,12 @@ HOME_FOLDER=${TMPDIR:-/tmp}/pixelplayer-measure
 OUT=$HOME_FOLDER/out
 LOG=$OUT/log.txt
 LIBRARY=$OUT/trial.dylib
+TRIAL=$HOME_FOLDER/Trial.app
 PID=
 [[ -d $APP ]] || { echo "Build it first: ./gradlew createGraalvmNativeDistributable" >&2; exit 1; }
 mkdir -p "$OUT"
-trap '[[ -z $PID ]] || kill "$PID" 2>/dev/null' EXIT
+# Also one that hangs before its first line.
+trap 'pkill -9 -f "$TRIAL/Contents/MacOS/" || true' EXIT
 
 JNI=$(/usr/libexec/java_home)/include
 clang++ -arch arm64 -std=c++20 -fobjc-arc -O2 -Wno-deprecated-declarations -dynamiclib -isystem "$JNI" -isystem "$JNI/darwin" \
@@ -42,7 +45,8 @@ clang++ -arch arm64 -std=c++20 -fobjc-arc -O2 -Wno-deprecated-declarations -dyna
 start() {
   : >"$LOG"
   open -n --stdout "$LOG" --stderr "$LOG" --env PIXELPLAYER_HOME="$HOME_FOLDER" --env PIXELPLAYER_AUDIO=null \
-    --env PIXELPLAYER_TRACE=1 --env PIXELPLAYER_TRIAL_LIBRARY="$LIBRARY" --env PIXELPLAYER_TRIAL="say=started $1" "$APP"
+    --env PIXELPLAYER_TRACE=1 --env DYLD_INSERT_LIBRARIES="$LIBRARY" \
+    --env PIXELPLAYER_TRIAL_LIBRARY="$LIBRARY" --env PIXELPLAYER_TRIAL="say=started $1" "$TRIAL"
   await started 30
   PID=$(awk '/^trial/ { print $2; exit }' "$LOG")
 }
@@ -71,6 +75,19 @@ look() {
   footprint "$PID" >"$OUT/$SIZE-$1.footprint" 2>/dev/null
 }
 
+VERSION="$APP $(stat -f '%m %z' "$APP/Contents/MacOS/PixelPlayer")"
+if [[ ! -f $TRIAL.version || $(<"$TRIAL.version") != "$VERSION" ]]; then
+  rm -rf "$TRIAL"
+  cp -cR "$APP" "$TRIAL"
+  /usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier com.pixel.player.desktop.trial' -c 'Add :LSUIElement bool true' "$TRIAL/Contents/Info.plist"
+  codesign --force --sign - "$TRIAL"
+  # The system checks a new app at its first start, which takes half a second.
+  start "say=checked"
+  await checked 30
+  quit
+  echo "$VERSION" >"$TRIAL.version"
+fi
+
 if [[ ! -f $HOME_FOLDER/scanned ]]; then
   echo "Scanning $MUSIC ..."
   start "scan=$MUSIC say=scanned"
@@ -89,7 +106,7 @@ USE="wait=5 say=opened wait=2
   say=panels queue wait=2 lyrics wait=4 equalizer wait=3 songs wait=1
   say=mini mini wait=4 back wait=2
   say=again scroll=3 wait=1 albums wait=1 scroll=-3 wait=4 songs say=used wait=3
-  say=visible wait=10 say=seekbar point=0.5,-38 wait=8 point=0.5,0.4 say=rest wait=30 say=rested wait=3
+  say=visible wait=10 say=seekbar point=0.5,-27 wait=8 point=0.5,0.4 say=rest wait=30 say=rested wait=3
   say=paused-soon pause wait=3 say=paused wait=10 say=end wait=60"
 
 for SIZE in $SIZES; do

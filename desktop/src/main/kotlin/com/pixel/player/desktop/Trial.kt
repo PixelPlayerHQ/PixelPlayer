@@ -20,10 +20,12 @@ import kotlinx.coroutines.delay
  *     search=words   types them into the search, or clears it
  *     scroll=5       moves two fingers on the trackpad for so many seconds, down or up (-5)
  *     point=0.5,0.9  puts the pointer on this part of the window, or 40 points above its lower edge (0.5,-40)
+ *     size=1000x700  animates the window to this size
+ *     hide show      hides the app as Command and H do, and shows it again
  *     wait=5         lets seconds pass
  *     say=word       prints the word, for the script that waits for it, and marks it among the numbers
  *
- * `scroll`, `point` and the numbers need tools/trial.mm, whose library PIXELPLAYER_TRIAL_LIBRARY names.
+ * `scroll`, `point`, `size`, `hide` and the numbers need tools/trial.mm, whose library PIXELPLAYER_TRIAL_LIBRARY names.
  */
 internal class Trial(private val app: AppState) {
 
@@ -65,6 +67,9 @@ internal class Trial(private val app: AppState) {
                     delay(abs(it).seconds)
                 }
                 "point" -> TrialNative.move(value.substringBefore(',').toDouble(), value.substringAfter(',').toDouble())
+                "size" -> TrialNative.resize(value.substringBefore('x').toDouble(), value.substringAfter('x').toDouble())
+                "hide" -> TrialNative.hide(true)
+                "show" -> TrialNative.hide(false)
                 "wait" -> delay(value.toInt().seconds)
                 "say" -> {
                     if (isWatched) TrialNative.mark(value)
@@ -100,4 +105,6 @@ internal object TrialNative {
     @JvmStatic external fun mark(name: String)
     @JvmStatic external fun scroll(speed: Double, seconds: Double)
     @JvmStatic external fun move(x: Double, y: Double)
+    @JvmStatic external fun resize(width: Double, height: Double)
+    @JvmStatic external fun hide(isHidden: Boolean)
 }

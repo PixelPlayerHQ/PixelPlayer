@@ -1,6 +1,6 @@
 // What tools/measure.sh needs inside the app: numbers many times a second, the moment at which each
 // frame got on the screen, and a wheel and a pointer without touching the real ones. Only loaded by a
-// trial run that names it in PIXELPLAYER_TRIAL_LIBRARY. Writes lines that tools/report.py reads:
+// trial run, which inserts it and names it in PIXELPLAYER_TRIAL_LIBRARY. Writes lines that tools/report.py reads:
 //
 //     S time footprint graphics malloc dirty swapped cpu    20 times a second, bytes and microseconds
 //     F time                                        a frame on the screen
@@ -79,6 +79,13 @@ NSView *content() {
     if (window.isVisible && [window.contentView.layer isKindOfClass:CAMetalLayer.class]) return window.contentView;
   }
   return nil;
+}
+
+BOOL set_policy(id, SEL, NSApplicationActivationPolicy) { return YES; }
+
+/** Loaded before the app, so that it never gets the Dock icon that it asks for. */
+__attribute__((constructor)) void stay_out_of_dock() {
+  method_setImplementation(class_getInstanceMethod(NSApplication.class, @selector(setActivationPolicy:)), (IMP)set_policy);
 }
 
 /** The point at these fractions of the view, in the window. */
@@ -163,5 +170,26 @@ TRIAL(void, move)(JNIEnv *, jclass, jdouble x, jdouble y) {
                                       clickCount:0
                                         pressure:0];
     [view mouseMoved:event];
+  });
+}
+
+TRIAL(void, hide)(JNIEnv *, jclass, jboolean hidden) {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    if (hidden) {
+      [NSApp hide:nil];
+    } else {
+      [NSApp unhide:nil];
+    }
+  });
+}
+
+/** The window grows or shrinks to this size the way it does when its title bar is double-clicked. */
+TRIAL(void, resize)(JNIEnv *, jclass, jdouble width, jdouble height) {
+  dispatch_async(dispatch_get_main_queue(), ^{
+    NSWindow *window = content().window;
+    NSRect frame = window.frame;
+    frame.origin.y += frame.size.height - height;
+    frame.size = NSMakeSize(width, height);
+    [window setFrame:frame display:YES animate:YES];
   });
 }

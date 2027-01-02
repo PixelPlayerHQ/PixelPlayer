@@ -241,6 +241,16 @@ val Shots = listOf(
         settle()
         click(if (width > 1000) 690 else 840, 380)
     },
+    Shot("settings-off") {
+        showSettings()
+        player.setCrossfade(0)
+    },
+    Shot("columns", 900, 600) { click(620, 87) },
+    Shot("albums-sort", 900, 600) {
+        open(Screen.Albums)
+        settle()
+        click(600, 87)
+    },
     Shot("about") { open(Screen.About) },
     Shot("license") { open(Screen.LicenseText(License.Lgpl21, Strings.copyright("FFmpeg", "The FFmpeg developers"))) },
     Shot("playlist") { open(Screen.Playlist(LATE_NIGHT)) },

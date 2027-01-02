@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.TextUnit
@@ -162,7 +164,13 @@ private fun PlaybackSection(app: AppState) {
                 label = Strings.Crossfade,
                 keyStep = 1 / MAX_CROSSFADE_S,
             )
-            Label(Strings.crossfade(seconds), Type.FormFigure, ColorRole.Primary, Modifier.width(30.dp))
+            Box(Modifier.widthIn(min = 30.dp)) {
+                // The longest ones keep the slider where it is while it is moved.
+                for (longest in listOf(0, MAX_CROSSFADE_S.toInt())) {
+                    Label(Strings.crossfade(longest), Type.FormFigure, ColorRole.Primary, Modifier.alpha(0f).clearAndSetSemantics {})
+                }
+                Label(Strings.crossfade(seconds), Type.FormFigure, ColorRole.Primary)
+            }
         }
         SettingsRow(Strings.VolumeLeveling, height = TALL_ROW) {
             val isOn = settings.replayGain != ReplayGainMode.Off

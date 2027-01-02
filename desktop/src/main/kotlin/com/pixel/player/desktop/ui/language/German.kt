@@ -148,7 +148,7 @@ internal object GermanTexts : Texts() {
     override val CustomMinutes get() = "Dauer in Minuten"
     override val MinutesUnit get() = "Min."
     override val StartTimer get() = "Timer starten"
-    override val CancelTimer get() = "Timer abbrechen"
+    override val CancelTimer get() = "Timer stoppen"
     override val SleepsAtEndOfSong get() = "Stoppt nach diesem Song"
     override fun hours(count: Int) = "$count Std."
     override fun minutes(count: Int) = "$count Min."

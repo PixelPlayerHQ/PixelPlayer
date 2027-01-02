@@ -1,6 +1,19 @@
 # PixelPlayer for desktop
 
-Open `mock.html?theme=dark#songs` directly. No server, network or build step is required. Use `light` or `dark` before the hash. The seven entry points are `#songs`, `#albums`, `#album`, `#now`, `#eq`, `#empty` and `#mini`. A fresh entry shows the corresponding design state. Use the controls inside the window to move between views without changing the song.
+Open `mock.html?theme=dark#songs` directly. No server, network or build step is required. Use `light` or `dark` before the hash. The original entry points are `#songs`, `#albums`, `#album`, `#now`, `#eq`, `#empty` and `#mini`. Each hash opens a fresh example. For transitions and edits use the controls inside the window.
+ 
+| Entry | Starting point | Try next |
+|---|---|---|
+| `#playlist` | Late night in stored order | Drag a grip, add songs, or choose Rename or Delete from More |
+| `#playlist-empty` | Sunday morning | Add songs, then use a row's More → Add to playlist |
+| `#folders` | Music inside Folders | Open a folder, then use the breadcrumb |
+| `#settings` | Six settings groups | Change theme or turn off album colors |
+| `#server-add` | Successful connection test | Change the address, test again, then add |
+| `#server` | Home audio with the source switch open | Select Studio to see offline availability; retry or show downloads |
+| `#sleep` | Sleep timer in Now playing | Pick a duration, start, then open the moon again to cancel |
+| `#lyrics-search` | Results for JMSN | Select a match and use its lyrics |
+ 
+`out2/` contains these eight dark views and `playlist-light`, `settings-light` and `server-add-light`, all at 1280 × 820 logical, 2560 × 1640 physical. The existing `out/` is the first-round reference; use the current type rows below wherever the two differ.
 
 `out/` contains 2× PNGs. Unqualified names are dark at 1280 × 820. `-light` changes the theme, `-wide` is 1728 × 1080 and `-small` is 900 × 600. Two more states are useful when implementing the player:
 
@@ -9,7 +22,7 @@ Open `mock.html?theme=dark#songs` directly. No server, network or build step is 
 
 The library contains the 90 files in `tracks.json`. `library.js` packages the tags and cover palettes for offline use. Library order, favorites, playlists, selection and playback positions are demonstration state. The only supplied lyric excerpt is in `ref/4.jpeg`. The standalone Now playing view uses that song, its words and its circular thumbnail, enlarged with a static print texture in `bout-it.jpg`. It isn't a 91st local file. The cue times and 3:24 timeline illustrate synchronization, not measured tags. Don't infer a codec from the image.
 
-The mock runs a silent playback clock. It demonstrates output selection, equalizer settings and the folder handoff; it doesn't change the system audio route, run a DSP, index personal files or persist edits. Choosing a nonempty folder opens the supplied library. The window controls and drag regions below describe the native host.
+The mock runs a silent playback clock. It demonstrates output selection, equalizer settings and the folder handoff; it doesn't change the system audio route, run a DSP, index personal files or persist edits. Choosing a nonempty folder opens the supplied library. Server catalogs, folders, availability, downloads, settings choices and the lyrics matches are local design examples, not live services or translations. No credentials or queries leave the page. Use sample values only: a host ending in `.invalid` illustrates an unreachable server, password `wrong` a sign-in failure. The sample lyrics search understands “JMSN” and “Bout It”; an unrelated query demonstrates no matches. The behavior below is for the native app.
 
 ## Three decisions
 
@@ -78,7 +91,9 @@ Over the photograph only, active tab = `#F4F1FF` with `#231F43` text; inactive a
 
 ## Type and shapes
 
-Use `gflex_variable.ttf` (Google Sans Flex) for words and `genre_variable.ttf` (Roboto Flex) for tabular numbers, times, quality, counts, facts and EQ labels. Use the actual installed axes: Google Sans Flex exposes `wght`, `wdth`, `ROND`, `slnt`, `GRAD`; the supplied file has no variable `opsz`. Set `slnt=0`, `GRAD=0`, no synthetic optical sizing. Roboto Flex here exposes `wght`, `wdth`, `GRAD`; use width 100 and grade 0. The `GRAD` of Google Sans Flex starts at 0, so small type can't be made lighter with it in the dark theme, and +12 in the light theme is not worth a second set of typefaces. Enable `tnum` for figures. Preserve tag case, punctuation and scripts. Separate multiple artists with comma-space. Fall back to system fonts for missing glyphs.
+Use **Google Sans Flex** from `gflex_variable.ttf` for the entire interface, including every figure, chip, form, menu and chart. Set `slnt=0`, `GRAD=0`; there is no variable `opsz`. Use the same axes in both themes. Preserve tag case, punctuation and scripts. Separate multiple artists with comma-space. Fall back to the system only for missing glyphs.
+
+The supplied font's GSUB table contains `tnum`, `pnum` and `lnum`. Its default digits are proportional: at the default axes 1 advances 735 units, 0 advances 1290, on a 2000-unit em. For **tabular** runs below set Compose `TextStyle(fontFeatureSettings = "'lnum' 1, 'tnum' 1")` on the figure style, CSS `font-variant-numeric: lining-nums tabular-nums`. No individual digit boxes or substitute font. Keep colons, separators and signs in the same shaped run. Align on the end edge; reserve the wider of the longest possible localized value and the specified slot at layout time. Size both times from the total duration format, including hours if present; use a true minus in gain labels. Slots stay put when the value loses a digit. A static label containing a number isn't a counter.
 
 | Style | Size / line height | wght | wdth / ROND | Tracking |
 |---|---|---:|---|---|
@@ -86,8 +101,12 @@ Use `gflex_variable.ttf` (Google Sans Flex) for words and `genre_variable.ttf` (
 | Section | 38 / 1.12 | 755 | 112 / 100 | −.035em |
 | Album heading | clamp(34, .057M, 76) / 1.12 | 755 | 112 / 100 | −.035em |
 | First run | clamp(46, .051W, 85) / 1.02 | 755 | 112 / 100 | −.05em |
-| Full song title | clamp(32, .036W, 68) / 1.12 | 770 | 112 / 100 | −.035em |
-| Queue cover title | clamp(22, .086P, 30) / 1.12 | 770 | 112 / 100 | −.03em |
+| Full song title | clamp(26, .028W, 52) / 1.12 | 740 | 100 / 95 | −.03em |
+| Queue cover title | clamp(20, .076P, 28) / 1.12 | 730 | 100 / 90 | −.025em |
+| Lyrics panel title | 17 / 1.26 | 680 | 100 / 55 | −.02em |
+| Mini title / artist | 16 / 13, line height 1.26 | 680 / 450 | 100 / 55 | 0 |
+| Playlist heading | clamp(35, .051M, 68) / 1.12 | 755 | 112 / 100 | −.035em |
+| Settings section / label / detail | 18 / 14.5 / 12.5, line height 1.12 / 1.35 / 1.35 | 755 / 540 / 450 | 112 / 100; 100 / 55 for rows | −.02em / 0 / 0 |
 | Up next / dialog title | 17 / 23, line height 1.12 | 755 | 112 / 100 | −.02em |
 | Navigation / selected | 15 / 1.35 | 520 / 690 | 100 / 55 | 0 |
 | Sidebar heading / playlist | 13 / 14, line height 1.35 | 600 / 520 | 100 / 55 | 0 |
@@ -102,19 +121,25 @@ Use `gflex_variable.ttf` (Google Sans Flex) for words and `genre_variable.ttf` (
 | Queue item / artist | 14 / 13, line height 1.26 | 630 / 450 | 100 / 55 | 0 |
 | Footer title / artist | 17 / 14, line height 1.26 | 680 / 450 | 100 / 55 | −.02em / 0 |
 | Lyrics / current cue | clamp(24, .0246W, 54) / 1.23 | 560 / 780 | 100 / 92 | −.022em |
-| Row figures / small time / EQ | 13 / 12 / 14, line height 1.35 | 440 / 450 / 550 | Roboto Flex | 0 |
-| Quality | 11.5 / 1 | 550 | Roboto Flex | .01em |
-| File facts in a dialog | 14/19 | 440 | Roboto Flex | 0 |
+| Row number, year, duration · tabular | 13 / 1.35 | 480 | 100 / 55 | 0 |
+| Time: mini / footer, queue, seek tip / full / full queue · tabular | 11 / 12 / 14 / 16, line height 1.35 | 450 / 450 / 550 / 450 | 100 / 55 | 0 |
+| EQ gain / axis · tabular | 14 / 12, line height 1 | 550 / 450 | 100 / 55 | 0 |
+| Timer, scan count, crossfade, match time · tabular | 14 / 1.35 | 540 | 100 / 55 | 0 |
+| Quality chip / format column · proportional | 12 / 1; 13 / 1.35 | 590 / 480 | 100 / 55 | 0 |
+| Counts / album and playlist facts / EQ frequencies · proportional | 13 / 14 / 14, line height 1.35 | 450 / 450 / 550 | 100 / 55 | 0 |
+| File facts in a dialog · proportional | 14/19 | 450 | 100 / 55 | 0 |
+
+At 1280 the full playing title is now 35.84 rather than 46.08, with normal instead of expanded width. Use one line after reserving both end actions. If it still overflows, the full player, footer, panel header and mini can each show the whole title in one pass. [Long playing titles](MOTION.md#long-playing-titles) specifies eligibility, priority, speed, fade and stop conditions. Preserve end ellipsis and a full-name tip everywhere else. Use 11.5 for the quality chip below 976. Keep the badge just as wide as its current contents; no padded spaces between digits.
 
 Use a 24-unit icon viewport with 2-unit round strokes and joins. Filled transport marks have rounded ends; use the local paths in `icons.js`. Buttons use Material pill ends unless specified. Shape the round source with `MaterialShapes.Cookie12Sided` or the reference unit-box mask: center (.5,.5), radius `.479 + .021 cos(12θ)`. Draw it behind the image, not over the artwork. The first-run cluster also uses a rotated pill and softened squares. Cache outlines by shape and size. No spinning artwork.
 
 ## Library and navigation
 
-- Sidebar: 13 horizontal inset; 48-high brand row with 29 mark, 8 gap and 22 leading inset. Section labels sit in 36-high rows. Navigation targets are 41 high, 2 apart, with 15 inset, 21 icon and 14 gap. Playlists use 40-high rows, 26 art, 12 gap. Leave 21 before the playlist heading. Pin This Mac and Settings at the bottom. At W ≤ 1130 use 10 inset, 18 wordmark and 10 icon gap. At W ≤ 975 use 16 wordmark, 14 labels and 37 rows. At H ≤ 750 use 37 brand, 31 headings and 36 rows without gaps; at H ≤ 645 use 32 rows.
+- Sidebar: 13 horizontal inset; 48-high brand row with 29 mark, 8 gap and 22 leading inset. Section labels sit in 32-high rows. Navigation targets are 41 high, 2 apart, with 15 inset, 21 icon and 14 gap. Pin the source switch and Settings at the bottom. At W ≤ 1130 use 10 inset, 18 wordmark and 10 icon gap. At W ≤ 975 use 16 wordmark, 14 labels and 37 rows. At H ≤ 750 use 37 brand, 31 headings and 36 rows without gaps; at H ≤ 645 use 32 rows.
 - Toolbar: 38-square targets, 5 gaps. Back and Forward use in-app history; disable at the ends. Search is `min(.33W,440) × 38`, 15 inset, 20 icon and 10 gap. Hide the shortcut as soon as the field has text. Match title, artist and album across the library, ignoring case. Keep query editing separate from transport shortcuts. The right tools are Equalizer, Mini player, a 1 × 20 divider, side panel and Now playing.
-- This Mac lists local folders and Add music folder. Use the same picker as first run. Only show configured sources. A future Navidrome or Jellyfin connection goes in this menu beside This Mac, with its server name and check mark. Do not ship disabled server actions or merge unrelated libraries. Playlists belong to the active source.
+- The bottom switch names the current source. A laptop means This Mac; the rack means a server. The gear beside it opens Settings in the library well. Keep playback controls available.
 - Library heading: height 82, left/right inset 27/20, gap 8. Count follows the title with 6 extra leading space. Play all and Shuffle are 38-high pills with 17 inset and 18 icons. At W ≥ 1500 use height 96, inset 32/24 and 43 type. At H ≤ 750 use height 66. At M ≤ 690 use height as above, 20/13 inset, 33 type and 12 button inset. Hide count at M ≤ 584; at M ≤ 474 use 28 type and icon-only Shuffle.
-- The playlist plus opens a name field. Require nonblank text, maximum 64 characters. A new playlist can start empty, with the selected songs or with the current queue. Show the first item as its cover, or the queue glyph when empty. The Settings menu holds appearance, equalizer and folder access.
+- The playlist plus opens a name field. Require nonblank text, maximum 64 characters. A new playlist can start empty, with the selected songs or with the current queue. See Playlists below for the denser sidebar and edit actions.
 
 ### Songs
 
@@ -161,6 +186,43 @@ Album detail uses one 110° transition from that album's hero to dock. Inset `cl
 
 Below the header leave 12, then use track numbers from the tags. Album and year are already in the header. Use 48-high rows (42 at H ≤ 750), number 64, title/artist 1.6:1, format 140, favorite 34, time 47 and More 50. At M ≤ 690 omit format; the other columns keep their widths. The sample contains two matching copies of soulless. Keep both in Songs. In album detail, group matching album, track, title, codec, rate, bits and duration; count the song once, keep the original track number and expose a file picker beside the title. Different encodings remain distinct. The four available songs total 8:38.
 
+### Playlists
+
+Use the sidebar as the index. With mixes present use 32-high section headings, 14 before Playlists, a trailing 30 plus and a 4 gap below. Show Most played, Recently added and Recently played first, at 34 high with distinct 20 glyphs. Personal lists use 37 rows, 25 first-cover thumbnails or a queue outline, 11 gap, 14 type. Use 32 rows at H ≤ 750. Scroll this region, not the pinned source. In the 80 rail keep each target and its title tip. Selected playlists use the same pill as Songs.
+
+- **Playlist page.** Use a 112° hero-to-dock wash. Inset `clamp(24,.034M,48)` horizontally and `clamp(22,.03M,44)` vertically. Make a 2 × 2 collage from the first four distinct available covers in order, with 4 gaps and overall side `clamp(160,min(.20M,.25H),284)`. Round the top pair into arches pointing up and right, lower left into a circle, lower right with a large lower-left corner. With fewer than four covers use the first available, radius 18. Don't borrow art from outside the list. The label and 18 glyph, name, count · total duration and actions start `clamp(22,.032M,46)` after art. Show hours when needed; sum seconds before rounding down to minutes. Keep the full name in the tip. Play all and Shuffle take the visible order; Add songs and More belong to this playlist.
+- **Order.** Leave 12 before the song header. Use song rows 41 high (44 wide-window), 32 art, table inset 18, 23 for the grip before the 47 number slot. Below M 860 inset 9, number 34; below 650 use .27M art in the header and icon-only Shuffle and Add. At H ≤ 750 use 39 rows. Drag a grip or selected range to the insertion line. Preserve relative order; Option-Up/Down moves a focused item one place. Sorting is a temporary view: hide grips and disable reorder until # restores stored order. Play order is a snapshot, not rewritten by editing the playlist.
+- **Adding.** Add songs opens a 410-wide searchable multi-select picker. Existing members are checked and disabled. Commit in library order; Cancel changes nothing. More or a row context menu → Add to playlist opens a sheet with New playlist first, then artwork, name, count and a check for lists already containing every selected ID. A destination appends missing IDs once in visible order. A sidebar drop does the same. Queue → Save as playlist includes the current song before Up next.
+- **Editing.** More or sidebar secondary click → Rename or Delete playlist. Rename selects the current name. Remove from playlist and Delete affect only membership, never media files or the playing queue. After delete go to Songs if the deleted list was open. Keep name, membership, order and sidebar position for the 6-second Undo. The empty view keeps name, zero count and More. A cluster of two tilted sample sleeves behind a cookie note illustrates the empty state; they aren't members. Center “Your playlist is empty”, drag guidance and Add songs. No disabled Play controls.
+- **Smart mixes.** Most played orders positive play counts descending, breaking ties by last play. Recently played shows the last play of each distinct song newest first. Recently added shows the newest 30 additions. Scope history and dates to the source, with ID as final stable tie-break. Refresh on entry. Show the same play and queue actions without membership, rename, delete or reorder controls. Empty play history offers Browse songs.
+
+### Folders
+
+Use the folder hierarchy of the active source, not album tags. Folders is the root; its children are granted roots or server directories. A single root may open directly. Keep every ancestor clickable, 20 primary with a 17 chevron; current directory is a 34 heading. Collapse intervening ancestors into a menu before clipping the current name. Back/Forward restore location and scroll. Never navigate above an authorized root.
+
+Header 88, inset 30. On This Mac, Add folder reuses the first-run picker. Show direct subfolders before direct songs, inset 28, gap 12. Each 18-corner tile has a 90 × 62 pocket showing up to two available child covers, label 16/650 and immediate song count 13. Use a plain pocket with no art. Scroll extra tiles horizontally. Hide an empty group. Use a 63-high Songs header and standard table below. Play all acts on this directory's song rows, not descendants. An inaccessible folder keeps its name, explanation and Reconnect; a readable empty one says “No music in this folder”.
+
+### Sources and servers
+
+The 240-wide menu opens above the source button. Show This Mac, then each configured account with its name, service and Offline if disconnected. Check the active row. Finish with Add server and Add music folder. Separate catalogs, downloads, favorites, playlists, history, selection and scroll by account. Switching cancels pending requests, restores that library's paused session and never starts playback by itself.
+
+- **Add server.** A centered 450-wide dialog, corner 23, inset 28, server glyph on a 46 primary tile, heading and Close. Select Navidrome / Subsonic or Jellyfin; enter full HTTPS address including any path prefix, username and masked password. An eye reveals only on request. No credentials in the URL. Test connection authenticates and reads the library index without saving. Show Testing… in the status slot, then a check and Connected or a specific address, reachability, certificate, credentials, duplicate account or unsupported service error. Keep the fields editable. Do not offer to bypass a certificate error. Only a successful test of the current values enables Add server. An edit invalidates it. Cancel discards the secret. Use the host name initially; store the token or secret in the OS credential store, not in preferences, diagnostics or history.
+- **Server Songs.** Place a dock-colored strip above the Songs header, inset 28, server tile 46, name 18, service and state 13. Refresh and Downloaded filter at right. Show “Loading songs…” before the first page; don't flash zero. Keep existing rows on later refresh. Show a static icon, status, and Retry on error. Ignore results for a previous account. A filled down-arrow beside a title means a completed local download. Use Download / Remove download in More; don't change the server file. When offline, keep cached rows, dim stream-only songs, explain why they can't play and skip them in Play all. Downloaded songs remain playable. Retry restores access without duplicating entries.
+- **Manage.** Settings → Servers lists all accounts, not just the active one. More opens the library, changes offline status or removes the connection. Removing the active account returns to This Mac. Discard its credential and ask before removing any downloaded audio.
+
+### Settings
+
+Open in the well, not a popover. Use the 82 heading, then two equal columns with `clamp(18,.027M,40)` inset and gutter. At M < 860 stack the columns. One scroll area. Section labels in primary with 20 glyphs, 37 heading and 6 gap. Rows share an 18-corner group, raised mixed into surface at 44% dark, 53% light. Inset 19/16, 1 inset divider, 46 minimum row height. Settings switches are 44 × 26 with a 20 thumb. Apply immediately and retain per user unless the item belongs to a source.
+
+| Section | Controls and effect |
+|---|---|
+| Appearance | System / Light / Dark, album colors on/off (off uses the Chandelier palette), Motion System / Full / Reduced, language selector. Follow OS changes for System. Keep the same destination and selection through a change. |
+| Playback | Crossfade 0–12 seconds by 1, zero off. Limit overlap to available audio; no overlap on a seek. Volume leveling uses available loudness metadata; leave untagged files unchanged. Output shares the player's device list and fallback. Equalizer opens the existing page. |
+| Library | List watched folders. Plus adds, minus stops indexing without deleting files. Rescan shows count, completion or actionable permission error. |
+| Lyrics | Online search is opt-in. When off, stop pending lookups, never send song data, and keep embedded, sidecar and chosen local lyrics available. |
+| Servers | Named connections, service, availability, Manage and Add server as above. |
+| About | Product mark, installed version and details. |
+
 ## Playback
 
 The footer uses equal outside columns around a centered `min(.42W,720)` block. Insets 22, gaps 22. At W ≤ 1130 use .40W, 16 inset and 13 gaps; at W ≤ 975 use .37W and 9 gaps. Cover 62 square, radius 14, 14 to title/artist and heart. Use 54 art at W ≤ 1130 and 68 at W ≥ 1500. Hover darkens it and shows Expand. Click the art or toolbar expand icon to open Now playing.
@@ -184,6 +246,16 @@ Use the whole content area. No sidebar or duplicate footer. Split at .47W. Both 
 - Square artwork fills the left width and upper .69H, centered crop. Blend from clear at 48% of that image to hero at 88%. A circular source instead sits centered in the height left between header and controls, with 4% H bottom clearance. Cookie diameter = `min(.94 × available height, .78 × left width)`; photo diameter = `min(.82 × available height, .68 × left width)`. Do not enlarge a round picture to fill square corners.
 - Song and artist gap 5, artist `clamp(18,.0163W,28)`. Heart and More targets 48, gap 10. Leave `clamp(20,.033H,46)` to seek. Scale the wave vertically by 1.25, thumb 15, track 5. Times are 14 below the line, quality centered between them if known. Leave `clamp(25,.044H,57)` before transport. Buttons divide the remaining width in ratios 1:1.6:2.2:1.6:1, with 7 gaps. Height `clamp(52,.08H,82)`, pause radius 22. Bottom inset .05H. At H ≤ 750 use 2% cover clearance, 40 action targets, gaps 12/20 and .04H bottom inset.
 - The other header holds 40-high tabs, output and mini player. Output collapses to its icon at W ≤ 1130. Bottom row shares transport height and bottom inset. Volume width `clamp(100,.10W,180)`. Full queue rows use `clamp(64,.09H,84)`, 50 art and 20/16 text. Lyrics have `clamp(13,.022H,28)` vertical padding on each side. Balance wraps inside a cue. Resting text mixes stageSub into stage at 70% dark or 82% light. Current cue uses stageAlt and weight 780. Leave enough scroll padding for the first and last cue to reach center.
+
+### Sleep timer
+
+Open from the moon before Volume in Now playing, or the playing song's More menu. Anchor a 326-wide popup, corner 26, padding 20, above the invoker, clamped to the window. Center a moon with two stars above the 24 title. Offer 15, 30, 45 or 60 minutes (30 preselected), End of song, or Custom duration (whole minutes 1–720). Choosing isn't starting. Start timer arms one deadline or the next natural end of the playing track, highlights the moon and closes the popup. Timed sleep counts wall time through pause and mini. A manual skip carries End of song to the next song; on natural end pause before repeat, crossfade or autoplay. Keep position and queue. Reopening shows remaining minutes, local finish time or End of song and Cancel timer. Starting another replaces the first. No ticking badge when closed.
+
+### Online lyrics
+
+With no usable local lyrics show the lyric icon and “No lyrics for this song”, then Search online if permitted or Lyrics settings if not. No silent lookup. The search replaces only the lyric body. Preserve playback controls, tabs and the other tab's scroll. Start with editable title and artist. On submit send those terms to LRCLIB, never the local path. Show “Searching LRCLIB…” then result count, or explicit no-match and retry/error states. Ignore stale responses after edits, song change, cancellation or opt-out.
+
+In the full player, title `clamp(26,.026W,42)`, search 48 high with a 38 submit button, then 30 gap. Result rows 76 minimum, gap 5, end corners 20, inner 7. Use one radio choice, title, artist, Synced or Plain, and duration to distinguish versions. Preselect the closest title/artist and duration match, preferring synchronized text on ties. Use lyrics saves that choice for this recording and opens it at the current cue; plain lyrics scroll manually without a sync button. Close discards the uncommitted choice. In the panel use 16 inset, 19 heading, 60 rows, 14 title and a full-width action. Scroll results independently.
 
 ## Equalizer
 
@@ -237,17 +309,4 @@ Use Control in place of Command on Windows and Linux. Let text fields, native me
 
 ## Motion and rendering
 
-These are native timing targets. The HTML switches whole views immediately so that entry hashes can be inspected at a stable layout. The wave and playback cues run only with an active, visible player.
-
-| Change | Timing | Property |
-|---|---|---|
-| Hover, focus, checked state | 140 ms | Fill and foreground only |
-| Thumb hover | 130 ms | Diameter 12 ↔ 15 |
-| Album hover | 200 ms | Corner 16 ↔ 30 |
-| Play/pause | 220 ms | Morph pill to the specified rounded rectangle; center stays fixed |
-| Open or close panel | 220 ms | Slide panel 16 and fade. Measure final column set once, no per-frame relayout of the table. |
-| New song or expanded player | 280 ms | Crossfade artwork and role colors; keep the title and controls anchored |
-| Lyric advance | 240 ms | Scroll the cue to center and change text color/weight. Manual input cancels the scroll. |
-| Seek wave | 1600 ms per 26 px, linear | Translate the clipped path one wavelength toward the leading edge |
-
-Use `cubic-bezier(.2,0,0,1)` except for the linear wave. Pointer dragging and key repeats follow input directly. With reduced motion, change states without interpolation and keep a static wave during play. No pulse on the bars, artwork or buttons. Cache color extraction, masks and any static art composite. Stop the frame callback when paused, minimized, hidden or occluded. Do not run a second player clock for mini or for hidden views. On return, sample the playback engine, find the active cue and resume only if playing. When idle, schedule no repeating visual work.
+[MOTION.md](MOTION.md) defines the Compose springs, timed curves, choreography, interruption, long titles and reduced-motion alternatives. Use it for all transitions, including the three hero moments. The local mock illustrates the grouped transport, shared album art and player expansion; the native timings and lifetime rules are in that document.

@@ -348,9 +348,15 @@ public class Systems {
             String before = devices(engine);
             if (before.isEmpty()) return "no device";
             NativeBridge.play(engine, 1, utf8(songs.resolve("g.flac").toString()), 0, 0, 0, 0, false);
-            Thread.sleep(1_500);
+            long start = System.nanoTime();
+            StringBuilder way = new StringBuilder();
+            for (int i = 0; i < 6; i++) {
+                Thread.sleep(250);
+                way.append(NativeBridge.position(engine)).append(" ");
+            }
+            if (IS_LINUX && IS_CI) System.out.println(run("pactl", "list", "sink-inputs") + run("pactl", "list", "sinks") + run("pactl", "list", "clients"));
             long position = NativeBridge.position(engine);
-            String result = before + "at " + position + " ms after 1500, " + events(engine);
+            String result = before + "at " + way + "ms after " + (System.nanoTime() - start) / 1_000_000 + ", " + events(engine);
             check(position > 900 && position < 1_600, result);
             if (IS_LINUX && IS_CI) {
                 String module = run("pactl", "load-module", "module-null-sink", "sink_name=headphones", "sink_properties=device.description=Headphones", "rate=96000");

@@ -3,8 +3,10 @@
 #include <initguid.h>
 
 #include <audioclient.h>
-#include <functiondiscoverykeys_devpkey.h>
 #include <mmdeviceapi.h>
+#include <propsys.h>
+
+#include <functiondiscoverykeys_devpkey.h>
 #include <wrl/client.h>
 
 #include <functional>

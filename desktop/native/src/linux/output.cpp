@@ -222,9 +222,13 @@ class SystemOutput final : public MiniaudioOutput {
     onChange_ = std::move(onChange);
   }
 
-  /** What the sound server was asked to keep ready, with what the device holds. */
+  /**
+   * For the sound server a period is all that it keeps ready, with what its device holds, and the
+   * number of periods only tells how much it would take. For ALSA they make up the buffer.
+   */
   int latencyFrames() const override {
-    return static_cast<int>(device().playback.internalPeriodSizeInFrames * device().playback.internalPeriods);
+    const bool isServer = device().pContext->backend == ma_backend_pulseaudio;
+    return static_cast<int>(device().playback.internalPeriodSizeInFrames * (isServer ? 1 : device().playback.internalPeriods));
   }
 
  protected:

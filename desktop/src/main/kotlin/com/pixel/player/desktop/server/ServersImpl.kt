@@ -191,17 +191,22 @@ internal class ServersImpl(
         isStarted.await()
         val (server, secret) = tested.signedIn
         if (isKnown(server)) throw ServerException(ServerProblem.Duplicate)
+        selectNow(keep(server, secret))
+    }
+
+    private suspend fun keep(server: Server, secret: String): Long {
         store(server, secret)
         val added = server.copy(id = servers.add(server))
         accounts[added.id] = Account(added).apply { open(secret) }
         mutableState.update { it.copy(all = it.all + ServerStatus(added)) }
-        selectNow(added.id)
+        return added.id
     }
 
     override suspend fun change(id: Long, tested: TestedLogin) {
         val account = accounts[id] ?: return
         val (server, secret) = tested.signedIn
         if (isKnown(server, besides = id)) throw ServerException(ServerProblem.Duplicate)
+        if (!isSameAccount(account.server, tested.signedIn)) return replace(account.server, server, secret)
         store(account.server, secret)
         account.syncing?.cancelAndJoin()
         account.client?.let(::signOut)
@@ -210,6 +215,29 @@ internal class ServersImpl(
         servers.update(account.server)
         setStatus(id) { it.copy(server = account.server, problem = null) }
         sync(id)
+    }
+
+    /** Hearts, plays and downloads of one person are nothing for the account of another. */
+    private suspend fun replace(old: Server, new: Server, secret: String) {
+        val hasOwnName = old.name != ServerAddress.hostOf(old.url)
+        val wasShown = index.source == old.id
+        val id = keep(if (hasOwnName) new.copy(name = old.name) else new, secret)
+        if (wasShown) selectNow(id) else sync(id)
+        remove(old.id)
+    }
+
+    /** Whether what is known of [old] is also true for [new], which has signed in. */
+    private suspend fun isSameAccount(old: Server, new: SignedIn): Boolean {
+        // Jellyfin makes up an id for each of its users that no other server has.
+        if (old.kind == ServerKind.Jellyfin) return old.details.userId == new.server.details.userId
+        if (!old.userName.equals(new.server.userName, ignoreCase = true)) return false
+        if (old.url == new.server.url) return true
+        // Subsonic has nothing of the kind, but a server that moved still has its songs under their ids.
+        val titles = servers.sampleTitles(old.id, SAMPLE_SONGS)
+        val client = SubsonicClient(http, new.server, new.secret)
+        val found = titles.count { (path, title) -> client.titleOf(ServerPath.songOf(path)) == title }
+        // Some may have changed since they were read.
+        return found > 0 && found >= titles.size * 3 / 4
     }
 
     private fun isKnown(server: Server, besides: Long = 0) = accounts.values.any { it.server.id != besides && it.server.isSameAs(server) }
@@ -581,6 +609,7 @@ internal class ServersImpl(
     private companion object {
         const val PARALLEL_COVERS = 6
         const val PARALLEL_PLAYLISTS = 5
+        const val SAMPLE_SONGS = 12
         val CHANGE_INTERVAL = 1.seconds
         /** What was read so recently is not read again just because the server is shown. */
         val FRESH = 10.minutes

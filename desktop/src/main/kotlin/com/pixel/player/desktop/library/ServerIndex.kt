@@ -86,6 +86,11 @@ internal class ServerIndex(private val database: Database) {
         query("SELECT path, id, modified_ns, size FROM tracks WHERE source = ?", id) { getText(0) to KnownSong(getLong(1), getLong(2), getLong(3)) }.toMap()
     }
 
+    /** Some songs by path, with their titles. */
+    suspend fun sampleTitles(id: Long, count: Int): Map<String, String> = database.read {
+        query("SELECT path, title FROM tracks WHERE source = ? ORDER BY random() LIMIT ?", id, count) { getText(0) to getText(1) }.toMap()
+    }
+
     suspend fun songCount(id: Long): Int = database.read { query("SELECT count(*) FROM tracks WHERE source = ?", id) { getInt(0) }.single() }
 
     /** Favorites and places in playlists stay: a server gives a song that comes back its old id. */

@@ -101,6 +101,11 @@ internal class SubsonicClient(
         SongPass.Everything(mark.takeIf { isComplete }, isComplete)
     }
 
+    /** Null if there is no such song. */
+    suspend fun titleOf(songId: String): String? = guarded {
+        callIfThere("getSong", "id" to songId)?.optJSONObject("song")?.let { NavidromeResponseParser.parseSong(it).title }
+    }
+
     private suspend fun scanStatus(): SubsonicScanStatus? = callIfThere("getScanStatus")?.let(NavidromeResponseParser::parseScanStatus)
 
     /** Changes with the library. Null for a server that does not tell when it looked at its files. */

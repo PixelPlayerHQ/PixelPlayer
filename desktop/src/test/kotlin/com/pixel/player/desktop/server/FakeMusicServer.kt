@@ -17,10 +17,11 @@ internal data class FakeSong(
     val gainDb: Double = -6.5,
 )
 
-/** What [FakeSubsonicServer] and [FakeJellyfinServer] share. The user is `ann` with the password `s3cret&ş`. */
+/** What [FakeSubsonicServer] and [FakeJellyfinServer] share. The user is `ann`, like all [users] with the password `s3cret&ş`. */
 internal abstract class FakeMusicServer : FakeFileServer() {
     val songs: MutableList<FakeSong> = Collections.synchronizedList(ArrayList())
     val favorites: MutableSet<String> = Collections.synchronizedSet(LinkedHashSet())
+    val users: MutableSet<String> = Collections.synchronizedSet(hashSetOf(USER))
     /** Name to song ids. The name is the id too. */
     val playlists: MutableMap<String, List<String>> = Collections.synchronizedMap(LinkedHashMap())
     /** Plays and states of the playing song, in the words of the server. */

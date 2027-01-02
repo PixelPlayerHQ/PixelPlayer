@@ -86,6 +86,10 @@ internal class FakeSubsonicServer : FakeMusicServer() {
                 put("lyricsList", JSONObject().put("structuredLyrics", JSONArray(listOf(lyrics))))
             }
             "getLyrics" -> exchange.answer { put("lyrics", JSONObject().put("value", "Only words")) }
+            "getSong" -> {
+                val song = songs.firstOrNull { it.id == parameter("id") } ?: return exchange.answer(70, "Song not found")
+                exchange.answer { put("song", json(song)) }
+            }
             "getCoverArt" -> files["cover"]?.let { exchange.send(200, "image/png", it) } ?: exchange.answer(70, "Artwork not found")
             "stream" -> {
                 val file = songs.firstOrNull { it.id == parameter("id") }?.let { files[it.file] }
@@ -103,7 +107,7 @@ internal class FakeSubsonicServer : FakeMusicServer() {
         } else {
             parameter("p") == "enc:${password.encodeToByteArray().toHexString()}"
         }
-        return if (isRight && parameter("u") == USER) null else 40
+        return if (isRight && parameter("u") in users) null else 40
     }
 
     private fun HttpExchange.answer(error: Int? = null, message: String = "", content: JSONObject.() -> Unit = {}) {

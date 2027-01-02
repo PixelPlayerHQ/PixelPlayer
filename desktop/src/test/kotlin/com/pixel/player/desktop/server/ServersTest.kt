@@ -372,6 +372,61 @@ class ServersTest {
     }
 
     @Test
+    fun `another account gets nothing of the one before`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(5)
+                server.files["s3.flac"] = ByteArray(1_000)
+                server.users += "bob"
+                val id = library.add(kind, server)
+                library.servers.rename(id, "Living room")
+                library.servers.download(library.tracks().filter { it.title == "Song s3" })
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.isNotEmpty() } }
+                library.servers.setOffline(id, true)
+                library.setFavorite(library.tracks().first { it.title == "Song s1" }.id, true)
+
+                if (kind == ServerKind.Jellyfin) jellyfin.userId = "u2"
+                library.servers.change(id, library.servers.test(ServerLogin(kind, server.url, "bob", FakeMusicServer.PASSWORD), replacing = id))
+                eventually("$kind: the old one goes") { library.servers.state.value.all.none { it.server.id == id } && library.servers.files.value.downloaded.isEmpty() }
+                val status = library.await(library.servers.state.value.all.last().server.id)
+                assertThat(status.server.name to status.server.userName).isEqualTo("Living room" to "bob")
+                assertThat(library.state.value.source).isEqualTo(status.server.id)
+                assertThat(library.tracks()).hasSize(5)
+                assertWithMessage("$kind").that(server.favorites).isEmpty()
+                assertThat(library.tracks(filter = TrackFilter.Favorites)).isEmpty()
+            }
+            eventually("the old secrets go") { secrets.all.size == 2 }
+        }
+    }
+
+    @Test
+    fun `an account keeps what it has when its server moves`() = runBlocking<Unit> {
+        open().use { library ->
+            for ((kind, server) in both) {
+                server.fill(30)
+                server.files["s3.flac"] = ByteArray(1_000)
+                val id = library.add(kind, server)
+                library.servers.download(library.tracks().filter { it.title == "Song s3" })
+                withTimeout(20.seconds) { library.servers.files.first { it.downloaded.isNotEmpty() } }
+                val moved = if (kind == ServerKind.Subsonic) FakeSubsonicServer() else FakeJellyfinServer()
+                moved.use {
+                    moved.songs += server.songs
+                    library.servers.change(id, library.servers.test(login(kind, moved), replacing = id))
+                    assertWithMessage("$kind").that(library.await(id) { it.server.url == moved.url }.songCount).isEqualTo(30)
+                    assertThat(library.servers.files.value.downloaded).hasSize(1)
+                }
+                // Somebody else's server can have an ann and an s1 too.
+                val other = if (kind == ServerKind.Subsonic) FakeSubsonicServer() else FakeJellyfinServer().apply { userId = "u9" }
+                other.use {
+                    repeat(30) { number -> other.songs += FakeSong("s$number", title = "Other $number") }
+                    library.servers.change(id, library.servers.test(login(kind, other), replacing = id))
+                    eventually("$kind starts afresh") { library.servers.state.value.all.none { it.server.id == id } && library.servers.files.value.downloaded.isEmpty() }
+                }
+            }
+        }
+    }
+
+    @Test
     fun `a source that is chosen while the library still opens stays chosen`() = runBlocking<Unit> {
         jellyfin.fill(3)
         duringStart(action = { it.servers.add(it.servers.test(login(ServerKind.Jellyfin, jellyfin))) }) { library ->

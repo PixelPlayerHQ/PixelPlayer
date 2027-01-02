@@ -12,6 +12,9 @@ internal class FakeJellyfinServer : FakeMusicServer() {
     val tokens: MutableSet<String> = Collections.synchronizedSet(HashSet())
     private val signIns = AtomicInteger()
 
+    /** Of the one who signs in, whatever the name. */
+    @Volatile var userId = "u1"
+
     /** Whether its lists say how long they are. */
     @Volatile var tellsTotals = true
 
@@ -30,14 +33,14 @@ internal class FakeJellyfinServer : FakeMusicServer() {
         val parts = path.trim('/').split('/')
         val last = parts.last()
         when {
-            path == "/Users/$USER_ID/Items" -> exchange.json(items(parameters) ?: return exchange.send(500, "text/plain", "no".encodeToByteArray()))
+            path == "/Users/$userId/Items" -> exchange.json(items(parameters) ?: return exchange.send(500, "text/plain", "no".encodeToByteArray()))
             path.startsWith("/Playlists/") -> exchange.json(list(playlists.getValue(parts[1]).map { id -> json(songs.first { it.id == id }) }))
-            path.startsWith("/Users/$USER_ID/FavoriteItems/") -> {
+            path.startsWith("/Users/$userId/FavoriteItems/") -> {
                 if (songs.none { it.id == last }) return exchange.send(404, "text/plain", "no".encodeToByteArray())
                 if (exchange.requestMethod == "POST") favorites += last else favorites -= last
                 exchange.json(JSONObject())
             }
-            path.startsWith("/Users/$USER_ID/PlayedItems/") -> {
+            path.startsWith("/Users/$userId/PlayedItems/") -> {
                 reports += "played $last ${parameters["DatePlayed"]}"
                 exchange.json(JSONObject())
             }
@@ -67,9 +70,9 @@ internal class FakeJellyfinServer : FakeMusicServer() {
 
     private fun signIn(exchange: HttpExchange) {
         val login = JSONObject(exchange.requestBody.readAllBytes().decodeToString())
-        if (login.getString("Username") != USER || login.getString("Pw") != PASSWORD) return exchange.send(401, "text/plain", ByteArray(0))
+        if (login.getString("Username") !in users || login.getString("Pw") != PASSWORD) return exchange.send(401, "text/plain", ByteArray(0))
         val token = "token${signIns.incrementAndGet()}".also(tokens::add)
-        exchange.json(JSONObject().put("AccessToken", token).put("User", JSONObject().put("Id", USER_ID)))
+        exchange.json(JSONObject().put("AccessToken", token).put("User", JSONObject().put("Id", userId)))
     }
 
     private fun items(parameters: Map<String, String>): JSONObject? {
@@ -98,8 +101,4 @@ internal class FakeJellyfinServer : FakeMusicServer() {
     }
 
     private fun HttpExchange.json(body: JSONObject) = send(200, "application/json", body.toString().encodeToByteArray())
-
-    companion object {
-        const val USER_ID = "u1"
-    }
 }

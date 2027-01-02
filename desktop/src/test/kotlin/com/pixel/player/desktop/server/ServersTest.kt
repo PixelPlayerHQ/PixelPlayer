@@ -603,6 +603,46 @@ class ServersTest {
     }
 
     @Test
+    fun `a download is loaded again when the server gets another file`() = runBlocking<Unit> {
+        fun LibraryImpl.fileOfOne(tracks: List<Track>) = serversImpl.fileOf(tracks[0])?.let { Path.of(it).readBytes() }
+        open().use { library ->
+            for ((kind, server) in both) {
+                makeSongs(server)
+                fun replaceOne() {
+                    server.files["one.flac"] = server.files.getValue("one.flac").let { it + it.copyOf(10_000) }
+                    server.songs.replaceAll { if (it.id == "one") it.copy(savedAt = Instant.now().epochSecond) else it }
+                }
+                val id = library.add(kind, server)
+                val tracks = library.inOrder()
+                library.servers.download(tracks.take(1))
+                withTimeout(20.seconds) { library.servers.files.first { tracks[0].id in it.downloaded } }
+                replaceOne()
+                library.syncOnce(id)
+                withTimeout(10.seconds) { library.servers.files.first { tracks[0].id in it.downloaded && it.loading.isEmpty() } }
+                assertWithMessage("$kind").that(library.fileOfOne(tracks)).isEqualTo(server.files["one.flac"])
+
+                // In the middle of a download, whose first part is from the old file.
+                library.servers.removeDownloads(tracks)
+                withTimeout(20.seconds) { library.servers.files.first { tracks[0].id !in it.downloaded } }
+                server.bytesPerSecond = 300_000
+                server.dropAfter = 100_000
+                server.drops.set(1)
+                server.ranges.clear()
+                library.servers.download(tracks.take(1))
+                eventually("$kind sends it") { server.ranges.isNotEmpty() }
+                replaceOne()
+                eventually("$kind is asked for the rest") { server.ranges.size > 1 }
+                delay(200)
+                assertThat(library.servers.files.value.loading).containsKey(tracks[0].id)
+                server.bytesPerSecond = 0
+                library.syncOnce(id)
+                withTimeout(10.seconds) { library.servers.files.first { tracks[0].id in it.downloaded } }
+                assertWithMessage("$kind").that(library.fileOfOne(tracks)).isEqualTo(server.files["one.flac"])
+            }
+        }
+    }
+
+    @Test
     fun `a download that can't be stored is not loaded again and again`() = runBlocking<Unit> {
         makeSongs(subsonic)
         open().use { library ->

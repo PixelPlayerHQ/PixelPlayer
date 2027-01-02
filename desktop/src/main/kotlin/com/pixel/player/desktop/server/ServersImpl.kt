@@ -394,7 +394,7 @@ internal class ServersImpl(
                 if (old != null && old.size != song.size) outdated += path
                 song.toChange(path, old?.id, stamp)
             }
-            if (outdated.isNotEmpty()) songFiles.forget(outdated)
+            if (outdated.isNotEmpty()) songFiles.replace(outdated)
             if (changes.isNotEmpty()) {
                 index.apply(changes)
                 hasNews = true
@@ -592,7 +592,8 @@ internal class ServersImpl(
         val isLogin = state.httpStatus == 401 || WRONG_LOGIN.containsMatchIn(state.answer)
         val problem = when (state.failure) {
             StreamFailure.Network -> ServerProblem.NoAnswer
-            StreamFailure.Refused -> if (isLogin) ServerProblem.WrongLogin else return false
+            // Without a status, the answer was no good: it may be from another file than the one before.
+            StreamFailure.Refused -> if (isLogin) ServerProblem.WrongLogin else return state.httpStatus == 0
             else -> return true
         }
         setProblem(ServerPath.serverOf(path), problem)

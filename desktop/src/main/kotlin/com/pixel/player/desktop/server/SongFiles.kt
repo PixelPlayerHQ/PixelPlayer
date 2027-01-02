@@ -338,6 +338,22 @@ internal class SongFiles(
         index.forgetFiles(paths)
     }
 
+    /** The server has other files for these songs. Those that were downloaded are downloaded again. */
+    suspend fun replace(paths: Collection<String>) {
+        val downloaded = synchronized(lock) {
+            // One that is half here would go on with the new file.
+            for (path in paths) downloads[path]?.cancel()
+            paths.mapNotNull(files::get).filter { it.isDownload }.map { StoredSong(it.path, it.trackId, null, 0, isDownload = true, usedMs = 0) }
+        }
+        forget(paths - synchronized(lock) { waiting.keys.toSet() })
+        index.saveFiles(downloaded)
+        synchronized(lock) {
+            downloaded.associateByTo(waiting) { it.path }
+            publish()
+        }
+        resume()
+    }
+
     suspend fun forgetServer(id: Long) {
         val paths = synchronized(lock) { (files.keys + waiting.keys).filter { ServerPath.serverOf(it) == id } }
         remove(paths)

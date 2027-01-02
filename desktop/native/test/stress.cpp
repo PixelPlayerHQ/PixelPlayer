@@ -14,7 +14,7 @@ using namespace pixelplayer;
 
 namespace {
 
-/** A device that asks for sound as fast as it can, and that the test can unplug. */
+/** A device that the test can unplug. It asks for sound in real time, or as fast as it can. */
 class FakeOutput final : public Output {
  public:
   ~FakeOutput() override { stop(); }
@@ -50,11 +50,12 @@ class FakeOutput final : public Output {
     thread_ = std::thread([this] {
       std::vector<float> buffer(4096);
       while (isRunning_) {
-        render_(context_, buffer.data(), 1 + static_cast<int>(frames_++ % 2048));
+        const int frames = 1 + static_cast<int>(frames_++ % 2048);
+        render_(context_, buffer.data(), frames);
         for (const float sample : buffer) {
           if (!std::isfinite(sample) || std::abs(sample) > 1.0001f) bad_++;
         }
-        std::this_thread::sleep_for(std::chrono::microseconds(200));
+        std::this_thread::sleep_for(std::chrono::microseconds(isHasty_ ? 200 : frames * 1'000'000LL / rate_));
       }
     });
     return true;
@@ -67,6 +68,7 @@ class FakeOutput final : public Output {
   int latencyFrames() const override { return 500; }
 
   std::atomic<int> bad_{0};
+  std::atomic<bool> isHasty_{false};
 
  private:
   std::mutex mutex_;
@@ -81,6 +83,35 @@ class FakeOutput final : public Output {
   std::thread thread_;
 };
 
+/** Plays on headphones, pulls them out, puts others in and changes their rate: the song goes on where it was. */
+bool survivesDeviceChanges(const std::string& file) {
+  auto owned = std::make_unique<FakeOutput>();
+  FakeOutput* output = owned.get();
+  output->change(true, 44'100);
+  Engine engine(std::move(owned));
+  engine.play({1, file, 0}, 1'000, false);
+  const auto wait = [](int ms) { std::this_thread::sleep_for(std::chrono::milliseconds(ms)); };
+  wait(400);
+  int64_t position = engine.positionMs();
+  bool isGood = position > 1'200 && position < 1'500;
+  const std::pair<bool, int> changes[] = {{false, 44'100}, {true, 96'000}, {true, 44'100}};
+  for (const auto& [isPlugged, rate] : changes) {
+    output->change(isPlugged, rate);
+    wait(300);
+    const int64_t now = engine.positionMs();
+    isGood = isGood && now > position + 100 && now < position + 400;
+    position = now;
+  }
+  engine.setPlaying(false);
+  wait(300);
+  position = engine.positionMs();
+  output->change(false, 44'100);
+  wait(100);
+  isGood = isGood && std::abs(engine.positionMs() - position) <= 1;
+  if (!isGood) fprintf(stderr, "the position was lost at a device change, near %lld ms\n", static_cast<long long>(position));
+  return isGood;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -89,8 +120,10 @@ int main(int argc, char** argv) {
     return 2;
   }
   const std::vector<std::string> files(argv + 1, argv + argc);
+  if (!survivesDeviceChanges(files[0])) return 1;
   auto owned = std::make_unique<FakeOutput>();
   FakeOutput* output = owned.get();
+  output->isHasty_ = true;
   Engine engine(std::move(owned));
   std::atomic<bool> isDone{false};
   std::atomic<int> started{0}, ended{0}, failed{0}, other{0};
